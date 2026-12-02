@@ -15,7 +15,7 @@ function labels() {
 }
 
 function seams() {
-  const dash = `fill="none" stroke="#c6c6c6" stroke-width="1.7" stroke-dasharray="3 3"`;
+  const dash = `fill="none" stroke="#d8d8d8" stroke-width="1.4" stroke-dasharray="2.5 3"`;
   const tiles = [
     `<path d="M8 3V120H120V3M14 6V114H114V6" ${dash}/><path d="M22 104Q64 112 106 104" fill="none" stroke="#ededed" stroke-width="3"/>`,
     `<path d="M5 10H123V105Q64 122 5 105ZM10 15H118V101Q64 116 10 101Z" ${dash}/><path d="M7 10H121" stroke="#bcbcbc" stroke-width="4"/>`,

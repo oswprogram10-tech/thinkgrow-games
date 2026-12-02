@@ -1,7 +1,7 @@
 // Preserve the six figures' source proportions, poses, equipment and per-face colours.
 // Original GLBs use unshared triangle vertices and linear COLOR_0, rather than coloured materials.
 import { readFileSync } from 'node:fs';
-import { allParts, cylinder, transform } from '../../kit.mjs';
+import { allParts, roundedBox, cylinder, transform } from '../../kit.mjs';
 
 export const SOURCE = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld/';
 export const dot = (a, b) => a.reduce((s, v, k) => s + v * b[k], 0);
@@ -75,6 +75,80 @@ export function preserve(component, material, { crease = 60, uv = 0.3 } = {}) {
   for (const bucket of buckets.values()) for (const v of bucket) N.splice(v.index * 3, 3, ...unit(v.normal));
   const part = { material, positions: P, normals: N, uvs: U, indices: I, box: bounds(P) };
   allParts().push(part); return part;
+}
+
+export function softenBox(component, material) {
+  const f = face(component), axes = [f.u, f.v, f.normal];
+  const sizes = axes.map(a => {
+    const projections = component.P.map(p => dot(p, a)); return Math.max(...projections) - Math.min(...projections);
+  });
+  const part = roundedBox(material, 0, 0, 0, ...sizes, Math.min(0.005, Math.min(...sizes) * 0.2), { seg: 1, res: 2, uv: 0.25 });
+  for (let i = 0; i < part.positions.length; i += 3) {
+    const p = part.positions.slice(i, i + 3), n = part.normals.slice(i, i + 3);
+    for (let k = 0; k < 3; k++) {
+      part.positions[i + k] = component.center[k] + axes.reduce((sum, a, j) => sum + a[k] * p[j], 0);
+      part.normals[i + k] = axes.reduce((sum, a, j) => sum + a[k] * n[j], 0);
+    }
+  }
+  part.box = bounds(part.positions); return part;
+}
+
+export function ring(material, center, radius, tube, segments = 12, sides = 5) {
+  const P = [], N = [], U = [], I = [];
+  for (let i = 0; i <= segments; i++) for (let j = 0; j <= sides; j++) {
+    const a = i / segments * Math.PI * 2, b = j / sides * Math.PI * 2;
+    P.push(center[0] + Math.sin(a) * (radius + Math.cos(b) * tube), center[1] + Math.sin(b) * tube, center[2] + Math.cos(a) * (radius + Math.cos(b) * tube));
+    N.push(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)); U.push(i / segments, j / sides);
+  }
+  for (let i = 0; i < segments; i++) for (let j = 0; j < sides; j++) {
+    const a = i * (sides + 1) + j, b = a + sides + 1; I.push(a, b, b + 1, a, b + 1, a + 1);
+  }
+  const p = { material, positions: P, normals: N, uvs: U, indices: I, box: bounds(P) }; allParts().push(p); return p;
+}
+
+export function bucketLabel(component, material, index) {
+  // Label the front-right facets, keeping the sticker inside the catalog depth envelope.
+  const radius = component.size[0] / 2, height = component.size[1] * 0.32;
+  const angles = [...new Set([0.12, 0.31, 0.5, Math.PI / 6, 0.69, 0.88])].sort((a, b) => a - b);
+  const P = [], N = [], U = [], I = [], cy = component.center[1] + 0.012;
+  for (let row = 0; row < 2; row++) for (let i = 0; i < angles.length; i++) {
+    const a = angles[i], f = ((a % (Math.PI / 6)) + Math.PI / 6) % (Math.PI / 6) - Math.PI / 12;
+    const r = radius * Math.cos(Math.PI / 12) / Math.cos(f) + 0.0008;
+    P.push(component.center[0] + Math.sin(a) * r, cy + (row ? -1 : 1) * height / 2, component.center[2] + Math.cos(a) * r);
+    N.push(Math.sin(a), 0, Math.cos(a)); U.push((a - angles[0]) / (angles.at(-1) - angles[0]), row);
+  }
+  for (let i = 0; i < angles.length - 1; i++) I.push(i, i + angles.length, i + angles.length + 1, i, i + angles.length + 1, i + 1);
+  const p = { material, positions: P, normals: N, uvs: U, indices: I, decal: true, box: bounds(P) }; tile(p, index); allParts().push(p); return p;
+}
+
+export function frontSurface(component, x, y, lift = 0.001, direction = 1) {
+  let z = direction === 1 ? -Infinity : Infinity;
+  for (let i = 0; i < component.P.length; i += 3) {
+    const [a, b, c] = component.P.slice(i, i + 3);
+    const den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+    if (Math.abs(den) < 1e-12) continue;
+    const s = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / den;
+    const t = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / den;
+    if (s >= -1e-7 && t >= -1e-7 && s + t <= 1.0000001) {
+      const hit = s * a[2] + t * b[2] + (1 - s - t) * c[2];
+      z = direction === 1 ? Math.max(z, hit) : Math.min(z, hit);
+    }
+  }
+  return Number.isFinite(z) ? [x, y, z + direction * lift] : null;
+}
+
+export function collar(component, material, seamMaterial) {
+  const x = component.center[0], top = component.max[1] - 0.02, scale = component.size[0] / 0.44;
+  for (const sign of [-1, 1]) {
+    const xy = [[0.067, 0], [0.014, -0.026], [0.033, -0.068], [0.092, -0.024]];
+    const points = xy.map(([dx, dy], i) => frontSurface(component, x + sign * dx * scale, top + dy * scale, i === 2 ? 0.005 : 0.0015));
+    if (points.some(p => !p)) continue;
+    const order = sign === -1 ? [3, 2, 1, 0] : [0, 1, 2, 3], P = order.flatMap(i => points[i]);
+    const n = unit(cross(sub(P.slice(3, 6), P.slice(0, 3)), sub(P.slice(6, 9), P.slice(0, 3))));
+    const part = { material, positions: P, normals: Array(4).fill(n).flat(), uvs: [0, 0, 1, 0, 1, 1, 0, 1], indices: [0, 1, 2, 0, 2, 3], box: bounds(P) };
+    allParts().push(part);
+    rod(seamMaterial, points[1], points[2], 0.0009, 6);
+  }
 }
 
 export function tile(part, index, cols = 4) {

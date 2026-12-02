@@ -1,5 +1,5 @@
 import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
-import { original, preserve, onFace, patch, rod, fit, tile, face } from './_bundle-prp204-geometry.mjs';
+import { original, preserve, softenBox, onFace, patch, rod, ring, bucketLabel, collar, frontSurface, fit, tile, face } from './_bundle-prp204-geometry.mjs';
 import { textures as sharedTextures, accents } from './_bundle-prp204-textures.mjs';
 
 const near = (a, b) => Math.abs(a - b) < 0.0001;
@@ -33,9 +33,8 @@ export default async function make(row) {
   const pouchSeam = stitch('Tan pouch stitching', wood), pantsSeam = stitch('Navy work-trouser stitching', navy);
   const label = mat('Shared Korean job and tool labels', [1, 1, 1, 1], 3);
   const stitchMetal = stitch('Brushed tool finish', metal);
-  const trim = mat('Source colour · recessed seams', mul(torso.color, 0.9));
+  const trim = mat('Same-hue recessed garment seams', mul(torso.color, 0.88));
   const pin = mat('Small warm brass hardware', [...accents.brass, 1], 2);
-  const darkNavy = mat('Source navy · narrow sole', mul(navy, 0.83));
   const white = mat('Original ivory · tiny highlights', ivory);
   const soil = mat('Clean potting mix', [...accents.soil, 1], 1);
 
@@ -48,11 +47,17 @@ export default async function make(row) {
     else if (near(c.color[0], ivory[0]) && c.size[0] > 0.07) material = cream;
     else if (near(c.color[0], navy[0]) && c.center[1] < row.h * 0.6) material = mat('Source navy trousers and footwear', c.color, 0);
     else material = mat('Source linear colour ' + c.color.slice(0, 3).map(v => v.toFixed(5)).join('/'), c.color);
-    preserve(c, material, { crease: c === head || c.color[0] === head.color[0] ? 74 : 52 });
+    if (c.count === 36 && c !== badge) softenBox(c, material);
+    else preserve(c, material, { crease: c === head || c.color[0] === head.color[0] ? 74 : 52 });
   }
 
-  // Actual source planes keep panels, collars and straps flush with the body.
-  onFace(torso, shirtSeam, 3, { direction: -1, width: 0.93, height: 0.93 });
+  // Thin back yoke and centre seams follow the source surface without a broad decal background.
+  const backY = torso.max[1] - 0.1;
+  const paths = [
+    [-0.3, 0, 0.3].map(x => frontSurface(torso, torso.center[0] + torso.size[0] * x, backY, 0.001, -1)),
+    [backY, torso.center[1], torso.min[1] + 0.055].map(y => frontSurface(torso, torso.center[0], y, 0.001, -1))
+  ];
+  for (const points of paths) for (let i = 1; i < points.length; i++) if (points[i - 1] && points[i]) rod(trim, points[i - 1], points[i], 0.00065, 6);
   const apron = cs.find(c => c.count === 36 && near(c.color[0], ivory[0]) && c.size[1] > 0.45);
   if (apron) {
     onFace(apron, ivorySeam, 0, { width: 0.98, height: 0.98 });
@@ -64,6 +69,13 @@ export default async function make(row) {
     }
   }
   if (badge) onFace(badge, label, role, { width: 0.94, height: 0.88 });
+  collar(torso, shirt, trim);
+  for (const dy of [0.09, 0.125]) {
+    const y = torso.max[1] - dy;
+    if (apron && y < apron.max[1] + 0.012) continue;
+    const p = frontSurface(torso, torso.center[0], y, 0.0015);
+    if (p) cylinder(cream, ...p, 0.003, 0.0015, { axis: 'z', seg: 7, res: 2 });
+  }
   if (pouch) {
     onFace(pouch, pouchSeam, 4, { width: 0.96, height: 0.96 });
     const f = face(pouch);
@@ -73,14 +85,18 @@ export default async function make(row) {
     rod(woodMat, [px, py - 0.02, pz], [px - 0.008, py + 0.036, pz], 0.003, 6);
     rod(pin, [px - 0.008, py + 0.028, pz], [px - 0.009, py + 0.038, pz], 0.0032, 6);
   }
-  // A pair of small seam details and neat soles, preserving the original small feet and slim legs.
+  // Stitch only the original shoes: added soles would alter the small rounded foot silhouette.
   for (const shoe of cs.filter(c => c.count === 288 && c.center[1] < 0.1)) {
     onFace(shoe, pantsSeam, 6, { width: 0.7, height: 0.56 });
-    const z = shoe.center[2] + shoe.size[2] * 0.12;
-    roundedBox(darkNavy, shoe.center[0], 0.012, z, shoe.size[0] * 0.9, 0.016, shoe.size[2] * 0.77, 0.006, { seg: 1, res: 2 });
   }
   for (const leg of cs.filter(c => c.count === 240 && c.center[1] < 0.6 && c.size[1] > 0.7)) onFace(leg, pantsSeam, 10, { width: 0.9, height: 0.95 });
-  if (hat) onFace(hat, stitch('Cap panel seams · original hat colour', hat.color), 7, { width: 0.86, height: 0.89 });
+  if (hat) {
+    const seam = mat('Cap stitching · same original hat hue', mul(hat.color, 0.88));
+    for (const side of [-1, 1]) {
+      const points = [0.024, 0.05, 0.079].map(dy => frontSurface(hat, hat.center[0] + side * 0.045, hat.max[1] - dy, 0.001));
+      for (let i = 1; i < points.length; i++) if (points[i - 1] && points[i]) rod(seam, points[i - 1], points[i], 0.0008, 6);
+    }
+  }
   for (const eyeName of ['eye.left', 'eye.right']) {
     const e = refs[eyeName];
     cylinder(white, e[0] - 0.002, e[1] + 0.004, e[2] - 0.0015, 0.0022, 0.0018, { seg: 7, axis: 'z', res: 2 });
@@ -88,7 +104,9 @@ export default async function make(row) {
 
   if (greenhouse) {
     const tray = cs.find(c => c.count === 36 && near(c.color[0], metal[0]) && c.size[0] > 0.5);
-    onFace(tray, stitchMetal, 8, { width: 0.96, height: 0.95 });
+    patch(stitchMetal, [tray.center[0], tray.max[1] + 0.0007, tray.center[2]], tray.size[0] * 0.92, tray.size[2] * 0.9, 8, { u: [1, 0, 0], v: [0, 0, -1] });
+    const slot = mat('Small tray drainage slots', mul(navy, 0.8));
+    for (const x of [-0.16, -0.055, 0.055, 0.16]) patch(slot, [tray.center[0] + x, tray.max[1] + 0.001, tray.max[2] - 0.025], 0.015, 0.003, undefined, { u: [1, 0, 0], v: [0, 0, -1] });
     const pots = cs.filter(c => c.count === 36 && near(c.color[0], wood[0]) && c.size[0] < 0.08);
     for (let i = 0; i < pots.length; i++) {
       const p = pots[i];
@@ -109,9 +127,11 @@ export default async function make(row) {
     for (const tooth of cs.filter(c => near(c.color[0], metal[0]) && c.size[1] > 0.08)) onFace(tooth, stitchMetal, 14, { width: 0.7, height: 0.7 });
   } else {
     const bucket = cs.find(c => c.count === 360 && near(c.color[0], metal[0]));
-    onFace(bucket, label, 6, { width: 0.47, height: 0.4 });
-    // Fine rolled edges, handle pivots and a small use mark on the original metal bucket.
-    for (const s of [-1, 1]) cylinder(pin, bucket.center[0] + s * bucket.size[0] * 0.43, bucket.max[1] - 0.022, bucket.center[2], 0.007, 0.005, { axis: 'x', seg: 8, res: 2 });
+    bucketLabel(bucket, label, 6);
+    // Rolled rim and base seam stay within the original bucket envelope.
+    ring(steel, [bucket.center[0], bucket.max[1] - 0.003, bucket.center[2]], bucket.size[0] / 2 - 0.004, 0.003);
+    ring(steel, [bucket.center[0], bucket.min[1] + 0.01, bucket.center[2]], bucket.size[0] / 2 - 0.004, 0.002);
+    for (const s of [-1, 1]) cylinder(pin, bucket.center[0] + s * bucket.size[0] * 0.4, bucket.max[1] - 0.022, bucket.center[2] + bucket.size[0] * 0.29, 0.005, 0.003, { axis: 'z', seg: 8, res: 2 });
   }
 
   fit(row);

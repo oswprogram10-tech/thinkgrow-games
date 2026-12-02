@@ -14,6 +14,13 @@ const looks = {
 
 const rgb = (c) => [...c.map((v) => v / 255), 1];
 const darken = (c, k) => c.map((v) => Math.round(v * k));
+// Original COLOR_0 values are linear, while fabricTexture produces an sRGB image.
+// Encode the source values so the texture renders at the same lightness as the original vertex colors.
+const garmentTextureColor = (c) => c.map((v) => {
+  const linear = v / 255;
+  const srgb = linear <= 0.0031308 ? linear * 12.92 : 1.055 * linear ** (1 / 2.4) - 0.055;
+  return Math.round(srgb * 255);
+});
 
 function soft(m, x, y, z, w, h, d, r = 0.008, res = 0.17) {
   return roundedBox(m, x, y, z, w, h, d, Math.min(r, w * 0.45, h * 0.45, d * 0.45), { seg: 1, res });
@@ -50,14 +57,15 @@ export default async function make(row) {
   const footH = child ? H * 0.075 : H * 0.062;
   const legTop = child ? H * 0.445 : H * 0.585;
   const hipY = legTop - H * (child ? 0.012 : 0.035);
-  const legX = W * (child ? 0.145 : 0.135);
-  const legW = W * (child ? 0.17 : 0.145);
+  // Keep the two trouser legs separated and slender, as in each source mesh.
+  const legX = W * (child ? 0.18 : 0.19);
+  const legW = W * (child ? 0.15 : 0.13);
   const legD = D * 0.225;
   for (const s of [-1, 1]) {
     soft(PANTS, s * legX, (footH + legTop) / 2, bodyZ - D * 0.012, legW, legTop - footH, legD, 0.018, 0.19);
     // A quiet pressed crease and a rounded shoe with a separate, narrow sole.
     flat(TRIM, s * legX, legTop * 0.62, bodyZ + legD * 0.505, legW * 0.035, legTop * 0.49, 0.0025);
-    const shoeW = W * (child ? 0.22 : 0.19), shoeD = D * 0.25, shoeY = footH * 0.43;
+    const shoeW = W * (child ? 0.19 : 0.16), shoeD = D * 0.23, shoeY = footH * 0.43;
     soft(SOLE, s * legX, shoeY * 0.42, bodyZ + D * 0.018, shoeW, shoeY * 0.84, shoeD, 0.018, 0.16);
     soft(PANTS, s * legX, shoeY + footH * 0.14, bodyZ + D * 0.028, shoeW * 0.97, footH * 0.59, shoeD * 0.9, 0.022, 0.15);
     flat(TRIM, s * legX, shoeY + footH * 0.21, bodyZ + D * 0.028 + shoeD * 0.456, shoeW * 0.42, 0.0035, 0.002);
@@ -214,12 +222,12 @@ export default async function make(row) {
   // Bounds are intentional: shoe soles touch y=0, crown/cap reaches H, hands reach +/-W/2,
   // and the held folder/device or child's bag set the catalog's front/back depth.
   const textures = [
-    await fabricTexture(look.clothes, { seed: 197 + Object.keys(looks).indexOf(row.short), size: 256 }),
+    await fabricTexture(garmentTextureColor(look.clothes), { seed: 197 + Object.keys(looks).indexOf(row.short), size: 256 }),
     await labelTexture([{ text: look.title, size: 42, color: '#556d76' }, { text: look.sub, size: 29, color: '#78664f' }],
       { paper: '#dad0b9', border: '#9ab0b3', radius: 12, out: [256, 112] }),
   ];
   const materials = [
-    { name: 'Source garment fabric', texture: 0 },
+    { name: 'Source garment colour and fabric', texture: 0 },
     { name: 'Source skin', color: rgb(look.skin) },
     { name: 'Source hair', color: rgb(look.hair) },
     { name: 'Source trousers', color: rgb(pants) },
