@@ -1,0 +1,8 @@
+{
+ "model:ew3d-c132-food-inspection-worker-001-v1": {
+  "file": "ew3d-c132-food-inspection-worker-001-v1.glb",
+  "refines": "500cb8271e7d38414bc6e81d393de028d8e6a8dd928f0315e5ec2ac0137a07ce",
+  "role": "prop",
+  "path": "assets/library/characters/expansion-132x2/042-food-inspection-worker/ew3d-c132-food-inspection-worker-001-v1.glb"
+ }
+}
