@@ -94,7 +94,7 @@ function verticalAbacus(row, mats) {
     { x: 0.1565, mat: green, ys: [0.15645, 0.21795, 0.27945, 0.34085, 0.40235, 0.46385, 0.52525] },
     { x: 0.3129, mat: blue, ys: [0.15645, 0.21795, 0.27945, 0.34085] },
   ];
-  const rodLength = 0.7153, rodRadius = 0.0101, beadRx = 0.0531, beadRy = 0.0176, beadRz = 0.0505;
+  const rodLength = 0.7153, rodRadius = 0.0101, beadRx = 0.0531, beadRy = 0.02685, beadRz = 0.0505;
   for (const col of columns) {
     cylinder(metal, col.x, 0.46945, 0, rodRadius, rodLength, { axis: 'y', seg: 8, caps: true, res: 1 });
     railCaps(metal, false, 0, col.x, rodLength, 0.012);

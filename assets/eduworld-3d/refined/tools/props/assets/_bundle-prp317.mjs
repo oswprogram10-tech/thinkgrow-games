@@ -1,4 +1,5 @@
-import { roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { readFileSync } from 'node:fs';
+import { roundedBox, cylinder, decal, transform, allParts } from '../../kit.mjs';
 import { labelTexture } from '../../style.mjs';
 
 // These are the vertex colours read from the three source GLBs.  The source uses
@@ -34,6 +35,52 @@ function segment(material, a, b, radius = 0.006, seg = 8) {
 
 function polyline(material, points, radius = 0.006, seg = 5) {
   for (let i = 0; i < points.length - 1; i++) segment(material, points[i], points[i + 1], radius, seg);
+}
+
+function sourceFieldCurves(short, mapping) {
+  const path = `/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld/${short}.glb`;
+  const glb = readFileSync(path), jsonLength = glb.readUInt32LE(12);
+  const json = JSON.parse(glb.subarray(20, 20 + jsonLength).toString());
+  const bin = glb.subarray(28 + jsonLength);
+  const componentSize = { 5121: 1, 5123: 2, 5125: 4, 5126: 4 };
+  const typeSize = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+  const readAccessor = (index) => {
+    const accessor = json.accessors[index], view = json.bufferViews[accessor.bufferView];
+    const count = typeSize[accessor.type], size = componentSize[accessor.componentType];
+    const start = (view.byteOffset || 0) + (accessor.byteOffset || 0), values = [];
+    for (let i = 0; i < accessor.count; i++) {
+      const value = [];
+      for (let k = 0; k < count; k++) {
+        const at = start + (i * count + k) * size;
+        value.push(accessor.componentType === 5126 ? bin.readFloatLE(at)
+          : accessor.componentType === 5121 ? bin[at]
+            : accessor.componentType === 5123 ? bin.readUInt16LE(at) : bin.readUInt32LE(at));
+      }
+      values.push(value);
+    }
+    return values;
+  };
+  const primitive = json.meshes[0].primitives[short.endsWith('001') ? 1 : 2];
+  const positions = readAccessor(primitive.attributes.POSITION);
+  const normals = readAccessor(primitive.attributes.NORMAL);
+  const colors = readAccessor(primitive.attributes.COLOR_0);
+  const sourceIndices = primitive.indices === undefined
+    ? positions.map((_, i) => i) : readAccessor(primitive.indices).map((v) => v[0]);
+  const groups = new Map();
+  for (let i = 0; i < sourceIndices.length; i += 3) {
+    const tri = sourceIndices.slice(i, i + 3), color = colors[tri[0]].slice(0, 3).map((v) => v.toFixed(3)).join(',');
+    if (!mapping.has(color)) continue;
+    const group = groups.get(color) || { p: [], n: [], u: [], ix: [] }, base = group.p.length / 3;
+    for (const vertex of tri) {
+      group.p.push(...positions[vertex]); group.n.push(...normals[vertex]); group.u.push(0, 0);
+    }
+    group.ix.push(base, base + 1, base + 2); groups.set(color, group);
+  }
+  for (const [color, group] of groups) {
+    const min = [0, 1, 2].map((k) => Math.min(...group.p.filter((_, i) => i % 3 === k)));
+    const max = [0, 1, 2].map((k) => Math.max(...group.p.filter((_, i) => i % 3 === k)));
+    allParts().push({ material: mapping.get(color), positions: group.p, normals: group.n, uvs: group.u, indices: group.ix, box: { min, max } });
+  }
 }
 
 function table(row, edgeMat, labelMat, labelLines) {
@@ -77,36 +124,24 @@ function horseshoe(row, M) {
   roundedBox(7,  0.150, 0.595, -0.019, 0.084, 0.262, 0.112, 0.008, { seg: 1, res: 0.5 });
   roundedBox(8, -0.150, 0.730, -0.019, 0.088, 0.026, 0.116, 0.006, { seg: 1, res: 0.5 });
   roundedBox(8,  0.150, 0.730, -0.019, 0.088, 0.026, 0.116, 0.006, { seg: 1, res: 0.5 });
-  // Three nested field curves, in the same x/y plane and with the same compact
-  // horseshoe lesson.  The innermost line starts nearest the pole faces.
-  for (const [half, peak, z] of [[0.198, 0.800, 0.040], [0.208, 0.827, 0.050], [0.220, 0.845, 0.060]]) {
-    const pts = [];
-    for (let i = 0; i <= 8; i++) {
-      const t = i / 8, x = -half + 2 * half * t;
-      pts.push([x, 0.726 + (peak - 0.726) * Math.sin(Math.PI * t) ** 0.72, z]);
-    }
-    polyline(4, pts, 0.006);
-  }
+  sourceFieldCurves('prop-edu-magneticfield-001', new Map([['0.701,0.468,0.150', 4]]));
 }
 
 function compass(row) {
   // Four little compasses surround the bar magnet as in the source layout.
   const positions = [[-0.32, -0.19], [0.32, -0.19], [-0.32, 0.19], [0.32, 0.19]];
   for (const [x, z] of positions) {
-    cylinder(4, x, 0.472, z, 0.036, 0.026, { axis: 'y', seg: 6, bevel: 0.002, res: 1 });
-    cylinder(8, x, 0.487, z, 0.028, 0.004, { axis: 'y', seg: 6, bevel: 0, res: 1 });
-    roundedBox(6, x, 0.491, z, 0.035, 0.004, 0.007, 0.002, { seg: 1, res: 1 });
-    roundedBox(7, x, 0.492, z, 0.007, 0.004, 0.035, 0.002, { seg: 1, res: 1 });
+    cylinder(4, x, 0.508, z, 0.036, 0.026, { axis: 'y', seg: 6, bevel: 0.002, res: 1 });
+    cylinder(8, x, 0.523, z, 0.028, 0.004, { axis: 'y', seg: 6, bevel: 0, res: 1 });
+    roundedBox(6, x, 0.527, z, 0.035, 0.004, 0.007, 0.002, { seg: 1, res: 1 });
+    roundedBox(7, x, 0.528, z, 0.007, 0.004, 0.035, 0.002, { seg: 1, res: 1 });
   }
   // Bar magnet: red south half on the left, blue north half on the right.
   roundedBox(6, -0.130, 0.545, 0, 0.260, 0.124, 0.140, 0.008, { seg: 1, res: 0.5 });
   roundedBox(7,  0.130, 0.545, 0, 0.260, 0.124, 0.140, 0.008, { seg: 1, res: 0.5 });
   // Field lines are deliberately kept as the original angular, educational
   // pattern rather than replaced with decorative arcs.
-  for (const [half, peak, z, mat] of [[0.258, 0.714, 0.110, 10], [0.318, 0.750, 0.112, 10], [0.373, 0.7758, 0.114, 11]]) {
-    polyline(mat, [[-0.255, 0.600, z], [-half, peak - 0.070, z], [-half * 0.56, peak, z], [half * 0.56, peak, z], [half, peak - 0.070, z], [0.255, 0.600, z]], 0.0055);
-    polyline(mat, [[0.255, 0.600, -z], [half, peak - 0.070, -z], [half * 0.56, peak, -z], [-half * 0.56, peak, -z], [-half, peak - 0.070, -z], [-0.255, 0.600, -z]], 0.0055);
-  }
+  sourceFieldCurves('prop-edu-magneticfield-002', new Map([['0.701,0.468,0.150', 10], ['0.896,0.584,0.109', 11]]));
 }
 
 function coil(row) {
