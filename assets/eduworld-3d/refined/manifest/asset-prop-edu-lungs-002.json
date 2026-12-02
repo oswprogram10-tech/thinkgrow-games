@@ -1,0 +1,8 @@
+{
+ "model:ew3d-prop-edu-lungs-002": {
+  "file": "ew3d-prop-edu-lungs-002-v1.glb",
+  "refines": "de1768d59eefd2a696935d1d260c88e8402bd376cc333e70f49e8d4fd573a9d3",
+  "role": "prop",
+  "path": "assets/library/educational-props/ew3d-prop-edu-lungs-002-v1.glb"
+ }
+}

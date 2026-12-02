@@ -1,0 +1,8 @@
+{
+ "model:ew3d-vehicle-truck-001": {
+  "file": "ew3d-vehicle-truck-001-v1.glb",
+  "refines": "d9f87798db253743f09fa2e43861242472d968daaa79d6cef2d6815609629a8a",
+  "role": "prop",
+  "path": "assets/library/vehicles/ew3d-vehicle-truck-001-v1.glb"
+ }
+}

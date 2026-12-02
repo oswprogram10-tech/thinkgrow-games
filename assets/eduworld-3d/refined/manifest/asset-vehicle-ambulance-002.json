@@ -1,0 +1,8 @@
+{
+ "model:ew3d-vehicle-ambulance-002": {
+  "file": "ew3d-vehicle-ambulance-002-v1.glb",
+  "refines": "cdbf5c86376d874f24a0ca49fa9a0ef068ce3e21ec66a0f6130e643f9b13bb51",
+  "role": "prop",
+  "path": "assets/library/vehicles/ew3d-vehicle-ambulance-002-v1.glb"
+ }
+}
