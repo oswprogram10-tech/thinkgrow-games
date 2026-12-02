@@ -112,6 +112,10 @@ function addLabelPlate({ plateMaterial, labelMaterial, x, y, z, w, h, d, text })
   decal(labelMaterial, x, y, z + d / 2 + 0.00015, w * 0.9, h * 0.78, '+z');
 }
 
+function addFrontSticker(labelMaterial, x, y, z, w, h) {
+  decal(labelMaterial, x, y, z, w, h, '+z');
+}
+
 async function make(row) {
   const variant = Number(row.short.slice(-3));
   const original = loadOriginal(row.short);
@@ -229,15 +233,9 @@ async function make(row) {
         w: 0.062, h: 0.038, d: 0.004, text: tagTexts[i],
       });
     }
-    addLabelPlate({
-      plateMaterial: ivoryMaterial, labelMaterial: labelStickerMaterial,
-      x: 0, y: 0.038, z: 0.32085, w: 0.31, h: 0.055, d: 0.0076, text: '토양층 관찰',
-    });
+    addFrontSticker(labelStickerMaterial, 0, 0.038, row.d / 2 + 0.00001, 0.31, 0.055);
   } else {
-    addLabelPlate({
-      plateMaterial: ivoryMaterial, labelMaterial: labelStickerMaterial,
-      x: 0, y: 0.038, z: 0.32085, w: 0.31, h: 0.055, d: 0.0076, text: '토양층 관찰',
-    });
+    addFrontSticker(labelStickerMaterial, 0, 0.038, row.d / 2 + 0.00001, 0.31, 0.055);
   }
 
   return { materials, textures, bake: { strength: 0.12 } };

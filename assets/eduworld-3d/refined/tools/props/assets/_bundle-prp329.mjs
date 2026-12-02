@@ -27,7 +27,7 @@ function glassBlock(materials, bounds) {
   const x = (x0 + x1) / 2, y = (y0 + y1) / 2, z = (z0 + z1) / 2;
   const w = x1 - x0, h = y1 - y0, d = z1 - z0;
   // Opaque pale acrylic follows the kit's glass-pane rule while its softly rounded edges keep the prism legible.
-  roundedBox(materials.glassFace, x, y, z, w, h, d, 0.009, { seg: 2, res: 0.08 });
+  roundedBox(materials.glassFace, x, y, z, w, h, d, 0.009, { seg: 1, res: 0.5 });
   // A fine, light diagonal highlight cues polished acrylic without changing the prism silhouette.
   const streak = box(materials.glassEdge, x, y + h * 0.02, z, w + 0.001, 0.003, d * 0.72, { res: 0.25 });
   transform(streak, { rotY: -11, about: [x, y + h * 0.02, z] });
@@ -58,12 +58,12 @@ async function makeScene(row, kind) {
   ];
   const MAT = { ...material, red: 12, orange: 13, yellow: 14, green: 15, blue: 16, violet: 17 };
   const rayMats = [MAT.red, MAT.orange, MAT.yellow, MAT.green, MAT.blue, MAT.violet];
-  const partsOpt = { seg: 2, res: 0.09 };
-  const detailOpt = { seg: 1, res: 0.18 };
+  const partsOpt = { seg: 1, res: 0.5 };
+  const detailOpt = { seg: 1, res: 0.5 };
 
   // The 6.5 cm coloured apron and thin warm-ivory top preserve the source's clear, tiered tabletop profile.
   roundedBox(MAT.edge, 0, 0.44, 0, W, 0.065, D, 0.012, partsOpt);
-  roundedBox(MAT.top, 0, 0.479, 0, W - 0.025, 0.012, D - 0.025, 0.005, { seg: 2, res: 0.12 });
+  roundedBox(MAT.top, 0, 0.479, 0, W - 0.025, 0.012, D - 0.025, 0.005, { seg: 1, res: 0.5 });
   // Original four square legs, four broad ground shoes, and the small dark crossbar under the tabletop.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const x = sx * 0.47, z = sz * 0.255;
@@ -80,7 +80,7 @@ async function makeScene(row, kind) {
   }
 
   // The source's left-hand navy lamp housing, brass collar, and straight cream beam are kept on the same end.
-  roundedBox(MAT.frame, -0.43, 0.605, 0, 0.14, 0.24, 0.16, 0.009, { seg: 2, res: 0.07 });
+  roundedBox(MAT.frame, -0.43, 0.605, 0, 0.14, 0.24, 0.16, 0.009, { seg: 1, res: 0.5 });
   roundedBox(MAT.frame, -0.43, 0.605, 0.082, 0.092, 0.16, 0.003, 0.002, { seg: 1, res: 0.12 });
   for (let i = 0; i < 5; i++) roundedBox(MAT.foot, -0.43, 0.55 + i * 0.022, 0.084, 0.055, 0.003, 0.002, 0.001, { seg: 1, res: 0.2 });
   cylinder(MAT.brass, -0.335, 0.625, 0, 0.035, 0.05, { axis: 'x', seg: 12, bevel: 0.003, res: 0.12 });
@@ -94,35 +94,33 @@ async function makeScene(row, kind) {
   let prismBounds;
   if (kind === '003') {
     // Slit spectrometer: source's blue housing stays opaque blue, with its narrow cream aperture in place.
-    roundedBox(MAT.block, 0, 0.625, 0, 0.16, 0.28, 0.19, 0.012, { seg: 2, res: 0.07 });
-    roundedBox(MAT.slit, -0.079, 0.625, 0, 0.004, 0.11, 0.013, 0.0015, { seg: 1, res: 0.1 });
+    roundedBox(MAT.block, 0, 0.625, 0, 0.16, 0.28, 0.19, 0.012, { seg: 1, res: 0.5 });
+    roundedBox(MAT.slit, -0.079, 0.625, 0, 0.004, 0.11, 0.013, 0.0015, { seg: 1, res: 0.5 });
     // The incoming beam terminates at the slit; the spectrum fans from the housing's far face.
     beam(MAT.beam, -0.31, 0, -0.082, 0, 0.625, 0.007);
     for (let i = 0; i < 6; i++) beam(rayMats[i], 0.081, 0, 0.32, stripeZ[i], 0.625, 0.0075);
     // Original cream receiver panel; the six saturated bands remain in their exact order on both faces.
-    roundedBox(MAT.panel, 0.38, 0.625, 0, 0.045, 0.28, 0.46, 0.008, { seg: 2, res: 0.08 });
+    roundedBox(MAT.panel, 0.38, 0.625, 0, 0.045, 0.28, 0.46, 0.008, { seg: 1, res: 0.5 });
     for (let i = 0; i < 6; i++) for (const x of [0.428, 0.472]) {
-      roundedBox(rayMats[i], x, 0.625, stripeZ[i], 0.012, 0.19, 0.04, 0.0025, { seg: 1, res: 0.12 });
+      roundedBox(rayMats[i], x, 0.625, stripeZ[i], 0.012, 0.19, 0.04, 0.0025, { seg: 1, res: 0.5 });
     }
     // Slit scale marks follow the source's small vertical index window.
     for (let i = 0; i < 5; i++) roundedBox(MAT.panel, 0.0825, 0.575 + i * 0.024, 0.019, 0.002, 0.002, 0.018, 0.0008, { seg: 1, res: 0.2 });
   } else {
-    prismBounds = kind === '002'
-      ? [-0.1546, 0.0741, 0.4821, 0.7799, -0.125, 0.145]
-      : [-0.1546, 0.0741, 0.4821, 0.7799, -0.125, 0.145];
+    prismBounds = [-0.1546, 0.0741, 0.4821, 0.7799, -0.125, 0.145];
     glassBlock(MAT, prismBounds);
     if (kind === '001') {
       for (let i = 0; i < 6; i++) beam(rayMats[i], 0.09, 0, 0.35, stripeZ[i], 0.625, 0.0075);
       // The single-prism model's original warm-ivory spectrum display plate.
-      roundedBox(MAT.panel, 0.45, 0.655, 0, 0.035, 0.34, 0.42, 0.007, { seg: 2, res: 0.08 });
+      roundedBox(MAT.panel, 0.45, 0.655, 0, 0.035, 0.34, 0.42, 0.007, { seg: 1, res: 0.5 });
       for (let i = 0; i < 6; i++) for (const x of [0.428, 0.472]) {
-        roundedBox(rayMats[i], x, 0.635, stripeZ[i], 0.012, 0.20, 0.04, 0.0025, { seg: 1, res: 0.12 });
+        roundedBox(rayMats[i], x, 0.635, stripeZ[i], 0.012, 0.23, 0.04, 0.0025, { seg: 1, res: 0.5 });
       }
       for (const y of [0.51, 0.8]) for (const z of [-0.19, 0.19]) screw(MAT.brass, 0.428, y, z, 'x', 0.0045);
       decal(MAT.label, 0.45, 0.79, 0.211, 0.14, 0.035, '+z');
     } else {
       // Two original acrylic prisms, with the six-colour fan between them and the short recombined output ray.
-      const second = [-0.1546 + 0.36, 0.0741 + 0.36, 0.4821, 0.7799, -0.145, 0.145];
+      const second = [0.2057, 0.4347, 0.4821, 0.7799, -0.145, 0.145];
       glassBlock(MAT, second);
       for (let i = 0; i < 6; i++) beam(rayMats[i], 0.045, 0, 0.32, stripeZ[i] * 0.8, 0.625, 0.0075);
       cylinder(MAT.beam, 0.405, 0.625, 0, 0.0055, 0.17, { axis: 'x', seg: 8, res: 0.2 });
