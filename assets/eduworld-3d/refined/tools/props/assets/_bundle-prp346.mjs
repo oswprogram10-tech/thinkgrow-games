@@ -104,14 +104,11 @@ function addFront(row, cfg, bodyW, cabRoof) {
   // Front fascia: grille slats, warm lamps, turn details, plate and a thin metal bumper.
   const faceZ = front - 0.045;
   soft(M.dark, 0, 0.565, faceZ, 0.43, 0.145, 0.028, 0.018, 0.25);
-  for (let i = 0; i < 4; i++) {
-    soft(M.steel, 0, 0.515 + i * 0.032, faceZ + 0.018, 0.36, 0.009, 0.008, 0.003, 0.16);
-  }
+  for (let i = 0; i < 4; i++) decal(M.steel, 0, 0.515 + i * 0.032, faceZ + 0.023, 0.36, 0.008, '+z');
   for (const side of [-1, 1]) {
     soft(M.ivory, side * bodyW * 0.315, 0.675, faceZ, 0.19, 0.115, 0.035, 0.018, 0.22);
     soft(M.lamp, side * bodyW * 0.315, 0.68, faceZ + 0.020, 0.145, 0.074, 0.012, 0.014, 0.2);
     soft(M.orange, side * bodyW * 0.405, 0.545, faceZ + 0.012, 0.055, 0.035, 0.012, 0.008, 0.18);
-    cylinder(M.steel, side * bodyW * 0.45, 0.425, front - 0.006, 0.008, 0.006, { axis: 'z', seg: 6, res: 0.2 });
   }
   soft(M.ivory, 0, 0.475, front - 0.035, 0.30, 0.066, 0.014, 0.009, 0.18);
   decal(M.label, 0, 0.475, front - 0.025, 0.25, 0.048, '+z');

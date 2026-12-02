@@ -1,12 +1,11 @@
 // Both air-quality monitors share measured source parts and the same Korean label atlas.
 // Main colours come from each original's own vertex colours and material factors.
-import { allParts, roundedBox, box, cylinder, decal } from '../../kit.mjs';
+import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { drawing } from '../../style.mjs';
 import { original, bounds } from './_bundle-prp352-source.mjs';
 
 const SMALL = { seg: 1, res: 2 };
 const LARGE = { seg: 2, res: 2 };
-const HEX = (rgb) => '#' + rgb.map(v => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0')).join('');
 const multiply = (rgb, k) => rgb.map(v => Math.min(1, v * k));
 
 async function labelAtlas() {
@@ -32,6 +31,9 @@ async function labelAtlas() {
   ];
   const content = tiles.map(([title, subtitle, paper, ink], i) => {
     const x = i % 2 * 256, y = Math.floor(i / 2) * 64;
+    if ([0, 1, 2, 3, 4, 12].includes(i)) {
+      return `<g transform="translate(${x},${y})"><rect width="256" height="64" fill="${paper}"/><text x="128" y="46" font-family="WenQuanYi Zen Hei" font-size="${i >= 1 && i <= 3 ? 44 : i === 12 ? 27 : 35}" text-anchor="middle" fill="${ink}">${title}</text></g>`;
+    }
     return `<g transform="translate(${x},${y})"><rect width="256" height="64" fill="${paper}"/><rect x="3" y="3" width="250" height="58" rx="5" fill="none" stroke="${ink}" stroke-opacity=".3"/><text x="128" y="29" font-family="WenQuanYi Zen Hei" font-size="${title.length > 10 ? 20 : 24}" text-anchor="middle" fill="${ink}">${title}</text><text x="128" y="51" font-family="WenQuanYi Zen Hei" font-size="12" letter-spacing="1" text-anchor="middle" fill="${ink}">${subtitle}</text></g>`;
   }).join('');
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${content}</svg>`, 512, 512);
@@ -100,8 +102,8 @@ export default async function make(row) {
     for (let i = 11; i <= 14; i++) sourceBox(i, 0.0035, true);
     // Lesson geometry is copied verbatim: two green, three amber, four orange bars.
     for (let i = 15; i < src.length; i++) exact(i);
-    label(0, 0, 0.703, 0.0955, 0.31, 0.031);
-    for (let i = 0; i < 3; i++) label(1 + i, src[7 + i].center[0], 0.635, 0.107, 0.132, 0.042);
+    label(0, 0, 0.703, 0.0955, 0.31, 0.043);
+    for (let i = 0; i < 3; i++) label(1 + i, src[7 + i].center[0], 0.633, 0.107, 0.132, 0.049);
     label(10, 0, 0.3118, 0.242, 0.285, 0.052, 'up');
     label(11, -0.12, 0.358, 0.0955, 0.145, 0.025);
     // Instrument controls, separate from the original display content.
@@ -116,6 +118,12 @@ export default async function make(row) {
     // Rear hinge knuckles and a flush latch are attached to the service cover.
     for (const y of [0.433, 0.622]) roundedBox(steel, -0.298, y, -0.096, 0.009, 0.03, 0.004, 0.0015, SMALL);
     roundedBox(steel, 0.276, 0.535, -0.096, 0.009, 0.023, 0.003, 0.001, SMALL);
+    // Folded side returns of the service cover, on the existing ivory housing.
+    for (const sx of [-1, 1]) {
+      const face = sx > 0 ? '+x' : '-x';
+      decal(seam, sx * 0.3433, 0.523, -0.07, 0.0015, 0.367, face);
+      screw(sx * 0.3436, 0.36, 0.05, 0.004, face);
+    }
     for (const i of [1, 3]) {
       const p = src[i];
       decal(seam, p.center[0], 0.047, p.max[2] + 0.0001, 0.063, 0.0015, '+z');
@@ -130,7 +138,7 @@ export default async function make(row) {
     for (let i = 6; i <= 9; i++) sourceBox(i, 0.002, true);
     // Keep all three vertical lesson bars and the three solar stripes exactly where authored.
     for (let i = 12; i < src.length; i++) exact(i);
-    label(4, 0, 0.981, 0.144, 0.294, 0.035);
+    label(4, 0, 0.981, 0.144, 0.294, 0.052);
     label(12, 0, 0.741, 0.1587, 0.23, 0.026);
     label(15, -0.035, 0.663, 0.144, 0.19, 0.032);
     for (const x of [-0.177, 0.177]) for (const y of [0.643, 1.004]) screw(x, y, 0.1445, 0.0045);
@@ -144,9 +152,10 @@ export default async function make(row) {
     for (const z of [-0.083, 0.112]) screw(0.2035, 0.925, z, 0.004, '+x');
     // Weatherproof sensor: an intake band, cap seam and small service fasteners.
     cylinder(mat[5], 0, 1.176, 0.01408, 0.124, 0.0027, { seg: 12, res: 2 });
-    for (const x of [-0.038, -0.019, 0, 0.019, 0.038]) {
-      const z = 0.01408 + Math.sqrt(0.0732165 ** 2 - x ** 2);
-      decal(dark, x, 1.136, z + 0.0003, 0.006, 0.041, '+z');
+    const apothem = src[10].size[0] / 2 * Math.cos(Math.PI / 12);
+    for (let i = 0; i < 12; i++) {
+      const p = decal(dark, 0, 1.136, src[10].center[2] + apothem + 0.00012, 0.006, 0.041, '+z');
+      transform(p, { rotY: 15 + i * 30, about: [0, 1.136, src[10].center[2]] });
     }
     // Anchor bolts and a locking screw remain small compared with the measured pole.
     for (const x of [-0.053, 0.053]) for (const z of [-0.039, 0.067]) screw(x, 0.0802, z, 0.006, 'up');
