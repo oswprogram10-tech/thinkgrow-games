@@ -98,6 +98,7 @@ function makeThreeStream(row, source, bank) {
     for (const y of [0.354, 0.592]) rb(steel, x - 0.061, y, sign * 0.244, 0.014, 0.027, 0.009, 0.002);
     for (const dx of [-0.055, 0.055]) bolt(steel, x + dx, 0.333, sign * 0.247, 'z', 0.003);
     rb(dark, x + 0.051, 0.469, sign * 0.246, 0.009, 0.016, 0.004, 0.002);
+    rb(dark, x, 0.615, sign * 0.2456, 0.11, 0.0018, 0.0012, 0.0003);
   }
   // The measured twelve-sided silver hood has no square or flared white brim.
   copyOriginal(metal[8], () => steel, 12);
@@ -125,6 +126,7 @@ function makeCompactor(row, source, bank) {
   sticker(label, 3, 0, 0.62, 0.246, 0.15, 0.075);
   sticker(label, 8, 0, 0.902, 0.253, 0.114, 0.024);
   sticker(label, 11, 0, 0.0508, 0.263, 0.12, 0.025, 'up');
+  for (const x of [-0.06, 0, 0.06]) rb(frame, x, 0.0503, 0.268, 0.0018, 0.0006, 0.026, 0.0002);
   // Separate solar tiles and fine bus lines stay navy, on the original top panel.
   for (const x of [-0.145, 0, 0.145]) rb(dark, x, 1.0602, 0, 0.002, 0.0004, 0.414, 0.0001);
   for (const z of [-0.14, 0, 0.14]) rb(frame, 0, 1.0602, z, 0.414, 0.0004, 0.0018, 0.0001);
@@ -151,6 +153,8 @@ function makeTwinBin(row, source, bank) {
     sticker(label, tile, x, 0.323, sign * 0.241, 0.116, 0.055, sign > 0 ? '+z' : '-z');
     for (const y of [0.28, 0.64]) rb(steel, x - 0.084, y, sign * 0.241, 0.011, 0.032, 0.006, 0.002);
     bolt(steel, x + 0.083, 0.44, sign * 0.243, 'z', 0.003);
+    rb(dark, x + 0.083, 0.433, sign * 0.242, 0.0018, 0.009, 0.002, 0.0003);
+    rb(dark, x, 0.748, sign * 0.2408, 0.188, 0.0016, 0.0016, 0.0003);
   }
   for (const y of [0.195, 0.715]) for (const x of [-0.223, 0.223]) for (const sign of [-1, 1]) bolt(steel, x, y, sign * 0.255, 'z', 0.0035);
 }
@@ -160,9 +164,15 @@ function makeWoodBarrel(row, source, bank) {
   const wood = mat(slats[0].color, 'wood', 'Original warm brown wood with fine grain');
   const iron = mat(ironParts[0].color), brass = mat(ironParts[7].color, 'paint'), liner = mat(brassParts[0].color, 'plain');
   // Each slat keeps the original unrotated 6 x 6 cm section and 62 cm height.
-  for (const slat of slats) {
+  for (const [index, slat] of slats.entries()) {
     const part = measuredBox(wood, slat, 0.0035);
-    part.uvs = part.uvs.map((value, i) => i % 2 ? value : value * 1.8);
+    // The style recipe's grain runs along u: turn it to follow the long slat.
+    for (let i = 0; i < part.positions.length / 3; i++) {
+      const [x, y, z] = part.positions.slice(i * 3, i * 3 + 3);
+      const [nx, ny] = part.normals.slice(i * 3, i * 3 + 3);
+      part.uvs[i * 2] = Math.abs(ny) > 0.7 ? x * 6 : y / 0.44 + index * 0.137;
+      part.uvs[i * 2 + 1] = Math.abs(ny) > 0.7 ? z * 6 : (Math.abs(nx) > 0.7 ? z : x) / 0.11 + index * 0.173;
+    }
   }
   for (let i = 0; i < 4; i++) measuredBox(iron, ironParts[i], 0.003);
   hoop(iron, 0.22, 0.05, 0.12, 0.045);
@@ -183,6 +193,8 @@ function makeWoodBarrel(row, source, bank) {
   sticker(label, 6, 0, 0.639, 0.244, 0.106, 0.046);
   rb(iron, -0.028, 0.195, 0.239, 0.009, 0.075, 0.005, 0.002);
   rb(iron, -0.028, 0.665, 0.239, 0.009, 0.075, 0.005, 0.002);
+  rb(iron, 0.026, 0.515, 0.241, 0.012, 0.033, 0.004, 0.002);
+  bolt(brass, 0.026, 0.521, 0.244, 'z', 0.0035);
 }
 
 const makers = {

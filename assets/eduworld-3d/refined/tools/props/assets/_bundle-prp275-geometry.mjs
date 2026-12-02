@@ -47,6 +47,7 @@ export function polygon(material, poly, depth, bevel = 0.004, sideMaterials = []
   const rings = [[-depth / 2, inner], [-depth / 2 + bevel, poly], [depth / 2 - bevel, poly], [depth / 2, inner]];
   const made = [];
   for (let edge = 0; edge < n; edge++) {
+    if (sideMaterials[edge] === null) continue;
     const P = [], N = [], U = [], I = [], e = (edge + 1) % n;
     for (let j = 0; j < 3; j++) {
       const v = [[...rings[j][1][edge], rings[j][0]], [...rings[j][1][e], rings[j][0]], [...rings[j + 1][1][e], rings[j + 1][0]], [...rings[j + 1][1][edge], rings[j + 1][0]]];
@@ -66,8 +67,8 @@ export function polygon(material, poly, depth, bevel = 0.004, sideMaterials = []
   return made;
 }
 
-export function arrow(material, root, shoulder, tip, y, h, depth, { rotY = 0, edgeMaterial = material } = {}) {
-  const parts = polygon(material, [[root, y - h / 2], [shoulder, y - h / 2], [tip, y], [shoulder, y + h / 2], [root, y + h / 2]], depth, 0.0035, [material, edgeMaterial, edgeMaterial, material, material]);
+export function arrow(material, root, shoulder, tip, y, h, depth, { rotY = 0, edgeMaterial = material, openRoot = false } = {}) {
+  const parts = polygon(material, [[root, y - h / 2], [shoulder, y - h / 2], [tip, y], [shoulder, y + h / 2], [root, y + h / 2]], depth, 0.0035, [material, edgeMaterial, edgeMaterial, material, openRoot ? null : material]);
   for (const p of parts) transform(p, { rotY });
   return parts;
 }

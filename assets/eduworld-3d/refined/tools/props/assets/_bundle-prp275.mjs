@@ -56,9 +56,10 @@ function street(m) {
       transform(bolt, { rotY: s.rotY });
     }
   }
-  for (const x of [-0.092, 0.092]) for (const z of [-0.071, 0.071]) {
-    round(m.steel, x, 0.095, z, 0.009, 0.009, 'y', 8, 0);
-    screw(m, x, 0.1002, z, 'up', 0, 0.013);
+  for (const x of [-0.11, 0.11]) for (const z of [-0.09, 0.09]) {
+    round(m.pole, x, 0.101, z, 0.013, 0.004, 'y', 8, 0);
+    round(m.steel, x, 0.106, z, 0.009, 0.009, 'y', 8, 0);
+    screw(m, x, 0.111, z, 'up', 0, 0.013);
   }
   postTag(m, 0.86, 0.056);
   // Fine cast seam and restrained scuffs stay on the original dark pole.
@@ -67,7 +68,13 @@ function street(m) {
 
 function trail(m) {
   soft(m.stone, 0, 0.07, 0, 0.24, 0.14, 0.24, 0.01, { seg: 2 });
-  soft(m.timber, 0, 1.095, 0, 0.12, 1.91, 0.12, 0.006, { res: 0.45, uv: 0.65 });
+  const timber = soft(m.timber, 0, 1.095, 0, 0.12, 1.91, 0.12, 0.006, { res: 0.45, uv: 0.65 });
+  // The recipe's grain runs along u: make it run up the post on every vertical face.
+  for (let i = 0; i < timber.positions.length / 3; i++) {
+    const [x, y, z] = timber.positions.slice(i * 3, i * 3 + 3), [nx, ny] = timber.normals.slice(i * 3, i * 3 + 2);
+    timber.uvs[i * 2] = (Math.abs(ny) > 0.7 ? x : y) / 0.65;
+    timber.uvs[i * 2 + 1] = (Math.abs(nx) > 0.7 || Math.abs(ny) > 0.7 ? z : x) / 0.65;
+  }
   soft(m.cap, 0, 2.075, 0, 0.2, 0.05, 0.2, 0.006);
   // The source has a distinctive downward-pointed gable cap. Retain its direction and position.
   polygon(m.roof, [[-0.103923, 2.16], [0, 1.98], [0.103923, 2.16]], 0.24, 0.003);
@@ -81,7 +88,7 @@ function trail(m) {
   for (const s of signs) {
     // The z arms are 2 cm shorter than the x arms in the original.
     const zArm = Math.abs(s.rotY) === 90, tip = zArm ? 0.23 : 0.25, shoulder = tip - 0.07;
-    arrow(s.color, -0.06, shoulder, tip, s.y, 0.14, 0.05, { rotY: s.rotY, edgeMaterial: m.white });
+    arrow(s.color, -0.06, shoulder, tip, s.y, 0.14, 0.05, { rotY: s.rotY, edgeMaterial: m.white, openRoot: true });
     // Original ivory/white plaques stay white and in the same place.
     if (s.rotY !== 90) {
       const side = s.rotY === 0 ? 1 : -1;
@@ -174,9 +181,10 @@ function clock(m) {
   }
   turned(m.gold, [[0, 2.2], [0.047, 2.2], [0.05, 2.207], [0.043, 2.222], [0.004, 2.3], [0, 2.3]], 16);
   postTag(m, 1.025, 0.066, 0.085);
-  for (const x of [-0.102, 0.102]) for (const z of [-0.071, 0.071]) {
-    round(m.iron, x, 0.098, z, 0.008, 0.008, 'y', 8, 0);
-    screw(m, x, 0.1025, z, 'up', 0, 0.012);
+  for (const x of [-0.123, 0.123]) for (const z of [-0.101, 0.101]) {
+    round(m.iron, x, 0.116, z, 0.012, 0.008, 'y', 8, 0);
+    round(m.steel, x, 0.122, z, 0.008, 0.012, 'y', 8, 0);
+    screw(m, x, 0.1285, z, 'up', 0, 0.012);
   }
 }
 

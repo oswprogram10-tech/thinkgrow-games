@@ -51,17 +51,18 @@ export const ART = {
 function signAtlas() {
   const a = ORIGINAL['001'], b = ORIGINAL['003'], c = ORIGINAL['002'], d = ORIGINAL['004'];
   const rows = [
-    ['도서관', '200 m  →', a.blue], ['공원', '←  150 m', a.green], ['학교', '300 m  →', a.red],
-    ['식물원', '120 m  →', b.green], ['산책길', '←  80 m', b.tan], ['연못', '60 m  →', b.teal], ['쉼터', '←  90 m', b.red],
+    ['도서관', '200 m', a.blue], ['공원', '150 m', a.green], ['학교', '300 m', a.red],
+    ['식물원', '120 m', b.green], ['산책길', '80 m', b.tan], ['연못', '60 m', b.teal], ['쉼터', '90 m', b.red],
     ['우리 동네', 'TOWN GUIDE', c.yellow], ['도서관', '200 m  →', c.blue], ['공원', '←  150 m', c.green], ['학교', '300 m  →', c.red],
-    ['광장', '100 m  →', d.iron], ['도서관', '←  200 m', d.iron], ['공원', '150 m  →', d.iron], ['시장', '←  250 m', d.iron],
+    ['광장', '100 m', d.iron], ['도서관', '200 m', d.iron], ['공원', '150 m', d.iron], ['시장', '250 m', d.iron],
     ['마을 안내', 'TG  0275', a.white],
   ];
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${rows.map(([label, distance, color], i) => {
     const x = (i % 2) * 256, y = Math.floor(i / 2) * 64, dark = i === 7 || i === 15, ink = dark ? '#27362f' : '#fffaf0';
     return `<g transform="translate(${x},${y})"><rect width="256" height="64" fill="${rgb(color)}"/>` +
       `<path d="M13 7 H243 M13 57 H243" stroke="${ink}" stroke-width="1" opacity=".36"/>` +
-      text(label, 128, 32, 29, ink, 'text-anchor="middle"') + text(distance, 128, 51, 15, ink, 'text-anchor="middle"') + '</g>';
+      text(label, 128, 32, 30, ink, `text-anchor="middle" font-weight="600" textLength="${Math.min(216, label.replace(/\s/g, '').length * 62)}" lengthAdjust="spacingAndGlyphs"`) +
+      text(distance, 128, 52, 17, ink, 'text-anchor="middle"') + '</g>';
   }).join('')}</svg>`;
 }
 
