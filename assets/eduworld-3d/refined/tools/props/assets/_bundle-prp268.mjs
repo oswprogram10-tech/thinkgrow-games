@@ -24,8 +24,9 @@ function label(x, y, z, w, h, index, facing = '+z') {
 }
 
 function screw(x, y, z, facing = '+z', mat = M.metal, size = 0.007) {
-  cyl(mat, x, y, z, size, 0.0025, 'z', 8);
-  box(M.ink, x, y, z + (facing === '-z' ? -1 : 1) * 0.0016, size * 0.95, 0.0012, 0.0006);
+  const head = cyl(mat, x, y, z, size, 0.0025, 'z', 8);
+  const slot = box(M.ink, x, y, z + (facing === '-z' ? -1 : 1) * 0.0016, size * 0.95, 0.0012, 0.0006);
+  return [head, slot];
 }
 
 function tray(source, mat = M.tray) {
@@ -45,7 +46,7 @@ function eraser(x, y, z, w = 0.16) {
 
 function chalks(y, z, spacing = 0.22) {
   [-1, 0, 1].forEach((s, i) => {
-    const p = cyl(i === 1 ? M.butter : M.chalk, s * spacing, y, z, 0.007, 0.105 - i * 0.013, 'x', 8);
+    const p = cyl(M.chalk, s * spacing, y, z, 0.007, 0.105 - i * 0.013, 'x', 8);
     transform(p, { rotY: i === 1 ? 3 : -2, about: [s * spacing, y, z] });
     rb(M.chalk, s * spacing + 0.025, y + 0.007, z, 0.004, 0.001, 0.006, 0.0003);
   });
@@ -108,7 +109,10 @@ function foldingChalk(o) {
     for (const s of [-1, 1]) {
       const hingeX = i === 0 ? -0.632 : 0.632, hingeY = 0.5 + s * 0.32;
       cyl(M.pin, hingeX, hingeY, -0.089, 0.009, 0.075, 'y', 8);
-      for (const dy of [-0.016, 0.016]) screw(hingeX + (i ? 0.009 : -0.009), hingeY + dy, -0.055, '+z', M.pin, 0.0035);
+      for (const dy of [-0.016, 0.016]) {
+        screw((i ? -1 : 1) * (wing.size[0] / 2 - 0.019), s * 0.32 + dy, wing.size[2] / 2 + 0.001, '+z', M.pin, 0.0035)
+          .forEach(p => orient(p, wing));
+      }
     }
     const handle = rb(M.metal, 0, 0, wing.size[2] / 2 + 0.003, 0.022, 0.12, 0.008, 0.003);
     transform(handle, { move: [(i ? 1 : -1) * (wing.size[0] / 2 - 0.036), -0.20, 0] });
@@ -142,7 +146,10 @@ function mobileBoard(o) {
     cyl(M.rubber, x + s * 0.029, 1.178, 0, 0.024, 0.012, 'x', 10);
     rb(M.metal, x, 0.52, 0, 0.048, 0.027, 0.048, 0.004);
     screw(x, 0.52, 0.026, '+z', M.metal, 0.005);
-    for (const z of [-0.30, 0.30]) screw(x, 0.102, z, '+z', M.metal, 0.004);
+    for (const z of [-0.29, 0.29]) {
+      cyl(M.metal, x, 0.117, z, 0.004, 0.003, 'y', 8);
+      box(M.ink, x, 0.1187, z, 0.004, 0.0006, 0.001);
+    }
   }
   markers(shelf);
   eraser(0.47, shelf.center[1] - 0.008, shelf.center[2], 0.14);
@@ -156,13 +163,20 @@ function easelBoard(o) {
   const [back, face, shelf, lip] = o.body;
   originalBox(M.wood, back, 0.007, 2);
   originalBox(M.face, face, 0.004);
-  faceArt(face, [0, 256, 256, 256]);
+  orient(atlas(decal(M.art, 0, 0, face.size[2] / 2 + 0.0006, 0.63, 0.69, '+z'), [0, 256, 256, 256]), face);
   tray(shelf);
   originalBox(M.wood, lip, 0.006);
   o.legs.forEach(p => originalBox(M.wood, p, 0.004));
-  for (const x of [-0.408, 0.408]) {
-    screw(x, 1.13, 0.21, '+z', M.pin, 0.006);
-    screw(x, 0.78, 0.273, '+z', M.pin, 0.005);
+  for (const leg of o.legs.slice(0, 2)) for (const y of [1.13, 0.78]) {
+    const major = leg.size.indexOf(Math.max(...leg.size)), longAxis = leg.axes[major];
+    const along = (y - leg.center[1]) / longAxis[1];
+    const center = leg.center.map((v, k) => v + longAxis[k] * along);
+    const exit = Math.min(...leg.axes.map((axis, k) => {
+      if (Math.abs(axis[2]) < 1e-8) return Infinity;
+      const local = k === major ? along : 0;
+      return ((axis[2] > 0 ? 1 : -1) * leg.size[k] / 2 - local) / axis[2];
+    }).filter(v => v > 0));
+    screw(center[0], y, center[2] + exit + 0.001, '+z', M.pin, y > 1 ? 0.006 : 0.005);
   }
   // Two small spring clips on the original wooden top frame.
   for (const x of [-0.48, 0.48]) {
@@ -175,8 +189,10 @@ function easelBoard(o) {
   rb(M.metal, 0, 1.42, backZ - 0.002, 0.065, 0.09, 0.005, 0.004);
   for (const y of [1.395, 1.446]) screw(0, y, backZ - 0.005, '-z', M.pin, 0.005);
   // A narrow stay fixes the rear leg at its original spread, rather than adding a fourth leg.
-  const stay = rb(M.pin, 0, 0.75, -0.03, 0.014, 0.012, 0.27, 0.003);
-  transform(stay, { rotX: -20, about: [0, 0.75, -0.03] });
+  const rear = o.legs[2].center, front = [0, 0.84, backZ + 0.01];
+  const midpoint = rear.map((v, k) => (v + front[k]) / 2), dy = front[1] - rear[1], dz = front[2] - rear[2];
+  const stay = rb(M.pin, ...midpoint, 0.014, 0.012, Math.hypot(dy, dz), 0.003);
+  transform(stay, { rotX: -Math.atan2(dy, dz) * 180 / Math.PI, about: midpoint });
   frontFrameScrews(back);
   label(0, 0.684, 0.2603, 0.20, 0.028, 3);
   label(0.24, 0.84, backZ - 0.0008, 0.20, 0.063, 4, '-z');
@@ -214,10 +230,10 @@ export default async function make(row) {
   const wheel = type === 3 ? original.primitives[1].colors[0] : steel.map((v, i) => i === 3 ? 1 : v * 0.69);
   const pin = type === 4 ? original.primitives[1].colors[0] : linear(PALETTE.brass);
   const textures = [
-    await woodTexture({ base: srgb(wood), grain: WOODS.oak.grain }, { size: 256, seed: 268, marks: true }),
+    await woodTexture({ base: srgb(wood), grain: WOODS.oak.grain * 0.55 }, { size: 256, seed: 268, marks: true }),
     type === 4 ? await texture(256, (u, v) => {
-      const coarse = fbm(u, v, 19, 268, 3), fleck = noise(u, v, 128, 112);
-      const shade = 1 + (coarse - 0.5) * 0.13 + (fleck - 0.5) * 0.12 - (fleck > 0.83 ? 0.06 : 0);
+      const coarse = fbm(u, v, 64, 268, 2), fleck = noise(u, v, 128, 112);
+      const shade = 1 + (coarse - 0.5) * 0.06 + (fleck - 0.5) * 0.09 - (fleck > 0.88 ? 0.035 : 0);
       return srgb(face).map(v => v * shade);
     }) : await paintTexture(srgb(face), { size: 128, seed: 268, chips: 1 }),
     await metalTexture(srgb(steel), { size: 128, seed: 268 }),
