@@ -1,0 +1,8 @@
+{
+ "model:ew3d-characters-teacher-001": {
+  "file": "ew3d-characters-teacher-001-v1.glb",
+  "refines": "321d4b38fb24474e5e60014321437d544d875dcb45c3a4256113fba6f5456892",
+  "role": "prop",
+  "path": "assets/library/characters/ew3d-characters-teacher-001-v1.glb"
+ }
+}

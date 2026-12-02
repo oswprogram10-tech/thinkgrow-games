@@ -62,6 +62,8 @@ export function line(material, start, end, width, normal = [0, 0, 1]) {
 
 export function label(material, tile, x, y, z, w, h, facing = '+z') {
   const part = decal(material, x, y, z, w, h, facing);
+  // Opaque printed badge/screen surfaces also count toward the strict catalog bounds.
+  part.decal = false;
   const tx = tile % 4, ty = Math.floor(tile / 4), inset = 0.5 / 512;
   part.uvs = part.uvs.map((v, k) => ((k % 2 === 0 ? tx : ty) + v) / 4 + (v ? -inset : inset));
   return part;
