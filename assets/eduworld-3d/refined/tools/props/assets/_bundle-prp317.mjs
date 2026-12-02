@@ -116,11 +116,11 @@ function coil(row) {
   cylinder(3, -0.035, 0.655, 0, 0.055, 0.550, { axis: 'x', seg: 12, bevel: 0.006, res: 0.12 });
   // Ten copper turns around the horizontal core.  Each ring is made from short
   // touching tube sections, so the wire remains visibly round from both views.
-  const first = -0.252, last = 0.182, turns = 9, ringRadius = 0.0987;
+  const first = -0.252, last = 0.182, turns = 10, ringRadius = 0.0987;
   for (let i = 0; i < turns; i++) {
     const x = first + (last - first) * i / (turns - 1), points = [];
-    for (let j = 0; j <= 6; j++) {
-      const a = 2 * Math.PI * j / 6;
+    for (let j = 0; j <= 8; j++) {
+      const a = 2 * Math.PI * j / 8;
       points.push([x, 0.655 + ringRadius * Math.cos(a), ringRadius * Math.sin(a)]);
     }
     polyline(5, points, 0.0062);

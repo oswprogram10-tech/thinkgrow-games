@@ -70,8 +70,28 @@ function title(material, y = 0.3253) {
 }
 function screw(material, groove, x, y, z, facing = 'up', radius = 0.006) {
   cylinder(material, x, y, z, radius, 0.0018, { axis: facing === 'up' ? 'y' : 'z', seg: 8, res: 1 });
-  if (facing === 'up') roundedBox(groove, x, y + 0.001, z, radius, 0.0008, 0.0013, 0.0003, { seg: 1, res: 1 });
-  else roundedBox(groove, x, y, z + 0.001, radius, 0.0013, 0.0008, 0.0003, { seg: 1, res: 1 });
+  // A recessed-looking printed slot needs four points rather than a tiny box.
+  decal(groove, x, y + (facing === 'up' ? 0.001 : 0), z + (facing === 'up' ? 0 : 0.001), radius, 0.0013, facing);
+}
+function chamberMark(c, material, index) {
+  const vertices = [], normals = [], indices = [], uvs = [], nx = 4, ny = 2;
+  const w = c.size[0] * 0.52, h = c.size[1] * 0.085;
+  const centerY = c.center[1] + (index < 2 ? 0.12 : -0.13) * c.size[1];
+  const col = index % 2, row = Math.floor(index / 2);
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    const x = c.center[0] + (i / nx - 0.5) * w, y = centerY + (j / ny - 0.5) * h;
+    const ux = (x - c.center[0]) * 2 / c.size[0], uy = (y - c.center[1]) * 2 / c.size[1];
+    const uz = Math.sqrt(Math.max(0, 1 - ux * ux - uy * uy));
+    vertices.push([x, y, c.center[2] + uz * c.size[2] / 2 + 0.0004]);
+    normals.push(norm([ux / c.size[0], uy / c.size[1], uz / c.size[2]]));
+    uvs.push((col + i / nx) / 2, (row + 1 - j / ny) / 2);
+  }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const a = j * (nx + 1) + i, b = a + nx + 1;
+    indices.push(a, a + 1, b, a + 1, b + 1, b);
+  }
+  const p = mesh(material, vertices, indices, normals);
+  p.uvs = uvs; p.decal = true;
 }
 function jar(c, material, liquid, scaleMaterial) {
   const [x, y, z] = c.center, radius = c.size[0] / 2, bottom = c.min[1], top = c.max[1];
@@ -106,6 +126,7 @@ export default async function make(row) {
   const steel = material(fastenerSource, 'Brushed fasteners');
   const label = materials.push({ name: 'Korean lesson label', texture: 1 }) - 1;
   const scale = materials.push({ name: 'Reservoir graduations', texture: 2 }) - 1;
+  const marks = materials.push({ name: 'Chamber names printed on original colours', texture: 3 }) - 1;
   const organs = variant === 1 ? [11, 12, 13, 14] : variant === 2 ? [15, 16, 17, 18] : [13, 14, 15, 16];
   const copiedLesson = variant === 1 ? [15, 16, 17, 18, 19, 20] : variant === 2 ? [19, 20, 23, 24] : [17, 18, 21, 24];
   const jarIds = variant === 3 ? [25, 26] : [];
@@ -128,8 +149,9 @@ export default async function make(row) {
       const radius = c.id === 4 ? 0.008 : c.id === 5 ? 0.004 : c.size[1] > 0.4 ? 0.005 : 0.003;
       rounded(c, m[c.id], radius, [4, 5, 6].includes(c.id) ? 2 : 1);
     }
-    allParts()[first].sourcePartId = c.id;
+    for (let i = first; i < allParts().length; i++) allParts()[i].sourcePartId = c.id;
   }
+  for (let i = 0; i < organs.length; i++) chamberMark(parts[organs[i]], marks, i);
   // Fine assembly details are added around, never in place of, the lesson.
   for (const x of [-0.445, 0.445]) for (const z of [-0.27, 0.27]) {
     screw(steel, dark, x, 0.3250, z);
@@ -168,6 +190,11 @@ export default async function make(row) {
       width: 320, height: 78, paper, border: '#43879b', radius: 10, out: [256, 64],
     }),
     await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="256"><rect width="128" height="256" fill="${paper}"/><g fill="none" stroke="#53727b" stroke-width="2"><path d="M99 18v220"/>${Array.from({ length: 12 }, (_, i) => `<path d="M${i % 3 ? 107 : 101} ${22 + i * 19}h13"/>`).join('')}</g></svg>`, 128, 256),
+    await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${organs.map((id, i) => {
+      const rgb = parts[id].color.slice(0, 3).map(v => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)));
+      const x = (i % 2) * 256, y = Math.floor(i / 2) * 128;
+      return `<rect x="${x}" y="${y}" width="256" height="128" fill="rgb(${rgb.join(',')})"/><text x="${x + 128}" y="${y + 83}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="54" fill="#f8f4e8">${['우심방', '좌심방', '우심실', '좌심실'][i]}</text>`;
+    }).join('')}</svg>`, 512, 256),
   ];
   return { materials, textures, bake: { strength: 0.018 } };
 }
