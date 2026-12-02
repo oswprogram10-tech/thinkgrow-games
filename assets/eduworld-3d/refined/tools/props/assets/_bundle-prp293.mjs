@@ -118,12 +118,13 @@ function makeMaterials(variant) {
       { name: 'Original slate metal, adjusted for metallic 0.48', color: rgba(metalRgb([85, 104, 121])) },
       { name: 'Original brass hardware, adjusted for metallic 0.48', color: rgba(metalRgb([179, 119, 38])) },
       { name: 'Original red learning detail', color: rgba([204, 39, 30]) },
-      { name: 'Original teal gear', color: rgba([42, 154, 159]) },
-      { name: 'Original orange gear', color: rgba([229, 149, 28]) },
-      { name: 'Original green gear', color: rgba([55, 121, 80]) },
-      { name: 'Original blue gear', color: rgba([23, 88, 161]) },
+      { name: 'Original teal gear, metallic compensation', color: rgba(metalRgb([42, 154, 159])) },
+      { name: 'Original orange gear, metallic compensation', color: rgba(metalRgb([229, 149, 28])) },
+      { name: 'Original green gear, metallic compensation', color: rgba(metalRgb([55, 121, 80])) },
+      { name: 'Original blue gear, metallic compensation', color: rgba(metalRgb([23, 88, 161])) },
       { name: 'Korean science labels', texture: 0, color: [1, 1, 1, 1] },
       { name: 'Original dark axle detail', color: rgba([16, 23, 33]) },
+      { name: 'Original red gear, metallic compensation', color: rgba(metalRgb([204, 39, 30])) },
     ],
   };
 }
@@ -229,7 +230,7 @@ function rackAndPinion(row, c, tableInfo) {
     box(c.dark, x, 0.577, rackZ + 0.024, 0.0025, 0.007, 0.002);
   }
 
-  c.extraParts.push(cog(c.red, 0, centerY, 0.04, 0.152, 0.1804, 12, 0.05));
+  c.extraParts.push(cog(c.redGear, 0, centerY, 0.04, 0.152, 0.1804, 12, 0.05));
   cyl(c.brass, 0, centerY, 0.04, 0.041, 0.093, 'z', 14);
   cyl(c.steel, 0, centerY, 0.0915, 0.029, 0.010, 'z', 12);
   cyl(c.axle, 0, centerY, 0.101, 0.011, 0.012, 'z', 10);
@@ -249,7 +250,7 @@ export default async function make(row) {
   const variant = row.short.endsWith('-002') ? 1 : row.short.endsWith('-003') ? 2 : 0;
   const c = {
     foot: 0, fascia: 1, ivory: 2, dark: 3, steel: 4, brass: 5,
-    red: 6, teal: 7, orange: 8, green: 9, blue: 10, print: 11, axle: 12,
+    red: 6, teal: 7, orange: 8, green: 9, blue: 10, print: 11, axle: 12, redGear: 13,
     extraParts: [],
   };
   const { materials, fasciaRgb } = makeMaterials(variant);
@@ -261,7 +262,7 @@ export default async function make(row) {
     const gears = [
       { x: -0.24, y: 0.745, r: 0.2003, root: 0.172, teeth: 12, material: c.teal },
       { x: 0.08, y: 0.745, r: 0.142, root: 0.112, teeth: 8, material: c.orange },
-      { x: 0.34, y: 0.745, r: 0.1393, root: 0.112, teeth: 8, material: c.red },
+      { x: 0.34, y: 0.745, r: 0.1393, root: 0.112, teeth: 8, material: c.redGear },
     ];
     gantry(row, topY, c, 0.745, gears[0].x - gears[0].r, gears.at(-1).x + gears.at(-1).r);
     gearAssembly(c, { gears });

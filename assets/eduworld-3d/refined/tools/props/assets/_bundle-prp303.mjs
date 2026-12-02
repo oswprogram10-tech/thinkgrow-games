@@ -43,7 +43,7 @@ function addTable(frame) {
   // Thin warm-ivory top, inset just inside the coloured frame's outer edge.
   block(M.cream, 0, 0.409, 0, 0.926, 0.012, 0.556, 0.004, PANEL);
   // A neat front apron badge and paired flush fasteners.
-  decal(M.label, 0, 0.3705, 0.2901, 0.15, 0.039, '+z');
+  decal(M.label, 0, 0.3705, 0.29, 0.15, 0.039, '+z');
   for (const sx of [-1, 1]) cylinder(M.steel, sx * 0.36, 0.3705, 0.289, 0.005, 0.002, { axis: 'z', seg: 8, res: 1 });
 }
 
@@ -133,7 +133,7 @@ async function makeVibratingPlate() {
     const x = -0.22 + (0.44 * i) / 14, z = (0.15 * x) / 0.22;
     for (const sign of [-1, 1]) {
       if (i === 7 && sign === 1) continue;
-      cylinder(M.ochre, x, 0.58, sign * z, 0.009, 0.018, { axis: 'y', seg: 8, res: 1 });
+      cylinder(M.ochre, x, 0.58, sign * z, 0.009, 0.018, { axis: 'y', seg: 6, res: 1 });
     }
   }
   // Source control module: sage green body at the front-right corner, white-faced gauge and red needle.
@@ -152,7 +152,7 @@ async function makeVibratingPlate() {
   // Fine graduated slider marks and one red status jewel make the dark actuator
   // face read as a fitted science control rather than an unmarked slab.
   for (const x of [0.095, 0.112, 0.129, 0.146, 0.163, 0.18])
-    block(M.steel, x, 0.462, 0.1098, 0.0025, 0.009, 0.0012, 0.0005, SMALL);
+    line(M.steel, x, 0.462, 0.1092, 0.0025, 0.009, 0.0012);
   cylinder(M.red, 0.218, 0.462, 0.110, 0.004, 0.0015, { axis: 'z', seg: 8, res: 1 });
   // Label and accessible adjusting buttons on the green control's lower front edge.
   decal(M.label, 0.33, 0.428, 0.186, 0.09, 0.018, '+z');
