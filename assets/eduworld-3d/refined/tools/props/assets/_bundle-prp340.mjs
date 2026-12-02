@@ -78,7 +78,9 @@ function addCab(row, bodyW, roofY) {
   const center = [0, 1, 2].map(k => wind.reduce((s, p) => s + p[k], 0) / 4);
   const border = wind.map(p => p.map((v, k) => center[k] + (v - center[k]) * 1.035));
   quad(M.navy, border, [0, 0.42, 0.91]);
-  quad(M.glass, wind.map(p => p.map((v, k) => center[k] + (v - center[k]) * 0.965)), [0, 0.42, 0.91]);
+  // Lift the glass off the navy border plane along the face normal so the two do not z-fight (streaks).
+  const lift = [0, 0.42 * 0.006, 0.91 * 0.006];
+  quad(M.glass, wind.map(p => p.map((v, k) => center[k] + (v - center[k]) * 0.965 + lift[k])), [0, 0.42, 0.91]);
 
   // Side panes sit on the original cab sides; the painted red pillars stay visible.
   const sideWindow = [[zAtFront(y0) - 0.06, y0], [zAtFront(y1) - 0.06, y1], [rearZ + 0.12, y1], [rearZ + 0.12, y0]];
@@ -211,11 +213,11 @@ function addLadder(row, amber) {
   cylinder(M.steel, 0, 1.485, -0.309, 0.22, 0.08, { axis: 'y', seg: 16, res: 0.2 });
   // Cream outer rails, steel sliding rails, and the dark, evenly spaced rungs.
   for (const x of [-0.178, 0.178]) soften(M.ivory, x, yTop, z0, 0.036, 0.036, length, 0.008, 0.35);
-  for (const x of [-0.255, 0.255]) soften(M.steel, x, rungY, -0.416, 0.048, 0.048, length, 0.009, 0.35);
+  for (const x of [-0.255, 0.255]) soften(M.ivory, x, rungY, -0.416, 0.048, 0.048, length, 0.009, 0.35);
   const rungCount = 13, rungStart = -1.497, rungEnd = 0.698;
   for (let i = 0; i < rungCount; i++) {
     const z = rungStart + (rungEnd - rungStart) * i / (rungCount - 1);
-    soften(M.navy, 0, rungY, z, 0.509, 0.028, 0.028, 0.006, 0.3);
+    soften(M.ivory, 0, rungY, z, 0.509, 0.028, 0.028, 0.006, 0.3); // original ladder is cream throughout
   }
   // Two guide shoes at the extending end and visible sliding rail overlap.
   for (const x of [-0.27, 0.27]) soften(M.navy, x, yTop - 0.045, z0 + length * 0.42, 0.065, 0.06, 0.09, 0.012, 0.3);

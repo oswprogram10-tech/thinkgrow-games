@@ -2,7 +2,7 @@
 // The source is a low-poly bus family with COLOR_0 swatches.  The silhouettes,
 // wheel anchors, window counts, door side, and front (+z) are retained here;
 // the extra geometry supplies the small fitted details that the source implies.
-import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { box, roundedBox, cylinder, decal } from '../../kit.mjs';
 import { labelTexture } from '../../style.mjs';
 
 const SOURCE = {
@@ -110,12 +110,12 @@ const plain = (material, x, y, z, w, h, d, options = {}) => box(material, x, y, 
 
 function sideWindow(mats, side, bodyW, y, z, h, d) {
   const bodySide = bodyW / 2;
-  // The frame, pane, and a small upper reflection are all attached to the same side skin.
+  // The pale original trim, pane, and body-side seating stay on the same side skin.
   plain(mats.CREAM, side * (bodySide + 0.010), y, z, 0.022, h + 0.040, d + 0.040);
   decal(mats.GLASS, side * (bodySide + 0.023), y, z, d, h, side > 0 ? '+x' : '-x');
 }
 
-function frontWindow(mats, plane, w, h, y, z, { divider = true } = {}) {
+function frontWindow(mats, plane, w, h, y, z) {
   soft(mats.CREAM, 0, y, z, w + 0.050, h + 0.050, 0.042, 0.016, { seg: 1, res: 0.65 });
   decal(mats.GLASS, 0, y, z + 0.022, w, h, '+z');
   // A thin sill below the glass keeps the pane seated in the body.
@@ -126,7 +126,7 @@ function sideDoor(mats, side, bodyW, centers, paneH, paneD, y, routeLabel = fals
   const bodySide = bodyW / 2;
   const xFrame = side * (bodySide + 0.012), xGlass = side * (bodySide + 0.026);
   for (const [i, z] of centers.entries()) {
-    plain(mats.CREAM, xFrame, y, z, 0.026, paneH + 0.060, paneD + 0.060);
+    plain(mats.FRAME, xFrame, y, z, 0.026, paneH + 0.060, paneD + 0.060);
     decal(mats.GLASS, xGlass, y + 0.015, z, paneD, paneH, side > 0 ? '+x' : '-x');
     // Vertical pull and two hinge barrels on each leaf.
     plain(mats.STEEL, side * (bodySide + 0.030), y - 0.015, z - paneD * 0.28, 0.010, 0.12, 0.014);
