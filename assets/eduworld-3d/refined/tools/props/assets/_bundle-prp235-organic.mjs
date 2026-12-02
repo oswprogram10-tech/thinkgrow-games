@@ -1,5 +1,5 @@
 import { allParts } from '../../kit.mjs';
-import { paintTexture } from '../../style.mjs';
+import { paintTexture, drawing } from '../../style.mjs';
 import { original, bounds } from './_bundle-prp235-source.mjs';
 
 // These are connected anatomical components of each animal's own source GLB.
@@ -102,23 +102,131 @@ function addComponent(component, material) {
   }
 }
 
+function tube(material, path, radius, sides = 5) {
+  if (path.length < 2) return;
+  const positions = [], normals = [], uvs = [], indices = [];
+  path.forEach((p, i) => {
+    const tangent = unit(sub(path[Math.min(i + 1, path.length - 1)], path[Math.max(0, i - 1)]));
+    const a = unit(cross(tangent, Math.abs(tangent[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), b = cross(tangent, a);
+    for (let j = 0; j <= sides; j++) {
+      const theta = j * Math.PI * 2 / sides, n = plus(mul(a, Math.cos(theta)), mul(b, Math.sin(theta)));
+      positions.push(...plus(p, mul(n, radius))); normals.push(...n); uvs.push(j / sides, i / (path.length - 1));
+      if (i && j < sides) {
+        const x = (i - 1) * (sides + 1) + j, y = i * (sides + 1) + j;
+        indices.push(x, x + 1, y, x + 1, y + 1, y);
+      }
+    }
+  });
+  const B = bounds(positions);
+  allParts().push({ material, positions, normals, uvs, indices, box: { min: B.min, max: B.max }, detail: true });
+}
+
+// Project fine relief onto the actual refined surface, so it cannot float above
+// an ellipsoid guessed from a bounding box. Coordinates are fractions of bounds.
+function surface(component, axis, sign, u, v, lift = 0.0005) {
+  const inPlane = [0, 1, 2].filter(k => k !== axis), o = [...component.c], d = [0, 0, 0];
+  o[inPlane[0]] += u * component.s[inPlane[0]] / 2;
+  o[inPlane[1]] += v * component.s[inPlane[1]] / 2;
+  o[axis] = (sign > 0 ? component.max[axis] : component.min[axis]) + sign * component.s[axis];
+  d[axis] = -sign;
+  let distance = Infinity, normal;
+  for (let i = 0; i < component.indices.length; i += 3) {
+    const [a, b, c] = component.indices.slice(i, i + 3).map(id => component.positions.slice(id * 3, id * 3 + 3));
+    const ab = sub(b, a), ac = sub(c, a), h = cross(d, ac), det = ab.reduce((sum, x, k) => sum + x * h[k], 0);
+    if (Math.abs(det) < 1e-10) continue;
+    const inv = 1 / det, q = sub(o, a), p = q.reduce((sum, x, k) => sum + x * h[k], 0) * inv;
+    if (p < -1e-6 || p > 1.000001) continue;
+    const t = cross(q, ab), r = d.reduce((sum, x, k) => sum + x * t[k], 0) * inv;
+    if (r < -1e-6 || p + r > 1.000001) continue;
+    const hit = ac.reduce((sum, x, k) => sum + x * t[k], 0) * inv;
+    if (hit >= 0 && hit < distance) { distance = hit; normal = unit(cross(ab, ac)); }
+  }
+  return Number.isFinite(distance) ? plus(plus(o, mul(d, distance)), mul(normal, lift)) : null;
+}
+
+function relief(component, material, axis, sign, coords, radius = 0.0015) {
+  const path = coords.map(([u, v]) => surface(component, axis, sign, u, v, radius * 0.18)).filter(Boolean);
+  tube(material, path, radius);
+}
+
+function details(row, components, material) {
+  const C = i => components[i], rgb = i => C(i).faceColors[0], own = i => material(rgb(i));
+  if (row.short === 'animals-farmanimal-003') {
+    // Small muzzle lip, ear folds, hoof clefts, and strands within the dark tuft.
+    relief(C(19), own(19), 2, 1, [[-0.55, -0.35], [-0.3, -0.43], [0, -0.46], [0.3, -0.43], [0.55, -0.35]], 0.0024);
+    for (const id of [24, 25]) relief(C(id), own(id), 2, 1, [[-0.2, -0.45], [0, 0], [0.15, 0.4]], 0.002);
+    for (const id of [3, 7, 11, 15]) relief(C(id), own(id), 2, 1, [[0, -0.45], [0, 0], [0, 0.4]], 0.002);
+    for (const x of [-0.25, 0, 0.25]) relief(C(27), own(27), 2, 1, [[x, -0.7], [x + 0.1, -0.2], [x, 0.5]], 0.0015);
+  } else if (row.short === 'animals-farmanimal-002') {
+    relief(C(19), own(19), 2, 1, [[-0.5, -0.4], [0, -0.46], [0.5, -0.4]], 0.0015);
+    // Three beard locks follow its original tapered chin, never a hanging box.
+    for (const x of [-0.35, 0, 0.35]) relief(C(31), own(31), 2, 1, [[x, 0.6], [x * 0.65, 0], [x * 0.3, -0.6]], 0.0012);
+    for (const id of [3, 7, 11, 15]) relief(C(id), own(id), 2, 1, [[0, -0.4], [0, 0], [0, 0.4]], 0.0012);
+  } else if (row.short === 'animals-bird-003') {
+    // Wing contours and barbs use blue-grey on blue-grey, keeping the original
+    // ivory primary-feather accents in their own separate source components.
+    for (const [id, s] of [[4, -1], [11, 1]]) {
+      relief(C(id), own(id), 0, s, [[0.45, 0.5], [0.2, 0.2], [-0.05, -0.2], [-0.3, -0.55]], 0.0016);
+      for (const z of [-0.35, 0, 0.35]) relief(C(id), own(id), 0, s, [[0.15, z + 0.2], [-0.1, z], [-0.4, z - 0.15]], 0.001);
+    }
+    // Fine bill seam and nostril dimples retain the bill's original gold.
+    for (const s of [-1, 1]) relief(C(3), own(3), 0, s, [[0, -0.6], [0, -0.1], [0, 0.5]], 0.0008);
+  } else if (row.short === 'animals-aquaticlife-002') {
+    // Recess-scale scute divisions lie on the low smooth dome, not on plates or
+    // blocks stacked above it. The same original shell green forms each seam.
+    const shell = C(0), seam = own(0);
+    relief(shell, seam, 1, 1, [[0, -0.8], [0, -0.4], [0, 0], [0, 0.4], [0, 0.8]], 0.0015);
+    for (const z of [-0.5, 0, 0.5]) relief(shell, seam, 1, 1, [[-0.72, z + 0.1], [-0.4, z], [0, z - 0.08], [0.4, z], [0.72, z + 0.1]], 0.0015);
+    relief(C(2), own(2), 2, 1, [[-0.5, -0.28], [0, -0.35], [0.5, -0.28]], 0.0014);
+    for (const [id, s] of [[3, -1], [4, -1], [5, 1], [6, 1]]) {
+      relief(C(id), own(id), 1, 1, [[-s * 0.6, -0.25], [0, 0], [s * 0.55, 0.1]], 0.0015);
+    }
+  }
+}
+
+async function anatomicalTexture() {
+  // One atlas for fine hair, horn growth rings, feather barbs and small scales.
+  // All bands multiply the model's own extracted RGB without changing its hue.
+  let marks = '';
+  for (let i = 0; i < 16; i++) {
+    marks += `<path d="M${i * 8 + 2} 3l2 13m-1 6l1 7"/>`;
+    marks += `<path d="M0 ${34 + i * 1.8}h128"/>`;
+  }
+  for (let i = 0; i < 8; i++) marks += `<path d="M${i * 16} 64l16 15-16 15m16-30l16 15-16 15"/>`;
+  for (let y = 98; y < 128; y += 10) for (let x = -6; x < 128; x += 12) marks += `<path d="M${x} ${y}l6-3 6 3v5l-6 3-6-3z"/>`;
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="white"/><g fill="none" stroke="#eeeeee" stroke-width="0.65">${marks}</g></svg>`, 128, 128);
+}
+
 export default async function organic(row) {
   const source = original(row.short), materials = [], known = new Map();
-  const material = rgb => {
-    const key = rgb.map(v => Math.round(v * 255)).join(',');
+  const material = (rgb, type = '') => {
+    const key = rgb.map(v => Math.round(v * 255)).join(',') + type;
     if (!known.has(key)) {
       known.set(key, materials.length);
-      materials.push({ name: `${row.short} original RGB ${key}`, color: [...rgb, 1], texture: 0 });
+      materials.push({ name: `${row.short} original RGB ${key}`, color: [...rgb, 1], texture: type ? 1 : 0 });
     }
     return known.get(key);
   };
-  for (const component of source.components) {
-    addComponent(ROUND[row.short].includes(component.index) ? round(component) : component, material);
+  const components = source.components.map(component => ROUND[row.short].includes(component.index) ? round(component) : component);
+  for (const component of components) {
+    const horn = row.short === 'animals-farmanimal-002' && [29, 30].includes(component.index);
+    const feather = row.short === 'animals-bird-003' && [4, 11].includes(component.index);
+    const scale = row.short === 'animals-aquaticlife-002' && [2, 3, 4, 5, 6].includes(component.index);
+    addComponent(component, rgb => material(rgb, horn ? ' horn' : feather ? ' feather' : scale ? ' scale' : ''));
+    if (horn || feather || scale) {
+      const band = horn ? 1 : feather ? 2 : 3;
+      for (const p of allParts().filter(p => p.sourceIndex === component.index)) for (let i = 0; i < p.uvs.length; i += 2) {
+        const pos = p.positions.slice(i / 2 * 3, i / 2 * 3 + 3);
+        const u = (pos[2] - component.min[2]) / component.s[2], v = (pos[1] - component.min[1]) / component.s[1];
+        p.uvs[i] = u * 0.98 + 0.01; p.uvs[i + 1] = (band + v * 0.9 + 0.05) / 4;
+      }
+    }
   }
+  details(row, components, material);
   return {
     materials,
     // Identical neutral micrograin, reused across the four animals without tint.
-    textures: [await paintTexture([255, 255, 255], { seed: 235, size: 128, chips: 1 })],
+    textures: [await paintTexture([255, 255, 255], { seed: 235, size: 128, chips: 1 }), await anatomicalTexture()],
     bake: { strength: 0.16, far: Math.min(0.16, row.h * 0.08) },
   };
 }

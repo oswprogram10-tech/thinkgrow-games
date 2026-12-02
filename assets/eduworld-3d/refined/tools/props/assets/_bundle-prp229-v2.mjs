@@ -129,8 +129,8 @@ export default async function make(row) {
   if (apron) {
     const b = transformedBox(apron, source, scale), x = b.center[0], y = b.center[1] + b.size[1] * 0.16;
     const z = Math.min(surfaceZ(apron, x, y, source, scale) + 0.00025, row.d / 2);
-    atlasDecal(atlasMaterial, [x, y, z], Math.min(0.145, b.size[0] * 0.58), Math.min(0.052, b.size[1] * 0.13), tile);
-    const edge = 0.0035, insetX = Math.min(0.012, b.size[0] * 0.08), insetY = Math.min(0.014, b.size[1] * 0.05);
+    atlasDecal(atlasMaterial, [x, y, z], Math.min(0.18, b.size[0] * 0.65), Math.min(0.064, b.size[1] * 0.16), tile);
+    const edge = 0.006, insetX = Math.min(0.01, b.size[0] * 0.07), insetY = Math.min(0.012, b.size[1] * 0.045);
     for (const yy of [b.min[1] + insetY, b.max[1] - insetY]) {
       const zz = Math.min(surfaceZ(apron, x, yy, source, scale) + 0.0002, row.d / 2);
       decal(apronShade, x, yy, zz, b.size[0] - insetX * 2, edge, '+z');
@@ -145,12 +145,12 @@ export default async function make(row) {
   {
     const b = transformedBox(shirt, source, scale), x = b.center[0];
     const z = Math.min(surfaceZ(shirt, x, b.max[1] - 0.028, source, scale) + 0.00025, row.d / 2);
-    decal(shirtShade, x, b.max[1] - 0.027, z, Math.min(0.14, b.size[0] * 0.38), 0.006, '+z');
+    decal(shirtShade, x, b.max[1] - 0.027, z, Math.min(0.14, b.size[0] * 0.38), 0.008, '+z');
     const buttonX = x + b.size[0] * 0.04;
     for (let i = 0; i < 3; i++) {
       const y = b.max[1] - 0.065 - i * 0.027;
       const bz = Math.min(surfaceZ(shirt, buttonX, y, source, scale) + 0.0003, row.d / 2);
-      decal(warmAccent, buttonX, y, bz, 0.006, 0.006, '+z');
+      decal(warmAccent, buttonX, y, bz, 0.008, 0.008, '+z');
     }
   }
 
@@ -160,18 +160,24 @@ export default async function make(row) {
     if (!c || keyColor(c.color) !== keyColor(shirt.color)) continue;
     const b = transformedBox(c, source, scale), x = b.center[0], y = b.min[1] + b.size[1] * 0.12;
     const z = Math.min(surfaceZ(c, x, y, source, scale) + 0.00015, row.d / 2);
-    decal(shirtShade, x, y, z, Math.min(0.052, b.size[0] * 0.52), 0.004, '+z');
+    decal(shirtShade, x, y, z, Math.min(0.052, b.size[0] * 0.52), 0.006, '+z');
   }
 
   if (pocket) {
     const b = transformedBox(pocket, source, scale), y = b.max[1] - 0.008, x = b.center[0];
     const z = Math.min(surfaceZ(pocket, x, y, source, scale) + 0.00025, row.d / 2);
-    decal(shirtShade, x, y, z, Math.min(0.075, b.size[0] * 0.64), 0.0035, '+z');
+    decal(shirtShade, x, y, z, Math.min(0.075, b.size[0] * 0.64), 0.005, '+z');
     for (const side of [-1, 1]) {
       const xx = x + side * b.size[0] * 0.39;
       const zz = Math.min(surfaceZ(pocket, xx, b.center[1], source, scale) + 0.00025, row.d / 2);
       decal(shirtShade, xx, b.center[1], zz, 0.003, b.size[1] * 0.6, '+z');
     }
+  }
+
+  const badge = components.find(c => c.color[0] > 0.8 && c.box.size[0] > 0.06 && c.box.size[0] < 0.1 && c.box.size[1] < 0.09 && c.box.center[1] > 1.05);
+  if (badge) {
+    const b = transformedBox(badge, source, scale), z = Math.min(surfaceZ(badge, b.center[0], b.center[1], source, scale) + 0.0002, row.d / 2);
+    atlasDecal(atlasMaterial, [b.center[0], b.center[1], z], b.size[0] * 0.82, b.size[1] * 0.7, tile);
   }
 
   const kind = row.short.includes('restaurant') ? 'server' : row.short.includes('market') ? 'vendor' : 'barista';
@@ -180,7 +186,7 @@ export default async function make(row) {
     if (tray) {
       const b = transformedBox(tray, source, scale), top = Math.min(b.max[1] + 0.00015, row.h);
       const trayAccent = addMaterial('Original tray colour edge', scaledColor(tray.color, 0.72));
-      const rim = 0.005, inset = 0.012;
+      const rim = 0.007, inset = 0.014;
       decal(trayAccent, b.min[0] + inset, top, b.center[2], rim, b.size[2] - inset * 2, 'up');
       decal(trayAccent, b.max[0] - inset, top, b.center[2], rim, b.size[2] - inset * 2, 'up');
       for (const zz of [b.min[2] + inset, b.max[2] - inset]) decal(trayAccent, b.center[0], top, zz, b.size[0] - inset * 2, rim, 'up');
@@ -190,9 +196,10 @@ export default async function make(row) {
       const garnishPeach = addMaterial('Warm food garnish', rgb(PALETTE.peach));
       for (const [i, dish] of dishes.entries()) {
         const d = transformedBox(dish, source, scale), y = Math.min(d.max[1] + 0.00015, row.h);
-        const w = Math.min(0.018, d.size[0] * 0.18), h = Math.min(0.012, d.size[2] * 0.12);
-        decal(i % 2 ? garnishGreen : garnishPeach, d.center[0] - w * 0.38, y, d.center[2], w, h, 'up');
-        decal(i % 2 ? garnishPeach : garnishGreen, d.center[0] + w * 0.42, y, d.center[2] - h * 0.3, w * 0.55, h * 0.62, 'up');
+        const w = Math.min(0.022, d.size[0] * 0.22), h = Math.min(0.016, d.size[2] * 0.16);
+        decal(i % 2 ? garnishGreen : garnishPeach, d.center[0] - w * 0.34, y, d.center[2], w, h, 'up');
+        decal(i % 2 ? garnishPeach : garnishGreen, d.center[0] + w * 0.38, y, d.center[2] - h * 0.18, w * 0.65, h * 0.62, 'up');
+        decal(i % 2 ? garnishGreen : garnishPeach, d.center[0], y, d.center[2] + h * 0.42, w * 0.42, h * 0.36, 'up');
       }
     }
   } else {
@@ -205,8 +212,8 @@ export default async function make(row) {
       const z = Math.min(surfaceZ(c, x, y, source, scale) + 0.00018, row.d / 2);
       const band = addMaterial('Original equipment tone band', scaledColor(c.color, 0.78));
       const bandY = y - b.size[1] * 0.18;
-      decal(band, x, bandY, Math.min(surfaceZ(c, x, bandY, source, scale) + 0.00012, row.d / 2), Math.min(0.055, b.size[0] * 0.62), 0.004, '+z');
-      atlasDecal(atlasMaterial, [x, y, z], Math.min(kind === 'barista' ? 0.052 : 0.062, b.size[0] * 0.58), Math.min(0.03, b.size[1] * 0.2), kind === 'barista' ? tile : 1);
+      decal(band, x, bandY, Math.min(surfaceZ(c, x, bandY, source, scale) + 0.00012, row.d / 2), Math.min(0.055, b.size[0] * 0.62), 0.006, '+z');
+      atlasDecal(atlasMaterial, [x, y, z], Math.min(kind === 'barista' ? 0.07 : 0.075, b.size[0] * 0.62), Math.min(0.036, b.size[1] * 0.23), kind === 'barista' ? tile : 1);
     }
   }
 
