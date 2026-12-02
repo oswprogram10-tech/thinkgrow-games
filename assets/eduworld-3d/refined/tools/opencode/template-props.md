@@ -36,6 +36,7 @@ should share one script with different colours / details per variant.
 - Animals: keep smooth, rounded organic forms like the original (body, head, neck, legs, tail). Never replace a body
   part with a box. Keep the defining features (horns, long ears, beaks, patches, tails, shells), and every part must
   touch the body (no gaps). Match each part's bounding box from the original GLB.
+- **Brightness:** the build bakes shade (occlusion) into the colours with strength 0.55 by default. Overlapping or nested parts (ellipsoids inside each other) get heavily darkened, so the model renders much darker than the original. Compare brightness in cmp.png; if the refined model is darker, return `bake: { strength: 0.12 }` (or lower) from make() instead of changing the material colours.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
   These are HARD limits: a model over any of them fails and the whole bundle is redone. Check all three for every model.
 

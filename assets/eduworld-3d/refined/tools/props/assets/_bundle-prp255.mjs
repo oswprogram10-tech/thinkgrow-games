@@ -295,5 +295,6 @@ export default async function make(row) {
 
   addWingFeathers(source, wings, primary.color);
   fitCatalog(row);
-  return { materials: source.materials, textures: [], ...(row.short === 'a160-peafowl-001-v1' ? { bake: { strength: 0.05 } } : {}) };
+  // Overlapping ellipsoids over-occlude with the default bake, so keep it light to preserve the original colours.
+  return { materials: source.materials, textures: [], bake: { strength: row.short === 'a160-peafowl-001-v1' ? 0.05 : 0.12 } };
 }
