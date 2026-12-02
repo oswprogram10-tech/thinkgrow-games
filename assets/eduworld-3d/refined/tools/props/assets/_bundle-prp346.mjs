@@ -138,8 +138,8 @@ function addCargo(row, cfg, bodyW, cargoRoof) {
     }
 
     // Cargo sliding-door seams, three hinge plates, latch and a low bright rub strip.
-    for (const z of [-0.77, 0.22]) decal(M.steel, x + side * 0.016, (cargoRoof + base) / 2, z, 0.009, cargoRoof - base - 0.06, side > 0 ? '+x' : '-x');
-    decal(M.steel, side * (bodyW / 2 + 0.028), 0.58, -0.25, 1.10, 0.035, side > 0 ? '+x' : '-x');
+    for (const z of [-0.77, 0.22]) decal(M.steel, side * (bodyW / 2 + 0.002), (cargoRoof + base) / 2, z, 0.009, cargoRoof - base - 0.06, side > 0 ? '+x' : '-x');
+    decal(M.steel, side * (bodyW / 2 + 0.003), 0.58, -0.25, 1.10, 0.035, side > 0 ? '+x' : '-x');
     for (const y of [0.67, 0.88, 1.09]) {
       soft(M.steel, x + side * 0.020, y, -0.77, 0.025, 0.075, 0.035, 0.008, 0.18);
     }
@@ -148,7 +148,7 @@ function addCargo(row, cfg, bodyW, cargoRoof) {
 
     // Small Korean fleet mark near the rear of each cargo side.
     soft(M.ivory, side * (bodyW / 2 + 0.014), 1.145, -1.00, 0.018, 0.105, 0.285, 0.009, 0.22);
-    decal(M.label, side * (bodyW / 2 + 0.026), 1.145, -1.00, 0.245, 0.075, side > 0 ? '+x' : '-x');
+    decal(M.label, side * (bodyW / 2 + 0.036), 1.145, -1.00, 0.245, 0.075, side > 0 ? '+x' : '-x');
   }
 
   // Warm ivory rear double doors on the negative-z end, with center seam and real hardware.
@@ -165,9 +165,9 @@ function addCargo(row, cfg, bodyW, cargoRoof) {
     soft(M.tail, side * (bodyW * 0.43), 0.54, back - 0.018, 0.105, 0.145, 0.032, 0.015, 0.2);
     soft(M.lamp, side * (bodyW * 0.43), 0.59, back - 0.038, 0.060, 0.036, 0.010, 0.006, 0.16);
   }
-  decal(M.steel, 0, doorY, back - 0.031, 0.012, doorH - 0.04, '-z');
+  decal(M.steel, 0, doorY, back - 0.016, 0.012, doorH - 0.04, '-z');
   soft(M.ivory, 0, 0.47, back - 0.018, 0.275, 0.068, 0.018, 0.008, 0.18);
-  decal(M.label, 0, 0.47, back - 0.007, 0.235, 0.046, '-z');
+  decal(M.label, 0, 0.47, back - 0.016, 0.235, 0.046, '-z');
 
   // Front and rear bumper bars stay thin; only the chassis line is visible below the body.
   soft(M.steel, 0, 0.405, D / 2 - 0.022, row.w * 0.77, 0.075, 0.044, 0.016, 0.3);

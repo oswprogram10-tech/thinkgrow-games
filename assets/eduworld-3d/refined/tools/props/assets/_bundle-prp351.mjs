@@ -81,15 +81,15 @@ async function makeTextures() {
   ];
 }
 
-function buildTable() {
+function buildTable(frameMaterial) {
   // The inset cream top, green rounded rim and deep metal corner legs keep the original table profile.
-  roundedBox(1, 0, 0.3065, 0, 1.10, 0.117, 0.70, 0.016, { seg: 1, res: 0.52 });
+  roundedBox(frameMaterial, 0, 0.2985, 0, 1.10, 0.101, 0.70, 0.016, { seg: 1, res: 0.52 });
   roundedBox(0, 0, 0.354, 0, 1.064, 0.022, 0.664, 0.008, { seg: 1, res: 0.55 });
   // Green edge band, and four short apron rails below the tabletop.
-  roundedBox(1, 0, 0.342, 0.337, 1.08, 0.028, 0.026, 0.008, { seg: 1, res: 0.55 });
-  roundedBox(1, 0, 0.342, -0.337, 1.08, 0.028, 0.026, 0.008, { seg: 1, res: 0.55 });
-  roundedBox(1, -0.537, 0.342, 0, 0.026, 0.028, 0.64, 0.008, { seg: 1, res: 0.55 });
-  roundedBox(1, 0.537, 0.342, 0, 0.026, 0.028, 0.64, 0.008, { seg: 1, res: 0.55 });
+  roundedBox(frameMaterial, 0, 0.342, 0.337, 1.08, 0.028, 0.026, 0.008, { seg: 1, res: 0.55 });
+  roundedBox(frameMaterial, 0, 0.342, -0.337, 1.08, 0.028, 0.026, 0.008, { seg: 1, res: 0.55 });
+  roundedBox(frameMaterial, -0.537, 0.342, 0, 0.026, 0.028, 0.64, 0.008, { seg: 1, res: 0.55 });
+  roundedBox(frameMaterial, 0.537, 0.342, 0, 0.026, 0.028, 0.64, 0.008, { seg: 1, res: 0.55 });
 
   for (const x of [-0.493, 0.493]) for (const z of [-0.293, 0.293]) {
     roundedBox(2, x, 0.145, z, 0.048, 0.210, 0.048, 0.007, { seg: 1, res: 0.7 });
@@ -97,7 +97,7 @@ function buildTable() {
   }
 
   // The front name plate, discreet fasteners and the shallow lower trim are shared by both sizes.
-  roundedBox(1, 0, 0.301, 0.345, 0.318, 0.046, 0.006, 0.006, { seg: 1, res: 0.7 });
+  roundedBox(frameMaterial, 0, 0.301, 0.345, 0.318, 0.046, 0.006, 0.006, { seg: 1, res: 0.7 });
   decal(12, 0, 0.301, 0.3483, 0.292, 0.035, '+z');
   for (const x of [-0.49, 0.49]) {
     ellipsoid(2, x, 0.302, 0.347, 0.014, 0.014, 0.006, 5, 8);
@@ -143,7 +143,7 @@ function caterpillar(x, y, z, scale = 1) {
 }
 
 function pupa(x, y, z) {
-  ellipsoid(4, x, y, z, 0.065, 0.060, 0.048, 10, 14);
+  ellipsoid(4, x, y, z, 0.044, 0.060, 0.038, 10, 14);
   // Fine, warm seam on the cocoon without changing its orange silhouette.
   rod(6, [x - 0.010, y - 0.012, z + 0.023], [x + 0.012, y + 0.013, z + 0.023], 0.0022, 5);
 }
@@ -189,7 +189,7 @@ function grasshopper(x, baseY, z) {
   ellipsoid(5, x + 0.012, baseY + 0.084, z - 0.012, 0.116, 0.022, 0.041, 8, 12);
   ellipsoid(5, x + 0.012, baseY + 0.084, z + 0.012, 0.116, 0.022, 0.041, 8, 12);
   for (const side of [-1, 1]) {
-    ellipsoid(2, x + 0.092, baseY + 0.080, z + side * 0.021, 0.011, 0.012, 0.009, 5, 8);
+    ellipsoid(5, x + 0.092, baseY + 0.080, z + side * 0.021, 0.011, 0.012, 0.009, 5, 8);
     // The long jumping legs articulate down onto the original high blue display stand.
     rod(5, [x - 0.060, baseY + 0.045, z + side * 0.024], [x - 0.098, baseY + 0.025, z + side * 0.045], 0.011, 7);
     rod(5, [x - 0.098, baseY + 0.025, z + side * 0.045], [x - 0.040, baseY + 0.001, z + side * 0.055], 0.008, 7);
@@ -229,7 +229,7 @@ export default async function make(row) {
     { name: 'Korean exhibit title', texture: 0 },
   ];
 
-  buildTable();
+  buildTable(isTall ? 7 : 1);
   if (isTall) tallExhibit(); else insectExhibit();
   return { materials, textures: await makeTextures(), bake: { strength: 0.12 } };
 }

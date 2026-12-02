@@ -3,7 +3,7 @@
 import { roundedBox, cylinder, decal, transform, allParts } from '../../kit.mjs';
 import { drawing } from '../../style.mjs';
 
-const M = { ivory: 0, trim: 1, wood: 2, rail: 3, support: 4, frame: 5, rubber: 6, red: 7, blue: 8, label: 9 };
+const M = { ivory: 0, trim: 1, wood: 2, rail: 3, support: 4, frame: 5, rubber: 6, red: 7, blue: 8, label: 9, grain: 10 };
 const rgba = (rgb) => [...rgb.map((v) => v / 255), 1];
 const smooth = { seg: 1, res: 0.18, uv: 0.6 };
 const theta = Math.atan2(0.2689, 0.7808) * 180 / Math.PI;
@@ -49,9 +49,9 @@ function screw(mat, x, y, z, axis = 'y', radius = 0.006, length = 0.003) {
 }
 
 function makeLabelSvg(variant, trim) {
-  const second = variant === 0 ? '구슬 굴리기 · 단일 트랙' : '마찰 비교 · 이중 트랙';
+  const text = variant === 0 ? '경사면 실험 · 단일' : '경사면 실험 · 마찰';
   const rgb = trim.map((v) => Math.round(v)).join(',');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="112"><rect x="3" y="3" width="506" height="106" rx="17" fill="#ffefbc" stroke="rgb(${rgb})" stroke-width="7"/><path d="M28 20v72" stroke="rgb(${rgb})" stroke-width="8" stroke-linecap="round"/><text x="270" y="49" text-anchor="middle" font-family="WenQuanYi Zen Hei,sans-serif" font-size="29" font-weight="bold" fill="#091220">경사면 실험</text><text x="270" y="83" text-anchor="middle" font-family="WenQuanYi Zen Hei,sans-serif" font-size="22" fill="#25313a">${second}</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="64"><rect x="3" y="3" width="506" height="58" rx="12" fill="#ffefbc" stroke="rgb(${rgb})" stroke-width="6"/><path d="M23 14v36" stroke="rgb(${rgb})" stroke-width="7" stroke-linecap="round"/><text x="275" y="43" text-anchor="middle" font-family="WenQuanYi Zen Hei,sans-serif" font-size="34" font-weight="bold" fill="#091220">${text}</text></svg>`;
 }
 
 export default async function make(row) {
@@ -88,6 +88,14 @@ export default async function make(row) {
     : [{ z: 0, d: 0.2082, mat: M.wood }];
   for (const lane of lanes) {
     tilted(lane.mat, ramp.x, ramp.y, lane.z, ramp.length, ramp.thick, lane.d, 0.004, { res: 0.095 });
+    if (lane.mat === M.wood) {
+      // Fine, subdued grain strokes enrich the original warm wood without shifting its hue.
+      for (const dz of [-0.035, 0.037]) {
+        const z = lane.z + dz, y = ramp.y + Math.cos(radians) * (ramp.thick / 2) + 0.0007;
+        const grain = decal(M.grain, ramp.x, y, z, 0.49, 0.0032, 'up');
+        transform(grain, { rotZ: theta, about: [ramp.x, y, z] });
+      }
+    }
     // Raised side guides are the original orange / amber strips, not a colour swap.
     const edge = lane.d / 2 - 0.00435;
     for (const side of [-1, 1]) {
@@ -126,8 +134,8 @@ export default async function make(row) {
   }
 
   // A restrained Korean face label sits on the table fascia, clear of the experimental lane.
-  decal(M.label, 0, 0.1735, row.d / 2 + 0.00035, 0.335, 0.043, '+z');
-  const label = await drawing(makeLabelSvg(variant, trim), 256, 56);
+  decal(M.label, 0, 0.1735, row.d / 2 + 0.00035, 0.42, 0.046, '+z');
+  const label = await drawing(makeLabelSvg(variant, trim), 256, 32);
   const materials = [
     { name: 'Ivory test-table surface', color: rgba(cream) },
     { name: variant ? 'Original deep green lane and fascia' : 'Original turquoise fascia', color: rgba(trim) },
@@ -139,6 +147,7 @@ export default async function make(row) {
     { name: 'Original red experiment bead', color: rgba([204, 39, 30]) },
     { name: 'Original blue experiment bead', color: rgba([23, 88, 161]) },
     { name: 'Small Korean experiment label', texture: 0 },
+    { name: 'Fine darker wood grain', color: rgba([139, 72, 29]) },
   ];
   return { materials, textures: [label], bake: { strength: 0.12 } };
 }

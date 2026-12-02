@@ -76,7 +76,7 @@ export default async function make(row) {
   function screw(x, y, z, radius = 0.005, facing = '+z') {
     const axis = facing.endsWith('x') ? 'x' : facing === 'up' ? 'y' : 'z';
     const sign = facing.startsWith('-') ? -1 : 1;
-    cylinder(steel, x, y, z, radius, 0.0024, { axis, seg: 8, res: 2 });
+    cylinder(steel, x, y, z, radius, 0.0024, { axis, seg: facing === 'up' ? 6 : 8, res: 2 });
     if (axis === 'z') decal(dark, x, y, z + sign * 0.0013, radius * 1.25, radius * 0.21, facing);
     if (axis === 'x') decal(dark, x + sign * 0.0013, y, z, radius * 1.25, radius * 0.21, facing);
     if (axis === 'y') decal(dark, x, y + 0.0013, z, radius * 1.25, radius * 0.21, 'up');
@@ -109,6 +109,7 @@ export default async function make(row) {
     // Instrument controls, separate from the original display content.
     cylinder(dark, 0.226, 0.358, 0.0968, 0.009, 0.004, { axis: 'z', seg: 12, res: 2 });
     cylinder(mat[15], 0.192, 0.358, 0.0968, 0.004, 0.004, { axis: 'z', seg: 8, res: 2 });
+    cylinder(steel, 0.226, 0.358, 0.0958, 0.012, 0.002, { axis: 'z', seg: 12, res: 2 });
     for (const x of [-0.321, 0.321]) for (const y of [0.347, 0.699]) screw(x, y, 0.096);
     rearSeam(src[6], 0.598, 0.344);
     label(5, 0.06, 0.565, -0.0956, 0.26, 0.064, '-z');
@@ -128,6 +129,12 @@ export default async function make(row) {
       const p = src[i];
       decal(seam, p.center[0], 0.047, p.max[2] + 0.0001, 0.063, 0.0015, '+z');
     }
+    // Four ivory mounting ears physically join the housing to the original tabletop.
+    for (const x of [-0.298, 0.298]) for (const sz of [-1, 1]) {
+      roundedBox(mat[6], x, 0.3144, sz * 0.103, 0.032, 0.006, 0.024, 0.002, SMALL);
+      screw(x, 0.3185, sz * 0.106, 0.0045, 'up');
+    }
+    for (const x of [-0.433, 0.433]) for (const z of [-0.303, 0.303]) screw(x, 0.3127, z, 0.0045, 'up');
   } else {
     sourceBox(0, 0.008);
     sourceBox(1, 0.009);
@@ -150,6 +157,11 @@ export default async function make(row) {
     roundedBox(steel, 0.153, 0.818, -0.116, 0.012, 0.028, 0.004, 0.001, SMALL);
     label(6, 0.2031, 0.971, 0.0141, 0.176, 0.036, '+x');
     for (const z of [-0.083, 0.112]) screw(0.2035, 0.925, z, 0.004, '+x');
+    for (const sx of [-1, 1]) decal(seam, sx * 0.203, 0.821, -0.089, 0.0016, 0.375, sx > 0 ? '+x' : '-x');
+    // A capped low-voltage service socket sits below the rear access cover.
+    cylinder(steel, -0.097, 0.645, -0.1165, 0.012, 0.003, { axis: 'z', seg: 12, res: 2 });
+    cylinder(dark, -0.097, 0.645, -0.1183, 0.0085, 0.002, { axis: 'z', seg: 12, res: 2 });
+    decal(steel, -0.097, 0.645, -0.1194, 0.008, 0.0013, '-z');
     // Weatherproof sensor: an intake band, cap seam and small service fasteners.
     cylinder(mat[5], 0, 1.176, 0.01408, 0.124, 0.0027, { seg: 12, res: 2 });
     const apothem = src[10].size[0] / 2 * Math.cos(Math.PI / 12);
@@ -157,6 +169,7 @@ export default async function make(row) {
       const p = decal(dark, 0, 1.136, src[10].center[2] + apothem + 0.00012, 0.006, 0.041, '+z');
       transform(p, { rotY: 15 + i * 30, about: [0, 1.136, src[10].center[2]] });
     }
+    for (const x of [-0.056, 0.056]) screw(x, src[3].max[1] + 0.0011, 0.01408, 0.0045, 'up');
     // Anchor bolts and a locking screw remain small compared with the measured pole.
     for (const x of [-0.053, 0.053]) for (const z of [-0.039, 0.067]) screw(x, 0.0802, z, 0.006, 'up');
     screw(0, 0.133, 0.0541, 0.005);
