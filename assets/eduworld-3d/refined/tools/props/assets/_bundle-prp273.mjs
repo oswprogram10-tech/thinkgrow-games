@@ -98,8 +98,8 @@ function darkIronFence(row, ornate = false) {
     if (ornate) {
       // Repeated square loop crests are the defining bowtop detail.
       const half = 0.027, low = 0.868, high = 1.028;
-      for (const sx of [-1, 1]) rod(iron, [x + sx * half, low, 0], [x + sx * half, high, 0], 0.011, 6);
-      rod(iron, [x - half, high, 0], [x + half, high, 0], 0.011, 6);
+      for (const sx of [-1, 1]) rod(iron, [x + sx * half, low, 0], [x + sx * half, high, 0], 0.012, 6);
+      rod(iron, [x - half, high, 0], [x + half, high, 0], 0.012, 6);
       if (i % 2 === 0) disk(iron, x, 0.815, 0, 0.019, 0.014, 'y', 6);
     } else {
       pyramid(brass, x, 1.04, 0, 0.052, 0.11, 0.052);
@@ -141,8 +141,8 @@ function cableFence(row) {
   rb(wood, 0, 1.07, 0, 2.36, 0.06, 0.12, 0.012, 0.3);
   // Five tensioned silver runs; sleeves at the three uprights make each cable connection legible.
   for (const y of [0.24, 0.43, 0.62, 0.81, 1.00]) {
-    rod(cable, [-1.176, y, 0], [1.176, y, 0], 0.019, 10);
-    for (const x of posts) disk(cable, x, y, 0, 0.022, 0.036, 'x', 10);
+    rod(cable, [-1.176, y, 0], [1.176, y, 0], 0.022, 10);
+    for (const x of posts) disk(cable, x, y, 0, 0.026, 0.036, 'x', 10);
   }
   // Compact post caps finish at the catalogue top; the orange board remains the continuous top rail.
   for (const x of [-1.145, 1.145]) {
@@ -166,7 +166,7 @@ function whitePicketFence(row) {
   for (const y of [0.30, 0.58, 0.86]) rb(white, 0, y, 0, 2.28, 0.055, 0.06, 0.012, 0.28);
 
   for (const x of centers(13, 2.04)) {
-    rb(white, x, 0.635, 0, 0.028, 0.80, 0.042, 0.006, 0.24);
+    rb(white, x, 0.635, 0, 0.03, 0.80, 0.045, 0.006, 0.24);
     pyramid(white, x, 1.035, 0, 0.046, 0.075, 0.048);
     // Small raised nail heads on the three cross rails stay in the original white finish.
     for (const y of [0.30, 0.58, 0.86]) boltZ(white, x, y, 0.034, 0.007);
@@ -209,5 +209,5 @@ export default async function make(row) {
   };
   if (!builders[row.short]) throw new Error(`Not part of street fence bundle prp273: ${row.short}`);
   builders[row.short]();
-  return { materials: materialsByShort[row.short], textures: [], bake: { strength: 0.12 } };
+  return { materials: materialsByShort[row.short], textures: [], bake: { strength: 0.08 } };
 }

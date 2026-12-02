@@ -173,7 +173,7 @@ export default async function make(row) {
   }
 
   if (n === '004') {
-    const iron = from(0, 0), shell = from(0, 120), teal = from(0, 156), glass = from(2, 0);
+    const iron = from(0, 0), shell = from(0, 120), teal = from(0, 156);
     // Split canopy skin, recessed light strip, rain channel and neat end caps.
     rb(teal, 0, 2.422, 0.57, 2.72, 0.014, 0.025, 0.006);
     rb(shell, 0, 2.512, -0.535, 2.98, 0.014, 0.018, 0.004);
@@ -193,13 +193,15 @@ export default async function make(row) {
     for (const y of [0.16, 1.79]) screw(1.075, y, 0.381, '+z', color(0, 264));
     rb(iron, 1.075, 0.66, 0.384, 0.05, 0.042, 0.008, 0.005);
     cylinder(shell, 1.075, 0.66, 0.392, 0.012, 0.008, { axis: 'z', seg: 8, res: 100 });
+    for (const x of [1.015, 1.135]) {
+      cylinder(iron, x, 0.745, 0.385, 0.021, 0.008, { axis: 'z', seg: 8, res: 100 });
+      cylinder(shell, x, 0.745, 0.391, 0.013, 0.006, { axis: 'z', seg: 8, res: 100 });
+    }
     for (const x of [-0.265, 0.265]) rb(iron, x, 0.491, 0.1, 0.003, 0.002, 0.205, 0.0005);
     atlas('seat', 0, 0.458, 0.222, 0.24, 0.045);
     atlas('access', -1.1, 0.63, -0.458, 0.25, 0.125);
     for (const x of [-1.06, -0.7, -0.34, 0.02, 0.38, 0.74, 1.1])
-      rb(glass, x, 1.08, -0.456, 0.045, 0.025, 0.004, 0.003);
-    atlas('safety', 0, 1.08, -0.453, 2.45, 0.027, '+z', color(2, 0));
-    atlas('safety', 0, 1.08, -0.492, 2.45, 0.027, '-z', color(2, 0));
+      rb(shell, x, 1.08, -0.475, 0.035, 0.019, 0.034, 0.003);
   }
 
   if (n === '001') {
@@ -266,7 +268,9 @@ export default async function make(row) {
     const iron = from(0, 0), wood = from(0, 390), stone = from(1, 36);
     // Cast-iron bench brackets actually connect the seat and the two back slats.
     for (const x of [-0.7, 0.7]) {
-      rb(iron, x, 0.24, -0.29, 0.036, 0.44, 0.22, 0.008);
+      for (const z of [-0.35, -0.13]) cylinder(iron, x, 0.22, z, 0.014, 0.44, { seg: 8, res: 100 });
+      rb(iron, x, 0.43, -0.24, 0.032, 0.028, 0.28, 0.007);
+      rb(iron, x, 0.037, -0.24, 0.033, 0.023, 0.28, 0.007);
       rb(iron, x, 0.62, -0.418, 0.027, 0.36, 0.025, 0.006);
       for (const y of [0.62, 0.76]) screw(x, y, -0.378, '+z', color(0, 390), 0.019);
       for (const z of [-0.36, -0.24, -0.12]) screw(x, 0.481, z, 'up', color(0, 390), 0.019);
@@ -280,6 +284,10 @@ export default async function make(row) {
         return [x + sign * 0.29 * (1 - Math.cos(a)), 1.97 + 0.29 * Math.sin(a), z];
       });
       tube(iron, points, 0.012);
+      tube(iron, Array.from({ length: 9 }, (_, i) => {
+        const a = i / 8 * Math.PI * 1.5, r = 0.06 * (1 - i / 16);
+        return [x + sign * (0.087 + Math.cos(a) * r), 2.165 + Math.sin(a) * r, z];
+      }), 0.007);
       cylinder(iron, x, 2.215, z, 0.084, 0.032, { seg: 8, res: 100 });
       if (z < 0) for (const dx of [-0.09, 0.09]) screw(x + dx, 0.801, z, 'up', color(1, 36), 0.018);
     }

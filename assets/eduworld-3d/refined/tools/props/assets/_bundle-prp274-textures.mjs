@@ -1,6 +1,7 @@
 // The same six small images are reused by all four transit shelters. Main colours
 // come from each original GLB; these material maps are deliberately neutral.
 import { PALETTE, WOODS, paintTexture, woodTexture, brickTexture, roofTexture, drawing } from '../../style.mjs';
+import sharp from 'sharp';
 
 export const TILES = {
   route: [0, 0, 160, 256], eco: [160, 0, 160, 256], smart: [320, 0, 96, 256],
@@ -62,6 +63,11 @@ async function atlas() {
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="#fff"/>${contents}</svg>`, 512, 512);
 }
 
+async function softSlate() {
+  const t = await roofTexture([255, 255, 255], { size: 128, rows: 10, seed: 274 });
+  return { mime: 'image/jpeg', data: await sharp(t.data).linear(0.45, 255 * 0.55).jpeg({ quality: 86 }).toBuffer() };
+}
+
 export async function bundleTextures() {
   return [
     await paintTexture([255, 255, 255], { size: 128, seed: 274, chips: 1 }),
@@ -69,6 +75,6 @@ export async function bundleTextures() {
     await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#fdfdfd"/><path d="M-36 128L49 0H66L-19 128ZM-8 128L77 0H81L-4 128Z" fill="#fff"/></svg>', 128, 128),
     await atlas(),
     await brickTexture([255, 255, 255], { size: 128, rows: 9, mortar: PALETTE.steel, seed: 274 }),
-    await roofTexture([255, 255, 255], { size: 128, rows: 10, seed: 274 }),
+    await softSlate(),
   ];
 }
