@@ -35,7 +35,8 @@ const LOOKS = {
 };
 
 function screw(material, x, y, z, axis = 'y', radius = 0.004) {
-  cylinder(material, x, y, z, radius, 0.002, { axis, seg: 8, bevel: 0.0005, res: 1 });
+  if (axis === 'y') box(material, x, y, z, radius * 2, 0.002, radius * 2);
+  else box(material, x, y, z, radius * 2, radius * 2, 0.002);
 }
 
 // A faceted, shallow dish profile, open upward like the original small receiving dish.
