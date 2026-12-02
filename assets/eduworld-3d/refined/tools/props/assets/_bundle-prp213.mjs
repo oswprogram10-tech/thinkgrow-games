@@ -143,9 +143,27 @@ export default async function make(row) {
   }
   for(const index of [0,6]) {
     const foot=source[index], [x,y,z]=foot.bounds.center, [w,h,d]=foot.bounds.size;
-    roundedBox(mSole,x,h*.12,z,w*.94,h*.16,d*.94,.008,opts);
+    // A welded copy of the source shoe gives its sole the same curved footprint.
+    // Compress only its height; its outline remains inside the original shoe.
+    const soleSource=sourceParts.find(p=>p.component===index).part;
+    const sole={material:mSole,positions:soleSource.positions.map((v,i)=>i%3===0?x+(v-x)*.985:i%3===1?foot.bounds.min[1]+(v-foot.bounds.min[1])*.16:z+(v-z)*.985),
+      normals:soleSource.normals.slice(),uvs:soleSource.uvs.slice(),indices:soleSource.indices.slice()};
+    sole.box=bounds(sole.positions);allParts().push(sole);
     tile(material('192632','atlas'),5,x,y+h*.34,z+d*.10,w*.62,d*.38,'up');
     line(foot,material('192632','plain',1.28),x-w*.31,y-h*.20,x+w*.31,y-h*.20,.0025);
+  }
+  // The original vest's raised front panels cover the torso underneath them.
+  // Put the new pocket stitching and edge seams on those visible panels.
+  const vestPanels=source.filter(c=>c.colors[0][0]===shirt && c.bounds.size[0]>.12 && c.bounds.size[0]<.15 && c.bounds.size[1]>.3 && c.bounds.size[2]<.04);
+  for(const panel of vestPanels) {
+    const [x,y]=panel.bounds.center,[w,h]=panel.bounds.size;
+    patch(panel,material(shirt,'atlas'),12,x,y+h*.20,w*.82,h*.36);
+    for(const side of [-1,1]) line(panel,mSeam,x+side*w*.44,y-h*.46,x+side*w*.44,y+h*.46,.0015);
+    line(panel,material(shirt,'plain',1.09),x-w*.38,y-h*.44,x+w*.38,y-h*.44,.0015);
+  }
+  for(const tape of source.filter(c=>c.colors[0][0]==='daccaf' && c.bounds.size[0]>.3 && c.bounds.size[1]<.03)) {
+    const [x,y]=tape.bounds.center,[w,h]=tape.bounds.size;
+    for(const side of [-1,1]) line(tape,material('daccaf','plain',.86),x-w*.47,y+side*h*.33,x+w*.47,y+side*h*.33,.001);
   }
   // Stitched utility pouches and apron seams stay tan, matching each original.
   for(const c of source.filter(c=>c.colors[0][0]==='9a6c3e' && c.bounds.size[0]>.045 && c.bounds.size[1]>.05 && c.bounds.size[2]<.09)) {
@@ -184,6 +202,8 @@ export default async function make(row) {
       patch(apron,material('9a6c3e','atlas'),6,x,y,w*.96,h*.97);
       for(const s of [-1,1]) cylinder(mMetal,x+s*w*.40,y+h*.39,apron.bounds.max[2]+.001,.004,.002,{axis:'z',seg:6,res:10});
     }
+    const pocket=source.find(c=>c.colors[0][0]===shirt && c.bounds.size[0]>.22 && c.bounds.size[1]>.11 && c.bounds.size[1]<.14);
+    if(pocket) patch(pocket,material(shirt,'atlas'),14,pocket.bounds.center[0],pocket.bounds.center[1],pocket.bounds.size[0]*.94,pocket.bounds.size[1]*.88);
     const lens=source.find(c=>c.colors[0][0]==='7cb1bc');
     if(lens) patch(lens,material('7cb1bc','atlas'),10,lens.bounds.center[0],lens.bounds.center[1],lens.bounds.size[0]*.97,lens.bounds.size[1]*.94);
     const visor=source.find(c=>c.colors[0][0]==='192632' && c.bounds.size[1]>.18 && c.bounds.center[1]>1.65);
@@ -198,18 +218,19 @@ export default async function make(row) {
       for(let i=0;i<5;i++) line(torch,material('556d76','plain',1.14),x-.012,y+.007+i*.015,x+.012,y+.007+i*.015,.002);
     }
   }
-  // Keep all detail inside the original envelope, then scale its tiny catalog
-  // rounding difference exactly (no independent body-part rescaling).
-  const scale=[row.w/original.bounds.size[0],row.h/original.bounds.size[1],row.d/original.bounds.size[2]];
+  // Fit the finished envelope exactly, including sub-millimetre attached seams.
+  // This avoids coplanar labels at a source model's foremost surface. The body
+  // and all of its components receive the same transform (under 1% adjustment).
+  const envelope=bounds(allParts().flatMap(p=>p.positions));
+  const scale=[row.w/envelope.size[0],row.h/envelope.size[1],row.d/envelope.size[2]];
   for(const p of allParts()) {
     for(let i=0;i<p.positions.length;i+=3) for(let k=0;k<3;k++) {
-      const v=Math.max(original.bounds.min[k],Math.min(original.bounds.max[k],p.positions[i+k]));
-      p.positions[i+k]=(v-(k===1?original.bounds.min[k]:original.bounds.center[k]))*scale[k];
+      p.positions[i+k]=(p.positions[i+k]-(k===1?envelope.min[k]:envelope.center[k]))*scale[k];
     }
     p.box=bounds(p.positions);
   }
   const pointCount=allParts().reduce((sum,p)=>sum+p.positions.length/3,0);
   if(pointCount>6000 || textures.length>6) throw new Error(`Bundle budget exceeded: ${pointCount} points, ${textures.length} textures`);
   console.log(`prp213: ${source.length} source body/equipment components; ${pointCount} points; ${textures.length} shared-recipe textures; skin #${skin}; hair #${hair}; uniform #${shirt}`);
-  return {materials,textures,bake:{strength:.29,far:.12,rays:32}};
+  return {materials,textures,bake:{strength:.20,far:.12,rays:32}};
 }
