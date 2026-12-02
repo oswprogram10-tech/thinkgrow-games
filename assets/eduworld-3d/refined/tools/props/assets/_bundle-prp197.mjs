@@ -209,16 +209,17 @@ export default async function make(row) {
   if (child) {
     const bagW = W * 0.39, bagH = H * 0.235, bagD = D * 0.12, bagY = H * 0.505;
     const bagZ = -D / 2 + bagD / 2;
+    const bagRearZ = bagZ - bagD * 0.51, flapZ = bagRearZ - D * 0.004;
     soft(IVORY, 0, bagY, bagZ, bagW, bagH, bagD, 0.025, 0.12);
     for (const s of [-1, 1]) {
       // The source bag straps use the cool blue-grey frame colour, and sit on its visible rear face.
-      flat(TRIM, s * bagW * 0.35, bagY + bagH * 0.17, bagZ - bagD * 0.51, bagW * 0.10, bagH * 0.72, D * 0.016);
-      flat(TRIM, s * bagW * 0.35, bagY - bagH * 0.34, bagZ - bagD * 0.53, bagW * 0.12, H * 0.012, D * 0.012);
+      flat(TRIM, s * bagW * 0.35, bagY + bagH * 0.17, bagRearZ, bagW * 0.10, bagH * 0.72, D * 0.008);
+      flat(TRIM, s * bagW * 0.35, bagY - bagH * 0.34, bagRearZ - D * 0.001, bagW * 0.12, H * 0.012, D * 0.008);
     }
-    soft(IVORY, 0, bagY + bagH * 0.22, bagZ - bagD * 0.55, bagW * 0.58, bagH * 0.30, D * 0.018, 0.01, 0.2);
-    flat(TRIM, 0, bagY + bagH * 0.22, bagZ - bagD * 0.68, bagW * 0.08, bagH * 0.10, D * 0.012);
-    for (const s of [-1, 1]) flat(IVORY, s * bagW * 0.32, bagY + bagH * 0.43, bagZ - bagD * 0.59, W * 0.025, H * 0.012, D * 0.009);
-    decal(LABEL, 0, bagY + bagH * 0.22, bagZ - bagD * 0.53, bagW * 0.43, bagH * 0.17, '-z');
+    soft(IVORY, 0, bagY + bagH * 0.22, flapZ, bagW * 0.58, bagH * 0.30, D * 0.008, 0.01, 0.2);
+    flat(TRIM, 0, bagY - bagH * 0.28, flapZ, bagW * 0.08, bagH * 0.10, D * 0.006);
+    for (const s of [-1, 1]) flat(IVORY, s * bagW * 0.32, bagY + bagH * 0.43, bagRearZ - D * 0.002, W * 0.025, H * 0.012, D * 0.006);
+    decal(LABEL, 0, bagY + bagH * 0.22, flapZ - D * 0.0045, bagW * 0.43, bagH * 0.17, '-z');
   }
 
   // Bounds are intentional: shoe soles touch y=0, crown/cap reaches H, hands reach +/-W/2,
