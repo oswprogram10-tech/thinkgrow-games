@@ -20,11 +20,12 @@ export function readGlb(file) {
   return { json, accessor, bytes: bytes.length };
 }
 
-export function sourceParts(short) {
+export function sourceParts(short, geometry = false) {
   const { json, accessor } = readGlb(`${ORIGINALS}/${short}.glb`);
   const components = [];
   for (const mesh of json.meshes) for (const primitive of mesh.primitives) {
     const positions = accessor(primitive.attributes.POSITION);
+    const normals = primitive.attributes.NORMAL !== undefined ? accessor(primitive.attributes.NORMAL) : positions.map(() => [0, 1, 0]);
     const colors = primitive.attributes.COLOR_0 !== undefined ? accessor(primitive.attributes.COLOR_0) : positions.map(() => [1, 1, 1, 1]);
     const indices = primitive.indices === undefined ? positions.map((_, i) => i) : accessor(primitive.indices).flat();
     const parent = positions.map((_, i) => i), unique = new Map();
@@ -42,7 +43,14 @@ export function sourceParts(short) {
       const max = [0, 1, 2].map(k => Math.max(...group.map(i => positions[i][k])));
       const pbr = json.materials[primitive.material].pbrMetallicRoughness;
       const color = colors[group[0]].slice(0, 3).map((v, k) => v * (pbr.baseColorFactor?.[k] ?? 1));
-      components.push({ material: primitive.material, metallic: pbr.metallicFactor ?? 1, color, min, max, center: min.map((v, k) => (v + max[k]) / 2), size: min.map((v, k) => max[k] - v), points: group.length });
+      const part = { material: primitive.material, metallic: pbr.metallicFactor ?? 1, color, min, max, center: min.map((v, k) => (v + max[k]) / 2), size: min.map((v, k) => max[k] - v), points: group.length };
+      if (geometry) {
+        const remap = new Map(group.map((value, i) => [value, i]));
+        part.positions = group.flatMap(i => positions[i]);
+        part.normals = group.flatMap(i => normals[i]);
+        part.indices = indices.filter(i => remap.has(i)).map(i => remap.get(i));
+      }
+      components.push(part);
     }
   }
   return components;

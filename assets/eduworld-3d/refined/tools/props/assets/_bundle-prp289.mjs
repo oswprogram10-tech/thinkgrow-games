@@ -166,7 +166,9 @@ export default async function make(row) {
   const materials = [], textures = [], materialByColor = new Map();
   const materialOf = (part, name, metal = false) => {
     const metallic = original.json.materials?.[part.material]?.pbrMetallicRoughness?.metallicFactor || 0;
-    const factor = metal && metallic > 0.3 ? 1 - metallic : 1;
+    // The source metallic highlights disappear in the matte refined materials;
+    // a square-root correction retains the original brass/steel value in the room render.
+    const factor = metal && metallic > 0.3 ? Math.sqrt(1 - metallic) : 1;
     const color = part.color.slice(0, 3).map((v) => v * factor);
     const key = color.map((v) => Math.round(v * 10000)).join(',');
     if (!materialByColor.has(key)) {
@@ -257,12 +259,12 @@ export default async function make(row) {
     { axis: 'z', seg: 8, caps: true, res: 0.04 });
   const frontZ = platform.center[2] + platform.size[2] / 2;
   const plateMat = matFrame(surface);
-  roundedBox(plateMat, 0, platform.center[1], frontZ - 0.004, 0.158, 0.032, 0.008, 0.003, { res: 0.12, seg: 1, uv: 0.2 });
+  roundedBox(plateMat, 0, platform.center[1], frontZ - 0.004, 0.18, 0.052, 0.008, 0.003, { res: 0.12, seg: 1, uv: 0.2 });
   for (const x of [-0.068, 0.068]) cylinder(fastener, x, platform.center[1], frontZ - 0.0015, 0.0035, 0.003,
     { axis: 'z', seg: 8, caps: true, res: 0.03 });
   const labelMaterial = materials.length;
   materials.push({ name: 'Printed Korean pulley lesson label', texture: 0 });
-  decal(labelMaterial, 0, platform.center[1], frontZ, 0.112, 0.024, '+z');
+  decal(labelMaterial, 0, platform.center[1], frontZ, 0.148, 0.052, '+z');
   textures.push(await drawing(makeLabelSvg(surface, darkSource, header), 256, 90));
 
   // Rebuild the cord around the exact source wheel/load positions, with its source color and plane.
@@ -273,7 +275,7 @@ export default async function make(row) {
     const leftLoad = loads.reduce((a, b) => a.center[0] < b.center[0] ? a : b), handle = handles[0];
     const leftX = wheel.center[0] - radius, rightX = wheel.center[0] + radius;
     const curve = arc(wheel.center[0], wheel.center[1], radius, Math.PI, 0, 12, cordZ);
-    ropePath(cordMaterial, [[leftX, leftLoad.min[1] + cordRadius, cordZ], ...curve, [rightX, wheel.center[1], cordZ]], cordRadius);
+    ropePath(cordMaterial, [[leftX, leftLoad.max[1] + cordRadius, cordZ], ...curve, [rightX, wheel.center[1], cordZ]], cordRadius);
     ropePath(cordMaterial, [[rightX, wheel.center[1], cordZ], [rightX, (handle?.max[1] ?? 0.8) + cordRadius, cordZ]], cordRadius);
   } else if (row.short.endsWith('002')) {
     const high = sortedWheels[0], low = sortedWheels[sortedWheels.length - 1], highR = high.size[0] / 2, lowR = low.size[0] / 2;

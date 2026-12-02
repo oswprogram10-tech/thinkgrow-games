@@ -1,209 +1,239 @@
 import { allParts, roundedBox, box, cylinder, decal } from '../../kit.mjs';
-import { PALETTE, drawing } from '../../style.mjs';
+import { PALETTE, drawing, paintTexture, metalTexture } from '../../style.mjs';
+import { sourceParts } from './_bundle-prp281-source.mjs';
 
-const MAT = { BODY: 0, IVORY: 1, NAVY: 2, MIST: 3, STEEL: 4, WATER: 5, HONEY: 6, LABEL: 7, PORCELAIN: 8, CANOPY: 9 };
-const SOURCE = {
-  green: [55, 121, 80], blue: [23, 88, 161], teal: [42, 154, 159],
-  ivory: [231, 220, 194], mist: [188, 208, 208], navy: [9, 18, 32],
-  steel: [85, 104, 121], water: [42, 154, 159], honey: [255, 239, 188],
-};
-const metal = SOURCE.steel.map(v => v * (1 - 0.48));
-const porcelain = [164, 156, 138];
-const color = rgb => [...rgb.map(v => v / 255), 1];
-const opts = { seg: 2, res: 0.24, uv: 0.24 };
-const fine = { seg: 1, res: 0.16, uv: 0.18 };
-const trim = { seg: 1, res: 1, uv: 0.16 };
-const parts = () => allParts();
+// All dimensions and main colours come from this individual original, including
+// its vertex colours (the original material base factors alone are all white).
+const M = { BODY: 0, IVORY: 1, BASE: 2, ENAMEL: 3, STEEL: 4, CONTROL: 5, PANEL: 6, LABEL: 7, BOWL: 8, GASKET: 9 };
+const fine = { seg: 1, res: 1, uv: 0.25 };
+const large = { seg: 2, res: 0.22, uv: 0.35 };
+const color = values => [...values, 1];
+// Texture pixels are sRGB; source vertex colours and material factors are linear.
+const rgb = values => values.map(v => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055));
+const matte = part => part.color.map(v => v * (part.metallic > 0.3 ? 1 - part.metallic : 1));
 
-function rounded(material, x, y, z, w, h, d, r = 0.008, options = fine) {
-  return roundedBox(material, x, y, z, w, h, d, r, options);
+function bounds(part) {
+  part.box = {
+    min: [0, 1, 2].map(k => Math.min(...part.positions.filter((_, i) => i % 3 === k))),
+    max: [0, 1, 2].map(k => Math.max(...part.positions.filter((_, i) => i % 3 === k))),
+  };
+  return part;
 }
 
-function lathe(material, cx, cz, radius, low, high, profile, segments = 24) {
+function rounded(material, x, y, z, w, h, d, radius = 0.004, options = fine) {
+  return roundedBox(material, x, y, z, w, h, d, radius, options);
+}
+
+function sourceBox(part, material, radius = 0.004, options = fine) {
+  const [x, y, z] = part.center, [w, h, d] = part.size;
+  return rounded(material, x, y, z, w, h, d, radius, options);
+}
+
+function sourceCylinder(part, material, segments = 24, bevel = 0.002) {
+  const [x, y, z] = part.center;
+  return cylinder(material, x, y, z, part.size[0] / 2, part.size[1], { seg: segments, bevel, res: 1, uv: 0.3 });
+}
+
+function sourceMesh(source, material) {
+  const part = { material, positions: [...source.positions], normals: [...source.normals], indices: [...source.indices], uvs: source.positions.flatMap((_, i) => i % 3 === 0 ? [source.positions[i] * 3, source.positions[i + 1] * 3] : []) };
+  allParts().push(bounds(part));
+  return part;
+}
+
+function lathe(material, x, z, profile, segments = 24, smooth = false) {
   const P = [], N = [], U = [], I = [];
   for (let j = 0; j < profile.length - 1; j++) {
     const [r0, y0] = profile[j], [r1, y1] = profile[j + 1];
-    const len = Math.hypot(r1 - r0, y1 - y0) || 1;
-    const nr = (y1 - y0) / len, ny = (r0 - r1) / len, base = P.length / 3;
-    for (const [r, y] of [profile[j], profile[j + 1]]) for (let s = 0; s <= segments; s++) {
-      const a = s * Math.PI * 2 / segments, c = Math.cos(a), sn = Math.sin(a);
-      P.push(cx + r * c, low + y * (high - low), cz + r * sn);
-      N.push(nr * c, ny, nr * sn);
-      U.push(0.5 + r * c / (radius * 2), 0.5 + r * sn / (radius * 2));
+    const length = Math.hypot(r1 - r0, y1 - y0) || 1;
+    const radial = (y1 - y0) / length, vertical = (r0 - r1) / length, start = P.length / 3;
+    for (let edge = 0; edge < 2; edge++) for (let i = 0; i <= segments; i++) {
+      const [r, y] = profile[j + edge], a = i * 2 * Math.PI / segments;
+      let nr = radial, ny = vertical;
+      if (smooth) {
+        const prev = profile[Math.max(0, j + edge - 1)], next = profile[Math.min(profile.length - 1, j + edge + 1)];
+        const len = Math.hypot(next[0] - prev[0], next[1] - prev[1]) || 1;
+        nr = (next[1] - prev[1]) / len; ny = (prev[0] - next[0]) / len;
+      }
+      P.push(x + r * Math.cos(a), y, z + r * Math.sin(a));
+      N.push(nr * Math.cos(a), ny, nr * Math.sin(a));
+      U.push((x + r * Math.cos(a)) * 3, (z + r * Math.sin(a)) * 3);
     }
-    for (let s = 0; s < segments; s++) {
-      const a = base + s, b = a + segments + 1;
+    for (let i = 0; i < segments; i++) {
+      const a = start + i, b = a + segments + 1;
       I.push(a, b, b + 1, a, b + 1, a + 1);
     }
   }
-  const all = P.length / 3;
-  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < all; i++) for (let k = 0; k < 3; k++) {
-    const v = P[i * 3 + k]; min[k] = Math.min(min[k], v); max[k] = Math.max(max[k], v);
+  const part = { material, positions: P, normals: N, uvs: U, indices: I };
+  allParts().push(bounds(part));
+  return part;
+}
+
+function ring(material, part, inside = 0.78, segments = 24) {
+  const [x, , z] = part.center, radius = part.size[0] / 2;
+  const low = part.min[1], high = part.max[1], b = Math.min(0.0025, part.size[1] * 0.08), r = radius * inside;
+  return lathe(material, x, z, [
+    [radius - b, low], [radius, low + b], [radius, high - b],
+    [radius - b, high], [r + b, high], [r, high - b], [r, low + b], [r + b, low], [radius - b, low],
+  ], segments);
+}
+
+function control(part) {
+  const [x, y, z] = part.center, radius = part.size[0] / 2;
+  const profile = Array.from({ length: 9 }, (_, i) => {
+    const a = -Math.PI / 2 + i * Math.PI / 8;
+    return [radius * Math.cos(a), y + radius * Math.sin(a)];
+  });
+  lathe(M.CONTROL, x, z, profile, 12, true);
+}
+
+function screw(x, y, z, radius = 0.006, facing = 'up') {
+  cylinder(M.STEEL, x, y, z, radius, 0.002, { seg: 8, axis: facing === 'up' ? 'y' : 'z', res: 1 });
+  if (facing === 'up') box(M.BASE, x, y + 0.0011, z, radius * 1.1, 0.0004, radius * 0.22);
+  else box(M.BASE, x, y, z + 0.0011, radius * 1.1, radius * 0.22, 0.0004);
+}
+
+function plateBolts(part) {
+  const [x, , z] = part.center;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    screw(x + sx * (part.size[0] / 2 - 0.035), part.max[1] + 0.0005, z + sz * (part.size[2] / 2 - 0.035));
   }
-  const p = { material, positions: P, normals: N, uvs: U, indices: I, box: { min, max } };
-  parts().push(p);
-  return p;
 }
 
-function basin(material, cx, cz, r, low, high, { segments = 24, oval = 1, floor = MAT.MIST } = {}) {
-  const height = high - low;
-  const profile = [
-    [r * 0.72, 0], [r * 0.79, 0.06], [r * 0.88, 0.30],
-    [r * 0.96, 0.70], [r * 0.99, 0.90], [r, 0.96], [r, 0.985],
-    [r * 0.86, 0.985], [r * 0.83, 0.94], [r * 0.78, 0.75],
-    [r * 0.68, 0.44], [r * 0.59, 0.24], [r * 0.72, 0],
-  ].map(([rad, y]) => [rad * oval, y]);
-  lathe(material, cx, cz, r, low, high, profile, segments);
-  const floorY = low + height * 0.245;
-  cylinder(floor, cx, floorY, cz, r * 0.59, 0.003, { seg: segments, res: 1 });
-  cylinder(MAT.NAVY, cx, floorY + 0.0022, cz, Math.max(0.007, r * 0.075), 0.002, { seg: 12, res: 1 });
-  cylinder(MAT.WATER, cx + r * 0.45, floorY + 0.0025, cz + r * 0.10, r * 0.055, 0.002, { seg: 10, res: 1 });
-  return { floorY };
+function label(cell, x, y, z, width, height, facing = '+z') {
+  const p = decal(M.LABEL, x, y, z, width, height, facing);
+  const u = cell % 2 / 2, v = Math.floor(cell / 2) / 2;
+  p.uvs = p.uvs.map((value, i) => (i % 2 ? v : u) + value / 2);
 }
 
-function tap(x, bowlTop, z, { height = 0.12, toward = 0.065, lever = 0.035 } = {}) {
-  const stemBottom = bowlTop - 0.014;
-  const stemTop = bowlTop + height * 0.72;
-  cylinder(MAT.STEEL, x, (stemBottom + stemTop) / 2, z, 0.012, stemTop - stemBottom, { seg: 12, res: 1 });
-  cylinder(MAT.STEEL, x, stemTop, z + toward * 0.48, 0.010, toward, { axis: 'z', seg: 12, res: 1 });
-  cylinder(MAT.STEEL, x, stemTop - 0.018, z + toward, 0.008, 0.036, { seg: 10, res: 1 });
-  rounded(MAT.STEEL, x, bowlTop + height - 0.0045, z - lever * 0.5158, 0.032, 0.009, lever, 0.003, trim);
+function drainDetails(part) {
+  sourceCylinder(part, M.BASE, 16, 0.0007);
+  // Small slots, the steel rim and two fixing heads read as a removable strainer.
+  const [x, , z] = part.center, y = part.max[1] + 0.0003, r = part.size[0] / 2;
+  const rim = { ...part, min: [x - r * 0.97, y - 0.001, z - r * 0.97], max: [x + r * 0.97, y, z + r * 0.97], center: [x, y - 0.0005, z], size: [r * 1.94, 0.001, r * 1.94] };
+  ring(M.STEEL, rim, 0.84, 16);
+  for (const dz of [-0.45, 0, 0.45]) box(M.ENAMEL, x, y + 0.0002, z + dz * r, r * 0.9, 0.0004, r * 0.09);
 }
 
-async function labelTexture(label) {
+function bowl(lower, upper, floor, drain, button, tap) {
+  sourceCylinder(lower, M.BOWL, 24, 0.0025);
+  ring(M.BOWL, upper);
+  sourceCylinder(floor, M.ENAMEL, 24, 0.001);
+  drainDetails(drain);
+  sourceMesh(tap, M.STEEL);
+  control(button);
+}
+
+function servicePanel(column, y, h) {
+  const x = column.center[0], z = column.min[2] - 0.0005, width = column.size[0] * 0.69;
+  // A hairline gasket is mostly covered by a same-colour powder-coated panel.
+  rounded(M.GASKET, x, y, z, width, h, 0.001, 0.001);
+  rounded(M.BODY, x, y, z - 0.0006, width - 0.004, h - 0.004, 0.0008, 0.0003);
+}
+
+function doubleFountain(p) {
+  sourceBox(p[5], M.BASE, 0.004);
+  sourceBox(p[0], M.BODY, 0.006, large);
+  sourceBox(p[1], M.BODY, 0.004);
+  sourceBox(p[2], M.BODY, 0.004);
+  bowl(p[6], p[7], p[3], p[8], p[14], p[9]);
+  bowl(p[10], p[11], p[4], p[12], p[15], p[13]);
+  plateBolts(p[5]);
+  label(0, p[0].center[0], 0.407, p[0].max[2] + 0.001, 0.117, 0.046);
+  servicePanel(p[0], 0.271, 0.23);
+  for (const arm of [p[1], p[2]]) {
+    screw(arm.center[0], arm.center[1], arm.max[2] + 0.001, 0.006, '+z');
+  }
+}
+
+function refillFountain(p) {
+  sourceBox(p[4], M.BASE, 0.004);
+  sourceBox(p[0], M.BODY, 0.006, large);
+  sourceBox(p[1], M.IVORY, 0.005);
+  sourceBox(p[14], M.GASKET, 0.004);
+  sourceBox(p[15], M.PANEL, 0.003);
+  sourceMesh(p[5], M.STEEL);
+  sourceBox(p[6], M.STEEL, 0.003);
+  for (const i of [7, 8, 9]) sourceBox(p[i], M.BASE, 0.002);
+  sourceCylinder(p[3], M.BODY, 20, 0.003);
+  bowl(p[10], p[11], p[2], p[12], p[16], p[13]);
+  plateBolts(p[4]);
+  label(1, 0, 1.15, p[15].max[2] + 0.0008, 0.141, 0.071);
+  label(2, 0, 0.422, p[0].max[2] + 0.001, 0.147, 0.06);
+  servicePanel(p[0], 0.54, 0.47);
+  // Screws in the backplate, shelf lip and canopy; small seam under the cap.
+  for (const x of [-0.099, 0.099]) for (const y of [0.875, 1.309]) screw(x, y, p[14].max[2] + 0.0015, 0.005, '+z');
+  for (const x of [-0.147, 0.147]) screw(x, p[6].max[1] + 0.0005, 0.121, 0.005);
+  rounded(M.ENAMEL, 0, 1.388, 0.0928, 0.29, 0.005, 0.002, 0.0007);
+  for (const x of [-0.156, 0.156]) for (const z of [-0.279, 0.056]) screw(x, p[1].max[1] - 0.001, z, 0.004);
+}
+
+function roundFountain(p) {
+  sourceCylinder(p[8], M.BASE, 12, 0.003);
+  sourceCylinder(p[0], M.BODY, 24, 0.003);
+  // Keep the original six separate full-thickness ivory flutes.
+  for (let i = 2; i <= 7; i++) sourceBox(p[i], M.IVORY, 0.0025);
+  const lower = p[9], [x, , z] = lower.center, r = lower.size[0] / 2;
+  lathe(M.BOWL, x, z, [[0, lower.min[1]], [r * 0.88, lower.min[1]], [r * 0.88, lower.center[1] - 0.001], [r, lower.center[1]], [r, lower.max[1] - 0.002], [r * 0.88, lower.max[1]], [0, lower.max[1]]]);
+  ring(M.BOWL, p[10]);
+  sourceCylinder(p[1], M.ENAMEL, 24, 0.001);
+  drainDetails(p[11]);
+  sourceMesh(p[12], M.STEEL);
+  control(p[13]);
+  label(0, 0, 0.994, 0.1785, 0.103, 0.041);
+  // Mountings stay inside the original twelve-sided base footprint.
+  for (const x of [-0.18, 0.18]) for (const z of [-0.18, 0.18]) screw(x, p[8].max[1] + 0.0004, z, 0.006);
+}
+
+async function labelAtlas() {
   const ink = '#' + PALETTE.charcoal.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
-  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128">
-    <rect x="3" y="3" width="250" height="122" rx="18" fill="#e7dcc2" stroke="#aebdbb" stroke-width="6"/>
-    <path d="M36 79c-3-20 11-33 26-33 16 0 28 12 25 29-2 10-10 19-25 27-14-8-24-14-26-23z" fill="#2a9a9f"/>
-    <path d="M61 51v27l13 8" fill="none" stroke="#f3ead7" stroke-width="5" stroke-linecap="round"/>
-    <text x="164" y="78" font-family="WenQuanYi Zen Hei" font-size="35" text-anchor="middle" fill="${ink}">${label}</text>
-  </svg>`, 256, 128);
-}
-
-const materials = [
-  { name: 'Source-painted body', color: color(SOURCE.green) },
-  { name: 'Source ivory porcelain', color: color(SOURCE.ivory) },
-  { name: 'Original blue-black footing and drain', color: color(SOURCE.navy) },
-  { name: 'Original pale blue-grey enamel', color: color(SOURCE.mist) },
-  { name: 'Original slate metal, calibrated for matte output', color: color(metal) },
-  { name: 'Original turquoise water details', color: color(SOURCE.water) },
-  { name: 'Original warm indicator detail', color: color(SOURCE.honey) },
-  { name: 'Korean water-use plate', texture: 0 },
-  { name: 'Porcelain calibrated to the source finish', color: color(porcelain) },
-  { name: 'Warm source-ivory canopy', color: color([239, 228, 176]) },
-];
-
-function makeDouble(row) {
-  const { w: W, d: D, h: H } = row;
-  // Keep the narrow, back-shifted square post and two side bowls at their different heights.
-  rounded(MAT.NAVY, 0, 0.045, 0, 0.69, 0.09, 0.324, 0.025, opts);
-  rounded(MAT.BODY, -0.009, 0.4415, -0.072, 0.15, 0.837, 0.18, 0.022, opts);
-  const bowls = [
-    { x: -0.35, top: 0.648 },
-    { x: 0.35, top: 0.760 },
-  ];
-  for (const { x, top } of bowls) {
-    const sign = Math.sign(x), z = 0.0302, r = 0.15, low = top - 0.088;
-    rounded(MAT.BODY, sign * 0.148, low + 0.019, z, 0.155, 0.039, 0.082, 0.012, fine);
-    basin(MAT.PORCELAIN, x, z, r, low, top, { segments: 24, floor: MAT.MIST });
-    // Slender, source-width metal riser, bent spout and a short top lever.
-    tap(x, top, -0.103, { height: 0.138, toward: 0.105, lever: 0.076 });
-    for (const dx of [-0.116, 0.116]) {
-      cylinder(MAT.STEEL, x + dx, low + 0.043, z, 0.0055, 0.006, { seg: 10, res: 1 });
-    }
-  }
-  // Slim molded collars and a friendly face-side instruction sticker.
-  rounded(MAT.BODY, 0, 0.325, 0.020, 0.157, 0.016, 0.012, 0.004, trim);
-  decal(MAT.LABEL, -0.009, 0.375, 0.019, 0.104, 0.052, '+z');
-  // Four small recessed base screws sit within the original dark plinth.
-  for (const x of [-0.275, 0.275]) for (const z of [-0.115, 0.115]) {
-    cylinder(MAT.STEEL, x, 0.091, z, 0.007, 0.003, { seg: 10, res: 1 });
-  }
-  return { materials, details: 'green riser, two ivory basins, slate taps, inner drain dots, mounting arms, base bolts and Korean label' };
-}
-
-function makeRefill(row) {
-  // Broad floor plate, tall blue column, original cream canopy and forward low pet basin.
-  rounded(MAT.NAVY, 0, 0.0475, 0, row.w, 0.095, row.d, 0.028, opts);
-  rounded(MAT.BODY, 0, 0.6985, 0.013, 0.296, 1.397, 0.638, 0.025, opts);
-  rounded(MAT.CANOPY, 0, 1.4185, -0.1105, 0.38, 0.063, 0.411, 0.018, opts);
-  // Canopy seams and inset fasteners remain confined to the cream cap.
-  rounded(MAT.MIST, 0, 1.391, 0.092, 0.29, 0.007, 0.004, 0.002, trim);
-  for (const x of [-0.158, 0.158]) for (const z of [-0.278, 0.045]) {
-    cylinder(MAT.STEEL, x, 1.448, z, 0.0055, 0.004, { seg: 8, res: 1 });
-  }
-  // Recessed front refill window: dark gasket, ivory instruction panel, two steel rails.
-  rounded(MAT.BODY, 0, 1.088, 0.344, 0.198, 0.385, 0.024, 0.012, fine);
-  rounded(MAT.NAVY, 0, 1.088, 0.354, 0.198, 0.385, 0.012, 0.010, fine);
-  rounded(MAT.IVORY, 0, 1.091, 0.362, 0.158, 0.337, 0.006, 0.006, fine);
-  for (const x of [-0.084, 0.084]) rounded(MAT.STEEL, x, 1.09, 0.3665, 0.006, 0.31, 0.003, 0.002, trim);
-  // Fountain tap on the upper left of the panel and the push control below it.
-  cylinder(MAT.STEEL, -0.066, 1.236, 0.363, 0.012, 0.12, { seg: 12, res: 1 });
-  cylinder(MAT.STEEL, -0.036, 1.293, 0.363, 0.010, 0.065, { axis: 'x', seg: 12, res: 1 });
-  cylinder(MAT.STEEL, -0.004, 1.276, 0.363, 0.008, 0.036, { seg: 10, res: 1 });
-  rounded(MAT.HONEY, 0.052, 0.969, 0.355, 0.035, 0.027, 0.007, 0.009, trim);
-  cylinder(MAT.WATER, 0.052, 0.969, 0.360, 0.009, 0.002, { seg: 12, res: 1 });
-  // Original side service ledge: slim support, pale enamel top and three drain grooves.
-  rounded(MAT.STEEL, 0.156, 0.672, 0.065, 0.12, 0.018, 0.255, 0.006, fine);
-  for (const z of [-0.025, 0.045, 0.115]) rounded(MAT.NAVY, 0.156, 0.682, z, 0.08, 0.003, 0.008, 0.001, trim);
-  rounded(MAT.STEEL, 0.109, 0.643, 0.065, 0.022, 0.054, 0.025, 0.006, fine);
-  // Low front pet bowl, with a pale blue enamel well and a tiny turquoise water bead.
-  rounded(MAT.MIST, 0, 0.144, 0.216, 0.26, 0.010, 0.26, 0.003, fine);
-  basin(MAT.PORCELAIN, -0.057, 0.22, 0.1649, 0.100, 0.206, { segments: 24, floor: MAT.MIST });
-  // Label sits on the lower blue front, separate from the inset refill surround.
-  decal(MAT.LABEL, 0, 0.525, 0.333, 0.15, 0.054, '+z');
-  for (const x of [-0.172, 0.172]) for (const z of [-0.30, 0.30]) {
-    cylinder(MAT.STEEL, x, 0.096, z, 0.007, 0.003, { seg: 10, res: 1 });
-  }
-  return { materials, details: 'blue refill column, framed inset, upper tap and push button, slotted side shelf, low pet basin, footplate bolts and Korean label' };
-}
-
-function annularLip(material, cx, cz, outer, inner, low, high, segments = 32) {
-  const profile = [[outer, 0], [outer, 1], [inner, 1], [inner, 0], [outer, 0]];
-  return lathe(material, cx, cz, outer, low, high, profile, segments);
-}
-
-function makeRound(row) {
-  const { w: W, h: H } = row;
-  // Octagonal dark plinth, full-diameter turquoise column and generous open porcelain basin.
-  cylinder(MAT.NAVY, 0, 0.05, 0, W / 2, 0.10, { seg: 8, bevel: 0.014, res: 1 });
-  cylinder(MAT.BODY, 0, 0.6085, 0, 0.178, 1.069, { seg: 20, bevel: 0.008, res: 0.16 });
-  basin(MAT.PORCELAIN, 0, 0, 0.2633, 1.069, 1.269, { segments: 32, floor: MAT.MIST });
-  annularLip(MAT.MIST, 0, 0, 0.257, 0.222, 1.264, 1.269, 32);
-  // Four-sided faucet and control sit on their original offset sides of the bowl.
-  cylinder(MAT.STEEL, 0.132, 1.347, 0, 0.016, 0.186, { seg: 12, res: 1 });
-  cylinder(MAT.STEEL, 0.096, 1.435, 0, 0.015, 0.072, { axis: 'x', seg: 12, res: 1 });
-  cylinder(MAT.STEEL, 0.060, 1.416, 0, 0.010, 0.044, { seg: 10, res: 1 });
-  rounded(MAT.STEEL, 0.132, 1.443, -0.012, 0.024, 0.014, 0.038, 0.005, trim);
-  cylinder(MAT.WATER, -0.204, 1.267, 0, 0.023, 0.018, { seg: 12, bevel: 0.004, res: 1 });
-  // Three narrow front inlays and two rear inlays keep the original sparse striped column.
-  for (const x of [-0.12, 0, 0.12]) {
-    const z = Math.sqrt(0.178 * 0.178 - x * x);
-    rounded(MAT.IVORY, x, 0.565, z - 0.001, 0.009, 0.67, 0.005, 0.002, trim);
-  }
-  for (const x of [-0.10, 0.10]) {
-    const z = -Math.sqrt(0.178 * 0.178 - x * x);
-    rounded(MAT.IVORY, x, 0.565, z + 0.001, 0.009, 0.67, 0.005, 0.002, trim);
-  }
-  // Drain at the bottom of the open bowl, with a small service plate on the front of the stem.
-  cylinder(MAT.NAVY, 0, 1.119, 0, 0.015, 0.004, { seg: 14, res: 1 });
-  decal(MAT.LABEL, 0, 0.982, 0.178, 0.062, 0.043, '+z');
-  for (const x of [-0.235, 0.235]) for (const z of [-0.235, 0.235]) {
-    cylinder(MAT.STEEL, x, 0.1015, z, 0.0075, 0.003, { seg: 10, res: 1 });
-  }
-  return { materials, details: 'teal post, ivory inset stripes, open porcelain bowl and enamel rim, slate bent tap, water control, drain and base bolts' };
+  const cells = [
+    ['식수대', '물을 아껴 써요'], ['물병 리필', '병을 놓고 채워요'],
+    ['반려동물', '깨끗하게 이용해요'], ['음용수', '사용 후 꼭 잠가요'],
+  ].map(([title, sub], i) => {
+    const x = i % 2 * 256, y = Math.floor(i / 2) * 128;
+    return `<g transform="translate(${x} ${y})"><rect width="256" height="128" fill="#e7dcc2"/><rect x="4" y="4" width="248" height="120" rx="12" fill="none" stroke="#a9b9b5" stroke-width="3"/><path d="M36 26C26 42 18 53 18 64a18 18 0 0036 0c0-11-8-22-18-38z" fill="#2a9a9f"/><text x="151" y="59" font-family="WenQuanYi Zen Hei" font-size="33" text-anchor="middle" fill="${ink}">${title}</text><text x="138" y="97" font-family="WenQuanYi Zen Hei" font-size="20" text-anchor="middle" fill="${ink}">${sub}</text></g>`;
+  }).join('');
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${cells}</svg>`, 512, 256);
 }
 
 export default async function make(row) {
-  let result;
-  if (row.short.endsWith('002')) result = makeDouble(row);
-  else if (row.short.endsWith('003')) result = makeRefill(row);
-  else if (row.short.endsWith('001')) result = makeRound(row);
-  else throw new Error(`Unsupported fountain asset: ${row.short}`);
-  const label = row.short.endsWith('003') ? '반려동물용' : row.short.endsWith('001') ? '공원 식수' : '식수대';
-  const body = row.short.endsWith('003') ? [28, 108, 199] : row.short.endsWith('001') ? [69, 175, 177] : SOURCE.green;
-  const modelMaterials = result.materials.map(m => ({ ...m }));
-  modelMaterials[MAT.BODY] = { ...modelMaterials[MAT.BODY], color: color(body) };
-  return { materials: modelMaterials, textures: [await labelTexture(label)], bake: { strength: 0.12 } };
+  const p = sourceParts(row.short, true), suffix = row.short.slice(-3);
+  let refs;
+  if (suffix === '002') { doubleFountain(p); refs = { body: p[0], ivory: p[6], base: p[5], enamel: p[3], steel: p[9], control: p[14], panel: p[6] }; }
+  else if (suffix === '003') { refillFountain(p); refs = { body: p[0], ivory: p[1], base: p[4], enamel: p[2], steel: p[5], control: p[16], panel: p[15] }; }
+  else if (suffix === '001') { roundFountain(p); refs = { body: p[0], ivory: p[2], base: p[8], enamel: p[1], steel: p[12], control: p[13], panel: p[2] }; }
+  else throw new Error(`Unsupported fountain ${row.short}`);
+
+  // Normalize the tiny original export rounding to the exact catalog size.
+  const min = [0, 1, 2].map(k => Math.min(...p.map(part => part.min[k])));
+  const max = [0, 1, 2].map(k => Math.max(...p.map(part => part.max[k])));
+  const scale = [row.w, row.h, row.d].map((target, k) => target / (max[k] - min[k]));
+  const origin = [(max[0] + min[0]) / 2, min[1], (max[2] + min[2]) / 2];
+  for (const part of allParts()) {
+    part.positions = part.positions.map((v, i) => (v - origin[i % 3]) * scale[i % 3]);
+    bounds(part);
+  }
+  const textures = [
+    await paintTexture(rgb(refs.body.color), { seed: 281, size: 128, chips: 1 }),
+    await paintTexture(rgb(refs.ivory.color), { seed: 282, size: 128, chips: 1 }),
+    await metalTexture(rgb(matte(refs.steel)), { seed: 283, size: 128 }),
+    await labelAtlas(),
+    await metalTexture(rgb(matte(p[suffix === '001' ? 10 : suffix === '002' ? 7 : 11])), { seed: 284, size: 128 }),
+  ];
+  return {
+    materials: [
+      { name: 'Original body paint, fine powder coat', texture: 0 },
+      { name: 'Original ivory cap and flutes', texture: 1 },
+      { name: 'Original dark metal base and drain', color: color(matte(refs.base)) },
+      { name: 'Original pale blue-grey enamel wells', color: color(refs.enamel.color) },
+      { name: 'Original slate steel, matte-calibrated', texture: 2 },
+      { name: 'Original turquoise push controls', color: color(refs.control.color) },
+      { name: 'Original cream refill panel', color: color(refs.panel.color) },
+      { name: 'Shared Korean water-use labels', texture: 3 },
+      { name: 'Original warm silver-ivory basins, matte-calibrated', texture: 4 },
+      { name: 'Niche gasket and fine service seams', color: color(p[suffix === '003' ? 14 : suffix === '002' ? 5 : 8].color) },
+    ],
+    textures,
+    bake: { strength: 0.08 },
+  };
 }
