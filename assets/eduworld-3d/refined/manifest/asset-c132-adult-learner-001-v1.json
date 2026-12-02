@@ -1,0 +1,8 @@
+{
+ "model:ew3d-c132-adult-learner-001-v1": {
+  "file": "ew3d-c132-adult-learner-001-v1.glb",
+  "refines": "c64c1ce0a7eca7e7cc33259e4203b19714c8c3459c3f15efb46255ba22dbb1a2",
+  "role": "prop",
+  "path": "assets/library/characters/expansion-132x2/006-adult-learner/ew3d-c132-adult-learner-001-v1.glb"
+ }
+}

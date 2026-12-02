@@ -16,7 +16,7 @@ const rgb = (c) => [...c.map((v) => v / 255), 1];
 const darken = (c, k) => c.map((v) => Math.round(v * k));
 
 function soft(m, x, y, z, w, h, d, r = 0.008, res = 0.17) {
-  roundedBox(m, x, y, z, w, h, d, Math.min(r, w * 0.45, h * 0.45, d * 0.45), { seg: 1, res });
+  return roundedBox(m, x, y, z, w, h, d, Math.min(r, w * 0.45, h * 0.45, d * 0.45), { seg: 1, res });
 }
 function flat(m, x, y, z, w, h, d) { box(m, x, y, z, w, h, d, { res: 0 }); }
 
@@ -37,9 +37,11 @@ export default async function make(row) {
   const headD = D * 0.245;
   const headZ = -D * 0.035;
   const headBottom = headY - headH / 2;
-  const itemY = child ? H * 0.575 : H * 0.68;
+  const itemY = child ? H * 0.575 : look.kind === 'tablet'
+    ? H * (row.short.includes('adult') ? 0.715 : 0.73)
+    : H * (row.short.includes('adult') ? 0.64 : 0.675);
   const itemW = child ? W * 0.59 : W * 0.58;
-  const itemH = child ? H * 0.16 : H * 0.205;
+  const itemH = child ? H * 0.16 : look.kind === 'tablet' ? H * 0.14 : H * (row.short.includes('adult') ? 0.162 : 0.205);
   const itemD = D * 0.075;
   const itemZ = D * 0.4625;
   const itemFront = itemZ + itemD / 2 + 0.001;
@@ -47,7 +49,7 @@ export default async function make(row) {
   // Low, rounded shoes; trousers are split into two visible legs with a soft waist seam.
   const footH = child ? H * 0.075 : H * 0.062;
   const legTop = child ? H * 0.445 : H * 0.585;
-  const hipY = legTop - H * 0.012;
+  const hipY = legTop - H * (child ? 0.012 : 0.035);
   const legX = W * (child ? 0.145 : 0.135);
   const legW = W * (child ? 0.17 : 0.145);
   const legD = D * 0.225;
@@ -60,14 +62,14 @@ export default async function make(row) {
     soft(PANTS, s * legX, shoeY + footH * 0.14, bodyZ + D * 0.028, shoeW * 0.97, footH * 0.59, shoeD * 0.9, 0.022, 0.15);
     flat(TRIM, s * legX, shoeY + footH * 0.21, bodyZ + D * 0.028 + shoeD * 0.456, shoeW * 0.42, 0.0035, 0.002);
   }
-  soft(PANTS, 0, hipY, bodyZ, W * 0.39, H * (child ? 0.105 : 0.105), D * 0.265, 0.025, 0.17);
+  soft(PANTS, 0, hipY, bodyZ, W * 0.39, H * (child ? 0.105 : 0.075), D * 0.265, 0.025, 0.17);
   // Belt / waist seam is deliberately small, so the original dark trouser colour remains dominant.
   soft(TRIM, 0, hipY + H * 0.045, bodyZ + D * 0.137, W * 0.36, H * 0.012, D * 0.025, 0.003, 0.5);
   soft(IVORY, 0, hipY + H * 0.045, bodyZ + D * 0.153, W * 0.042, H * 0.028, D * 0.009, 0.004, 0.5);
 
   // Shirt / top: rounded torso, short collar, fine front placket, sleeve seams and a tiny name badge.
-  const torsoY = child ? H * 0.575 : H * 0.705;
-  const torsoH = child ? H * 0.245 : H * 0.268;
+  const torsoY = child ? H * 0.575 : H * 0.68;
+  const torsoH = child ? H * 0.245 : H * 0.25;
   const torsoW = W * (child ? 0.57 : 0.56);
   const torsoD = D * 0.315;
   soft(CLOTH, 0, torsoY, bodyZ, torsoW, torsoH, torsoD, 0.042, 0.16);
@@ -92,39 +94,40 @@ export default async function make(row) {
   const sleeveD = D * 0.19;
   for (const s of [-1, 1]) {
     soft(CLOTH, s * W * 0.32, shoulderY - H * 0.02, bodyZ + D * 0.015, W * 0.28, H * 0.085, sleeveD, 0.018, 0.16);
-    soft(CLOTH, s * W * 0.425, (shoulderY + handY) * 0.5, D * 0.12, W * 0.20, Math.abs(shoulderY - handY) + H * 0.045, D * 0.12, 0.018, 0.17);
+    soft(CLOTH, s * W * 0.40, (shoulderY + handY) * 0.5, D * 0.12, W * 0.20, Math.abs(shoulderY - handY) + H * 0.045, D * 0.12, 0.018, 0.17);
     soft(TRIM, s * W * 0.442, handY + H * 0.024, D * 0.245, W * 0.095, H * 0.024, D * 0.08, 0.006, 0.35);
     const hx = s * (W / 2 - handW / 2);
-    soft(SKIN, hx, handY, itemFront + D * 0.014, handW, H * (child ? 0.054 : 0.048), D * 0.078, 0.012, 0.24);
+    soft(SKIN, hx, handY, itemFront - D * 0.045, handW, H * (child ? 0.054 : 0.048), D * 0.075, 0.012, 0.24);
     // A thumb lies over the near edge; two fine finger creases make the grip readable.
-    soft(SKIN, s * (itemW * 0.46), handY + H * 0.005, itemFront + D * 0.024, W * 0.042, H * 0.026, D * 0.025, 0.008, 0.3);
-    flat(HAIR, s * (W / 2 - handW * 0.54), handY - H * 0.008, itemFront + D * 0.054, handW * 0.28, H * 0.003, D * 0.002);
+    soft(SKIN, s * (itemW * 0.46), handY + H * 0.005, itemFront - D * 0.025, W * 0.042, H * 0.026, D * 0.025, 0.008, 0.3);
+    flat(TRIM, s * (W / 2 - handW * 0.54), handY - H * 0.008, itemFront - D * 0.065, handW * 0.28, H * 0.003, D * 0.002);
   }
 
   // Original portable folder on the basic roles, or a bright blue-grey tablet on the active roles.
   if (look.kind === 'book') {
     soft(IVORY, 0, itemY, itemZ, itemW, itemH, itemD, 0.012, 0.12);
-    soft(TRIM, -itemW * 0.445, itemY, itemFront - D * 0.008, itemW * 0.075, itemH * 0.98, D * 0.018, 0.005, 0.18);
+    soft(TRIM, -itemW * 0.445, itemY, itemFront - D * 0.012, itemW * 0.075, itemH * 0.98, D * 0.018, 0.005, 0.18);
     // Repeated ruled lines echo the source prop's striped cover; a warm ivory name slip carries Korean text.
     for (let i = 0; i < 3; i++) {
       const y = itemY + itemH * (0.18 - i * 0.12);
-      flat(TRIM, 0, y, itemFront + D * 0.01, itemW * 0.61, H * 0.0045, D * 0.002);
+      flat(TRIM, 0, y, itemFront - D * 0.004, itemW * 0.61, H * 0.0045, D * 0.002);
     }
-    decal(LABEL, itemW * 0.21, itemY - itemH * 0.27, itemFront + D * 0.011, itemW * 0.42, itemH * 0.25, '+z');
+    decal(LABEL, itemW * 0.21, itemY - itemH * 0.27, itemFront + 0.0003, itemW * 0.42, itemH * 0.25, '+z');
     // Three exposed paper edges and a small corner tab.
     for (let i = 0; i < 2; i++) flat(IVORY, itemW * 0.31, itemY - itemH * (0.48 + i * 0.018), itemZ, itemW * 0.19, H * 0.0035, itemD * 0.82);
-    soft(TRIM, itemW * 0.405, itemY + itemH * 0.40, itemFront + D * 0.01, itemW * 0.055, itemH * 0.075, D * 0.012, 0.004, 0.4);
+    soft(TRIM, itemW * 0.405, itemY + itemH * 0.40, itemFront - D * 0.015, itemW * 0.055, itemH * 0.075, D * 0.012, 0.004, 0.4);
   } else {
-    const deviceD = D * 0.082;
+    const deviceD = D * 0.075;
     soft(TRIM, 0, itemY, itemZ, itemW, itemH, deviceD, 0.016, 0.13);
-    soft(SCREEN, 0, itemY + itemH * 0.015, itemZ + deviceD * 0.505, itemW * 0.89, itemH * 0.76, D * 0.009, 0.009, 0.15);
+    const deviceFront = itemZ + deviceD / 2;
+    soft(SCREEN, 0, itemY + itemH * 0.015, deviceFront - D * 0.006, itemW * 0.89, itemH * 0.76, D * 0.004, 0.009, 0.15);
     // Opaque screen glint, lower control strip, front camera and side power key.
-    const glint = soft(IVORY, -itemW * 0.26, itemY + itemH * 0.12, itemZ + deviceD * 0.59, itemW * 0.028, itemH * 0.52, D * 0.004, 0.004, 0.5);
-    transform(glint, { rotZ: 17 });
-    soft(PANTS, 0, itemY - itemH * 0.405, itemZ + deviceD * 0.57, itemW * 0.88, itemH * 0.085, D * 0.008, 0.003, 0.3);
-    soft(IVORY, 0, itemY - itemH * 0.405, itemZ + deviceD * 0.63, itemW * 0.09, itemH * 0.024, D * 0.006, 0.004, 0.5);
+    const glint = soft(IVORY, -itemW * 0.26, itemY + itemH * 0.12, deviceFront - D * 0.007, itemW * 0.028, itemH * 0.52, D * 0.003, 0.004, 0.5);
+    transform(glint, { rotZ: 17, about: [-itemW * 0.26, itemY + itemH * 0.12, deviceFront - D * 0.007] });
+    soft(PANTS, 0, itemY - itemH * 0.405, deviceFront - D * 0.005, itemW * 0.88, itemH * 0.085, D * 0.008, 0.003, 0.3);
+    soft(IVORY, 0, itemY - itemH * 0.405, deviceFront - D * 0.004, itemW * 0.09, itemH * 0.024, D * 0.004, 0.004, 0.5);
     soft(DARK, itemW * 0.475, itemY + itemH * 0.19, itemZ, D * 0.018, itemH * 0.065, D * 0.025, 0.004, 0.5);
-    soft(IVORY, itemW * 0.36, itemY + itemH * 0.42, itemZ + deviceD * 0.57, itemW * 0.17, itemH * 0.06, D * 0.005, 0.003, 0.4);
+    soft(IVORY, itemW * 0.36, itemY + itemH * 0.42, deviceFront - D * 0.005, itemW * 0.17, itemH * 0.06, D * 0.004, 0.003, 0.4);
   }
 
   // Neck and head. Rounded facial planes, ears and deliberately small features preserve the source's friendly scale.
@@ -157,8 +160,8 @@ export default async function make(row) {
       soft(HAIR, s * headW * 0.48, headY - headH * 0.30, headZ - D * 0.015, headW * 0.11, headH * 0.24, headD * 0.55, 0.012, 0.2);
     }
     if (look.pony) {
-      const pony = soft(HAIR, headW * 0.16, headY - headH * 0.51, -D * 0.20, headW * 0.40, headH * 0.62, D * 0.16, 0.025, 0.1);
-      transform(pony, { rotZ: -12 });
+      const pony = soft(HAIR, headW * 0.16, headY - headH * 0.51, -D * 0.34, headW * 0.40, headH * 0.62, D * 0.32, 0.025, 0.1);
+      transform(pony, { rotZ: -12, about: [headW * 0.16, headY - headH * 0.51, -D * 0.34] });
     } else {
       // A short nape lock gives the rear silhouette its measured depth while reading as hair, not a carried pack.
       soft(HAIR, headW * 0.10, headY - headH * 0.48, -D * 0.34, headW * 0.28, headH * 0.30, D * 0.32, 0.025, 0.12);

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-c132-preschool-learner-001-v1": {
+  "file": "ew3d-c132-preschool-learner-001-v1.glb",
+  "refines": "d17204d2ce8964ee0ffbbab320d6effd03e20bcb4d75222a6db9210c86e8b4f7",
+  "role": "prop",
+  "path": "assets/library/characters/expansion-132x2/001-preschool-learner/ew3d-c132-preschool-learner-001-v1.glb"
+ }
+}

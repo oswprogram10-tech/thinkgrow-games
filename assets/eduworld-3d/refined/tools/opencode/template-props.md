@@ -28,6 +28,9 @@ should share one script with different colours / details per variant.
   a lower separate cab in front of a taller cargo box, a serving hatch with awning). Keep the original's silhouette
   and height steps; do not merge cab and body into one box. No thick dark slab or skirt under the body: the body comes
   down to the wheel arches and only a thin chassis line shows, as in the original.
+- People / figures: keep the original's body proportions exactly (head size, torso length, slim legs, small feet, arm
+  pose), taken from the original's mesh bounds. All parts must touch (no gaps between head, neck, torso and legs). Hair,
+  straps and clothing details must not change the silhouette.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
   These are HARD limits: a model over any of them fails and the whole bundle is redone. Check all three for every model.
 
