@@ -1,12 +1,11 @@
 // Three original arrangements: two-tier shelf, three-rock table, round stand.
 // Shared textures and modelling helpers; every variant reads its OWN source GLB.
-import { allParts, roundedBox, box, cylinder, decal } from '../../kit.mjs';
+import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE } from '../../style.mjs';
 import { original, bounds } from './_bundle-prp308-source.mjs';
 import { surfaces, cardUV } from './_bundle-prp308-surfaces.mjs';
 
 const LOW = { seg: 1, res: 2, uv: .5 };
-const scaleRGB = (rgb, k) => rgb.map((v) => Math.min(1, v * k));
 
 function context(source) {
   const materials = [], cache = new Map();
@@ -99,21 +98,24 @@ function shelf(source, ctx) {
   const paint = source.parts.filter((p) => p.primitive === 0);
   for (const p of paint) {
     const isWood = p.rgb[0] > .5, big = p.size[1] > .5;
-    soften(p, ctx.from(p, isWood ? 0 : 1), big ? .014 : .009,
+    const refined = soften(p, ctx.from(p, isWood ? 0 : 1), big ? .014 : .009,
       { seg: big ? 2 : 1, res: big ? .4 : .36, uv: 1 });
+    // Recess the boards six tenths of a millimetre so labels and fixings fit
+    // inside the original overall depth without shifting the specimens.
+    if (p.index >= 3) transform(refined, { move: [0, 0, -.0006] });
   }
   const metals = source.parts.filter((p) => p.primitive === 1);
   for (const p of metals.filter((p) => p.rgb[0] < .1)) soften(p, ctx.from(p, 5), .003);
   for (const p of metals.filter((p) => p.rgb[0] > .1)) specimen(p, ctx, 5);
   for (const p of source.parts.filter((p) => p.primitive === 2)) specimen(p, ctx, 3);
 
-  const back = paint[0], shelves = paint.slice(3), front = shelves[0].max[2] + .0003;
+  const back = paint[0], shelves = paint.slice(3), front = shelves[0].max[2] - .0007;
   ctx.card(0, 0, 1.166, back.max[2] + .0004, .57, .12);
-  ctx.card(7, 0, .66, back.max[2] + .0004, .45, .075);
+  ctx.card(7, .08, .692, back.max[2] + .0004, .40, .067);
   const arrangements = [[[-.32, 1], [0, 2], [.34, 3]], [[-.34, 2], [0, 3], [.35, 1]]];
   shelves.forEach((s, index) => {
     // A narrow edge-banding joint follows the existing warm wooden shelf.
-    box(ctx.seam, 0, s.min[1] + .009, front - .0002, s.size[0] - .034, .0014, .0005);
+    box(ctx.seam, 0, s.min[1] + .009, front + .00025, s.size[0] - .034, .0014, .0002);
     for (const [x, label] of arrangements[index]) {
       ctx.card(label, x, s.center[1] + .005, front + .0003, .215, .044);
       // Discreet wooden mounting pads bridge the originals' tiny specimen gaps.
@@ -135,6 +137,8 @@ function shelf(source, ctx) {
   // Flush rear fasteners and an inventory plate make the back equally finished.
   for (const x of [-.48, .48]) for (const y of [.22, .72, 1.21]) screw(ctx, x, y, back.min[2] - .0002, .0045, '-z');
   ctx.card(8, -.24, .26, back.min[2] - .0004, .27, .0675, '-z');
+  // Fine cabinetmaker's joints at the back edges retain the original wood tone.
+  for (const x of [-.516, .516]) box(ctx.seam, x, back.center[1], back.min[2] - .00015, .0012, back.size[1] - .056, .00035);
 }
 
 function table(source, ctx) {
@@ -149,6 +153,7 @@ function table(source, ctx) {
     const mat = ctx.from(p, 5);
     soften(p, mat, .0035);
     roundedBox(mat, p.center[0], .21, p.center[2], .057, .017, .057, .004, LOW);
+    screw(ctx, p.center[0], .21, p.center[2] + .0287, .0035);
   }
   for (const p of source.parts.filter((p) => p.primitive === 2)) specimen(p, ctx, p.size[0] > .19 ? 4 : 1);
   const top = paint[4];
@@ -180,10 +185,23 @@ function turntable(source, ctx) {
   // Bearing collars join the original full-width post to its plate and disk.
   cylinder(postMat, 0, post.min[1] + .005, 0, .043, .01, { seg: 16, res: 1 });
   cylinder(postMat, 0, post.max[1] - .004, 0, .044, .01, { seg: 16, res: 1 });
+  ring(ctx.hardware, 0, base.max[1] + .0002, 0, .051, .043);
   for (const p of metals.slice(1)) specimen(p, ctx, 5);
   for (const p of source.parts.filter((p) => p.primitive === 2)) specimen(p, ctx, 3);
   const y = disk.max[1];
-  ring(ctx.seam, 0, disk.center[1] - .01, 0, .3251, .3228);
+  // A slim edge-banding joint sits on the outside of the existing wooden disk.
+  cylinder(ctx.seam, 0, disk.min[1] + .009, 0, disk.size[0] / 2 + .0001, .0014,
+    { seg: 32, caps: false, res: 1, uv: .7 });
+  // Preserve the exact specimen elevations, supporting the original small gaps.
+  const clusters = [
+    source.parts.filter((p) => p.primitive === 2 && p.rgb[0] > .5),
+    source.parts.filter((p) => p.primitive === 2 && p.rgb[0] < .5),
+    metals.slice(1),
+  ];
+  for (const cluster of clusters) {
+    const b = bounds(cluster.flatMap((p) => p.positions)), gap = b.min[1] - y;
+    roundedBox(ctx.wood, b.center[0], y + gap / 2, b.center[2], b.size[0] + .006, gap + .00005, b.size[2] + .006, .0003, LOW);
+  }
   ctx.card(1, .178, y + .00035, .098, .15, .044, 'up');
   ctx.card(2, -.095, y + .00035, .252, .145, .041, 'up');
   ctx.card(3, -.105, y + .00035, -.063, .145, .042, 'up');
@@ -195,9 +213,9 @@ function turntable(source, ctx) {
 }
 
 function fit(row) {
-  const parts = allParts(), model = parts.filter((p) => !p.decal);
-  const min = [0, 1, 2].map((k) => Math.min(...model.map((p) => p.box.min[k])));
-  const max = [0, 1, 2].map((k) => Math.max(...model.map((p) => p.box.max[k])));
+  const parts = allParts(), model = parts.map((p) => bounds(Array.from({ length: p.positions.length / 3 }, (_, i) => p.positions.slice(i * 3, i * 3 + 3))));
+  const min = [0, 1, 2].map((k) => Math.min(...model.map((b) => b.min[k])));
+  const max = [0, 1, 2].map((k) => Math.max(...model.map((b) => b.max[k])));
   const scale = [row.w, row.h, row.d].map((size, k) => size / (max[k] - min[k]));
   const origin = [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2];
   for (const p of parts) {

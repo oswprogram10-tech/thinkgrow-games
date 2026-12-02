@@ -119,7 +119,9 @@ export default async function make(row) {
   const feet = parts.filter(p => p.primitiveIndex === 0 && p.max[1] < 0.06);
   feet.forEach(p => softOriginal(p, 0.006));
   const apron = parts.find(p => p.size[0] > 1.09), top = parts.find(p => p.size[0] > 1.07 && p.size[0] < 1.09);
-  softOriginal(apron, 0.007); softOriginal(top, 0.003);
+  // Set the face 0.2 mm behind the label planes so the exported decals also fit the catalogue depth exactly.
+  roundedBox(originalMaterial(apron), ...apron.center, apron.size[0], apron.size[1], row.d - 0.0004, 0.007, SMALL);
+  softOriginal(top, 0.003);
   const legs = parts.filter(p => p.primitiveIndex === 1 && p.size[1] > 0.17 && p.size[1] < 0.19);
   legs.forEach(p => softOriginal(p, 0.004));
   const frameMat = originalMaterial(apron), footMat = originalMaterial(feet[0]);
@@ -137,9 +139,9 @@ export default async function make(row) {
     screw(steelMat, x, 0.187, z + 0.0236, '+z', 0.0034);
     box(footMat, x, 0.047, z + 0.0426, 0.059, 0.002, 0.0005);
   }
-  label(LABEL, 'title', 0, 0.254, 0.3501, 0.38, 0.042);
+  label(LABEL, 'title', 0, 0.254, row.d / 2, 0.38, 0.042);
   label(LABEL, variant === 1 ? 'globe' : variant === 2 ? 'chambers' : 'diagram', 0, 0.2955, 0.254, 0.45, 0.058, 'up');
-  label(LABEL, 'service', 0, 0.252, -0.3501, 0.206, 0.028, '-z');
+  label(LABEL, 'service', 0, 0.252, -row.d / 2, 0.206, 0.028, '-z');
   for (const x of [-0.462, 0.462]) screw(steelMat, x, 0.296, 0.256, 'up', 0.0034);
   const already = new Set([...feet, apron, top, ...legs]);
 

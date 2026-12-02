@@ -96,13 +96,13 @@ function layout002(materials, row) {
   roundedBox(materials.display, 0, 0.695, -0.1395, 0.850, 0.700, 0.045, 0.010, { seg: 2, res: 0.2 });
   // Original paired feet at the bottom of the panel and a warm central heart/pump silhouette.
   for (const x of [-0.272, 0.272]) {
-    roundedBox(materials.brown, x, 0.365, 0.005, 0.138, 0.080, 0.125, 0.018, small);
-    roundedBox(materials.brown, x, 0.405, -0.025, 0.124, 0.055, 0.110, 0.018, small);
+    roundedBox(materials.band, x, 0.365, 0.005, 0.138, 0.080, 0.125, 0.018, small);
+    roundedBox(materials.band, x, 0.405, -0.025, 0.124, 0.055, 0.110, 0.018, small);
   }
   // The softly rounded central anatomical-heart cue stays within the source's lower silhouette.
-  roundedBox(materials.brown, 0, 0.444, -0.034, 0.245, 0.095, 0.085, 0.042, { seg: 2, res: 0.12 });
-  roundedBox(materials.brown, -0.052, 0.477, -0.034, 0.108, 0.060, 0.082, 0.029, { seg: 2, res: 0.12 });
-  roundedBox(materials.brown, 0.052, 0.477, -0.034, 0.108, 0.060, 0.082, 0.029, { seg: 2, res: 0.12 });
+  roundedBox(materials.brown, 0, 0.441, -0.034, 0.360, 0.096, 0.085, 0.042, { seg: 2, res: 0.12 });
+  roundedBox(materials.brown, -0.052, 0.476, -0.034, 0.105, 0.056, 0.082, 0.027, { seg: 2, res: 0.12 });
+  roundedBox(materials.brown, 0.052, 0.476, -0.034, 0.105, 0.056, 0.082, 0.027, { seg: 2, res: 0.12 });
   // Half blue/half red rounded tubing frame follows the original color on its own side.
   const fx = 0.302, fz = 0.050, bottom = 0.414, top = 0.908;
   cylinder(materials.blue, -fx, (bottom + top) / 2, fz, 0.015, top - bottom, { axis: 'y', seg: 10, bevel: 0.003, res: 0.2 });
@@ -128,7 +128,14 @@ function layout003(materials) {
   roundedBox(materials.metal, 0, 0.615, 0.100, 0.604, 0.028, 0.024, 0.008, small);
   for (const x of [-0.292, 0.292])
     roundedBox(materials.metal, x, 0.560, 0.100, 0.028, 0.082, 0.024, 0.007, small);
-  chamberPair(materials, { x: 0.105, lowerY: 0.500, upperY: 0.724, lowerH: 0.190, upperH: 0.202, z: 0.108, radius: 0.083, topTube: false });
+  chamberPair(materials, { x: 0.105, lowerY: 0.500, upperY: 0.714, lowerH: 0.190, upperH: 0.180, z: 0.108, radius: 0.083, topTube: false });
+  // Bent discharge necks rise from the rounded bulbs, stopping exactly at the source height.
+  for (const s of [{ x: -0.105, col: materials.blue }, { x: 0.105, col: materials.red }]) {
+    const outside = s.x + Math.sign(s.x) * 0.060;
+    cylinder(s.col, s.x, 0.812, 0.108, 0.017, 0.024, { axis: 'y', seg: 10, bevel: 0.003, res: 0.2 });
+    barBetween(s.col, [s.x, 0.809, 0.108], [outside, 0.809, 0.108], 0.015, 8);
+    cylinder(s.col, outside, 0.8147, 0.108, 0.016, 0.020, { axis: 'y', seg: 8, bevel: 0.003, res: 0.2 });
+  }
   // Side reservoirs and their T-shaped pressure handles, placed like the two original side stations.
   for (const s of [
     { x: -0.318, col: materials.blue, toward: -1 },
