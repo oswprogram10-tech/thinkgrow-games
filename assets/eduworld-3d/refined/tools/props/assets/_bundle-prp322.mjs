@@ -2,7 +2,6 @@ import { allParts, cylinder, decal, roundedBox } from '../../kit.mjs';
 import { labelTexture } from '../../style.mjs';
 
 const rgb = (r, g, b) => [r / 255, g / 255, b / 255, 1];
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const normalize = (v) => {
   const n = Math.hypot(...v) || 1;
   return v.map((x) => x / n);
@@ -61,11 +60,41 @@ function root(material, profiles, { seg = 10 } = {}) {
   P.push(profiles[0][0], profiles[0][1], profiles[0][2], profiles.at(-1)[0], profiles.at(-1)[1], profiles.at(-1)[2]);
   N.push(0, -1, 0, 0, 1, 0); U.push(0.5, 0.5, 0.5, 0.5);
   for (let i = 0; i < seg; i++) {
-    I.push(bottom, i + 1, i);
+    I.push(bottom, i, i + 1);
     const k = (profiles.length - 1) * stride + i;
-    I.push(top, k, k + 1);
+    I.push(top, k + 1, k);
   }
   return addMesh(material, P, N, U, I);
+}
+
+function toothCrown(material, x, cy, z, rx, ry, rz, rotY = 0) {
+  const p = [
+    [x, cy - ry, z, rx * 0.30, rz * 0.34],
+    [x, cy - ry + 0.014, z, rx * 0.64, rz * 0.66],
+    [x, cy - ry + 0.041, z, rx * 0.92, rz * 0.92],
+    [x, cy - 0.004, z, rx, rz],
+    [x, cy + ry - 0.045, z, rx * 0.98, rz * 0.98],
+    [x, cy + ry - 0.015, z, rx * 0.78, rz * 0.82],
+    [x, cy + ry - 0.004, z, rx * 0.52, rz * 0.54],
+    [x, cy + ry, z, rx * 0.30, rz * 0.32],
+  ];
+  const part = root(material, p, { seg: 12 });
+  const yaw = (rotY * Math.PI) / 180, c = Math.cos(yaw), s = Math.sin(yaw);
+  for (let i = 0; i < part.positions.length; i += 3) {
+    const dx = part.positions[i] - x, dz = part.positions[i + 2] - z;
+    part.positions[i] = x + dx * c + dz * s;
+    part.positions[i + 2] = z - dx * s + dz * c;
+    const nx = part.normals[i], nz = part.normals[i + 2];
+    part.normals[i] = nx * c + nz * s;
+    part.normals[i + 2] = -nx * s + nz * c;
+  }
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < part.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+    min[k] = Math.min(min[k], part.positions[i + k]);
+    max[k] = Math.max(max[k], part.positions[i + k]);
+  }
+  part.box = { min, max };
+  return part;
 }
 
 function nerveSegment(material, start, end, radius = 0.006, sides = 7) {
@@ -114,7 +143,7 @@ function gumArch(material, { rx, rz, z0, cy, ry, tubeRadius, arcs = 64, sides = 
   return addMesh(material, P, N, U, I);
 }
 
-function baseAndLabel(row, mats, labelText, labelTextureIndex) {
+function baseAndLabel(row, mats, labelTextureIndex) {
   const { w: W, d: D } = row, baseH = 0.08021;
   roundedBox(mats.base, 0, baseH / 2, 0, W, baseH, D, 0.012, { seg: 2, res: 0.075 });
   // Four small countersunk display-plinth fasteners.
@@ -130,7 +159,7 @@ function baseAndLabel(row, mats, labelText, labelTextureIndex) {
 function makeUpright(row, mats) {
   const { w: W, d: D, h: H, short } = row;
   const isSecond = short.endsWith('002');
-  baseAndLabel(row, mats, isSecond ? '치아 단면' : '치아 단면', 7);
+  baseAndLabel(row, mats, 7);
 
   // Original pedestal hardware: a low round foot and a narrow rear post.
   const baseTop = 0.08021, collarTop = 0.1375, postTop = 0.73333;
@@ -161,10 +190,10 @@ function makeUpright(row, mats) {
 
   // The cross-section is the lesson: amber enamel, pink pulp and a branching red root canal on the +z face.
   ellipsoid(mats.cut, 0, 0.7445, 0.100, 0.160, 0.1375, 0.028, { seg: 18, rings: 12 });
-  ellipsoid(mats.pulp, 0, 0.722, 0.124, 0.074, 0.086, 0.018, { seg: 16, rings: 10 });
+  ellipsoid(mats.pulp, 0, 0.722, 0.129, 0.074, 0.086, 0.013, { seg: 16, rings: 10 });
   const mainNerve = [
     [-0.058, 0.398, 0.067], [-0.052, 0.474, 0.101], [-0.038, 0.548, 0.128],
-    [-0.022, 0.625, 0.148], [-0.008, 0.693, 0.153],
+    [-0.022, 0.625, 0.142], [-0.008, 0.693, 0.147],
   ];
   for (let i = 0; i < mainNerve.length - 1; i++) nerveSegment(mats.nerve, mainNerve[i], mainNerve[i + 1], 0.0065, 7);
   const branch = [[-0.058, 0.398, 0.067], [-0.074, 0.465, 0.089], [-0.069, 0.516, 0.110], [-0.050, 0.570, 0.132]];
@@ -181,8 +210,8 @@ function makeUpright(row, mats) {
 }
 
 function makeJaw(row, mats) {
-  const { w: W, d: D } = row;
-  baseAndLabel(row, mats, '치열 모형', 7);
+  const { d: D, h: H } = row;
+  baseAndLabel(row, mats, 7);
   // The source has a short circular mounting boss on the blue plinth.
   cylinder(mats.metal, 0, (0.08021 + 0.1375) / 2, 0, 0.0401, 0.05729,
     { axis: 'y', seg: 14, bevel: 0.005, res: 0.08 });
@@ -201,7 +230,7 @@ function makeJaw(row, mats) {
     const x = arcX * s, z = arch.z0 + arcZ * c;
     const yaw = (theta * 180) / Math.PI;
     const front = Math.abs(theta) < 0.60, tx = front ? 0.033 : 0.030, tz = front ? 0.035 : 0.038;
-    ellipsoid(mats.ivory, x, 0.36115, z, tx, 0.080, tz, { seg: 12, rings: 9, rotY: yaw });
+    toothCrown(mats.ivory, x, H - 0.080, z, tx, 0.080, tz, yaw);
     root(mats.ivory, [
       [x, 0.190, z, 0.004, 0.005],
       [x, 0.212, z, 0.010, 0.012],

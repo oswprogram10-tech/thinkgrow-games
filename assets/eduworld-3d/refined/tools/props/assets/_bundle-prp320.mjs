@@ -51,7 +51,9 @@ function railCaps(material, horizontal, rowY, xOrX, length, radius) {
 function frame(baseMat, woodMat, metalMat, W, D, H) {
   const baseH = 0.1118, postW = 0.0503, postD = 0.067, topH = 0.0503, postX = 0.39115;
   roundedBox(baseMat, 0, baseH / 2, 0, W, baseH, D, 0.018, { seg: 2, res: 0.14, uv: 1 });
-  const postH = H - baseH - topH;
+  // The source uprights continue a short distance into the crossbar rather
+  // than stopping at its underside.
+  const postH = H - baseH - topH / 2;
   for (const sx of [-1, 1]) roundedBox(woodMat, sx * postX, baseH + postH / 2, 0, postW, postH, postD, 0.007,
     { seg: 2, res: 0.16, uv: 0.4 });
   roundedBox(woodMat, 0, H - topH / 2, 0, 0.827, topH, postD, 0.007, { seg: 2, res: 0.16, uv: 0.4 });
@@ -86,11 +88,11 @@ function verticalAbacus(row, mats) {
   const { base, wood, metal, red, orange, yellow, green, blue, label } = mats;
   frame(base, wood, metal, row.w, row.d, row.h);
   const columns = [
-    { x: -0.3129, mat: red, ys: [0.1431, 0.1698, 0.2046, 0.2313] },
-    { x: -0.1565, mat: orange, ys: [0.1431, 0.1698, 0.2046, 0.2313, 0.2661, 0.2928, 0.3275, 0.3542, 0.3890, 0.4157] },
-    { x: 0, mat: yellow, ys: [0.1431, 0.1698, 0.2046, 0.2313, 0.2661, 0.2928] },
-    { x: 0.1565, mat: green, ys: [0.1431, 0.1698, 0.2046, 0.2313, 0.2661, 0.2928, 0.3275, 0.3542, 0.3890, 0.4157, 0.4505, 0.4772, 0.5119, 0.5386] },
-    { x: 0.3129, mat: blue, ys: [0.1431, 0.1698, 0.2046, 0.2313, 0.2661, 0.2928, 0.3275, 0.3542] },
+    { x: -0.3129, mat: red, ys: [0.15645, 0.21795] },
+    { x: -0.1565, mat: orange, ys: [0.15645, 0.21795, 0.27945, 0.34085, 0.40235] },
+    { x: 0, mat: yellow, ys: [0.15645, 0.21795, 0.27945] },
+    { x: 0.1565, mat: green, ys: [0.15645, 0.21795, 0.27945, 0.34085, 0.40235, 0.46385, 0.52525] },
+    { x: 0.3129, mat: blue, ys: [0.15645, 0.21795, 0.27945, 0.34085] },
   ];
   const rodLength = 0.7153, rodRadius = 0.0101, beadRx = 0.0531, beadRy = 0.0176, beadRz = 0.0505;
   for (const col of columns) {

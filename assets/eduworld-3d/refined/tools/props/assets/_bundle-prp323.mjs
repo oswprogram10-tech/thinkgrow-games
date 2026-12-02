@@ -132,13 +132,13 @@ export default async function make(row) {
 
   // Four inset-looking fasteners on the front lip, seated wholly inside the original envelope.
   for (const x of [-0.66, -0.61, 0.61, 0.66]) {
-    cylinder(brown, x, 0.054, 0.45669, 0.007, 0.002, { axis: 'z', seg: 10, bevel: 0.001, res: 0.02 });
+    cylinder(brown, x, 0.054, 0.45669, 0.007, 0.002, { axis: 'z', seg: 8, bevel: 0, res: 0.02 });
   }
 
   // Fine calibration ticks on either side of the centered lesson-name plate.
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 5; i++) {
-      const x = side * (0.31 + i * 0.052);
+    for (let i = 0; i < 4; i++) {
+      const x = side * (0.32 + i * 0.052);
       const height = i % 2 === 0 ? 0.021 : 0.014;
       box(brown, x, 0.055, 0.45669, 0.004, height, 0.002, { res: 0 });
     }
@@ -150,5 +150,5 @@ export default async function make(row) {
   materials.push({ name: 'Korean terrain-study label', color: [1, 1, 1, 1], texture: 0 });
   decal(labelMaterial, 0, 0.054, 0.45772, 0.42, 0.078, '+z');
 
-  return { materials, textures, bake: { strength: 0.12 } };
+  return { materials, textures, bake: { strength: 0.04 } };
 }

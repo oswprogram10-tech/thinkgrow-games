@@ -64,8 +64,30 @@ export function original(short) {
   return { components, materials: json.materials, bounds: bounds(components.flatMap(c => c.positions)), bytes };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  for (const short of process.argv.slice(2)) {
+  const compact = process.argv.includes('--compact');
+  if (process.argv.includes('--audit')) {
+    for (const n of ['001', '002', '003']) {
+      const path = new URL(`../../../ew3d-prop-edu-circulation-${n}-v1.glb`, import.meta.url);
+      const result = glb(path), { json, accessor } = result;
+      const points = json.meshes.flatMap(m => m.primitives).reduce((s, p) => s + json.accessors[p.attributes.POSITION].count, 0);
+      const positions = json.meshes.flatMap(m => m.primitives).flatMap(p => accessor(p.attributes.POSITION));
+      const b = bounds(positions), expected = n === '001' ? 1.0474 : n === '002' ? 1.045 : 0.8247;
+      const errors = [];
+      if (points > 6000) errors.push('points');
+      if (result.bytes > 300000) errors.push('bytes');
+      if ((json.textures?.length || 0) > 6) errors.push('textures');
+      if (Math.abs(b.size[0] - 1) > 1e-6 || Math.abs(b.size[1] - expected) > 1e-6 || Math.abs(b.size[2] - 0.65) > 1e-6) errors.push('dimensions');
+      if (Math.abs(b.min[1]) > 1e-6 || Math.abs(b.center[0]) > 1e-6 || Math.abs(b.center[2]) > 1e-6) errors.push('floor/centering');
+      console.log(JSON.stringify({ model: n, bytes: result.bytes, KB: +(result.bytes / 1024).toFixed(2), points, textures: json.textures?.length || 0,
+        size: b.size.map(v => +v.toFixed(7)), floor: b.min[1], centeredXZ: [b.center[0], b.center[2]], errors }));
+      if (errors.length) process.exitCode = 1;
+    }
+  }
+  for (const short of process.argv.slice(2).filter(s => !s.startsWith('--'))) {
     const source = original(short);
-    console.log(JSON.stringify({ short, materials: source.materials, bounds: source.bounds, parts: source.components.map(({ positions, indices, ...c }) => ({ ...c, points: positions.length, triangles: indices.length / 3 })) }, (_, value) => typeof value === 'number' ? Math.round(value * 1e6) / 1e6 : value, 2));
+    if (compact) {
+      console.log(short, JSON.stringify(source.materials));
+      for (const c of source.components) console.log(c.id, 'mat', c.material, 'color', c.color.slice(0, 3).map(v => v.toFixed(4)).join(','), 'center', c.center.map(v => v.toFixed(5)).join(','), 'size', c.size.map(v => v.toFixed(5)).join(','), 'points', c.positions.length);
+    } else console.log(JSON.stringify({ short, materials: source.materials, bounds: source.bounds, parts: source.components.map(({ positions, indices, ...c }) => ({ ...c, points: positions.length, triangles: indices.length / 3 })) }, (_, value) => typeof value === 'number' ? Math.round(value * 1e6) / 1e6 : value, 2));
   }
 }
