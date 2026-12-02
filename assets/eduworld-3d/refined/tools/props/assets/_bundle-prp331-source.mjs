@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 export const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
 
@@ -63,17 +64,45 @@ export function originalParts(glb) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--audit')) {
+  let sharedTextureHashes;
   for (const suffix of ['001', '002', '003']) {
     const path = fileURLToPath(new URL(`../../../ew3d-prop-edu-marinedebris-${suffix}-v1.glb`, import.meta.url));
     const glb = readGlb(path), { json } = glb;
     let points = 0, positions = [];
+    const triangles = new Set();
+    const triangleKey = (p, indices) => indices.map(i => p.slice(i * 3, i * 3 + 3).map(v => v.toFixed(5)).join(',')).sort().join('/');
     for (const mesh of json.meshes) for (const p of mesh.primitives) {
       points += json.accessors[p.attributes.POSITION].count;
-      positions.push(...glb.accessor(p.attributes.POSITION));
+      const local = glb.accessor(p.attributes.POSITION), indices = glb.accessor(p.indices);
+      positions.push(...local);
+      for (let i = 0; i < indices.length; i += 3) triangles.add(triangleKey(local, indices.slice(i, i + 3)));
     }
     const b = bounds(positions), textures = json.textures?.length || 0;
-    const pass = points <= 6000 && glb.bytes <= 300000 && textures <= 6;
-    console.log(JSON.stringify({ model: suffix, bytes: glb.bytes, KB: +(glb.bytes / 1024).toFixed(2), points, textures, bounds: b, pass }));
+    const textureHashes = json.images.map(image => {
+      const v = json.bufferViews[image.bufferView], start = v.byteOffset || 0;
+      return createHash('sha256').update(glb.bin.subarray(start, start + v.byteLength)).digest('hex');
+    });
+    sharedTextureHashes ??= textureHashes;
+    const sharedTextures = JSON.stringify(textureHashes) === JSON.stringify(sharedTextureHashes);
+    let missingOriginalLessonTriangles = 0, lessonTriangles = 0;
+    const original = source(`prop-edu-marinedebris-${suffix}`);
+    const originalPartsList = originalParts(original);
+    for (const p of originalPartsList.filter(p => p.positions.length / 3 !== 36)) {
+      for (let i = 0; i < p.indices.length; i += 3) {
+        lessonTriangles++;
+        if (!triangles.has(triangleKey(p.positions, p.indices.slice(i, i + 3)))) missingOriginalLessonTriangles++;
+      }
+    }
+    const missingOriginalColors = originalPartsList.filter(part => {
+      const src = original.json.materials[part.material].pbrMetallicRoughness;
+      const scale = src.metallicFactor > 0.3 ? 1 - src.metallicFactor : 1;
+      const expected = part.color.map((v, k) => v * (src.baseColorFactor?.[k] ?? 1) * scale);
+      return !json.materials.some(m => expected.every((v, k) => Math.abs(m.pbrMetallicRoughness.baseColorFactor[k] - v) < 1e-6));
+    }).length;
+    const target = [1.1, { '001': 0.517, '002': 0.605, '003': 0.965 }[suffix], 0.75];
+    const exactSize = b.size.every((v, k) => Math.abs(v - target[k]) < 1e-6) && Math.abs(b.min[1]) < 1e-6 && Math.abs(b.center[0]) < 1e-6 && Math.abs(b.center[2]) < 1e-6;
+    const pass = points <= 6000 && glb.bytes <= 300000 && textures <= 6 && sharedTextures && exactSize && !missingOriginalLessonTriangles && !missingOriginalColors;
+    console.log(JSON.stringify({ model: suffix, bytes: glb.bytes, KB: +(glb.bytes / 1024).toFixed(2), points, textures, bounds: b, exactSize, sharedTextures, lessonTriangles, missingOriginalLessonTriangles, missingOriginalColors, pass }));
     if (!pass) process.exitCode = 1;
   }
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {

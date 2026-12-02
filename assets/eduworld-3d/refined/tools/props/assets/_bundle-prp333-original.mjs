@@ -1,6 +1,7 @@
 // Bundle-local source reader: keeps the educational geometry and per-variant colours authoritative.
 import { readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 export const SOURCE = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld/';
 const identity = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -98,6 +99,45 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const path = arg.endsWith('.glb') ? arg : SOURCE + arg + '.glb';
     const source = readGlb(path);
     const round = v => Array.isArray(v) ? v.map(round) : typeof v === 'number' ? +v.toFixed(6) : v;
+    if (process.argv.includes('--stats') || process.argv.includes('--audit')) {
+      const points=source.json.meshes.flatMap(m=>m.primitives).reduce((n,p)=>n+source.json.accessors[p.attributes.POSITION].count,0);
+      const textures=source.json.textures?.length || 0;
+      const result={path,bytes:source.bytes,KB:+(source.bytes/1024).toFixed(2),points,textures,bounds:source.box,
+        textureHashes:(source.json.images || []).map(im=>{
+          const v=source.json.bufferViews[im.bufferView], data=readFileSync(path), j=data.readUInt32LE(12);
+          return createHash('sha256').update(data.subarray(28+j+v.byteOffset,28+j+v.byteOffset+v.byteLength)).digest('hex').slice(0,12);
+        })};
+      if(process.argv.includes('--audit')) {
+        const variant=Number(path.match(/orrery-00([123])/)[1]), expected=[1.1765,[.7059,1.0857,.8365][variant-1],1];
+        const errors=[];
+        if(points>6000) errors.push('point budget'); if(source.bytes>300000) errors.push('byte budget'); if(textures>6) errors.push('texture budget');
+        for(let k=0;k<3;k++) if(Math.abs(source.box.size[k]-expected[k])>2e-6) errors.push('dimension '+k);
+        if(Math.abs(source.box.min[1])>1e-7 || Math.abs(source.box.center[0])>1e-7 || Math.abs(source.box.center[2])>1e-7) errors.push('floor or centering');
+        if(source.parts.some(p=>p.indices.some(v=>!Number.isInteger(v)||v<0||v>=p.positions.length/3))) errors.push('indices');
+        if(source.parts.some(p=>p.positions.some(v=>!Number.isFinite(v))||p.normals.some(v=>!Number.isFinite(v)))) errors.push('non-finite geometry');
+        const original=readOriginal(`prop-edu-orrery-00${variant}`), scale=expected.map((v,k)=>v/original.box.size[k]);
+        const buckets=new Map(), quantum=1e-5;
+        for(const p of source.parts) for(let i=0;i<p.positions.length;i+=3) {
+          const at=p.positions.slice(i,i+3), key=at.map(v=>Math.floor(v/quantum)).join(',');
+          if(!buckets.has(key)) buckets.set(key,[]); buckets.get(key).push(at);
+        }
+        let verified=0,missing=0;
+        const unique=new Set();
+        for(const p of original.parts.filter(p=>p.material!==0)) for(let i=0;i<p.positions.length;i+=3) {
+          const at=p.positions.slice(i,i+3).map((v,k)=>v*scale[k]), key=at.map(v=>Math.round(v*1e7)).join(',');
+          if(unique.has(key)) continue; unique.add(key);
+          const cell=at.map(v=>Math.floor(v/quantum)); let found=false;
+          for(let x=-1;x<=1&&!found;x++) for(let y=-1;y<=1&&!found;y++) for(let z=-1;z<=1&&!found;z++) {
+            found=(buckets.get([cell[0]+x,cell[1]+y,cell[2]+z].join(','))||[]).some(q=>q.every((v,k)=>Math.abs(v-at[k])<2e-6));
+          }
+          if(found) verified++; else missing++;
+        }
+        result.originalVerticesVerified=verified;
+        if(missing) errors.push(`missing original lesson/mechanism vertices: ${missing}`);
+        result.audit=errors.length?errors:'PASS'; if(errors.length) process.exitCode=1;
+      }
+      console.log(JSON.stringify(result)); continue;
+    }
     if (process.argv.includes('--compact')) {
       console.log(arg);
       for (const p of source.parts) {

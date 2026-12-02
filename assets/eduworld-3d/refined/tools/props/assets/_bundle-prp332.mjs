@@ -5,6 +5,15 @@ import { PALETTE, drawing } from '../../style.mjs';
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
 const O = { seg: 1, res: 0.35, uv: 0.4 };
 
+function partBounds(positions) {
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < positions.length; i += 3) for (let k = 0; k < 3; k++) {
+    min[k] = Math.min(min[k], positions[i + k]);
+    max[k] = Math.max(max[k], positions[i + k]);
+  }
+  return { min, max };
+}
+
 function loadOriginal(short) {
   const file = `${ORIGINALS}/${short}.glb`, glb = readFileSync(file);
   if (glb.readUInt32LE(0) !== 0x46546c67) throw new Error(`Invalid GLB: ${file}`);
@@ -72,62 +81,47 @@ function putOriginal(source, materials) {
       for (const face of group.faces) for (const vertex of face) {
         const p = positions.slice(vertex * 3, vertex * 3 + 3), n = normals.slice(vertex * 3, vertex * 3 + 3);
         const t = uv.length ? uv.slice(vertex * 2, vertex * 2 + 2) : [0, 0];
-        const vertexKey = [...p, ...n, ...t].map((v) => v.toFixed(6)).join(',');
+        const vertexKey = p.map((v) => v.toFixed(6)).join(',');
         let at = remap.get(vertexKey);
         if (at === undefined) {
           at = P.length / 3; remap.set(vertexKey, at);
           P.push(...p); N.push(...n); U.push(...t);
+        } else {
+          N[at * 3] += n[0]; N[at * 3 + 1] += n[1]; N[at * 3 + 2] += n[2];
         }
         I.push(at);
       }
-      allParts().push({ material, positions: P, normals: N, uvs: U, indices: I });
+      for (let i = 0; i < N.length; i += 3) {
+        const length = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1;
+        N[i] /= length; N[i + 1] /= length; N[i + 2] /= length;
+      }
+      allParts().push({ material, positions: P, normals: N, uvs: U, indices: I, box: partBounds(P) });
     }
   }
 }
 
-function addDetails(short, materials, textures) {
+async function addDetails(short, materials, textures) {
   const plaque = materials.length;
-  materials.push({ name: 'Bathymetry survey label', texture: 0 });
+  materials.push({ name: 'Survey fascia graphics', texture: 0, alpha: 'blend' });
   const cream = materials.length;
   materials.push({ name: 'Ivory acrylic retaining clips', color: [...PALETTE.cream.map((v) => v / 255), 1] });
   const brass = materials.length;
-  materials.push({ name: 'Survey fasteners and scale marks', color: [0.57, 0.39, 0.15, 1] });
   const rubber = materials.length;
   materials.push({ name: 'Non-slip feet', color: [0.17, 0.22, 0.24, 1] });
-  const badge = materials.length;
-  materials.push({ name: 'Depth calibration tabs', color: [0.82, 0.70, 0.42, 1] });
 
   const text = short.endsWith('001') ? '해저 지형 측량 · 01' : short.endsWith('002') ? '해저 지형 측량 · 02' : '해저 지형 측량 · 03';
   textures.push(await drawing(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="96"><rect x="3" y="3" width="506" height="90" rx="12" fill="#f2ead6" stroke="#9d8050" stroke-width="6"/><circle cx="26" cy="48" r="7" fill="#68553b"/><circle cx="486" cy="48" r="7" fill="#68553b"/><text x="256" y="66" text-anchor="middle" font-family="sans-serif" font-size="43" font-weight="bold" fill="#314957">${text}</text></svg>`,
-    256, 48,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="128"><g fill="#cead68" stroke="#7d633a" stroke-width="3"><circle cx="31" cy="64" r="8"/><circle cx="993" cy="64" r="8"/></g><g stroke="#f0d88f" stroke-width="5" stroke-linecap="round"><path d="M90 28v34m42-21v21m42-34v34m42-21v21m42-34v34m42-21v21"/><path d="M934 28v34m-42-21v21m-42-34v34m-42-21v21m-42-34v34m-42-21v21"/></g><rect x="340" y="20" width="344" height="88" rx="14" fill="#f2ead6" stroke="#9d8050" stroke-width="6"/><circle cx="364" cy="64" r="7" fill="#68553b"/><circle cx="660" cy="64" r="7" fill="#68553b"/><text x="512" y="78" text-anchor="middle" font-family="sans-serif" font-size="37" font-weight="bold" fill="#314957">${text}</text><g fill="#f2ead6" stroke="#806a46" stroke-width="4"><circle cx="31" cy="94" r="10"/><circle cx="993" cy="94" r="10"/></g></svg>`,
+    512, 64,
   ));
 
-  // A small front-facing identification plaque on the coloured lower apron.
-  roundedBox(cream, 0, 0.052, 0.4315, 0.312, 0.057, 0.003, 0.005, O);
-  decal(plaque, 0, 0.052, 0.4333, 0.298, 0.047, '+z');
-
-  // Brass depth/width graduations are confined to the front side wall, away from the terrain lesson.
-  for (const side of [-1, 1]) {
-    for (let tick = 0; tick < 5; tick++) {
-      const y = 0.126 + tick * 0.018;
-      const width = tick === 0 || tick === 4 ? 0.025 : 0.014;
-      roundedBox(brass, side * 0.48, y, 0.4315, width, 0.0024, 0.0022, 0.0007, O);
-    }
-    // A contrasting colour-index tab beside the ruler makes the calibrated end easy to find.
-    roundedBox(badge, side * 0.548, 0.181, 0.4313, 0.025, 0.012, 0.002, 0.001, O);
-  }
-
-  // Four visible countersunk fasteners in the front fascia.
-  for (const x of [-0.585, 0.585]) for (const y of [0.13, 0.213]) {
-    cylinder(brass, x, y, 0.4315, 0.006, 0.002, { axis: 'z', seg: 8, caps: true, res: 0.02 });
-    box(rubber, x, y, 0.4327, 0.005, 0.0011, 0.0008);
-  }
+  // Transparent ink keeps the original coloured fascia visible beneath the title, graduations and screws.
+  decal(plaque, 0, 0.054, 0.435, 1.08, 0.101, '+z');
 
   // Small removable acrylic clips capture the clear survey cover at its four corners.
   for (const x of [-0.604, 0.604]) for (const z of [-0.388, 0.388]) {
-    roundedBox(cream, x, 0.449, z, 0.027, 0.009, 0.023, 0.003, O);
-    cylinder(brass, x, 0.4542, z, 0.0032, 0.0013, { axis: 'y', seg: 8, caps: true, res: 0.02 });
+    roundedBox(cream, x, 0.447, z, 0.036, 0.012, 0.031, 0.004, O);
+    cylinder(cream, x, 0.4526, z, 0.0032, 0.001, { axis: 'y', seg: 8, caps: true, res: 0.02 });
   }
 
   // Four thin, dark elastomer pads sit flush with the base underside; their bottoms remain on y=0.
@@ -139,6 +133,6 @@ function addDetails(short, materials, textures) {
 export default async function make(row) {
   const materials = [], textures = [];
   putOriginal(loadOriginal(row.short), materials);
-  addDetails(row.short, materials, textures);
+  await addDetails(row.short, materials, textures);
   return { materials, textures, bake: { strength: 0.12 } };
 }
