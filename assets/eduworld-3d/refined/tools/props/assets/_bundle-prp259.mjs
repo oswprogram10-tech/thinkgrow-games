@@ -2,7 +2,7 @@
 // source triangles retain their positions and colour regions; coincident
 // vertices are welded to make low-poly surfaces read as rounded forms.
 import { readFileSync } from 'node:fs';
-import { allParts } from '../../kit.mjs';
+import { allParts, decal } from '../../kit.mjs';
 
 const SOURCE = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld/';
 const WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
@@ -110,27 +110,29 @@ function makePart(material, triangles, quantum) {
   return part;
 }
 
-function tubeLine(material, points, radius, sides = 5) {
-  const positions = [], normals = [], uvs = [], indices = [];
-  for (let station = 0; station < points.length; station++) {
-    const before = points[Math.max(0, station - 1)], after = points[Math.min(points.length - 1, station + 1)];
-    const tangent = unit(subtract(after, before));
-    const reference = Math.abs(tangent[1]) < 0.96 ? [0, 1, 0] : [1, 0, 0];
-    const across = unit(cross(tangent, reference)), up = unit(cross(tangent, across));
-    for (let side = 0; side < sides; side++) {
-      const angle = side / sides * Math.PI * 2;
-      const normal = across.map((value, axis) => value * Math.cos(angle) + up[axis] * Math.sin(angle));
-      positions.push(...points[station].map((value, axis) => value + normal[axis] * radius));
-      normals.push(...normal); uvs.push(side / sides, station / Math.max(1, points.length - 1));
-    }
+function connectedTriangleSets(triangles, quantum) {
+  const parent = new Map();
+  const find = key => {
+    if (!parent.has(key)) parent.set(key, key);
+    if (parent.get(key) !== key) parent.set(key, find(parent.get(key)));
+    return parent.get(key);
+  };
+  const join = (a, b) => {
+    const rootA = find(a), rootB = find(b);
+    if (rootA !== rootB) parent.set(rootB, rootA);
+  };
+  const vertexKey = point => point.map(value => Math.round(value / quantum)).join(',');
+  for (const triangle of triangles) {
+    const keys = triangle.map(vertexKey);
+    join(keys[0], keys[1]); join(keys[0], keys[2]);
   }
-  for (let station = 0; station < points.length - 1; station++) for (let side = 0; side < sides; side++) {
-    const next = (side + 1) % sides, a = station * sides + side, b = station * sides + next;
-    indices.push(a, b, b + sides, a, b + sides, a + sides);
+  const sets = new Map();
+  for (const triangle of triangles) {
+    const root = find(vertexKey(triangle[0]));
+    if (!sets.has(root)) sets.set(root, []);
+    sets.get(root).push(triangle);
   }
-  const min = [0, 1, 2].map(axis => Math.min(...positions.filter((_, i) => i % 3 === axis)));
-  const max = [0, 1, 2].map(axis => Math.max(...positions.filter((_, i) => i % 3 === axis)));
-  allParts().push({ material, positions, normals, uvs, indices, box: { min, max } });
+  return [...sets.values()];
 }
 
 function shellScutes(row, materials) {
@@ -142,22 +144,47 @@ function shellScutes(row, materials) {
   const centerX = (min[0] + max[0]) / 2, centerZ = (min[2] + max[2]) / 2;
   const rx = (max[0] - min[0]) / 2, rz = (max[2] - min[2]) / 2;
   const darkShell = materials.length;
-  materials.push({ name: 'Subtle carved shell scute seams', color: [0.44, 0.48, 0.31, 1] });
-  const point = (xRatio, zRatio) => {
+  materials.push({ name: 'Carved shell scute seams', color: [0.35, 0.39, 0.24, 1] });
+  const fallbackY = (xRatio, zRatio) => {
     const radial = Math.max(0.08, 1 - xRatio * xRatio - zRatio * zRatio);
-    return [centerX + xRatio * rx, min[1] + (max[1] - min[1]) * Math.sqrt(radial), centerZ + zRatio * rz];
+    return min[1] + (max[1] - min[1]) * Math.sqrt(radial);
   };
-  const radius = Math.max(0.00045, Math.min(row.w, row.d) * 0.0014);
+  const topAt = (x, z, xRatio, zRatio) => {
+    let highest = -Infinity;
+    for (const part of shellParts) for (let i = 0; i < part.indices.length; i += 3) {
+      const a = part.positions.slice(part.indices[i] * 3, part.indices[i] * 3 + 3);
+      const b = part.positions.slice(part.indices[i + 1] * 3, part.indices[i + 1] * 3 + 3);
+      const c = part.positions.slice(part.indices[i + 2] * 3, part.indices[i + 2] * 3 + 3);
+      const denominator = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+      if (Math.abs(denominator) < 1e-12) continue;
+      const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / denominator;
+      const v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / denominator;
+      if (u >= -1e-5 && v >= -1e-5 && u + v <= 1.00001) highest = Math.max(highest, u * a[1] + v * b[1] + (1 - u - v) * c[1]);
+    }
+    return Number.isFinite(highest) ? highest : fallbackY(xRatio, zRatio);
+  };
+  const point = (xRatio, zRatio) => {
+    const x = centerX + xRatio * rx, z = centerZ + zRatio * rz;
+    return [x, topAt(x, z, xRatio, zRatio), z];
+  };
+  const radius = Math.max(0.0008, Math.min(row.w, row.d) * 0.0028);
+  const etch = (a, b, alongZ) => {
+    const x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2;
+    const length = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    const width = Math.max(0.001, radius * 2);
+    const y = Math.max(a[1], b[1]) + Math.max(0.001, row.h * 0.0035);
+    decal(darkShell, x, y, z, alongZ ? width : length * 1.08, alongZ ? length * 1.08 : width, 'up');
+  };
   // Fine, curved boundaries suggest the central and paired side scutes while
   // staying well inside the source shell's outline.
   for (const xRatio of [-0.34, 0, 0.34]) {
     const points = Array.from({ length: 21 }, (_, i) => point(xRatio, -0.73 + 1.46 * i / 20));
-    tubeLine(darkShell, points, radius);
+    for (let i = 0; i < points.length - 1; i++) etch(points[i], points[i + 1], true);
   }
   for (const zRatio of [-0.48, 0, 0.48]) {
     const halfWidth = 0.72 * Math.sqrt(1 - zRatio * zRatio);
     const points = Array.from({ length: 17 }, (_, i) => point(-halfWidth + 2 * halfWidth * i / 16, zRatio));
-    tubeLine(darkShell, points, radius);
+    for (let i = 0; i < points.length - 1; i++) etch(points[i], points[i + 1], false);
   }
 }
 
@@ -184,13 +211,14 @@ function exactCatalogFit(row) {
 export default async function make(row) {
   const { json, accessor } = readGlb(row.short);
   const groups = collectTriangles(json, accessor), materials = [], materialByColor = new Map();
+  const weld = 0.00045;
   for (const group of groups.values()) {
     const key = colorKey(group.color);
     if (!materialByColor.has(key)) {
       materialByColor.set(key, materials.length);
       materials.push({ name: `Original reptile color ${key}`, color: [...group.color, 1] });
     }
-    makePart(materialByColor.get(key), group.triangles, 0.00045);
+    for (const component of connectedTriangleSets(group.triangles, weld)) makePart(materialByColor.get(key), component, weld);
   }
   exactCatalogFit(row);
   if (row.short.includes('turtle') || row.short.includes('tortoise')) {

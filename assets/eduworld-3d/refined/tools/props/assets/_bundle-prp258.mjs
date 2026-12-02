@@ -251,6 +251,19 @@ function face(source) {
   }
 }
 
+function coatDetails() {
+  for (const side of [-1, 1]) {
+    // Fine original-gray lowlights sit directly on the shoulder and flank coat surfaces.
+    ellipsoid(M.shade, [side * .046, .216, .148], [.0042, .009, .018], 10, 7);
+    tube(M.shade, [
+      [side * .072, .182, .075], [side * .081, .192, .045], [side * .073, .200, .010],
+    ], [.0020, .0026, .0011], 6);
+    tube(M.shade, [
+      [side * .068, .119, -.060], [side * .079, .126, -.034], [side * .079, .136, -.010],
+    ], [.0016, .0021, .0008], 6);
+  }
+}
+
 function fitCatalog(source, row) {
   const parts = allParts(), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (const p of parts) for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) {
@@ -264,7 +277,8 @@ function fitCatalog(source, row) {
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < part.positions.length; i += 3) {
       for (let k = 0; k < 3; k++) {
-        part.positions[i + k] = (part.positions[i + k] - lo[k]) * scale[k];
+        const centeredOffset = k === 1 ? 0 : -target[k] / 2;
+        part.positions[i + k] = (part.positions[i + k] - lo[k]) * scale[k] + centeredOffset;
         min[k] = Math.min(min[k], part.positions[i + k]); max[k] = Math.max(max[k], part.positions[i + k]);
       }
       const n = unit(part.normals.slice(i, i + 3).map((v, k) => v / scale[k])); part.normals.splice(i, 3, ...n);
@@ -280,7 +294,7 @@ export default async function make(row) {
   // The back haunches, long torso, sloping chest and head all overlap, keeping every organic part joined.
   torso();
   // Source's cooler secondary gray follows the shoulder/neck lowlight on the original coat.
-  ellipsoid(M.shade, [0, .203, .112], [.009, .012, .018], 10, 7);
+  coatDetails();
   tail();
   feetAndLegs(source);
   face(source);
