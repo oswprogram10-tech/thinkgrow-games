@@ -16,12 +16,12 @@ function boundsOf(positions) {
 }
 
 function rounded(material, x, y, z, w, h, d, r = 0.004) {
-  return roundedBox(material, x, y, z, w, h, d, r, { seg: 1, res: 0.52, uv: 0.8 });
+  return roundedBox(material, x, y, z, w, h, d, r, { seg: 1, res: 0.8, uv: 0.8 });
 }
 
 function cyl(material, x, y, z, radius, length, axis = 'y', seg = 10) {
   return cylinder(material, x, y, z, radius, length, {
-    axis, seg: Math.min(seg, 8), bevel: Math.min(0.0025, length * 0.12), caps: true, res: 0.24, uv: 0.8,
+    axis, seg: Math.min(seg, 8), bevel: length <= 0.012 ? 0 : Math.min(0.0025, length * 0.12), caps: true, res: 0.24, uv: 0.8,
   });
 }
 
@@ -93,10 +93,10 @@ function labelAtlas(variant, fascia) {
     ['랙 앤 피니언', '회전이 직선 운동으로 · 03'],
   ];
   const rows = titles.map(([title, subtitle], i) => {
-    const y = i * 42, accent = i === variant ? fascia : '#74808a';
-    return `<g><rect x="7" y="${y + 3}" width="498" height="36" rx="8" fill="#fff1cf" stroke="${accent}" stroke-width="4"/><circle cx="24" cy="${y + 21}" r="7" fill="${accent}"/><text x="48" y="${y + 20}" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="19" fill="#283747">${title}</text><text x="490" y="${y + 25}" text-anchor="end" font-family="WenQuanYi Zen Hei" font-size="13" fill="#615747">${subtitle}</text></g>`;
+    const y = i * 64, accent = i === variant ? fascia : '#74808a';
+    return `<g><rect x="7" y="${y + 4}" width="498" height="56" rx="11" fill="#fff1cf" stroke="${accent}" stroke-width="5"/><circle cx="26" cy="${y + 32}" r="9" fill="${accent}"/><text x="48" y="${y + 39}" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="24" fill="#283747">${title}</text><text x="490" y="${y + 38}" text-anchor="end" font-family="WenQuanYi Zen Hei" font-size="16" fill="#615747">${subtitle}</text></g>`;
   }).join('');
-  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="128"><rect width="512" height="128" fill="#f7ecd1"/>${rows}</svg>`, 512, 128);
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="192"><rect width="512" height="192" fill="#f7ecd1"/>${rows}</svg>`, 512, 192);
 }
 
 function makeMaterials(variant) {
@@ -130,7 +130,7 @@ function setAtlasCell(part, row) {
 }
 
 function table(row, topY, c, atlas, variant) {
-  const fasciaH = 0.065, fasciaTop = topY - 0.0125, fasciaBottom = fasciaTop - fasciaH;
+  const fasciaH = variant === 1 ? 0.063 : 0.065, fasciaTop = topY - 0.0125, fasciaBottom = fasciaTop - fasciaH;
   const fasciaY = (fasciaTop + fasciaBottom) / 2;
   rounded(c.ivory, 0, topY - 0.006, 0, row.w - 0.025, 0.012, row.d - 0.025, 0.004);
   rounded(c.fascia, 0, fasciaY, 0, row.w, fasciaH, row.d, 0.007);
@@ -152,7 +152,7 @@ function table(row, topY, c, atlas, variant) {
   }
 
   // A short, front-facing Korean title plaque, fitted within the original fascia depth.
-  const plaqueW = 0.39, plaqueH = 0.044, plaqueD = 0.009;
+  const plaqueW = 0.42, plaqueH = 0.05, plaqueD = 0.009;
   rounded(c.ivory, 0, fasciaY, row.d / 2 - plaqueD / 2, plaqueW, plaqueH, plaqueD, 0.005);
   const print = decal(c.print, 0, fasciaY, row.d / 2 + 0.0004, plaqueW - 0.04, plaqueH - 0.009, '+z');
   setAtlasCell(print, variant);

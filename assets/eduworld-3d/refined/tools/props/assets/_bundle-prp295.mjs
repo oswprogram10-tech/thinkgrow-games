@@ -35,7 +35,7 @@ export default async function make(row) {
   const bronze = [179, 119, 38], water = [42, 154, 159], bulb = [255, 239, 188];
   const mats = [
     makeMat('Original accent paint', side),       // 0
-    makeMat('Waterwheel timber', wheel),           // 1
+    makeMat('Warm timber', [149, 80, 32]),          // 1
     makeMat('Warm ivory enamel', cream),           // 2
     makeMat('Deep frame enamel', dark),            // 3
     makeMat('Blue-grey steel', steel),             // 4
@@ -45,7 +45,9 @@ export default async function make(row) {
     makeMat('Generator casing', side),             // 8
     makeMat('Pilot lamp', bulb),                   // 9
     { name: 'Experiment plate', texture: 0 },       // 10
+    makeMat('Red double-wheel spokes', wheel),      // 11
   ];
+  const wheelMat = low ? 7 : double ? 11 : 1;
 
   // Long shallow catch-tray: the accent-painted lower shell, ivory lip and
   // bright water remain visibly separate as in the source models.
@@ -69,11 +71,11 @@ export default async function make(row) {
   }
 
   const wheelX = -0.16;
-  const wheelY = low ? 0.315 : 0.385;
-  const radius = low ? 0.205 : 0.235;
+  const wheelY = low ? 0.34 : 0.385;
+  const radius = low ? (H - wheelY - 0.023) / 0.88 : 0.235;
   const wheelDepth = double ? 0.058 : 0.074;
   const wheelPlanes = double ? [-0.092, 0.092] : [0];
-  const bladeCount = double ? 10 : 12;
+  const bladeCount = 12;
 
   // Timber A-frames straddle the wheel. Paired bearing caps, a through axle,
   // and a lower stretcher keep the assembly visibly joined and grounded.
@@ -91,20 +93,17 @@ export default async function make(row) {
   // bucket blades, and brass pinheads. The double-wheel model has joining
   // cross-buckets between the two rims.
   for (const z of wheelPlanes) {
-    cylinder(1, wheelX, wheelY, z, 0.044, wheelDepth, { axis: 'z', seg: 14, bevel: 0.004, res: 1 });
+    cylinder(wheelMat, wheelX, wheelY, z, 0.044, wheelDepth, { axis: 'z', seg: 14, bevel: 0.004, res: 1 });
     cylinder(5, wheelX, wheelY, z + wheelDepth * 0.51, 0.023, 0.006,
       { axis: 'z', seg: 12, res: 1 });
     for (let i = 0; i < bladeCount; i++) {
       const a = (i * 360) / bladeCount;
-      const spoke = box(1, wheelX, wheelY, z, 0.026, radius * 1.76, wheelDepth * 0.78);
+      const spoke = box(wheelMat, wheelX, wheelY, z, 0.026, radius * 1.76, wheelDepth * 0.78);
       transform(spoke, { rotZ: a, about: [wheelX, wheelY, z] });
       const rad = radius * 0.88, t = (a * Math.PI) / 180;
       const bx = wheelX + Math.cos(t) * rad, by = wheelY + Math.sin(t) * rad;
-      const cup = roundedBox(7, bx, by, z, 0.078, 0.046, wheelDepth * 0.92, 0.008,
-        { seg: 1, res: 1 });
+      const cup = box(7, bx, by, z, 0.078, 0.046, wheelDepth * 0.92);
       transform(cup, { rotZ: a + 90, about: [bx, by, z] });
-      cylinder(5, bx, by, z + wheelDepth * 0.48, 0.006, 0.005,
-        { axis: 'z', seg: 8, res: 1 });
     }
   }
   if (double) {
@@ -139,8 +138,15 @@ export default async function make(row) {
     { seg: 2, res: 1 });
 
   // Paired front pulleys and the slim, closed belt remain on the +z display side.
-  const beltZ = D * 0.36, wheelPulleyR = 0.037, motorPulleyR = 0.03;
+  const beltZ = Math.max(0.106, wheelPlanes.at(-1) + wheelDepth / 2 + 0.016);
+  const wheelPulleyR = 0.037, motorPulleyR = 0.03;
   const motorShaftY = motorY - 0.012;
+  const wheelFront = wheelPlanes.at(-1) + wheelDepth / 2;
+  cylinder(4, wheelX, wheelY, (wheelFront + beltZ) / 2, 0.012, beltZ - wheelFront,
+    { axis: 'z', seg: 12, res: 1 });
+  const caseFront = motorD / 2 + 0.004;
+  cylinder(4, motorX, motorShaftY, (caseFront + beltZ) / 2, 0.012, beltZ - caseFront,
+    { axis: 'z', seg: 12, res: 1 });
   cylinder(3, wheelX, wheelY, beltZ, wheelPulleyR, 0.018, { axis: 'z', seg: 16, bevel: 0.003, res: 1 });
   cylinder(5, wheelX, wheelY, beltZ + 0.011, 0.019, 0.006, { axis: 'z', seg: 14, res: 1 });
   cylinder(3, motorX, motorShaftY, beltZ, motorPulleyR, 0.018, { axis: 'z', seg: 16, bevel: 0.003, res: 1 });
@@ -164,8 +170,8 @@ export default async function make(row) {
   if (highFeed) {
     const postBottom = 0.145, postTop = chuteBottom + 0.006;
     for (const sz of [-1, 1]) {
-      roundedBox(0, chuteX + 0.01, (postBottom + postTop) / 2, sz * 0.065, 0.027,
-        postTop - postBottom, 0.027, 0.007, { seg: 1, res: 1 });
+      roundedBox(6, chuteX + 0.01, (postBottom + postTop) / 2, sz * 0.065, 0.036,
+        postTop - postBottom, 0.036, 0.008, { seg: 1, res: 1 });
       box(5, chuteX + 0.01, postBottom + 0.025, sz * 0.065, 0.038, 0.009, 0.034);
     }
     const fallH = Math.max(0.07, chuteBottom - (wheelY + radius * 0.85));
