@@ -119,15 +119,11 @@ export default async function make(row) {
     if (!materialMap.has(key)) { materialMap.set(key, materials.length); materials.push({ name, color: [...color, 1], ...(texture === undefined ? {} : { texture }) }); }
     return materialMap.get(key);
   };
-  const shirtMat = material('Original shirt / woven cloth', shirt, 0);
   const apronMat = material('Original apron / canvas', apron.color, 0);
   const woodMat = material('Original warm wooden tool / fine grain', wood, 1);
-  const stitchMat = material('Apron stitching', scaleColor(apron.color, 0.82));
   const brassMat = material('Small brass snaps', PALETTE.brass.map(v => v / 255));
   const graphiteMat = material('Graphite', pants);
   const paleMat = material('Original ivory tag / thread', ivory);
-  const steelColor = parts.find(p => p.sourceMaterial === 1)?.color || PALETTE.steel.map(v => v / 255);
-  const steelMat = material('Tool metal', steelColor);
   const atlasMat = material('Apron stitched face', apron.color, 2);
   const pocketAtlasMat = material('Original-colour pocket / topstitch', shirt, 2);
   const woodAtlasMat = material('Original warm wood / joinery', wood, 2);
@@ -136,12 +132,18 @@ export default async function make(row) {
   for (const p of parts) {
     let texture;
     if (same(p.color, shirt) || same(p.color, pants) || p === apron || (same(p.color, apron.color) && p.box.size[2] < 0.15)) texture = 0;
-    if (kind === 'wood' && p.id > 42 && same(p.color, wood) && p !== apron && p !== pocket && p.box.size[2] > 0.07) texture = 1;
+    const apronStrap = p.id > apron.id && same(p.color, apron.color) && p.box.size[0] < 0.04 && p.box.size[1] > 0.15 && p.box.size[1] < 0.20;
+    if (kind === 'wood' && p.id > 42 && same(p.color, wood) && p !== apron && p !== pocket && !apronStrap && p.box.size[2] > 0.07) texture = 1;
     const mat = material(`Source ${p.color.map(c => Math.round(c * 255)).join('-')}`, p.color, texture);
-    // Source plain slabs get a tiny real bevel while preserving all six bounds.
-    if (p.positions.length === 72 && p.box.size.every(v => v > 0.005)) {
-      roundedBox(mat, ...p.box.center, ...[p.box.size[0], p.box.size[1], p.box.size[2]], Math.min(0.0035, Math.min(...p.box.size) * 0.15), { seg: 1, res: 5, uv: 0.24 });
-    } else smoothPart(p, mat);
+    // Only axis-aligned source slabs can be rounded from their AABB. Rotated
+    // plier jaws and other small angled slabs keep their original vertices.
+    const axisAligned = p.normals.every((v, i, ns) => i % 3 || ns.slice(i, i + 3).filter(n => Math.abs(n) > 0.0001).length === 1);
+    let refined;
+    if (p.positions.length === 72 && axisAligned && p.box.size.every(v => v > 0.005)) {
+      refined = roundedBox(mat, ...p.box.center, ...[p.box.size[0], p.box.size[1], p.box.size[2]], Math.min(0.0035, Math.min(...p.box.size) * 0.15), { seg: 1, res: 5, uv: 0.24 });
+    } else if (p.positions.length === 72) refined = originalFlatPart(p, mat);
+    else refined = smoothPart(p, mat);
+    refined.sourceId = p.id;
   }
 
   const a = apron.box, [ax, ay] = a.center, front = a.max[2], ah = a.size[1], aw = a.size[0];
@@ -190,22 +192,20 @@ export default async function make(row) {
     if (!pot) throw Error('Missing original carried pottery');
     const b = pot.box, clayMat = material('Original ochre clay / throwing marks', pot.color, 2);
     // Fine horizontal wheel lines follow the actual source vertices.
-    const originalPart = allParts().find(p => p.box.min.every((v, k) => Math.abs(v - b.min[k]) < 1e-7) && p.box.max.every((v, k) => Math.abs(v - b.max[k]) < 1e-7));
+    const originalPart = allParts().find(p => p.sourceId === pot.id);
     if (originalPart) {
       const clayTexture = material('Original ochre clay / wheel-thrown grooves', pot.color, 4);
       originalPart.material = clayTexture;
-      originalPart.uvs = [];
-      for (let i = 0; i < originalPart.positions.length; i += 3) {
-        originalPart.uvs.push(Math.atan2((originalPart.positions[i + 2] - b.center[2]) / b.size[2], (originalPart.positions[i] - b.center[0]) / b.size[0]) / (2 * Math.PI) + 0.5, 1 - (originalPart.positions[i + 1] - b.min[1]) / b.size[1]);
-      }
+      cylindricalUV(originalPart, b);
     }
     // A small maker's seal applied to the front, below the widest shoulder.
     atlasDecal(clayMat, b.center[0], b.center[1] - b.size[1] * 0.05, b.max[2] + 0.0005, 0.050, 0.050, [0.5, 0.5, 0.25, 0.25]);
     // Existing cap retains its original ivory, with an inset stitched ribbon.
     const cap = parts.find(p => p.id > 42 && same(p.color, ivory) && p.box.size[0] > 0.29 && p.box.size[1] < 0.18);
     if (cap) {
-      const capMat = material('Original ivory cap stitching', cap.color, 2);
-      atlasDecal(capMat, cap.box.center[0], cap.box.min[1] + 0.043, cap.box.max[2] - 0.013, cap.box.size[0] * 0.60, 0.025, [0.5, 0.25, 0.5, 0.125]);
+      const capPart = allParts().find(p => p.sourceId === cap.id);
+      capPart.material = material('Original ivory cap / panel stitching', cap.color, 5);
+      cylindricalUV(capPart, cap.box);
     }
     atlasDecal(workshopMat, ax, ay - ah * 0.20, front + 0.0015, Math.min(0.18, aw * 0.72), 0.052, [0, titleRow / 256, 1, 85 / 256]);
   }
@@ -213,10 +213,17 @@ export default async function make(row) {
     const block = parts.find(p => p.id > apron.id && p.positions.length === 72 && same(p.color, wood) && p.box.size[0] > 0.3 && p.box.size[1] > 0.20 && p.box.size[1] < 0.30);
     if (!block) throw Error('Missing original carried wood block');
     const b = block.box;
-    atlasDecal(woodAtlasMat, b.center[0], b.center[1], b.max[2] + 0.0007, b.size[0] * 0.98, b.size[1] * 0.98, [0, 0.5, 0.5, 0.5]);
+    // Reserve two millimeters inside the source block for its engraved face
+    // and pin heads. Details then fit without rescaling the figure's fingers.
+    const blockPart = allParts().find(p => p.sourceId === block.id);
+    for (let i = 2; i < blockPart.positions.length; i += 3) blockPart.positions[i] = b.center[2] + (blockPart.positions[i] - b.center[2]) * (b.size[2] - 0.004) / b.size[2];
+    const insetBox = bounds(blockPart.positions);
+    blockPart.box = { min: insetBox.min, max: insetBox.max };
+    const surface = b.max[2] - 0.002;
+    atlasDecal(woodAtlasMat, b.center[0], b.center[1], surface + 0.0007, b.size[0] * 0.98, b.size[1] * 0.98, [0, 0.5, 0.5, 0.5]);
     atlasDecal(woodAtlasMat, b.max[0] + 0.0007, b.center[1], b.center[2], b.size[2] * 0.97, b.size[1] * 0.98, [0, 0.5, 0.5, 0.5], '+x');
-    for (const sx of [-1, 1]) cylinder(brassMat, b.center[0] + sx * b.size[0] * 0.41, b.center[1], b.max[2] + 0.001, 0.005, 0.002, { axis: 'z', seg: 8, res: 1 });
-    atlasDecal(workshopMat, b.center[0], b.center[1] - b.size[1] * 0.22, b.max[2] + 0.0016, Math.min(0.18, b.size[0] * 0.58), 0.052, [0, titleRow / 256, 1, 85 / 256]);
+    for (const sx of [-1, 1]) cylinder(brassMat, b.center[0] + sx * b.size[0] * 0.41, b.center[1], surface + 0.001, 0.005, 0.002, { axis: 'z', seg: 8, res: 1 });
+    atlasDecal(workshopMat, b.center[0], b.center[1] - b.size[1] * 0.22, surface + 0.0016, Math.min(0.18, b.size[0] * 0.58), 0.052, [0, titleRow / 256, 1, 85 / 256]);
   }
   if (kind === 'metal') {
     atlasDecal(workshopMat, ax, ay - ah * 0.20, front + 0.0015, Math.min(0.18, aw * 0.72), 0.052, [0, titleRow / 256, 1, 85 / 256]);
@@ -264,9 +271,22 @@ export default async function make(row) {
     p.box = { min: b.min, max: b.max };
   }
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
+  let maxCoreError = 0;
+  for (const p of allParts().filter(p => Number.isInteger(p.sourceId))) {
+    const original = parts[p.sourceId], expectedColor = original.color;
+    if (!same(materials[p.material].color.slice(0, 3), expectedColor)) throw Error(`Source colour moved on part ${p.sourceId}`);
+    if (p.sourceId <= 42 || original === carriedWood) {
+      for (let k = 0; k < 3; k++) {
+        const size = p.box.max[k] - p.box.min[k], center = (p.box.min[k] + p.box.max[k]) / 2;
+        const error = Math.max(Math.abs(size / original.box.size[k] - 1), Math.abs(center - original.box.center[k]) / Math.max(...original.box.size));
+        maxCoreError = Math.max(maxCoreError, error);
+      }
+    }
+  }
+  if (maxCoreError > 0.03) throw Error(`Source body proportion error ${(maxCoreError * 100).toFixed(3)}%`);
   if (points > 6000) throw Error(`prp223 hard point budget exceeded: ${points}`);
-  const textures = await sharedTextures();
+  const shared = await sharedTextures(), textures = kind === 'ceramic' ? shared : shared.slice(0, 5);
   if (textures.length > 6) throw Error('prp223 hard texture budget exceeded');
-  console.log(`prp223: ${source.components.length} source parts preserved; ${points} points; ${textures.length} shared textures; source shirt RGB ${shirt.map(c => Math.round(c * 255)).join(',')}`);
+  console.log(`prp223: ${source.components.length} source parts preserved; core bounds change ${(maxCoreError * 100).toFixed(3)}%; ${points} points; ${textures.length} shared textures; source shirt RGB ${shirt.map(c => Math.round(c * 255)).join(',')}`);
   return { materials, textures, bake: { strength: 0.20, far: 0.12, rays: 32 } };
 }
