@@ -53,15 +53,11 @@ function soften(material, x, y, z, w, h, d, radius = 0.014, res = 0.55) {
 
 function wheel(side, x, y, z) {
   const width = 0.15, radius = 0.31, faceX = side * (x + width / 2 + 0.003);
-  cylinder(M.tire, side * x, y, z, radius, width, { axis: 'x', seg: 12, res: 0.3 });
-  cylinder(M.navy, faceX, y, z, 0.218, 0.009, { axis: 'x', seg: 14, res: 0.2 });
-  cylinder(M.steel, faceX + side * 0.006, y, z, 0.15, 0.012, { axis: 'x', seg: 14, res: 0.2 });
-  cylinder(M.ivory, faceX + side * 0.014, y, z, 0.074, 0.012, { axis: 'x', seg: 12, res: 0.2 });
-  cylinder(M.steel, faceX + side * 0.022, y, z, 0.031, 0.014, { axis: 'x', seg: 10, res: 0.2 });
-  for (let i = 0; i < 6; i++) {
-    const a = Math.PI * 2 * i / 6;
-    cylinder(M.ivory, faceX + side * 0.025, y + Math.sin(a) * 0.112, z + Math.cos(a) * 0.112, 0.009, 0.006, { axis: 'x', seg: 7, res: 0.2 });
-  }
+  cylinder(M.tire, side * x, y, z, radius, width, { axis: 'x', seg: 10, res: 0.3 });
+  cylinder(M.navy, faceX, y, z, 0.218, 0.009, { axis: 'x', seg: 10, res: 0.2 });
+  cylinder(M.steel, faceX + side * 0.006, y, z, 0.15, 0.012, { axis: 'x', seg: 10, res: 0.2 });
+  cylinder(M.ivory, faceX + side * 0.014, y, z, 0.074, 0.012, { axis: 'x', seg: 8, res: 0.2 });
+  cylinder(M.steel, faceX + side * 0.022, y, z, 0.031, 0.014, { axis: 'x', seg: 8, res: 0.2 });
 }
 
 function addCab(row, bodyW, roofY) {
@@ -93,7 +89,7 @@ function addCab(row, bodyW, roofY) {
     const x = side * (bodyW / 2 + 0.014), doorZ = D * 0.12;
     box(M.navy, x, 0.59, doorZ, 0.006, 0.27, 0.006);
     soften(M.steel, side * (bodyW / 2 + 0.023), 0.70, doorZ + 0.12, 0.014, 0.022, 0.085, 0.006, 0.4);
-    for (const yy of [0.52, 0.76]) cylinder(M.steel, side * (bodyW / 2 + 0.023), yy, doorZ - 0.02, 0.008, 0.006, { axis: 'x', seg: 7, res: 0.2 });
+    cylinder(M.steel, side * (bodyW / 2 + 0.023), 0.55, doorZ - 0.02, 0.008, 0.006, { axis: 'x', seg: 7, res: 0.2 });
     // Mirrors keep the original full width and remain on the driver cab.
     const mx = side * (row.w / 2 - 0.034), my = 0.99, mz = frontBottom - 0.05;
     soften(M.steel, side * (half + (Math.abs(mx) - half) / 2), my, mz, Math.abs(mx) - half, 0.025, 0.034, 0.006, 0.3);
@@ -115,13 +111,9 @@ function compartmentDoors(row, centers, width) {
   for (const side of [-1, 1]) for (const z of centers) {
     soften(M.navy, side * (face - 0.002), 0.99, z, 0.018, 0.51, width, 0.018, 0.3);
     soften(M.steel, side * (face + 0.006), 0.99, z, 0.014, 0.48, width - 0.035, 0.013, 0.3);
-    for (let i = 0; i < 5; i++) {
-      const y = 0.80 + i * 0.093;
+    for (let i = 0; i < 4; i++) {
+      const y = 0.82 + i * 0.11;
       soften(M.ivory, side * (face + 0.016), y, z, 0.012, 0.019, width - 0.07, 0.006, 0.25);
-    }
-    for (const zz of [z - width * 0.42, z + width * 0.42]) {
-      cylinder(M.ivory, side * (face + 0.018), 0.99, zz, 0.009, 0.005, { axis: 'x', seg: 7, res: 0.2 });
-      cylinder(M.ivory, side * (face + 0.018), 1.20, zz, 0.009, 0.005, { axis: 'x', seg: 7, res: 0.2 });
     }
     soften(M.steel, side * (face + 0.023), 0.77, z + width * 0.32, 0.012, 0.038, 0.095, 0.009, 0.3);
   }
@@ -134,11 +126,11 @@ function underbodyAndBumpers(row, axleZ) {
   for (const z of axleZ) box(M.steel, 0, 0.31, z, bodyW * 0.88, 0.036, 0.045);
   for (const side of [-1, 1]) {
     for (const z of axleZ) {
-      // Six short curved fender segments follow the visible upper edge of each tire.
+      // Four short curved fender segments follow the visible upper edge of each tire.
       const radius = 0.335;
-      for (let i = 0; i < 6; i++) {
-        const a0 = Math.PI * 0.12 + Math.PI * 0.76 * i / 6;
-        const a1 = Math.PI * 0.12 + Math.PI * 0.76 * (i + 1) / 6;
+      for (let i = 0; i < 4; i++) {
+        const a0 = Math.PI * 0.12 + Math.PI * 0.76 * i / 4;
+        const a1 = Math.PI * 0.12 + Math.PI * 0.76 * (i + 1) / 4;
         const y0 = 0.31 + Math.sin(a0) * radius, z0 = z + Math.cos(a0) * radius;
         const y1 = 0.31 + Math.sin(a1) * radius, z1 = z + Math.cos(a1) * radius;
         const dy = y1 - y0, dz = z1 - z0, length = Math.hypot(dy, dz);
@@ -149,7 +141,7 @@ function underbodyAndBumpers(row, axleZ) {
   }
   for (const end of [-1, 1]) {
     const z = end * (D / 2 - 0.035);
-    soften(M.steel, 0, 0.40, z, 0.98, 0.075, 0.07, 0.018, 0.35);
+    box(M.steel, 0, 0.40, z, 0.98, 0.075, 0.07);
     box(M.ivory, 0, 0.417, z + end * -0.038, 0.48, 0.012, 0.012);
     for (const side of [-1, 1]) soften(M.ivory, side * 0.38, 0.46, z, 0.10, 0.04, 0.025, 0.009, 0.3);
   }
@@ -187,14 +179,14 @@ function addReels(row, amber) {
   for (const z of zs) {
     for (const side of [-1, 1]) {
       soften(M.steel, side * 0.25, y - 0.01, z, 0.035, 0.28, 0.045, 0.01, 0.3);
-      cylinder(M.steel, side * 0.215, y, z, 0.195, 0.025, { axis: 'x', seg: 14, res: 0.2 });
+      cylinder(M.steel, side * 0.215, y, z, 0.195, 0.025, { axis: 'x', seg: 10, res: 0.2 });
     }
-    cylinder(M.amber, 0, y, z, 0.164, 0.39, { axis: 'x', seg: 18, res: 0.2 });
+    cylinder(M.amber, 0, y, z, 0.164, 0.39, { axis: 'x', seg: 12, res: 0.2 });
     // Raised hose turns are distinct rings, not a smooth plain cylinder.
-    for (const side of [-1, 1]) cylinder(M.ivory, side * 0.10, y, z, 0.169, 0.018, { axis: 'x', seg: 18, res: 0.2 });
+    for (const side of [-1, 1]) cylinder(M.ivory, side * 0.10, y, z, 0.169, 0.018, { axis: 'x', seg: 12, res: 0.2 });
     for (const side of [-1, 1]) {
-      cylinder(M.navy, side * 0.235, y, z, 0.061, 0.014, { axis: 'x', seg: 12, res: 0.2 });
-      cylinder(M.ivory, side * 0.245, y, z, 0.028, 0.012, { axis: 'x', seg: 10, res: 0.2 });
+      cylinder(M.navy, side * 0.235, y, z, 0.061, 0.014, { axis: 'x', seg: 8, res: 0.2 });
+      cylinder(M.ivory, side * 0.245, y, z, 0.028, 0.012, { axis: 'x', seg: 8, res: 0.2 });
     }
     for (const side of [-1, 1]) {
       const hose = soften(M.navy, side * 0.30, y - 0.015, z + 0.14, 0.045, 0.04, 0.22, 0.012, 0.25);
@@ -214,21 +206,16 @@ function addLadder(row, amber) {
   // Turntable and separate nested ladder frames retain the roof-mounted long ladder.
   soften(M.navy, 0, 1.37, -0.30, 0.62, 0.13, 0.62, 0.035, 0.3);
   cylinder(M.steel, 0, 1.46, -0.30, 0.22, 0.08, { axis: 'y', seg: 16, res: 0.2 });
-  for (const yy of [yBase, yTop]) {
+  for (const yy of [yTop]) {
     for (const x of [-0.23, 0.23]) soften(M.steel, x, yy, z0, 0.042, 0.045, length, 0.009, 0.35);
-    const count = Math.floor(length / 0.15);
+    const count = Math.floor(length / 0.25);
     for (let i = 0; i <= count; i++) {
       const z = z0 - length / 2 + length * i / count;
       soften(i % 4 === 0 ? M.ivory : M.steel, 0, yy + 0.005, z, 0.47, 0.025, 0.033, 0.008, 0.3);
     }
   }
-  // Small locking pins, guide shoes and end cap are legible at this scale.
-  for (const x of [-0.27, 0.27]) {
-    for (const z of [z0 - length * 0.42, z0 + length * 0.42]) {
-      cylinder(M.ivory, x, yBase + 0.07, z, 0.018, 0.022, { axis: 'x', seg: 8, res: 0.2 });
-      soften(M.navy, x, yTop - 0.045, z, 0.065, 0.06, 0.09, 0.012, 0.3);
-    }
-  }
+  // Two guide shoes at the extending end and visible sliding rail overlap.
+  for (const x of [-0.27, 0.27]) soften(M.navy, x, yTop - 0.045, z0 + length * 0.42, 0.065, 0.06, 0.09, 0.012, 0.3);
   const headZ = -D * 0.41, headY = H - 0.14;
   soften(M.amber, 0, headY, headZ, 0.66, 0.28, 0.32, 0.035, 0.35);
   soften(M.navy, 0, headY - 0.17, headZ, 0.42, 0.035, 0.23, 0.009, 0.3);

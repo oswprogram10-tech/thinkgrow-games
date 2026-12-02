@@ -1,0 +1,8 @@
+{
+ "model:ew3d-vehicle-fire-engine-003": {
+  "file": "ew3d-vehicle-fire-engine-003-v1.glb",
+  "refines": "5024781a9ffc1d50d85fd24a673f8c73a4fb6b37d694440768b0ef5c3ea7faa6",
+  "role": "prop",
+  "path": "assets/library/vehicles/ew3d-vehicle-fire-engine-003-v1.glb"
+ }
+}

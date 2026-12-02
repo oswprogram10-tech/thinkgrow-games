@@ -76,7 +76,7 @@ function cab(row, c) {
   soft(c.body, 0, (top + 0.79) / 2, upperZ, 1.06, top - 0.79, upperD, 0.026);
 
   // Windshield remains on the driver's +z end and is a solid pale-cyan pane.
-  const glassY = top - 0.26, glassZ = front - 0.025;
+  const glassY = top - 0.26, glassZ = front + 0.035;
   const pane = soft(c.glass, 0, glassY, glassZ, 0.91, 0.34, 0.018, 0.008);
   transform(pane, { rotX: -13, about: [0, glassY, glassZ] });
   const mirrorEdge = row.w / 2 - 0.003;
