@@ -168,6 +168,11 @@ function gantry(row, topY, c, gearY, gearMinX, gearMaxX) {
   }
   // The uprights rise above the top beam as in the original height step.
   rounded(c.dark, 0, row.h - 0.086, postZ, 2 * postX + 0.046, 0.044, 0.046, 0.006);
+  // Slotted steel fasteners make the gantry joints read as assembled hardware.
+  for (const x of [-postX, postX]) {
+    box(c.steel, x, row.h - 0.086, postZ + 0.024, 0.012, 0.012, 0.002);
+    box(c.axle, x, row.h - 0.086, postZ + 0.0252, 0.006, 0.0015, 0.001);
+  }
   const railW = Math.min(row.w - 0.12, Math.max(0.60, gearMaxX - gearMinX + 0.10));
   rounded(c.steel, (gearMinX + gearMaxX) / 2, gearY, postZ + 0.028,
     railW, 0.043, 0.024, 0.005);
