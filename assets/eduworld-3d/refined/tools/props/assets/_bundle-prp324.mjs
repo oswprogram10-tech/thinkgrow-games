@@ -42,21 +42,15 @@ function cog(material, cx, cy, cz, radius, thickness, teeth, phase = 0) {
   addMesh(material, P, N, I);
 }
 
-function annulus(material, cx, cy, z0, z1, outer, inner, segments = 40) {
+function annulus(material, cx, cy, z, outer, inner, segments = 40) {
   const P = [], N = [], I = [];
   const point = (r, a, z) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r, z];
-  const quad = (verts, normal, reverse = false) => {
-    const b = P.length / 3; P.push(...verts.flat());
-    for (let i = 0; i < 4; i++) N.push(...normal);
-    I.push(...(reverse ? [b, b + 2, b + 1, b, b + 3, b + 2] : [b, b + 1, b + 2, b, b + 2, b + 3]));
-  };
   for (let i = 0; i < segments; i++) {
     const a = (i * Math.PI * 2) / segments, b = ((i + 1) * Math.PI * 2) / segments;
-    quad([point(outer, a, z1), point(outer, b, z1), point(inner, b, z1), point(inner, a, z1)], [0, 0, 1]);
-    quad([point(outer, b, z0), point(outer, a, z0), point(inner, a, z0), point(inner, b, z0)], [0, 0, -1]);
-    const nx = Math.cos((a + b) / 2), ny = Math.sin((a + b) / 2);
-    quad([point(outer, a, z0), point(outer, b, z0), point(outer, b, z1), point(outer, a, z1)], [nx, ny, 0]);
-    quad([point(inner, b, z0), point(inner, a, z0), point(inner, a, z1), point(inner, b, z1)], [-nx, -ny, 0]);
+    const b0 = P.length / 3;
+    P.push(...point(outer, a, z), ...point(outer, b, z), ...point(inner, b, z), ...point(inner, a, z));
+    N.push(0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1);
+    I.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3);
   }
   addMesh(material, P, N, I);
 }
@@ -138,7 +132,7 @@ function gearSet(M, variant, shiftX) {
     ]
     : [
       { x: -0.00594, y: 0.39, radius: 0.18544, teeth: 10, color: [42, 154, 159], phase: -Math.PI / 10, back: false },
-      { x: 0.30767, y: 0.39056, radius: 0.15327, teeth: 13, color: [229, 149, 28], phase: Math.PI - Math.PI / 13, back: false },
+      { x: 0.30767, y: 0.39056, radius: 0.15394, teeth: 13, color: [229, 149, 28], phase: Math.PI - Math.PI / 13, back: false },
     ];
   for (const g of sets) {
     const x = g.x + shiftX, gearMat = M(g.teeth + '-tooth lesson wheel', g.color), zc = g.back ? 0.043333 : 0;
@@ -216,7 +210,7 @@ export default async function make(row) {
   circleCap(ivory, faceX, faceY, -0.04334, faceR, -1, 48);
   const ringOuter = variant === 2 ? 0.24765 : 0.31005;
   const ringInner = variant === 2 ? 0.225 : 0.284;
-  annulus(trim, faceX, faceY, 0.034667, 0.051142, ringOuter, ringInner, 40);
+  annulus(trim, faceX, faceY, 0.039, ringOuter, ringInner, 48);
 
   const markRadius = variant === 2 ? 0.2093 : 0.264;
   const markZ = 0.04658;

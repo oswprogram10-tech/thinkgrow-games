@@ -107,12 +107,12 @@ export default async function make(row) {
     screw(STEEL, sx * 0.319, baseTop + 0.001, look.baseZ + sz * (baseD / 2 - 0.043));
   }
 
-  // A compact Korean exhibit ID on the front lip of the original-colour base.
+  // A compact Korean exhibit ID on the upper front edge of the original-colour base.
   const label = await labelTexture([
     { text: '위성 탐사', size: 39, color: '#65533d' },
     { text: 'EDU · SPACE', size: 24, color: '#866c4c' },
   ], { width: 260, height: 100, paper: '#fff3d6', border: '#d5b57c', radius: 12, out: [192, 72] });
-  decal(LABEL, 0, 0.041, look.baseZ + baseD / 2 + 0.001, 0.16, 0.046, '+z');
+  decal(LABEL, 0, baseTop + 0.001, look.baseZ + baseD / 2 - 0.08, 0.16, 0.046, 'up');
 
   // Center post, retaining the two original thickness steps and its exact footprint.
   cylinder(STEEL, 0, (0.07857 + 0.281) / 2, look.mastZ, 0.039, 0.20243,
