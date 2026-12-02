@@ -84,9 +84,9 @@ function wheel({ rubber, metal, x = 0, y, z, radius, tireWidth = 0.026, training
 }
 
 const MODEL = {
-  'vehicle-bicycle-001': { frame: [42, 154, 159], wheel: 0.286, crank: [0.302, -0.13], seat: [0.996, -0.325], seatSize: [0.25, 0.06, 0.282], head: [0.83, 0.70, 0.88, 0.39], basket: true, rearDeck: true },
-  'vehicle-bicycle-002': { frame: [55, 121, 80], wheel: 0.2575, crank: [0.268, -0.025], seat: [0.897, -0.20], seatSize: [0.224, 0.053, 0.253], head: [0.75, 0.63, 0.82, 0.45], cargo: true },
-  'vehicle-bicycle-003': { frame: [23, 88, 161], wheel: 0.199, crank: [0.208, -0.102], seat: [0.782, -0.255], seatSize: [0.196, 0.047, 0.221], head: [0.62, 0.53, 0.69, 0.31], training: true },
+  'vehicle-bicycle-001': { frame: [42, 154, 159], frameRadius: 0.027, forkX: 0.054, wheel: 0.286, crank: [0.302, -0.13], seat: [0.996, -0.325], seatSize: [0.25, 0.06, 0.282], head: [0.83, 0.70, 0.88, 0.39], basket: true, rearDeck: true },
+  'vehicle-bicycle-002': { frame: [55, 121, 80], frameRadius: 0.024, forkX: 0.047, wheel: 0.2575, crank: [0.268, -0.025], seat: [0.897, -0.20], seatSize: [0.224, 0.053, 0.253], head: [0.75, 0.63, 0.82, 0.45], cargo: true },
+  'vehicle-bicycle-003': { frame: [23, 88, 161], frameRadius: 0.021, forkX: 0.039, wheel: 0.199, crank: [0.208, -0.102], seat: [0.782, -0.255], seatSize: [0.196, 0.047, 0.221], head: [0.62, 0.53, 0.69, 0.31], training: true },
 };
 
 export default async function make(row) {
@@ -125,12 +125,12 @@ export default async function make(row) {
   const rearHub = [0, wheelY, rearZ], frontHub = [0, wheelY, frontZ];
 
   // Full-size frame tubes, stays and steering head; every junction is overlapped, not floated.
-  tube(seatJoint, headTop, 0.018);
-  tube(crank, headBottom, 0.020);
-  tube(crank, seatJoint, 0.018);
-  tube(seatJoint, rearHub, 0.014);
-  tube(crank, rearHub, 0.014);
-  tube(headTop, headBottom, 0.021);
+  tube(seatJoint, headTop, cfg.frameRadius);
+  tube(crank, headBottom, cfg.frameRadius);
+  tube(crank, seatJoint, cfg.frameRadius);
+  tube(seatJoint, rearHub, cfg.frameRadius);
+  tube(crank, rearHub, cfg.frameRadius);
+  tube(headTop, headBottom, cfg.frameRadius);
 
   // The long-tail bicycle has a visibly extended painted carrier frame beneath its crate.
   if (cfg.cargo) {
@@ -144,7 +144,7 @@ export default async function make(row) {
   }
 
   // Front fork pair stays on +z, from the steering head down to the front axle.
-  const forkX = cfg.training ? 0.037 : 0.047;
+  const forkX = cfg.forkX;
   for (const sx of [-1, 1]) {
     tube([sx * forkX * 0.72, headBottomY + 0.04, cfg.head[3] - 0.01], [sx * forkX, wheelY + 0.035, frontZ], 0.014, METAL);
     tube([sx * forkX * 0.72, headTopY, cfg.head[3] + 0.01], [sx * forkX * 0.72, headBottomY + 0.04, cfg.head[3] - 0.01], 0.013, METAL);

@@ -57,7 +57,7 @@ function bodyComponent(source, ivoryId) {
 function componentVertices(component, materialId) {
   const indices = component.materials.get(materialId) ?? [];
   return [...new Map(indices.map(i => {
-    const p = component.P.slice(i * 3, i * 3 + 3);
+    const p = component.P[i];
     return [p.map(v => v.toFixed(5)).join(','), p];
   })).values()];
 }

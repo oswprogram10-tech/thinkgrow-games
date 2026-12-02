@@ -7,10 +7,14 @@ const rgb = (c) => [...c.map((v) => v / 255), 1];
 const steelFromOriginal = [88, 104, 120].map((v) => v * (1 - 0.48));
 
 function rb(mat, x, y, z, w, h, d, r = 0.012) {
+  // Small hardware stays economical; principal body shells use soft() below.
+  return box(mat, x, y, z, w, h, d);
+}
+function soft(mat, x, y, z, w, h, d, r = 0.018) {
   return roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: 2.4, uv: 1 });
 }
 function bx(mat, x, y, z, w, h, d) { return box(mat, x, y, z, w, h, d); }
-function cy(mat, x, y, z, radius, length, axis = 'y', seg = 10, bevel = 0) {
+function cy(mat, x, y, z, radius, length, axis = 'y', seg = 8, bevel = 0) {
   return cylinder(mat, x, y, z, radius, length, { axis, seg, bevel, caps: true, res: 0.6, uv: 0.8 });
 }
 
@@ -54,7 +58,7 @@ function chassis(row, c) {
 
   for (const z of [-axle, axle]) for (const side of [-1, 1]) {
     const x = side * (halfW - tireWidth / 2);
-    cy(c.tire, x, wheelY, z, tireR, tireWidth, 'x', 12, 0.006);
+    cy(c.tire, x, wheelY, z, tireR, tireWidth, 'x', 10, 0.004);
     // Low, broad tread lugs on the circumference; kept inside the tire's original profile.
     for (let n = 0; n < 8; n++) {
       const a = n * Math.PI / 4, rr = tireR - 0.014;
@@ -63,10 +67,9 @@ function chassis(row, c) {
       transform(tread, { rotX: a, about: [x, wheelY + Math.cos(a) * rr, z + Math.sin(a) * rr] });
     }
     const hubX = side * (halfW - 0.031);
-    cy(c.steel, hubX, wheelY, z, 0.081, 0.026, 'x', 12, 0.003);
+    cy(c.steel, hubX, wheelY, z, 0.081, 0.026, 'x', 8, 0.002);
     cy(c.dark, side * (halfW - 0.014), wheelY, z, 0.036, 0.008, 'x', 10, 0.001);
-    for (let n = 0; n < 6; n++) {
-      const a = n * Math.PI / 3;
+    for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
       cy(c.steel, side * (halfW - 0.013), wheelY + Math.cos(a) * 0.058, z + Math.sin(a) * 0.058,
         0.006, 0.006, 'x', 6);
     }
@@ -79,18 +82,18 @@ function cab(row, c) {
   const front = row.d / 2 - 0.13, rear = 0.49;
   const upperZ = (front + rear) / 2, upperD = front - rear;
   // Lower bonnet and taller, rear-set cab preserve the characteristic truck step.
-  rb(c.body, 0, 0.77, front - 0.31, 1.08, 0.34, 0.66, 0.025);
-  rb(c.body, 0, (top + 0.79) / 2, upperZ, 1.06, top - 0.79, upperD, 0.026);
+  soft(c.body, 0, 0.77, front - 0.31, 1.08, 0.34, 0.66, 0.025);
+  soft(c.body, 0, (top + 0.79) / 2, upperZ, 1.06, top - 0.79, upperD, 0.026);
 
   // Windshield remains on the driver's +z end and is a solid pale-cyan pane.
-  const glassY = top - 0.28, glassZ = front - 0.025;
-  const pane = rb(c.glass, 0, glassY, glassZ, 0.82, 0.245, 0.018, 0.008);
+  const glassY = top - 0.26, glassZ = front - 0.025;
+  const pane = soft(c.glass, 0, glassY, glassZ, 0.91, 0.34, 0.018, 0.008);
   transform(pane, { rotX: -13, about: [0, glassY, glassZ] });
   // Side windows, divided vent pane and simple wiper blades.
   for (const side of [-1, 1]) {
     const paneX = side * 0.535;
-    rb(c.glass, paneX, top - 0.28, upperZ - 0.03, 0.018, 0.225, upperD * 0.55, 0.006);
-    bx(c.body, paneX + side * 0.011, top - 0.28, upperZ + 0.095, 0.012, 0.23, 0.018);
+    rb(c.glass, paneX, top - 0.27, upperZ - 0.02, 0.018, 0.285, upperD * 0.62, 0.006);
+    bx(c.body, paneX + side * 0.011, top - 0.27, upperZ + 0.13, 0.012, 0.29, 0.018);
     // Mirror arm and shell sit outside the door but within the original wheel width.
     bx(c.steel, side * 0.583, top - 0.59, front - 0.09, 0.105, 0.018, 0.018);
     rb(c.body, side * 0.626, top - 0.55, front - 0.09, 0.068, 0.105, 0.047, 0.012);
@@ -110,12 +113,12 @@ function cab(row, c) {
   rb(c.dark, 0, 0.66, front + 0.012, 0.35, 0.145, 0.026, 0.008);
   for (let y = 0; y < 3; y++) bx(c.steel, 0, 0.618 + y * 0.043, front + 0.028, 0.27, 0.009, 0.006);
   for (const x of [-0.39, 0.39]) {
-    rb(c.lamp, x, 0.70, front + 0.019, 0.16, 0.105, 0.035, 0.012);
+    soft(c.lamp, x, 0.70, front + 0.019, 0.16, 0.105, 0.035, 0.012);
     bx(c.ivory, x, 0.70, front + 0.039, 0.11, 0.065, 0.006);
     bx(c.red, x * 1.31, 0.57, front + 0.02, 0.034, 0.024, 0.012);
   }
   const frontBumperZ = row.d / 2 - 0.045;
-  rb(c.steel, 0, 0.19, frontBumperZ, 0.99, 0.085, 0.09, 0.014);
+  soft(c.steel, 0, 0.19, frontBumperZ, 0.99, 0.085, 0.09, 0.014);
   for (const x of [-0.35, 0.35]) cy(c.dark, x, 0.188, frontBumperZ + 0.04, 0.004, 0.003, 'z', 8);
   // Rear identification lamps and reflective corner markers stay at the -z end.
   const rearLightsZ = -row.d / 2 + 0.11;
@@ -123,7 +126,7 @@ function cab(row, c) {
     rb(c.red, x, 0.48, rearLightsZ, 0.10, 0.14, 0.035, 0.012);
     bx(c.lamp, x, 0.54, rearLightsZ + 0.021, 0.045, 0.035, 0.006);
   }
-  rb(c.steel, 0, 0.19, -row.d / 2 + 0.045, 0.99, 0.085, 0.09, 0.014);
+  soft(c.steel, 0, 0.19, -row.d / 2 + 0.045, 0.99, 0.085, 0.09, 0.014);
   for (const x of [-0.36, 0.36]) bx(c.lamp, x, 0.19, -row.d / 2 + 0.092, 0.14, 0.027, 0.008);
   // Small side repeaters and exhaust detail, tucked above the chassis line.
   for (const side of [-1, 1]) {
@@ -141,7 +144,7 @@ function sideLabel(c, label, x, y, z, w = 0.42, h = 0.14) {
 function boxTruck(row, c, atlas) {
   const bottom = 0.62, top = row.h, rear = -row.d / 2 + 0.075, front = 0.54;
   const depth = front - rear, centerZ = (front + rear) / 2, bodyW = 1.12;
-  rb(c.cargo, 0, (top + bottom) / 2, centerZ, bodyW, top - bottom, depth, 0.025);
+  soft(c.cargo, 0, (top + bottom) / 2, centerZ, bodyW, top - bottom, depth, 0.025);
   // Warm lower rub rail, original blue horizontal side stripe, and vertical panel joints.
   for (const side of [-1, 1]) {
     rb(c.wood, side * (bodyW / 2 + 0.006), 0.68, centerZ, 0.038, 0.105, depth - 0.05, 0.008);
@@ -174,9 +177,9 @@ function dumpTruck(row, c, atlas) {
   const rear = -row.d / 2 + 0.15, front = 0.52, centerZ = (rear + front) / 2, depth = front - rear;
   const bodyW = 1.12, floorY = 0.66, wallTop = 1.13, wallBottom = 0.69;
   // Open dump box: separate floor, side walls and tailgate, with the cab clearly taller.
-  rb(c.body, 0, floorY, centerZ, bodyW, 0.10, depth, 0.012);
+  soft(c.body, 0, floorY, centerZ, bodyW, 0.10, depth, 0.012);
   for (const side of [-1, 1]) {
-    rb(c.body, side * 0.55, (wallTop + wallBottom) / 2, centerZ, 0.075, wallTop - wallBottom, depth, 0.01);
+    soft(c.body, side * 0.55, (wallTop + wallBottom) / 2, centerZ, 0.075, wallTop - wallBottom, depth, 0.01);
     rb(c.body, side * 0.55, wallTop - 0.018, centerZ, 0.09, 0.036, depth + 0.025, 0.008);
     // Original warm-brown reinforcing ribs remain on the orange sides.
     for (const z of [-1.30, -0.92, -0.54, -0.16, 0.22]) {
@@ -186,8 +189,8 @@ function dumpTruck(row, c, atlas) {
     }
     sideLabel(c, atlas, side * 0.598, 0.985, -0.48, 0.40, 0.12);
   }
-  rb(c.body, 0, 0.92, front - 0.025, bodyW, 0.47, 0.095, 0.012);
-  rb(c.body, 0, 0.91, rear, bodyW, 0.44, 0.075, 0.012);
+  soft(c.body, 0, 0.92, front - 0.025, bodyW, 0.47, 0.095, 0.012);
+  soft(c.body, 0, 0.91, rear, bodyW, 0.44, 0.075, 0.012);
   // Tailgate hinge barrels and brackets; a pair of small lifting rams is tucked below the bed.
   for (const side of [-1, 1]) {
     cy(c.steel, side * 0.43, 0.73, rear - 0.047, 0.025, 0.16, 'x', 10, 0.004);
@@ -202,7 +205,7 @@ function dumpTruck(row, c, atlas) {
 
 function crate(c, x, z, label = false) {
   const y = 0.985, w = 0.43, h = 0.34, d = 0.43;
-  rb(c.wood, x, y, z, w, h, d, 0.012);
+  soft(c.wood, x, y, z, w, h, d, 0.012);
   // Broad bands and corner battens match the crate's warm source-wood tone.
   for (const side of [-1, 1]) {
     bx(c.wood, x + side * (w / 2 - 0.025), y, z, 0.018, h * 0.92, d + 0.006);
@@ -218,9 +221,9 @@ function crate(c, x, z, label = false) {
 
 function openBed(row, c, atlas) {
   const rear = -row.d / 2 + 0.14, front = 0.46, centerZ = (rear + front) / 2, depth = front - rear;
-  rb(c.body, 0, 0.64, centerZ, 1.12, 0.10, depth, 0.012);
+  soft(c.body, 0, 0.64, centerZ, 1.12, 0.10, depth, 0.012);
   for (const side of [-1, 1]) {
-    rb(c.body, side * 0.55, 0.78, centerZ, 0.075, 0.25, depth, 0.01);
+    soft(c.body, side * 0.55, 0.78, centerZ, 0.075, 0.25, depth, 0.01);
     rb(c.body, side * 0.55, 0.91, centerZ, 0.09, 0.025, depth + 0.02, 0.006);
     for (const z of [-1.28, -0.82, -0.36, 0.10]) {
       rb(c.body, side * 0.59, 0.78, z, 0.035, 0.22, 0.075, 0.006);
