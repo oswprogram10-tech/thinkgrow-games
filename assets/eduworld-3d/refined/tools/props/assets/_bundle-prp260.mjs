@@ -10,7 +10,7 @@ export default async function make(row) {
   if (anatomy.length !== 4 || eyes.length !== 4) throw Error('Unexpected cobra anatomy');
   const original = (part) => [...part.colors.slice(0, 3), 1], tan = original(anatomy[0]), hoodColor = original(anatomy[2]), green = original(anatomy[3]);
   const shade = (color, factor) => color.map((v, k) => k === 3 ? v : v * factor);
-  const BODY = 0, HOOD = 1, HEAD = 2, BELLY = 3, EYE = 4, GLINT = 5, MOUTH = 6, RIB = 7, LID = 8;
+  const BODY = 0, HOOD = 1, HEAD = 2, BELLY = 3, EYE = 4, GLINT = 5, MOUTH = 6, RIB = 7, LID = 8, MARK = 9;
   const materials = [
     { name: 'Original ochre-tan coil and neck · small overlapping scales', color: tan, texture: 0 },
     { name: 'Original warm tan hood · fine radial scales', color: hoodColor, texture: 1 },
@@ -21,6 +21,7 @@ export default async function make(row) {
     { name: 'Green mouth crease and nostrils', color: shade(green, 0.52) },
     { name: 'Hood folds · same original warm tan', color: hoodColor },
     { name: 'Green eye sockets · same original head colour', color: green },
+    { name: 'Subtle ochre hood markings · original warm tan hue', color: shade(hoodColor, 0.78) },
   ];
   coil(anatomy[0], BODY);
   const neck = refineSource(anatomy[1], BODY, { name: 'neck', rounds: 1 });
@@ -54,6 +55,23 @@ export default async function make(row) {
     }
     if (path.length === 7) tube(RIB, path, path.map((_, i) => i === 0 || i === 6 ? 0.0003 : 0.0014), { sides: 4, name: `hood-fold.${sign}.${side}.${k}` });
   }
+
+  // A quiet pair of tonal ocelli follows the back of the hood. Its small ochre
+  // outlines preserve the original uninterrupted tan colour over most of it.
+  for (const side of [-1, 1]) {
+    const path = [];
+    for (let i = 0; i <= 24; i++) {
+      const a = i / 24 * Math.PI * 2;
+      path.push(surface(hood, 2, -1, [hoodBox.center[0] + side * 0.050 + Math.cos(a) * 0.023, 0.665 + Math.sin(a) * 0.029, 0], -0.00035));
+    }
+    tube(MARK, path, 0.00145, { sides: 4, name: `hood-ocellus.${side}` });
+  }
+  const bridge = [];
+  for (let i = 0; i < 7; i++) {
+    const t = i / 6;
+    bridge.push(surface(hood, 2, -1, [hoodBox.center[0] + (t - 0.5) * 0.060, 0.650 - Math.sin(t * Math.PI) * 0.009, 0], -0.0004));
+  }
+  tube(MARK, bridge, [0.0007, 0.0012, 0.0014, 0.0015, 0.0014, 0.0012, 0.0007], { sides: 4, name: 'hood-marking-bridge' });
 
   // Small, closed mouth and two recessed-looking nostrils retain the original
   // gentle expression and do not extend the muzzle.

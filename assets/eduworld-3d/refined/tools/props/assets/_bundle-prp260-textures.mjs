@@ -20,9 +20,15 @@ export async function makeTextures() {
     return [value, value, value];
   }, { quality: 92 });
   const head = await texture(256, (u, v) => {
-    const cols = 5, rows = 5, row = Math.floor(v * rows), x = ((u * cols + (row % 2) * 0.5) % 1) - 0.5, y = (v * rows) % 1;
-    const border = Math.abs(x) > 0.478 || y < 0.035 || y > 0.965;
-    const value = border ? 240 : 253 + Math.sin(x * Math.PI * 2) * Math.sin(y * Math.PI) * 1.2;
+    const cols = 5, rows = 4, row = Math.floor(v * rows), col = Math.floor(u * cols);
+    let nearest = Infinity, second = Infinity;
+    for (let r = row - 1; r <= row + 1; r++) for (let c = col - 1; c <= col + 1; c++) {
+      const x = c + 0.5 + ((r % 2 + 2) % 2) * 0.5 + Math.sin(r * 13 + c * 7) * 0.08, y = r + 0.5 + Math.cos(r * 7 + c * 11) * 0.08;
+      const distance = Math.pow(u * cols - x, 2) + Math.pow(v * rows - y, 2);
+      if (distance < nearest) { second = nearest; nearest = distance; } else second = Math.min(second, distance);
+    }
+    const seam = Math.exp(-Math.pow((second - nearest) / 0.047, 2));
+    const value = 254 - seam * 24 - nearest * 1.3;
     return [value, value, value];
   }, { quality: 92 });
   return [scale, hood, head];

@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { allParts } from '../../kit.mjs';
 import { PALETTE } from '../../style.mjs';
+import makeMeasuredAnimal from './_bundle-prp253-anatomy.mjs';
 
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
 const M = { coat: 0, dark: 1, cream: 2, rose: 3, accessory: 4, brass: 5, iris: 6 };
@@ -397,5 +398,6 @@ function animal(row, kind) {
 export default async function make(row) {
   const kind = row.short.replace(/^a160-/, '').replace(/-001-v1$/, '');
   if (!SHAPES[kind]) throw new Error(`Unknown prp253 animal: ${row.short}`);
+  if (kind !== 'guinea-pig' && kind !== 'house-mouse') return makeMeasuredAnimal(row, { ellipsoid, tube });
   return animal(row, kind);
 }
