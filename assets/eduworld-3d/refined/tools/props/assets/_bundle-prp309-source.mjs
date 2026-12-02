@@ -14,7 +14,7 @@ export function bounds(positions) {
 
 export function readOriginal(row) {
   const saved = ORIGINALS + row.short + '.glb';
-  const fallback = new URL('../../../../../..//server-games/tg-eduworld-3d/' + row.path, import.meta.url);
+  const fallback = new URL('../../../../../../server-games/tg-eduworld-3d/' + row.path, import.meta.url);
   const data = readFileSync(existsSync(saved) ? saved : fallback);
   const jsonLength = data.readUInt32LE(12);
   const gltf = JSON.parse(data.subarray(20, 20 + jsonLength).toString());
