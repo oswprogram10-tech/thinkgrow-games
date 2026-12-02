@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
 import { labelTexture } from '../../style.mjs';
 
@@ -14,6 +15,63 @@ const BASE_BLUE = rgb(23, 88, 161);
 
 function makeMesh(material) {
   return { material, positions: [], normals: [], uvs: [], indices: [], box: null };
+}
+
+function glbChunks(file) {
+  const bytes = readFileSync(file);
+  let offset = 12, json, binary;
+  while (offset < bytes.length) {
+    const length = bytes.readUInt32LE(offset), type = bytes.readUInt32LE(offset + 4);
+    if (type === 0x4e4f534a) json = JSON.parse(bytes.toString('utf8', offset + 8, offset + 8 + length));
+    if (type === 0x004e4942) binary = bytes.subarray(offset + 8, offset + 8 + length);
+    offset += 8 + length;
+  }
+  if (!json || !binary) throw new Error(`Invalid source GLB: ${file}`);
+  return { json, binary };
+}
+
+function readAccessor(json, binary, index) {
+  const accessor = json.accessors[index], view = json.bufferViews[accessor.bufferView];
+  const dimensions = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[accessor.type];
+  const components = {
+    5121: [1, 'readUInt8'], 5123: [2, 'readUInt16LE'],
+    5125: [4, 'readUInt32LE'], 5126: [4, 'readFloatLE'],
+  }[accessor.componentType];
+  if (!dimensions || !components) throw new Error(`Unsupported source accessor ${index}`);
+  const [bytesPerComponent, read] = components;
+  const stride = view.byteStride || dimensions * bytesPerComponent;
+  const start = (view.byteOffset || 0) + (accessor.byteOffset || 0);
+  return Array.from({ length: accessor.count }, (_, i) => Array.from({ length: dimensions }, (_, j) =>
+    binary[read](start + i * stride + j * bytesPerComponent)));
+}
+
+function copyOriginalConstellation(short, meshes) {
+  const file = `/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld/${short}.glb`;
+  const { json, binary } = glbChunks(file);
+  const targets = new Map([['ivory', meshes[3]], ['gold', meshes[4]]]);
+  for (const mesh of json.meshes) for (const primitive of mesh.primitives) {
+    if (primitive.material !== 2 || primitive.indices === undefined) continue;
+    const positions = readAccessor(json, binary, primitive.attributes.POSITION);
+    const normals = readAccessor(json, binary, primitive.attributes.NORMAL);
+    const colors = readAccessor(json, binary, primitive.attributes.COLOR_0);
+    const uvs = primitive.attributes.TEXCOORD_0 === undefined
+      ? positions.map(() => [0, 0]) : readAccessor(json, binary, primitive.attributes.TEXCOORD_0);
+    const indices = readAccessor(json, binary, primitive.indices).flat();
+    for (let i = 0; i + 2 < indices.length; i += 3) {
+      const vertex = indices[i], color = colors[vertex];
+      const kind = color[0] > 0.95 && color[1] > 0.85 && color[2] > 0.65 ? 'ivory'
+        : color[0] > 0.60 && color[0] < 0.80 && color[1] > 0.35 && color[2] < 0.25 ? 'gold' : null;
+      if (!kind) continue;
+      const target = targets.get(kind), base = target.positions.length / 3;
+      for (let j = 0; j < 3; j++) {
+        const source = indices[i + j];
+        target.positions.push(...positions[source]);
+        target.normals.push(...normals[source]);
+        target.uvs.push(...uvs[source]);
+        target.indices.push(base + j);
+      }
+    }
+  }
 }
 
 function addRod(mesh, a, b, radius, sides = 7) {
@@ -123,6 +181,7 @@ async function uprightChart(row, meshes) {
   const W = row.w, H = row.h, D = row.d, variant = row.variant;
   const panelBottom = 0.16667, panelTop = H, panelH = panelTop - panelBottom;
   const faceZ = 0.00833;
+  const chartZ = 0.047;
   boardMounts(W, H);
   roundedBox(0, 0, (panelBottom + panelTop) / 2, -0.01667, W, panelH, 0.05, 0.012, { seg: 2, res: 0.11 });
   // A narrow dark edge bead and small brass fasteners finish the original single-panel silhouette.
@@ -133,30 +192,15 @@ async function uprightChart(row, meshes) {
 
   if (variant === 0) {
     // The first source's turquoise oval remains its signature front-face orbit.
-    addCurve(meshes[2], ellipsePoints(0, 0.6333, 0.039, 0.435, 0.465, 52), 0.0078, 7);
-    for (let i = 0; i < 32; i++) {
-      const t = (i / 32) * Math.PI * 2;
+    addCurve(meshes[2], ellipsePoints(0, 0.6333, 0.039, 0.435, 0.465, 40), 0.0078, 7);
+    for (let i = 0; i < 24; i++) {
+      const t = (i / 24) * Math.PI * 2;
       const p = [Math.cos(t) * 0.418, 0.6333 + Math.sin(t) * 0.447, 0.042];
       const q = [Math.cos(t) * 0.399, 0.6333 + Math.sin(t) * 0.426, 0.042];
       addRod(meshes[2], p, q, 0.0019, 5);
     }
   }
 
-  const chartZ = 0.047;
-  let stars, links;
-  if (variant === 0) {
-    stars = [[-.36,.78],[-.27,.82],[-.13,.86],[.06,.82],[.21,.76],[.31,.81],[.38,.70],[.17,.66]];
-    links = [[0,1],[1,2],[2,3],[3,4],[4,5],[4,6],[6,7]];
-  } else {
-    stars = [[-.20,.97],[.20,.93],[-.06,.75],[.025,.69],[.12,.65],[-.17,.46],[.15,.37]];
-    links = [[0,2],[2,1],[2,3],[3,4],[3,5],[4,6],[5,3]];
-  }
-  for (const [a, b] of links) addRod(meshes[4], [stars[a][0], stars[a][1], chartZ], [stars[b][0], stars[b][1], chartZ], 0.0035, 7);
-  stars.forEach(([x, y], i) => {
-    const radius = i % 3 === 0 ? 0.018 : 0.014;
-    addEllipsoid(meshes[3], [x, y, chartZ + 0.003], radius, radius, radius * 0.78, 7, 10);
-    addEllipsoid(meshes[4], [x, y, chartZ + 0.013], radius * 0.28, radius * 0.28, 0.0025, 5, 8);
-  });
   // Fine coordinate marks and a few mapped companion stars make the panel read as a teaching instrument.
   for (let i = 0; i < 15; i++) {
     const x = -0.32 + i * (0.64 / 14), y = 0.265 + (i % 2) * 0.006;
@@ -168,10 +212,10 @@ async function uprightChart(row, meshes) {
 
   const text = variant === 0 ? '별자리 탐구' : '별자리 지도';
   const caption = variant === 0 ? '하늘의 별을 이어 보아요' : '반짝이는 별의 길 찾기';
-  const label = await labelTexture([{ text, size: 34 }, { text: caption, size: 22, color: '#785c37' }],
+  const label = await labelTexture([{ text, size: 38 }, { text: caption, size: 24, color: '#785c37' }],
     { paper: '#fff3d4', border: '#b78239', radius: 12, out: [256, 112] });
-  roundedBox(3, 0, 1.035, faceZ + 0.002, 0.27, 0.075, 0.005, 0.004, { seg: 2, res: 0.1 });
-  decal(6, 0, 1.035, faceZ + 0.0055, 0.258, 0.066, '+z');
+  roundedBox(3, 0, 1.052, faceZ + 0.002, 0.30, 0.082, 0.005, 0.004, { seg: 2, res: 0.1 });
+  decal(6, 0, 1.052, faceZ + 0.0055, 0.288, 0.073, '+z');
   return label;
 }
 
@@ -191,19 +235,6 @@ function arcDome(row, meshes) {
     addCurve(meshes[2], points, 0.008, 7);
     const anchor = arcAt(theta, 0);
     addEllipsoid(meshes[2], anchor, 0.012, 0.009, 0.012, 5, 7);
-  }
-  // Constellation points lie on both hemispheres of the dome; short gold links follow its curved surface.
-  const center = [0, baseY, 0];
-  const surfacePoint = (x, y, side) => [x, y, side * Math.sqrt(Math.max(0, domeR * domeR - x * x - (y - baseY) ** 2))];
-  const points2d = [[-.30,.49],[-.20,.56],[-.05,.62],[.10,.57],[.25,.52],[.31,.46],[.12,.45]];
-  const pairs = [[0,1],[1,2],[2,3],[3,4],[4,5],[3,6]];
-  for (const side of [-1, 1]) {
-    const points = points2d.map(([x, y]) => surfacePoint(x, y, side));
-    for (const [a, b] of pairs) addCurve(meshes[4], domeArc(points[a], points[b], domeR, center), 0.0032, 7);
-    points.forEach(([x,y,z], i) => {
-      const r = i === 2 || i === 4 ? 0.016 : 0.0135;
-      addEllipsoid(meshes[3], [x,y,z], r, r, r, 6, 8);
-    });
   }
   // Small graduations around the rim are part of the circular instrument's scale.
   for (let i = 0; i < 40; i++) {
@@ -230,6 +261,7 @@ export default async function make(row) {
     decal(6, 0, 0.038, row.d / 2 + 0.000001, 0.29, 0.048, '+z');
     textures = [label];
   }
+  copyOriginalConstellation(row.short, meshes);
   flush(meshes);
   return {
     materials: [

@@ -118,13 +118,13 @@ function makeMaterials(variant) {
       { name: 'Original slate metal, adjusted for metallic 0.48', color: rgba(metalRgb([85, 104, 121])) },
       { name: 'Original brass hardware, adjusted for metallic 0.48', color: rgba(metalRgb([179, 119, 38])) },
       { name: 'Original red learning detail', color: rgba([204, 39, 30]) },
-      { name: 'Original teal gear, metallic compensation', color: rgba(metalRgb([42, 154, 159])) },
-      { name: 'Original orange gear, metallic compensation', color: rgba(metalRgb([229, 149, 28])) },
-      { name: 'Original green gear, metallic compensation', color: rgba(metalRgb([55, 121, 80])) },
-      { name: 'Original blue gear, metallic compensation', color: rgba(metalRgb([23, 88, 161])) },
+      { name: 'Original saturated teal gear paint', color: rgba([42, 154, 159]) },
+      { name: 'Original saturated mustard gear paint', color: rgba([229, 149, 28]) },
+      { name: 'Original saturated green gear paint', color: rgba([55, 121, 80]) },
+      { name: 'Original saturated blue gear paint', color: rgba([23, 88, 161]) },
       { name: 'Korean science labels', texture: 0, color: [1, 1, 1, 1] },
       { name: 'Original dark axle detail', color: rgba([16, 23, 33]) },
-      { name: 'Original red gear, metallic compensation', color: rgba(metalRgb([204, 39, 30])) },
+      { name: 'Original saturated brick-red gear paint', color: rgba([204, 39, 30]) },
     ],
   };
 }
@@ -271,7 +271,7 @@ export default async function make(row) {
     const gears = [
       { x: -0.296, y: 0.7273, r: 0.1386, root: 0.1093, teeth: 8, material: c.green },
       { x: -0.0417, y: 0.7273, r: 0.1386, root: 0.1093, teeth: 8, material: c.orange },
-      { x: 0.3, y: 0.7273, r: 0.2265, root: 0.1972, teeth: 14, material: c.blue },
+      { x: 0.3, y: 0.7273, r: 0.2265, root: 0.1972, teeth: 12, material: c.blue },
     ];
     gantry(row, topY, c, 0.7273, gears[0].x - gears[0].r, gears.at(-1).x + gears.at(-1).r);
     gearAssembly(c, { gears });
