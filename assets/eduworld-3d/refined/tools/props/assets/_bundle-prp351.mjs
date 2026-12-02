@@ -186,8 +186,8 @@ function grasshopper(x, baseY, z) {
   }
   ellipsoid(1, x + 0.030, baseY + 0.058, z, 0.090, 0.061, 0.072, 9, 12);
   ellipsoid(5, x + 0.081, baseY + 0.072, z, 0.050, 0.048, 0.050, 9, 12);
-  ellipsoid(5, x + 0.012, baseY + 0.084, z - 0.012, 0.116, 0.022, 0.041, 8, 12);
-  ellipsoid(5, x + 0.012, baseY + 0.084, z + 0.012, 0.116, 0.022, 0.041, 8, 12);
+  ellipsoid(5, x + 0.012, baseY + 0.084, z - 0.014, 0.116, 0.022, 0.130, 8, 12);
+  ellipsoid(5, x + 0.012, baseY + 0.084, z + 0.014, 0.116, 0.022, 0.130, 8, 12);
   for (const side of [-1, 1]) {
     ellipsoid(5, x + 0.092, baseY + 0.080, z + side * 0.021, 0.011, 0.012, 0.009, 5, 8);
     // The long jumping legs articulate down onto the original high blue display stand.
@@ -195,7 +195,7 @@ function grasshopper(x, baseY, z) {
     rod(5, [x - 0.098, baseY + 0.025, z + side * 0.045], [x - 0.040, baseY + 0.001, z + side * 0.055], 0.008, 7);
     rod(5, [x + 0.042, baseY + 0.036, z + side * 0.028], [x + 0.061, baseY + 0.012, z + side * 0.045], 0.007, 7);
     rod(5, [x + 0.075, baseY + 0.042, z + side * 0.025], [x + 0.103, baseY + 0.012, z + side * 0.044], 0.007, 7);
-    rod(5, [x + 0.081, baseY + 0.094, z + side * 0.012], [x + 0.1635, baseY + 0.1218, z + side * 0.017], 0.0045, 6);
+    rod(5, [x + 0.081, baseY + 0.094, z + side * 0.012], [x + 0.1666, baseY + 0.1226, z + side * 0.017], 0.0045, 6);
   }
 }
 
