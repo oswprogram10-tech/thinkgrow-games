@@ -43,6 +43,13 @@ for (const row of rows()) {
   const make = (await import(`./${row.short}.mjs`)).default;
   const made = await make(row), source = measuredSource(row);
   assert.equal(allParts().reduce((n, p) => n + p.positions.length / 3, 0), points);
+  assert.deepEqual(j.materials.map(m => m.pbrMetallicRoughness.baseColorFactor),
+    made.materials.map(m => m.color || [1, 1, 1, 1]), `${row.short}: saved material colours`);
+  assert.deepEqual(j.materials.map(m => m.pbrMetallicRoughness.baseColorTexture?.index ?? null),
+    made.materials.map(m => m.texture ?? null), `${row.short}: saved texture assignments`);
+  for (const mesh of j.meshes) for (const p of mesh.primitives) {
+    for (const color of glb.accessor(p.attributes.COLOR_0)) assert(color[0] === color[1] && color[1] === color[2], `${row.short}: AO must not tint source hues`);
+  }
   let maxPartError = 0;
   for (const p of allParts().filter(p => p.sourceIndex !== undefined)) {
     const original = source.parts[p.sourceIndex], material = made.materials[p.material];

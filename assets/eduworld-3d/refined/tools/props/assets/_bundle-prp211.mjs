@@ -1,5 +1,5 @@
 // Six original mascots: exact source proportions, colours and limb poses.
-import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
 import { PALETTE, fabricTexture, paintTexture, woodTexture, drawing } from '../../style.mjs';
 import { readSource } from './_bundle-prp211-source.mjs';
 
@@ -68,6 +68,33 @@ function surface(component, x, y, back = false, lift = .001) {
 function atlasPatch(material, x, y, z, w, h, tile, facing = '+z') {
   const p = decal(material, x, y, z, w, h, facing);
   p.uvs = [0, (tile + 1) / 8, 1, (tile + 1) / 8, 1, tile / 8, 0, tile / 8]; return p;
+}
+
+function sourceSurface(component, x, y, lift = .001) {
+  let z = -Infinity;
+  for (let i = 0; i < component.indices.length; i += 3) {
+    const [a, b, c] = component.indices.slice(i, i + 3).map(k => component.positions[k]);
+    const den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+    if (Math.abs(den) < 1e-10) continue;
+    const u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / den;
+    const v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / den;
+    if (u >= -1e-5 && v >= -1e-5 && u + v <= 1.00001) z = Math.max(z, u * a[2] + v * b[2] + (1 - u - v) * c[2]);
+  }
+  return [x, y, (Number.isFinite(z) ? z : component.max[2]) + lift];
+}
+
+function curvedBadge(material, component, x, y, w, h, tile, source = false) {
+  const project = (a, b) => source ? sourceSurface(component, a, b, .0015) : surface(component, a, b, false, .0015);
+  const p = [], n = [], uv = [], ix = [], segments = 12;
+  for (let j = 0; j <= 2; j++) for (let i = 0; i <= segments; i++) {
+    p.push(...project(x + w * (i / segments - .5), y + h * (j / 2 - .5)));
+    n.push(0, 0, 1); uv.push(i / segments, (tile + 1 - j / 2) / 8);
+  }
+  for (let j = 0; j < 2; j++) for (let i = 0; i < segments; i++) {
+    const a = j * (segments + 1) + i, b = a + segments + 1;
+    ix.push(a, a + 1, b + 1, a, b + 1, b);
+  }
+  mesh(material, p, n, uv, ix, true);
 }
 
 async function textures() {
@@ -143,7 +170,7 @@ export default async function make(row) {
       stroke(SEAM, points, .0014);
       for (let i = 1; i < 20; i += 2) { const [x, y] = points[i]; stroke(SEAM, [surface(body, x -.002, y -.004, back, .002), surface(body, x + .002, y + .004, back, .002)], .001); }
     }
-    atlasPatch(ATLAS, cx, .39, .133, .12, .018, guide ? 1 : 0);
+    curvedBadge(ATLAS, body, cx, .514, .15, .023, guide ? 1 : 0);
     if (!guide) {
       for (const c of cs.filter(c => c.sourceMaterial === 2 && c.size[1] > .06 && c.size[0] > .04)) {
         stroke(IVORY, [[c.centre[0], .482, c.max[2] + .0005], [c.centre[0], .445, c.max[2] + .0005]], .0014);
@@ -179,13 +206,15 @@ export default async function make(row) {
     if (!guide) {
       const pot = first('154,108,62'), WOOD = material(pot.colour, 'wood');
       // Original tapered tan pot, now with a rolled wooden rim and grain.
-      const rim = Array.from({ length: 33 }, (_, i) => { const a = i / 32 * TAU; return [pot.centre[0] + .211 * Math.cos(a), .48, .214 * Math.sin(a)]; });
-      stroke(WOOD, rim, .007, 6);
-      atlasPatch(ATLAS, cx, .355, .199, .135, .021, 2);
-      for (const x of [-.15, -.075, .075, .15]) stroke(material(pot.colour.map(v => v * .88), 'plain', '-pot-joint'), [[cx + x * .78, .205, .16], [cx + x, .445, .182]], .0012);
+      const rim = Array.from({ length: 33 }, (_, i) => { const a = i / 32 * TAU; return [pot.centre[0] + .218 * Math.cos(a), .489, .224 * Math.sin(a)]; });
+      stroke(WOOD, rim, .005, 6);
+      curvedBadge(ATLAS, pot, cx, .355, .17, .026, 2, true);
+      const engraving = material(pot.colour.map(v => v * .82), 'plain', '-pot-joint');
+      for (const x of [-.15, -.075, .075, .15]) stroke(engraving, Array.from({ length: 9 }, (_, i) => sourceSurface(pot, cx + x * (.78 + .22 * i / 8), .205 + .24 * i / 8)), .0015);
+      stroke(engraving, [sourceSurface(pot, cx, .265), sourceSurface(pot, cx, .3)], .0018);
+      for (const side of [-1, 1]) stroke(engraving, [sourceSurface(pot, cx, .28), sourceSurface(pot, cx + side * .015, .292), sourceSurface(pot, cx + side * .025, .29)], .0017);
     } else {
-      const badge = surface(body, cx, .355, false, .003);
-      atlasPatch(ATLAS, ...badge, .12, .019, 3);
+      curvedBadge(ATLAS, body, cx, .355, .16, .025, 3);
       for (let i = 0; i < 3; i++) {
         const p = surface(body, cx + (i - 1) * .018, .32, false, .002);
         ellipsoid(IVORY, p, [.006, .006, .002], 8, 4);
@@ -201,14 +230,14 @@ export default async function make(row) {
       stroke(SEAM, [[head.min[0] + .022, head.max[1] -.035, head.max[2] + .0006], [head.max[0] -.022, head.max[1] -.035, head.max[2] + .0006]], .0012);
       for (const side of [-1, 1]) cylinder(BLUE, cx + side * .179, head.centre[1] -.09, head.max[2] + .0004, .0055, .0018, { axis: 'z', seg: 8, res: 1 });
     }
-    const front = guide ? surface(body, cx, .59, false, .003)[2] : body.max[2] + .001;
-    atlasPatch(ATLAS, cx, .59, front, .145, .023, guide ? 5 : 4);
+    if (guide) curvedBadge(ATLAS, body, cx, .59, .17, .027, 5);
+    else atlasPatch(ATLAS, cx, .59, body.max[2] + .001, .17, .027, 4);
     // Retain each original ivory button in its exact location; add inset marks.
     for (const c of cs.filter(c => c.positions.length === 36 && c.size[0] < .06 && c.max[2] > .14)) {
       stroke(BLUE, [[c.centre[0] -.008, c.centre[1], c.max[2] + .0004], [c.centre[0] + .008, c.centre[1], c.max[2] + .0004]], .0012);
     }
     const rearZ = guide ? surface(body, cx, .45, true, .002)[2] : back -.001;
-    const panel = roundedBox(material(body.colour), cx, .45, rearZ + .003, .22, .19, .008, .008, { seg: 1, res: 1 });
+    roundedBox(material(body.colour), cx, .45, rearZ + .003, .22, .19, .008, .008, { seg: 1, res: 1 });
     for (const side of [-1, 1]) for (const sy of [-1, 1]) {
       cylinder(BLUE, cx + side * .088, .45 + sy * .072, rearZ -.002, .005, .002, { axis: 'z', seg: 8, res: 1 });
     }
@@ -237,5 +266,5 @@ export default async function make(row) {
     for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) p.positions[i + k] = (p.positions[i + k] - centre[k]) * scale[k];
     p.box = extent(p.positions);
   }
-  return { materials, textures: await textures(), bake: { strength: .34, far: .12 } };
+  return { materials, textures: await textures(), bake: { strength: cloud ? .16 : .27, far: cloud ? .045 : .09 } };
 }

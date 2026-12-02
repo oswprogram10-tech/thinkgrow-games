@@ -36,8 +36,8 @@ function labelAtlas() {
         : i % 4 === 2
           ? `<path d="M22 52V29l12 8 10-15 16 30M25 55h38" fill="none" stroke="${trim}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`
           : `<circle cx="42" cy="38" r="17" fill="none" stroke="${trim}" stroke-width="3"/><path d="m32 38 7 7 14-16" fill="none" stroke="${trim}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
-    const firstSize = words[i][0].length > 6 ? 14 : 17;
-    cells += `<g transform="translate(${x} ${y})"><rect x="5" y="5" width="118" height="118" rx="12" fill="${paper}"/><rect x="8" y="8" width="112" height="112" rx="10" fill="none" stroke="${trim}" stroke-width="2.5"/>${icon}<text x="85" y="37" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${firstSize}" fill="${ink}">${words[i][0]}</text><path d="M68 55h43" stroke="${trim}" stroke-width="1.6"/><text x="87" y="78" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${words[i][1].length > 7 ? 12 : 14}" fill="${ink}">${words[i][1]}</text><text x="87" y="102" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="9" fill="${trim}">함께 자라요</text></g>`;
+    const firstSize = words[i][0].length > 6 ? 17 : 20;
+    cells += `<g transform="translate(${x} ${y})"><rect x="5" y="5" width="118" height="118" rx="12" fill="${paper}"/><rect x="8" y="8" width="112" height="112" rx="10" fill="none" stroke="${trim}" stroke-width="3"/>${icon}<text x="85" y="39" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${firstSize}" fill="${ink}">${words[i][0]}</text><path d="M68 55h43" stroke="${trim}" stroke-width="2"/><text x="87" y="79" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${words[i][1].length > 7 ? 14 : 16}" fill="${ink}">${words[i][1]}</text><text x="87" y="104" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="10" fill="${trim}">함께 자라요</text></g>`;
   }
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><g>${cells}</g></svg>`, 512, 512);
 }
@@ -169,17 +169,20 @@ function addUniformFinish(components, palette, torso, labelMaterial, labelTile) 
   const seam = palette.ivoryMat, details = palette.trimMat;
   const frontY = torso.max[1] - torso.size[1] * 0.15;
   // A tailored shoulder yoke and a short back seam follow the torso's real surface.
-  surfaceQuad(details, torso, torso.center[0], frontY, torso.size[0] * 0.59, 0.003);
+  surfaceQuad(details, torso, torso.center[0], frontY, torso.size[0] * 0.67, 0.004);
   addStitches(seam, torso, 0.52);
   surfaceQuad(details, torso, torso.center[0], torso.center[1] - torso.size[1] * 0.10, 0.0025, torso.size[1] * 0.40);
 
   // Small cloth name badge and a discreet pocket cover, above carried objects.
   const badgeX = torso.center[0] + torso.size[0] * 0.25;
   const badgeY = Math.min(torso.max[1] - torso.size[1] * 0.12, torso.center[1] + torso.size[1] * 0.27);
-  surfaceQuad(labelMaterial, torso, badgeX, badgeY, Math.min(0.09, torso.size[0] * 0.25), 0.047, false, labelTile, 3, 2);
+  surfaceQuad(labelMaterial, torso, badgeX, badgeY, Math.min(0.12, torso.size[0] * 0.31), 0.062, false, labelTile, 3, 2);
   const px = torso.center[0] - torso.size[0] * 0.24, py = torso.center[1] - torso.size[1] * 0.10;
   surfaceQuad(details, torso, px, py, Math.min(0.082, torso.size[0] * 0.22), Math.min(0.054, torso.size[1] * 0.15));
-  surfaceQuad(seam, torso, px, py + 0.020, Math.min(0.062, torso.size[0] * 0.17), 0.0022);
+  const pocketW = Math.min(0.082, torso.size[0] * 0.22), pocketH = Math.min(0.054, torso.size[1] * 0.15);
+  surfaceQuad(seam, torso, px, py + pocketH * 0.30, pocketW * 0.76, 0.0028);
+  for (const side of [-1, 1]) surfaceQuad(seam, torso, px + side * pocketW * 0.46, py, 0.0022, pocketH * 0.82);
+  surfaceQuad(details, torso, px, py - pocketH * 0.40, pocketW * 0.54, 0.0022);
 
   // Collar tabs, little front fasteners, and fitted cuff bands use source palette colours.
   for (const side of [-1, 1]) {
@@ -196,7 +199,7 @@ function addUniformFinish(components, palette, torso, labelMaterial, labelTile) 
     const side = Math.sign(sleeve.center[0] - torso.center[0]);
     surfaceQuad(seam, sleeve, sleeve.center[0], sleeve.center[1] - sleeve.size[1] * 0.20, sleeve.size[0] * 0.58, 0.008);
     if (Math.abs(sleeve.center[0] - torso.center[0]) > torso.size[0] * 0.53) {
-      surfaceQuad(labelMaterial, sleeve, sleeve.center[0], sleeve.center[1] + sleeve.size[1] * 0.12, Math.min(0.06, sleeve.size[0] * 0.45), 0.034, false, labelTile, 2, 2);
+      surfaceQuad(labelMaterial, sleeve, sleeve.center[0], sleeve.center[1] + sleeve.size[1] * 0.12, Math.min(0.072, sleeve.size[0] * 0.54), Math.min(0.044, sleeve.size[1] * 0.30), false, labelTile, 2, 2);
     }
   }
 }
