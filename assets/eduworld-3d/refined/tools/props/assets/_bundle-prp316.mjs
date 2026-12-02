@@ -5,6 +5,46 @@ import { sharedTextures, atlasUV, titleUV } from './_bundle-prp316-textures.mjs'
 const snap = (n) => +n.toFixed(6);
 const simple = { seg: 1, res: 10, uv: 0.22 };
 
+// Retain the source cone's exact outer faces, with an inspection aperture for
+// the Moon enclosed by it. This replaces reliance on alpha blending while
+// keeping the original Moon visible from both sides, at its original position.
+function moonWindow(source, moon) {
+  const P = [], N = [], I = [];
+  const ring = Array.from({ length: 24 }, (_, i) => {
+    const a = i * Math.PI / 12;
+    return [moon.center[0] + Math.cos(a) * 0.035, moon.center[1] + Math.sin(a) * 0.034];
+  });
+  const clip = (poly, a, b, inside) => {
+    const side = (p) => (b[0] - a[0]) * (p.at[1] - a[1]) - (b[1] - a[1]) * (p.at[0] - a[0]);
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const p = poly[i], q = poly[(i + 1) % poly.length], dp = side(p), dq = side(q);
+      const kp = inside ? dp >= 0 : dp <= 0, kq = inside ? dq >= 0 : dq <= 0;
+      if (kp) out.push(p);
+      if (kp !== kq) {
+        const t = dp / (dp - dq);
+        out.push({ at: p.at.map((n, k) => n + t * (q.at[k] - n)), normal: p.normal.map((n, k) => n + t * (q.normal[k] - n)) });
+      }
+    }
+    return out;
+  };
+  const emit = (poly) => {
+    for (let i = 1; i + 1 < poly.length; i++) {
+      const triangle = [poly[0], poly[i], poly[i + 1]];
+      for (const v of triangle) { I.push(P.length / 3); P.push(...v.at); N.push(...v.normal); }
+    }
+  };
+  for (let t = 0; t < source.indices.length; t += 3) {
+    let pending = source.indices.slice(t, t + 3).map((i) => ({ at: source.positions.slice(i * 3, i * 3 + 3), normal: source.normals.slice(i * 3, i * 3 + 3) }));
+    for (let i = 0; i < ring.length && pending.length >= 3; i++) {
+      const a = ring[i], b = ring[(i + 1) % ring.length];
+      emit(clip(pending, a, b, false));
+      pending = clip(pending, a, b, true);
+    }
+  }
+  return { ...source, positions: P, normals: N, indices: I };
+}
+
 export default async function make(row) {
   const variant = Number(row.short.slice(-3));
   const { components } = readOriginal(row.short);
@@ -57,18 +97,23 @@ export default async function make(row) {
     let mat = originalMaterial(p);
     if (p.sourceMaterial === 3) {
       // The original shadow cone is translucent purple. Precompose its own
-      // alpha against this variant's ivory: the game requires opaque materials.
-      const color = p.color.map((v, k) => k === 3 ? 1 : p.alpha * v + (1 - p.alpha) * top.color[k]);
-      mat = material('Original acrylic shadow · opacity baked into ivory', color, 0);
+      // alpha against neutral light, preserving its purple hue in an opaque finish.
+      const color = p.color.map((v, k) => k === 3 ? 1 : p.alpha * v + (1 - p.alpha));
+      mat = material('Original acrylic shadow · opacity baked into colour', color, 0);
     }
     if (p.isBox) {
       const radius = p.id < 4 ? 0.006 : p.id === 4 ? 0.006 : p.id === 5 ? 0.002 : 0.003;
-      const part = soft(mat, ...p.center.map(snap), ...p.size.map(snap), radius); part.source = p.id;
-    } else sourceGeometry(p, mat, p.sourceMaterial === 2 && p.size[1] > 0.02 && p.size[0] < 0.2);
+      const size = p.size.map(snap);
+      if (p.id === 4) size[2] -= 0.002;
+      const part = soft(mat, ...p.center.map(snap), ...size, radius); part.source = p.id;
+    } else sourceGeometry(p.sourceMaterial === 3 && variant === 2 ? moonWindow(p, moon) : p, mat, p.sourceMaterial === 2 && p.size[1] > 0.02 && p.size[0] < 0.2);
   }
 
   // A fine bed beneath the separate ivory top closes the original half-mm gap.
   box(frameSeam, 0, 0.2828, 0, 1.11, 0.0008, 0.61);
+  // Rounded end protectors keep the exact original depth while allowing labels
+  // to sit visibly above the broad front and rear faces, inside the footprint.
+  for (const x of [-0.5575, 0.5575]) soft(frameMat, x, 0.25, 0, 0.035, 0.065, 0.65, 0.004);
   // Rubber sole mould lines, original full-width feet, and square-tube fixing heads.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const x = sx * 0.52, z = sz * 0.27;
@@ -104,10 +149,10 @@ export default async function make(row) {
   // Names sit in front of their own bodies, preserving each arrangement.
   for (const [p, tile, number] of [[sun, 0, 12], [earth, 1, variant === 1 ? 14 : 13], [moon, 2, variant === 1 ? 13 : 14]]) {
     const x = snap(p.center[0]);
-    label(paper, tile, x, 0.2956, 0.106, 0.112, 0.057);
+    label(paper, tile, x, 0.2959, 0.114, 0.135, 0.074);
     label(paper, number, x, 0.2956, -0.044, 0.030, 0.024);
   }
-  label(paper, variant + 3, -0.007, 0.2957, 0.222, 0.205, 0.077);
+  label(paper, variant + 3, -0.007, 0.2959, 0.222, 0.235, 0.089);
   label(paper, 10, 0.407, 0.2956, -0.239, 0.141, 0.055);
   label(paper, 7, -0.405, 0.2956, -0.243, 0.131, 0.059);
   // Delicate alignment graduations are confined to the tabletop, below the
