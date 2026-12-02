@@ -42,15 +42,23 @@ function readOriginal(short) {
       const positions = readAccessor(json, binary, primitive.attributes.POSITION), indices = readAccessor(json, binary, primitive.indices).flat();
       const factor = json.materials[primitive.material].pbrMetallicRoughness.baseColorFactor;
       const attrs = primitive.attributes.COLOR_0 === undefined ? positions.map(() => [1, 1, 1, 1]) : readAccessor(json, binary, primitive.attributes.COLOR_0);
-      const verts = [], byPosition = new Map(), remap = positions.map((p, i) => {
-        const key = p.map((v) => Math.round(v * 1e6)).join(',');
-        if (!byPosition.has(key)) {
-          byPosition.set(key, verts.length);
-          verts.push({ p, color: attrs[i].slice(0, 3).map((v, k) => v * factor[k]) });
+      const verts = [], byPositionAndColor = new Map(), remap = positions.map((p, i) => {
+        const color = attrs[i].slice(0, 3).map((v, k) => v * factor[k]);
+        const key = `${p.map((v) => Math.round(v * 1e6)).join(',')}|${color.map((v) => v.toFixed(6)).join(',')}`;
+        if (!byPositionAndColor.has(key)) {
+          byPositionAndColor.set(key, verts.length);
+          verts.push({ p, color });
         }
-        return byPosition.get(key);
+        return byPositionAndColor.get(key);
       });
       const parent = verts.map((_, i) => i), find = (i) => parent[i] === i ? i : (parent[i] = find(parent[i]));
+      const coincident = new Map();
+      verts.forEach((v, i) => {
+        const key = v.p.map((x) => Math.round(x * 1e6)).join(',');
+        if (!coincident.has(key)) coincident.set(key, []);
+        coincident.get(key).push(i);
+      });
+      for (const ids of coincident.values()) for (let i = 1; i < ids.length; i++) parent[find(ids[i])] = find(ids[0]);
       const faces = [];
       for (let i = 0; i < indices.length; i += 3) {
         const tri = indices.slice(i, i + 3).map((v) => remap[v]);
