@@ -48,6 +48,8 @@ export default async function make(row) {
   const BASE_SEAM = material('Base mould seam', base, null, 0.82);
   for (const sign of [-1, 1]) {
     decal(BASE_SEAM, 0, 0.025, base.center[2] + sign * (base.size[2] / 2 + 0.00008), base.size[0] - 0.027, 0.0013, sign > 0 ? '+z' : '-z');
+    decal(BASE_SEAM, sign * (base.size[0] / 2 - 0.061), base.max[1] + 0.00016, base.min[2] + 0.022, 0.014, 0.001, 'up');
+    decal(BASE_SEAM, sign * (base.size[0] / 2 - 0.054), base.max[1] + 0.00016, base.min[2] + 0.026, 0.007, 0.0008, 'up');
   }
 
   const z0 = post.center[2], y0 = hull.center[1];
@@ -97,7 +99,8 @@ export default async function make(row) {
     const PORT = material('Original ivory docking tube', port);
     const PORT_PRINT = material('Ivory docking hatch engraving', port, 2);
     const PORT_SEAM = material('Docking tube joint seam', port, null, 0.8);
-    barrel(PORT, port.center, port.size, 'z', 0.0028, 24);
+    const hatchInset = 0.006;
+    barrel(PORT, port.center, port.size, 'z', 0.0028, 24, hatchInset);
     // Variant 003 has two separate tubes: bridge only the small original connection
     // gaps, keeping both original tubes and their original measured sizes separate.
     if (ports.length === 2) {
@@ -107,9 +110,9 @@ export default async function make(row) {
     }
     const ends = ports.length === 1 && port.size[2] > 0.5 ? [-1, 1] : [Math.sign(port.center[2] - z0)];
     for (const sign of ends) {
-      const end = port.center[2] + sign * port.size[2] / 2, face = sign > 0 ? '+z' : '-z';
+      const end = port.center[2] + sign * (port.size[2] / 2 - hatchInset), face = sign > 0 ? '+z' : '-z';
       shellSeam(PORT_SEAM, port.center, port.size, 'z', sign * (port.size[2] / 2 - 0.018));
-      disk(PORT_PRINT, [port.center[0], y0, end + sign * 0.00012], port.size[0] * 0.91, port.size[1] * 0.91, face, [0, 128, 192, 192], 24);
+      disk(PORT_PRINT, [port.center[0], y0, end + sign * 0.00012], port.size[0] * 0.77, port.size[1] * 0.77, face, [0, 128, 192, 192], 24);
       // A compact grey latch leaves the original ivory hatch face visible.
       const hy = y0 + 0.014, hz = end + sign * 0.004;
       for (const sx of [-1, 1]) box(METAL, port.center[0] + sx * 0.022, hy, end + sign * 0.0018, 0.005, 0.006, 0.005);
@@ -152,11 +155,14 @@ export default async function make(row) {
   }
   if (dome) {
     const DOME = material('Original turquoise observation dome', dome);
+    const DOME_SEAM = material('Turquoise dome mould seam', dome, null, 0.86);
     ellipsoid(DOME, dome.center, dome.size);
+    const dy = 0.023, scale = Math.sqrt(1 - (dy / (dome.size[1] / 2)) ** 2);
+    shellSeam(DOME_SEAM, [dome.center[0], dome.center[1] + dy, dome.center[2]], [dome.size[0] * scale, 0.001, dome.size[2] * scale], 'y', 0, 0.001);
   }
 
   finishSize(row);
   const images = await textures();
   if (images.length > 6) throw Error('Texture budget exceeded');
-  return { materials, textures: images, bake: { strength: 0.045 } };
+  return { materials, textures: images, bake: { strength: 0.025 } };
 }

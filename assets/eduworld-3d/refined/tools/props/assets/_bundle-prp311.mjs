@@ -46,11 +46,11 @@ export default async function make(row) {
     transform(part, { rotZ: (Math.atan2(-dx, dy) * 180) / Math.PI, about: center });
     return part;
   };
-  const pin = (mat, x, y, z, radius = 0.028, length = 0.12) => cylinder(mat, x, y, z, radius, length, { axis: 'z', seg: 12, bevel: 0.004, res: 0.12 });
+  const pin = (mat, x, y, z, radius = 0.028, length = 0.12) => cylinder(mat, x, y, z, radius, length, { axis: 'z', seg: 8, bevel: 0.004, res: 0.12 });
   const shaft = (mat, a, b, radius) => {
     const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
     const length = Math.hypot(dx, dy, dz), center = a.map((v, i) => (v + b[i]) / 2);
-    const part = cylinder(mat, ...center, radius, length, { axis: 'y', seg: 10, bevel: Math.min(0.004, radius * 0.35), res: 0.15 });
+    const part = cylinder(mat, ...center, radius, length, { axis: 'y', seg: 8, bevel: Math.min(0.004, radius * 0.35), res: 0.15 });
     transform(part, { rotZ: (Math.atan2(-dx, dy) * 180) / Math.PI, about: center });
     return part;
   };
@@ -75,9 +75,9 @@ export default async function make(row) {
   for (const sx of [-1, 1]) box(M.trim, sx * legX, 0.273, 0, 0.022, 0.022, D - 0.15, 0.005);
 
   // Turntable bearing and its dark, low circular mount are centred on the desk.
-  cylinder(M.dark, -0.055, 0.365, -0.02, 0.105, 0.09, { axis: 'y', seg: 16, bevel: 0.012, res: 0.11 });
-  cylinder(M.brass, -0.055, 0.329, -0.02, 0.091, 0.012, { axis: 'y', seg: 16, bevel: 0.003, res: 0.1 });
-  cylinder(M.dark, -0.055, 0.414, -0.02, 0.078, 0.018, { axis: 'y', seg: 16, bevel: 0.004, res: 0.1 });
+  cylinder(M.dark, -0.055, 0.365, -0.02, 0.105, 0.09, { axis: 'y', seg: 12, bevel: 0.012, res: 0.11 });
+  cylinder(M.brass, -0.055, 0.329, -0.02, 0.091, 0.012, { axis: 'y', seg: 12, bevel: 0.003, res: 0.1 });
+  cylinder(M.dark, -0.055, 0.414, -0.02, 0.078, 0.018, { axis: 'y', seg: 12, bevel: 0.004, res: 0.1 });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     cylinder(M.brass, -0.055 + sx * 0.063, 0.426, -0.02 + sz * 0.063, 0.008, 0.006, { axis: 'y', seg: 8, res: 0.1 });
   }
@@ -138,8 +138,8 @@ export default async function make(row) {
   softBox(M.frame, caseX, 0.397, caseZ, caseW, 0.15, 0.16, 0.014);
   box(M.trim, caseX, 0.322, caseZ, caseW + 0.012, 0.012, 0.17, 0.005);
   const dialX = caseX - 0.037, dialY = 0.395, dialZ = caseZ + 0.083;
-  cylinder(M.dark, dialX, dialY, dialZ, 0.046, 0.009, { axis: 'z', seg: 16, bevel: 0.002, res: 0.1 });
-  cylinder(M.pale, dialX, dialY, dialZ + 0.006, 0.038, 0.006, { axis: 'z', seg: 16, bevel: 0.002, res: 0.1 });
+  cylinder(M.dark, dialX, dialY, dialZ, 0.046, 0.009, { axis: 'z', seg: 12, bevel: 0.002, res: 0.1 });
+  cylinder(M.pale, dialX, dialY, dialZ + 0.006, 0.038, 0.006, { axis: 'z', seg: 12, bevel: 0.002, res: 0.1 });
   for (let i = 0; i < 5; i++) {
     const angle = (-140 + i * 70) * Math.PI / 180;
     box(M.dark, dialX + Math.cos(angle) * 0.029, dialY + Math.sin(angle) * 0.029, dialZ + 0.01, 0.006, 0.003, 0.002, 0.001);
@@ -149,19 +149,19 @@ export default async function make(row) {
 
   if (look.controller === 'lever') {
     // Original hand lever and red ball stay on the pump-box side of the rig.
-    cylinder(M.brass, caseX + 0.045, 0.484, caseZ - 0.005, 0.014, 0.022, { axis: 'y', seg: 10, bevel: 0.003, res: 0.1 });
-    cylinder(M.metal, caseX + 0.045, 0.523, caseZ - 0.005, 0.006, 0.064, { axis: 'y', seg: 10, res: 0.1 });
-    cylinder(M.red, caseX + 0.045, 0.559, caseZ - 0.005, 0.018, 0.03, { axis: 'y', seg: 12, bevel: 0.012, res: 0.1 });
+    cylinder(M.brass, caseX + 0.045, 0.484, caseZ - 0.005, 0.014, 0.022, { axis: 'y', seg: 8, bevel: 0.003, res: 0.1 });
+    cylinder(M.metal, caseX + 0.045, 0.523, caseZ - 0.005, 0.006, 0.064, { axis: 'y', seg: 8, res: 0.1 });
+    cylinder(M.red, caseX + 0.045, 0.559, caseZ - 0.005, 0.018, 0.03, { axis: 'y', seg: 8, bevel: 0.012, res: 0.1 });
     box(M.brass, caseX + 0.045, 0.48, caseZ - 0.005, 0.037, 0.009, 0.03, 0.004);
   } else {
     // The three-syringe lesson keeps its separate pair of upright plungers and
     // crossbar handles on the original +x control housing.
     for (const x of [caseX - 0.042, caseX + 0.042]) {
-      cylinder(M.pale, x, 0.512, caseZ + 0.006, 0.018, 0.118, { axis: 'y', seg: 12, bevel: 0.003, res: 0.1 });
-      cylinder(M.piston, x, 0.512, caseZ + 0.006, 0.010, 0.122, { axis: 'y', seg: 10, res: 0.1 });
+      cylinder(M.pale, x, 0.512, caseZ + 0.006, 0.018, 0.118, { axis: 'y', seg: 8, bevel: 0.003, res: 0.1 });
+      cylinder(M.piston, x, 0.512, caseZ + 0.006, 0.010, 0.122, { axis: 'y', seg: 8, res: 0.1 });
       cylinder(M.metal, x, 0.579, caseZ + 0.006, 0.006, 0.04, { axis: 'y', seg: 8, res: 0.1 });
       box(M.boom, x, 0.6, caseZ + 0.006, 0.062, 0.012, 0.027, 0.004);
-      cylinder(M.brass, x, 0.455, caseZ + 0.006, 0.023, 0.012, { axis: 'y', seg: 12, res: 0.1 });
+      cylinder(M.brass, x, 0.455, caseZ + 0.006, 0.023, 0.012, { axis: 'y', seg: 8, res: 0.1 });
       // Short graduations are visible along the front of each opaque barrel.
       for (let k = 0; k < 3; k++) box(M.dark, x + 0.004, 0.49 + k * 0.017, caseZ + 0.024, 0.008, 0.002, 0.002, 0.0008);
     }

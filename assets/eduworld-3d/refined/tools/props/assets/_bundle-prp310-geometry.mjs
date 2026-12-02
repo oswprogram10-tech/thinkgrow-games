@@ -77,7 +77,7 @@ export function fit(part, center, size) {
   return part;
 }
 
-export function barrel(material, center, size, axis, bevel = 0.0025, seg = 24) {
+export function barrel(material, center, size, axis, bevel = 0.0025, seg = 24, inset = 0) {
   const along = { x: 0, y: 1, z: 2 }[axis];
   const radius = Math.max(...size.filter((_, k) => k !== along)) / 2;
   const half = size[along] / 2, b = Math.min(bevel, radius * 0.8, half * 0.8), q = Math.SQRT1_2;
@@ -86,6 +86,10 @@ export function barrel(material, center, size, axis, bevel = 0.0025, seg = 24) {
     [radius, -half + b, 1, 0], [radius, half - b, 1, 0],
     [radius - b + q * b, half - b + q * b, q, q], [radius - b, half, 0, 1],
   ] : [[radius, -half, 0, -1], [radius, -half, 1, 0], [radius, half, 1, 0], [radius, half, 0, 1]];
+  if (inset) {
+    profile.unshift([radius * 0.8, -half + inset, 0, -1], [radius * 0.8, -half + inset, -1, 0], [radius * 0.8, -half, -1, 0]);
+    profile.push([radius * 0.8, half, -1, 0], [radius * 0.8, half - inset, -1, 0], [radius * 0.8, half - inset, 0, 1]);
+  }
   const place = (x, y, z) => axis === 'y' ? [x, y, z] : axis === 'x' ? [y, x, z] : [x, z, y];
   const positions = [], normals = [], uvs = [], indices = [];
   for (const [r, y, nr, ny] of profile) for (let i = 0; i <= seg; i++) {
@@ -99,7 +103,7 @@ export function barrel(material, center, size, axis, bevel = 0.0025, seg = 24) {
     indices.push(...(axis === 'y' ? [a, c + 1, a + 1, a, c, c + 1] : [a, a + 1, c + 1, a, c + 1, c]));
   }
   const bottom = positions.length / 3, top = bottom + 1, last = (profile.length - 1) * (seg + 1);
-  positions.push(...place(0, -half, 0), ...place(0, half, 0));
+  positions.push(...place(0, -half + inset, 0), ...place(0, half - inset, 0));
   normals.push(...place(0, -1, 0), ...place(0, 1, 0)); uvs.push(0.5, 0.5, 0.5, 0.5);
   for (let i = 0; i < seg; i++) {
     indices.push(...(axis === 'y' ? [bottom, i, i + 1, top, last + i + 1, last + i] : [bottom, i + 1, i, top, last + i, last + i + 1]));

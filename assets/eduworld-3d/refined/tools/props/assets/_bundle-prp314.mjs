@@ -48,7 +48,9 @@ export default async function make(row) {
       cylinder(mat, ...p.center.map(snap), snap(p.size[1] / 2), snap(p.size[0]), { axis: 'x', seg: 16, bevel: 0.004, res: 10 });
     } else if (p.isBox && p.sourceMaterial !== 2) {
       const radius = p.id < 4 ? 0.006 : p.id === 4 ? 0.006 : p.size[1] < 0.02 ? 0.002 : p.size[0] > 0.8 ? 0.008 : 0.003;
-      const built = soft(mat, ...p.center.map(snap), ...p.size.map(snap), radius);
+      const size = p.size.map(snap);
+      if (p.id === 4) size[2] -= 0.002;
+      const built = soft(mat, ...p.center.map(snap), ...size, radius);
       built.source = p.id;
     } else sourceGeometry(p, mat);
   }
@@ -59,15 +61,17 @@ export default async function make(row) {
     box(footSeam, sx * 0.495, 0.016, sz * 0.27 + 0.0426, 0.070, 0.0015, 0.0004);
     label(screwMat, 28, sx * 0.495, 0.193, sz * 0.27 + 0.0228, 0.010, 0.010);
   }
-  // A narrow junction line, two recessed fasteners and the Korean exhibit tag.
-  box(frameSeam, 0, 0.274, 0.325, 1.065, 0.0017, 0.0008);
-  for (const x of [-0.505, 0.505]) label(printOn(apron), 28, x, 0.247, 0.3258, 0.012, 0.012);
-  label(paper, variant - 1, 0, 0.248, 0.326, 0.29, 0.031);
+  // End protectors retain the exact 650 mm footprint and let the printed face
+  // sit just proud of its surface while remaining INSIDE the catalog bounds.
+  for (const x of [-0.5375, 0.5375]) soft(frameMat, x, 0.25, 0, 0.025, 0.065, 0.65, 0.004);
+  box(frameSeam, 0, 0.274, 0.3242, 1.025, 0.0017, 0.0003);
+  for (const x of [-0.505, 0.505]) label(printOn(apron), 28, x, 0.247, 0.3248, 0.012, 0.012);
+  label(paper, variant - 1, 0, 0.248, 0.3248, 0.29, 0.031);
 
   if (variant === 1) {
     const housing = components[6], housingMat = originalMaterial(housing);
     const rearMat = printOn(housing);
-    label(paper, 0, 0, 0.5355, -0.070, 0.25, 0.046, 'up');
+    label(paper, 0, 0, 0.516, 0.0808, 0.25, 0.026);
     // Each button keeps its own green/grey cap. A matching stem joins the
     // originally raised button to the tabletop; the ivory mounting ring is flush.
     for (const p of components.filter((p) => p.sourceMaterial === 2 && p.size[0] > 0.04)) {
