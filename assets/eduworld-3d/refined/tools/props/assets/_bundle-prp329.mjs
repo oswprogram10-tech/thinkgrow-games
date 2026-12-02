@@ -138,7 +138,7 @@ export default async function make(row) {
   box(ivoryMat, -0.445, 0.535, 0.0842, 0.0012, 0.007, 0.0007);
   cylinder(brassMat, -0.411, 0.535, 0.083, 0.0045, 0.002, { axis: 'z', seg: 8, res: 0.5 });
   cylinder(ivoryMat, -0.411, 0.535, 0.0842, 0.0025, 0.0008, { axis: 'z', seg: 8, res: 0.5 });
-  label(printed, 4, -0.437, 0.513, 0.0823, 0.041, 0.014, '+z');
+  label(printed, 4, -0.437, 0.519, 0.0823, 0.041, 0.012, '+z');
 
   // The opposite side gets the same fitted cover, with a recessed supply socket and restrained grille detail.
   roundedBox(footMat, -0.43, 0.601, -0.0804, 0.114, 0.18, 0.001, 0.0004, rounded);
@@ -147,12 +147,6 @@ export default async function make(row) {
   for (let i = 0; i < 5; i++) box(footMat, -0.43, 0.601 + i * 0.012, -0.0818, 0.057, 0.0024, 0.0007);
   cylinder(footMat, -0.43, 0.551, -0.082, 0.0105, 0.0018, { axis: 'z', seg: 10, res: 0.5 });
   cylinder(brassMat, -0.43, 0.551, -0.0831, 0.004, 0.001, { axis: 'z', seg: 8, res: 0.5 });
-
-  // Four fine axial grip marks sit on the original brass collar, without changing its size or profile.
-  for (const z of [-0.025, -0.009, 0.009, 0.025]) {
-    const y = 0.625 + Math.sqrt(0.04 ** 2 - z ** 2);
-    box(brassMat, -0.34, y + 0.0002, z, 0.032, 0.0008, 0.0012);
-  }
 
   // Broad original shoes receive a shallow mould seam and a centred retaining screw on their outward faces.
   for (const foot of feet) {
