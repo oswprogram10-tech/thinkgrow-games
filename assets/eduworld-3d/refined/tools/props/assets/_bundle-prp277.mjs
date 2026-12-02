@@ -6,10 +6,10 @@ import { allParts } from '../../kit.mjs';
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SPECS = {
-  'a160-catfish-001-v1': { title: 'Catfish', whiskers: true, gill: 0.20, eye: 0.37 },
+  'a160-catfish-001-v1': { title: 'Catfish', gill: 0.20, eye: 0.37 },
   'a160-trout-001-v1': { title: 'Trout', rays: true, gill: 0.28, eye: 0.45 },
-  'a160-common-carp-001-v1': { title: 'Common carp', scales: true, whiskers: true, gill: 0.22, eye: 0.40 },
-  'a160-sturgeon-001-v1': { title: 'Sturgeon', whiskers: true, gill: 0.20, eye: 0.31 },
+  'a160-common-carp-001-v1': { title: 'Common carp', scales: true, gill: 0.22, eye: 0.40 },
+  'a160-sturgeon-001-v1': { title: 'Sturgeon', gill: 0.20, eye: 0.31 },
 };
 
 function readGlb(file) {
@@ -108,8 +108,6 @@ export default async function make(row) {
     }
     return primitiveData[0].colors.find((c) => colorKey(c) === [...counts].sort((a, b) => b[1] - a[1])[0][0]).slice(0, 3);
   })();
-  const eyeColors = [...new Map(primitiveData[1].colors.map((c) => [colorKey(c), c.slice(0, 3)])).values()];
-  const inkColor = eyeColors.slice().sort((a, b) => a.reduce((s, v) => s + v, 0) - b.reduce((s, v) => s + v, 0))[0];
   const accentColor = (() => {
     const counts = new Map();
     for (const c of primitiveData[0].colors) { const k = colorKey(c); counts.set(k, (counts.get(k) || 0) + 1); }
@@ -118,8 +116,6 @@ export default async function make(row) {
   })();
   const gillColor = material(bodyColor.map((v) => v * 0.76), `${spec.title} · soft gill and mouth detail`);
   const rayColor = material(bodyColor.map((v) => Math.min(1, v * 1.08)), `${spec.title} · fin-ray highlights`);
-  const dark = material(inkColor, `${spec.title} · original dark detail`);
-  const accent = material(accentColor, `${spec.title} · original accent detail`);
 
   const W = row.w, D = row.d, H = row.h;
   const sourcePositions = primitiveData.flatMap((p) => p.positions);
@@ -195,31 +191,12 @@ export default async function make(row) {
     }
   }
 
-  // A fine curved mouth and a pair of tiny nostril beads are set into the existing snout.
+  // A fine curved mouth seam follows the front of the existing snout.
   const mouthZ = D * 0.455, mouthY = H * 0.285;
   addTube(gillColor, Array.from({ length: 7 }, (_, i) => {
     const x = W * (-0.055 + i * 0.11 / 6), t = i / 6;
     return [x, mouthY - H * 0.018 * Math.sin(Math.PI * t), mouthZ - D * 0.006 * Math.sin(Math.PI * t)];
   }), lineRadius * 0.8, 5);
-  for (const side of [-1, 1]) addEllipsoid(dark, [side * W * 0.045, H * 0.36, D * 0.46], [W * 0.012, H * 0.018, D * 0.008], 5, 7);
-
-  if (spec.whiskers) {
-    const rootY = spec.title === 'Sturgeon' ? 0.27 : spec.title === 'Common carp' ? 0.31 : 0.33;
-    const extent = spec.title === 'Catfish' ? 0.33 : spec.title === 'Sturgeon' ? 0.10 : 0.12;
-    const rootX = spec.title === 'Catfish' ? 0.095 : spec.title === 'Sturgeon' ? 0.045 : 0.055;
-    for (const side of [-1, 1]) for (const high of [false, true]) {
-      const y0 = H * (rootY + (high ? 0.065 : 0));
-      const y1 = H * (rootY - (high ? 0.065 : 0.11));
-      const pts = Array.from({ length: 8 }, (_, i) => {
-        const t = i / 7, x = side * W * (rootX + (extent - rootX) * t);
-        const y = y0 * (1 - t) + y1 * t - H * 0.025 * Math.sin(Math.PI * t);
-        const z = D * (0.405 + 0.09 * t);
-        return [x, y, z];
-      });
-      const radii = pts.map((_, i) => Math.min(W, H) * (0.008 * (1 - 0.82 * i / (pts.length - 1))));
-      addTube(accent, pts, radii, 5);
-    }
-  }
 
   if (spec.scales) {
     // Small overlapping relief scales, kept within the original olive-bronze body colour family.
