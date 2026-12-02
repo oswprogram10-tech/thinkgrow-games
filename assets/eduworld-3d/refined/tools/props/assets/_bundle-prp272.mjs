@@ -70,14 +70,14 @@ function parkBench(row) {
   }
   b(M.iron, 0, 0.11, 0, 1.33, 0.04, 0.04, 0.008);
   b(M.iron, 0, 0.405, 0, 0.04, 0.05, 0.56, 0.006);
-  b(M.iron, 0, 0.67, -0.255, 0.04, 0.53, 0.05, 0.006);
+  b(M.iron, 0, 0.695, -0.255, 0.04, 0.53, 0.05, 0.006);
 
   // Small fittings, the front rail plaque, and the original warm brass tone.
   for (const x of [-0.70, 0.70]) {
     faceScrew(x, 0.625, 0.253, M.parkBrass, 0.013);
     faceScrew(x, 0.625, -0.181, M.parkBrass, 0.013);
   }
-  tag(0, 0.47, 0.2706, 0.24, 0.024);
+  tag(0, 0.47, 0.2706, 0.24, 0.036);
 }
 
 function concreteBench(row) {
@@ -104,7 +104,7 @@ function concreteBench(row) {
   for (const z of [-0.15, 0.15]) faceScrew(0.0254, 0.57, z, M.nearBlack, 0.009);
 
   // A narrow Korean wayfinding mark sits on the front edge of the end board.
-  tag(0, 0.475, 0.2506, 0.25, 0.03);
+  tag(0, 0.475, 0.2506, 0.25, 0.046);
 }
 
 function roundedTreeBench() {
@@ -162,7 +162,7 @@ function roundedTreeBench() {
   }
 
   // A tiny seat marker is kept within the original front slat's footprint.
-  tag(0, 0.46, 0.1806, 0.13, 0.022);
+  tag(0, 0.46, 0.1806, 0.13, 0.036);
 }
 
 function pergolaGardenBench() {
@@ -205,15 +205,15 @@ function pergolaGardenBench() {
   for (const x of [-0.78, -0.39, 0, 0.39, 0.78]) b(M.darkWood, x, 2.13, 0, 0.05, 0.04, 0.64, 0.008);
 
   // A discreet Korean garden marker is printed on the forward seat edge.
-  tag(0, 0.47, 0.1506, 0.22, 0.022);
+  tag(0, 0.47, 0.1506, 0.22, 0.036);
 }
 
 export default async function make(row) {
   const labels = {
-    'prop-street-bench-001': ['공원 벤치', '잠시 쉬어가요'],
-    'prop-street-bench-002': ['산책로 벤치', '편히 쉬어요'],
-    'prop-street-bench-003': ['나무 둘레 쉼터', '천천히 쉬어요'],
-    'prop-street-bench-004': ['정원 벤치', '초록 아래 쉬어요'],
+    'prop-street-bench-001': '공원 쉼터',
+    'prop-street-bench-002': '산책로 쉼터',
+    'prop-street-bench-003': '나무 곁 쉼터',
+    'prop-street-bench-004': '정원 쉼터',
   };
   const builders = {
     'prop-street-bench-001': parkBench,
@@ -224,8 +224,8 @@ export default async function make(row) {
   if (!builders[row.short]) throw Error(`Not part of street bench bundle prp272: ${row.short}`);
   builders[row.short](row);
 
-  const print = await labelTexture(labels[row.short].map((text, i) => ({ text, size: i ? 18 : 24 })), {
-    width: 320, height: 88, paper: '#e7d8b5', border: '#9b7542', radius: 9, out: [256, 72],
+  const print = await labelTexture([{ text: labels[row.short], size: 26 }], {
+    width: 320, height: 56, paper: '#e7d8b5', border: '#9b7542', radius: 9, out: [256, 48],
   });
   return {
     bake: { strength: 0.12 },

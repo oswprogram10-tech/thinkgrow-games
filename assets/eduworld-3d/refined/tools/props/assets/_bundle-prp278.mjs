@@ -19,7 +19,7 @@ async function sharedTextures() {
   if (!textureSet) {
     // The source iron has metallicFactor .48; the shared writer is matte.
     // A neutral exposure calibration preserves its colour in the room light.
-    const exposure = rgb => rgb.map(v => v * 0.9);
+    const exposure = rgb => rgb.map(v => v * 0.8);
     const light = hex(exposure(PALETTE.white)), ink = hex(exposure(PALETTE.charcoal)), softInk = hex(exposure(PALETTE.steel));
     textureSet = [
       await metalTexture(exposure(PALETTE.white), { size: 128, seed: 278 }),
@@ -38,7 +38,7 @@ async function sharedTextures() {
           <text x="128" y="110" letter-spacing="14">우수</text>
           <text x="128" y="174" letter-spacing="7">배수구</text>
           <text x="384" y="109" font-size="31" letter-spacing="3">안전점검</text>
-          <text x="384" y="173" font-family="sans-serif" font-size="31" letter-spacing="3">KS · 600</text>
+          <text x="384" y="173" font-size="31" letter-spacing="3">빗물 전용</text>
         </g>
       </svg>`, 512, 256),
     ];
@@ -82,6 +82,11 @@ function bolt(x, top, z, radius = 0.008) {
   stamp('screw', x, top + 0.00037, z, radius * 1.85, radius * 1.85);
 }
 
+function castGrip(x, top, z, w, d) {
+  // Sub-millimetre rounded moulding, sitting partly inside the parent slat.
+  roundedBox(METAL, x, top + 0.00018, z, w, 0.0006, d, 0.00025, soft);
+}
+
 function fitCatalog(row) {
   const ps = allParts(), before = bounds(ps.flatMap(p => p.positions));
   const scale = [row.w / before.size[0], row.h / before.size[1], row.d / before.size[2]];
@@ -91,6 +96,11 @@ function fitCatalog(row) {
       p.positions[i] = (p.positions[i] - (k === 1 ? before.min[k] : before.center[k])) * scale[k];
     }
     p.box = bounds(p.positions);
+    if (p.sourceSize && p.box.size.some((v, k) => Math.abs(v / p.sourceSize[k] - 1) > 0.03)) throw Error('Original part thickness changed by more than 3%');
+    for (let i = 0; i < p.normals.length; i += 3) {
+      const n = p.normals.slice(i, i + 3).map((v, k) => v / scale[k]), length = Math.hypot(...n) || 1;
+      for (let k = 0; k < 3; k++) p.normals[i + k] = n[k] / length;
+    }
   }
   const points = ps.reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 6000) throw Error(`prp278 point budget exceeded: ${points}`);
@@ -108,7 +118,8 @@ export default async function make(row) {
   if (!circular) {
     for (const c of cs) {
       const [x, y, z] = c.box.center, [w, h, d] = c.box.size;
-      roundedBox(c.color[0] > 0.2 ? METAL : DARK, x, y, z, w, h, d, Math.min(0.0027, h * 0.14, Math.min(w, d) * 0.12), soft);
+      const part = roundedBox(c.color[0] > 0.2 ? METAL : DARK, x, y, z, w, h, d, Math.min(0.0027, h * 0.14, Math.min(w, d) * 0.12), soft);
+      part.sourceSize = c.box.size;
     }
     if (square) {
       // The two removable panels sit on ledges that join the original outer rim
@@ -117,6 +128,7 @@ export default async function make(row) {
       for (const c of cs.slice(6, 24)) {
         const [x, , z] = c.box.center, top = c.box.max[1];
         for (const dx of [-0.10, 0, 0.10]) stamp('grip', x + dx, top, z, 0.052, 0.019);
+        if (c.index % 2 === 0) castGrip(x + 0.058, top, z, 0.031, 0.004);
       }
       // Preserve the source's dark front lifting tabs and their original size.
       for (const c of cs.slice(24)) {
@@ -139,6 +151,7 @@ export default async function make(row) {
       for (const c of cs.slice(5)) {
         const [x, , z] = c.box.center;
         for (const dz of [-0.092, 0.092]) stamp('grip', x, c.box.max[1], z + dz, 0.024, 0.072);
+        if (c.index % 2 === 1) castGrip(x, c.box.max[1], 0, 0.006, 0.049);
       }
       for (const x of [-0.678, 0.678]) for (const z of [-0.144, 0.144]) bolt(x * scale[0], row.h, z * scale[2], 0.0074);
       for (const x of [-0.42, 0.42]) {
@@ -161,9 +174,11 @@ export default async function make(row) {
     cylinder(DARK, 0, 0.0275625 * scale[1], 0, 0.38475 * scale[0], 0.014625 * scale[1], { seg: 48, res: 10 });
     for (const c of cs.slice(1)) {
       const [x, y, z] = c.box.center, [w, h, d] = c.box.size;
-      roundedBox(METAL, x, y, z, w, h, d, 0.0015, soft);
+      const part = roundedBox(METAL, x, y, z, w, h, d, 0.0015, soft);
+      part.sourceSize = c.box.size;
       if (c.index <= 7) {
         for (const sign of [-1, 1]) stamp('grip', x, c.box.max[1], sign * Math.min(d * 0.28, 0.135), 0.019, 0.055);
+        if (c.index % 2 === 1) castGrip(x, c.box.max[1], 0.035, 0.005, 0.041);
       }
     }
     // Concentric casting seam on the original wide rim; no filled-in cover.

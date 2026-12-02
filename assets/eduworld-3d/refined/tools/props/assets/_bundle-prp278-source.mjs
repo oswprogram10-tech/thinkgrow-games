@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 export const SCRATCH = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 export const ROOT = '/home/user/thinkgrow-games/assets/eduworld-3d/refined';
@@ -78,6 +79,7 @@ export function rows() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  let sharedImages;
   for (const row of rows()) {
     if (process.argv[2] === '--audit') {
       const { json, bytes, accessor } = readGlb(`${ROOT}/${basename(row.path)}`);
@@ -85,8 +87,23 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const box = bounds(positions), points = primitives.reduce((sum, p) => sum + json.accessors[p.attributes.POSITION].count, 0);
       const textures = json.textures?.length || 0, size = [box.size[0], box.size[2], box.size[1]], expected = [row.w, row.d, row.h];
       const exact = size.every((v, k) => Math.abs(v - expected[k]) < 1e-6) && Math.abs(box.min[1]) < 1e-7 && Math.abs(box.center[0]) < 1e-7 && Math.abs(box.center[2]) < 1e-7;
-      const ok = exact && points <= 6000 && bytes.length <= 300000 && textures <= 6;
-      console.log(JSON.stringify({ short: row.short, bytes: bytes.length, KB: +(bytes.length / 1024).toFixed(2), points, textures, size, min: box.min, max: box.max, exact, ok }));
+      const palette = readOriginal(row.short).components.flatMap(c => c.histogram.map(([key]) => key.split(',').map(Number)));
+      const ownSourceColors = json.materials.every(m => palette.some(c => c.every((v, k) => Math.abs(v - m.pbrMetallicRoughness.baseColorFactor[k]) < 1e-6)));
+      const offset = 28 + bytes.readUInt32LE(12);
+      const images = (json.images || []).map(image => {
+        const view = json.bufferViews[image.bufferView], start = offset + (view.byteOffset || 0);
+        return createHash('sha256').update(bytes.subarray(start, start + view.byteLength)).digest('hex');
+      });
+      sharedImages ||= images;
+      const texturesReused = JSON.stringify(images) === JSON.stringify(sharedImages);
+      const manifest = JSON.parse(readFileSync(`${ROOT}/manifest/asset-${row.short}.json`, 'utf8'))[row.id];
+      const manifestValid = manifest.file === basename(row.path) && manifest.path === row.path;
+      const validGeometry = positions.every(Number.isFinite) && primitives.every(p => {
+        const count = json.accessors[p.attributes.POSITION].count;
+        return accessor(p.indices).flat().every(i => Number.isInteger(i) && i >= 0 && i < count) && ['NORMAL', 'TEXCOORD_0', 'COLOR_0'].every(key => json.accessors[p.attributes[key]].count === count);
+      });
+      const ok = exact && points <= 6000 && bytes.length <= 300000 && textures <= 6 && ownSourceColors && texturesReused && manifestValid && validGeometry;
+      console.log(JSON.stringify({ short: row.short, bytes: bytes.length, KB: +(bytes.length / 1024).toFixed(2), points, textures, size, min: box.min, max: box.max, exact, ownSourceColors, texturesReused, manifestValid, validGeometry, ok }));
       if (!ok) process.exitCode = 1;
     } else {
       const source = readOriginal(row.short);
