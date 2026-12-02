@@ -128,16 +128,16 @@ function daybed(row) {
 }
 
 function sectional(row) {
-  const { w: W, d: D, h: H } = row;
-  const mainW = W * 0.72, mainX = -W * 0.135, mainD = D * 0.56;
-  // Two joined timber bases preserve the original L outline; the return projects toward +z on the right.
-  for (const [x, z, w, d] of [[mainX, -D * 0.22, mainW, mainD], [W * 0.335, 0, W * 0.33, D]]) {
-    round(M.wood, x, 0.29, z, w, 0.26, d, 0.035, { res: 0.18 });
-    round(M.wood, x, 0.405, z, w - 0.06, 0.035, d - 0.05, 0.012, { res: 0.18 });
-  }
-  for (const [x, z] of [[-W * 0.44, -D * 0.43], [-W * 0.44, -D * 0.10], [W * 0.13, -D * 0.43], [W * 0.13, -D * 0.10], [W * 0.24, D * 0.42], [W * 0.43, D * 0.42], [W * 0.43, -D * 0.42]]) {
-    box(M.rubber, x, 0.014, z, 0.068, 0.028, 0.068);
-    round(M.wood, x, 0.11, z, 0.055, 0.17, 0.055, 0.012, { res: 0.3 });
+  // Match the two independent source frames and retain the separate right return.
+  round(M.wood, -0.29, 0.32, -0.2825, 1.75, 0.26, 0.70, 0.018, { res: 0.5 });
+  round(M.wood, 0.83, 0.32, 0.0175, 0.65, 0.26, 1.25, 0.018, { res: 0.5 });
+  for (const [x, z, w, d] of [
+    [-1.095, -0.5625, 0.05, 0.05], [-1.095, -0.0025, 0.05, 0.05],
+    [0.515, -0.5625, 0.05, 0.05], [0.515, -0.0025, 0.05, 0.05],
+    [0.93, -0.4525, 0.10, 0.10], [0.93, 0.4975, 0.10, 0.10],
+  ]) {
+    box(M.rubber, x, 0.012, z, w + 0.006, 0.024, d + 0.006);
+    round(M.wood, x, 0.10, z, w, 0.20, d, 0.009, { res: 0.5 });
   }
 
   // Rear back and right return back meet at the inside corner.
