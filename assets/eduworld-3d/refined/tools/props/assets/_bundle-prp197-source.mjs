@@ -62,6 +62,60 @@ export function sourceParts(g) {
   return parts;
 }
 
+export function measuredSource(row) {
+  const glb = readGlb(`${SOURCE}/${row.short}.glb`), raw = sourceParts(glb);
+  const min = [0, 1, 2].map(k => Math.min(...raw.map(p => p.min[k])));
+  const max = [0, 1, 2].map(k => Math.max(...raw.map(p => p.max[k])));
+  // Source catalog values are rounded to four decimal places. This correction is below 0.02%.
+  const target = [row.w, row.h, row.d], scale = target.map((x, k) => x / (max[k] - min[k]));
+  const center = min.map((x, k) => k === 1 ? x : (x + max[k]) / 2), cache = new Map();
+  const fit = p => p.map((x, k) => (x - center[k]) * scale[k]);
+  const parts = raw.map((p, sourceIndex) => {
+    if (!cache.has(p.positions)) cache.set(p.positions, p.positions.map(fit));
+    const a = fit(p.min), b = fit(p.max);
+    return { ...p, sourceIndex, positions: cache.get(p.positions), min: a, max: b,
+      center: a.map((x, k) => (x + b[k]) / 2), size: a.map((x, k) => b[k] - x),
+      color: p.color.map((x, k) => x * (glb.json.materials[p.material].pbrMetallicRoughness?.baseColorFactor?.[k] ?? 1)) };
+  });
+  return { parts, scale, glb };
+}
+
+export function compactGeometry(p, material) {
+  // Weld the source's triangle soup. Average its facet normals to soften the existing form;
+  // every position remains identical, including the slim leg tapers and each hairstyle.
+  const keys = new Map(), remap = new Map(), positions = [], normals = [], uvs = [], indices = [];
+  for (const i of p.vertices) {
+    const at = p.positions[i], key = at.map(x => x.toFixed(7)).join(',');
+    let index = keys.get(key);
+    if (index === undefined) {
+      index = positions.length / 3; keys.set(key, index);
+      positions.push(...at); normals.push(0, 0, 0); uvs.push(at[0] * 3, at[1] * 3);
+    }
+    remap.set(i, index);
+    for (let k = 0; k < 3; k++) normals[index * 3 + k] += p.normals[i][k];
+  }
+  for (let i = 0; i < normals.length; i += 3) {
+    const length = Math.hypot(...normals.slice(i, i + 3)) || 1;
+    for (let k = 0; k < 3; k++) normals[i + k] /= length;
+  }
+  for (const t of p.triangles) indices.push(...t.map(i => remap.get(i)));
+  return { material, positions, normals, uvs, indices, box: { min: [...p.min], max: [...p.max] }, sourceIndex: p.sourceIndex };
+}
+
+export function surfaceZ(p, x, y, side = 1) {
+  const hits = [];
+  for (const t of p.triangles) {
+    const [a, b, c] = t.map(i => p.positions[i]);
+    const den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+    if (Math.abs(den) < 1e-12) continue;
+    const u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / den;
+    const v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / den;
+    if (u >= -1e-6 && v >= -1e-6 && u + v <= 1.000001) hits.push(u * a[2] + v * b[2] + (1 - u - v) * c[2]);
+  }
+  if (!hits.length) return side > 0 ? p.max[2] : p.min[2];
+  return side > 0 ? Math.max(...hits) : Math.min(...hits);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const row of rows()) {
     const g = readGlb(`${SOURCE}/${row.short}.glb`);

@@ -1,244 +1,241 @@
-// Six portable learner characters. The garment, skin, hair and equipment colours below are read from
-// each model's own source GLB vertex colours; keep the individual colourways attached to their original parts.
-import { roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
-import { fabricTexture, labelTexture } from '../../style.mjs';
+// Learner bundle: measured source silhouettes, smoothed surfaces and shallow everyday detail.
+// Each build reads that figure's own GLB, including its vertex colours and component bounds.
+import { allParts, roundedBox, decal } from '../../kit.mjs';
+import { fabricTexture, drawing } from '../../style.mjs';
+import { measuredSource, compactGeometry, surfaceZ } from './_bundle-prp197-source.mjs';
 
-const looks = {
-  'c132-high-school-learner-001-v1': { clothes: [118, 152, 166], skin: [175, 105, 67], hair: [31, 22, 18], glasses: false, child: false, pony: false, xAdjust: 0.008686564, kind: 'book', title: '학습 노트', sub: '오늘도 화이팅' },
-  'c132-high-school-learner-002-v1': { clothes: [171, 125, 147], skin: [101, 48, 28], hair: [19, 18, 17], glasses: false, child: false, pony: false, xAdjust: 0.008686564, kind: 'tablet', title: '수업 준비', sub: '배움 중' },
-  'c132-adult-learner-001-v1': { clothes: [136, 154, 101], skin: [204, 128, 81], hair: [66, 37, 20], glasses: true, child: false, pony: true, xAdjust: 0.008686564, kind: 'book', title: '배움 노트', sub: '오늘의 기록' },
-  'c132-adult-learner-002-v1': { clothes: [136, 130, 179], skin: [212, 155, 110], hair: [96, 66, 41], glasses: true, child: false, pony: false, xAdjust: 0.008686564, kind: 'tablet', title: '학습 화면', sub: '함께 배워요' },
-  'c132-preschool-learner-001-v1': { clothes: [118, 152, 166], skin: [149, 77, 44], hair: [66, 37, 20], glasses: true, child: true, pony: false, xAdjust: 0.008686564, kind: 'book', title: '그림 노트', sub: '즐겁게 배워요' },
-  'c132-preschool-learner-002-v1': { clothes: [171, 125, 147], skin: [125, 67, 42], hair: [96, 66, 41], glasses: true, child: true, pony: false, xAdjust: 0.008686564, kind: 'book', title: '오늘의 책', sub: '참 잘했어요' },
-};
-
-const rgb = (c) => [...c.map((v) => v / 255), 1];
-const darken = (c, k) => c.map((v) => Math.round(v * k));
-// Original COLOR_0 values are linear, while fabricTexture produces an sRGB image.
-// Encode the source values so the texture renders at the same lightness as the original vertex colors.
-const garmentTextureColor = (c) => c.map((v) => {
-  const linear = v / 255;
-  const srgb = linear <= 0.0031308 ? linear * 12.92 : 1.055 * linear ** (1 / 2.4) - 0.055;
-  return Math.round(srgb * 255);
-});
-
-function soft(m, x, y, z, w, h, d, r = 0.008, res = 0.17) {
-  return roundedBox(m, x, y, z, w, h, d, Math.min(r, w * 0.45, h * 0.45, d * 0.45), { seg: 1, res });
+const close = (a, b) => a.every((x, k) => Math.abs(x - b[k]) < 0.0001);
+const unit = v => { const n = Math.hypot(...v) || 1; return v.map(x => x / n); };
+let sharedTextures;
+function texturesForBundle() {
+  // Neutral weave and a neutral printed atlas can be reused without recolouring any variant.
+  sharedTextures ??= Promise.all([
+    fabricTexture([255, 255, 255], { seed: 197, size: 128 }),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
+      <rect width="512" height="512" fill="#fff"/>
+      <g fill="none" stroke="#9d9d9d" stroke-width="3">
+        <rect x="6" y="6" width="500" height="116" rx="10"/>
+        <path d="M25 91H487M25 104H280"/>
+        <rect x="8" y="136" width="496" height="112" rx="8"/>
+        <rect x="7" y="263" width="498" height="113" rx="8"/>
+      </g>
+      <g font-family="WenQuanYi Zen Hei" fill="#555" text-anchor="middle">
+        <text x="256" y="66" font-size="42">배움 노트</text>
+        <text x="256" y="184" font-size="30">오늘도 함께 배워요</text>
+        <text x="256" y="224" font-size="23">이름 · 반</text>
+        <text x="256" y="304" font-size="31">학습 중</text>
+        <text x="256" y="349" font-size="23">오늘의 기록</text>
+      </g>
+      <g fill="#b0b0b0">
+        <rect x="24" y="397" width="275" height="9" rx="4"/>
+        <rect x="24" y="419" width="220" height="7" rx="3"/>
+        <rect x="24" y="442" width="250" height="7" rx="3"/>
+      </g>
+      <g fill="none" stroke="#969696" stroke-width="3">
+        <rect x="351" y="398" width="127" height="82" rx="5"/>
+        <path d="M367 448L390 424L413 449L441 414L462 450M24 478H296"/>
+      </g>
+    </svg>`, 512, 512),
+  ]);
+  return sharedTextures;
 }
-function flat(m, x, y, z, w, h, d) { box(m, x, y, z, w, h, d, { res: 0 }); }
 
 export default async function make(row) {
-  const look = looks[row.short];
-  if (!look) throw new Error(`No prp197 character palette for ${row.short}`);
-  const W = row.w, D = row.d, H = row.h, child = look.child;
-  const CLOTH = 0, SKIN = 1, HAIR = 2, PANTS = 3, SOLE = 4, IVORY = 5, TRIM = 6, SCREEN = 7, DARK = 8, LABEL = 9;
-  const trim = [85, 109, 118]; // the model's original cool equipment / stitch colour
-  const pale = [218, 204, 176]; // the model's original warm ivory paper/detail colour
-  const screen = [124, 177, 188]; // original active-device screen colour
-  const pants = [25, 38, 50];
-  const shoe = [46, 66, 77];
-  const bodyZ = -D * 0.035;
-  const headY = child ? H * 0.825 : H * 0.89;
-  const headW = child ? W * 0.41 : W * 0.34;
-  const headH = child ? H * 0.215 : H * 0.185;
-  const headD = D * 0.245;
-  const headZ = -D * 0.035;
-  const headBottom = headY - headH / 2;
-  const itemY = child ? H * 0.575 : look.kind === 'tablet'
-    ? H * (row.short.includes('adult') ? 0.715 : 0.73)
-    : H * (row.short.includes('adult') ? 0.64 : 0.675);
-  const itemW = child ? W * 0.59 : W * 0.58;
-  const itemH = child ? H * 0.16 : look.kind === 'tablet' ? H * 0.14 : H * (row.short.includes('adult') ? 0.162 : 0.205);
-  const itemD = D * 0.075;
-  const itemZ = D * 0.4625;
-  const itemFront = itemZ + itemD / 2;
-
-  // Low, rounded shoes; trousers are split into two visible legs with a soft waist seam.
-  const footH = child ? H * 0.075 : H * 0.062;
-  const legTop = child ? H * 0.445 : H * 0.585;
-  const hipY = legTop - H * (child ? 0.012 : 0.035);
-  // Keep the two trouser legs separated and slender, as in each source mesh.
-  const legX = W * (child ? 0.18 : 0.19);
-  const legW = W * (child ? 0.15 : 0.13);
-  const legD = D * 0.225;
-  for (const s of [-1, 1]) {
-    soft(PANTS, s * legX, (footH + legTop) / 2, bodyZ - D * 0.012, legW, legTop - footH, legD, 0.018, 0.19);
-    // A quiet pressed crease and a rounded shoe with a separate, narrow sole.
-    flat(TRIM, s * legX, legTop * 0.62, bodyZ + legD * 0.505, legW * 0.035, legTop * 0.49, 0.0025);
-    const shoeW = W * (child ? 0.19 : 0.16), shoeD = D * 0.23, shoeY = footH * 0.43;
-    soft(SOLE, s * legX, shoeY * 0.42, bodyZ + D * 0.018, shoeW, shoeY * 0.84, shoeD, 0.018, 0.16);
-    soft(PANTS, s * legX, shoeY + footH * 0.14, bodyZ + D * 0.028, shoeW * 0.97, footH * 0.59, shoeD * 0.9, 0.022, 0.15);
-    flat(TRIM, s * legX, shoeY + footH * 0.21, bodyZ + D * 0.028 + shoeD * 0.456, shoeW * 0.42, 0.0035, 0.002);
-  }
-  soft(PANTS, 0, hipY, bodyZ, W * 0.39, H * (child ? 0.105 : 0.075), D * 0.265, 0.025, 0.17);
-  // Belt / waist seam is deliberately small, so the original dark trouser colour remains dominant.
-  flat(TRIM, 0, hipY + H * 0.045, bodyZ + D * 0.137, W * 0.36, H * 0.012, D * 0.025);
-  flat(IVORY, 0, hipY + H * 0.045, bodyZ + D * 0.153, W * 0.042, H * 0.028, D * 0.009);
-
-  // Shirt / top: rounded torso, short collar, fine front placket, sleeve seams and a tiny name badge.
-  const torsoY = child ? H * 0.575 : H * 0.68;
-  const torsoH = child ? H * 0.245 : H * 0.25;
-  const torsoW = W * (child ? 0.57 : 0.56);
-  const torsoD = D * 0.315;
-  soft(CLOTH, 0, torsoY, bodyZ, torsoW, torsoH, torsoD, 0.06, 0.16);
-  const torsoFront = bodyZ + torsoD / 2 + 0.002;
-  const collarY = torsoY + torsoH * 0.47;
-  soft(CLOTH, 0, collarY, torsoFront + D * 0.012, W * 0.19, H * 0.042, D * 0.038, 0.009, 0.25);
-  flat(TRIM, 0, torsoY + torsoH * 0.18, torsoFront + 0.004, W * 0.018, torsoH * 0.48, 0.003);
-  for (const dy of [-0.055, 0, 0.055]) {
-    const by = torsoY + torsoH * (0.08 + dy);
-    flat(IVORY, 0, by, torsoFront + D * 0.01, W * 0.018, H * 0.012, D * 0.009);
-  }
-  // Two shallow chest pockets, topstitch marks and tiny pocket corners.
-  for (const s of [-1, 1]) {
-    const px = s * torsoW * 0.29, py = torsoY + torsoH * 0.20;
-    flat(CLOTH, px, py, torsoFront + 0.003, torsoW * 0.13, torsoH * 0.12, D * 0.018);
-    flat(TRIM, px, py + torsoH * 0.075, torsoFront + D * 0.015, torsoW * 0.15, H * 0.003, D * 0.002);
-  }
-  // Short shoulder-to-wrist sleeves, cuffs, folded forearms and hands supporting the portable item.
-  const shoulderY = child ? H * 0.655 : H * 0.785;
-  const handY = itemY - itemH * 0.10;
-  const handW = W * 0.105;
-  const sleeveD = D * 0.19;
-  const sleeveAngle = 42 * Math.PI / 180;
-  const sleeveW = W * 0.32, sleeveH = H * 0.055;
-  const sleeveX = W / 2 - sleeveW / 2 * Math.cos(sleeveAngle) - sleeveH / 2 * Math.sin(sleeveAngle) + look.xAdjust;
-  for (const s of [-1, 1]) {
-    const sleeveY = shoulderY - H * 0.02, sleeveZ = bodyZ + D * 0.015;
-    const sleeve = soft(CLOTH, s * sleeveX, sleeveY, sleeveZ, sleeveW, sleeveH, sleeveD, 0.021, 0.14);
-    transform(sleeve, { rotZ: -s * 42, about: [s * sleeveX, sleeveY, sleeveZ] });
-    const forearmY = (shoulderY + handY) * 0.5;
-    const forearm = soft(CLOTH, s * W * 0.32, forearmY, D * 0.29, W * 0.28, H * 0.065, D * 0.22, 0.02, 0.14);
-    transform(forearm, { rotZ: s * 22, about: [s * W * 0.32, forearmY, D * 0.29] });
-    flat(TRIM, s * W * 0.265, handY + H * 0.024, D * 0.382, W * 0.09, H * 0.024, D * 0.075);
-    const hx = s * (itemW * 0.5 - handW * 0.42);
-    soft(SKIN, hx, handY, itemFront - D * 0.045, handW, H * (child ? 0.054 : 0.048), D * 0.075, 0.012, 0.24);
-    // A thumb lies over the near edge; two fine finger creases make the grip readable.
-    soft(SKIN, s * (itemW * 0.46), handY + H * 0.005, itemFront - D * 0.025, W * 0.042, H * 0.026, D * 0.025, 0.008, 0.3);
-    flat(TRIM, s * (W / 2 - handW * 0.54), handY - H * 0.008, itemFront - D * 0.065, handW * 0.28, H * 0.003, D * 0.002);
-  }
-
-  // Original portable folder on the basic roles, or a bright blue-grey tablet on the active roles.
-  if (look.kind === 'book') {
-    soft(IVORY, 0, itemY, itemZ - 0.001, itemW, itemH, itemD, 0.012, 0.12);
-    soft(TRIM, -itemW * 0.445, itemY, itemFront - 0.0004, itemW * 0.075, itemH * 0.98, 0.0005, 0.0002, 0.18);
-    // Repeated ruled lines echo the source prop's striped cover; a warm ivory name slip carries Korean text.
-    for (let i = 0; i < 3; i++) {
-      const y = itemY + itemH * (0.18 - i * 0.12);
-      flat(TRIM, 0, y, itemFront - 0.0003, itemW * 0.61, H * 0.0045, 0.0004);
+  const { parts } = measuredSource(row), child = row.short.includes('preschool');
+  const laptop = !child && row.short.includes('-002-');
+  const torso = parts[13], garment = torso.color, pants = parts[0].color;
+  const head = parts.find(p => p.vertices.length === 360);
+  const ivory = parts.find(p => p.color[0] > 0.84 && p.color[1] > 0.78 && p.color[2] > 0.66).color;
+  const trim = parts.find(p => Math.abs(p.color[0] * 255 - 85) < 1 && Math.abs(p.color[1] * 255 - 109) < 1).color;
+  const materials = [], materialIds = new Map(), built = [];
+  const material = (name, color, texture) => {
+    const key = `${color.join(',')}/${texture ?? '-'}`;
+    if (!materialIds.has(key)) {
+      materialIds.set(key, materials.length);
+      materials.push({ name, color: [...color, 1], ...(texture !== undefined ? { texture } : {}) });
     }
-    decal(LABEL, itemW * 0.21, itemY - itemH * 0.27, itemFront, itemW * 0.42, itemH * 0.25, '+z');
-    // Three exposed paper edges and a small corner tab.
-    for (let i = 0; i < 2; i++) flat(IVORY, itemW * 0.31, itemY - itemH * (0.48 + i * 0.018), itemZ, itemW * 0.19, H * 0.0035, itemD * 0.82);
-    flat(TRIM, itemW * 0.405, itemY + itemH * 0.40, itemFront - 0.00035, itemW * 0.055, itemH * 0.075, 0.0005);
-  } else {
-    const deviceD = D * 0.075;
-    soft(TRIM, 0, itemY, itemZ, itemW, itemH, deviceD, 0.016, 0.13);
-    const deviceFront = itemZ + deviceD / 2;
-    soft(SCREEN, 0, itemY + itemH * 0.015, deviceFront - D * 0.006, itemW * 0.89, itemH * 0.76, D * 0.004, 0.009, 0.15);
-    // Opaque screen glint, lower control strip, front camera and side power key.
-    const glint = soft(IVORY, -itemW * 0.26, itemY + itemH * 0.12, deviceFront - D * 0.007, itemW * 0.028, itemH * 0.52, D * 0.003, 0.004, 0.5);
-    transform(glint, { rotZ: 17, about: [-itemW * 0.26, itemY + itemH * 0.12, deviceFront - D * 0.007] });
-    flat(PANTS, 0, itemY - itemH * 0.405, deviceFront - D * 0.005, itemW * 0.88, itemH * 0.085, D * 0.008);
-    flat(IVORY, 0, itemY - itemH * 0.405, deviceFront - D * 0.004, itemW * 0.09, itemH * 0.024, D * 0.004);
-    soft(DARK, itemW * 0.475, itemY + itemH * 0.19, itemZ, D * 0.018, itemH * 0.065, D * 0.025, 0.004, 0.5);
-    flat(IVORY, itemW * 0.36, itemY + itemH * 0.42, deviceFront - D * 0.005, itemW * 0.17, itemH * 0.06, D * 0.004);
-  }
+    return materialIds.get(key);
+  };
+  const cloth = material('Original garment · fine weave', garment, 0);
+  const seam = material('Original garment · sewn seam', garment.map(x => x * 0.82));
+  const trouserSeam = material('Original trouser · stitch', pants.map(x => x * 1.14));
+  const paper = material('Original warm ivory', ivory);
+  const frame = material('Original equipment blue grey', trim);
+  const ink = material('Original trouser-dark controls', pants);
+  const label = material('Warm ivory Korean printing', ivory, 1);
+  const scaled = row.h / (child ? 1.08 : 1.72);
+  const epsilon = 0.0007 * scaled;
 
-  // Neck and head. Rounded facial planes, ears and deliberately small features preserve the source's friendly scale.
-  const neckH = child ? H * 0.075 : H * 0.065;
-  soft(SKIN, 0, headBottom + neckH * 0.48, headZ, headW * 0.38, neckH, headD * 0.58, 0.012, 0.16);
-  soft(SKIN, 0, headY, headZ, headW, headH, headD, Math.min(headW * 0.33, headH * 0.2, headD * 0.43), 0.10);
-  const faceZ = headZ + headD * 0.5 + D * 0.006;
-  // A smooth hair cap covers the rear of the skull in the back view, matching the source hairstyle colour.
-  soft(HAIR, 0, headY - headH * 0.015, headZ - headD * 0.41, headW * 0.98, headH * 0.86, headD * 0.205,
-    Math.min(headW * 0.18, headH * 0.12, headD * 0.09), 0.12);
-  for (const s of [-1, 1]) {
-    soft(SKIN, s * headW * 0.49, headY - headH * 0.025, headZ, headW * 0.16, headH * 0.23, headD * 0.34, 0.012, 0.2);
-    const eyeX = s * headW * 0.23, eyeY = headY + headH * 0.055;
-    soft(IVORY, eyeX, eyeY, faceZ + D * 0.004, headW * 0.17, headH * 0.105, D * 0.018, 0.005, 0.35);
-    soft(HAIR, eyeX + s * headW * 0.018, eyeY, faceZ + D * 0.014, headW * 0.052, headH * 0.074, D * 0.01, 0.003, 0.4);
-    soft(HAIR, eyeX, eyeY + headH * 0.09, faceZ + D * 0.004, headW * 0.20, headH * 0.035, D * 0.009, 0.003, 0.5);
-  }
-  soft(SKIN, 0, headY - headH * 0.045, faceZ + D * 0.015, headW * 0.12, headH * 0.105, D * 0.026, 0.008, 0.3);
-  flat(HAIR, 0, headY - headH * 0.22, faceZ + D * 0.012, headW * 0.14, headH * 0.023, D * 0.009);
-
-  // Hair crown, layered side locks and a discreet nape lock; children's hats retain their own shirt-colourway.
-  const crownH = child ? H * 0.018 : H * 0.052;
-  const crownBottom = child ? H * 0.925 : H - crownH;
-  soft(HAIR, 0, crownBottom + crownH * 0.5, headZ - D * 0.015, headW * 1.02, crownH, headD * 1.08, 0.025, 0.12);
-  if (child) {
-    // Soft bucket cap with a forward brim and stitched band; hat colour matches the source garment, not the sibling.
-    soft(CLOTH, 0, H - H * 0.045, headZ + D * 0.01, headW * 1.32, H * 0.09, headD * 1.28, 0.04, 0.11);
-    soft(CLOTH, 0, H - H * 0.074, headZ + D * 0.04, headW * 1.48, H * 0.025, headD * 1.55, 0.02, 0.12);
-    flat(TRIM, 0, H - H * 0.075, headZ + D * 0.04 + headD * 0.79, headW * 0.82, H * 0.0035, D * 0.002);
-  } else {
-    for (const s of [-1, 1]) {
-      soft(HAIR, s * headW * 0.42, headY - headH * 0.12, headZ + D * 0.006, headW * 0.22, headH * 0.47, headD * 0.72, 0.018, 0.13);
-      soft(HAIR, s * headW * 0.48, headY - headH * 0.30, headZ - D * 0.015, headW * 0.11, headH * 0.24, headD * 0.55, 0.012, 0.2);
-    }
-    if (look.pony) {
-      const pony = soft(HAIR, headW * 0.10, headY - headH * 0.50, -D * 0.34, headW * 0.22, headH * 0.42, D * 0.32, 0.022, 0.1);
-      transform(pony, { rotZ: -12, about: [headW * 0.10, headY - headH * 0.50, -D * 0.34] });
+  for (const p of parts) {
+    const isCloth = close(p.color, garment), isPants = close(p.color, pants) && p.sourceIndex < 13;
+    const m = isCloth ? cloth : material(`Source part ${p.sourceIndex}`, p.color,
+      isPants && ![0, 6].includes(p.sourceIndex) ? 0 : undefined);
+    let made;
+    if (p.vertices.length === 36 && Math.min(...p.size) > 0.0018) {
+      // Keep every source panel, trim strip, laptop half, folder and bag in the same bounds.
+      const r = Math.min(0.0035 * scaled, Math.min(...p.size) * 0.24);
+      made = roundedBox(m, ...p.center, ...[p.size[0], p.size[1], p.size[2]], r, { seg: 1, res: 10, uv: 0.25 });
+      made.sourceIndex = p.sourceIndex;
     } else {
-      // A short nape lock gives the rear silhouette its measured depth while reading as hair, not a carried pack.
-      soft(HAIR, headW * 0.08, headY - headH * 0.48, -D * 0.34, headW * 0.05, headH * 0.06, D * 0.32, 0.003, 0.12);
+      made = compactGeometry(p, m); allParts().push(made);
     }
+    if ([1, 2, 3, 4, 5, 7, 8, 9, 10, 11].includes(p.sourceIndex)) {
+      // Give the source's overlapping knee/ankle rounds one continuous trouser normal field.
+      // This removes bright joint bands without changing a single silhouette vertex.
+      const offset = p.sourceIndex > 5 ? 6 : 0;
+      const stations = [parts[offset + 5], parts[offset + 3], parts[offset + 2]];
+      for (let i = 0; i < made.positions.length; i += 3) {
+        const y = made.positions[i + 1];
+        const high = y < stations[1].center[1] ? 1 : 2, a = stations[high - 1], b = stations[high];
+        const t = Math.max(0, Math.min(1, (y - a.center[1]) / (b.center[1] - a.center[1])));
+        const center = a.center.map((x, k) => x + (b.center[k] - x) * t);
+        const radii = a.size.map((x, k) => (x + (b.size[k] - x) * t) / 2);
+        const normal = unit([(made.positions[i] - center[0]) / radii[0], 0.02,
+          (made.positions[i + 2] - center[2]) / radii[2]]);
+        for (let k = 0; k < 3; k++) made.normals[i + k] = normal[k];
+      }
+    }
+    built.push(made);
   }
 
-  // Adult and preschool learners wear the source's small cool-toned spectacles: top/bottom rims, bridge and temples.
-  if (look.glasses) {
-    const frameY = headY + headH * 0.05, frameZ = faceZ + D * 0.023;
+  const print = (m, x, y, z, w, h, side = 1, region) => {
+    const p = decal(m, x, y, z, w, h, side > 0 ? '+z' : '-z');
+    if (region) {
+      const [u, v, uw, vh] = region;
+      for (let i = 0; i < p.uvs.length; i += 2) { p.uvs[i] = u + p.uvs[i] * uw; p.uvs[i + 1] = v + p.uvs[i + 1] * vh; }
+    }
+    return p;
+  };
+  const surfacePrint = (p, m, x, y, w, h, side = 1, region) => print(m, x, y,
+    surfaceZ(p, x, y, side) + side * epsilon, w, h, side, region);
+
+  // Thin ribbons follow the source mesh, including the tapered torso and slanted trouser legs.
+  const stitch = (p, m, points, width, side = 1) => {
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i], dx = b[0] - a[0], dy = b[1] - a[1];
+      const length = Math.hypot(dx, dy), ox = -dy / length * width / 2, oy = dx / length * width / 2;
+      const xy = [[a[0] + ox, a[1] + oy], [a[0] - ox, a[1] - oy], [b[0] - ox, b[1] - oy], [b[0] + ox, b[1] + oy]];
+      const positions = xy.flatMap(([x, y]) => [x, y, surfaceZ(p, x, y, side) + side * epsilon]);
+      const made = { material: m, positions, normals: Array.from({ length: 4 }, () => [0, 0, side]).flat(),
+        uvs: [0, 0, 1, 0, 1, 1, 0, 1], indices: side > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2], decal: true,
+        box: { min: [0, 1, 2].map(k => Math.min(...positions.filter((_, n) => n % 3 === k))), max: [0, 1, 2].map(k => Math.max(...positions.filter((_, n) => n % 3 === k))) } };
+      allParts().push(made);
+    }
+  };
+  const [tw, th] = torso.size, [tx, ty] = torso.center;
+  const st = 0.00125 * scaled;
+  for (const side of [-1, 1]) {
+    // Shoulder yoke, hem double stitching and fine vertical side seams.
+    stitch(torso, seam, [[tx - tw * 0.36, ty + th * 0.28], [tx, ty + th * 0.25], [tx + tw * 0.36, ty + th * 0.28]], st, side);
+    for (const t of [0.398, 0.412]) stitch(torso, seam, [[tx - tw * 0.32, ty - th * t], [tx, ty - th * (t + 0.015)], [tx + tw * 0.32, ty - th * t]], st * 0.7, side);
+    for (const s of [-1, 1]) stitch(torso, seam, [[tx + s * tw * 0.39, ty - th * 0.31], [tx + s * tw * 0.42, ty], [tx + s * tw * 0.42, ty + th * 0.27]], st * 0.7, side);
+  }
+  // A short neckline stays entirely on the source shirt, below its original neck.
+  stitch(torso, seam, [[-tw * 0.19, ty + th * 0.37], [-tw * 0.12, ty + th * 0.31], [0, ty + th * 0.29], [tw * 0.12, ty + th * 0.31], [tw * 0.19, ty + th * 0.37]], st);
+
+  const badge = parts.find(p => p.vertices.length === 36 && close(p.color, ivory) && p.center[2] < torso.max[2] + row.d * 0.10 && p.center[2] > torso.max[2] && p.size[0] > tw * 0.15 && p.size[0] < tw * 0.30);
+  if (badge) print(label, badge.center[0], badge.center[1], badge.max[2] + epsilon,
+    badge.size[0] * 0.86, badge.size[1] * 0.64, 1, [0, 0.25, 1, 0.25]);
+  // Tonal cuff stitching follows the original sleeve, leaving exposed adult forearms bare.
+  for (const cuff of parts.filter(p => close(p.color, garment) && p.vertices.length === 180 &&
+    p.center[1] < ty + th * 0.06 && Math.abs(p.center[0]) > tw * 0.26)) {
+    for (const t of [-0.12, -0.18]) stitch(cuff, seam,
+      [[cuff.center[0] - cuff.size[0] * 0.22, cuff.center[1] + cuff.size[1] * t],
+       [cuff.center[0] + cuff.size[0] * 0.22, cuff.center[1] + cuff.size[1] * t]], st * 0.7);
+  }
+
+  // Rear patch-pocket stitching and a small woven maker tag do not widen the trousers.
+  const hip = parts[12];
+  for (const s of [-1, 1]) {
+    const px = s * hip.size[0] * 0.25, py = hip.center[1];
+    stitch(hip, trouserSeam, [[px - hip.size[0] * 0.075, py + hip.size[1] * 0.13], [px - hip.size[0] * 0.07, py - hip.size[1] * 0.08], [px, py - hip.size[1] * 0.13], [px + hip.size[0] * 0.07, py - hip.size[1] * 0.08], [px + hip.size[0] * 0.075, py + hip.size[1] * 0.13]], st * 0.75, -1);
+  }
+  // Small shoe vamp stitches and two rows of tonal laces, all inside the original foot outlines.
+  for (const index of [0, 6]) {
+    const foot = parts[index], [x, y, z] = foot.center, [w, h, d] = foot.size;
+    for (const yy of [0.16, 0.30]) surfacePrint(foot, trouserSeam, x, y + h * yy, w * 0.46, st * 0.9);
+    const soleY = foot.min[1] + h * 0.23;
+    stitch(foot, trouserSeam, [[x - w * 0.26, soleY], [x, soleY - h * 0.025], [x + w * 0.26, soleY]], st * 0.75);
+  }
+
+  // Keep the source's fingers and thumb geometry. Add only shallow knuckle creases.
+  const palms = parts.filter(p => close(p.color, head.color) && p.vertices.length === 240);
+  const skinCrease = material('Skin · subtle finger crease', head.color.map(x => x * 0.88));
+  for (const palm of palms) for (const s of [-1, 0, 1]) surfacePrint(palm, skinCrease,
+    palm.center[0] + s * palm.size[0] * 0.20, palm.center[1] - palm.size[1] * 0.15,
+    palm.size[0] * 0.085, 0.0009 * scaled);
+
+  if (laptop) {
+    const base = parts.find(p => p.vertices.length === 36 && close(p.color, trim) && p.size[2] > row.d * 0.25);
+    const screen = parts.find(p => p.vertices.length === 36 && Math.abs(p.color[0] * 255 - 124) < 1);
+    const lid = parts.find(p => p.vertices.length === 36 && close(p.color, pants) && p.center[1] > row.h * 0.60);
+    // Keyboard islands, trackpad, fine palm-rest engraving and a separate hinge remain on the horizontal base.
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 10; c++) decal(ink,
+      base.center[0] + (c - 4.5) * base.size[0] * 0.078, base.max[1] + epsilon,
+      base.min[2] + base.size[2] * (0.21 + r * 0.105), base.size[0] * 0.063, base.size[2] * 0.065, 'up');
+    decal(ink, base.center[0], base.max[1] + epsilon, base.min[2] + base.size[2] * 0.64,
+      base.size[0] * 0.28, base.size[2] * 0.12, 'up');
+    decal(frame, base.center[0], base.max[1] + epsilon * 2, base.min[2] + base.size[2] * 0.64,
+      base.size[0] * 0.265, base.size[2] * 0.102, 'up');
+    const displayInk = material('Original screen hue · learning interface', screen.color, 1);
+    print(displayInk, screen.center[0], screen.center[1], screen.max[2] + epsilon,
+      screen.size[0] * 0.91, screen.size[1] * 0.86, 1, [0, 0.5, 1, 0.5]);
+    print(paper, lid.center[0], lid.max[1] - lid.size[1] * 0.035, lid.max[2] + epsilon,
+      0.004 * scaled, 0.004 * scaled);
+    print(label, lid.center[0], lid.center[1], lid.min[2] - epsilon,
+      lid.size[0] * 0.36, lid.size[1] * 0.13, -1, [0, 0, 1, 0.25]);
     for (const s of [-1, 1]) {
-      const ex = s * headW * 0.23, ew = headW * 0.24, eh = headH * 0.145, t = Math.max(0.003, W * 0.008);
-      flat(TRIM, ex, frameY + eh / 2, frameZ, ew, t, D * 0.009);
-      flat(TRIM, ex, frameY - eh / 2, frameZ, ew, t, D * 0.009);
-      for (const dx of [-1, 1]) flat(TRIM, ex + dx * ew / 2, frameY, frameZ, t, eh, D * 0.009);
+      decal(ink, base.center[0] + s * base.size[0] * 0.33, base.max[1] + epsilon,
+        base.min[2] + base.size[2] * 0.13, base.size[0] * 0.12, base.size[2] * 0.016, 'up');
+      for (const t of [0.48, 0.70]) decal(ink, base.center[0] + s * base.size[0] * 0.5001,
+        base.center[1], base.min[2] + base.size[2] * t, base.size[2] * 0.085,
+        base.size[1] * 0.22, s > 0 ? '+x' : '-x');
     }
-    flat(TRIM, 0, frameY, frameZ + D * 0.003, headW * 0.12, W * 0.008, D * 0.01);
-    for (const s of [-1, 1]) flat(TRIM, s * headW * 0.50, frameY + headH * 0.012, frameZ - D * 0.025, headW * 0.14, W * 0.008, D * 0.055);
+  } else {
+    const folders = parts.filter(p => p.vertices.length === 36 && p.center[2] > torso.max[2] + row.d * 0.12 && p.size[0] > row.w * 0.40 && p.size[1] > row.h * 0.12);
+    const cover = folders.find(p => close(p.color, ivory)) || folders[0];
+    const z = cover.max[2] + epsilon, [x, y] = cover.center, [w, h, d] = cover.size;
+    // Preserve the original ruled cover and colour border; put printing in its unused lower area.
+    print(label, x + w * 0.09, y - h * 0.245, z, w * 0.66, h * 0.20, 1, [0, 0, 1, 0.25]);
+    print(frame, x - w * 0.43, y, z, w * 0.012, h * 0.84);
+    for (const sy of [-1, 1]) print(frame, x - w * 0.43, y + sy * h * 0.35, z + epsilon,
+      w * 0.045, h * 0.008);
+    // Paper-edge layering on the original book's narrow right side.
+    const facing = '+x';
+    for (const t of [-0.22, 0, 0.22]) decal(paper, cover.max[0] + epsilon, y, cover.center[2] + d * t, d * 0.025, h * 0.86, facing);
   }
 
-  // Small Korean school / learner ID badge and a shirt-side seam.
-  const badgeX = torsoW * 0.32, badgeY = torsoY + torsoH * 0.34;
-  soft(IVORY, badgeX, badgeY, torsoFront + D * 0.02, torsoW * 0.18, torsoH * 0.105, D * 0.018, 0.005, 0.35);
-  decal(LABEL, badgeX, badgeY, torsoFront + D * 0.03, torsoW * 0.16, torsoH * 0.073, '+z');
-  flat(TRIM, -torsoW * 0.38, torsoY - torsoH * 0.39, torsoFront + 0.003, H * 0.003, torsoH * 0.15, D * 0.002);
-
-  // A warm-ivory rear school bag belongs only to the preschool source models; straps and buckle stay on the same back.
   if (child) {
-    const bagW = W * 0.39, bagH = H * 0.235, bagD = D * 0.12, bagY = H * 0.505;
-    const bagZ = -D / 2 + bagD / 2;
-    const bagRearZ = -D / 2;
-    soft(IVORY, 0, bagY, bagZ, bagW, bagH, bagD, 0.025, 0.12);
-    for (const s of [-1, 1]) {
-      // The source bag straps use the cool blue-grey frame colour, and sit on its visible rear face.
-      decal(TRIM, s * bagW * 0.35, bagY + bagH * 0.17, bagRearZ, bagW * 0.10, bagH * 0.72, '-z');
-      decal(TRIM, s * bagW * 0.35, bagY - bagH * 0.34, bagRearZ, bagW * 0.12, H * 0.012, '-z');
+    const bag = parts.find(p => p.vertices.length === 36 && close(p.color, ivory) && p.center[2] < torso.min[2] && p.size[1] > row.h * 0.15);
+    const pocket = parts.find(p => p.vertices.length === 36 && close(p.color, ivory) && p.min[2] < bag.min[2]);
+    const [x, y] = bag.center, [w, h] = bag.size;
+    for (const sx of [-1, 1]) stitch(bag, frame, [[x + sx * w * 0.42, y - h * 0.37], [x + sx * w * 0.44, y + h * 0.32]], st * 0.8, -1);
+    stitch(bag, frame, [[x - w * 0.32, y + h * 0.37], [x + w * 0.32, y + h * 0.37]], st, -1);
+    // The rear pocket sets the catalog's rearmost point. Print directly on its existing
+    // rounded surface so an offset decal cannot enlarge either child's exact depth.
+    const pocketMesh = built[pocket.sourceIndex];
+    pocketMesh.material = label;
+    for (let i = 0; i < pocketMesh.positions.length / 3; i++) {
+      if (pocketMesh.normals[i * 3 + 2] < -0.65) {
+        pocketMesh.uvs[i * 2] = (pocket.max[0] - pocketMesh.positions[i * 3]) / pocket.size[0];
+        pocketMesh.uvs[i * 2 + 1] = 0.25 + (pocket.max[1] - pocketMesh.positions[i * 3 + 1]) / pocket.size[1] * 0.25;
+      } else { pocketMesh.uvs[i * 2] = 0.995; pocketMesh.uvs[i * 2 + 1] = 0.995; }
     }
-    decal(IVORY, 0, bagY + bagH * 0.22, bagRearZ, bagW * 0.58, bagH * 0.30, '-z');
-    decal(TRIM, 0, bagY - bagH * 0.28, bagRearZ, bagW * 0.08, bagH * 0.10, '-z');
-    decal(LABEL, 0, bagY + bagH * 0.22, bagRearZ, bagW * 0.43, bagH * 0.17, '-z');
+    // A very shallow zip pull, rounded and contained within the original bag outline.
+    roundedBox(frame, x + w * 0.29, y + h * 0.31, bag.min[2] - epsilon,
+      w * 0.028, h * 0.075, 0.0015 * scaled, 0.0004 * scaled, { seg: 1, res: 10 });
   }
 
-  // Bounds are intentional: shoe soles touch y=0, crown/cap reaches H, hands reach +/-W/2,
-  // and the held folder/device or child's bag set the catalog's front/back depth.
-  const textures = [
-    await fabricTexture(garmentTextureColor(look.clothes), { seed: 197 + Object.keys(looks).indexOf(row.short), size: 256 }),
-    await labelTexture([{ text: look.title, size: 42, color: '#556d76' }, { text: look.sub, size: 29, color: '#78664f' }],
-      { paper: '#dad0b9', border: '#9ab0b3', radius: 12, out: [256, 112] }),
-  ];
-  const materials = [
-    { name: 'Source garment colour and fabric', texture: 0 },
-    { name: 'Source skin', color: rgb(look.skin) },
-    { name: 'Source hair', color: rgb(look.hair) },
-    { name: 'Source trousers', color: rgb(pants) },
-    { name: 'Shoe leather', color: rgb(shoe) },
-    { name: 'Original warm ivory paper and details', color: rgb(pale) },
-    { name: 'Original blue-grey equipment and seams', color: rgb(trim) },
-    { name: 'Original blue-grey tablet screen', color: rgb(screen) },
-    { name: 'Hair-dark controls', color: rgb(darken(look.hair, 0.82)) },
-    { name: 'Warm Korean label', texture: 1 },
-  ];
-  return { materials, textures };
+  // Validate every retained component rather than trusting only the overall catalog envelope.
+  for (const p of parts) {
+    const builtPart = built[p.sourceIndex];
+    const min = [0, 1, 2].map(k => Math.min(...builtPart.positions.filter((_, i) => i % 3 === k)));
+    const max = [0, 1, 2].map(k => Math.max(...builtPart.positions.filter((_, i) => i % 3 === k)));
+    for (let k = 0; k < 3; k++) if (Math.abs(min[k] - p.min[k]) > 0.00001 || Math.abs(max[k] - p.max[k]) > 0.00001)
+      throw new Error(`${row.short}: source part ${p.sourceIndex} bounds changed`);
+  }
+  const textures = await texturesForBundle();
+  const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
+  if (points > 6000 || textures.length > 6) throw new Error(`${row.short}: bundle budget exceeded: ${points} points, ${textures.length} textures`);
+  return { materials, textures, bake: { strength: 0.22, far: row.h * 0.08 } };
 }

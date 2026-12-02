@@ -163,12 +163,15 @@ async function makeTeacher(row) {
   const art = map ? await drawing(mapArt('우리동네 길'), 360, 240) : await drawing(cardArt('선생님', '친절한 안내'), 320, 150);
   const out = person(row, map, row.short.endsWith('teacher-003'));
   out.textures[0] = art;
+  out.bake = { rays: 32, far: 0.08, strength: 0.18 };
   return out;
 }
 
 function polygon(mat, points, z) {
-  const P = [0, 0, z, ...points.flatMap(([x, y]) => [x, y, z])], U = [0.5, 0.5, ...points.flatMap(([x, y]) => [x, y])], I = [];
-  for (let i = 0; i < points.length; i++) I.push(0, i + 1, ((i + 1) % points.length) + 1);
+  const cx = (Math.min(...points.map((p) => p[0])) + Math.max(...points.map((p) => p[0]))) / 2;
+  const cy = (Math.min(...points.map((p) => p[1])) + Math.max(...points.map((p) => p[1]))) / 2;
+  const P = [cx, cy, z, ...points.flatMap(([x, y]) => [x, y, z])], U = [0.5, 0.5, ...points.flatMap(([x, y]) => [x, y])], I = [];
+  for (let i = 0; i < points.length; i++) I.push(0, ((i + 1) % points.length) + 1, i + 1);
   const n = Array(P.length / 3).fill([0, 0, 1]).flat();
   const p = { material: mat, positions: P, normals: n, uvs: U, indices: I, decal: true };
   p.box = { min: [Math.min(...P.filter((_, i) => i % 3 === 0)), Math.min(...P.filter((_, i) => i % 3 === 1)), z - 0.001], max: [Math.max(...P.filter((_, i) => i % 3 === 0)), Math.max(...P.filter((_, i) => i % 3 === 1)), z + 0.001] };
@@ -212,7 +215,7 @@ async function makeRabbit(row) {
   }
   const art = await drawing(mapArt('안내 지도'), 360, 240);
   fitExact(row); budget(row);
-  return { materials: mats, textures: [art] };
+  return { materials: mats, textures: [art], bake: { rays: 32, far: 0.08, strength: 0.18 } };
 }
 
 async function makeRobot(row) {
@@ -253,7 +256,7 @@ async function makeRobot(row) {
   const art = await drawing(cardArt('도움 로봇', '반가워요'), 320, 150);
   decal(M.paper, 0, 0.514, 0.172, 0.083, 0.027, '+z');
   fitExact(row); budget(row);
-  return { materials: mats, textures: [art] };
+  return { materials: mats, textures: [art], bake: { rays: 32, far: 0.08, strength: 0.18 } };
 }
 
 async function makeExplorer(row) {
@@ -297,7 +300,7 @@ async function makeExplorer(row) {
 
   const art = await drawing(cardArt('탐험대', '함께 찾아봐요'), 320, 150);
   fitExact(row); budget(row);
-  return { materials: mats, textures: [art] };
+  return { materials: mats, textures: [art], bake: { rays: 32, far: 0.08, strength: 0.18 } };
 }
 
 export default async function make(row) {
