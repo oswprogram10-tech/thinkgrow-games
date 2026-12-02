@@ -103,21 +103,21 @@ function roundedTreeBench(row) {
   const W = row.w;
   // Broad slatted seat and the segmented back on the three characteristic iron standards.
   const seatZ = [-.24, -.08, .08, .24];
-  for (const z of seatZ) b(M.darkWood, 0, .466, z, W, .050, .158, .018, .66);
+  for (const z of seatZ) b(M.darkWood, 0, .466, z, W, .050, .145, .018, .66);
   for (const y of [.69, .79, .89]) b(M.darkWood, 0, y, -.245, W, .067, .060, .014, .42);
   for (const z of seatZ) for (const x of [-.68, .68]) screwTop(x, .492, z, M.brass, .008);
   for (const y of [.69, .79, .89]) for (const x of [-.48, 0, .48]) screwFront(x, y, -.212, M.brass, .007);
 
   for (const x of [-.52, 0, .52]) {
-    b(M.iron, x, .244, .14, .064, .46, .064, .012, .26);
-    b(M.iron, x, .018, .14, .088, .036, .088, .009, .18);
-    b(M.iron, x, .704, -.235, .050, .56, .050, .012, .28);
+    // The three original standards run from the ground through the seat to the finials.
+    b(M.iron, x, .488, -.235, .052, .956, .052, .012, .42);
+    b(M.iron, x, .018, -.235, .084, .036, .084, .009, .18);
     c(M.brass, x, .975, -.235, .024, .050, 'y', 8);
-    b(M.iron, x, .428, -.05, .052, .035, .33, .009, .3);
     screwFront(x, .52, .176, M.brass, .008);
   }
-  for (const z of [-.12, .12]) b(M.iron, 0, .106, z, 1.02, .034, .034, .008, .4);
-  b(M.iron, 0, .428, .14, 1.08, .038, .036, .009, .4);
+  b(M.iron, 0, .106, -.235, 1.02, .034, .034, .008, .4);
+  b(M.iron, 0, .428, -.18, 1.08, .038, .036, .009, .4);
+  b(M.iron, 0, .428, .16, 1.08, .038, .036, .009, .4);
   b(M.darkWood, 0, .410, .235, 1.42, .032, .035, .008, .45);
   plaque('나무 그늘 · 천천히 쉬어요', 0, .407, .255, .30, .055);
   return 'tree';
@@ -148,7 +148,7 @@ function pergolaGardenBench(row) {
 
   // Four substantial pergola posts and a perimeter crown, all within the original outline.
   for (const x of [-.78, .78]) for (const z of [-.25, .25]) {
-    b(M.darkWood, x, 1.055, z, .080, 1.99, .080, .016, .62);
+    b(M.wood, x, 1.055, z, .080, 1.99, .080, .016, .62);
     b(M.iron, x, .032, z, .102, .064, .102, .012, .24);
     b(M.lightWood, x, 1.995, z, .115, .11, .115, .018, .32);
     for (const y of [.40, 1.94, 2.01]) screwFront(x, y, z + .041, M.brass, .008);
@@ -167,7 +167,7 @@ function pergolaGardenBench(row) {
     b(M.darkWood, x, .374, 0, .17, .022, .37, .006, .18);
     decal(M.soil, x, .386, 0, .125, .30, 'up');
     b(M.green, x, .410, 0, .105, .042, .16, .018, .11);
-    c(M.red, x + .025, .426, .055, .024, .052, 'y', 8);
+    c(M.red, x + .025, .432, .055, .030, .056, 'y', 8);
   }
   return 'pergola';
 }
@@ -231,7 +231,7 @@ export default async function make(row) {
     ],
     textures: [
       await woodTexture({ base: [198, 130, 66], grain: .055 }, { size: 256, seed: 271 }),
-      await woodTexture({ base: [141, 75, 34], grain: .065 }, { size: 256, seed: 272 }),
+      await woodTexture({ base: [132, 63, 23], grain: .065 }, { size: 256, seed: 272 }),
       await woodTexture({ base: [221, 150, 83], grain: .045 }, { size: 256, seed: 273 }),
       await concreteTexture([175, 190, 202], { size: 128, seed: 274 }),
       await metalTexture(P.steel, { size: 128, seed: 275 }),

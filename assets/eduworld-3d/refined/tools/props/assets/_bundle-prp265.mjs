@@ -1,7 +1,8 @@
 // Six classroom work tables refined from the original models. Main surfaces,
 // frames, panels and drawer colours are sampled from each matching source GLB.
 import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE, labelTexture } from '../../style.mjs';
+import { PALETTE, labelTexture, woodTexture } from '../../style.mjs';
+import { originalDesk, tiltedBox } from './_bundle-prp265-original.mjs';
 
 const rgb = values => [...values.map(value => value / 255), 1];
 const MATERIALS = [
@@ -187,44 +188,50 @@ function teacherLDesk({ w: W, d: D, h: H }) {
   return { materials: MATERIALS, textures: [labelMaterial('교사용 책상')], bake: { strength: 0.12 } };
 }
 
-function pointOnDraftTop(z, centerY, angle, thickness) {
-  return centerY - Math.sin(angle) * z + Math.cos(angle) * thickness / 2;
-}
-
-function draftingDesk({ w: W, d: D, h: H }) {
-  const angle = 13 * Math.PI / 180, thickness = 0.035, boardD = (D - thickness * Math.sin(angle)) / Math.cos(angle), centerY = 0.72;
-  const board = rb(DRAFT, 0, centerY, 0, W, thickness, boardD, 0.012, SOFT);
-  transform(board, { rotX: 13, about: [0, centerY, 0] });
-
-  // Four straight steel legs, paired rear supports and the original raised pencil ledge.
-  const legTop = 0.66, lx = W / 2 - 0.095, lz = D / 2 - 0.105;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) leg(sx * lx, sz * lz, legTop, 0.05);
-  const railZ = -boardD / 2 + 0.014, railH = 0.051;
-  const rail = rb(EDGE, 0, centerY, railZ, W - 0.05, railH, 0.025, 0.007, SOFT);
-  transform(rail, { rotX: 13, about: [0, centerY, 0] });
-
-  for (const sx of [-1, 1]) {
-    const y0 = 0.15, z0 = 0.15, y1 = 0.685, z1 = -0.19;
-    const len = Math.hypot(y1 - y0, z1 - z0), midY = (y0 + y1) / 2, midZ = (z0 + z1) / 2;
-    const brace = rb(FRAME, sx * 0.43, midY, midZ, 0.028, len, 0.028, 0.006, FAST);
-    transform(brace, { rotX: Math.atan2(z1 - z0, y1 - y0) * 180 / Math.PI, about: [sx * 0.43, midY, midZ] });
-    cylinder(METAL, sx * 0.50, 0.45, -0.04, 0.018, 0.024, { axis: 'x', seg: 14, bevel: 0.003, res: 1 });
+async function draftingDesk(row) {
+  const source = await originalDesk(row.short), originals = source.primitives[0].boxes;
+  const top = originals[4], lip = originals[5], slab = tiltedBox(top);
+  const [cx, cy, cz] = slab.center, radians = slab.angle * Math.PI / 180;
+  // Reconstruct the source's 11-degree tilt, 65-mm board and exact leg centres.
+  // All tabletop details are rotated with the board so none hover above its face.
+  const onBoard = (material, x, y, z, w, h, d, radius = 0.004, options = FAST) => {
+    const part = rb(material, cx + x, cy + y, cz + z, w, h, d, radius, options);
+    return transform(part, { rotX: slab.angle, about: slab.center });
+  };
+  onBoard(EDGE, 0, 0, 0, slab.width, slab.height, slab.depth, 0.008, SOFT);
+  rb(DRAFT, ...lip.center, ...lip.size, 0.004, SOFT);
+  for (const original of originals.slice(0, 4)) {
+    rb(FRAME, ...original.center, ...original.size, 0.006, FAST);
+    rb(RUBBER, original.center[0], 0.011, original.center[2], original.size[0], 0.022, original.size[2], 0.004, FAST);
+    // Straight upper sockets join the high pair of legs to the tilted board.
+    const localZ = original.center[2] - cz;
+    const boardBottom = cy - Math.tan(radians) * localZ - slab.height / (2 * Math.cos(radians));
+    if (boardBottom > original.max[1]) {
+      const bottom = original.max[1] - 0.012, upper = boardBottom + 0.008;
+      rb(FRAME, original.center[0], (bottom + upper) / 2, original.center[2], 0.036, upper - bottom, 0.036, 0.005, FAST);
+      cylinder(METAL, original.center[0] + Math.sign(original.center[0]) * 0.02, original.max[1] - 0.028, original.center[2], 0.009, 0.005, { axis: 'x', seg: 10, res: 1 });
+    }
+    rb(METAL, original.center[0], 0.15, original.center[2], original.size[0] + 0.001, 0.006, original.size[2] + 0.001, 0.002, FAST);
   }
-
-  // Adjustable drawing pins are original signature details; keep them within the upper ledge height.
-  const pinY = (x, z) => pointOnDraftTop(z, centerY, angle, thickness);
+  // Original blue-grey drawing pins, a shallow pencil stop and engraved ruler ticks.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const px = sx * (W / 2 - 0.075), pz = sz * (boardD / 2 - 0.075), py = pinY(px, pz);
-    cylinder(METAL, px, py + 0.006, pz, 0.009, 0.012, { seg: 12, bevel: 0.002, res: 1 });
+    const x = sx * 0.48, z = sz * 0.255;
+    const pin = cylinder(FRAME, cx + x, cy + slab.height / 2 + 0.006, cz + z, 0.01, 0.014, { seg: 12, res: 1, bevel: 0.001 });
+    transform(pin, { rotX: slab.angle, about: slab.center });
   }
-  // Front-facing name rail, shallow angle scale ticks and the pencil groove remain legible without changing the board colour.
-  rb(EDGE, 0, 0.68, D / 2 - 0.02, 0.42, 0.035, 0.012, 0.004, FAST);
-  frontPlaque(0, 0.68, D / 2 - 0.014, 0.28, 0.05, '+z');
-  for (let i = -3; i <= 3; i++) {
-    const z = 0.12 + i * 0.018;
-    rb(EDGE, -0.36 + (i % 2 === 0 ? 0.005 : 0), pointOnDraftTop(z, centerY, angle, thickness) + 0.001, z, i % 2 === 0 ? 0.045 : 0.025, 0.002, 0.003, 0.001, FAST);
+  onBoard(DRAFT, 0, slab.height / 2 + 0.006, -slab.depth / 2 + 0.028, 0.72, 0.012, 0.012, 0.003);
+  frontPlaque(0, lip.center[1], lip.max[2] + 0.0003, 0.27, 0.027, '+z');
+  for (let i = 0; i <= 12; i++) {
+    onBoard(DRAFT, -0.29 + i * 0.035, slab.height / 2 + 0.0003, -0.245, 0.002, 0.0006, i % 3 ? 0.014 : 0.024, 0.0002);
   }
-  return { materials: MATERIALS, textures: [labelMaterial('제도 · 각도')], bake: { strength: 0.12 } };
+  // Keep each source colour on its source part; subtle grain stays in the tan board.
+  const materials = MATERIALS.map(material => ({ ...material }));
+  materials[FRAME] = { ...materials[FRAME], color: originals[0].color };
+  materials[EDGE] = { name: 'Source tan drafting board with fine wood grain', color: top.color, texture: 1 };
+  materials[DRAFT] = { ...materials[DRAFT], color: lip.color };
+  // A neutral texture modulates the source factor: baking its tan into an sRGB
+  // image would darken the original's linear vertex colour on import.
+  return { materials, textures: [labelMaterial('제도 책상'), woodTexture({ base: [255, 255, 255], grain: 0.015 }, { size: 128, seed: 265, marks: false })], bake: { strength: 0.04 } };
 }
 
 function accessibleDesk({ w: W, d: D, h: H }) {
@@ -258,11 +265,13 @@ function roundGroupDesk({ w: W, d: D, h: H }) {
   const armLength = 1.04, armW = 0.052;
   rb(FRAME, 0, 0.045, 0, armLength, 0.045, armW, 0.012, FAST);
   rb(FRAME, 0, 0.045, 0, armW, 0.045, armLength, 0.012, FAST);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    // Compact end pads and ferrules at the feet, all within the original footprint.
-    const x = sx * (armLength / 2 - 0.035), z = sz * (armLength / 2 - 0.035);
-    rb(RUBBER, x, 0.012, z, 0.10, 0.024, 0.10, 0.012, FAST);
-    rb(METAL, x, 0.072, z, 0.064, 0.009, 0.064, 0.006, FAST);
+  for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+    // Each foot and ferrule sits directly beneath an arm, touching its end.
+    const x = dx * (armLength / 2 - 0.035), z = dz * (armLength / 2 - 0.035);
+    rb(RUBBER, x, 0.012, z, 0.056, 0.024, 0.056, 0.006, FAST);
+    rb(METAL, x, 0.066, z, 0.054, 0.009, 0.054, 0.003, FAST);
+    fastener(x, 0.0715, z, 0.005);
+    decal(FRAME, x, 0.0731, z, 0.007, 0.001, 'up');
   }
   cylinder(FRAME, 0, shaftTop - 0.015, 0, 0.09, 0.025, { seg: 20, bevel: 0.005, res: 1 });
   // A small Korean table marker and four flush fasteners add a friendly shared-work identity.
