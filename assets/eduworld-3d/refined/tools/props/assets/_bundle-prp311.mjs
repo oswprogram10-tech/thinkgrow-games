@@ -104,6 +104,7 @@ export default async function make(row) {
     const y = boomRootY + (boomTipY - boomRootY) * t;
     box(M.boom, x, y, 0, 0.024, 0.052, 0.15, 0.008);
   }
+  box(M.boom, boomStart, H - 0.002, 0, 0.02, 0.004, 0.12, 0.001);
   pin(M.brass, boomStart, boomRootY, 0, 0.025, 0.19);
   pin(M.brass, boomEnd, boomTipY, 0, 0.023, 0.18);
 
