@@ -19,8 +19,8 @@ const MATERIALS = [
   { name: 'Warm accent', color: rgb(PALETTE.butter) },
 ];
 const [TOP, FRAME, BLUE, CABINET, OLIVE, PINK, EDGE, DRAFT, METAL, RUBBER, LABEL, ACCENT] = MATERIALS.map((_, i) => i);
-const FAST = { seg: 1, res: 0.4, uv: 0.4 };
-const SOFT = { seg: 2, res: 0.12, uv: 1 };
+const FAST = { seg: 1, res: 0.6, uv: 0.4 };
+const SOFT = { seg: 2, res: 0.4, uv: 1 };
 const ROUNDED = { seg: 1, res: 0.25, uv: 0.35 };
 
 const rb = (mat, x, y, z, w, h, d, r = 0.006, opts = ROUNDED) => roundedBox(mat, x, y, z, w, h, d, r, opts);
