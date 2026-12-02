@@ -113,9 +113,45 @@ function subdivide(vertices, triangles) {
   return { vertices: next, triangles: nextTriangles };
 }
 
-export function roundedSource(material, source, { iterations = 1, name = source.name } = {}) {
+function roundedTriangle(source) {
+  const { min, max } = source.box, cx = (min[0] + max[0]) / 2;
+  const corners = [[min[0], min[1]], [max[0], min[1]], [cx, max[1]]];
+  const center = [cx, min[1] + (max[1] - min[1]) / 3], outline = [];
+  for (let i = 0; i < 3; i++) {
+    const at = corners[i], before = mix(at, corners[(i + 2) % 3], .06), after = mix(at, corners[(i + 1) % 3], .06);
+    for (let j = 0; j <= 4; j++) {
+      const t = j / 4;
+      outline.push(mix(mix(before, at, t), mix(at, after, t), t));
+    }
+  }
+  const sortedZ = source.vertices.map(p => p[2]).sort((a, b) => a - b);
+  const thickness = sortedZ[3] - sortedZ[0], lean = sortedZ[5] - sortedZ[3];
+  const vertices = [], triangles = [], n = outline.length;
+  for (const [inset, depth] of [[.96, 0], [1, .12], [1, .88], [.96, 1]]) {
+    for (const p of outline) {
+      const xy = mix(center, p, inset), t = (xy[1] - min[1]) / (max[1] - min[1]);
+      vertices.push([xy[0], xy[1], min[2] + lean * t + thickness * depth]);
+    }
+  }
+  for (let layer = 0; layer < 3; layer++) for (let i = 0; i < n; i++) {
+    const a = layer * n + i, b = layer * n + (i + 1) % n, c = b + n, d = a + n;
+    triangles.push([a, b, c], [a, c, d]);
+  }
+  for (const front of [false, true]) {
+    const centerIndex = vertices.length, layer = front ? 3 : 0;
+    vertices.push([center[0], center[1], min[2] + lean / 3 + thickness * (front ? 1 : 0)]);
+    for (let i = 0; i < n; i++) {
+      const a = layer * n + i, b = layer * n + (i + 1) % n;
+      triangles.push(front ? [centerIndex, a, b] : [centerIndex, b, a]);
+    }
+  }
+  return { vertices, triangles };
+}
+
+export function roundedSource(material, source, { iterations = 1, triangle = false, name = source.name } = {}) {
   let vertices = source.vertices.map(p => [...p]), triangles = source.triangles;
-  for (let i = 0; i < iterations; i++) ({ vertices, triangles } = subdivide(vertices, triangles));
+  if (triangle) ({ vertices, triangles } = roundedTriangle(source));
+  else for (let i = 0; i < iterations; i++) ({ vertices, triangles } = subdivide(vertices, triangles));
   const current = bounds(vertices);
   // Fit each anatomical part independently, preserving every original centre and extent.
   vertices = vertices.map(p => p.map((v, k) => source.box.min[k]
@@ -139,4 +175,28 @@ export function roundedSource(material, source, { iterations = 1, name = source.
   }
   allParts().push(part);
   return part;
+}
+
+// Project a detail onto the actual rounded mesh rather than estimating an ellipsoid.
+export function surfacePoint(parts, point, { axis = 2, side = 1, offset = 0 } = {}) {
+  const axes = [0, 1, 2].filter(k => k !== axis), [u, v] = axes;
+  let hit = side > 0 ? -Infinity : Infinity;
+  for (const part of Array.isArray(parts) ? parts : [parts]) {
+    const P = part.positions, I = part.indices;
+    for (let i = 0; i < I.length; i += 3) {
+      const [a, b, c] = I.slice(i, i + 3).map(j => P.slice(j * 3, j * 3 + 3));
+      const denominator = (b[v] - c[v]) * (a[u] - c[u]) + (c[u] - b[u]) * (a[v] - c[v]);
+      if (Math.abs(denominator) < 1e-12) continue;
+      const x = ((b[v] - c[v]) * (point[u] - c[u]) + (c[u] - b[u]) * (point[v] - c[v])) / denominator;
+      const y = ((c[v] - a[v]) * (point[u] - c[u]) + (a[u] - c[u]) * (point[v] - c[v])) / denominator;
+      const z = 1 - x - y;
+      if (Math.min(x, y, z) < -1e-7) continue;
+      const at = a[axis] * x + b[axis] * y + c[axis] * z;
+      hit = side > 0 ? Math.max(hit, at) : Math.min(hit, at);
+    }
+  }
+  if (!Number.isFinite(hit)) throw new Error(`Detail outside source surface at ${point}`);
+  const result = [...point];
+  result[axis] = hit + side * offset;
+  return result;
 }

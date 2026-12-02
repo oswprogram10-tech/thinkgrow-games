@@ -1,11 +1,15 @@
 import { ellipsoid, tubePath, membrane, fitToCatalog } from './_bundle-prp239-geometry.mjs';
 import { sourcePalette, sourceMaterial } from './_bundle-prp239-materials.mjs';
 import { allParts } from '../../kit.mjs';
-import { sourceAnatomy, roundedSource } from './_bundle-prp239-source.mjs';
+import { sourceAnatomy, roundedSource, surfacePoint } from './_bundle-prp239-source.mjs';
 
 const E = ellipsoid;
 const T = tubePath;
 const scaled = (color, factor) => color.map(value => Math.min(1, value * factor));
+
+function surfaceCrease(material, part, path, radius = .0018, facing = {}) {
+  return T(material, path.map(point => surfacePoint(part, point, { ...facing, offset: radius * .12 })), radius, 6);
+}
 
 function eyePair(dark, glint, positions, size = .014) {
   for (const [x, y, z] of positions) {
@@ -57,11 +61,38 @@ function sloth(row, p, anatomy) {
   // The source's substantial 0.4 x 0.6 x 0.56 torso stays below its closely raised grips.
   // Component IDs come from the original GLB, including four limbs and all twelve claws.
   const claws = new Set([5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 19]);
-  anatomy.body.forEach((source, i) => roundedSource(claws.has(i) ? 1 : 0, source, {
+  const parts = anatomy.body.map((source, i) => roundedSource(claws.has(i) ? 1 : 0, source, {
     iterations: claws.has(i) ? 0 : 1,
     name: i === 0 ? 'sloth torso' : i === 1 ? 'sloth head' : source.name,
   }));
   anatomy.eyes.forEach((source, i) => roundedSource(i % 2 ? 4 : 3, source, { iterations: 0 }));
+  const face = [parts[0], parts[1]];
+  // Small muzzle, smiling mouth, brow creases, and individually curved pale claws.
+  const nose = surfacePoint(face, [0, .139, 0], { offset: -.004 });
+  E(2, ...nose, .021, .012, .009, 5, 8);
+  surfaceCrease(2, face, [[-.027, .116, 0], [0, .107, 0], [.027, .116, 0]], .0018);
+  for (const side of [-1, 1]) {
+    surfaceCrease(2, face, [[side * .034, .205, 0], [side * .060, .216, 0], [side * .084, .207, 0]], .0022);
+  }
+  // Soft palm webs connect all three claws to each wrist without extending the source pose.
+  const grips = [
+    [-.164, .786, .2170647, .057, .021, .031],
+    [-.148, .780, -.3329353, .044, .019, .030],
+    [.190, .786, .2170647, .038, .021, .031],
+    [.177, .780, -.3329353, .042, .019, .030],
+  ];
+  for (const [x, y, z, rx, ry, rz] of grips) {
+    const palm = E(0, x, y, z, rx, ry, rz, 6, 10);
+    surfaceCrease(2, palm, [[x - rx * .45, 0, z], [x, 0, z + .006], [x + rx * .45, 0, z]], .0015, { axis: 1 });
+  }
+  // Short, coat-coloured fur strokes follow both faces of the rounded torso.
+  for (const side of [-1, 1]) for (const y of [.31, .39, .47]) {
+    const x = side * (.095 - (y - .31) * .15);
+    surfaceCrease(2, parts[0], [[x, y, 0], [x + side * .008, y - .014, 0], [x + side * .003, y - .030, 0]], .0014);
+  }
+  for (const x of [-.09, 0, .09]) {
+    surfaceCrease(2, parts[0], [[x, .34, 0], [x + .006, .31, 0], [x, .28, 0]], .0015, { side: -1 });
+  }
 }
 
 function bat(row, p) {
@@ -164,11 +195,33 @@ function kangaroo(row, p, anatomy) {
   // Reconstruct the original connected, seated pose part by part: upright pear torso,
   // head immediately above it, small forearms, bent hind legs, flat feet and support tail.
   const innerEars = new Set([3, 9]), ears = new Set([2, 3, 8, 9]);
-  anatomy.body.forEach((source, i) => roundedSource(innerEars.has(i) ? 1 : 0, source, {
-    iterations: ears.has(i) ? 2 : 1,
+  const parts = anatomy.body.map((source, i) => roundedSource(innerEars.has(i) ? 1 : 0, source, {
+    triangle: ears.has(i),
     name: i === 0 ? 'kangaroo torso' : i === 1 ? 'kangaroo head' : source.name,
   }));
   anatomy.eyes.forEach((source, i) => roundedSource(i % 2 ? 4 : 3, source, { iterations: 0 }));
+  const nose = surfacePoint(parts[1], [0, 1.118, 0], { offset: -.003 });
+  E(2, ...nose, .018, .011, .010, 5, 8);
+  for (const side of [-1, 1]) E(3, nose[0] + side * .008, nose[1] + .001, nose[2] + .008, .0028, .0023, .002, 4, 6);
+  surfaceCrease(2, parts[1], [[-.025, 1.096, 0], [0, 1.087, 0], [.025, 1.096, 0]], .0017);
+  // A curved pouch opening and a light lower seam sit directly against the belly.
+  surfaceCrease(2, parts[0], [[-.105, .648, 0], [-.055, .627, 0], [0, .620, 0], [.055, .627, 0], [.105, .648, 0]], .003);
+  surfaceCrease(2, parts[0], [[-.105, .631, 0], [-.106, .557, 0], [-.062, .503, 0], [0, .488, 0], [.062, .503, 0], [.106, .557, 0], [.105, .631, 0]], .0014);
+  for (const [side, hand, foot, ear] of [[-1, 5, 7, 3], [1, 11, 13, 9]]) {
+    // Forepaw knuckles and toe separations respect the original small hands and flat feet.
+    for (const dx of [-.013, .013]) {
+      const x = side * .17 + dx;
+      surfaceCrease(2, parts[hand], [[x, .602, 0], [x, .592, 0], [x, .582, 0]], .0013);
+    }
+    for (const dx of [-.025, .025]) {
+      const x = side * .19 + dx;
+      surfaceCrease(2, parts[foot], [[x, 0, .578], [x, 0, .615], [x, 0, .646]], .0016, { axis: 1 });
+    }
+    surfaceCrease(2, parts[ear], [[side * .1196, 1.235, 0], [side * .1196, 1.30, 0], [side * .1196, 1.37, 0]], .0012);
+    for (const y of [.81, .89]) {
+      surfaceCrease(2, parts[0], [[side * .14, y, 0], [side * .148, y - .018, 0], [side * .144, y - .035, 0]], .0012);
+    }
+  }
 }
 
 function buildMaterials(name, source) {
