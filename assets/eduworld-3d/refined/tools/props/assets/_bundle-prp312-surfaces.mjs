@@ -3,7 +3,7 @@ import { PALETTE, WOODS, paintTexture, woodTexture, drawing } from '../../style.
 
 export const srgbLinear = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 const white = PALETTE.white;
-export const BASES = [white, WOODS.birch.base, white, white];
+export const BASES = [white, WOODS.birch.base, white, white, null, white];
 export const ATLAS = {
   titles: [[0, 0, 512, 72], [0, 72, 512, 72], [0, 144, 512, 72]],
   serials: [[0, 216, 160, 56], [160, 216, 160, 56], [320, 216, 160, 56]],
@@ -41,6 +41,12 @@ export function sharedTextures() {
         return white.map((c) => c * (0.995 + (wave > 0.9 ? 0.025 : 0) + (fbm(u, v, 5, 314) - 0.5) * 0.015));
       }),
       await drawing(svg, 512, 512),
+      await texture(128, (u, v) => {
+        const row = Math.floor(v * 12), offset = row % 2 ? 0.5 : 0;
+        const across = (u * 9 + offset) % 1, along = (v * 12) % 1;
+        const needle = Math.abs(across - 0.5 - (along - 0.5) * 0.54) < 0.035;
+        return white.map((c) => c * (needle ? 0.94 : 1.004));
+      }),
     ];
   })();
 }

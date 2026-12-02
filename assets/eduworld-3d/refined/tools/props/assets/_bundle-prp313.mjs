@@ -57,33 +57,32 @@ function pyramid(material, cx, baseY, cz, w, d, topY) {
   return addTrianglePart(material, faces);
 }
 
-function rotateXZ(x, z, angle) {
-  const c = Math.cos(angle), s = Math.sin(angle);
-  return [x * c + z * s, -x * s + z * c];
+function conePoint(material, axis, cx, cy, cz, baseAt, tipAt, radius, sides = 8) {
+  const ring = [];
+  for (let i = 0; i < sides; i++) {
+    const a = (2 * Math.PI * i) / sides;
+    ring.push(axis === 'x' ? [baseAt, cy + radius * Math.sin(a), cz + radius * Math.cos(a)]
+      : [cx + radius * Math.cos(a), cy + radius * Math.sin(a), baseAt]);
+  }
+  const tip = axis === 'x' ? [tipAt, cy, cz] : [cx, cy, tipAt];
+  const delta = tipAt - baseAt, length = Math.abs(delta), direction = Math.sign(delta);
+  const faces = [];
+  for (let i = 0; i < sides; i++) {
+    const j = (i + 1) % sides, baseCenter = axis === 'x' ? [baseAt, cy, cz] : [cx, cy, baseAt];
+    const radial = [0, 1, 2].map((k) => (ring[i][k] + ring[j][k]) / 2 - baseCenter[k]);
+    radial[axis === 'x' ? 0 : 2] = 0;
+    const normal = [...radial]; normal[axis === 'x' ? 0 : 2] = direction * radius / length;
+    faces.push([ring[i], ring[j], tip, normal]);
+    const baseNormal = [0, 0, 0]; baseNormal[axis === 'x' ? 0 : 2] = -direction;
+    faces.push([baseCenter, ring[j], ring[i], baseNormal]);
+  }
+  return addTrianglePart(material, faces);
 }
 
-function arrow(material, cx, surfaceY, cz, length, width, angle, headLength, headWidth, topY) {
-  const headBase = length / 2 - headLength;
-  const shaftLength = length - headLength * 0.62;
-  const shaftCenter = -headLength * 0.31;
-  const [sx, sz] = rotateXZ(shaftCenter, 0, angle);
-  const shaft = roundedBox(material, cx + sx, surfaceY + 0.019, cz + sz, shaftLength, 0.018, width, 0.006, { seg: 1, res: 1 });
-  transform(shaft, { rotY: -angle * 180 / Math.PI, about: [cx + sx, surfaceY + 0.019, cz + sz] });
-  const local = [[length / 2, 0], [headBase, headWidth / 2], [headBase, -headWidth / 2]];
-  const at = ([x, z], y) => { const [rx, rz] = rotateXZ(x, z, angle); return [cx + rx, y, cz + rz]; };
-  const bottom = surfaceY + 0.005;
-  const top = [at(local[0], topY), at(local[1], topY), at(local[2], topY)];
-  const low = [at(local[0], bottom), at(local[1], bottom), at(local[2], bottom)];
-  const center = [cx, (topY + bottom) / 2, cz];
-  const faces = [
-    [top[0], top[1], top[2], [0, 1, 0]], [low[0], low[2], low[1], [0, -1, 0]],
-  ];
-  for (let i = 0; i < 3; i++) {
-    const j = (i + 1) % 3, a = low[i], b = low[j], c = top[j], d = top[i];
-    const mid = [0, 1, 2].map((k) => (a[k] + b[k] + c[k] + d[k]) / 4);
-    faces.push([a, b, c, mid.map((v, k) => v - center[k])], [a, c, d, mid.map((v, k) => v - center[k])]);
-  }
-  addTrianglePart(material, faces);
+function roundArrow(material, axis, shaft, head) {
+  // shaft: [cx, cy, cz, radius, length]; head: [base coordinate, tip coordinate, radius].
+  cylinder(material, shaft[0], shaft[1], shaft[2], shaft[3], shaft[4], { axis, seg: 8, res: 1 });
+  conePoint(material, axis, shaft[0], shaft[1], shaft[2], head[0], head[1], head[2], 8);
 }
 
 function base(materialRail, materialIvory, materialDark, w, d, labelMat) {
@@ -149,7 +148,8 @@ export default async function make(row) {
     const ridge = roundedBox(MAT.blue, 0.1635, 0.452, 0.268, 0.60, 0.022, 0.076, 0.008, { seg: 1, res: 1 });
     transform(ridge, { rotZ: -20, about: [0.1635, 0.452, 0.268] });
     pyramid(MAT.mountain, 0.21, 0.613, -0.0435, 0.342, 0.333, H);
-    arrow(MAT.red, 0, 0.618, 0.14, 1.05, 0.026, 0, 0.16, 0.078, 0.675);
+    roundArrow(MAT.red, 'x', [-0.3821, 0.6358, 0.14, 0.014, 0.2858], [-0.2625, -0.1867, 0.0392]);
+    roundArrow(MAT.red, 'x', [0.3821, 0.6358, 0.1393, 0.014, 0.2858], [0.2625, 0.1867, 0.0392]);
   } else if (id === '002') {
     // Matching brown blocks with cyan caps, a visible orange spreading boundary,
     // and the opposed pair of arrows from the source lesson diagram.
@@ -160,8 +160,8 @@ export default async function make(row) {
     }
     roundedBox(MAT.orange, 0, 0.42, 0, 0.104, 0.152, 0.584, 0.006, { seg: 1, res: 0.2 });
     faceBolts(MAT.dark, [-0.57, -0.04, 0.04, 0.57], [0.38, 0.54], 0.292);
-    arrow(MAT.red, -0.3035, 0.6, 0.1635, 0.405, 0.025, Math.PI, 0.105, 0.071, H);
-    arrow(MAT.red, 0.3035, 0.6, 0.1635, 0.405, 0.025, 0, 0.105, 0.071, H);
+    roundArrow(MAT.red, 'x', [-0.30365, 0.6475, 0.1626, 0.0136, 0.3027], [-0.4317, -0.5075, 0.0392]);
+    roundArrow(MAT.red, 'x', [0.30365, 0.6475, 0.1633, 0.0136, 0.3027], [0.4317, 0.5075, 0.0392]);
   } else {
     // Diagonally staggered brown crust bodies with their own green and cyan caps;
     // the narrow yellow boundary and the original opposing diagonal arrows remain.
@@ -172,9 +172,8 @@ export default async function make(row) {
     roundedBox(MAT.cyan, 0.315, (top + 0.5772) / 2, 0.07, w, 0.5772 - top, d, 0.005, { seg: 1, res: 0.2 });
     roundedBox(MAT.yellow, -0.017, 0.572, 0, 0.018, 0.018, 0.654, 0.004, { seg: 1, res: 1 });
     faceBolts(MAT.dark, [-0.56, -0.07, 0.07, 0.56], [0.378, 0.521], 0.35);
-    const angle = Math.atan2(0.46, 0.887);
-    arrow(MAT.red, -0.14, 0.5772, -0.075, 0.38, 0.023, angle + Math.PI, 0.095, 0.068, H);
-    arrow(MAT.red, 0.14, 0.5772, 0.075, 0.38, 0.023, angle, 0.095, 0.068, H);
+    roundArrow(MAT.red, 'z', [-0.315, 0.6125, 0.02625, 0.0136, 0.3209], [-0.1108, -0.1867, 0.0392]);
+    roundArrow(MAT.red, 'z', [0.315, 0.6125, -0.02625, 0.0136, 0.3209], [0.1108, 0.1867, 0.0392]);
   }
 
   return { materials, textures: [label], bake: { strength: 0.12 } };

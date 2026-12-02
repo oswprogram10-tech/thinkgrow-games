@@ -47,7 +47,8 @@ export default async function make(row) {
     if (variant === 3 && p.sourceMaterial === 2 && p.size[0] > 0.13) {
       // Original 16-sided drums, at exactly their original centres and size;
       // only the rim receives a small rounded edge. Numerals remain source meshes.
-      cylinder(mat, ...p.center.map(snap), snap(p.size[1] / 2), snap(p.size[0]), { axis: 'x', seg: 16, bevel: 0.004, res: 10 });
+      const built = cylinder(mat, ...p.center.map(snap), snap(p.size[1] / 2), snap(p.size[0]), { axis: 'x', seg: 16, bevel: 0.004, res: 10 });
+      built.source = p.id;
     } else if (p.isBox && p.sourceMaterial !== 2) {
       const radius = p.id < 4 ? 0.006 : p.id === 4 ? 0.006 : p.size[1] < 0.02 ? 0.002 : p.size[0] > 0.8 ? 0.008 : 0.003;
       const size = p.size.map(snap);
@@ -66,7 +67,7 @@ export default async function make(row) {
   // End protectors retain the exact 650 mm footprint and let the printed face
   // sit just proud of its surface while remaining INSIDE the catalog bounds.
   for (const x of [-0.5375, 0.5375]) soft(frameMat, x, 0.25, 0, 0.025, 0.065, 0.65, 0.004);
-  box(frameSeam, 0, 0.274, 0.3242, 1.025, 0.0017, 0.0003);
+  box(frameSeam, 0, 0.274, 0.32405, 1.025, 0.0017, 0.0003);
   for (const x of [-0.505, 0.505]) label(printOn(apron), 28, x, 0.247, 0.3248, 0.012, 0.012);
   title(variant - 1, 0, 0.248, 0.3248, 0.29, 0.031);
 
@@ -96,7 +97,11 @@ export default async function make(row) {
     }
     // Small screws on the navy display bezels; the 10110010 geometry is untouched.
     const bezel = components[7];
-    for (let i = 0; i < 8; i++) for (const y of [0.348, 0.483]) label(printOn(bezel), 28, -0.385 + i * 0.11, y, 0.0936, 0.006, 0.006);
+    for (let i = 0; i < 8; i++) {
+      // Thin navy backing joins the exact source numerals to their bezels.
+      box(originalMaterial(bezel), -0.385 + i * 0.11, 0.415, 0.0935, 0.081, 0.156, 0.002);
+      for (const y of [0.348, 0.483]) label(printOn(bezel), 28, -0.385 + i * 0.11, y, 0.0946, 0.006, 0.006);
+    }
   } else if (variant === 2) {
     const panel = components[6], panelMat = originalMaterial(panel);
     const green = components[7], greenMat = originalMaterial(green);
@@ -115,6 +120,8 @@ export default async function make(row) {
         disc(panelMat, -0.18, y + dy, -0.115, 0.007, 0.026, 'z', 8);
       }
       soft(greenMat, 0.012, y, -0.123, 0.080, 0.094, 0.012, 0.003);
+      const wire = components.find((p) => p.sourceMaterial === 1 && p.color[0] > 0.6);
+      disc(originalMaterial(wire), 0.074, y, -0.0997, 0.007, 0.024, 'x', 10);
       label(printOn(green), 15, 0.006, y, -0.0765, 0.047, 0.022);
       disc(greenMat, 0.300, y, -0.119, 0.029, 0.020, 'z', 12);
       label(paper, 14, 0.300, y - 0.061, -0.1266, 0.063, 0.025);
@@ -125,13 +132,13 @@ export default async function make(row) {
     label(paper, 18, -0.08, 0.2960, 0.272, 0.18, 0.027, 'up');
     for (const x of [-0.272, 0.272]) {
       for (const z of [-0.270, 0.009]) label(printOn(green), 28, x, 0.3657, z, 0.016, 0.016, 'up');
-      box(originalMaterial(green, 0.84), x, 0.312, 0.0454, 0.125, 0.0015, 0.0006);
+      box(originalMaterial(green, 0.84), x, 0.312, 0.0452, 0.125, 0.0015, 0.0006);
     }
     label(paper, 3, 0, 0.624, -0.1735, 0.22, 0.050, '-z');
     label(paper, 31, 0, 0.574, -0.1736, 0.14, 0.028, '-z');
     for (const x of [-0.272, 0.272]) {
-      box(footMat, x, 0.395, -0.180, 0.018, 0.080, 0.018);
-      label(screwMat, 28, x, 0.416, -0.1895, 0.012, 0.012, '-z');
+      soft(footMat, x, 0.389, -0.1735, 0.040, 0.070, 0.004, 0.001);
+      for (const y of [0.373, 0.410]) label(screwMat, 28, x, y, -0.1758, 0.010, 0.010, '-z');
     }
   } else {
     const plinth = components[6];
@@ -146,6 +153,11 @@ export default async function make(row) {
       }
       label(paper, 24 + i, p.center[0], 0.3858, 0.153, 0.073, 0.030, 'up');
     }
+    for (const p of components.filter((p) => p.sourceMaterial === 0 && p.size[0] < 0.07 && p.center[2] > 0.1)) {
+      if (Math.abs(p.center[0] + 0.1) < 0.001 || Math.abs(p.center[0] - 0.3) < 0.001) {
+        box(originalMaterial(p), p.center[0], p.center[1], 0.1067, 0.055, 0.060, 0.001);
+      }
+    }
     box(originalMaterial(plinth, 0.88), 0, 0.310, 0.2003, 0.86, 0.0018, 0.0006);
     title(3, 0, 0.339, 0.2007, 0.27, 0.032);
     for (const x of [-0.425, 0.425]) label(printOn(plinth), 28, x, 0.341, 0.2006, 0.012, 0.012);
@@ -159,5 +171,5 @@ export default async function make(row) {
   const textures = await sharedTextures();
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 6000 || textures.length > 6) throw new Error(`${row.short}: budget exceeded (${points} points, ${textures.length} textures)`);
-  return { materials, textures, bake: { strength: 0.12 } };
+  return { materials, textures, bake: { strength: 0.075 } };
 }

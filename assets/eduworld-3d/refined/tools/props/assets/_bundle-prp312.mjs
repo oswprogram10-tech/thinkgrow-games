@@ -1,6 +1,6 @@
 // Watershed classroom relief models. The three lessons share this refinement,
 // while the original GLB supplies each one's colours and precise river layout.
-import { allParts, roundedBox, cylinder, transform } from '../../kit.mjs';
+import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE } from '../../style.mjs';
 import { loadOriginal, emitOriginal, wallCutout, components, surfaceAt, fitCatalog, bounds } from './_bundle-prp312-source.mjs';
 import { sharedTextures, originalMaterial, ATLAS, atlasDecal, srgbLinear } from './_bundle-prp312-surfaces.mjs';
@@ -28,11 +28,13 @@ export default async function make(row) {
   const { roles: src } = loadOriginal(row), materials = [];
   const mat = (group, texture) => { materials.push(originalMaterial(group, texture)); return materials.length - 1; };
   const BASE = mat(src.base, 0), BROWN = mat(src.earthBrown, 1), TAN = mat(src.earthTan, 1);
-  const BARK = mat(src.trunks, 1), GRASS = mat(src.terrain, 2), WATER = mat(src.water, 3), PINE = mat(src.foliage, 2);
+  const BARK = mat(src.trunks, 1), GRASS = mat(src.terrain, 2), WATER = mat(src.water, 3), PINE = mat(src.foliage, 5);
   const PRINT = materials.push({ name: 'Shared Korean labels and inset hardware', texture: 4 }) - 1;
   const DARK = materials.push({ name: 'Recesses', color: [...PALETTE.charcoal.map(srgbLinear), 1] }) - 1;
   const METAL = materials.push({ name: 'Small fixing screws', color: [...PALETTE.steel.map((v) => srgbLinear(v) * 0.68), 1] }) - 1;
   const PAPER = materials.push({ name: 'Ivory identification plates', color: [...PALETTE.ivory.map(srgbLinear), 1] }) - 1;
+  const seamMaterial = originalMaterial(src.base, 0);
+  const SEAM = materials.push({ ...seamMaterial, name: 'Fine tray assembly seam', color: seamMaterial.color.map((v, k) => k < 3 ? v * 0.92 : v) }) - 1;
   const base = src.base.box, baseW = base.max[0] - base.min[0], baseD = base.max[2] - base.min[2], baseH = base.max[1];
   const front = base.max[2], back = base.min[2], centerZ = (front + back) / 2;
   const variant = Number(row.short.slice(-3)) - 1;
@@ -50,7 +52,7 @@ export default async function make(row) {
   emitOriginal(src.terrain, GRASS, { crease: 0.7, uv: 0.24 });
   emitOriginal(src.water, WATER, { crease: 0.65, uv: 0.21 });
   emitOriginal(src.trunks, BARK, { crease: 0.7, uv: 0.1 });
-  emitOriginal(src.foliage, PINE, { crease: 0.7, uv: 0.12 });
+  emitOriginal(src.foliage, PINE, { crease: 0.995, uv: 0.12 });
 
   // A modest identification plate sits below the lesson, clear of all channels.
   roundedBox(PAPER, -0.10, titleY, front - 0.0014, 0.48, 0.044, 0.002, 0.0008, small);
@@ -64,11 +66,13 @@ export default async function make(row) {
   // full original depth rather than turning it into a thin stand.
   for (const z of [front - 0.0001, back + 0.0001]) {
     const facing = z > centerZ ? '+z' : '-z';
+    const outward = z > centerZ ? 1 : -1;
     for (const x of [-baseW * 0.43, baseW * 0.43]) {
-      cylinder(METAL, x, baseH * 0.52, z > centerZ ? z - 0.0006 : z + 0.0006, 0.009, 0.0008, { axis: 'z', seg: 8, res: 1 });
-      atlasDecal(PRINT, ATLAS.screw, x, baseH * 0.52, z, 0.019, 0.019, facing);
+      cylinder(METAL, x, baseH * 0.52, z - outward * 0.0006, 0.009, 0.001, { axis: 'z', seg: 12, res: 1 });
+      const slot = decal(DARK, x, baseH * 0.52, z - outward * 0.00004, 0.010, 0.0014, facing);
+      transform(slot, { rotZ: 27 * outward, about: [x, baseH * 0.52, z] });
     }
-    roundedBox(BASE, 0, 0.027, z > centerZ ? front - 0.0008 : back + 0.0008, baseW - 0.034, 0.0022, 0.001, 0.0004, small);
+    roundedBox(SEAM, 0, 0.027, z > centerZ ? front - 0.0008 : back + 0.0008, baseW - 0.034, 0.0022, 0.001, 0.0004, small);
   }
   for (const side of [-1, 1]) {
     const x = side * baseW / 2, y = baseH + 0.083, z = centerZ + 0.03;
@@ -80,7 +84,7 @@ export default async function make(row) {
 
   // Small Korean captions sit alongside the existing water branches. Drape each
   // plate over the source height field, so its corners rest on the relief.
-  for (const [i, x, z] of [[0, -baseW * 0.38, -baseD * 0.40], [1, baseW * 0.34, -baseD * 0.38], [2, 0.19, baseD * 0.37]]) {
+  for (const [i, x, z] of [[0, -baseW * 0.39, -baseD * 0.22], [1, baseW * 0.34, -baseD * 0.38], [2, 0.19, baseD * 0.37]]) {
     const part = atlasDecal(PRINT, ATLAS.places[i], x, 0, z, 0.087, 0.036, 'up');
     for (let k = 0; k < part.positions.length; k += 3) part.positions[k + 1] = surfaceAt(src.terrain, part.positions[k], part.positions[k + 2]) + 0.0008;
     part.box = bounds(part.positions);
@@ -107,11 +111,12 @@ export default async function make(row) {
     roundedBox(DAM, x, y - 0.002, b.max[2] + 0.0014, w * 0.44, h * 0.60, 0.001, 0.0004, small);
     for (const xx of [-0.41, 0.41]) {
       cylinder(METAL, x + w * xx, y + h * 0.14, b.max[2] + 0.0018, 0.0045, 0.002, { axis: 'z', seg: 8, res: 1 });
-      atlasDecal(PRINT, ATLAS.screw, x + w * xx, y + h * 0.14, b.max[2] + 0.003, 0.008, 0.008);
+      const slot = decal(DARK, x + w * xx, y + h * 0.14, b.max[2] + 0.0029, 0.005, 0.0009);
+      transform(slot, { rotZ: 27, about: [x + w * xx, y + h * 0.14, b.max[2] + 0.0029] });
     }
     atlasDecal(PRINT, ATLAS.gauge, x - w * 0.30, y, b.max[2] + 0.001, 0.015, h * 0.78);
   }
 
   fitCatalog(row);
-  return { materials, textures: await sharedTextures(), bake: { strength: 0.025 } };
+  return { materials, textures: await sharedTextures(), bake: { strength: 0.012 } };
 }
