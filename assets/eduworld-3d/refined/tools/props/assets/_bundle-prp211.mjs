@@ -101,7 +101,7 @@ async function textures() {
   const labels = ['구름 친구', '함께 가요', '새싹 친구', '자라나요', '안내 친구', '도와줄게요', '마음 충전', '차근차근'];
   const ink = '#556d76';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">` +
-    labels.map((text, i) => `<g transform="translate(0 ${i * 64})"><rect width="512" height="64" fill="#daccaf"/><rect x="7" y="7" width="498" height="50" rx="18" fill="none" stroke="${ink}" stroke-width="3"/><path d="M28 32h18m-9-9v18" stroke="${ink}" stroke-width="3"/><text x="266" y="43" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="38" fill="${ink}">${text}</text></g>`).join('') + '</svg>';
+    labels.map((text, i) => `<g transform="translate(0 ${i * 64})"><rect width="512" height="64" fill="#eee7d8"/><rect x="7" y="7" width="498" height="50" rx="18" fill="none" stroke="${ink}" stroke-width="3"/><path d="M28 32h18m-9-9v18" stroke="${ink}" stroke-width="3"/><text x="266" y="43" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="38" fill="${ink}">${text}</text></g>`).join('') + '</svg>';
   return [await fabricTexture([255, 255, 255], { size: 128, seed: 211 }),
     await paintTexture([255, 255, 255], { size: 128, chips: 1, seed: 211 }),
     await woodTexture({ base: [255, 255, 255], grain: .045 }, { size: 128, marks: false, seed: 211 }),
@@ -127,6 +127,7 @@ export default async function make(row) {
   const SEAM = material(ivoryColour.map(v => v * .88), 'plain', '-seam');
   const PALE = material(PALETTE.ivory.map(v => v / 255), 'plain', '-eye-reflection');
   const ATLAS = materials.length; materials.push({ name: 'Shared Korean stitched labels', texture: 3 });
+  const roundRobotBody = robot && guide ? cs.find(c => rgbKey(c.colour) === '112,154,139' && c.size[1] > .3) : null;
 
   // Retain the complete original hierarchy of parts; only soften their surfaces.
   for (const c of cs) {
@@ -137,7 +138,12 @@ export default async function make(row) {
     if (c.sourceMaterial === 0 && c.positions.length === 360 && large || cloud && c.sourceMaterial === 0 && c.positions.length === 240 && key === '218,204,175' && c.size[0] > .2) {
       ellipsoid(mat, c.centre, c.size);
     } else if (robot && c.positions.length === 36) {
-      roundedBox(mat, ...c.centre, c.size[0], c.size[1], c.size[2], Math.min(...c.size) * .085, { seg: 2, res: 1, uv: .25 });
+      const centre = [...c.centre];
+      if (roundRobotBody && c.size[0] < .06 && c.max[2] > .14) {
+        centre[2] = surface(roundRobotBody, centre[0], centre[1], false, -.003)[2] + c.size[2] / 2;
+        c.buttonFront = centre[2] + c.size[2] / 2;
+      }
+      roundedBox(mat, ...centre, c.size[0], c.size[1], c.size[2], Math.min(...c.size) * .085, { seg: 2, res: 1, uv: .25 });
     } else original(c, mat);
   }
 
@@ -167,8 +173,8 @@ export default async function make(row) {
     // Curved, tone-on-tone plush stitching and a small sewn name tab.
     for (const back of [false, true]) {
       const points = Array.from({ length: 21 }, (_, i) => { const x = cx -.22 + .44 * i / 20; return surface(body, x, .705 + .055 * Math.sin(i / 20 * Math.PI), back); });
-      stroke(SEAM, points, .0014);
-      for (let i = 1; i < 20; i += 2) { const [x, y] = points[i]; stroke(SEAM, [surface(body, x -.002, y -.004, back, .002), surface(body, x + .002, y + .004, back, .002)], .001); }
+      if (back) stroke(SEAM, points, .0011);
+      for (let i = 1; i < 20; i += 2) { const [x, y] = points[i]; stroke(SEAM, [surface(body, x -.002, y -.003, back, .001), surface(body, x + .002, y + .003, back, .001)], .00085); }
     }
     curvedBadge(ATLAS, body, cx, .514, .15, .023, guide ? 1 : 0);
     if (!guide) {
@@ -191,7 +197,7 @@ export default async function make(row) {
     const body = cs.find(c => c.positions.length === 360), cx = body.centre[0];
     const bodySeam = material(body.colour.map(v => v * .83), 'plain', '-body-stitch');
     for (const back of [false, true]) {
-      const points = Array.from({ length: 19 }, (_, i) => surface(body, cx + .145 * Math.sin((i / 18 - .5) * Math.PI), body.centre[1] -.11, back));
+      const points = Array.from({ length: 19 }, (_, i) => surface(body, cx + .145 * Math.sin((i / 18 - .5) * Math.PI), body.centre[1] - (guide ? .19 : .11), back));
       stroke(bodySeam, points, .0015);
     }
     const leaves = cs.filter(c => c.positions.length === 24);
@@ -234,15 +240,22 @@ export default async function make(row) {
     else atlasPatch(ATLAS, cx, .59, body.max[2] + .001, .17, .027, 4);
     // Retain each original ivory button in its exact location; add inset marks.
     for (const c of cs.filter(c => c.positions.length === 36 && c.size[0] < .06 && c.max[2] > .14)) {
-      stroke(BLUE, [[c.centre[0] -.008, c.centre[1], c.max[2] + .0004], [c.centre[0] + .008, c.centre[1], c.max[2] + .0004]], .0012);
+      const z = (c.buttonFront || c.max[2]) + .0004;
+      stroke(BLUE, [[c.centre[0] -.008, c.centre[1], z], [c.centre[0] + .008, c.centre[1], z]], .0012);
     }
     const rearZ = guide ? surface(body, cx, .45, true, .002)[2] : back -.001;
-    roundedBox(material(body.colour), cx, .45, rearZ + .003, .22, .19, .008, .008, { seg: 1, res: 1 });
-    for (const side of [-1, 1]) for (const sy of [-1, 1]) {
-      cylinder(BLUE, cx + side * .088, .45 + sy * .072, rearZ -.002, .005, .002, { axis: 'z', seg: 8, res: 1 });
+    const backAt = (x, y, lift = .002) => guide ? surface(body, x, y, true, lift) : [x, y, back - lift];
+    if (!guide) roundedBox(material(body.colour), cx, .45, rearZ + .003, .22, .19, .008, .008, { seg: 1, res: 1 });
+    else {
+      const outline = [[-.095, -.095], [.095, -.095], [.11, -.08], [.11, .08], [.095, .095], [-.095, .095], [-.11, .08], [-.11, -.08], [-.095, -.095]];
+      stroke(accent, outline.map(([x, y]) => backAt(cx + x, .45 + y)), .0014);
     }
-    for (let i = 0; i < 4; i++) stroke(accent, [[cx -.052, .423 + i * .015, rearZ -.002], [cx + .052, .423 + i * .015, rearZ -.002]], .002);
-    atlasPatch(ATLAS, cx, .49, rearZ -.0025, .12, .018, 6, '-z');
+    for (const side of [-1, 1]) for (const sy of [-1, 1]) {
+      const p = backAt(cx + side * .088, .45 + sy * .072);
+      cylinder(BLUE, ...p, .005, .002, { axis: 'z', seg: 8, res: 1 });
+    }
+    for (let i = 0; i < 4; i++) stroke(accent, Array.from({ length: 9 }, (_, j) => backAt(cx -.052 + .104 * j / 8, .413 + i * .014)), .0017);
+    if (!guide) atlasPatch(ATLAS, cx, .49, rearZ -.0025, .12, .018, 6, '-z');
     // Antenna collar, same-colour lens ring and tiny status marking.
     const aerial = cs.find(c => c.sourceMaterial === 1 && c.min[1] > 1);
     cylinder(IVORY, aerial.centre[0], 1.055, aerial.centre[2], .019, .009, { seg: 12, res: 1 });
@@ -258,7 +271,7 @@ export default async function make(row) {
   }
 
   // Apply only the tiny catalog rounding correction, keeping every part centred.
-  const solids = allParts().filter(p => !p.decal), min = [0, 1, 2].map(k => Math.min(...solids.map(p => p.box.min[k])));
+  const solids = allParts(), min = [0, 1, 2].map(k => Math.min(...solids.map(p => p.box.min[k])));
   const max = [0, 1, 2].map(k => Math.max(...solids.map(p => p.box.max[k]))), target = [row.w, row.h, row.d];
   const centre = [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2];
   const scale = target.map((v, k) => v / (max[k] - min[k]));
