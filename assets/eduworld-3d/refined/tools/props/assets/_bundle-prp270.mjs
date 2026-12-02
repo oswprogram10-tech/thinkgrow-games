@@ -193,9 +193,9 @@ function twinHeritage() {
     squareTaper(brass, x, 0, 2.06, 0.14, 0.12, 2.22, 0.095, 0.085);
     round(brass, x, 2.215, 0, 0.15, 0.01, 0.13, 0.003);
     for (const dx of [-0.025, 0, 0.025]) {
-      post(green, x + dx, 2.27, 0, 0.005, 0.10, { seg: 8, bevel: 0.001, res: 0.03 });
-      round(green, x + dx, 2.325, 0, 0.035, 0.05, 0.032, 0.012);
-      round(red, x + dx, 2.37, 0, 0.03, 0.04, 0.03, 0.012);
+      post(green, x + dx, 2.27, 0, 0.005, 0.10, { seg: 6, bevel: 0, res: 0.2 });
+      ellipsoid(green, x + dx, 2.325, 0, 0.0175, 0.025, 0.016, 6, 4);
+      ellipsoid(red, x + dx, 2.37, 0, 0.015, 0.02, 0.015, 6, 4);
     }
   }
   // A full-width gold crossarm and short upturned brackets support both large lanterns.

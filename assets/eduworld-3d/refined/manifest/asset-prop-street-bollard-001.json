@@ -1,0 +1,8 @@
+{
+ "model:ew3d-prop-street-bollard-001": {
+  "file": "ew3d-prop-street-bollard-001-v1.glb",
+  "refines": "f3f675223003315dd69f535a7c4df32d2b59ef4293a1e93b97cfd48efc7fdf45",
+  "role": "prop",
+  "path": "assets/library/street-furniture/ew3d-prop-street-bollard-001-v1.glb"
+ }
+}
