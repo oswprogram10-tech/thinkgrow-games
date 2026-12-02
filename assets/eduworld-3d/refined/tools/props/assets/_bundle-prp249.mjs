@@ -19,6 +19,12 @@ const SMOOTH = {
   'bottlenose-dolphin': new Set([0, 1, 2, 3, 4, 5, 6, 7]),
   'sea-otter': new Set([0, 1, 2, 3, 4, 5, 6, 7, 8]),
 };
+const SMOOTH_TWICE = {
+  'blue-whale': new Set([0, 1, 2, 5]),
+  'sea-lion': new Set([0, 1, 2]), seal: new Set([0, 1, 2]),
+  orca: new Set([0, 1, 2]), 'bottlenose-dolphin': new Set([0, 1, 2]),
+  'sea-otter': new Set([0, 1]),
+};
 const norm = (v) => Math.hypot(...v);
 let skinTexture;
 
@@ -152,7 +158,7 @@ export default async function make(row) {
   const textures = await getTextures();
   for (const component of source.components) {
     const isOrganic = SMOOTH[species].has(component.index);
-    const passes = isOrganic ? (component.positions.length > 180 ? 2 : 1) : (component.positions.length > 90 ? 1 : 0);
+    const passes = isOrganic ? (SMOOTH_TWICE[species].has(component.index) ? 2 : 1) : (component.positions.length > 90 ? 1 : 0);
     parts.push(refineComponent(component, materialFor(component), passes));
   }
 
