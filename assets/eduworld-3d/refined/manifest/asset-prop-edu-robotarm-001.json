@@ -1,0 +1,8 @@
+{
+ "model:ew3d-prop-edu-robotarm-001": {
+  "file": "ew3d-prop-edu-robotarm-001-v1.glb",
+  "refines": "1999b27a99648eeb0fef93995ca764b27fb8ce0fc84ec538d7eba6f6acaea1ea",
+  "role": "prop",
+  "path": "assets/library/educational-props/ew3d-prop-edu-robotarm-001-v1.glb"
+ }
+}

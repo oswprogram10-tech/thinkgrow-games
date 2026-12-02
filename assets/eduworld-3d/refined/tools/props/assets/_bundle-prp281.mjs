@@ -40,6 +40,51 @@ function sourceMesh(source, material) {
   return part;
 }
 
+function orientedDisc(material, center, axis, radius, thickness, segments = 10) {
+  const length = Math.hypot(...axis), y = axis.map(v => v / length);
+  const reference = Math.abs(y[2]) < 0.8 ? [0, 0, 1] : [1, 0, 0];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const tangent = cross(y, reference), t = Math.hypot(...tangent), x = tangent.map(v => v / t), z = cross(x, y);
+  const part = cylinder(material, 0, 0, 0, radius, thickness, { seg: segments, res: 1 });
+  for (let i = 0; i < part.positions.length; i += 3) {
+    const p = part.positions.slice(i, i + 3), n = part.normals.slice(i, i + 3);
+    for (let k = 0; k < 3; k++) {
+      part.positions[i + k] = center[k] + x[k] * p[0] + y[k] * p[1] + z[k] * p[2];
+      part.normals[i + k] = x[k] * n[0] + y[k] * n[1] + z[k] * n[2];
+    }
+  }
+  bounds(part);
+  return { x, y, z };
+}
+
+function tapDetails(part) {
+  // Locate the original end-cap centre rather than moving or thinning the tap.
+  const lateral = part.size[0] < part.size[2] ? 0 : 2;
+  const verts = [];
+  for (let i = 0; i < part.positions.length; i += 3) {
+    if (Math.abs(part.positions[i + lateral] - part.min[lateral]) < 1e-6) verts.push(part.positions.slice(i, i + 3));
+  }
+  let tip, elbow;
+  if (lateral === 2) {
+    tip = verts.reduce((a, b) => a[0] < b[0] ? a : b);
+    elbow = verts.filter(v => v[0] > tip[0] + part.size[0] * 0.4).reduce((a, b) => a[1] > b[1] ? a : b);
+  } else {
+    tip = verts.reduce((a, b) => a[2] > b[2] ? a : b);
+    elbow = verts.reduce((a, b) => a[2] < b[2] ? a : b);
+  }
+  tip = [...tip]; elbow = [...elbow];
+  tip[lateral] = part.center[lateral]; elbow[lateral] = part.center[lateral];
+  const axis = tip.map((v, k) => v - elbow[k]), length = Math.hypot(...axis), direction = axis.map(v => v / length);
+  const r = part.size[lateral] * 0.36;
+  const frame = orientedDisc(M.BASE, tip, direction, r, 0.0009, 10);
+  const face = tip.map((v, k) => v + direction[k] * 0.00065);
+  orientedDisc(M.STEEL, face, direction, r * 0.77, 0.0006, 10);
+  for (const offset of [-0.42, 0, 0.42]) {
+    const center = face.map((v, k) => v + direction[k] * 0.00045 + frame.x[k] * r * offset);
+    orientedDisc(M.BASE, center, direction, r * 0.11, 0.00035, 6);
+  }
+}
+
 function lathe(material, x, z, profile, segments = 24, smooth = false) {
   const P = [], N = [], U = [], I = [];
   for (let j = 0; j < profile.length - 1; j++) {
@@ -84,6 +129,10 @@ function control(part) {
     return [radius * Math.cos(a), y + radius * Math.sin(a)];
   });
   lathe(M.CONTROL, x, z, profile, 12, true);
+  // A recessed-looking seam around the original spherical push button.
+  const h = radius * 0.12, bandY = y + radius * 0.28;
+  const bandR = Math.sqrt(radius * radius - (bandY - y) ** 2) + 0.00015;
+  lathe(M.CONTROL, x, z, [[bandR - 0.0005, bandY - h / 2], [bandR, bandY], [bandR - 0.0005, bandY + h / 2]], 12);
 }
 
 function screw(x, y, z, radius = 0.006, facing = 'up') {
@@ -120,6 +169,7 @@ function bowl(lower, upper, floor, drain, button, tap) {
   sourceCylinder(floor, M.ENAMEL, 24, 0.001);
   drainDetails(drain);
   sourceMesh(tap, M.STEEL);
+  tapDetails(tap);
   control(button);
 }
 
@@ -128,6 +178,9 @@ function servicePanel(column, y, h) {
   // A hairline gasket is mostly covered by a same-colour powder-coated panel.
   rounded(M.GASKET, x, y, z, width, h, 0.001, 0.001);
   rounded(M.BODY, x, y, z - 0.0006, width - 0.004, h - 0.004, 0.0008, 0.0003);
+  for (const side of [-1, 1]) {
+    cylinder(M.STEEL, x + side * (width / 2 - 0.012), y + h / 2 - 0.018, z - 0.0013, 0.004, 0.001, { seg: 8, axis: 'z', res: 1 });
+  }
 }
 
 function doubleFountain(p) {
@@ -152,6 +205,7 @@ function refillFountain(p) {
   sourceBox(p[14], M.GASKET, 0.004);
   sourceBox(p[15], M.PANEL, 0.003);
   sourceMesh(p[5], M.STEEL);
+  tapDetails(p[5]);
   sourceBox(p[6], M.STEEL, 0.003);
   for (const i of [7, 8, 9]) sourceBox(p[i], M.BASE, 0.002);
   sourceCylinder(p[3], M.BODY, 20, 0.003);
@@ -164,7 +218,7 @@ function refillFountain(p) {
   for (const x of [-0.099, 0.099]) for (const y of [0.875, 1.309]) screw(x, y, p[14].max[2] + 0.0015, 0.005, '+z');
   for (const x of [-0.147, 0.147]) screw(x, p[6].max[1] + 0.0005, 0.121, 0.005);
   rounded(M.ENAMEL, 0, 1.388, 0.0928, 0.29, 0.005, 0.002, 0.0007);
-  for (const x of [-0.156, 0.156]) for (const z of [-0.279, 0.056]) screw(x, p[1].max[1] - 0.001, z, 0.004);
+  for (const x of [-0.156, 0.156]) for (const z of [-0.279, 0.056]) screw(x, p[1].max[1] - 0.0014, z, 0.004);
 }
 
 function roundFountain(p) {
@@ -178,6 +232,7 @@ function roundFountain(p) {
   sourceCylinder(p[1], M.ENAMEL, 24, 0.001);
   drainDetails(p[11]);
   sourceMesh(p[12], M.STEEL);
+  tapDetails(p[12]);
   control(p[13]);
   label(0, 0, 0.994, 0.1785, 0.103, 0.041);
   // Mountings stay inside the original twelve-sided base footprint.
@@ -191,7 +246,13 @@ async function labelAtlas() {
     ['반려동물', '깨끗하게 이용해요'], ['음용수', '사용 후 꼭 잠가요'],
   ].map(([title, sub], i) => {
     const x = i % 2 * 256, y = Math.floor(i / 2) * 128;
-    return `<g transform="translate(${x} ${y})"><rect width="256" height="128" fill="#e7dcc2"/><rect x="4" y="4" width="248" height="120" rx="12" fill="none" stroke="#a9b9b5" stroke-width="3"/><path d="M36 26C26 42 18 53 18 64a18 18 0 0036 0c0-11-8-22-18-38z" fill="#2a9a9f"/><text x="151" y="59" font-family="WenQuanYi Zen Hei" font-size="33" text-anchor="middle" fill="${ink}">${title}</text><text x="138" y="97" font-family="WenQuanYi Zen Hei" font-size="20" text-anchor="middle" fill="${ink}">${sub}</text></g>`;
+    const icons = [
+      '<path d="M36 26C26 42 18 53 18 64a18 18 0 0036 0c0-11-8-22-18-38z" fill="#2a9a9f"/><path d="M26 64q0 11 9 12" fill="none" stroke="#e7dcc2" stroke-width="3" stroke-linecap="round"/>',
+      '<path d="M28 30h18v13l7 10v31q0 7-7 7H28q-7 0-7-7V53l7-10z" fill="none" stroke="#2a9a9f" stroke-width="4"/><path d="M29 25h16M25 66h24" stroke="#2a9a9f" stroke-width="5" stroke-linecap="round"/>',
+      '<ellipse cx="36" cy="70" rx="16" ry="13" fill="#2a9a9f"/><ellipse cx="19" cy="51" rx="6" ry="9" fill="#2a9a9f" transform="rotate(-25 19 51)"/><ellipse cx="31" cy="42" rx="6" ry="9" fill="#2a9a9f"/><ellipse cx="44" cy="43" rx="6" ry="9" fill="#2a9a9f"/><ellipse cx="55" cy="53" rx="6" ry="9" fill="#2a9a9f" transform="rotate(25 55 53)"/>',
+      '<path d="M36 27v49m-12-13 12 13 12-13M20 87h32" fill="none" stroke="#2a9a9f" stroke-width="5" stroke-linecap="round"/>',
+    ];
+    return `<g transform="translate(${x} ${y})"><rect width="256" height="128" fill="#e7dcc2"/><rect x="4" y="4" width="248" height="120" rx="12" fill="none" stroke="#a9b9b5" stroke-width="3"/>${icons[i]}<text x="151" y="59" font-family="WenQuanYi Zen Hei" font-size="33" text-anchor="middle" fill="${ink}">${title}</text><text x="138" y="97" font-family="WenQuanYi Zen Hei" font-size="20" text-anchor="middle" fill="${ink}">${sub}</text></g>`;
   }).join('');
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${cells}</svg>`, 512, 256);
 }
@@ -218,7 +279,7 @@ export default async function make(row) {
     await paintTexture(rgb(refs.ivory.color), { seed: 282, size: 128, chips: 1 }),
     await metalTexture(rgb(matte(refs.steel)), { seed: 283, size: 128 }),
     await labelAtlas(),
-    await metalTexture(rgb(matte(p[suffix === '001' ? 10 : suffix === '002' ? 7 : 11])), { seed: 284, size: 128 }),
+    await paintTexture(rgb(matte(p[suffix === '001' ? 10 : suffix === '002' ? 7 : 11])), { seed: 284, size: 128, chips: 1 }),
   ];
   return {
     materials: [
@@ -234,6 +295,6 @@ export default async function make(row) {
       { name: 'Niche gasket and fine service seams', color: color(p[suffix === '003' ? 14 : suffix === '002' ? 5 : 8].color) },
     ],
     textures,
-    bake: { strength: 0.08 },
+    bake: { strength: 0.04 },
   };
 }

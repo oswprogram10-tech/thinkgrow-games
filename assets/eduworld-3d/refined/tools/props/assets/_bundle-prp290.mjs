@@ -84,7 +84,8 @@ function ellipseLoft(mat, cx, cz, profile, seg = 24, cap = true) {
   }
   for (let j = 0; j < profile.length - 1; j++) for (let i = 0; i < seg; i++) {
     const a = j * (seg + 1) + i, b = a + seg + 1;
-    I.push(a, a + 1, b, a + 1, b + 1, b);
+    // Outside-facing winding for the rounded, side-lit cell shell and its domed cytoplasm.
+    I.push(a, b, a + 1, a + 1, b, b + 1);
   }
   if (cap) {
     const bottom = P.length / 3;
@@ -103,14 +104,25 @@ function ellipseLoft(mat, cx, cz, profile, seg = 24, cap = true) {
 }
 
 function dome(mat, cx, baseY, cz, rx, rz, height, seg = 24, rings = 7) {
-  const profile = [];
+  const P = [], N = [], U = [], I = [];
   for (let j = 0; j <= rings; j++) {
-    const a = (Math.PI / 2) * j / rings;
-    profile.push([baseY + Math.cos(a) * height, Math.sin(a) * rx, Math.sin(a) * rz]);
+    const theta = (Math.PI / 2) * j / rings, cr = Math.cos(theta), sy = Math.sin(theta);
+    for (let i = 0; i <= seg; i++) {
+      const a = Math.PI * 2 * i / seg, ca = Math.cos(a), sa = Math.sin(a);
+      P.push(cx + cr * rx * ca, baseY + sy * height, cz + cr * rz * sa);
+      const n = [cr * ca / rx, sy / height, cr * sa / rz], len = Math.hypot(...n);
+      N.push(n[0] / len, n[1] / len, n[2] / len);
+      U.push(i / seg, j / rings);
+    }
   }
-  // The loft is reversed from the bottom up; omit its flat cap because the base is embedded in the membrane.
-  profile.reverse();
-  return ellipseLoft(mat, cx, cz, profile, seg, false);
+  // Rounded elliptical dome with a normal field that lifts light naturally toward the crown.
+  for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) {
+    const a = j * (seg + 1) + i, b = a + seg + 1;
+    I.push(a, b, a + 1, a + 1, b, b + 1);
+  }
+  const p = { material: mat, positions: P, normals: N, uvs: U, indices: I, box: partBounds(P) };
+  allParts().push(p);
+  return p;
 }
 
 function b(mat, x, y, z, w, h, d, r = .004) {
