@@ -1,5 +1,5 @@
 // Care and rest furniture bundle: original silhouettes and colour assignments, with soft edges and small use details.
-import { roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE, WOODS, woodTexture, fabricTexture, labelTexture } from '../../style.mjs';
 
 const C = {
@@ -16,7 +16,7 @@ const C = {
 const M = { wood: 0, cloth: 1, ivory: 2, pillow: 3, metal: 4, rubber: 5, label: 6 };
 
 const round = (mat, x, y, z, w, h, d, r = 0.02, opts = {}) =>
-  roundedBox(mat, x, y, z, w, h, d, r, { seg: 2, res: 0.2, ...opts });
+  roundedBox(mat, x, y, z, w, h, d, r, { ...opts, seg: opts.seg ?? 2, res: Math.max(0.46, opts.res ?? 0.2) });
 const detail = (mat, x, y, z, w, h, d, r = 0.004) =>
   roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: 0.8 });
 
@@ -30,7 +30,7 @@ function screwsZ(x, y, z, count = 2, span = 0.10) {
 function legs(W, D, { top = 0.24, insetX = 0.085, insetZ = 0.075, wood = M.wood } = {}) {
   const lx = W / 2 - insetX, lz = D / 2 - insetZ;
   for (const x of [-lx, lx]) for (const z of [-lz, lz]) {
-    detail(M.rubber, x, 0.014, z, 0.068, 0.028, 0.068, 0.01);
+    box(M.rubber, x, 0.014, z, 0.068, 0.028, 0.068);
     round(wood, x, (top + 0.028) / 2, z, 0.055, top - 0.028, 0.055, 0.012, { res: 0.3 });
   }
 }
@@ -127,7 +127,7 @@ function sectional(row) {
     round(M.wood, x, 0.405, z, w - 0.06, 0.035, d - 0.05, 0.012, { res: 0.18 });
   }
   for (const [x, z] of [[-W * 0.44, -D * 0.43], [-W * 0.44, -D * 0.10], [W * 0.13, -D * 0.43], [W * 0.13, -D * 0.10], [W * 0.24, D * 0.42], [W * 0.43, D * 0.42], [W * 0.43, -D * 0.42]]) {
-    detail(M.rubber, x, 0.014, z, 0.068, 0.028, 0.068, 0.01);
+    box(M.rubber, x, 0.014, z, 0.068, 0.028, 0.068);
     round(M.wood, x, 0.11, z, 0.055, 0.17, 0.055, 0.012, { res: 0.3 });
   }
 
@@ -166,8 +166,10 @@ function chaise(row) {
   detail(M.ivory, 0, 0.584, 0.70, W - 0.11, 0.008, 0.012, 0.004);
   // Rear pad is tilted up toward -z, like the original reclining seat.
   const panelD = 0.82, panelT = 0.12;
-  const halfY = panelD / 2 * Math.sin(backAngle * Math.PI / 180) + panelT / 2 * Math.cos(backAngle * Math.PI / 180);
-  const halfZ = panelD / 2 * Math.cos(backAngle * Math.PI / 180) + panelT / 2 * Math.sin(backAngle * Math.PI / 180);
+  const sin = Math.sin(backAngle * Math.PI / 180), cos = Math.cos(backAngle * Math.PI / 180);
+  const cornerLoss = 0.045 * (sin + cos - 1);
+  const halfY = panelD / 2 * sin + panelT / 2 * cos - cornerLoss;
+  const halfZ = panelD / 2 * cos + panelT / 2 * sin - cornerLoss;
   const panelY = H - halfY, panelZ = -D / 2 + halfZ;
   const back = round(M.cloth, 0, panelY, panelZ, W, panelT, panelD, 0.045, { res: 0.13 });
   transform(back, { rotX: backAngle, about: [0, panelY, panelZ] });
@@ -175,8 +177,8 @@ function chaise(row) {
   for (const sx of [-1, 1]) {
     const support = round(M.wood, sx * (W / 2 - 0.055), panelY - 0.07, panelZ, 0.035, 0.045, 0.58, 0.01, { res: 0.4 });
     transform(support, { rotX: backAngle, about: [0, panelY, panelZ] });
-    cylinder(M.metal, sx * (W / 2 - 0.025), 0.48, -0.025, 0.04, 0.035, { axis: 'x', seg: 12, res: 0.08 });
-    cylinder(M.wood, sx * (W / 2 - 0.018), 0.48, -0.025, 0.018, 0.042, { axis: 'x', seg: 10, res: 0.08 });
+    cylinder(M.metal, sx * (W / 2 - 0.06), 0.48, -0.025, 0.04, 0.035, { axis: 'x', seg: 12, res: 0.08 });
+    cylinder(M.wood, sx * (W / 2 - 0.055), 0.48, -0.025, 0.018, 0.042, { axis: 'x', seg: 10, res: 0.08 });
   }
   // A sewn head-end piping line follows the same recline angle.
   const seam = detail(M.ivory, 0, panelY + 0.015, panelZ + 0.015, W - 0.11, 0.008, 0.012, 0.004);
