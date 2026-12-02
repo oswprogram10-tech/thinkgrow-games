@@ -115,6 +115,17 @@ function addScienceIsland(row, labelIndex) {
     cyl(aqua, x, 0.412, -0.03, 0.012, 0.012, 'y', 8);
   }
   rb(steel, 0.00, 0.31, -0.03, 0.10, 0.10, 0.12, 0.012, 0.1);
+
+  // A little microscope and two capped reagent beakers make the clean top an active science station.
+  rb(steel, -0.62, 0.817, -0.13, 0.19, 0.028, 0.14, 0.012, 0.10);
+  rb(steel, -0.62, 0.866, -0.13, 0.045, 0.078, 0.045, 0.010, 0.08);
+  cyl(dark, -0.62, 0.907, -0.18, 0.014, 0.09, 'z', 10);
+  rb(dark, -0.62, 0.90, -0.12, 0.10, 0.025, 0.07, 0.008, 0.08);
+  cyl(clear, 0.63, 0.86, -0.16, 0.027, 0.12, 'y', 12);
+  cyl(aqua, 0.63, 0.823, -0.16, 0.022, 0.035, 'y', 12);
+  cyl(steel, 0.63, 0.922, -0.16, 0.029, 0.008, 'y', 12);
+  cyl(clear, 0.75, 0.84, -0.16, 0.021, 0.08, 'y', 12);
+  cyl(steel, 0.75, 0.884, -0.16, 0.023, 0.008, 'y', 12);
   frontLabel(labelIndex, 0, 0.765, row.d / 2 + 0.001, 0.20, 0.026);
 }
 
