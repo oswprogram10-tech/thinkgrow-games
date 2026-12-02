@@ -1,5 +1,5 @@
 // Teaching clocks, rebuilt from the original per-variant dimensions, positions and vertex colours.
-// The two open clocks keep their 10/13 tooth gear lesson; the cased clock keeps its pendulum layout.
+// The two open clocks keep their original ten-tooth gear lesson; the cased clock keeps its pendulum layout.
 import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { labelTexture } from '../../style.mjs';
 
@@ -128,14 +128,14 @@ function gearSet(M, variant, shiftX) {
   const sets = variant === 1
     ? [
       { x: -0.1625, y: 0.31417, radius: 0.12133, teeth: 10, color: [42, 154, 159], phase: -Math.PI / 10, back: true },
-      { x: 0.0861, y: 0.31473, radius: 0.15327, teeth: 13, color: [212, 96, 35], phase: Math.PI - Math.PI / 13, back: true },
+      { x: 0.0861, y: 0.31473, radius: 0.15327, teeth: 10, color: [212, 96, 35], phase: Math.PI - Math.PI / 10, back: true },
     ]
     : [
       { x: -0.00594, y: 0.39, radius: 0.18544, teeth: 10, color: [42, 154, 159], phase: -Math.PI / 10, back: false },
-      { x: 0.30767, y: 0.39056, radius: 0.15394, teeth: 13, color: [229, 149, 28], phase: Math.PI - Math.PI / 13, back: false },
+      { x: 0.30767, y: 0.39056, radius: 0.15394, teeth: 10, color: [229, 149, 28], phase: Math.PI - Math.PI / 10, back: false },
     ];
   for (const g of sets) {
-    const x = g.x + shiftX, gearMat = M(g.teeth + '-tooth lesson wheel', g.color), zc = g.back ? 0.043333 : 0;
+    const x = g.x + shiftX, gearMat = M(g.teeth + '-tooth lesson wheel', g.color, 0.48), zc = g.back ? 0.043333 : 0;
     cog(gearMat, x, g.y, zc, g.radius, 0.054167, g.teeth, g.phase);
     const hubLength = 0.10075, hubZ = g.back ? 0.0417 : 0;
     cylinder(brass, x, g.y, hubZ, g.radius * 0.22, hubLength, { axis: 'z', seg: 12, bevel: 0.003, res: 1 });
@@ -147,28 +147,30 @@ export default async function make(row) {
   const variant = Number(row.short.match(/-(\d+)$/)?.[1] || 1);
   const colors = new Map(), materials = [];
   const M = (name, color) => {
-    const key = color.join(',');
-    if (!colors.has(key)) { colors.set(key, materials.length); materials.push({ name, color: rgb(...color) }); }
+    const key = color.join(',') + ':' + metallic;
+    if (!colors.has(key)) {
+      colors.set(key, materials.length);
+      materials.push({ name, color: rgb(...color.map((v) => Math.round(v * (1 - metallic)))) });
+    }
     return colors.get(key);
   };
-  const ivory = M('Original warm ivory dial', [231, 220, 194]);
-  const steel = M('Original blue grey support', [85, 104, 121]);
-  const brass = M('Original brass details', [179, 119, 38]);
-  const dark = M('Original dark hardware', [16, 23, 33]);
-  const tick = M('Original dial markers', [9, 18, 32]);
-  const blue = M('Original blue hand', [23, 88, 161]);
-  const red = M('Original red hand', [204, 39, 30]);
+  const ivory = M('Original warm ivory dial', [231, 220, 194], 0.03);
+  const steel = M('Original blue grey support', [85, 104, 121], 0.48);
+  const brass = M('Original brass details', [179, 119, 38], 0.48);
+  const dark = M('Original dark hardware', [16, 23, 33], 0.48);
+  const tick = M('Original dial markers', [9, 18, 32], 0.02);
+  const blue = M('Original blue hand', [23, 88, 161], 0.02);
+  const red = M('Original red hand', [204, 39, 30], 0.02);
   const baseColor = variant === 1 ? [42, 154, 159] : variant === 2 ? [55, 121, 80] : [23, 88, 161];
-  const trimColor = variant === 2 ? baseColor : baseColor;
-  const base = M('Original painted plinth', baseColor);
-  const trim = M('Original clock bezel', trimColor);
+  const base = M('Original painted plinth', baseColor, 0.03);
+  const trim = M('Original clock bezel', baseColor, 0.48);
   const bx = variant === 3 ? -0.027605 : 0;
   const baseW = variant === 3 ? 0.8666667 : row.w, baseH = 0.0758333, floorD = row.d;
 
   // Catalog footprint: variant 003 deliberately has its original left-shifted plinth and right wheel,
   // whose combined bounds are the wider 0.9219 m catalog width.
   roundedBox(base, bx, baseH / 2, 0, baseW, baseH, floorD, 0.010, { seg: 2, res: 0.28 });
-  const plate = M('Cream enamel lesson plaque', [231, 220, 194]);
+  const plate = M('Cream enamel lesson plaque', [231, 220, 194], 0.03);
   const labelMaterial = materials.length;
   materials.push({ name: 'Korean clock lesson tag', texture: 0 });
   roundedBox(plate, bx, baseH + 0.002, floorD * 0.33, 0.250, 0.004, 0.083, 0.002, { seg: 1, res: 1 });
@@ -179,10 +181,10 @@ export default async function make(row) {
     cylinder(brass, bx + sx * (baseW / 2 - 0.037), baseH + 0.0013, sz * (floorD / 2 - 0.035), 0.0065, 0.0026, { axis: 'y', seg: 8, bevel: 0.0005, res: 1 });
   }
 
-  const inlaid = M('Original dark clock panel', [9, 18, 32]);
+  const inlaid = M('Original dark clock panel', [9, 18, 32], 0.03);
   let faceY, faceR, faceX = variant === 3 ? -0.027605 : 0;
   if (variant === 2) {
-    const wood = M('Original warm brown case', [149, 80, 32]);
+    const wood = M('Original warm brown case', [149, 80, 32], 0.03);
     roundedBox(wood, 0, row.h - 1.01834 / 2, -0.07583, 0.67166, 1.01834, 0.195, 0.009, { seg: 1, res: 0.18 });
     roundedBox(inlaid, 0, 0.574165, 0.025, 0.56334, 0.75833, 0.006, 0.002, { seg: 1, res: 0.2 });
     faceR = 0.24917; faceY = row.h - 0.27084;
@@ -197,8 +199,8 @@ export default async function make(row) {
     }
   } else {
     faceR = 0.31417; faceY = row.h - faceR;
-    const postZ = -0.100;
-    roundedBox(steel, faceX, (baseH + faceY) / 2, postZ, 0.07583, faceY - baseH, 0.10292, 0.009, { seg: 1, res: 0.3 });
+    const postBottom = 0.1625, postTop = 0.7367;
+    roundedBox(steel, faceX, (postBottom + postTop) / 2, -0.0379, 0.047, postTop - postBottom, 0.0542, 0.003, { seg: 1, res: 0.3 });
     gearSet(M, variant, variant === 3 ? 0 : 0);
   }
 
