@@ -19,7 +19,7 @@ function hood(material, cx, bottom, cz, width, height, depth, angle = 0) {
   const P = [], N = [], U = [], I = [], n = 8, wall = Math.min(0.006, height * 0.16);
   const point = (a, inner, z) => [(width / 2 - (inner ? wall : 0)) * Math.cos(a), (height - (inner ? wall : 0)) * Math.sin(a), z];
   const quad = (ps, ns) => {
-    const b = P.length / 3; P.push(...ps.flat()); N.push(...ns.flat()); U.push(0, 0, 1, 0, 1, 1, 0, 1); I.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    const b = P.length / 3; P.push(...ps.flat()); N.push(...ns.flat()); U.push(0, 0, 1, 0, 1, 1, 0, 1); I.push(b, b + 2, b + 1, b, b + 3, b + 2);
   };
   for (let i = 0; i < n; i++) {
     const a = i * Math.PI / n, b = (i + 1) * Math.PI / n;
@@ -103,7 +103,7 @@ export default async function make(row) {
 
   // Preserve the original disc diameters and centres; add a gasket and optical
   // microprism face, without replacing a coloured lens with another symbol.
-  for (const part of Object.values(p).filter(part => /(?:^|[A-Z])(Red|Amber|Green)$|^(red|amber|green)$/.test(part.name))) {
+  for (const part of Object.values(p).filter(part => /(?:Red|Amber|Green)$|^(red|amber|green)$/.test(part.name))) {
     const side = part.name.startsWith('side') || part.name.startsWith('right') || part.name.startsWith('left');
     const back = part.name.startsWith('back'), axis = side ? 0 : 2, sign = back || part.name.startsWith('left') ? -1 : 1;
     const face = side ? (sign === 1 ? '+x' : '-x') : (sign === 1 ? '+z' : '-z');
