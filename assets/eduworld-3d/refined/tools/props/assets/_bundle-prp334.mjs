@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { allParts, box, cylinder, decal, reset, roundedBox } from '../../kit.mjs';
+import { allParts, cylinder, decal, reset, roundedBox } from '../../kit.mjs';
 import { drawing } from '../../style.mjs';
 
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -35,7 +35,7 @@ function openGlb(file) {
 const rgbKey = (rgb) => rgb.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255)).join(',');
 const rgbBytes = (key) => key.split(',').map(Number);
 
-function addTriangleGroups(source, primitive, readAccessor, addMaterial) {
+function addTriangleGroups(primitive, readAccessor, addMaterial) {
   const { values: positions } = readAccessor(primitive.attributes.POSITION);
   const { values: normals } = readAccessor(primitive.attributes.NORMAL);
   const { values: colors, width: colorWidth } = readAccessor(primitive.attributes.COLOR_0);
@@ -117,13 +117,13 @@ export default async function make(row) {
 
   // Reuse the original triangulation and vertex normals for every colored teaching surface.
   const volcanoPrimitive = source.document.meshes[0].primitives[1];
-  addTriangleGroups(source, volcanoPrimitive, source.readAccessor, addMaterial);
+  addTriangleGroups(volcanoPrimitive, source.readAccessor, addMaterial);
 
   const charcoal = addMaterial([16, 23, 33], 'charcoal-display-hardware');
   const paper = addMaterial([247, 239, 220], 'warm-ivory-legend');
-  const plateW = Math.min(0.17, baseW * 0.19), plateH = 0.12, plateD = 0.014;
+  const plateW = Math.min(0.2, baseW * 0.23), plateH = 0.15, plateD = 0.014;
   const plateX = baseW / 2 - plateW / 2 - 0.014;
-  const plateZ = Math.min(baseD / 2 - plateD / 2 - 0.017, 0.343);
+  const plateZ = Math.min(baseD / 2 - plateD / 2 - 0.017, 0.351);
   const plateY = baseTop + 0.004 + plateH / 2;
   roundedBox(charcoal, plateX, plateY, plateZ, plateW, plateH, plateD, 0.006, { seg: 1, res: 1 });
   roundedBox(paper, plateX, plateY, plateZ + plateD / 2 + 0.001, plateW - 0.016, plateH - 0.016, 0.003, 0.003, { seg: 1, res: 1 });
@@ -143,5 +143,5 @@ export default async function make(row) {
     cylinder(charcoal, plateX + dx * (plateW / 2 - 0.009), plateY + dy * (plateH / 2 - 0.009), labelZ + 0.0015, 0.0032, 0.003, { axis: 'z', seg: 8, caps: true });
   }
 
-  return { materials, textures, bake: { strength: 0.12 } };
+  return { materials, textures, bake: { strength: 0.06 } };
 }
