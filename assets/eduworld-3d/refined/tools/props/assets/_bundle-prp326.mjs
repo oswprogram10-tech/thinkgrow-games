@@ -162,8 +162,7 @@ async function make(row) {
   const specialMaterial = variant === 3 ? material('Original blue probe', [23, 88, 161]) : null;
   const frameMaterial = variant === 3 ? material('Original turquoise side frame', [42, 154, 159]) : null;
   const labelStickerMaterial = await labelMaterial([
-    { text: '토양층 관찰', size: 37, color: '#4d493f' },
-    { text: '흙의 단면을 살펴봐요', size: 22, color: '#6e6658' },
+    { text: '토양층 관찰', size: 48, color: '#4d493f' },
   ], [256, 96]);
 
   addPart(baseMaterial, 0, 0.075833 / 2, 0, row.w, 0.075833, row.d, 0.014, 0.18);
@@ -227,17 +226,17 @@ async function make(row) {
         plateMaterial: ivoryMaterial,
         labelMaterial: tagMaterial,
         x: [-0.29271, 0, 0.29271][i], y: 0.165, z: 0.11575,
-        w: 0.052, h: 0.031, d: 0.004, text: tagTexts[i],
+        w: 0.062, h: 0.038, d: 0.004, text: tagTexts[i],
       });
     }
     addLabelPlate({
       plateMaterial: ivoryMaterial, labelMaterial: labelStickerMaterial,
-      x: 0, y: 0.038, z: 0.321, w: 0.245, h: 0.047, d: 0.008, text: '토양층 관찰',
+      x: 0, y: 0.038, z: 0.32085, w: 0.31, h: 0.055, d: 0.0076, text: '토양층 관찰',
     });
   } else {
     addLabelPlate({
       plateMaterial: ivoryMaterial, labelMaterial: labelStickerMaterial,
-      x: 0, y: 0.038, z: 0.321, w: 0.245, h: 0.047, d: 0.008, text: '토양층 관찰',
+      x: 0, y: 0.038, z: 0.32085, w: 0.31, h: 0.055, d: 0.0076, text: '토양층 관찰',
     });
   }
 

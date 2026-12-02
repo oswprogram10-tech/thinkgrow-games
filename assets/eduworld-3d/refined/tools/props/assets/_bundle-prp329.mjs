@@ -33,7 +33,7 @@ function glassBlock(materials, bounds) {
   transform(streak, { rotY: -11, about: [x, y + h * 0.02, z] });
 }
 
-function makeScene(row, kind) {
+async function makeScene(row, kind) {
   const W = row.w, D = row.d, H = row.h;
   const edgeColor = kind === '001' ? [42, 154, 159] : kind === '003' ? [23, 88, 161] : [55, 121, 80];
   const material = {
@@ -135,7 +135,8 @@ function makeScene(row, kind) {
 
   // Practical Korean lab labels and small printed bench ID; the original warm ivory stays the label ground.
   decal(MAT.label, 0.31, 0.486, 0.215, 0.2, 0.052, 'up');
-  return { materials, textures: [labelTexture([{ text: kind === '003' ? '빛의 슬릿' : kind === '002' ? '빛의 재결합' : '빛의 분광', size: 34, color: '#263344' }], { paper: '#fff0bc', border: '#bd7726', width: 320, height: 112, out: [256, 96] })], bake: { strength: 0.12 } };
+  const label = await labelTexture([{ text: kind === '003' ? '빛의 슬릿' : kind === '002' ? '빛의 재결합' : '빛의 분광', size: 34, color: '#263344' }], { paper: '#fff0bc', border: '#bd7726', width: 320, height: 112, out: [256, 96] });
+  return { materials, textures: [label], bake: { strength: 0.12 } };
 }
 
 export default async function make(row) {
