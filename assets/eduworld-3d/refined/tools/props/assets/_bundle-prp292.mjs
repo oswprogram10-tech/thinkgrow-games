@@ -258,13 +258,37 @@ export default async function make(row) {
         transform(support, { rotY: -angle * 180 / Math.PI, about: [cx + Math.cos(angle) * rr, y1 - 0.013, cz + Math.sin(angle) * rr] });
       }
     } else if (p.size[0] > p.size[1] * 2) {
-      roundedBox(mat, cx, cy, cz, ...p.size, 0.004, small);
+      // The booster tie is two original arms meeting at the main body.
+      const joins = [...new Set(p.points.filter((_, i) => i % 3 === 0))].sort((a, b) => a - b);
+      for (let i = 0; i < joins.length - 1; i++) roundedBox(mat, (joins[i] + joins[i + 1]) / 2, cy, cz, joins[i + 1] - joins[i], p.size[1], p.size[2], 0.004, small);
     } else {
       const r = p.size[2] / 2, ellipse = p.size[0] / p.size[2], y0 = p.min[1], y1 = p.max[1];
-      lathe(mat, cx, cz, [[0, y0], [r - Math.min(0.001, r * 0.12), y0], [r, y0 + 0.001], [r, y1 - 0.001], [r - Math.min(0.001, r * 0.12), y1], [0, y1]], { segments: p.size[0] < 0.03 ? 8 : 12, ellipse });
+      const squarePost = p.points.length === 108;
+      const levels = [...new Set(p.points.filter((_, i) => i % 3 === 1))].sort((a, b) => a - b);
+      if (squarePost) roundedBox(mat, cx, cy, cz, ...p.size, 0.002, small);
+      else for (let j = 0; j < levels.length - 1; j++) {
+        const lo = levels[j], hi = levels[j + 1];
+        let intervalRadius = r;
+        if (levels.length > 2) {
+          // Read the stepped mounting spindle from its original side triangles,
+          // keeping the narrow upper peg separate from the wider lower socket.
+          intervalRadius = 0;
+          for (let i = 0; i < p.points.length; i += 9) {
+            const triangle = [p.points.slice(i, i + 3), p.points.slice(i + 3, i + 6), p.points.slice(i + 6, i + 9)];
+            if (Math.abs(Math.min(...triangle.map((v) => v[1])) - lo) < 1e-6 && Math.abs(Math.max(...triangle.map((v) => v[1])) - hi) < 1e-6) {
+              intervalRadius = Math.max(intervalRadius, ...triangle.map((v) => Math.hypot(v[0] - cx, v[2] - cz)));
+            }
+          }
+        }
+        const bevel = Math.min(0.001, intervalRadius * 0.12);
+        lathe(mat, cx, cz, [[0, lo], [intervalRadius - bevel, lo], [intervalRadius, lo + 0.001], [intervalRadius, hi - 0.001], [intervalRadius - bevel, hi], [0, hi]], { segments: p.size[0] < 0.03 ? 8 : 12, ellipse });
+      }
       if (y0 < 0.2) {
         // Close the original separated-stage display's gaps beneath its posts.
-        if (y0 > baseTop + 0.002) cylinder(mat, cx, (baseTop + y0) / 2, cz, r, y0 - baseTop + 0.001, { seg: 8, res: 2 });
+        if (y0 > baseTop + 0.002) {
+          if (squarePost) roundedBox(mat, cx, (baseTop + y0) / 2, cz, p.size[0], y0 - baseTop + 0.001, p.size[2], 0.002, small);
+          else cylinder(mat, cx, (baseTop + y0) / 2, cz, r, y0 - baseTop + 0.001, { seg: 8, res: 2 });
+        }
         cylinder(mat, cx, baseTop + 0.003, cz, r + 0.008, 0.006, { seg: 12, res: 2 });
       } else {
         for (const y of [y0 + 0.035, y1 - 0.035]) band(mat, cx, cz, r + 0.0008, y, 0.009, { segments: 8, ellipse });
