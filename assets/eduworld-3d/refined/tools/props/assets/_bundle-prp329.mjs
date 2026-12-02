@@ -128,7 +128,7 @@ export default async function make(row) {
   const printed = materials.length;
   materials.push({ name: 'Shared Korean lab label atlas', texture: 0 });
   label(printed, kind === '001' ? 0 : kind === '003' ? 1 : 2, 0.19, 0.4857, 0.237, 0.23, 0.056);
-  label(printed, 3, -0.43, 0.677, 0.0808, 0.078, 0.032, '+z');
+  label(printed, 3, -0.43, 0.654, 0.0823, 0.078, 0.026, '+z');
 
   // Fitted lamp access cover, five ventilation slots, slotted screws, control and status lamp.
   roundedBox(frameMat, -0.43, 0.598, 0.0809, 0.112, 0.178, 0.0018, 0.0008, rounded);
