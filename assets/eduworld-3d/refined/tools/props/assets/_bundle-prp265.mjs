@@ -43,12 +43,12 @@ function leg(x, z, top, tube = 0.05, { feet = true, collar = true } = {}) {
   }
 }
 
-function cornerDetails(W, D, H, { insetX = 0.075, insetZ = 0.075, countX = 2, countZ = 2 } = {}) {
+function cornerDetails(W, D, H, { insetX = 0.075, insetZ = 0.075, countX = 2, countZ = 2, centerX = 0, centerZ = 0 } = {}) {
   const topY = H - 0.003;
   for (let ix = 0; ix < countX; ix++) {
-    const x = countX === 1 ? 0 : (ix === 0 ? -1 : 1) * (W / 2 - insetX);
+    const x = centerX + (countX === 1 ? 0 : (ix === 0 ? -1 : 1) * (W / 2 - insetX));
     for (let iz = 0; iz < countZ; iz++) {
-      const z = countZ === 1 ? 0 : (iz === 0 ? -1 : 1) * (D / 2 - insetZ);
+      const z = centerZ + (countZ === 1 ? 0 : (iz === 0 ? -1 : 1) * (D / 2 - insetZ));
       // Tiny flush screw heads rise only to the catalog top plane.
       cylinder(METAL, x, topY + 0.0015, z, 0.0055, 0.003, { seg: 10, res: 1, bevel: 0.0008 });
     }
@@ -67,6 +67,10 @@ function pencil(x, z, topY, length = 0.13, color = ACCENT, angle = 0) {
 
 function plaque(x, z, w, h, caption, topY) {
   decal(LABEL, x, topY + 0.0007, z, w, h, 'up');
+}
+
+function frontPlaque(x, y, z, w, h, facing = '+z') {
+  decal(LABEL, x, y, z, w, h, facing);
 }
 
 function labelMaterial(caption) {
@@ -127,7 +131,7 @@ function sharedDesk({ w: W, d: D, h: H }) {
   addLegHook(lx, H - 0.13, D / 2 - 0.025, 1);
   rb(METAL, 0, H - 0.105, -D / 2 + 0.105, 0.07, 0.03, 0.018, 0.005, FAST);
   rb(FRAME, 0, H - 0.135, -D / 2 + 0.105, 0.06, 0.012, 0.016, 0.004, FAST);
-  plaque(0, -D / 2 + 0.073, 0.36, 0.09, '둘이 함께', H - 0.003);
+  frontPlaque(0, 0.48, -D / 2 + 0.073 - 0.018, 0.36, 0.09, '-z');
   addCommonTopDetails(W, D, H, '함께 쓰는 책상', { labelX: 0, labelZ: D / 2 - 0.14, labelW: 0.36, labelH: 0.06, grommetAt: [W / 2 - 0.15, -D / 2 + 0.09] });
   pencil(-0.36, 0.12, top.topY, 0.18, ACCENT, 8);
   pencil(0.38, 0.12, top.topY, 0.18, FRAME, -8);
@@ -158,15 +162,16 @@ function teacherLDesk({ w: W, d: D, h: H }) {
     rb(PINK, cabX, cy, frontZ, drawerW, dh, 0.017, 0.006, ROUNDED);
     rb(METAL, cabX, cy, frontZ + 0.010, Math.min(0.085, drawerW * 0.38), 0.01, 0.012, 0.004, FAST);
   }
-  plaque(cabX, frontZ + 0.011, 0.15, 0.036, '서류', H - 0.11);
+  frontPlaque(cabX, 0.56, frontZ + 0.01, 0.15, 0.036, '+z');
 
   // Small joiner plates make the L seam and paired leg cluster read as one sturdy workstation.
   for (const z of [-D * 0.31, D * 0.31]) {
     rb(FRAME, aX + aW / 2 + 0.004, H - 0.086, z, 0.075, 0.012, 0.07, 0.004, FAST);
     fastener(aX + aW / 2 + 0.004, H - 0.078, z, 0.004);
   }
-  addCommonTopDetails(aW, aD, H, '교사용', { labelX: aX - 0.14, labelZ: aZ + 0.18, labelW: 0.25, labelH: 0.058, countX: 2, countZ: 2 });
-  cornerDetails(bW, D, H, { insetX: 0.075, insetZ: 0.075 });
+  cornerDetails(aW, aD, H, { centerX: aX, centerZ: aZ });
+  plaque(aX - 0.14, aZ + 0.18, 0.25, 0.058, '교사용', H - 0.003);
+  cornerDetails(bW, D, H, { insetX: 0.075, insetZ: 0.075, centerX: bX });
   addLegHook(aLegX[0], H - 0.14, aLegZ[1] - 0.015, -1);
   return { materials: MATERIALS, textures: [labelMaterial('교사용 책상')], bake: { strength: 0.12 } };
 }
@@ -203,7 +208,7 @@ function draftingDesk({ w: W, d: D, h: H }) {
   }
   // Front-facing name rail, shallow angle scale ticks and the pencil groove remain legible without changing the board colour.
   rb(EDGE, 0, 0.68, D / 2 - 0.02, 0.42, 0.035, 0.012, 0.004, FAST);
-  plaque(0, D / 2 - 0.012, 0.28, 0.05, '제도 · 각도', 0.68);
+  frontPlaque(0, 0.68, D / 2 - 0.014, 0.28, 0.05, '+z');
   for (let i = -3; i <= 3; i++) {
     const z = 0.12 + i * 0.018;
     rb(EDGE, -0.36 + (i % 2 === 0 ? 0.005 : 0), pointOnDraftTop(z, centerY, angle, thickness) + 0.001, z, i % 2 === 0 ? 0.045 : 0.025, 0.002, 0.003, 0.001, FAST);
@@ -223,7 +228,7 @@ function accessibleDesk({ w: W, d: D, h: H }) {
     rb(FRAME, sx * (W / 2 - 0.09), 0.42, -D / 2 + 0.08, 0.026, 0.29, 0.035, 0.006, FAST);
   }
   rb(FRAME, 0, H - 0.112, -D / 2 + 0.085, W - 0.22, 0.018, 0.03, 0.005, FAST);
-  plaque(0, -D / 2 + 0.05, 0.34, 0.055, '편하게 쓰세요', 0.63);
+  frontPlaque(0, 0.63, -D / 2 + 0.05 - 0.018, 0.34, 0.055, '-z');
   addCommonTopDetails(W, D, H, '모두의 책상', { labelX: 0, labelZ: D / 2 - 0.14, labelW: 0.33, labelH: 0.058, grommetAt: [W / 2 - 0.14, -D / 2 + 0.09] });
   addLegHook(-lx, H - 0.14, 0.12, -1);
   return { materials: MATERIALS, textures: [labelMaterial('편하게 쓰세요')], bake: { strength: 0.12 } };
@@ -269,10 +274,33 @@ const MAKERS = {
   'interior-plus-desk-006-v1': accessibleDesk,
 };
 
+function exactCatalogFit(row) {
+  const parts = allParts(), solid = parts.filter(part => !part.decal);
+  const min = [0, 1, 2].map(axis => Math.min(...solid.map(part => part.box.min[axis])));
+  const max = [0, 1, 2].map(axis => Math.max(...solid.map(part => part.box.max[axis])));
+  const scale = [row.w / (max[0] - min[0]), row.h / (max[1] - min[1]), row.d / (max[2] - min[2])];
+  for (const part of parts) {
+    for (let i = 0; i < part.positions.length; i += 3) {
+      part.positions[i] = (part.positions[i] - (min[0] + max[0]) / 2) * scale[0];
+      part.positions[i + 1] = (part.positions[i + 1] - min[1]) * scale[1];
+      part.positions[i + 2] = (part.positions[i + 2] - (min[2] + max[2]) / 2) * scale[2];
+      const n = [part.normals[i] / scale[0], part.normals[i + 1] / scale[1], part.normals[i + 2] / scale[2]];
+      const length = Math.hypot(...n) || 1;
+      part.normals[i] = n[0] / length; part.normals[i + 1] = n[1] / length; part.normals[i + 2] = n[2] / length;
+    }
+    const positions = part.positions;
+    part.box = {
+      min: [0, 1, 2].map(axis => Math.min(...positions.filter((_, i) => i % 3 === axis))),
+      max: [0, 1, 2].map(axis => Math.max(...positions.filter((_, i) => i % 3 === axis))),
+    };
+  }
+}
+
 export default async function make(row) {
   const maker = MAKERS[row.short];
   if (!maker) throw new Error(`No prp265 desk builder for ${row.short}`);
   const result = await maker(row);
+  exactCatalogFit(row);
   result.textures = await Promise.all(result.textures);
   const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
   if (points > 6000) throw new Error(`${row.short}: ${points} POSITION points exceeds the 6000-point limit`);

@@ -1,5 +1,5 @@
 import { roundedBox, box, cylinder, decal, transform, texture, noise, fbm } from '../../kit.mjs';
-import { PALETTE, WOODS, woodTexture, paintTexture, metalTexture } from '../../style.mjs';
+import { PALETTE, WOODS, woodTexture, paintTexture } from '../../style.mjs';
 import { readOriginal, originalBox, orient, point, fitCatalog, srgb, linear } from './_bundle-prp268-original.mjs';
 import { chalkAtlas, whiteAtlas, noticeAtlas, labelsAtlas } from './_bundle-prp268-art.mjs';
 
@@ -236,7 +236,7 @@ export default async function make(row) {
       const shade = 1 + (coarse - 0.5) * 0.06 + (fleck - 0.5) * 0.09 - (fleck > 0.88 ? 0.035 : 0);
       return srgb(face).map(v => v * shade);
     }) : await paintTexture(srgb(face), { size: 128, seed: 268, chips: 1 }),
-    await metalTexture(srgb(steel), { size: 128, seed: 268 }),
+    await paintTexture(srgb(steel), { size: 128, seed: 269, chips: 1 }),
     type === 1 || type === 5 ? await chalkAtlas(face) : type === 4 ? await noticeAtlas(ivory) : await whiteAtlas(face),
     await labelsAtlas(),
   ];
@@ -262,5 +262,5 @@ export default async function make(row) {
   else if (type === 4) corkBoard(original);
   else throw Error('Unexpected teaching board variant');
   fitCatalog(row);
-  return { materials, textures, bake: { strength: 0.12 } };
+  return { materials, textures, bake: { strength: 0.08 } };
 }
