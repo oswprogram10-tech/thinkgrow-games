@@ -40,8 +40,8 @@ function table(variant, materials) {
   // Subtle, flush fasteners make the tabletop edge feel assembled without changing its profile.
   for (const x of [-0.438, 0.438]) for (const z of [-0.267, 0.267])
     cylinder(materials.metal, x, 0.322, z, 0.008, 0.006, { axis: 'y', seg: 8, bevel: 0.001, res: 0.2 });
-  // The narrow Korean inventory sticker is on the customer-facing (+z) edge.
-  decal(materials.label, 0, 0.278, 0.3252, 0.235, 0.035, '+z');
+  // A flush-looking Korean lesson sticker sits near the front edge of the tabletop.
+  decal(materials.label, 0, 0.3252, 0.272, 0.235, 0.035, 'up');
 }
 
 function chamberPair(materials, { x = 0.112, lowerY, upperY, lowerH, upperH, z = 0.06, radius = 0.09, topTube = false, maxY }) {
