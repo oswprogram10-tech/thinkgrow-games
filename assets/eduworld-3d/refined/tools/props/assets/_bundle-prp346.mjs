@@ -191,14 +191,13 @@ function addRoofRack(row, cfg) {
   const railD = front - rear;
   for (const x of [-0.2635, 0.2635]) {
     soft(M.orange, x, railY, railZ, 0.037, 0.036, railD, 0.012, 0.2);
-    for (const z of [-0.72, -0.24, 0.24]) {
+    for (const z of [-0.72, 0.24]) {
       soft(M.steel, x, railY - 0.016, z, 0.035, 0.008, 0.038, 0.003, 0.14);
     }
   }
   for (let i = 0; i < 8; i++) {
     const z = -0.887 + i * 0.1836;
     soft(M.orange, 0, railY, z, 0.525, 0.030, 0.034, 0.010, 0.18);
-    for (const side of [-1, 1]) cylinder(M.steel, side * 0.252, railY - 0.018, z, 0.006, 0.006, { axis: 'x', seg: 6, res: 0.2 });
   }
 }
 
