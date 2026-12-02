@@ -26,10 +26,23 @@ function glassBlock(materials, bounds) {
   const [x0, x1, y0, y1, z0, z1] = bounds;
   const x = (x0 + x1) / 2, y = (y0 + y1) / 2, z = (z0 + z1) / 2;
   const w = x1 - x0, h = y1 - y0, d = z1 - z0;
-  // Opaque pale acrylic follows the kit's glass-pane rule while its softly rounded edges keep the prism legible.
-  roundedBox(materials.glassFace, x, y, z, w, h, d, 0.009, { seg: 1, res: 0.5 });
-  // A fine, light diagonal highlight cues polished acrylic without changing the prism silhouette.
-  const streak = box(materials.glassEdge, x, y + h * 0.02, z, w + 0.001, 0.003, d * 0.72, { res: 0.25 });
+  // Pale acrylic corner rails preserve the source prism's bounds while leaving its lesson visible through the body.
+  const t = 0.012;
+  for (const yy of [y0 + t / 2, y1 - t / 2]) for (const zz of [z0 + t / 2, z1 - t / 2]) {
+    box(materials.glassEdge, x, yy, zz, w, t, t);
+  }
+  for (const xx of [x0 + t / 2, x1 - t / 2]) for (const yy of [y0 + t / 2, y1 - t / 2]) {
+    box(materials.glassEdge, xx, yy, z, t, t, d);
+  }
+  for (const xx of [x0 + t / 2, x1 - t / 2]) for (const zz of [z0 + t / 2, z1 - t / 2]) {
+    box(materials.glassEdge, xx, y, zz, t, h, t);
+  }
+  // Small opaque pale-blue upper/lower windows cue acrylic faces but leave the central lesson path unobstructed.
+  for (const xx of [x0 + 0.0015, x1 - 0.0015]) for (const yy of [y0 + 0.043, y1 - 0.043]) {
+    box(materials.glassFace, xx, yy, z, 0.003, 0.05, d - 0.018);
+  }
+  // A fine diagonal highlight cues the source's polished acrylic surface without hiding the prism contents.
+  const streak = box(materials.glassEdge, x, y + h * 0.02, z, w * 0.9, 0.003, d * 0.52, { res: 0.25 });
   transform(streak, { rotY: -11, about: [x, y + h * 0.02, z] });
 }
 
@@ -46,7 +59,7 @@ async function makeScene(row, kind) {
     { name: 'Original deep navy frame', color: rgb([9, 18, 32]) },
     { name: 'Original near-black feet', color: rgb([10, 14, 17]) },
     // Source fitting material has metallicFactor 0.48. With the non-metallic writer, keep its gold readable by scaling accordingly.
-    { name: 'Darkened original brass', color: rgb([93, 62, 20]) },
+    { name: 'Darkened original brass', color: rgb([120, 82, 27]) },
     { name: 'Original cream light ray', color: rgb([255, 239, 188]) },
     { name: 'Original warm ivory instrument board', color: rgb([231, 220, 194]) },
     { name: 'Original pale acrylic face', color: rgb([201, 211, 204]) },
