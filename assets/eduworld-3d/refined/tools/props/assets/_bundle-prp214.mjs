@@ -45,18 +45,18 @@ function pin(mat, x, y, z, radius = 0.0035) {
 }
 
 function finishSize(row) {
-  const full = bounds(allParts().filter(p => !p.decal).flatMap(p => p.positions));
+  const full = bounds(allParts().flatMap(p => p.positions));
   const ratios = [row.w / full.size[0], row.h / full.size[1], row.d / full.size[2]];
   for (const p of allParts()) {
-    p.positions = p.positions.map((v, i) => {
-      const k = i % 3, clipped = p.decal ? Math.max(full.min[k], Math.min(full.max[k], v)) : v;
-      return (clipped - (k === 1 ? full.min[1] : full.centre[k])) * ratios[k];
-    });
+    p.positions = p.positions.map((v, i) => (v - (i % 3 === 1 ? full.min[1] : full.centre[i % 3])) * ratios[i % 3]);
     for (let i = 0; i < p.normals.length; i += 3) {
       const n = p.normals.slice(i, i + 3).map((v, k) => v / ratios[k]), l = Math.hypot(...n) || 1;
       for (let k = 0; k < 3; k++) p.normals[i + k] = n[k] / l;
     }
     const b = bounds(p.positions); p.box = { min: b.min, max: b.max };
+    // These conforming fabric and paper surfaces are part of the figure's
+    // actual extent; count their exact planes in the runner's size check too.
+    if (p.decal) { p.printedSurface = true; p.decal = false; }
   }
 }
 
@@ -97,6 +97,7 @@ export default async function make(row) {
   const skin = head.color, uniform = torso.color, dark = get('0:0').color;
   const pale = get('2:0').color, steel = get('1:0').color;
   const navy = solid(dark), ivory = paint(pale), hardware = metal(steel), thread = fabric(uniform.map(v => v * 0.79));
+  const trouserThread = fabric(dark.map(v => v * 1.12));
   const print = material('Ivory Korean labels · shared print atlas', pale, 3);
   const tonePrint = material('Tone-on-tone stitched workwear · shared atlas', uniform, 3);
 
@@ -165,7 +166,7 @@ export default async function make(row) {
     transform(leaf, { rotZ: sign * 22, about: [chestX + sign * 0.047 * s, top - 0.025 * s, torso.max[2] + 0.001] });
     pin(hardware, chestX + sign * 0.038 * s, top - 0.036 * s, torso.max[2] + 0.009, 0.0026 * s);
   }
-  // Back yoke, centre seam, two rear trouser pockets and source-sized shoe soles.
+  // Back yoke, centre seam, rear trouser pockets and source-sized shoe welts.
   const backY = bottom + torso.size[1] * 0.74;
   ribbon(thread, torso, [chestX - torso.size[0] * 0.39, backY], [chestX + torso.size[0] * 0.39, backY], 0.0026 * s, false);
   ribbon(thread, torso, [chestX, bottom + 0.04], [chestX, backY], 0.0022 * s, false);
@@ -174,14 +175,14 @@ export default async function make(row) {
   for (const sign of [-1, 1]) {
     const x = chestX + sign * 0.083 * s, y = trouser.centre[1] + 0.01 * s;
     const half = 0.041 * s, h = 0.058 * s;
-    ribbon(thread, trouser, [x - half, y + h / 2], [x + half, y + h / 2], 0.002, false);
-    ribbon(thread, trouser, [x - half, y + h / 2], [x - half * 0.86, y - h / 2], 0.002, false);
-    ribbon(thread, trouser, [x + half, y + h / 2], [x + half * 0.86, y - h / 2], 0.002, false);
-    ribbon(thread, trouser, [x - half * 0.86, y - h / 2], [x + half * 0.86, y - h / 2], 0.002, false);
+    ribbon(trouserThread, trouser, [x - half, y + h / 2], [x + half, y + h / 2], 0.002, false);
+    ribbon(trouserThread, trouser, [x - half, y + h / 2], [x - half * 0.86, y - h / 2], 0.002, false);
+    ribbon(trouserThread, trouser, [x + half, y + h / 2], [x + half * 0.86, y - h / 2], 0.002, false);
+    ribbon(trouserThread, trouser, [x - half * 0.86, y - h / 2], [x + half * 0.86, y - h / 2], 0.002, false);
   }
   for (const n of [0, 6]) {
     const shoe = get(`0:${n}`);
-    round(navy, shoe.centre[0], 0.012 * s, shoe.centre[2], shoe.size[0] * 0.96, 0.022 * s, shoe.size[2] * 0.96, 0.007);
+    ribbon(trouserThread, shoe, [shoe.centre[0] - shoe.size[0] * 0.30, shoe.max[1] * 0.24], [shoe.centre[0] + shoe.size[0] * 0.30, shoe.max[1] * 0.24], 0.0022 * s);
     for (let k = 0; k < 3; k++) {
       const y = shoe.max[1] * 0.62 + k * 0.009 * s;
       ribbon(hardware, shoe, [shoe.centre[0] - 0.025 * s, y], [shoe.centre[0] + 0.025 * s, y], 0.0018 * s);
@@ -190,8 +191,14 @@ export default async function make(row) {
   // A cap panel seam and small embroidered emblem stay inside its silhouette.
   const cap = get(`0:${capId}`);
   const capY = cap.min[1] + cap.size[1] * 0.66;
-  fittedAtlas(tonePrint, role, cap, cap.centre[0], capY, 0.061 * s, 0.029 * s);
-  ribbon(thread, cap, [cap.centre[0], capY + 0.02 * s], [cap.centre[0], cap.max[1] - 0.006 * s], 0.002 * s);
+  fittedAtlas(material('Cap embroidery in its own source colour', cap.color, 3), role, cap, cap.centre[0], capY, 0.061 * s, 0.029 * s);
+  const capThread = fabric(cap.color.map(v => v * 0.82));
+  ribbon(capThread, cap, [cap.centre[0], capY + 0.02 * s], [cap.centre[0], cap.max[1] - 0.006 * s], 0.002 * s);
+  for (const side of [-1, 1]) for (const front of [true, false]) {
+    ribbon(capThread, cap, [cap.centre[0] + side * 0.105 * s, capY - 0.006 * s], [cap.centre[0] + side * 0.052 * s, cap.max[1] - 0.012 * s], 0.0018 * s, front);
+  }
+  const brim = get(`0:${brimId}`);
+  ribbon(capThread, brim, [brim.centre[0] - brim.size[0] * 0.39, brim.centre[1]], [brim.centre[0] + brim.size[0] * 0.39, brim.centre[1]], 0.0015 * s);
 
   if (mechanic) {
     const bag = get(`0:${bagId}`), nameplate = get(`0:${bagId + 1}`), [bx, by, bz] = bag.centre;
@@ -207,6 +214,12 @@ export default async function make(row) {
       for (const y of [bag.min[1] + 0.021 * s, bag.max[1] - 0.022 * s]) pin(hardware, bx + sign * (bag.size[0] / 2 - 0.021 * s), y, bag.max[2] + 0.001, 0.0032 * s);
     }
     atlas(print, 'tool', nameplate.centre[0], nameplate.centre[1], nameplate.max[2] - 0.0002, nameplate.size[0] * 0.96, nameplate.size[1] * 0.91);
+    const frameX = bag.size[0] * 0.39, frameY = bag.size[1] * 0.34;
+    for (const sign of [-1, 1]) {
+      ribbon(seamMat, bag, [bx - frameX, by + sign * frameY], [bx + frameX, by + sign * frameY], 0.0023 * s, false);
+      ribbon(seamMat, bag, [bx + sign * frameX, by - frameY], [bx + sign * frameX, by + frameY], 0.0023 * s, false);
+      round(hardware, bx + sign * bag.size[0] * 0.28, bag.max[1] - 0.025 * s, bag.min[2] - 0.0007, 0.037 * s, 0.014 * s, 0.004 * s, 0.002);
+    }
     // Visible screwdriver and pen are seated in the source's tan belt pouch.
     const pouch = get(`0:${equipmentId}`);
     fittedAtlas(material('Tan tool pouch stitching', pouch.color, 3), 'bag', pouch, pouch.centre[0], pouch.centre[1] - 0.014 * s, pouch.size[0] * 0.88, pouch.size[1] * 0.72);
@@ -219,6 +232,7 @@ export default async function make(row) {
     const board = get(`0:${equipmentId}`), clip = get(`0:${equipmentId + 1}`);
     atlas(print, 'inventory', board.centre[0], board.centre[1], board.max[2] + 0.0006, board.size[0] * 0.92, board.size[1] * 0.93);
     pin(hardware, clip.centre[0], clip.centre[1], clip.max[2] + 0.0004, 0.006 * s);
+    for (const sign of [-1, 1]) pin(hardware, clip.centre[0] + sign * clip.size[0] * 0.36, clip.centre[1], clip.max[2] + 0.0004, 0.0028 * s);
     // Pencil clipped along the existing board margin; it never exceeds its edge.
     round(paint(uniform), board.max[0] - 0.013 * s, board.centre[1] - 0.016 * s, board.max[2] + 0.003, 0.006 * s, board.size[1] * 0.61, 0.006 * s);
     const pouch = get(`0:${bagId}`);
@@ -241,6 +255,12 @@ export default async function make(row) {
     round(carton, parcel.max[0] + 0.0003, parcel.centre[1], parcel.centre[2], 0.0014 * s, parcel.size[1] * 0.94, 0.002 * s);
     const sideLabel = atlas(print, 'parcel', parcel.max[0] + 0.001, parcel.centre[1] + 0.035 * s, parcel.centre[2] + 0.026 * s, parcel.size[2] * 0.59, parcel.size[1] * 0.26, '+x');
     sideLabel.box = bounds(sideLabel.positions);
+    const fold = material('Kraft carton folded seam', parcel.color.map(v => v * 0.88));
+    for (const side of [-1, 1]) {
+      const z = parcel.centre[2] + side * parcel.size[2] * 0.37;
+      const p = round(fold, parcel.max[0] + 0.0004, parcel.min[1] + 0.027 * s, z, 0.0012 * s, 0.0022 * s, 0.041 * s, 0.0004);
+      transform(p, { rotX: side * 27, about: [parcel.max[0] + 0.0004, parcel.min[1] + 0.027 * s, z] });
+    }
     const bag = get(`0:${bagId}`);
     fittedAtlas(material('Tan courier satchel stitched flap', bag.color, 3), 'bag', bag, bag.centre[0], bag.centre[1], bag.size[0] * 0.86, bag.size[1] * 0.87);
     const claspX = bag.centre[0];

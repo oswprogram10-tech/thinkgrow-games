@@ -12,8 +12,14 @@ const rects = { science: [0, 0, 128, 96], homeroom: [128, 0, 128, 96], art: [256
 // All variants use these same four texture images. Colour stays in the original per-shell
 // material, so the common neutral weave and grain cannot swap a variant's garment hues.
 async function sharedTextures() {
-  const badge = (x, title, sub) => `<g transform="translate(${x},0)"><rect x="2" y="2" width="124" height="92" rx="7" fill="#daccaf"/><path d="M8 17H120" stroke="#556d76" stroke-width="4"/><text x="64" y="52" font-size="28" text-anchor="middle">${title}</text><text x="64" y="78" font-size="17" text-anchor="middle">${sub}</text></g>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="#daccaf"/>
+  // GLB factors and vertex colours are linear; image colours are sRGB. Encode ivory
+  // accordingly so added paper matches the original paper rather than becoming tan.
+  const paper = '#' + IVORY.map(v => {
+    const linear = v / 255, srgb = linear <= .0031308 ? linear * 12.92 : 1.055 * Math.pow(linear, 1 / 2.4) - .055;
+    return Math.round(srgb * 255).toString(16).padStart(2, '0');
+  }).join('');
+  const badge = (x, title, sub) => `<g transform="translate(${x},0)"><rect x="2" y="2" width="124" height="92" rx="7" fill="${paper}"/><path d="M8 17H120" stroke="#556d76" stroke-width="4"/><text x="64" y="52" font-size="28" text-anchor="middle">${title}</text><text x="64" y="78" font-size="17" text-anchor="middle">${sub}</text></g>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="${paper}"/>
   <g font-family="WenQuanYi Zen Hei,sans-serif" fill="#556d76">${badge(0, '과학', '관찰 · 탐구')}${badge(128, '담임', '우리 반')}${badge(256, '미술', '상상 · 표현')}
   <g transform="translate(0,96)"><text x="128" y="31" font-size="22" text-anchor="middle">우리 반 배움 기록</text><path d="M19 42H236" stroke="#556d76" stroke-width="2"/>
     <text x="29" y="69" font-size="15">오늘도 함께 배워요</text>
@@ -90,8 +96,19 @@ export default async function make(row) {
   for (const id of [38, 39]) {
     const c = cs[id]; ribbon(tone(skin, .90), c, [[c.center[0], c.center[1] - .014], [c.center[0] + (id === 38 ? -.005 : .005), c.center[1]], [c.center[0], c.center[1] + .014]], .0015);
   }
+  for (const pupil of cs.filter(c => c.primitive.material === 2 && c.size[0] < .018 && c.size[1] > .020 && c.center[1] > row.h * .88)) {
+    const x = pupil.center[0] - .0020, y = pupil.center[1] + .0040;
+    cylinder(mat(IVORY), x, y, surfaceZ(pupil, x, y) + .0005, .0015, .0007, { axis: 'z', seg: 6, res: 1 });
+  }
   const crown = cs[40];
   ribbon(tone(hair, 1.11), crown, [[crown.center[0] - .025, crown.max[1] - .015], [crown.center[0] - .028, crown.center[1] + .010], [crown.center[0] - .018, crown.min[1] + .010]], .0015);
+  for (const id of role === 'science' ? [18, 29] : [16, 27]) {
+    const cuff = cs[id];
+    ribbon(tone(outfit, .92), cuff, [[cuff.min[0] + .019, cuff.center[1] - .012], [cuff.center[0], cuff.center[1] - .016], [cuff.max[0] - .019, cuff.center[1] - .012]], .0018);
+  }
+  for (const c of cs.filter(c => c.id > 40 && c.id < 44 && c.color.join(',') === hair.join(',') && c.size[1] > .15)) {
+    ribbon(tone(hair, 1.12), c, [[c.center[0] - .010, c.min[1] + .030], [c.center[0] - .015, c.center[1]], [c.center[0] - .009, c.max[1] - .030]], .0016, false);
+  }
 
   if (role === 'science') {
     const tray = cs[second ? 49 : 46];
@@ -128,7 +145,15 @@ export default async function make(row) {
     const board = cs[second ? 45 : 50], clip = cs[second ? 46 : 51];
     const [x, y] = board.center, [w, h] = board.size;
     // The ORIGINAL ivory clipboard, at its original (asymmetric in 002) location.
-    atlasDecal(atlas, x, y - .010, board.max[2] + .0006, w * .87, h * .82, second ? rects.chart : rects.notes);
+    // Keep the original two note rules / lilac chart in their original locations.
+    // A concise heading and small notes sit in the remaining whitespace.
+    atlasDecal(atlas, x, y + h * .343, board.max[2] + .0006, w * .80, .030,
+      second ? [256, 100, 256, 32] : [0, 100, 256, 32]);
+    if (second) {
+      atlasDecal(atlas, x + .040, y - h * .370, board.max[2] + .0007, .132, .021, [342, 293, 146, 22]);
+    } else {
+      atlasDecal(atlas, x, y - .057, board.max[2] + .0007, w * .80, .103, [18, 176, 220, 118]);
+    }
     ribbon(tone(IVORY, .92), board, [[x - w * .43, y - h * .44], [x + w * .41, y - h * .44]], .0014);
     for (const side of [-1, 1]) cylinder(ivory, x + side * clip.size[0] * .36, clip.center[1], clip.max[2] + .0005, .0023, .0012, { axis: 'z', seg: 6, res: 1 });
     ribbon(tone(INK, .82), clip, [[clip.min[0] + .010, clip.center[1] - .004], [clip.max[0] - .010, clip.center[1] - .004]], .0013);
@@ -173,5 +198,5 @@ export default async function make(row) {
   const textures = await sharedTextures();
   if (textures.length > 6) throw new Error('prp205 texture budget exceeded');
   // Mild AO keeps the source's clear ivory, green and lilac readable at contact points.
-  return { materials, textures, bake: { strength: .28, far: .10 } };
+  return { materials, textures, bake: { strength: .12, far: .07 } };
 }
