@@ -17,8 +17,10 @@ const MATERIALS = [
   { name: 'Soft rubber feet', color: rgb(PALETTE.charcoal) },
   { name: 'Classroom label', texture: 0 },
   { name: 'Warm accent', color: rgb(PALETTE.butter) },
+  { name: 'Original accessible-desk green', color: rgb([101, 147, 128]) },
+  { name: 'Classroom notebook blue', color: rgb(PALETTE.sky) },
 ];
-const [TOP, FRAME, BLUE, CABINET, OLIVE, PINK, EDGE, DRAFT, METAL, RUBBER, LABEL, ACCENT] = MATERIALS.map((_, i) => i);
+const [TOP, FRAME, BLUE, CABINET, OLIVE, PINK, EDGE, DRAFT, METAL, RUBBER, LABEL, ACCENT, ACCESS_GREEN, NOTEBOOK] = MATERIALS.map((_, i) => i);
 const FAST = { seg: 1, res: 0.6, uv: 0.4 };
 const SOFT = { seg: 2, res: 0.4, uv: 1 };
 const ROUNDED = { seg: 1, res: 0.25, uv: 0.35 };
@@ -61,8 +63,14 @@ function grommet(x, z, topY) {
 }
 
 function pencil(x, z, topY, length = 0.13, color = ACCENT, angle = 0) {
-  const part = cylinder(color, x, topY - 0.0015, z, 0.0025, length, { axis: 'x', seg: 8, res: 1 });
-  if (angle) transform(part, { rotY: angle, about: [x, topY - 0.0015, z] });
+  const part = cylinder(color, x, topY + 0.0005, z, 0.0025, length, { axis: 'x', seg: 8, res: 1 });
+  if (angle) transform(part, { rotY: angle, about: [x, topY + 0.0005, z] });
+}
+
+function workbook(x, z, topY) {
+  rb(NOTEBOOK, x, topY + 0.005, z, 0.16, 0.01, 0.12, 0.004, FAST);
+  rb(TOP, x, topY + 0.011, z, 0.145, 0.002, 0.105, 0.001, FAST);
+  rb(ACCENT, x - 0.069, topY + 0.012, z, 0.008, 0.002, 0.108, 0.001, FAST);
 }
 
 function plaque(x, z, w, h, caption, topY) {
@@ -173,6 +181,9 @@ function teacherLDesk({ w: W, d: D, h: H }) {
   plaque(aX - 0.14, aZ + 0.18, 0.25, 0.058, '교사용', H - 0.003);
   cornerDetails(bW, D, H, { insetX: 0.075, insetZ: 0.075, centerX: bX });
   addLegHook(aLegX[0], H - 0.14, aLegZ[1] - 0.015, -1);
+  pencil(-0.54, 0.08, H - 0.003, 0.18, ACCENT, 10);
+  rb(RUBBER, -0.31, H + 0.003, 0.08, 0.035, 0.012, 0.022, 0.004, FAST);
+  workbook(-0.82, -0.12, H - 0.003);
   return { materials: MATERIALS, textures: [labelMaterial('교사용 책상')], bake: { strength: 0.12 } };
 }
 
@@ -220,7 +231,7 @@ function accessibleDesk({ w: W, d: D, h: H }) {
   const top = topSlab(W, D, H), legTop = H - 0.07, lx = W / 2 - 0.07, lz = D / 2 - 0.07;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) leg(sx * lx, sz * lz, legTop);
   // Keep the original low green back panel and the full open knee space at +z.
-  rb(OLIVE, 0, 0.63, -D / 2 + 0.07, W - 0.17, 0.10, 0.035, 0.006, SOFT);
+   rb(ACCESS_GREEN, 0, 0.63, -D / 2 + 0.07, W - 0.17, 0.10, 0.035, 0.006, SOFT);
   for (const sx of [-1, 1]) {
     rb(FRAME, sx * (W / 2 - 0.105), 0.63, -D / 2 + 0.045, 0.035, 0.12, 0.03, 0.005, FAST);
     fastener(sx * (W / 2 - 0.105), 0.63, -D / 2 + 0.025, 0.004, 'z');
@@ -231,6 +242,9 @@ function accessibleDesk({ w: W, d: D, h: H }) {
   frontPlaque(0, 0.63, -D / 2 + 0.05 - 0.018, 0.34, 0.055, '-z');
   addCommonTopDetails(W, D, H, '모두의 책상', { labelX: 0, labelZ: D / 2 - 0.14, labelW: 0.33, labelH: 0.058, grommetAt: [W / 2 - 0.14, -D / 2 + 0.09] });
   addLegHook(-lx, H - 0.14, 0.12, -1);
+  pencil(-0.25, 0.15, top.topY, 0.17, ACCENT, 7);
+  rb(RUBBER, -0.02, top.topY + 0.006, 0.15, 0.036, 0.012, 0.024, 0.004, FAST);
+  workbook(0.21, -0.15, top.topY);
   return { materials: MATERIALS, textures: [labelMaterial('편하게 쓰세요')], bake: { strength: 0.12 } };
 }
 
@@ -253,6 +267,9 @@ function roundGroupDesk({ w: W, d: D, h: H }) {
   cylinder(FRAME, 0, shaftTop - 0.015, 0, 0.09, 0.025, { seg: 20, bevel: 0.005, res: 1 });
   // A small Korean table marker and four flush fasteners add a friendly shared-work identity.
   plaque(0, 0, 0.34, 0.075, '함께 이야기해요', topY);
+  pencil(-0.22, 0.30, topY, 0.16, ACCENT, -12);
+  rb(RUBBER, 0.02, topY + 0.006, 0.30, 0.036, 0.012, 0.024, 0.004, FAST);
+  workbook(0.24, 0.30, topY);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     cylinder(METAL, sx * 0.42, topY - 0.0015, sz * 0.42, 0.0055, 0.003, { seg: 10, res: 1 });
   }
