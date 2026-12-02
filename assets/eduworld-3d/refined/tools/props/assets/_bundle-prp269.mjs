@@ -13,6 +13,7 @@ function texturesOfBundle() {
   sharedTextures ??= (async () => {
     const neutralPaint = Array(3).fill(PALETTE.white[0]);
     const neutralSteel = Array(3).fill(PALETTE.steel.reduce((a, b) => a + b) / 3);
+    const neutralWood = neutralPaint.map((value) => value / neutralPaint[0] * 255);
     const labels = [['캔', '깨끗하게'], ['플라스틱', '비우고 넣어요'], ['종이', '차곡차곡'], ['스마트 압축', '태양광으로 쾌적하게'],
       ['재활용', '분리배출'], ['일반', '쓰레기'], ['공원', '함께 깨끗하게'], ['안전 사용', '손을 넣지 마세요'],
       ['정상 · 확인 · 점검', '상태 표시'], ['태양광', 'SOLAR'], ['관리 01', '정기 점검'], ['발로 살짝', '발판']];
@@ -23,7 +24,7 @@ function texturesOfBundle() {
     }).join('');
     return [await paintTexture(neutralPaint, { size: 128, chips: 1, seed: 269 }),
       await metalTexture(neutralSteel, { size: 128, seed: 269 }),
-      await woodTexture({ ...WOODS.oak, base: neutralPaint, grain: 0.055 }, { size: 128, seed: 269, marks: false }),
+      await woodTexture({ ...WOODS.oak, base: neutralWood, grain: 0.035 }, { size: 128, seed: 269, marks: false }),
       await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="192">${tiles}</svg>`, 512, 192)];
   })();
   return sharedTextures;
@@ -99,7 +100,7 @@ function makeThreeStream(row, source, bank) {
     rb(dark, x + 0.051, 0.469, sign * 0.246, 0.009, 0.016, 0.004, 0.002);
   }
   // The measured twelve-sided silver hood has no square or flared white brim.
-  copyOriginal(metal[8], () => steel);
+  copyOriginal(metal[8], () => steel, 12);
   for (const mouth of mouths) copyOriginal(mouth, () => dark);
   for (const x of [-0.095, 0.095]) bolt(steel, x, 0.801, 0.241, 'z', 0.0035);
 }
@@ -125,8 +126,8 @@ function makeCompactor(row, source, bank) {
   sticker(label, 8, 0, 0.902, 0.253, 0.114, 0.024);
   sticker(label, 11, 0, 0.0508, 0.263, 0.12, 0.025, 'up');
   // Separate solar tiles and fine bus lines stay navy, on the original top panel.
-  for (const x of [-0.145, 0, 0.145]) rb(dark, x, 1.058, 0, 0.002, 0.001, 0.414, 0.0003);
-  for (const z of [-0.14, 0, 0.14]) rb(frame, 0, 1.058, z, 0.414, 0.001, 0.0018, 0.0003);
+  for (const x of [-0.145, 0, 0.145]) rb(dark, x, 1.0602, 0, 0.002, 0.0004, 0.414, 0.0001);
+  for (const z of [-0.14, 0, 0.14]) rb(frame, 0, 1.0602, z, 0.414, 0.0004, 0.0018, 0.0001);
   for (const z of [-0.165, -0.11, -0.055]) rb(frame, 0.2305, 0.9, z, 0.0015, 0.007, 0.028, 0.0005);
   sticker(label, 10, 0, 0.18, -0.231, 0.075, 0.037, '-z');
   rb(frame, 0, 0.1, -0.2305, 0.34, 0.002, 0.001, 0.0003);
@@ -176,7 +177,7 @@ function makeWoodBarrel(row, source, bank) {
   copyOriginal(brassParts[0], () => liner);
   cylinder(liner, 0, 0.123, 0, 0.19, 0.004, { seg: 12, res: 1 });
   // Small fasteners, pedal grip and restrained park plaque leave the wood clear.
-  for (const y of [0.366, 0.735]) for (const [x, z, axis] of [[0, 0.236, 'z'], [0, -0.236, 'z'], [0.236, 0, 'x'], [-0.236, 0, 'x']]) bolt(brass, x, y, z, axis, 0.003);
+  for (const y of [0.366, 0.735]) for (const [x, z, axis] of [[0, 0.2412, 'z'], [0, -0.2412, 'z'], [0.2412, 0, 'x'], [-0.2412, 0, 'x']]) bolt(brass, x, y, z, axis, 0.003);
   for (const x of [-0.035, 0, 0.035]) rb(iron, x, 0.0605, 0.246, 0.003, 0.001, 0.05, 0.0003);
   rb(iron, 0, 0.639, 0.241, 0.114, 0.052, 0.004, 0.002);
   sticker(label, 6, 0, 0.639, 0.244, 0.106, 0.046);
@@ -197,5 +198,5 @@ export default async function make(row) {
   const source = await originalOf(row), bank = materialsOf();
   maker(row, source, bank);
   centerAtCatalog(row);
-  return { materials: bank.materials, textures: await texturesOfBundle(), bake: { strength: 0.10 } };
+  return { materials: bank.materials, textures: await texturesOfBundle(), bake: { strength: 0.04 } };
 }

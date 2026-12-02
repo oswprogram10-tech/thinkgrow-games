@@ -52,7 +52,7 @@ export async function originalOf(row) {
 
 // Preserve the original open collars, shaped intake mouths, pictograms and roof
 // facets verbatim. A material callback keeps distinct original colours distinct.
-export function copyOriginal(source, materialFor) {
+export function copyOriginal(source, materialFor, uvScale = 3) {
   const groups = new Map();
   for (const triangle of source.triangles) {
     const color = source.colors[triangle[0]], material = materialFor(color);
@@ -61,7 +61,7 @@ export function copyOriginal(source, materialFor) {
     for (const v of triangle) {
       const p = source.P[v];
       part.positions.push(...p); part.normals.push(...source.N[v]);
-      part.uvs.push(p[0] * 3 + p[2] * 2, p[1] * 3);
+      part.uvs.push((p[0] + p[2] * 2 / 3) * uvScale, p[1] * uvScale);
     }
     part.indices.push(base, base + 1, base + 2);
   }
