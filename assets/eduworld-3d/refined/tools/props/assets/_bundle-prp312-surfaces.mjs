@@ -9,6 +9,7 @@ export const ATLAS = {
   serials: [[0, 216, 160, 56], [160, 216, 160, 56], [320, 216, 160, 56]],
   grip: [0, 288, 256, 64], screw: [272, 288, 64, 64],
   caution: [0, 368, 256, 64], gauge: [352, 288, 64, 208],
+  places: [[0, 440, 104, 56], [112, 440, 104, 56], [224, 440, 104, 56]],
 };
 
 const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
@@ -25,10 +26,11 @@ export function sharedTextures() {
       <g transform="translate(272 288)"><circle cx="32" cy="32" r="29" fill="${hex(PALETTE.warmGrey)}"/><circle cx="30" cy="30" r="23" fill="${hex(PALETTE.steel)}"/><path d="M18 41L43 18" stroke="${hex(PALETTE.charcoal)}" stroke-width="6"/><path d="M17 39L42 16" stroke="#e0e3df" stroke-width="2"/></g>
       <g transform="translate(0 368)"><rect x="3" y="3" width="250" height="58" rx="7" fill="${paper}" stroke="${edge}" stroke-width="2"/><text x="128" y="41" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="26" fill="${ink}">물길을 관찰해요</text></g>
       <g transform="translate(352 288)"><rect x="2" y="2" width="60" height="204" rx="5" fill="${paper}" stroke="${edge}" stroke-width="2"/>${Array.from({ length: 15 }, (_, i) => `<path d="M10 ${14 + i * 12}H${i % 5 === 0 ? 49 : 32}" stroke="${ink}" stroke-width="3"/>`).join('')}</g>
+      ${['상류', '지류', '하류'].map((text, i) => `<g transform="translate(${i * 112} 440)"><rect x="3" y="3" width="98" height="50" rx="9" fill="${paper}" stroke="${edge}" stroke-width="2"/><text x="52" y="38" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="30" fill="${ink}">${text}</text></g>`).join('')}
     </svg>`;
     return [
       await paintTexture(white, { seed: 312, size: 128, chips: 1 }),
-      await woodTexture('birch', { seed: 312, size: 128, marks: false }),
+      await woodTexture({ ...WOODS.birch, grain: 0.012 }, { seed: 312, size: 128, marks: false }),
       await texture(256, (u, v) => {
         const mottling = (fbm(u, v, 7, 312) - 0.5) * 0.045;
         const grit = noise(u, v, 128, 313) > 0.85 ? -0.05 : 0;

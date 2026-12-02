@@ -83,6 +83,36 @@ export function emitOriginal(group, material, { crease = 0.7, uv = 0.35 } = {}) 
   return part;
 }
 
+// Trim only the vertical case walls for real shallow handholds and label seats.
+// The topographic surface and every part of the water lesson remain untouched.
+export function wallCutout(group, axis, plane, u, y, width, height) {
+  const across = axis === 0 ? 2 : 0, triangles = [];
+  const clip = (polygon, coordinate, edge, sign) => {
+    const output = [];
+    for (let i = 0; i < polygon.length; i++) {
+      const a = polygon[i], b = polygon[(i + 1) % polygon.length];
+      const da = (a.p[coordinate] - edge) * sign, db = (b.p[coordinate] - edge) * sign;
+      if (da >= -1e-10) output.push(a);
+      if ((da > 1e-10 && db < -1e-10) || (da < -1e-10 && db > 1e-10)) {
+        const t = da / (da - db);
+        output.push({ p: a.p.map((v, k) => v + (b.p[k] - v) * t), n: a.n });
+      }
+    }
+    return output;
+  };
+  const add = (polygon) => { for (let i = 1; i < polygon.length - 1; i++) triangles.push([polygon[0], polygon[i], polygon[i + 1]]); };
+  for (const triangle of group.triangles) {
+    if (!triangle.every((v) => Math.abs(v.p[axis] - plane) < 1e-6)) { triangles.push(triangle); continue; }
+    let remaining = triangle;
+    for (const [coordinate, edge, sign] of [[across, u - width / 2, 1], [across, u + width / 2, -1], [1, y - height / 2, 1], [1, y + height / 2, -1]]) {
+      if (remaining.length < 3) break;
+      add(clip(remaining, coordinate, edge, -sign));
+      remaining = clip(remaining, coordinate, edge, sign);
+    }
+  }
+  return { ...group, triangles };
+}
+
 export function components(group) {
   const parents = group.triangles.map((_, i) => i), seen = new Map();
   const root = (i) => { while (parents[i] !== i) { parents[i] = parents[parents[i]]; i = parents[i]; } return i; };
