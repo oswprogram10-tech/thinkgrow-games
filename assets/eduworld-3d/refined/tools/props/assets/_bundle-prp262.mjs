@@ -175,6 +175,11 @@ function sectionalBench(row) {
   rb(M.cover, 0, (0.405 + H) / 2, -D / 2 + backD / 2, W - 0.04, H - 0.405, backD, 0.035, { seg: 2, res: 0.8, uv: 0.42 });
   // Padded return on the right and the original cream end blocks at the exposed ends.
   rb(M.cover, W / 2 - 0.11, (0.405 + H) / 2, -0.13, 0.22, H - 0.405, 0.94, 0.034, { seg: 2, res: 0.8, uv: 0.42 });
+  const backFace = -D / 2 + backD + 0.004;
+  for (const x of [-0.78, -0.26, 0.26, 0.78]) {
+    line(M.stitch, [x, 0.62, backFace], [x, H - 0.075, backFace], 0.0017);
+    for (const y of [0.68, 0.77]) cyl(M.stitch, x, y, backFace + 0.001, 0.0038, 0.0014, 'z', 6);
+  }
   rb(M.ivory, -W / 2 + 0.09, 0.58, -0.25, 0.18, 0.38, 0.39, 0.025, { seg: 2, res: 0.8, uv: 0.5 });
   rb(M.ivory, 0.51, 0.58, -0.36, 0.18, 0.38, 0.40, 0.025, { seg: 2, res: 0.8, uv: 0.5 });
   // Seat piping, a small pillow, corner bolts, and a shared Korean care badge.
