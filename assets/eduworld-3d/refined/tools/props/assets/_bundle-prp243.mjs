@@ -7,7 +7,7 @@ const ANIMALS = {
   giraffe: { head: 18, muzzle: 19, ears: [24, 26], inner: [25, 27], feet: [3, 7, 11, 15], neck: 17, tail: 29, horns: [30, 31] },
   dromedary: { head: 18, muzzle: 19, ears: [24, 25], feet: [3, 7, 11, 15], neck: 17, tail: 27, humps: [28] },
   'bactrian-camel': { head: 18, muzzle: 19, ears: [24, 25], feet: [3, 7, 11, 15], neck: 17, tail: 27, humps: [28, 29] },
-  yak: { head: 18, muzzle: 19, ears: [24, 25], feet: [3, 7, 11, 15], neck: 17, tail: 27, horns: [28, 29], skirts: [31, 32], forelock: 33 },
+  yak: { head: 18, muzzle: 19, ears: [24, 25], feet: [3, 7, 11, 15], neck: 17, tail: 27, horns: [28, 29], shoulder: 30, skirts: [31, 32], forelock: 33 },
   zebra: { head: 14, bridge: 15, muzzle: 16, ears: [21, 23], inner: [22, 24], feet: [3, 6, 9, 12], neck: 13, tail: 26, mane: 27 },
   elephant: { head: 14, muzzle: 15, ears: [18, 19], feet: [3, 6, 9, 12], neck: 13, tail: 20, fan: 21, tusks: [22, 23], trunk: 24 },
 };
@@ -44,7 +44,8 @@ export default async function make(row) {
   const hoof = material(darkColour, false, 'feet');
   const hoofLine = material(mul(darkColour, animal === 'elephant' ? 0.83 : 1.23), false, 'foot-ridge');
   const r = Math.min(row.w * 0.006, row.h * 0.0021);
-  const subdivided = new Set([0, look.neck, look.head, look.bridge, look.muzzle, look.fan, look.trunk, ...(look.humps || []), ...(look.horns || []), ...look.ears, ...(look.inner || [])]);
+  const subdivided = new Set([0, look.neck, look.head, look.bridge, look.muzzle, look.fan, look.trunk, look.tail, look.mane, look.shoulder, look.forelock, ...(look.skirts || []), ...(look.humps || []), ...(look.horns || []), ...look.ears, ...(look.inner || [])]);
+  if (look.humps || animal === 'elephant') for (const index of look.feet) subdivided.add(index);
   parts.forEach((part, i) => emitComponent(part, c => material(c, colourKey(c) === colourKey(bodyColour) || (i === 0 && part.colours.length > 1), i === 0 ? 'coat-marking' : 'source-part'), { subdivide: subdivided.has(i), amount: i === 0 ? 0.55 : 0.7 }));
   source.eyes.forEach(part => emitComponent(part, c => material(c, false, 'eyes'), { subdivide: false }));
 
@@ -127,7 +128,7 @@ export default async function make(row) {
       const side = Math.sign(parts[index].box.centre[0]);
       for (let i = 0; i < 16; i++) {
         const z = 0.1 + i * 0.053;
-        curve(i % 3 ? crease : raised, parts[index], 0, side, [[0.79, z], [0.44, z - 0.026], [0.15 + i % 3 * 0.04, z + 0.015]], r * 0.85, 9);
+        curve(i % 3 ? crease : raised, parts[index], 0, side, [[0.79, z], [0.44, z - 0.026], [0.15 + i % 3 * 0.04, z + 0.015]], r * 1.05, 7);
       }
     }
     for (const index of look.horns) for (const sign of [-1, 1]) {
@@ -138,8 +139,8 @@ export default async function make(row) {
   }
   if (animal === 'zebra') {
     const mane = parts[look.mane], maneShade = material(mul(mane.colours[0], 1.2));
-    for (const sign of [-1, 1]) for (let i = 0; i < 10; i++) {
-      const z = 0.15 + i * 0.07;
+    for (const sign of [-1, 1]) for (let i = 0; i < 8; i++) {
+      const z = 0.15 + i * 0.09;
       curve(maneShade, mane, 0, sign, [[0.19, z], [0.5, z - 0.025], [0.81, z - 0.05]], r * 0.6, 7);
     }
   }

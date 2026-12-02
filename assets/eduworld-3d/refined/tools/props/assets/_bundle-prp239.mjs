@@ -1,11 +1,22 @@
 import { ellipsoid, tubePath, membrane, fitToCatalog } from './_bundle-prp239-geometry.mjs';
 import { sourcePalette, sourceMaterial } from './_bundle-prp239-materials.mjs';
-import { allParts } from '../../kit.mjs';
+import { allParts, texture, fbm, noise } from '../../kit.mjs';
 import { sourceAnatomy, roundedSource, surfacePoint } from './_bundle-prp239-source.mjs';
 
 const E = ellipsoid;
 const T = tubePath;
 const scaled = (color, factor) => color.map(value => Math.min(1, value * factor));
+let furTexture;
+
+function sharedFurTexture() {
+  // One neutral nap texture is shared by both repaired animals. Multiplying the
+  // source colours by neutral fibres preserves their original hues and placement.
+  return furTexture ??= texture(128, (u, v) => {
+    const strand = Math.cos(u * Math.PI * 98 + fbm(u, v, 4, 239) * 2);
+    const value = 254.6 + (noise(u, v, 64, 239) - .5) * 1.6 - (strand > .95 ? 3.1 : 0);
+    return [value, value, value];
+  }, { png: true });
+}
 
 function surfaceCrease(material, part, path, radius = .0018, facing = {}) {
   return T(material, path.map(point => surfacePoint(part, point, { ...facing, offset: radius * .12 })), radius, 6);
@@ -83,15 +94,15 @@ function sloth(row, p, anatomy) {
   ];
   for (const [x, y, z, rx, ry, rz] of grips) {
     const palm = E(0, x, y, z, rx, ry, rz, 6, 10);
-    surfaceCrease(2, palm, [[x - rx * .45, 0, z], [x, 0, z + .006], [x + rx * .45, 0, z]], .0015, { axis: 1 });
+    surfaceCrease(5, palm, [[x - rx * .45, 0, z], [x, 0, z + .006], [x + rx * .45, 0, z]], .0015, { axis: 1 });
   }
   // Short, coat-coloured fur strokes follow both faces of the rounded torso.
   for (const side of [-1, 1]) for (const y of [.31, .39, .47]) {
     const x = side * (.095 - (y - .31) * .15);
-    surfaceCrease(2, parts[0], [[x, y, 0], [x + side * .008, y - .014, 0], [x + side * .003, y - .030, 0]], .0014);
+    surfaceCrease(5, parts[0], [[x, y, 0], [x + side * .008, y - .014, 0], [x + side * .003, y - .030, 0]], .0014);
   }
   for (const x of [-.09, 0, .09]) {
-    surfaceCrease(2, parts[0], [[x, .34, 0], [x + .006, .31, 0], [x, .28, 0]], .0015, { side: -1 });
+    surfaceCrease(5, parts[0], [[x, .34, 0], [x + .006, .31, 0], [x, .28, 0]], .0015, { side: -1 });
   }
 }
 
@@ -219,7 +230,7 @@ function kangaroo(row, p, anatomy) {
     }
     surfaceCrease(2, parts[ear], [[side * .1196, 1.235, 0], [side * .1196, 1.30, 0], [side * .1196, 1.37, 0]], .0012);
     for (const y of [.81, .89]) {
-      surfaceCrease(2, parts[0], [[side * .14, y, 0], [side * .148, y - .018, 0], [side * .144, y - .035, 0]], .0012);
+      surfaceCrease(5, parts[0], [[side * .14, y, 0], [side * .148, y - .018, 0], [side * .144, y - .035, 0]], .0012);
     }
   }
 }
@@ -234,6 +245,7 @@ function buildMaterials(name, source) {
   if (name.includes('sloth')) return [
     sourceMaterial('Original sloth fur', body[1]), sourceMaterial('Original pale claw tips', body[0]),
     sourceMaterial('Soft fur shadow', scaled(body[1], .88)), sourceMaterial('Original dark eyes', eyes[0]), sourceMaterial('Original ivory eye glints', eyes[1]),
+    sourceMaterial('Subtle original fur relief', scaled(body[1], .97)),
   ];
   if (name.includes('bat')) return [
     sourceMaterial('Original deep brown body and fingers', body[0]), sourceMaterial('Original warm tan wing membranes', body[1]),
@@ -252,6 +264,7 @@ function buildMaterials(name, source) {
   if (name.includes('kangaroo')) return [
     sourceMaterial('Original camel coat', body[0]), sourceMaterial('Original rose inner ears', body[1]),
     sourceMaterial('Subtle coat seam shade', scaled(body[0], .84)), sourceMaterial('Original dark eyes', eyes[0]), sourceMaterial('Original ivory eye glints', eyes[1]),
+    sourceMaterial('Subtle original coat relief', scaled(body[0], .97)),
   ];
   throw new Error(`Unknown prp239 animal ${name}`);
 }
@@ -260,6 +273,7 @@ export default async function make(row) {
   const source = await sourcePalette(row);
   const materials = buildMaterials(row.short, source);
   const anatomy = /sloth|kangaroo/.test(row.short) ? await sourceAnatomy(row) : null;
+  if (anatomy) for (const index of [0, 2, 5]) materials[index].texture = 0;
   if (row.short.includes('anteater')) anteater(row, source);
   else if (row.short.includes('sloth')) sloth(row, source, anatomy);
   else if (row.short.includes('bat')) bat(row, source);
@@ -268,7 +282,17 @@ export default async function make(row) {
   else if (row.short.includes('kangaroo')) kangaroo(row, source, anatomy);
   else throw new Error(`Unknown prp239 animal ${row.short}`);
   fitToCatalog(row);
+  if (anatomy) for (const part of allParts().filter(part => part.sourceBox)) {
+    for (let k = 0; k < 3; k++) {
+      const originalSize = part.sourceBox.max[k] - part.sourceBox.min[k];
+      const size = part.box.max[k] - part.box.min[k];
+      const centerShift = ((part.box.min[k] + part.box.max[k]) - (part.sourceBox.min[k] + part.sourceBox.max[k])) / 2;
+      if (Math.abs(size - originalSize) > originalSize * .03 || Math.abs(centerShift) > originalSize * .03) {
+        throw new Error(`${part.name}: changed original anatomical size or position by over 3%`);
+      }
+    }
+  }
   const points = allParts().reduce((total, part) => total + part.positions.length / 3, 0);
   if (points > 6000) throw new Error(`${row.short}: ${points} vertices exceeds 6000`);
-  return { materials, textures: [], bake: { strength: .28, far: .14 } };
+  return { materials, textures: anatomy ? [await sharedFurTexture()] : [], bake: { strength: .28, far: .14 } };
 }

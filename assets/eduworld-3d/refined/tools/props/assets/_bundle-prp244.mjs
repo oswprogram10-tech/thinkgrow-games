@@ -27,7 +27,7 @@ function addFaceDetails(source, parts, mats, species) {
   const eyes = source.components.filter((c) => c.material === 2 && c.base[0] < 0.2 && c.box.size[0] > 0.04);
   const coat = mats.byColor.get(source.components[0].base.join(','));
   const muzzleColor = source.components[15].base;
-  const crease = mats.detail(muzzleColor.map((v) => v * 0.62), 'Soft muzzle creases');
+  const crease = mats.detail(muzzleColor.map((v) => v * 0.52), 'Soft muzzle creases');
   const mouthPoints = [];
   for (let i = 0; i <= 8; i++) {
     const t = i / 8 - 0.5, x = t * muzzle.box.size[0] * 0.70;
@@ -35,7 +35,7 @@ function addFaceDetails(source, parts, mats, species) {
     mouthPoints.push([x, y]);
   }
   const mouth = makeCurve(muzzle, mouthPoints, [0, 0, -1], 0.08, 0.0007);
-  if (mouth.length > 3) stroke(crease, mouth, muzzle.box.size[1] * 0.026, 5, false);
+  if (mouth.length > 3) stroke(crease, mouth, muzzle.box.size[1] * 0.019, 5, false);
 
   // Preserve the original eyes and glints; add small raised upper lids that
   // follow each original eye's position on the cheek.
@@ -63,6 +63,17 @@ function addFaceDetails(source, parts, mats, species) {
     if (hit) ellipsoid(nostrilMat, hit, [muzzle.box.size[0] * 0.035, muzzle.box.size[1] * 0.038, muzzle.box.size[2] * 0.010], 8, 5);
   }
 
+  // Hippo muzzle whisker pores: paired shallow dots use the original dark
+  // facial tone and sit on the front of the existing rounded snout.
+  if (species === 'hippo') {
+    for (const side of [-1, 1]) for (const [xScale, yScale] of [[0.25, -0.12], [0.34, 0.02]]) {
+      const x = side * muzzle.box.size[0] * xScale;
+      const y = muzzle.box.center[1] + muzzle.box.size[1] * yScale;
+      const hit = sample(muzzle, [x, y, muzzle.box.max[2] + 0.12], [0, 0, -1], 0.0004);
+      if (hit) ellipsoid(nostrilMat, hit, [muzzle.box.size[0] * 0.013, muzzle.box.size[1] * 0.020, muzzle.box.size[2] * 0.004], 7, 5);
+    }
+  }
+
   // A pair of short cheek folds add soft, animal-like expression without
   // altering the head contour.
   for (const side of [-1, 1]) {
@@ -82,7 +93,7 @@ function addFaceDetails(source, parts, mats, species) {
 
 function addLegAndBodyDetails(parts, mats, species) {
   const coat = parts[0].material;
-  const shadow = mats.detail(parts[0].sourceColor.map((v) => v * 0.72), 'Natural skin fold');
+  const shadow = mats.detail(parts[0].sourceColor.map((v) => v * 0.65), 'Natural skin fold');
   // Short shallow folds at the ankle joints, following each round source leg.
   for (const id of [2, 5, 8, 11]) {
     const leg = parts[id], b = leg.box, y = b.min[1] + b.size[1] * (species === 'hippo' ? 0.20 : 0.18);
@@ -94,7 +105,7 @@ function addLegAndBodyDetails(parts, mats, species) {
       const hit = surface(leg, origin, [b.center[0] - origin[0], 0, b.center[2] - origin[2]], 0.0005);
       if (hit) ring.push(hit.point);
     }
-    if (ring.length > 6) stroke(shadow, ring, Math.min(b.size[0], b.size[2]) * 0.028, 4, false);
+    if (ring.length > 6) stroke(shadow, ring, Math.min(b.size[0], b.size[2]) * 0.023, 4, false);
   }
 
   // The shoulder and rump carry fine short crease marks, placed directly on
@@ -110,7 +121,7 @@ function addLegAndBodyDetails(parts, mats, species) {
         const hit = sample(body, [side * (b.max[0] + 0.12), y, z], [-side, 0, 0], 0.0004);
         if (hit) path.push(hit);
       }
-      if (path.length > 2) stroke(shadow, path, b.size[0] * 0.0105, 4);
+      if (path.length > 2) stroke(shadow, path, b.size[0] * 0.008, 4);
     }
   }
 
@@ -122,13 +133,13 @@ function addLegAndBodyDetails(parts, mats, species) {
       const hit = sample(foot, [x, b.center[1], b.max[2] + 0.04], [0, 0, -1], 0.0004);
       if (hit) path.push(hit);
     }
-    if (path.length > 3) stroke(shadow, path, b.size[1] * 0.10, 4, false);
+    if (path.length > 3) stroke(shadow, path, b.size[1] * 0.08, 4, false);
   }
 }
 
 function addRhinoHornRings(parts, mats) {
   const horn = parts[26], b = horn.box;
-  const ringMat = mats.detail(horn.sourceColor.map((v) => v * 0.82), 'Keratin growth ridges');
+  const ringMat = mats.detail(horn.sourceColor.map((v) => v * 0.72), 'Keratin growth ridges');
   for (const t of [0.24, 0.43, 0.62, 0.78]) {
     const y = b.min[1] + b.size[1] * t, ring = [];
     for (let i = 0; i <= 12; i++) {
@@ -138,7 +149,7 @@ function addRhinoHornRings(parts, mats) {
       const hit = surface(horn, origin, direction, 0.0003);
       if (hit) ring.push(hit.point);
     }
-    if (ring.length > 6) stroke(ringMat, ring, Math.min(b.size[0], b.size[2]) * 0.025, 4, false);
+    if (ring.length > 6) stroke(ringMat, ring, Math.min(b.size[0], b.size[2]) * 0.016, 4, false);
   }
 }
 
