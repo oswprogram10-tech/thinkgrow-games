@@ -51,7 +51,7 @@ export default async function make(row) {
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
     add(fittings, pocketX + sx * pocketW * 0.38, pocketY + sy * pocketH * 0.34, garmentZ + 0.009, 0.004, 0.004, 0.002, 0.001);
   }
-  const badgeW = Math.min(0.082, extent(shirt, 0) * 0.22), badgeH = 0.046;
+  const badgeW = Math.min(0.104, extent(shirt, 0) * 0.26), badgeH = 0.052;
   const badgeX = xCenter - extent(shirt, 0) * 0.20, badgeY = garmentY - extent(shirt, 1) * 0.20;
   add(trim, badgeX, badgeY, garmentZ + 0.003, badgeW + 0.008, badgeH + 0.008, 0.008, 0.004);
   decal(labelMat, badgeX, badgeY, garmentZ + 0.008, badgeW, badgeH, '+z');
@@ -61,6 +61,21 @@ export default async function make(row) {
   for (const sx of [-1, 1]) {
     add(trim, xCenter + sx * 0.047, collarY, garmentZ + 0.001, 0.045, 0.014, 0.006, 0.003);
     cylinderY(fittings, xCenter + sx * 0.047, collarY - 0.018, garmentZ + 0.008, 0.004, 0.008);
+  }
+
+  // Back yoke seam and a neat uniform belt buckle, kept inside each source part.
+  add(bodyTone, xCenter, garmentY + extent(shirt, 1) * 0.16, shirt.box.min[2] + 0.004, extent(shirt, 0) * 0.62, 0.006, 0.003, 0.001);
+  const beltY = shirt.box.min[1] + Math.min(0.035, extent(shirt, 1) * 0.1);
+  add(fittings, xCenter, beltY, garmentZ - 0.008, Math.min(0.066, extent(shirt, 0) * 0.18), 0.028, 0.008, 0.004);
+  add(trim, xCenter, beltY, garmentZ - 0.003, 0.03, 0.013, 0.003, 0.002);
+
+  // Fine pale laces on the original small work shoes (the shoe bounds stay exact).
+  const shoes = parts.filter((c) => c.pi === 0 && c.box.min[1] <= 0.002 && c.box.max[1] < 0.14 && c.box.size[0] > 0.11);
+  for (const shoe of shoes.slice(0, 2)) {
+    for (const dy of [0.047, 0.063]) {
+      const y = Math.min(shoe.box.max[1] - 0.006, shoe.box.min[1] + dy);
+      add(trim, center(shoe, 0), y, shoe.box.max[2] - 0.009, extent(shoe, 0) * 0.36, 0.0035, 0.002, 0.0008);
+    }
   }
 
   if (row.name.startsWith('잠수')) {
@@ -99,7 +114,7 @@ export default async function make(row) {
       const px = center(carriedCase, 0), py = carriedCase.box.max[1], pz = center(carriedCase, 2);
       for (const sx of [-1, 1]) add(fittings, px + sx * extent(carriedCase, 0) * 0.22, py + 0.003, pz, 0.01, 0.006, 0.016, 0.002);
       add(trim, px, py - 0.018, carriedCase.box.max[2] + 0.002, extent(carriedCase, 0) * 0.36, 0.006, 0.003, 0.001);
-      const frontPanel = parts.find((c) => c.pi === 1 && c.box.center[1] < 1.45 && c.box.center[1] > 0.9 && c.box.center[2] < -0.08);
+      const frontPanel = parts.find((c) => c.pi === 0 && c.box.center[1] > 0.9 && c.box.center[1] < 1.35 && c.box.center[2] < -0.08 && c.box.size[0] > 0.18 && c.color[0] > 0.75);
       if (frontPanel) {
         const backY = center(frontPanel, 1) + extent(frontPanel, 1) * 0.04;
         add(bodyTone, center(frontPanel, 0), backY, frontPanel.box.min[2] + 0.004, extent(frontPanel, 0) * 0.53, 0.068, 0.006, 0.006);
