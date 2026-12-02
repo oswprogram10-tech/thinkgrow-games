@@ -93,12 +93,13 @@ export default async function make(row) {
 
   // Two heavy parallel boom rails, a cross-piece at the knuckle, and visible
   // gold-coloured pivot hardware preserve the original long/reach silhouette.
-  const boomY = H - 0.028, boomStart = -0.14, boomEnd = 0.355;
+  const boomY = H - 0.045, boomStart = -0.14, boomEnd = 0.355;
   for (const z of [-0.073, 0.073]) {
     box(M.boom, (boomStart + boomEnd) / 2, boomY, z, boomEnd - boomStart, 0.056, 0.051, 0.012);
-    box(M.metal, 0.11, boomY + 0.033, z, 0.30, 0.008, 0.009, 0.003);
+    box(M.metal, 0.11, boomY + 0.023, z, 0.30, 0.006, 0.009, 0.002);
   }
-  for (const x of [-0.12, 0.12, 0.33]) box(M.boom, x, boomY, 0, 0.024, 0.058, 0.15, 0.008);
+  for (const x of [-0.12, 0.12, 0.33]) box(M.boom, x, boomY, 0, 0.024, 0.056, 0.15, 0.008);
+  box(M.boom, boomStart, H - 0.003, 0, 0.028, 0.006, 0.09, 0.002);
   pin(M.brass, boomStart, boomY, 0, 0.035, 0.19);
   pin(M.brass, boomEnd, boomY, 0, 0.031, 0.18);
 
@@ -128,7 +129,7 @@ export default async function make(row) {
   // Side pump block, front-facing pressure gauge and friendly Korean lesson tag.
   const caseX = look.controller === 'lever' ? -0.35 : 0.265;
   const caseZ = 0.16, caseW = 0.19;
-  box(M.pump === undefined ? M.frame : M.frame, caseX, 0.397, caseZ, caseW, 0.15, 0.16, 0.014);
+  box(M.frame, caseX, 0.397, caseZ, caseW, 0.15, 0.16, 0.014);
   box(M.trim, caseX, 0.322, caseZ, caseW + 0.012, 0.012, 0.17, 0.005);
   const dialX = caseX - 0.037, dialY = 0.395, dialZ = caseZ + 0.083;
   cylinder(M.dark, dialX, dialY, dialZ, 0.046, 0.009, { axis: 'z', seg: 16, bevel: 0.002, res: 0.1 });
