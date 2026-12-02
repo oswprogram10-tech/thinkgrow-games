@@ -195,7 +195,7 @@ export default async function make(row) {
   const capThread = fabric(cap.color.map(v => v * 0.82));
   ribbon(capThread, cap, [cap.centre[0], capY + 0.02 * s], [cap.centre[0], cap.max[1] - 0.006 * s], 0.002 * s);
   for (const side of [-1, 1]) for (const front of [true, false]) {
-    ribbon(capThread, cap, [cap.centre[0] + side * 0.105 * s, capY - 0.006 * s], [cap.centre[0] + side * 0.052 * s, cap.max[1] - 0.012 * s], 0.0018 * s, front);
+    ribbon(capThread, cap, [cap.centre[0] + side * 0.098 * s, capY - 0.006 * s], [cap.centre[0] + side * 0.025 * s, cap.max[1] - 0.022 * s], 0.0018 * s, front);
   }
   const brim = get(`0:${brimId}`);
   ribbon(capThread, brim, [brim.centre[0] - brim.size[0] * 0.39, brim.centre[1]], [brim.centre[0] + brim.size[0] * 0.39, brim.centre[1]], 0.0015 * s);
