@@ -37,7 +37,7 @@ export function sharedTextures() {
       ['천체 관찰 교구', '과학실  •  사용 후 제자리에'],
     ];
     const titleSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256"><rect width="512" height="256" fill="white"/>` +
-      titles.map(([title, sub], i) => `<g transform="translate(0 ${i * 64})"><rect x="2" y="3" width="508" height="58" rx="10" fill="white" stroke="${faint}" stroke-width="2"/>${text(title, 256, 30, 25)}${text(sub, 256, 52, 14, faint)}</g>`).join('') + '</svg>';
+      titles.map(([title, sub], i) => `<g transform="translate(0 ${i * 64})"><rect x="2" y="3" width="508" height="58" rx="10" fill="white" stroke="${faint}" stroke-width="2"/>${text(title, 256, 31, 29, ink, 'font-weight="600"')}${text(sub, 256, 53, 15, faint)}</g>`).join('') + '</svg>';
     return [
       await paintTexture([255, 255, 255], { seed: 316, size: 128, chips: 1 }),
       await metalTexture([255, 255, 255], { seed: 316, size: 128 }),

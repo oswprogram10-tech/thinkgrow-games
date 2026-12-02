@@ -57,6 +57,7 @@ export function readOriginal(short) {
       components.push({
         id: components.length, sourceMaterial: primitive.material,
         color: [...color.slice(0, 3), 1], alpha: color[3], metallic: pbr.metallicFactor ?? 1,
+        doubleSided: json.materials[primitive.material].doubleSided === true,
         positions: P, normals: N, indices: I, min, max,
         center: min.map((v, k) => (v + max[k]) / 2), size: min.map((v, k) => max[k] - v),
         isBox: [0, 1, 2].every((k) => new Set(P.filter((_, i) => i % 3 === k).map((n) => Math.round(n * 1e6))).size === 2),
