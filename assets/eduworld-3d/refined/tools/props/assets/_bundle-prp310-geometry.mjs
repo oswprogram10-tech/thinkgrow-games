@@ -187,6 +187,26 @@ export function shellSeam(material, center, size, axis, offset, width = 0.0012) 
   allParts().push(part); return part;
 }
 
+// A print following an elliptical hull. theta=0 is the top, +pi/2 faces +z.
+// This keeps the edges of service labels and thermal-cover seams against the shell.
+export function hullPatch(material, center, size, x, theta, width, height, tile = null, steps = 6) {
+  const positions = [], normals = [], uvs = [], indices = [];
+  const ry = size[1] / 2, rz = size[2] / 2, halfAngle = height / (ry + rz);
+  for (let j = 0; j <= steps; j++) for (const side of [-1, 1]) {
+    const angle = theta + (j / steps * 2 - 1) * halfAngle;
+    const c = Math.cos(angle), s = Math.sin(angle), n = [0, c / ry, s / rz], length = Math.hypot(...n);
+    normals.push(...n.map(v => v / length));
+    positions.push(x + side * width / 2, center[1] + c * (ry + 0.00025), center[2] + s * (rz + 0.00025));
+    uvs.push(theta < -0.1 ? (1 - side) / 2 : (side + 1) / 2, theta < -0.1 ? 1 - j / steps : j / steps);
+    if (j < steps && side === -1) {
+      const a = j * 2;
+      indices.push(a, a + 2, a + 3, a, a + 3, a + 1);
+    }
+  }
+  const part = { material, positions, normals, uvs, indices, decal: true, box: bounds(positions) };
+  allParts().push(part); return tile ? uvTile(part, tile) : part;
+}
+
 export function finishSize(row) {
   const parts = allParts(), total = bounds(parts.flatMap(p => p.positions));
   const scale = [row.w, row.h, row.d].map((v, k) => v / total.size[k]);

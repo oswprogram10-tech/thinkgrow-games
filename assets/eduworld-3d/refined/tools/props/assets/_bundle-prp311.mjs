@@ -1,4 +1,4 @@
-import { cylinder, decal, roundedBox, transform } from '../../kit.mjs';
+import { box as cube, cylinder, decal, roundedBox, transform } from '../../kit.mjs';
 import { labelTexture } from '../../style.mjs';
 
 // Original colour swatches were read from each GLB's vertex colours.  The three
@@ -34,14 +34,15 @@ export default async function make(row) {
   if (!look) throw new Error(`Unknown hydraulic-arm variant: ${row.short}`);
 
   const M = { frame: 0, boom: 1, trim: 2, dark: 3, metal: 4, brass: 5, piston: 6, pale: 7, red: 8, label: 9, top: 10 };
-  const box = (mat, x, y, z, w, h, d, r = 0.008, opts = {}) => roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: 0.12, ...opts });
+  const box = (mat, x, y, z, w, h, d, _r = 0.008, opts = {}) => cube(mat, x, y, z, w, h, d, { res: 0, ...opts });
+  const softBox = (mat, x, y, z, w, h, d, r = 0.008, opts = {}) => roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: 0.36, ...opts });
 
   // A compact, rounded link in the front-view x/y plane.  The long axis follows
   // the actual endpoint vector, while d preserves the original part thickness.
   const link = (mat, a, b, width, depth, r = 0.008) => {
     const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
     const length = Math.hypot(dx, dy, dz), center = a.map((v, i) => (v + b[i]) / 2);
-    const part = roundedBox(mat, ...center, width, length, depth, r, { seg: 1, res: 0.14 });
+    const part = roundedBox(mat, ...center, width, length, depth, r, { seg: 1, res: 0.32 });
     transform(part, { rotZ: (Math.atan2(-dx, dy) * 180) / Math.PI, about: center });
     return part;
   };
@@ -59,8 +60,8 @@ export default async function make(row) {
 
   // Full-width classroom work surface, with a coloured edge band matching its
   // original and four visible, individually capped legs.
-  box(M.trim, 0, topY - 0.031, 0, W - 0.006, 0.024, D - 0.006, 0.008);
-  box(M.top, 0, topY - 0.008, 0, W, 0.016, D, 0.007);
+  softBox(M.trim, 0, topY - 0.031, 0, W - 0.006, 0.024, D - 0.006, 0.008);
+  softBox(M.top, 0, topY - 0.008, 0, W, 0.016, D, 0.007);
   const legX = halfX - 0.065, legZ = halfZ - 0.06;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     box(M.dark, sx * legX, 0.155, sz * legZ, 0.035, 0.25, 0.035, 0.006);
@@ -134,7 +135,7 @@ export default async function make(row) {
   // Side pump block, front-facing pressure gauge and friendly Korean lesson tag.
   const caseX = look.controller === 'lever' ? -0.35 : -0.265;
   const caseZ = 0.16, caseW = 0.19;
-  box(M.frame, caseX, 0.397, caseZ, caseW, 0.15, 0.16, 0.014);
+  softBox(M.frame, caseX, 0.397, caseZ, caseW, 0.15, 0.16, 0.014);
   box(M.trim, caseX, 0.322, caseZ, caseW + 0.012, 0.012, 0.17, 0.005);
   const dialX = caseX - 0.037, dialY = 0.395, dialZ = caseZ + 0.083;
   cylinder(M.dark, dialX, dialY, dialZ, 0.046, 0.009, { axis: 'z', seg: 16, bevel: 0.002, res: 0.1 });

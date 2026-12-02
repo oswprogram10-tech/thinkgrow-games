@@ -1,7 +1,7 @@
 // Space-station teaching models. Every original component is measured independently;
 // the original five solar rails and turquoise crossbar on each wing are kept verbatim.
 import { roundedBox, box, decal } from '../../kit.mjs';
-import { readOriginal, barrel, sticker, disk, screw, shellSeam, ellipsoid, finishSize } from './_bundle-prp310-geometry.mjs';
+import { readOriginal, barrel, sticker, disk, screw, shellSeam, hullPatch, ellipsoid, finishSize } from './_bundle-prp310-geometry.mjs';
 import { textures } from './_bundle-prp310-textures.mjs';
 
 const soft = { seg: 1, res: 2, uv: 0.3 };
@@ -81,16 +81,17 @@ export default async function make(row) {
     }
   }
   for (const offset of [-0.267, 0.267]) shellSeam(HULL_SEAM, hull.center, hull.size, 'x', offset);
+  for (const theta of [-Math.PI / 3, Math.PI / 3]) for (const sign of [-1, 1]) {
+    hullPatch(HULL_SEAM, hull.center, hull.size, sign * 0.157, theta, 0.264, 0.001, null, 1);
+  }
   // Small service panel and the identification stencil sit against the hull, not in mid-air.
   for (const sign of [-1, 1]) {
     const x = sign > 0 && equipment.length ? -0.25 : 0.18;
     const y = sign > 0 && equipment.length ? y0 + 0.052 : y0 + 0.012;
-    const surface = Math.sqrt(1 - ((y - y0) / (hull.size[1] / 2)) ** 2) * hull.size[2] / 2;
-    const z = z0 + sign * (surface + 0.0015);
-    roundedBox(HULL, x, y, z, equipment.length ? 0.12 : 0.14, 0.032, 0.004, 0.0015, tiny);
-    sticker(HULL_PRINT, [x, y, z + sign * 0.0021], equipment.length ? 0.115 : 0.135, 0.029, sign > 0 ? '+z' : '-z', [192, 384, 160, 64]);
+    const theta = sign * Math.acos((y - y0) / (hull.size[1] / 2));
+    hullPatch(HULL_PRINT, hull.center, hull.size, x, theta, equipment.length ? 0.115 : 0.135, 0.029, [192, 384, 160, 64]);
   }
-  sticker(HULL_PRINT, [-0.17, y0 + hull.size[1] / 2 + 0.00025, z0], 0.09, 0.079, 'up', [384, 192, 128, 128]);
+  hullPatch(HULL_PRINT, hull.center, hull.size, -0.17, 0, 0.09, 0.079, [384, 192, 128, 128]);
 
   for (const port of ports) {
     const PORT = material('Original ivory docking tube', port);
@@ -118,7 +119,13 @@ export default async function make(row) {
 
   for (const wing of wings) {
     const WING = material('Original navy solar wing', wing);
+    const EDGE = material('Navy solar frame seam', wing, null, 0.72);
     roundedBox(WING, ...wing.center, ...wing.size, 0.0028, soft);
+    const y = wing.max[1] + 0.0002;
+    for (const sign of [-1, 1]) {
+      decal(EDGE, wing.center[0], y, wing.center[2] + sign * (wing.size[2] / 2 - 0.009), wing.size[0] - 0.017, 0.0013, 'up');
+      for (const end of [-1, 1]) screw(METAL, SCREW, [wing.center[0] + sign * (wing.size[0] / 2 - 0.010), y + 0.0003, wing.center[2] + end * (wing.size[2] / 2 - 0.010)], 'up', 0.0032);
+    }
   }
   // Preserve every lesson line's original position, width, length, height and colour.
   for (const rail of rails) box(METAL, ...rail.center, ...rail.size);
@@ -151,5 +158,5 @@ export default async function make(row) {
   finishSize(row);
   const images = await textures();
   if (images.length > 6) throw Error('Texture budget exceeded');
-  return { materials, textures: images, bake: { strength: 0.12 } };
+  return { materials, textures: images, bake: { strength: 0.045 } };
 }
