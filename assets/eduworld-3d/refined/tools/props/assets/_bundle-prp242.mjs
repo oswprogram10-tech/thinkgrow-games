@@ -87,6 +87,26 @@ function ellipsoid(material, cx, cy, cz, rx, ry, rz, longitude = 14, latitude = 
   return addMesh(material, positions, normals, indices);
 }
 
+function orientedEllipsoid(material, center, axis, lengthRadius, widthRadius, depthRadius, longitude = 12, latitude = 8) {
+  const along = unit(axis), across = unit([-along[1], along[0], 0]), positions = [], normals = [], indices = [];
+  for (let j = 0; j <= latitude; j++) {
+    const phi = -Math.PI / 2 + Math.PI * j / latitude, cp = Math.cos(phi), sp = Math.sin(phi);
+    for (let i = 0; i <= longitude; i++) {
+      const theta = 2 * Math.PI * i / longitude, ct = Math.cos(theta), st = Math.sin(theta);
+      const lateral = cp * ct * widthRadius, longitudinal = sp * lengthRadius, depth = cp * st * depthRadius;
+      positions.push(...center.map((v, k) => v + across[k] * lateral + along[k] * longitudinal + (k === 2 ? depth : 0)));
+      normals.push(...unit(along.map((v, k) =>
+        across[k] * (cp * ct / widthRadius) + v * (sp / lengthRadius) + (k === 2 ? cp * st / depthRadius : 0))));
+    }
+  }
+  const stride = longitude + 1;
+  for (let j = 0; j < latitude; j++) for (let i = 0; i < longitude; i++) {
+    const a = j * stride + i, b = a + stride;
+    indices.push(a, b, b + 1, a, b + 1, a + 1);
+  }
+  return addMesh(material, positions, normals, indices);
+}
+
 function tubePath(material, controls, radii, sides = 7, steps = 3) {
   const positions = [], normals = [], indices = [], samples = [];
   for (let span = 0; span < controls.length - 1; span++) {
@@ -233,8 +253,6 @@ function makeReindeer(row, source) {
 
   // The barrel keeps the source body envelope: x ±.276, y .595–1.215, z -.780–.596.
   ellipsoid(coat, 0, 0.905, -0.092, 0.276, 0.310, 0.688, 18, 12);
-  ellipsoid(coat, 0, 0.865, 0.285, 0.215, 0.260, 0.272, 16, 11); // rounded shoulder into neck
-  ellipsoid(coat, 0, 1.4385, 0.712, 0.168, 0.230, 0.264, 16, 11); // sloped source neck envelope
   tubePath(coat,
     [[0, 0.94, 0.390], [0, 1.095, 0.500], [0, 1.275, 0.625], [0, 1.435, 0.735]],
     [0.145, 0.150, 0.128, 0.102], 10, 4); // continuous throat bridges the barrel and head
@@ -286,8 +304,8 @@ function makeReindeer(row, source) {
       [side * 0.105, 1.620, 0.642], [side * 0.125, 1.830, 0.653], [side * 0.185, 2.065, 0.658],
       [side * 0.260, 2.265, 0.660], [side * 0.300, 2.370, 0.660],
     ];
-    ellipsoid(antler, side * 0.205, 2.055, 0.655, 0.080, 0.205, 0.045, 12, 8);
-    ellipsoid(antler, side * 0.344, 2.285, 0.665, 0.103, 0.160, 0.040, 12, 8);
+    orientedEllipsoid(antler, [side * 0.195, 2.015, 0.655], [side * 0.230, 0.973, 0], 0.370, 0.062, 0.035);
+    orientedEllipsoid(antler, [side * 0.375, 2.310, 0.665], [side * 0.480, 0.877, 0], 0.180, 0.035, 0.027);
     tubePath(antler, beam, [0.031, 0.027, 0.023, 0.017, 0.004], 7, 3);
     tubePath(antler,
       [[side * 0.116, 1.690, 0.637], [side * 0.126, 1.910, 0.641], [side * 0.139, 2.205, 0.645], [side * 0.142, 2.498, 0.645]],
