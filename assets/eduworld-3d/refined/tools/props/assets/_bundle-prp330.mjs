@@ -133,7 +133,7 @@ async function make(row) {
   for (const x of [-0.52, 0.52]) for (const z of [-0.31, 0.31]) {
     box(clipMat, x, 0.394, z, 0.024, 0.01, 0.018);
   }
-  decal(plaqueMat, 0, 0.256, 0.4005, 0.32, 0.052, '+z');
+  decal(plaqueMat, 0, 0.256, 0.4, 0.32, 0.052, '+z');
   decal(rulerMat, 0.54827, 0.515, 0.035, 0.095, 0.22, '+x');
 
   const textures = [

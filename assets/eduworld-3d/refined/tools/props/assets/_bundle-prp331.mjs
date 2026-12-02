@@ -64,6 +64,21 @@ function copyOriginal(part, material) {
   return result;
 }
 
+function weldSoftEdges(part) {
+  if (part.decal) return;
+  const positions = [], normals = [], uvs = [], lookup = new Map(), remap = [];
+  for (let i = 0; i < part.positions.length / 3; i++) {
+    const p = part.positions.slice(i * 3, i * 3 + 3), n = part.normals.slice(i * 3, i * 3 + 3);
+    const key = [...p, ...n].map(v => v.toFixed(7)).join(',');
+    if (!lookup.has(key)) {
+      lookup.set(key, positions.length / 3); positions.push(...p); normals.push(...n); uvs.push(...part.uvs.slice(i * 2, i * 2 + 2));
+    }
+    remap.push(lookup.get(key));
+  }
+  part.indices = part.indices.map(i => remap[i]);
+  Object.assign(part, { positions, normals, uvs });
+}
+
 function sleeve(material, part, region, height, offset = 0) {
   const [x, y, z] = part.center, radius = part.size[2] / 2 + 0.00035;
   const step = part.positions.length / 3 === 120 ? 36 : 30;
@@ -98,7 +113,10 @@ export default async function make(row) {
     const boxShape = part.positions.length / 3 === 36 && part.size.every(v => v > 0.005);
     if (boxShape) {
       const r = Math.min(0.006, Math.min(...part.size) * 0.23);
-      roundedBox(mi, ...part.center, ...part.size, r, small);
+      const size = [...part.size];
+      // Recess the apron by 1 mm to seat its labels and flush screw heads.
+      if (part.size[0] > 1.09) size[2] = row.d - 0.002;
+      roundedBox(mi, ...part.center, ...size, r, small);
     } else copyOriginal(part, mi);
   });
   const paintParts = original.filter(p => p.material === 0), foot = paintParts[0], table = paintParts[4], ivory = paintParts[5];
@@ -128,9 +146,12 @@ export default async function make(row) {
     screw(x, 0.199, z + 0.0234, 'z', 0.003);
     box(SEAM, x, 0.0455, z + 0.0427, 0.064, 0.001, 0.0004);
   }
-  label('title', 0, 0.250, 0.37535, 0.45, 0.048);
-  for (const x of [-0.25, 0.25]) screw(x, 0.25, 0.3757);
-  label('maintenance', 0.34, 0.25, -0.3754, 0.16, 0.044, '-z');
+  label('title', 0, 0.250, 0.3742, 0.45, 0.048);
+  for (const x of [-0.25, 0.25]) {
+    screw(x, 0.25, 0.37415);
+    cylinder(HARDWARE, x, 0.25, -0.3744, 0.0031, 0.0012, { axis: 'z', seg: 8, res: 1 });
+  }
+  label('maintenance', 0.34, 0.25, -0.3742, 0.16, 0.044, '-z');
 
   // Detail the original decagonal PET body and its blue neck without enlarging them.
   sleeve(LABEL, bottle, 'bottle', 0.035, -0.004);
@@ -192,5 +213,7 @@ export default async function make(row) {
     label('instruction', 0, 0.2957, 0.234, 0.56, 0.047, 'up');
     label('maintenance', 0, 0.52, -0.1729, 0.22, 0.061, '-z');
   }
+  // The kit pads thin part bounds for AO. Use actual bounds for exact catalog size.
+  for (const p of allParts()) { weldSoftEdges(p); const b = bounds(p.positions); p.box = { min: b.min, max: b.max }; }
   return { materials, textures: await sharedTextures(), bake: { strength: 0.12 } };
 }

@@ -62,7 +62,21 @@ export function originalParts(glb) {
   return parts;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--audit')) {
+  for (const suffix of ['001', '002', '003']) {
+    const path = fileURLToPath(new URL(`../../../ew3d-prop-edu-marinedebris-${suffix}-v1.glb`, import.meta.url));
+    const glb = readGlb(path), { json } = glb;
+    let points = 0, positions = [];
+    for (const mesh of json.meshes) for (const p of mesh.primitives) {
+      points += json.accessors[p.attributes.POSITION].count;
+      positions.push(...glb.accessor(p.attributes.POSITION));
+    }
+    const b = bounds(positions), textures = json.textures?.length || 0;
+    const pass = points <= 6000 && glb.bytes <= 300000 && textures <= 6;
+    console.log(JSON.stringify({ model: suffix, bytes: glb.bytes, KB: +(glb.bytes / 1024).toFixed(2), points, textures, bounds: b, pass }));
+    if (!pass) process.exitCode = 1;
+  }
+} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const suffix of ['001', '002', '003']) {
     const short = `prop-edu-marinedebris-${suffix}`, glb = source(short), { json, accessor } = glb;
     console.log('\n' + short);
