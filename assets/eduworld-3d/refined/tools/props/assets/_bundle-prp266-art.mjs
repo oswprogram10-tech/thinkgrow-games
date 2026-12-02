@@ -10,6 +10,7 @@ export const BOOK_TILES = Array.from({ length: 8 }, (_, i) => [i * 64, 0, 64, 25
 export const COVER_TILES = Array.from({ length: 4 }, (_, i) => [i * 128, 256, 128, 160]);
 export const PAGE_TILE = [0, 416, 128, 96];
 export const FLAT_TILE = [128, 416, 256, 96];
+export const HANDLE_TILE = [384, 416, 128, 96];
 export const LABEL_TILES = Array.from({ length: 8 }, (_, i) => [(i % 4) * 128, Math.floor(i / 4) * 48, 128, 48]);
 export const BASKET_TILE = [0, 96, 256, 160];
 export const SCREW_TILE = [256, 96, 64, 64];
@@ -58,6 +59,11 @@ async function createTextures() {
   for (let y = 420; y < 512; y += 5) books += rect(0, y, 128, 1, hex(PALETTE.sand));
   books += rect(128, 416, 256, 96, hex(PALETTE.peach)) + rect(139, 427, 234, 73, 'none', `rx="5" stroke="${paper}" stroke-width="3"`);
   books += text(256, 465, '작은 이야기', 23, ink, 'text-anchor="middle"') + text(256, 488, '함께 읽는 즐거움', 14, ink, 'text-anchor="middle"');
+  books += rect(384, 416, 128, 96, cream);
+  books += rect(388, 422, 120, 84, hex(PALETTE.steel), `rx="20" stroke="${ink}" stroke-width="2"`);
+  books += rect(406, 444, 84, 27, ink, 'rx="12"') + rect(411, 460, 74, 12, paper, 'rx="5"');
+  for (const x of [399, 497]) books += `<circle cx="${x}" cy="435" r="5" fill="${paper}"/><path d="M${x - 3} 435h6" stroke="${ink}" stroke-width="2"/>`;
+  books += text(448, 490, '이동 손잡이', 11, ink, 'text-anchor="middle"');
 
   let details = rect(0, 0, 512, 256, paper);
   const labels = ['그림책', '우리 이야기', '자연 · 과학', '추천 도서', '함께 읽어요', '새로 온 책', '대출 · 반납', '차곡차곡'];
@@ -79,8 +85,9 @@ async function createTextures() {
   details += rect(256, 192, 256, 64, cream) + text(270, 216, '우리 학교 도서관', 17) + text(270, 241, '비품 003 · 소중히 써요', 14);
   for (let i = 0; i < 29; i++) details += rect(452 + i * 1.6, 201, i % 3 === 0 ? 1.2 : 0.6, 41, ink);
   return [
-    await woodTexture(WOODS.oak, { seed: 266, size: 256, marks: true }),
-    await paintTexture(PALETTE.white, { seed: 266, size: 128, chips: 1 }),
+    // Neutral material maps preserve the original GLB's linear vertex colours when sampled as sRGB textures.
+    await woodTexture({ base: [255, 255, 255], grain: WOODS.oak.grain * 0.55 }, { seed: 266, size: 256, marks: true }),
+    await paintTexture([255, 255, 255], { seed: 266, size: 128, chips: 1 }),
     await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${books}</svg>`, 512, 512),
     await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${details}</svg>`, 512, 256),
   ];

@@ -87,7 +87,7 @@ function addSinkTable(row, labelIndex) {
   rb(aqua, -0.60, 0.855, -0.22, 0.075, 0.11, 0.065, 0.012, 0.12);
   cyl(steel, -0.60, 0.918, -0.22, 0.009, 0.016, 'y', 8);
   rb(3, -0.46, 0.812, -0.22, 0.09, 0.024, 0.065, 0.008, 0.1);
-  frontLabel(labelIndex, -0.50, 0.765, 0.401, 0.18, 0.026);
+  frontLabel(labelIndex, -0.50, 0.765, row.d / 2, 0.18, 0.026);
 }
 
 function addScienceIsland(row, labelIndex) {
@@ -126,7 +126,7 @@ function addScienceIsland(row, labelIndex) {
   cyl(steel, 0.63, 0.372, -0.16, 0.029, 0.008, 'y', 12);
   cyl(clear, 0.75, 0.29, -0.16, 0.021, 0.08, 'y', 12);
   cyl(steel, 0.75, 0.334, -0.16, 0.023, 0.008, 'y', 12);
-  frontLabel(labelIndex, 0, 0.765, row.d / 2 + 0.001, 0.20, 0.026);
+  frontLabel(labelIndex, 0, 0.765, row.d / 2, 0.20, 0.026);
 }
 
 function addArtBench(row, labelIndex) {
@@ -153,7 +153,7 @@ function addArtBench(row, labelIndex) {
   cyl(bristles, 0.25, 0.766, 0.16, 0.008, 0.06, 'x', 8);
   cyl(steel, -0.12, 0.766, 0.16, 0.006, 0.06, 'x', 8);
   rb(wood, 0.52, 0.758, -0.02, 0.24, 0.016, 0.12, 0.008, 0.12);
-  frontLabel(labelIndex, 0, 0.715, 0.401, 0.19, 0.026);
+  frontLabel(labelIndex, 0, 0.715, 0.4, 0.19, 0.026);
 }
 
 function addWoodworkingBench(row, labelIndex) {
@@ -186,7 +186,7 @@ function addWoodworkingBench(row, labelIndex) {
   cyl(toolWood, -0.12, 0.817, -0.25, 0.009, 0.22, 'x', 8);
   cyl(steel, 0.00, 0.817, -0.25, 0.006, 0.08, 'x', 8);
   for (let i = 0; i < 9; i++) rb(ink, -0.82 + i * 0.055, 0.802, 0.255, 0.003, 0.003, i % 2 ? 0.024 : 0.038, 0.001, 0.1);
-  frontLabel(labelIndex, -0.28, 0.765, 0.296, 0.18, 0.026);
+  frontLabel(labelIndex, -0.28, 0.765, tableZ + 0.4, 0.18, 0.026);
 }
 
 function addElectronicsBench(row, labelIndex) {
@@ -217,7 +217,7 @@ function addElectronicsBench(row, labelIndex) {
   cyl(steel, -0.05, 0.815, 0.23, 0.010, 0.30, 'x', 10);
   cyl(brass, -0.19, 0.815, 0.23, 0.012, 0.07, 'x', 8);
   rb(white, -0.05, 0.816, -0.12, 0.18, 0.018, 0.10, 0.008, 0.1);
-  frontLabel(labelIndex, 0, 0.765, 0.411, 0.19, 0.026);
+  frontLabel(labelIndex, 0, 0.765, 0.41, 0.19, 0.026);
 }
 
 function addRollingBench(row, labelIndex) {
@@ -248,7 +248,7 @@ function addRollingBench(row, labelIndex) {
   cyl(steel, 0.42, 0.292, -0.12, 0.010, 0.30, 'x', 8);
   cyl(tool, 0.30, 0.292, -0.12, 0.009, 0.08, 'x', 8);
   rb(steel, 0.45, 0.29, 0.15, 0.18, 0.035, 0.12, 0.008, 0.1);
-  frontLabel(labelIndex, 0, topY - 0.035, 0.401, 0.19, 0.026);
+  frontLabel(labelIndex, 0, topY - 0.035, row.d / 2, 0.19, 0.026);
 }
 
 export default async function make(row) {

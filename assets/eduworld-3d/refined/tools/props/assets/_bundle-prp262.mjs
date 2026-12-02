@@ -16,7 +16,7 @@ const C = {
 const M = { wood: 0, cloth: 1, ivory: 2, pillow: 3, metal: 4, rubber: 5, label: 6 };
 
 const round = (mat, x, y, z, w, h, d, r = 0.02, opts = {}) =>
-  roundedBox(mat, x, y, z, w, h, d, r, { ...opts, seg: opts.seg ?? 2, res: Math.max(0.46, opts.res ?? 0.2) });
+  roundedBox(mat, x, y, z, w, h, d, r, { ...opts, seg: opts.seg ?? 2, res: Math.max(0.9, opts.res ?? 0.2) });
 const detail = (mat, x, y, z, w, h, d, r = 0.004) =>
   roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: 0.8 });
 
@@ -75,7 +75,7 @@ function sofa(row, twoSeat = true) {
   for (const sx of [-1, 1]) {
     round(M.ivory, sx * armX, 0.58, 0, armW, 0.38, D, 0.025, { res: 0.45 });
     detail(M.ivory, sx * armX, 0.779, 0, armW - 0.025, 0.012, D - 0.10, 0.005);
-    screwsZ(sx * (W / 2 - 0.065), 0.34, D / 2 + 0.003, 2, 0.06);
+    screwsZ(sx * (W / 2 - 0.065), 0.34, D / 2 - 0.003, 2, 0.06);
   }
 
   const backW = W - 0.03, backZ = -0.28;
@@ -117,7 +117,7 @@ function daybed(row) {
   for (const sx of [-1, 1]) {
     round(M.ivory, sx * armX, 0.58, 0, 0.13, 0.38, D, 0.025, { res: 0.45 });
     detail(M.ivory, sx * armX, 0.779, 0, 0.10, 0.012, D - 0.10, 0.005);
-    screwsZ(sx * (W / 2 - 0.065), 0.34, D / 2 + 0.003, 2, 0.06);
+    screwsZ(sx * (W / 2 - 0.065), 0.34, D / 2 - 0.003, 2, 0.06);
   }
   // Quiet stitch channels and tuft points on the original sitter-facing back.
   for (const x of [-0.55, 0, 0.55]) {
@@ -140,25 +140,41 @@ function sectional(row) {
     round(M.wood, x, 0.10, z, w, 0.20, d, 0.009, { res: 0.5 });
   }
 
-  // Rear back and right return back meet at the inside corner.
-  round(M.cloth, mainX, H - 0.295, -D / 2 + 0.07, mainW, 0.59, 0.14, 0.045, { res: 0.14 });
-  round(M.cloth, W / 2 - 0.07, H - 0.295, 0, 0.14, 0.59, D - 0.20, 0.045, { res: 0.14 });
-  const segW = (mainW - 0.06) / 2;
-  for (let i = 0; i < 2; i++) {
-    const x = mainX + (i - 0.5) * (segW + 0.04);
-    round(M.cloth, x, 0.50, -D * 0.23, segW, 0.16, D * 0.44, 0.04, { res: 0.14 });
-    detail(M.ivory, x, 0.572, -D * 0.23 + D * 0.44 / 2 - 0.045, segW - 0.08, 0.008, 0.01, 0.004);
-    for (const by of [0.60, 0.78]) cylinder(M.ivory, x, by, -D / 2 + 0.145, 0.011, 0.006, { axis: 'z', seg: 8, res: 1 });
+  const seats = [
+    { x: -0.72745, z: -0.2625, w: 0.8225, d: 0.62 },
+    { x: 0.1475, z: -0.2625, w: 0.8225, d: 0.62 },
+    { x: 0.83, z: 0.0175, w: 0.62, d: 1.20 },
+  ];
+  for (const seat of seats) {
+    round(M.cloth, seat.x, 0.47, seat.z, seat.w, 0.13, seat.d, 0.022, { seg: seat.d > 1 ? 1 : 2, res: 0.42 });
+    detail(M.ivory, seat.x, 0.537, seat.z + seat.d / 2 - 0.04, seat.w - 0.10, 0.006, 0.008, 0.003);
+    detail(M.ivory, seat.x, 0.538, seat.z, 0.006, 0.005, seat.d * 0.72, 0.002);
+    for (const dx of [-0.28, 0.28]) cylinder(M.ivory, seat.x + seat.w * dx, 0.539, seat.z, 0.0075, 0.003, { axis: 'y', seg: 6, res: 1 });
   }
-  round(M.cloth, W * 0.335, 0.50, 0.12, W * 0.29, 0.16, D * 0.73, 0.04, { res: 0.14 });
-  detail(M.ivory, W * 0.335, 0.572, D * 0.12 + D * 0.73 / 2 - 0.045, W * 0.22, 0.008, 0.01, 0.004);
-  // Original cream end arms stay at the open ends of the L.
-  round(M.ivory, -W / 2 + 0.07, 0.585, -D * 0.22, 0.14, 0.34, D * 0.56, 0.035, { res: 0.14 });
-  round(M.ivory, W * 0.335, 0.585, D / 2 - 0.07, W * 0.33, 0.34, 0.14, 0.035, { res: 0.14 });
-  detail(M.ivory, -W / 2 + 0.07, 0.763, -D * 0.22, 0.10, 0.014, D * 0.48, 0.006);
-  detail(M.ivory, W * 0.335, 0.763, D / 2 - 0.07, W * 0.27, 0.014, 0.10, 0.006);
-  screwsZ(mainX, 0.31, -D / 2 + 0.08, 2, 0.12);
-  frontLabel(W * 0.30, 0.30, D / 2 + 0.003, 0.27);
+
+  // These two backs match the source: the long run behind its two seats, and
+  // the perpendicular back on the return's outer right side.
+  round(M.cloth, -0.29, 0.72, -0.5625, 1.75, 0.55, 0.14, 0.025, { res: 0.42 });
+  round(M.cloth, 1.11, 0.72, 0.0175, 0.14, 0.55, 1.25, 0.025, { res: 0.42 });
+
+  // The source's cream arms sit at the left end and inside corner of the L.
+  round(M.ivory, -1.115, 0.58, -0.2825, 0.13, 0.38, 0.72, 0.022, { res: 0.42 });
+  round(M.ivory, 0.535, 0.58, -0.2825, 0.13, 0.38, 0.72, 0.022, { res: 0.42 });
+
+  for (const x of [-0.78, -0.29, 0.20]) {
+    detail(M.ivory, x, 0.72, -0.488, 0.006, 0.36, 0.008, 0.003);
+    for (const y of [0.65, 0.77, 0.89]) cylinder(M.ivory, x, y, -0.487, 0.0075, 0.003, { axis: 'z', seg: 6, res: 1 });
+  }
+  for (const z of [-0.39, 0.0175, 0.425]) {
+    detail(M.ivory, 1.038, 0.72, z, 0.008, 0.36, 0.006, 0.003);
+    for (const y of [0.65, 0.77, 0.89]) cylinder(M.ivory, 1.037, y, z, 0.0075, 0.003, { axis: 'x', seg: 6, res: 1 });
+  }
+
+  frontLabel(-0.29, 0.30, 0.0705, 0.25);
+  for (const x of [-0.96, -0.68, 0.15, 0.42]) cylinder(M.metal, x, 0.30, 0.069, 0.0045, 0.003, { axis: 'z', seg: 6, res: 1 });
+  for (const x of [0.70, 0.96]) cylinder(M.metal, x, 0.30, 0.641, 0.0045, 0.003, { axis: 'z', seg: 6, res: 1 });
+  for (const z of [-0.40, 0.0175, 0.40]) cylinder(M.metal, 1.157, 0.30, z, 0.0045, 0.003, { axis: 'x', seg: 6, res: 1 });
+  cylinder(M.metal, -1.167, 0.30, -0.2825, 0.0045, 0.003, { axis: 'x', seg: 6, res: 1 });
 }
 
 function chaise(row) {

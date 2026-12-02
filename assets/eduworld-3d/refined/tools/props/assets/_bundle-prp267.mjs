@@ -1,5 +1,6 @@
 // prp267: original counter layouts and per-part vertex colours, with soft joinery and library details.
 import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
 import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE, WOODS, paintTexture, woodTexture, metalTexture, drawing } from '../../style.mjs';
 
@@ -71,7 +72,7 @@ async function atlas() {
     } else {
       t += `<rect x="7" y="7" width="114" height="114" rx="7" fill="none" stroke="#b9b1a0" stroke-width="1.5"/>`;
       t += '<path d="M46 32 Q55 27 64 32 Q73 27 82 32 V48 Q73 43 64 48 Q55 43 46 48Z M64 32V48" fill="none" stroke="#778f82" stroke-width="2.5"/>';
-      t += text(64, b ? 77 : 80, i === 4 ? 15 : 19, a) + (b ? text(64, 100, i === 4 ? 8 : 10, b) : '');
+      t += text(64, b ? 77 : 80, i === 4 ? 17 : 23, a) + (b ? text(64, 100, i === 4 ? 8 : 10, b) : '');
     }
     body += `<g transform="translate(${c * 128} ${r * 128})">${t}</g>`;
   });
@@ -100,6 +101,13 @@ function rearDoors(z, w, top, cx = 0) {
     for (const y of [top * 0.22, top * 0.69]) rb(12, cx + s * (w / 2 - 0.035), y, z - 0.017, 0.018, 0.044, 0.008, 0.003);
   }
   tile(10, cx + w * 0.3, 0.2, z - 0.012, 0.21, 0.09, '-z');
+  tile(11, cx - w * 0.3, 0.145, z - 0.012, 0.12, 0.052, '-z');
+}
+
+function cablePort(x, y, z) {
+  cylinder(12, x, y - 0.0004, z, 0.024, 0.001, { seg: 12, axis: 'y', res: 8 });
+  cylinder(13, x, y + 0.0002, z, 0.018, 0.0005, { seg: 12, axis: 'y', res: 8 });
+  rb(12, x, y + 0.0007, z + 0.011, 0.033, 0.001, 0.007, 0.0003);
 }
 
 function topInset(x, y, z, w = 0.34, d = 0.22, index = 14) {
@@ -116,16 +124,23 @@ function book(x, bottom, z, w, h, index = 6, facing = '+z', d = 0.058) {
 }
 
 function shelfBooks(upper = false) {
-  for (let i = 0; i < 4; i++) book(-0.48 + i * 0.29, 0.523, 0.32, 0.19, 0.225 + (i % 2) * 0.027, 6 + i % 3);
+  for (let i = 0; i < 4; i++) book(-0.48 + i * 0.29, 0.5225, 0.32, 0.19, 0.225 + (i % 2) * 0.027, 6 + i % 3);
   for (let i = 0; i < 3; i++) {
-    rb(8 + i, -0.45 + i * 0.41, 0.263 + i * 0.006, 0.33, 0.32, 0.035, 0.205, 0.005);
-    box(11, -0.45 + i * 0.41, 0.265 + i * 0.006, 0.434, 0.295, 0.019, 0.002);
+    const h = 0.032 + i * 0.006, y = 0.2425 + h / 2, x = -0.45 + i * 0.41;
+    rb(8 + i, x, y, 0.33, 0.32, h, 0.205, 0.005);
+    box(11, x, y, 0.434, 0.295, h - 0.016, 0.002);
+    for (const dy of [-0.004, 0.004]) box(3, x, y + dy, 0.4351, 0.283, 0.0006, 0.0004);
+    tile(6 + i, x, y + h / 2 + 0.0001, 0.33, 0.29, 0.18, 'up');
+  }
+  for (const x of [-0.63, 0.55]) {
+    rb(12, x, 0.568, 0.32, 0.012, 0.09, 0.12, 0.003);
+    rb(12, x + (x < 0 ? 0.033 : -0.033), 0.527, 0.32, 0.075, 0.008, 0.12, 0.003);
   }
   tile(12, -0.35, 0.497, 0.4651, 0.22, 0.03);
   tile(13, 0.32, 0.217, 0.4651, 0.22, 0.03);
   for (const x of [-0.73, 0.73]) for (const y of [0.22, 0.5]) screw(x, y, 0.4651);
   if (upper) {
-    for (let i = 0; i < 3; i++) book(-0.35 + i * 0.29, 1.061, -0.28, 0.2, 0.29 + (i % 2) * 0.045, 6 + i);
+    for (let i = 0; i < 3; i++) book(-0.35 + i * 0.29, 1.06, -0.28, 0.2, 0.29 + (i % 2) * 0.045, 6 + i);
     rb(12, -0.5, 1.102, -0.28, 0.018, 0.083, 0.17, 0.004);
     rb(12, 0.42, 1.102, -0.28, 0.018, 0.083, 0.17, 0.004);
     tile(5, 0.02, 1.579, 0.0351, 0.3, 0.039);
@@ -134,7 +149,7 @@ function shelfBooks(upper = false) {
 
 function curved(pieces, row) {
   // Same annular footprint as the original's fourteen wedges, with a smooth continuous edge.
-  const b = pieces[0], sx = row.w / 1.8255279064178467, sz = row.d / 0.7426528930664062;
+  const sx = row.w / 1.8255279064178467, sz = row.d / 0.7426528930664062;
   const center = -0.6286735439160839, angle = 1.15, n = 40;
   function ring(material, y0, y1, outer = 1, inner = 0.63, bevel = 0.008) {
     const P = [], N = [], U = [], I = [];
@@ -167,16 +182,36 @@ function curved(pieces, row) {
     const p = box(3, x, 0.46, z, 0.002, 0.86, 0.001);
     transform(p, { rotY: a * 180 / Math.PI, about: [x, 0.46, z] });
   }
-  tile(0, 0, 0.67, (center + 1) * sz + 0.001, 0.33, 0.16);
+  // A printed sign follows the curve rather than hovering in front of it.
+  {
+    const P = [], N = [], U = [], I = [], count = 12;
+    for (let i = 0; i <= count; i++) {
+      const a = (i / count - 0.5) * 0.36, r = 1.0002;
+      for (const upper of [false, true]) {
+        P.push(Math.sin(a) * r * sx, 0.67 + (upper ? 0.082 : -0.082), (center + Math.cos(a) * r) * sz);
+        N.push(Math.sin(a), 0, Math.cos(a));
+        U.push((1 + i / count * 126) / 512, (upper ? 1 : 127) / 512);
+      }
+      if (i < count) { const k = i * 2; I.push(k, k + 2, k + 3, k, k + 3, k + 1); }
+    }
+    allParts().push({ material: 14, positions: P, normals: N, uvs: U, indices: I, decal: true, box: { min: [-0.18, 0.588, 0.35], max: [0.18, 0.752, 0.372] } });
+  }
   for (const s of [-1, 1]) {
     const a = s * 0.45, x = Math.sin(a) * 0.628 * sx, z = (center + Math.cos(a) * 0.628) * sz;
     const p = rb(12, x, 0.7, z, 0.11, 0.015, 0.02, 0.004);
     transform(p, { rotY: a * 180 / Math.PI, about: [x, 0.7, z] });
   }
+  for (const a of [-0.82, 0, 0.82]) {
+    const x = Math.sin(a) * 0.629 * sx, z = (center + Math.cos(a) * 0.629) * sz;
+    const p = box(3, x, 0.47, z, 0.0018, 0.82, 0.001);
+    transform(p, { rotY: a * 180 / Math.PI, about: [x, 0.47, z] });
+  }
   topInset(0, 1.01, (center + 0.82) * sz, 0.28, 0.16, 14);
   for (const x of [-0.71, 0.71]) {
     const z = (center + Math.sqrt(1 - (x / sx) ** 2)) * sz;
+    const start = allParts().length;
     screw(x, 0.88, z + 0.001);
+    for (const p of allParts().slice(start)) transform(p, { rotY: Math.asin(x / sx) * 180 / Math.PI, about: [x, 0.88, z + 0.001] });
   }
 }
 
@@ -184,9 +219,9 @@ export default async function make(row) {
   const pieces = original(row.short), number = Number(row.short.match(/counter-(\d+)/)[1]);
   const originalColors = [];
   for (const p of pieces) if (!originalColors.some(c => c.every((v, k) => Math.abs(v - p.color[k]) < 1e-6))) originalColors.push(p.color);
-  const neutral = linear(PALETTE.white[0] / 255);
+  const neutral = PALETTE.white.map(v => linear(v / 255));
   const materials = Array.from({ length: 15 }, (_, i) => ({ name: 'Counter detail ' + i, color: rgb(PALETTE.ivory) }));
-  originalColors.forEach((c, i) => materials[i] = { name: ['Original body colour', 'Original ivory worktop', 'Original warm wood'][i], color: [...c.slice(0, 3).map(v => v / neutral), 1], texture: i === 2 || (i === 0 && number === 4) ? 1 : 0 });
+  originalColors.forEach((c, i) => materials[i] = { name: ['Original body colour', 'Original ivory worktop', 'Original warm wood'][i], color: [...c.slice(0, 3).map((v, k) => v / neutral[k]), 1], texture: i === 2 || (i === 0 && number === 4) ? 1 : 0 });
   materials[3] = { name: 'Fine panel joint', color: [...originalColors[0].slice(0, 3).map(v => v * 0.76), 1] };
   materials[8] = { name: 'Book sage', color: rgb(PALETTE.sage) };
   materials[9] = { name: 'Book blush', color: rgb(PALETTE.blush) };
@@ -214,6 +249,7 @@ export default async function make(row) {
       rearDoors(-0.065, 1.9, 0.91, -0.23);
       rearDoors(-0.55, 0.39, 0.91, 0.99);
       topInset(-0.61, 0.99, 0.27, 0.35, 0.24);
+      cablePort(0.99, 0.99, -0.36);
       tile(4, 0.99, 0.61, 0.5002, 0.24, 0.22);
       for (const x of [-1.13, 0.67]) screw(x, 0.16, 0.516);
     }
@@ -223,6 +259,9 @@ export default async function make(row) {
       rearDoors(-0.29, 1.9, 0.71);
       topInset(-0.63, 0.79, 0.08, 0.35, 0.23);
       topInset(0.64, 0.79, 0.07, 0.24, 0.18, 9);
+      // A recessed returns slot above the original ivory face panel.
+      rb(12, 0.5, 0.615, 0.292, 0.52, 0.039, 0.006, 0.007);
+      rb(13, 0.5, 0.615, 0.2958, 0.48, 0.019, 0.003, 0.004);
       for (const x of [-0.83, 0.83]) box(3, x, 0.4, 0.2901, 0.002, 0.55, 0.0008);
     }
     if (number === 2) {
@@ -231,6 +270,9 @@ export default async function make(row) {
       // The original tan raised block remains a tan raised block, with drawer joinery.
       box(2, 0.5, 1.112, 0.3251, 0.49, 0.003, 0.0007);
       rb(12, 0.5, 1.07, 0.317, 0.13, 0.014, 0.012, 0.004);
+      rb(13, 0.64, 1.134, 0.3255, 0.15, 0.011, 0.004, 0.002);
+      rb(11, 0.64, 1.087, 0.329, 0.075, 0.092, 0.0018, 0.0006);
+      tile(14, 0.64, 1.087, 0.3301, 0.07, 0.087);
       topInset(0.5, 1.18, -0.025, 0.23, 0.27, 9);
       topInset(-0.42, 0.99, 0.08, 0.29, 0.23, 14);
       rb(13, -0.02, 1.025, 0.1, 0.15, 0.07, 0.19, 0.014);
@@ -262,14 +304,30 @@ export default async function make(row) {
   }
   const points = parts.reduce((s, p) => s + p.positions.length / 3, 0);
   if (points > 6000) throw new Error(`${row.short}: ${points} points exceeds 6000`);
+  const paint = await paintTexture(PALETTE.white, { size: 128, chips: 1, seed: 267 });
+  // Quiet laminate microtexture: retain the material, avoid cloudy/chalky panels.
+  paint.data = await sharp(paint.data).linear([0.22, 0.22, 0.22], PALETTE.white.map(v => v * 0.78)).png().toBuffer();
+  paint.mime = 'image/png';
+  const wood = await woodTexture({ ...WOODS.oak, base: PALETTE.white, grain: 0.026 }, { size: 128, seed: 267, marks: true });
+  // Match the effective mean colour in linear light, including the neutral texture's actual pixels.
+  const means = [];
+  for (const texture of [paint, wood]) {
+    const { data, info } = await sharp(texture.data).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const mean = [0, 0, 0];
+    for (let i = 0; i < data.length; i += info.channels) for (let k = 0; k < 3; k++) mean[k] += linear(data[i + k] / 255);
+    means.push(mean.map(v => v / (info.width * info.height)));
+  }
+  originalColors.forEach((c, i) => {
+    materials[i].color = [...c.slice(0, 3).map((v, k) => v / means[materials[i].texture][k]), 1];
+  });
   return {
     materials,
     textures: [
-      await paintTexture(PALETTE.white, { size: 128, chips: 1, seed: 267 }),
-      await woodTexture({ ...WOODS.oak, base: PALETTE.white, grain: 0.026 }, { size: 128, seed: 267, marks: true }),
+      paint,
+      wood,
       await metalTexture(PALETTE.steel, { size: 64, seed: 267 }),
       await atlas(),
     ],
-    bake: { strength: 0.06 },
+    bake: { strength: 0.012 },
   };
 }

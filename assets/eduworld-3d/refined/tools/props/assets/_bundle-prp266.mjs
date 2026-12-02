@@ -2,7 +2,7 @@
 import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE, WOODS } from '../../style.mjs';
 import { original, bounds } from './_bundle-prp266-source.mjs';
-import { sharedTextures, BOOK_COLORS, BOOK_TILES, COVER_TILES, PAGE_TILE, FLAT_TILE, LABEL_TILES, BASKET_TILE, SCREW_TILE, PIN_TILE, CARD_TILE, INVENTORY_TILE } from './_bundle-prp266-art.mjs';
+import { sharedTextures, BOOK_COLORS, BOOK_TILES, COVER_TILES, PAGE_TILE, FLAT_TILE, HANDLE_TILE, LABEL_TILES, BASKET_TILE, SCREW_TILE, PIN_TILE, CARD_TILE, INVENTORY_TILE } from './_bundle-prp266-art.mjs';
 
 const soft = { seg: 1, res: 4, uv: 0.7 };
 
@@ -12,9 +12,8 @@ export default async function make(row) {
   function material(name, color, wood = false) {
     const key = `${wood}:${color.join(',')}`;
     if (materialMap.has(key)) return materialMap.get(key);
-    const base = wood ? WOODS.oak.base : PALETTE.white;
     const index = materials.length;
-    materials.push({ name, texture: wood ? 0 : 1, color: [...color.map((v, k) => Math.min(1, v * 255 / base[k])), 1] });
+    materials.push({ name, texture: wood ? 0 : 1, color: [...color, 1] });
     materialMap.set(key, index); return index;
   }
   const paint = (name, color) => material(name, color.map(v => v / 255));
@@ -59,7 +58,7 @@ export default async function make(row) {
     atlas(ATLAS, PAGE_TILE, x - width / 2 - 0.0002, y, z - 0.004, depth - 0.016, height - 0.014, '-x');
     atlas(ATLAS, PAGE_TILE, x, bottom + height + 0.0002, z - 0.004, width - 0.007, depth - 0.016, 'up');
     mirror(start, x, z, side);
-    if (leaning) group(start, p => transform(p, { rotZ: leaning, about: [x, bottom, z] }));
+    if (leaning) group(start, p => transform(p, { rotZ: leaning, about: [x, bottom, z], move: [0, width / 2 * Math.sin(Math.abs(leaning) * Math.PI / 180), 0] }));
     return width;
   }
   function flatStack(x, bottom, front, width, side, seed, count = 2) {
@@ -127,13 +126,16 @@ export default async function make(row) {
   for (let i = 0; i < bays.length; i++) {
     const b = bays[i], width = b.right - b.left, height = b.top - b.bottom;
     const front = b.front - 0.032, depth = Math.min(0.18, (b.front - b.back) * 0.74), mode = (i + kind) % 5;
-    const narrow = width < 0.34, count = narrow ? 2 : width > 0.9 ? 5 : width > 0.7 ? 4 : 3;
+    const narrow = width < 0.34, tallDisplay = kind === 3 && height > 0.4;
+    const count = narrow ? 2 : tallDisplay ? 2 : width > 0.9 ? 5 : width > 0.7 ? 4 : 3;
     let cursor = b.left + 0.027;
-    const baseHeight = Math.min(0.25, height * 0.78);
+    const baseHeight = Math.min(tallDisplay ? 0.32 : 0.25, height * 0.78);
     for (let j = 0; j < count; j++) {
       const bw = narrow ? 0.035 + j * 0.006 : 0.037 + ((j + i) % 4) * 0.008;
       const bh = baseHeight * (0.79 + ((j * 3 + i) % 5) * 0.045);
-      upright(cursor + bw / 2, b.bottom, front - (j % 3) * 0.004, bw, bh, depth - (j % 2) * 0.012, i * 3 + j + kind, b.side);
+      const leaning = !narrow && i % 2 && j === count - 1 ? 5.5 : 0;
+      if (leaning) cursor += 0.014;
+      upright(cursor + bw / 2, b.bottom, front - (j % 3) * 0.004, bw, bh, depth - (j % 2) * 0.012, i * 3 + j + kind, b.side, leaning);
       cursor += bw + 0.008;
     }
     bookend(cursor + 0.004, b.bottom, front, b.side, i % 2 ? BRASS : IVORY);
@@ -144,10 +146,16 @@ export default async function make(row) {
       else if (mode === 1 && freeWidth > 0.12) plant(x, b.bottom, front - 0.017, b.side);
       else if (mode === 2 && freeWidth > 0.18) flatStack(x, b.bottom, front, Math.min(0.23, freeWidth - 0.014), b.side, i + kind, 2);
       else {
-        const bw = Math.min(0.155, freeWidth - 0.012), bh = Math.min(0.245, height * 0.79);
+        const bw = Math.min(tallDisplay ? 0.185 : 0.155, freeWidth - 0.012), bh = Math.min(tallDisplay ? 0.3 : 0.245, height * 0.79);
         upright(x, b.bottom, front - 0.025, bw, bh, 0.024, i + kind, b.side, 0, true);
         box(BRASS, x, b.bottom + 0.008, b.side * (front - 0.013), bw + 0.006, 0.016, 0.021);
       }
+    }
+    if (width > 0.9 && i % 3 === 1) {
+      const x = freeRight - 0.077, z = b.side * (front - 0.03);
+      roundedBox(IVORY, x, b.bottom + 0.062, z, 0.14, 0.105, 0.009, 0.004, soft);
+      atlas(DETAIL, CARD_TILE, x, b.bottom + 0.062, z + b.side * 0.0047, 0.134, 0.099, b.side > 0 ? '+z' : '-z');
+      box(BRASS, x, b.bottom + 0.006, z, 0.15, 0.012, 0.045);
     }
     const p = source.panels[b.index], labelWidth = Math.min(0.18, width * 0.5), labelX = (b.left + b.right) / 2;
     atlas(DETAIL, LABEL_TILES[(i + kind) % 8], labelX, p.center[1], b.side * (b.front + 0.00025), labelWidth, 0.038, b.side > 0 ? '+z' : '-z');
@@ -168,6 +176,13 @@ export default async function make(row) {
     for (const x of [-0.5, 0.5]) for (const z of [-0.23, 0.23]) {
       cylinder(STEEL, x, 0.045, z, 0.011, 0.038, { axis: 'x', seg: 8, res: 1 });
     }
+    for (const x of [-0.5, 0.5]) box(STEEL, x, 0.095, 0.258, 0.031, 0.014, 0.041);
+    for (const side of [-1, 1]) {
+      const x = side * (row.w / 2 + 0.00025), y = 0.98;
+      atlas(ATLAS, HANDLE_TILE, x, y, 0, 0.2, 0.075, side > 0 ? '+x' : '-x');
+      // A shallow raised lower lip makes the recessed grip readable from oblique room views.
+      box(STEEL, x, y - 0.009, 0, 0.002, 0.009, 0.112);
+    }
   } else {
     const feet = kind === 6 ? [0, 1, 8, 9] : kind === 3 ? [0, 1, 6, 7, 12, 13] : [0, 1];
     const felt = material('Discreet felt pads', PALETTE.warmGrey.map(v => v / 255));
@@ -179,6 +194,15 @@ export default async function make(row) {
   const backPanel = source.panels.find(p => p.size[2] < 0.04 && p.size[0] > 0.4);
   if (backPanel && kind !== 5) {
     atlas(DETAIL, INVENTORY_TILE, backPanel.center[0], 0.16, backPanel.min[2] - 0.0002, 0.2, 0.05, '-z');
+  }
+  if (kind !== 5) for (const p of source.panels.filter(p => p.size[2] < 0.04 && p.size[1] > 0.5)) {
+    for (const x of [p.min[0] + 0.041, p.max[0] - 0.041]) for (const y of [p.min[1] + 0.065, p.max[1] - 0.065]) {
+      atlas(DETAIL, SCREW_TILE, x, y, p.min[2] - 0.00022, 0.012, 0.012, '-z');
+    }
+    if (p.size[0] > 0.65) {
+      const seam = material('Fine plywood back joint', p.color.map(v => v * 0.965), true);
+      box(seam, p.center[0], p.center[1], p.min[2] - 0.00015, 0.0018, p.size[1] - 0.075, 0.0004);
+    }
   }
 
   // Microscopic decal offsets are included in the final bounds, so the exported mesh is exactly catalog-sized.
@@ -208,5 +232,5 @@ export default async function make(row) {
   }
   const points = parts.reduce((sum, p) => sum + p.positions.length / 3, 0);
   if (points > 6000) throw Error(`${row.short}: ${points} points exceeds bundle budget`);
-  return { materials, textures: await sharedTextures(), bake: { strength: 0.12 } };
+  return { materials, textures: await sharedTextures(), bake: { strength: 0.065 } };
 }
