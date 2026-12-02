@@ -1,24 +1,37 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { allParts, box, cylinder, decal, transform } from '../../kit.mjs';
-import { labelTexture } from '../../style.mjs';
+import { allParts, box, cylinder, roundedBox, decal, transform } from '../../kit.mjs';
+import { PALETTE } from '../../style.mjs';
+import { PATCH, roverTextures } from './_bundle-prp286-textures.mjs';
 
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
+const key = (values) => values.map((v) => v.toFixed(5)).join(',');
+const rgbKey = (values) => values.map(Math.round).join(',');
+const width = (p, k) => p.box.max[k] - p.box.min[k];
+const at = (p, k) => (p.box.min[k] + p.box.max[k]) / 2;
+const isColour = (p, rgb) => p.rgb.every((v, k) => Math.abs(v - rgb[k]) < 2);
+const bounds = (P) => {
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) {
+    min[k] = Math.min(min[k], P[i + k]); max[k] = Math.max(max[k], P[i + k]);
+  }
+  return { min, max };
+};
 
-function parseGlb(file) {
+export function parseGlb(file) {
   const data = readFileSync(file);
   let json, binary;
   for (let offset = 12; offset < data.length;) {
     const length = data.readUInt32LE(offset), kind = data.readUInt32LE(offset + 4), start = offset + 8;
-    if (kind === 0x4e4f534a) json = JSON.parse(data.subarray(start, start + length).toString().replace(/\0+\s*$/, ''));
+    if (kind === 0x4e4f534a) json = JSON.parse(data.subarray(start, start + length).toString().trim());
     if (kind === 0x004e4942) binary = data.subarray(start, start + length);
     offset = start + length;
   }
   if (!json || !binary) throw new Error(`Invalid source GLB: ${file}`);
-  return { json, binary };
+  return { json, binary, bytes: data.length };
 }
 
-function readAccessor(gltf, binary, index) {
+export function readAccessor(gltf, binary, index) {
   const a = gltf.accessors[index], view = gltf.bufferViews[a.bufferView];
   const arity = ({ SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 })[a.type];
   const bytes = ({ 5121: 1, 5123: 2, 5125: 4, 5126: 4 })[a.componentType];
@@ -33,195 +46,246 @@ function readAccessor(gltf, binary, index) {
   return { values, count: a.count, arity };
 }
 
-const rgbKey = (rgb) => rgb.map((n) => Math.max(0, Math.min(255, Math.round(n)))).join(',');
-const clampBox = (positions) => {
-  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < positions.length; i += 3) for (let k = 0; k < 3; k++) {
-    min[k] = Math.min(min[k], positions[i + k]); max[k] = Math.max(max[k], positions[i + k]);
-  }
-  return { min, max };
-};
-
-function copyOriginalGeometry(gltf, binary, materials, components) {
-  const materialMap = new Map(), triangleParts = [];
-  const originalMaterials = gltf.materials || [];
-  const sourceParts = allParts();
-  for (const [primitiveIndex, primitive] of gltf.meshes[0].primitives.entries()) {
-    const pos = readAccessor(gltf, binary, primitive.attributes.POSITION).values;
-    const norm = primitive.attributes.NORMAL === undefined ? null : readAccessor(gltf, binary, primitive.attributes.NORMAL).values;
-    const uv = primitive.attributes.TEXCOORD_0 === undefined ? null : readAccessor(gltf, binary, primitive.attributes.TEXCOORD_0).values;
-    const colorAccessor = primitive.attributes.COLOR_0 === undefined ? null : readAccessor(gltf, binary, primitive.attributes.COLOR_0);
-    const indices = readAccessor(gltf, binary, primitive.indices).values;
-    const materialIndex = primitive.material || 0, sourceMat = originalMaterials[materialIndex] || {};
-    const metallic = sourceMat.pbrMetallicRoughness?.metallicFactor || 0;
+// These source GLBs are triangle soup: adjacent triangles do not share indices.
+// Weld by position AND source colour to recover each actual original part, then
+// keep hard normals when deduplicating its render vertices.
+export function sourceComponents(short) {
+  const { json, binary } = parseGlb(join(ORIGINALS, `${short}.glb`));
+  const components = [];
+  for (const primitive of json.meshes[0].primitives) {
+    const pos = readAccessor(json, binary, primitive.attributes.POSITION).values;
+    const normal = readAccessor(json, binary, primitive.attributes.NORMAL).values;
+    const colours = readAccessor(json, binary, primitive.attributes.COLOR_0);
+    const indices = readAccessor(json, binary, primitive.indices).values;
+    const sourceMaterial = json.materials[primitive.material], pbr = sourceMaterial.pbrMetallicRoughness;
+    const vertexRGB = (i) => colours.values.slice(i * colours.arity, i * colours.arity + 3).map((v, k) => v * 255 * (pbr.baseColorFactor?.[k] ?? 1));
     const parent = Array.from({ length: indices.length / 3 }, (_, i) => i);
     const root = (i) => parent[i] === i ? i : (parent[i] = root(parent[i]));
-    const unite = (a, b) => { a = root(a); b = root(b); if (a !== b) parent[b] = a; };
     const firstFace = new Map();
-    for (let face = 0; face < parent.length; face++) for (let j = 0; j < 3; j++) {
-      const vertex = indices[face * 3 + j];
-      if (firstFace.has(vertex)) unite(face, firstFace.get(vertex)); else firstFace.set(vertex, face);
+    for (let face = 0; face < parent.length; face++) for (let q = 0; q < 3; q++) {
+      const vertex = indices[face * 3 + q], vertexKey = `${rgbKey(vertexRGB(vertex))}:${key(pos.slice(vertex * 3, vertex * 3 + 3))}`;
+      if (firstFace.has(vertexKey)) parent[root(face)] = root(firstFace.get(vertexKey)); else firstFace.set(vertexKey, face);
     }
     const groups = new Map();
     for (let face = 0; face < parent.length; face++) {
-      const verts = [indices[face * 3], indices[face * 3 + 1], indices[face * 3 + 2]];
-      let rgb = sourceMat.pbrMetallicRoughness?.baseColorFactor?.slice(0, 3).map((v) => v * 255) || [255, 255, 255];
-      if (colorAccessor) rgb = [0, 1, 2].map((channel) => verts.reduce((sum, vertex) => sum + colorAccessor.values[vertex * colorAccessor.arity + channel] * (colorAccessor.values[vertex * colorAccessor.arity + channel] <= 1 ? 255 : 1), 0) / 3);
-      const color = rgb.map((v) => Math.round(v));
-      const groupKey = `${root(face)}:${rgbKey(color)}`;
-      let group = groups.get(groupKey);
-      if (!group) {
-        const key = `${materialIndex}:${rgbKey(color)}`;
-        if (!materialMap.has(key)) {
-          const factor = 1 - metallic;
-          const rgbOut = color.map((v) => Math.round(v * factor));
-          const materialId = materials.length;
-          materials.push({ name: `${sourceMat.name || `Original ${materialIndex}`} ${rgbKey(color)}`, color: [...rgbOut.map((v) => v / 255), 1] });
-          materialMap.set(key, materialId);
+      const groupKey = root(face);
+      if (!groups.has(groupKey)) groups.set(groupKey, {
+        rgb: vertexRGB(indices[face * 3]), sourceMaterial: primitive.material,
+        metallic: pbr.metallicFactor ?? 1, sourceName: sourceMaterial.name,
+        positions: [], normals: [], uvs: [], indices: [], vertices: new Map(),
+      });
+      const part = groups.get(groupKey);
+      for (let q = 0; q < 3; q++) {
+        const vertex = indices[face * 3 + q], P = pos.slice(vertex * 3, vertex * 3 + 3), N = normal.slice(vertex * 3, vertex * 3 + 3);
+        const vertexKey = key([...P, ...N]);
+        if (!part.vertices.has(vertexKey)) {
+          part.vertices.set(vertexKey, part.vertices.size);
+          part.positions.push(...P); part.normals.push(...N); part.uvs.push(P[0], P[2]);
         }
-        group = { material: materialMap.get(key), component: root(face), primitiveIndex, rgb: color, vertices: new Map(), positions: [], normals: [], uvs: [], indices: [] };
-        groups.set(groupKey, group);
-      }
-      for (const vertex of verts) {
-        let local = group.vertices.get(vertex);
-        if (local === undefined) {
-          local = group.vertices.size; group.vertices.set(vertex, local);
-          group.positions.push(pos[vertex * 3], pos[vertex * 3 + 1], pos[vertex * 3 + 2]);
-          if (norm) group.normals.push(norm[vertex * 3], norm[vertex * 3 + 1], norm[vertex * 3 + 2]);
-          else group.normals.push(0, 1, 0);
-          if (uv) group.uvs.push(uv[vertex * 2], uv[vertex * 2 + 1]); else group.uvs.push(0, 0);
-        }
-        group.indices.push(local);
+        part.indices.push(part.vertices.get(vertexKey));
       }
     }
-    for (const group of groups.values()) {
-      const part = { material: group.material, positions: group.positions, normals: group.normals, uvs: group.uvs, indices: group.indices };
-      part.box = clampBox(part.positions);
-      sourceParts.push(part);
-      const meta = { materialIndex, primitiveIndex, rgb: group.rgb, box: part.box, triangles: group.indices.length / 3 };
-      components.push(meta); triangleParts.push(meta);
+    for (const part of groups.values()) {
+      part.box = bounds(part.positions); delete part.vertices;
+      components.push(part);
     }
   }
-  return { materialMap, sourceParts, triangleParts };
+  return { json, components };
 }
 
-const size = (b, axis) => b.max[axis] - b.min[axis];
-const center = (b, axis) => (b.max[axis] + b.min[axis]) / 2;
-const sameColor = (c, rgb) => c.rgb.every((v, i) => Math.abs(v - rgb[i]) < 3);
+function croppedDecal(material, patch, x, y, z, w, h, facing = '+z') {
+  const part = decal(material, x, y, z, w, h, facing);
+  for (let i = 0; i < part.uvs.length; i += 2) {
+    part.uvs[i] = (patch[0] + part.uvs[i] * patch[2]) / 512;
+    part.uvs[i + 1] = (patch[1] + part.uvs[i + 1] * patch[3]) / 512;
+  }
+  return part;
+}
+
+// A clipped circular decal for hubs and lenses; square stickers would repaint
+// the surrounding tire or camera housing.
+function disc(material, patch, cx, cy, cz, radius, facing, seg = 20) {
+  const frame = facing === '+z' ? [[1, 0, 0], [0, 1, 0], [0, 0, 1]] : facing === '+x' ? [[0, 0, -1], [0, 1, 0], [1, 0, 0]] : [[0, 0, 1], [0, 1, 0], [-1, 0, 0]];
+  const P = [cx, cy, cz], N = [...frame[2]], U = [(patch[0] + patch[2] / 2) / 512, (patch[1] + patch[3] / 2) / 512], I = [];
+  for (let i = 0; i <= seg; i++) {
+    const a = i * 2 * Math.PI / seg, c = Math.cos(a), s = Math.sin(a);
+    P.push(...[cx, cy, cz].map((v, k) => v + radius * (frame[0][k] * c + frame[1][k] * s)));
+    N.push(...frame[2]); U.push((patch[0] + (c + 1) * patch[2] / 2) / 512, (patch[1] + (1 - s) * patch[3] / 2) / 512);
+    if (i) I.push(0, i, i + 1);
+  }
+  const part = { material, positions: P, normals: N, uvs: U, indices: I, box: bounds(P) };
+  allParts().push(part); return part;
+}
+
+function line(material, from, to, thick = 0.006) {
+  const delta = to.map((v, k) => v - from[k]), len = Math.hypot(...delta), mid = from.map((v, k) => (v + to[k]) / 2);
+  const part = cylinder(material, ...mid, thick / 2, len, { axis: 'y', seg: 6, res: 1 });
+  // First tilt y into the yz plane, then rotate about y into the target direction.
+  transform(part, { rotX: Math.acos(Math.max(-1, Math.min(1, delta[1] / len))) * 180 / Math.PI, about: mid });
+  transform(part, { rotY: Math.atan2(delta[0], delta[2]) * 180 / Math.PI, about: mid });
+  return part;
+}
+
+function fitCatalog(row) {
+  const parts = allParts(), b = bounds(parts.filter((p) => !p.decal).flatMap((p) => p.positions));
+  const target = [row.w, row.h, row.d], scale = target.map((v, k) => v / (b.max[k] - b.min[k]));
+  const origin = [(b.min[0] + b.max[0]) / 2, b.min[1], (b.min[2] + b.max[2]) / 2];
+  for (const part of parts) {
+    for (let i = 0; i < part.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+      part.positions[i + k] = (part.positions[i + k] - origin[k]) * scale[k];
+      part.normals[i + k] /= scale[k];
+    }
+    for (let i = 0; i < part.normals.length; i += 3) {
+      const len = Math.hypot(...part.normals.slice(i, i + 3));
+      for (let k = 0; k < 3; k++) part.normals[i + k] /= len || 1;
+    }
+    part.box = bounds(part.positions);
+  }
+}
 
 export default async function make(row) {
-  const { json, binary } = parseGlb(join(ORIGINALS, `${row.short}.glb`));
-  const materials = [], textures = [], components = [];
-  const imported = copyOriginalGeometry(json, binary, materials, components);
-  const solidMaterials = new Map();
-  const addSolid = (name, rgb) => {
-    const key = rgbKey(rgb);
-    if (!solidMaterials.has(key)) {
-      solidMaterials.set(key, materials.length);
-      materials.push({ name, color: [...rgb.map((v) => v / 255), 1] });
-    }
-    return solidMaterials.get(key);
-  };
-  const pickOriginal = (predicate, fallback) => {
-    for (const part of components) if (predicate(part)) {
-      const id = imported.materialMap.get(`${part.materialIndex}:${rgbKey(part.rgb)}`);
-      if (id !== undefined) return id;
-    }
-    return addSolid('Detail', fallback);
-  };
-  const metal = pickOriginal((p) => p.materialIndex === 1 && p.rgb[0] > 70 && p.rgb[0] < 120 && p.rgb[1] > p.rgb[0], [75, 85, 94]);
-  const dark = pickOriginal((p) => p.materialIndex === 0 && p.rgb[0] < 25 && p.rgb[1] < 30 && p.rgb[2] < 40, [12, 18, 23]);
-  const tire = pickOriginal((p) => p.rgb[0] < 20 && p.rgb[1] < 25 && p.rgb[2] < 30 && size(p.box, 1) > 0.14 && size(p.box, 0) > 0.05 && size(p.box, 0) < 0.12, [16, 21, 24]);
-  const tireLugs = addSolid('Tread rubber', [18, 23, 26]);
-  const labelMat = materials.length;
-  materials.push({ name: 'Korean mission tag', texture: 0 });
-  textures.push(await labelTexture([{ text: row.short.endsWith('001') ? '달 탐사 01' : row.short.endsWith('002') ? '달 탐사 02' : '달 탐사 03', size: 34 }, { text: '탐사 임무', size: 25, color: '#31516a' }], { paper: '#fff7df', border: '#bd9558', width: 320, height: 140, out: [256, 112] }));
+  const { json, components } = sourceComponents(row.short), materials = [], materialMap = new Map();
+  const body = components.find((p) => isColour(p, [255, 239, 188]));
+  const wheels = components.filter((p) => isColour(p, [10, 14, 17]));
+  const navyParts = components.filter((p) => isColour(p, [9, 18, 32]));
+  const panel = navyParts.find((p) => width(p, 1) < 0.04);
+  const camera = navyParts.find((p) => p.box.min[1] > 0.65);
+  const green = components.find((p) => isColour(p, [55, 121, 80]));
+  const mast = components.find((p) => isColour(p, [85, 104, 121]) && width(p, 1) > 0.3 && width(p, 0) > 0.03 && width(p, 0) < 0.05);
+  const sensors = components.filter((p) => isColour(p, [42, 154, 159]) && p.box.min[1] > 0.7);
+  const metalPart = components.find((p) => isColour(p, [85, 104, 121]));
+  const brassPart = components.find((p) => isColour(p, [179, 119, 38]));
+  if (!body || wheels.length !== (row.short.endsWith('001') ? 6 : 4)) throw new Error(`Missing original rover parts: ${row.short}`);
 
-  const dims = (p) => [size(p.box, 0), size(p.box, 1), size(p.box, 2)];
-  const body = components.filter((p) => p.rgb[0] > 220 && p.rgb[1] > 190 && p.rgb[2] > 130 && p.box.min[1] > 0.1 && p.box.max[1] < 0.5 && size(p.box, 0) > 0.35).sort((a, b) => b.triangles - a.triangles)[0];
-  const wheels = components.filter((p) => p.rgb[0] < 20 && p.rgb[1] < 28 && p.rgb[2] < 40 && p.box.min[1] < 0.002 && p.box.max[1] < 0.28 && size(p.box, 1) > 0.14 && size(p.box, 0) > 0.05 && size(p.box, 0) < 0.12).sort((a, b) => center(a.box, 0) - center(b.box, 0) || center(a.box, 2) - center(b.box, 2));
-  const panel = components.filter((p) => p.rgb[0] < 25 && p.rgb[1] < 30 && p.rgb[2] < 45 && p.box.min[1] > 0.32 && p.box.min[1] < 0.46 && size(p.box, 0) > 0.35 && size(p.box, 2) > 0.25).sort((a, b) => b.triangles - a.triangles)[0];
-  const sensors = components.filter((p) => p.rgb[1] > 120 && p.rgb[2] > 125 && p.rgb[0] < 80 && p.box.min[1] > 0.6).sort((a, b) => center(a.box, 0) - center(b.box, 0));
-  const module = components.filter((p) => p.rgb[1] > p.rgb[0] * 1.6 && p.rgb[1] > p.rgb[2] * 1.25 && p.box.min[1] > 0.35 && p.box.max[1] < 0.6 && size(p.box, 0) > 0.08).sort((a, b) => b.triangles - a.triangles)[0];
+  const material = (name, rgb, metallic = 0, texture) => {
+    // The runner emits matte nonmetallic materials. Compensate actual source
+    // metal only; paint's 0.03 metalness must not wash out its original ivory.
+    const factor = metallic > 0.3 ? 1 - metallic : 1;
+    const id = materials.length;
+    materials.push({ name, color: [...rgb.map((v) => v * factor / 255), 1], ...(texture === undefined ? {} : { texture }) });
+    return id;
+  };
+  for (const part of components) {
+    const texture = part.sourceMaterial === 1 ? 1 : isColour(part, [10, 14, 17]) ? undefined : row.short.endsWith('003') && isColour(part, [9, 18, 32]) ? 3 : 0;
+    const materialKey = `${part.sourceMaterial}:${rgbKey(part.rgb)}:${texture}`;
+    if (!materialMap.has(materialKey)) materialMap.set(materialKey, material(`${part.sourceName} ${rgbKey(part.rgb)}`, part.rgb, part.metallic, texture));
+    part.material = materialMap.get(materialKey);
+    const axisAlignedBox = part.indices.length === 36 && part.normals.every((n) => Math.abs(n) < 0.0001 || Math.abs(Math.abs(n) - 1) < 0.0001);
+    if (axisAlignedBox) {
+      const dims = [0, 1, 2].map((k) => width(part, k));
+      const r = Math.min(part === body ? 0.012 : isColour(part, [9, 18, 32]) ? 0.008 : 0.004, Math.min(...dims) * 0.22);
+      roundedBox(part.material, at(part, 0), at(part, 1), at(part, 2), ...dims, r, { seg: part === body ? 2 : 1, res: 1, uv: 0.22 });
+    } else allParts().push({ material: part.material, positions: [...part.positions], normals: [...part.normals], uvs: [...part.uvs], indices: [...part.indices], box: { min: [...part.box.min], max: [...part.box.max] } });
+  }
+  const atlas = material('Shared rover markings atlas', [255, 255, 255], 0, 2);
+  const metal = metalPart.material, brass = brassPart.material;
+  const navy = navyParts[0].material;
+  const darkRubber = material('Moulded tire tread', wheels[0].rgb.map((v) => v * 1.17));
+  const seam = material('Ivory panel edge', body.rgb.map((v) => v * 0.8));
+  const subtleSteel = material('Screw recess', metalPart.rgb.map((v) => v * 0.7), metalPart.metallic);
+  const cheap = { seg: 1, res: 1 }, smallCylinder = { axis: 'z', seg: 6, res: 1 };
+  const mission = PATCH.missions[Number(row.short.slice(-3)) - 1];
 
-  if (body) {
-    const x = center(body.box, 0), y = body.box.min[1] + Math.min(0.055, size(body.box, 1) * 0.31), z = body.box.max[2];
-    decal(labelMat, x + size(body.box, 0) * 0.22, y, z + 0.0005, Math.min(0.15, size(body.box, 0) * 0.31), 0.047, '+z');
-    // Four flush rivets on the forward hull face.
-    for (const sx of [-1, 1]) for (const sy of [0, 1]) {
-      cylinder(metal, x + sx * size(body.box, 0) * 0.43, body.box.min[1] + size(body.box, 1) * (sy ? 0.76 : 0.24), z - 0.0015, 0.004, 0.002, { axis: 'z', seg: 6, res: 1 });
+  // Ivory hull: a real equipment case, with a separate lid seam, flush hardware,
+  // service panels, and a restrained mission sticker on the original +z front.
+  const bx = at(body, 0), by = at(body, 1), bz = at(body, 2), top = body.box.max[1];
+  const front = body.box.max[2], rear = body.box.min[2], bodyW = width(body, 0), bodyD = width(body, 2);
+  croppedDecal(atlas, mission, bx, by + 0.003, front + 0.0004, bodyW * 0.5, 0.074, '+z');
+  for (const s of [-1, 1]) {
+    const side = s < 0 ? '-x' : '+x', x = s < 0 ? body.box.min[0] : body.box.max[0];
+    croppedDecal(atlas, PATCH.service, x + s * 0.0004, by - 0.008, bz - bodyD * 0.06, 0.19, 0.083, side);
+    box(seam, x, top - 0.025, bz, 0.001, 0.0015, bodyD - 0.035);
+    for (const z of [rear + 0.075, front - 0.075]) {
+      roundedBox(body.material, x + s * 0.0008, top - 0.046, z, 0.006, 0.026, 0.018, 0.002, cheap);
+      box(subtleSteel, x + s * 0.004, top - 0.046, z, 0.001, 0.008, 0.007);
     }
   }
+  box(seam, bx, top - 0.025, front - 0.0002, bodyW - 0.03, 0.0015, 0.001);
+  box(seam, bx, top - 0.025, rear + 0.0002, bodyW - 0.03, 0.0015, 0.001);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    const x = bx + sx * bodyW * 0.43, y = by + sy * width(body, 1) * 0.32;
+    cylinder(metal, x, y, front - 0.0004, 0.004, 0.0016, smallCylinder);
+    box(subtleSteel, x, y, front + 0.0005, 0.004, 0.0008, 0.0004);
+  }
+  // Rear identification and a small recessed handle do not turn the rear into
+  // another camera/front end.
+  croppedDecal(atlas, mission, bx + bodyW * 0.2, by - 0.018, rear - 0.0004, 0.15, 0.056, '-z');
+  roundedBox(seam, bx - bodyW * 0.22, by + 0.008, rear, 0.09, 0.024, 0.002, 0.004, cheap);
+  roundedBox(body.material, bx - bodyW * 0.22, by + 0.011, rear - 0.001, 0.066, 0.01, 0.008, 0.003, cheap);
 
-  // Preserve each source wheel shell and add quiet tire blocks and hub hardware to its side faces.
+  // Retain every original tire, hub and angled brass suspension link. Treads are
+  // sunk slightly into the original wheel envelope; ground clearance is intact.
+  const hubs = components.filter((p) => isColour(p, [85, 104, 121]) && p.box.min[1] < 0.08 && width(p, 0) > 0.07);
   for (const wheel of wheels) {
-    const cx = center(wheel.box, 0), cy = center(wheel.box, 1), cz = center(wheel.box, 2), radius = Math.min(size(wheel.box, 1), size(wheel.box, 2)) * 0.44;
-    const faceX = cx >= 0 ? wheel.box.max[0] - 0.001 : wheel.box.min[0] + 0.001;
-    for (let n = 0; n < 6; n++) {
-      const a = (n * Math.PI) / 3;
-      const lug = box(tireLugs, cx, cy + Math.sin(a) * radius, cz + Math.cos(a) * radius, size(wheel.box, 0) * 0.7, 0.012, 0.009);
-      transform(lug, { rotX: (-a * 180) / Math.PI, about: [cx, cy, cz] });
+    const cx = at(wheel, 0), cy = at(wheel, 1), cz = at(wheel, 2), radius = width(wheel, 1) * 0.483;
+    for (let i = 0; i < 10; i++) {
+      const a = i * 2 * Math.PI / 10;
+      const lug = box(darkRubber, cx, cy + Math.cos(a) * radius, cz + Math.sin(a) * radius, width(wheel, 0) * 0.82, 0.007, 0.025);
+      transform(lug, { rotX: a * 180 / Math.PI, about: [cx, cy + Math.cos(a) * radius, cz + Math.sin(a) * radius] });
     }
-    for (let n = 0; n < 4; n++) {
-      const a = (Math.PI / 4) + (n * Math.PI) / 2;
-      cylinder(metal, faceX, cy + Math.sin(a) * radius * 0.46, cz + Math.cos(a) * radius * 0.46, 0.0035, 0.0015, { axis: 'x', seg: 6, res: 1 });
+    const hub = hubs.find((p) => Math.abs(at(p, 0) - cx) < 0.005 && Math.abs(at(p, 2) - cz) < 0.005);
+    if (hub) {
+      const s = cx < bx ? -1 : 1, x = s < 0 ? hub.box.min[0] : hub.box.max[0];
+      disc(atlas, PATCH.hub, x + s * 0.0002, cy, cz, width(hub, 1) * 0.48, s < 0 ? '-x' : '+x');
     }
   }
 
   if (panel) {
-    const left = panel.box.min[0] + 0.035, right = panel.box.max[0] - 0.035, front = panel.box.max[2] - 0.025, rear = panel.box.min[2] + 0.025, top = panel.box.max[1] + 0.0005;
-    // Hairline perimeter and bus bars sit on, rather than replace, the original navy photovoltaic face.
-    box(metal, left, top, center(panel.box, 2), 0.0025, 0.0012, rear - front);
-    box(metal, right, top, center(panel.box, 2), 0.0025, 0.0012, rear - front);
-    for (const f of [0.28, 0.5, 0.72]) box(metal, center(panel.box, 0), top, rear + (front - rear) * f, right - left, 0.0012, 0.0025);
-    for (const f of [0.36, 0.64]) box(metal, left + (right - left) * f, top, center(panel.box, 2), 0.0015, 0.0012, rear - front);
+    croppedDecal(atlas, PATCH.solar, at(panel, 0), panel.box.max[1] + 0.0002, at(panel, 2), width(panel, 0) - 0.021, width(panel, 2) - 0.021, 'up');
+    // Preserve the five thick original silver strips and transverse teal bus.
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const x = at(panel, 0) + sx * (width(panel, 0) / 2 - 0.017), z = at(panel, 2) + sz * (width(panel, 2) / 2 - 0.017);
+      cylinder(metal, x, panel.box.max[1] + 0.001, z, 0.004, 0.002, { axis: 'y', seg: 6, res: 1 });
+    }
+    // A short attached lead exits the panel and joins the mast foot.
+    const pz = panel.box.max[2] + 0.008;
+    line(navy, [bx + 0.05, top + 0.006, pz - 0.015], [bx + 0.05, top + 0.006, at(mast, 2)], 0.007);
+    line(navy, [bx + 0.05, top + 0.006, at(mast, 2)], [bx, top + 0.006, at(mast, 2)], 0.007);
   }
 
-  // Instrument camera: retain the original teal sensor faces and give each lens a thin dark bezel.
-  for (const sensor of sensors) {
-    const x = center(sensor.box, 0), y = center(sensor.box, 1), z = sensor.box.max[2];
-    cylinder(dark, x, y, z + 0.0004, Math.max(size(sensor.box, 0), size(sensor.box, 1)) * 0.51, 0.0015, { axis: 'z', seg: 10, res: 1 });
-    cylinder(imported.materialMap.get(`${sensor.materialIndex}:${rgbKey(sensor.rgb)}`), x, y, z + 0.0015, Math.min(size(sensor.box, 0), size(sensor.box, 1)) * 0.34, 0.001, { axis: 'z', seg: 10, res: 1 });
+  if (mast && camera) {
+    // Keep the measured 37 mm mast; collars and its cable are additions.
+    cylinder(metal, at(mast, 0), mast.box.min[1] + 0.009, at(mast, 2), width(mast, 0) * 0.67, 0.014, { axis: 'y', seg: 10, res: 1 });
+    for (const fraction of [0.23, 0.76]) cylinder(metal, at(mast, 0), mast.box.min[1] + width(mast, 1) * fraction, at(mast, 2), width(mast, 0) * 0.59, 0.007, { axis: 'y', seg: 10, res: 1 });
+    line(navy, [at(mast, 0), top + 0.006, at(mast, 2) - width(mast, 2) * 0.53], [at(mast, 0), camera.box.min[1] + 0.012, at(mast, 2) - width(mast, 2) * 0.53], 0.004);
+    for (const sensor of sensors) disc(atlas, PATCH.lens, at(sensor, 0), at(sensor, 1), sensor.box.max[2] + 0.0002, width(sensor, 1) * 0.46, '+z');
+    croppedDecal(atlas, PATCH.camera, at(camera, 0), at(camera, 1), camera.box.min[2] - 0.0003, width(camera, 0) * 0.7, width(camera, 1) * 0.58, '-z');
   }
 
-  if (row.short.endsWith('002') && module) {
-    const z = module.box.max[2];
-    decal(labelMat, center(module.box, 0), center(module.box, 1), z + 0.0005, Math.min(0.07, size(module.box, 0) * 0.58), 0.035, '+z');
-    for (const sx of [-1, 1]) box(metal, center(module.box, 0) + sx * size(module.box, 0) * 0.4, module.box.min[1] + 0.008, center(module.box, 2), 0.004, 0.016, size(module.box, 2) * 0.75);
-  }
-
-  const mast = components.filter((p) => p.materialIndex === 1 && p.rgb[0] > 70 && p.rgb[0] < 120 && size(p.box, 1) > 0.25 && size(p.box, 0) < 0.06 && size(p.box, 2) < 0.06 && p.box.min[1] > 0.3 && p.box.max[1] < 0.78).sort((a, b) => b.triangles - a.triangles)[0];
-  if (mast) for (const y of [mast.box.min[1] + size(mast.box, 1) * 0.18, mast.box.min[1] + size(mast.box, 1) * 0.78]) {
-    cylinder(metal, center(mast.box, 0), y, center(mast.box, 2), Math.max(size(mast.box, 0), size(mast.box, 2)) * 0.68, 0.006, { axis: 'y', seg: 8, res: 1 });
+  if (green) {
+    const y = green.box.max[1] - 0.022;
+    for (const s of [-1, 1]) box(green.material, at(green, 0), y, at(green, 2) + s * width(green, 2) * 0.49, width(green, 0) * 0.86, 0.0015, 0.001);
+    box(seam, at(green, 0), y - 0.012, green.box.max[2] + 0.0005, 0.022, 0.022, 0.003);
+    box(metal, at(green, 0), y - 0.012, green.box.max[2] + 0.002, 0.009, 0.013, 0.002);
+    croppedDecal(atlas, mission, at(green, 0), at(green, 1) - 0.013, green.box.max[2] + 0.001, 0.082, 0.031, '+z');
   }
 
   if (row.short.endsWith('003')) {
-    const seat = components.filter((p) => p.rgb[0] < 25 && p.rgb[1] < 30 && p.rgb[2] < 45 && p.box.min[1] > 0.35 && p.box.max[1] < 0.75 && size(p.box, 0) > 0.3).sort((a, b) => b.triangles - a.triangles)[0];
-    if (seat) {
-      // Piping follows the original seat and back panels without changing their outline.
-      const forward = seat.box.max[2] + 0.0005;
-      for (const f of [0.34, 0.52, 0.70]) box(metal, center(seat.box, 0), seat.box.min[1] + size(seat.box, 1) * f, forward, size(seat.box, 0) * 0.72, 0.0018, 0.001);
-      const cushion = components.filter((p) => p.rgb[0] < 25 && p.box.min[1] > 0.34 && p.box.min[1] < 0.42 && size(p.box, 0) > 0.25 && size(p.box, 2) > 0.18).sort((a, b) => b.triangles - a.triangles)[0];
-      if (cushion) for (const x of [center(cushion.box, 0) - size(cushion.box, 0) * 0.24, center(cushion.box, 0) + size(cushion.box, 0) * 0.24]) {
-        box(metal, x, cushion.box.max[1] + 0.0005, center(cushion.box, 2), 0.0018, 0.001, size(cushion.box, 2) * 0.58);
-      }
+    const cushion = navyParts.find((p) => width(p, 1) < 0.2), back = navyParts.find((p) => width(p, 1) > 0.2);
+    croppedDecal(atlas, PATCH.seat, at(back, 0), at(back, 1), back.box.max[2] + 0.0003, width(back, 0) - 0.018, width(back, 1) - 0.022, '+z');
+    croppedDecal(atlas, PATCH.seat, at(cushion, 0), cushion.box.max[1] + 0.0003, at(cushion, 2), width(cushion, 0) - 0.018, width(cushion, 2) - 0.02, 'up');
+    const ring = components.find((p) => isColour(p, [85, 104, 121]) && p.indices.length > 600);
+    if (ring) {
+      const cx = at(ring, 0), cy = at(ring, 1), cz = at(ring, 2);
+      cylinder(metal, cx, cy, cz, 0.018, 0.018, { axis: 'z', seg: 12, res: 1 });
+      for (const a of [-Math.PI / 2, Math.PI / 6, Math.PI * 5 / 6]) line(metal, [cx, cy, cz], [cx + Math.cos(a) * 0.088, cy + Math.sin(a) * 0.088, cz], 0.008);
     }
-
-    const goldPosts = components.filter((p) => p.materialIndex === 1 && p.rgb[0] > 130 && p.rgb[0] < 220 && p.rgb[1] > 80 && p.rgb[1] < 160 && size(p.box, 1) > 0.3 && size(p.box, 0) < 0.06 && size(p.box, 2) < 0.06);
-    for (const post of goldPosts) {
-      const y = post.box.min[1] + size(post.box, 1) * 0.84;
-      box(metal, center(post.box, 0), y, center(post.box, 2), size(post.box, 0) * 1.15, 0.006, size(post.box, 2) * 1.15);
+    const posts = components.filter((p) => isColour(p, [179, 119, 38]) && width(p, 1) > 0.4);
+    for (const post of posts) for (const y of [post.box.min[1] + 0.025, post.box.max[1] - 0.025]) {
+      roundedBox(brass, at(post, 0), y, at(post, 2), width(post, 0) * 1.25, 0.013, width(post, 2) * 1.25, 0.003, cheap);
     }
-
-    // Small reachable controls on the rover's forward deck, clear of the original seat and canopy.
-    if (body) {
-      const x = center(body.box, 0), y = body.box.max[1] + 0.026, z = body.box.max[2] * 0.48;
-      box(dark, x, y, z, 0.13, 0.052, 0.035);
-      box(metal, x, y + 0.012, z + 0.018, 0.088, 0.018, 0.0015);
-      for (let n = 0; n < 3; n++) cylinder(metal, x - 0.038 + n * 0.038, y - 0.011, z + 0.019, 0.004, 0.002, { axis: 'z', seg: 6, res: 1 });
-      decal(labelMat, x, y + 0.012, z + 0.019, 0.075, 0.014, '+z');
-    }
+    // A small route console sits on the original forward deck, below the wheel.
+    const y = top + 0.025, z = front - 0.08;
+    roundedBox(navy, bx + 0.12, y, z, 0.09, 0.05, 0.032, 0.006, cheap);
+    croppedDecal(atlas, PATCH.controls, bx + 0.12, y + 0.001, z + 0.0162, 0.08, 0.035, '+z');
   }
 
-  return { materials, textures, bake: { strength: 0.12 } };
+  fitCatalog(row);
+  const textures = await roverTextures({
+    ivory: body.rgb, navy: navyParts[0].rgb,
+    steel: metalPart.rgb, metalFactor: 1 - metalPart.metallic,
+    teal: sensors[0]?.rgb ?? PALETTE.teal,
+    neutral: json.materials[0].pbrMetallicRoughness.baseColorFactor.slice(0, 3).map((v) => v * 255),
+  });
+  return { materials, textures, bake: { strength: 0.08 } };
 }

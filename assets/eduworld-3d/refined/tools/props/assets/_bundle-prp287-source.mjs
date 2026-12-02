@@ -76,7 +76,7 @@ export function moon(source, litMaterial, darkMaterial) {
   }
   light[1] = 0;
   const axis = unit(light), b = unit(cross(axis, [0, 1, 0])), c = cross(axis, b), made = [];
-  const segments = 20, rings = 6;
+  const segments = 20, rings = 5;
   for (const sign of [1, -1]) {
     const P = [], N = [], U = [], I = [];
     for (let j = 0; j <= rings; j++) for (let i = 0; i <= segments; i++) {
@@ -87,7 +87,7 @@ export function moon(source, litMaterial, darkMaterial) {
     }
     for (let j = 0; j < rings; j++) for (let i = 0; i < segments; i++) {
       const a = j * (segments + 1) + i, d = a + segments + 1;
-      I.push(...(sign > 0 ? [a, a + 1, d + 1, a, d + 1, d] : [a, d + 1, a + 1, a, d, d + 1]));
+      I.push(...(sign > 0 ? [a, d + 1, a + 1, a, d, d + 1] : [a, a + 1, d + 1, a, d + 1, d]));
     }
     made.push(mesh(sign > 0 ? litMaterial : darkMaterial, P, N, U, I));
   }
@@ -95,7 +95,7 @@ export function moon(source, litMaterial, darkMaterial) {
   return made;
 }
 
-export function globe(source, material, segments = 24, rings = 12) {
+export function globe(source, material, segments = 20, rings = 10) {
   const P = [], N = [], U = [], I = [];
   for (let j = 0; j <= rings; j++) for (let i = 0; i <= segments; i++) {
     const lat = Math.PI * j / rings, lon = 2 * Math.PI * i / segments;
@@ -104,7 +104,7 @@ export function globe(source, material, segments = 24, rings = 12) {
   }
   for (let j = 0; j < rings; j++) for (let i = 0; i < segments; i++) {
     const a = j * (segments + 1) + i, b = a + segments + 1;
-    I.push(a, b + 1, a + 1, a, b, b + 1);
+    I.push(a, a + 1, b + 1, a, b + 1, b);
   }
   return mesh(material, P, N, U, I);
 }
@@ -129,7 +129,7 @@ export function land(source, earth, material, index) {
 }
 
 export function orbit(source, material, vertical) {
-  const P = [], N = [], U = [], I = [], segments = 56, sides = 6;
+  const P = [], N = [], U = [], I = [], segments = 48, sides = 6;
   const thin = vertical ? 2 : 1, tube = source.size[thin] / 2;
   const ra = source.size[0] / 2 - tube, rb = source.size[vertical ? 1 : 2] / 2 - tube;
   for (let j = 0; j <= segments; j++) for (let i = 0; i <= sides; i++) {
@@ -162,7 +162,9 @@ function fit(parts, target) {
 }
 
 export function catalogSize(source, row) {
-  const extent = source.extent, scale = [row.w / extent.size[0], row.h / extent.size[1], row.d / extent.size[2]];
+  // Include the thin applied graphics in the final centred catalog envelope.
+  const extent = bounds(allParts().flatMap((p) => p.positions));
+  const scale = [row.w / extent.size[0], row.h / extent.size[1], row.d / extent.size[2]];
   for (const p of allParts()) {
     for (let i = 0; i < p.positions.length; i += 3) {
       p.positions[i] = (p.positions[i] - extent.center[0]) * scale[0];

@@ -1,9 +1,17 @@
 // Three measured moon-phase teaching aids; front, original colours and all original parts are retained.
-import { roundedBox, cylinder, decal, box, allParts } from '../../kit.mjs';
+import { roundedBox, cylinder as kitCylinder, decal, box, allParts } from '../../kit.mjs';
 import { readOriginal, moon, globe, land, orbit, catalogSize } from './_bundle-prp287-source.mjs';
 import { commonTextures, boardPrinting, tablePrinting, railPrinting } from './_bundle-prp287-textures.mjs';
 
 const rounded = { seg: 1, res: 2, uv: 0.3 };
+function cylinder(material, x, y, z, radius, length, options = {}) {
+  const part = kitCylinder(material, x, y, z, radius, length, options);
+  // The kit's z-axis placement reflects its y-axis mesh. Correct its winding here.
+  if (options.axis === 'z') for (let i = 0; i < part.indices.length; i += 3) {
+    [part.indices[i + 1], part.indices[i + 2]] = [part.indices[i + 2], part.indices[i + 1]];
+  }
+  return part;
+}
 const centerBox = (p, material, radius = 0.006) => roundedBox(material, ...p.center, ...p.size, Math.min(radius, Math.min(...p.size) * 0.22), rounded);
 function tag(material, index, x, y, z, w, h, facing = '+z') {
   const p = decal(material, x, y, z, w, h, facing), x0 = index % 2 / 2, y0 = Math.floor(index / 2) / 4;
@@ -33,9 +41,9 @@ export default async function make(row) {
   const steelPart = source.metal.find((p) => p.color[0] > 0.25 && p.color[0] < 0.5);
   const STEEL = originalMaterial(steelPart, 'Original grey metal · diffuse compensated');
   const NAVY = material('Dark engraved seams', dark, 0, null);
-  const bolt = (x, y, z, axis = 'y', radius = 0.004) => {
-    cylinder(STEEL, x, y, z, radius, 0.0024, { axis, seg: 8, res: 2 });
-    if (axis === 'z') box(NAVY, x, y, z + 0.0013, radius * 1.25, radius * 0.23, 0.0003);
+  const bolt = (x, y, z, axis = 'y', radius = 0.004, direction = 1) => {
+    cylinder(STEEL, x, y, z, radius, 0.0024, { axis, seg: 6, res: 2 });
+    if (axis === 'z') box(NAVY, x, y, z + direction * 0.0013, radius * 1.25, radius * 0.23, 0.0003);
     else box(NAVY, x, y + 0.0013, z, radius * 1.25, 0.0003, radius * 0.23);
   };
 
@@ -50,13 +58,13 @@ export default async function make(row) {
     if (isSquareLeg) {
       centerBox(p, mat, 0.004);
       // A slim sleeve seam at the foot of each original square post.
-      roundedBox(mat, p.center[0], p.min[1] + 0.018, p.center[2], p.size[0] + 0.002, 0.009, p.size[2] + 0.002, 0.002, rounded);
+      box(mat, p.center[0], p.min[1] + 0.018, p.center[2], p.size[0] + 0.002, 0.009, p.size[2] + 0.002);
     } else {
-      cylinder(mat, ...p.center, p.size[(axis + 1) % 3] / 2, p.size[axis], { axis: ['x', 'y', 'z'][axis], seg: 12, res: 2 });
+      cylinder(mat, ...p.center, p.size[(axis + 1) % 3] / 2, p.size[axis], { axis: ['x', 'y', 'z'][axis], seg: 8, res: 2 });
       if (axis === 1) {
-        cylinder(STEEL, p.center[0], p.min[1] + 0.004, p.center[2], Math.min(p.size[0] * 1.05, 0.022), 0.008, { seg: 12, res: 2 });
+        cylinder(STEEL, p.center[0], p.min[1] + 0.004, p.center[2], Math.min(p.size[0] * 1.05, 0.022), 0.008, { seg: 8, res: 2 });
       } else if (axis === 2 && p.size[0] < 0.02) {
-        cylinder(mat, p.center[0], p.center[1], p.min[2] + p.size[2] * 0.54, p.size[0] * 0.83, 0.014, { axis: 'z', seg: 12, res: 2 });
+        cylinder(mat, p.center[0], p.center[1], p.min[2] + p.size[2] * 0.54, p.size[0] * 0.83, 0.014, { axis: 'z', seg: 8, res: 2 });
       }
     }
   }
@@ -67,7 +75,7 @@ export default async function make(row) {
     source.learning.filter((p) => p.color[1] > 0.3 && p.color[0] < 0.2 && p.color[2] < 0.3).forEach((p, i) => land(p, earth, originalMaterial(p, 'Original green land patch ' + (i + 1)), i));
   }
   const sun = source.learning.find((p) => p.color[0] > 0.7 && p.color[0] < 0.97 && p.color[1] > 0.4 && p.color[2] < 0.2);
-  if (sun) globe(sun, originalMaterial(sun, 'Original golden sun · satin enamel'), 24, 12);
+  if (sun) globe(sun, material('Original golden sun · fine teaching-globe parallels', sun.color, 0, 2));
 
   if (variant === 1) {
     const panel = source.paint[0];
@@ -98,6 +106,11 @@ export default async function make(row) {
     for (const leg of source.metal.filter((p) => p.color[0] < 0.1)) {
       bolt(leg.center[0], frame.min[1] + 0.024, leg.max[2] + 0.0016, 'z', 0.0035);
     }
+    // Small flush-mounted fasteners on both coloured edge bands. These also keep the
+    // physical envelope outside the applied labels, so both measured bounds agree.
+    for (const side of [-1, 1]) for (const x of [frame.min[0] + 0.035, frame.max[0] - 0.035]) {
+      bolt(x, frame.center[1], frame.center[2] + side * (frame.size[2] / 2 + 0.0008), 'z', 0.0035, side);
+    }
     tag(LABEL, 5, -frame.size[0] * 0.29, frame.center[1], frame.min[2] - 0.0003, 0.19, 0.0475, '-z');
     if (variant === 2) {
       const rail = source.paint.find((p) => p.center[2] > 0.15 && p.size[0] > 0.8);
@@ -108,7 +121,7 @@ export default async function make(row) {
     } else {
       tag(LABEL, 0, 0, frame.center[1], frame.max[2] + 0.0003, 0.27, 0.053, '+z');
       // A short index collar makes the sun's distinct original thicker post read as an adjustable mount.
-      cylinder(STEEL, sun.center[0], top.max[1] + 0.018, sun.center[2], 0.014, 0.018, { seg: 12, res: 2 });
+      cylinder(STEEL, sun.center[0], top.max[1] + 0.018, sun.center[2], 0.014, 0.018, { seg: 8, res: 2 });
     }
   }
 

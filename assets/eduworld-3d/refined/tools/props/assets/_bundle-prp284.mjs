@@ -148,17 +148,17 @@ async function makeTriangle(row) {
       cylinder(2, x, 0.083, z, 0.010, 0.006, { axis: 'y', seg: 8, bevel: 0.0015, res: 0.02 });
     }
   }
-  const stations = [-0.627, 0, 0.627], topY = 0.71474, baseY = 0.07970, topZ = -0.205, baseZ = 0.335;
-  for (const x of stations) for (const dx of [-0.077, 0.077]) {
-    const startZ = dx < 0 ? -baseZ : baseZ;
-    const lineAt = (t) => [x + dx, baseY + (topY - baseY) * t, startZ + (topZ - startZ) * t];
-    tube(0, [lineAt(0), lineAt(1)], 0.03, 10);
+  const frames = [-0.7045, -0.5455, -0.0795, 0.0795, 0.5455, 0.7045];
+  const topY = 0.71509, baseY = 0.07935, topZ = -0.205, baseZ = 0.3296;
+  for (const x of frames) for (const startZ of [-baseZ, baseZ]) {
+    const lineAt = (t) => [x, baseY + (topY - baseY) * t, startZ + (topZ - startZ) * t];
+    tube(0, [lineAt(0), lineAt(1)], 0.0295, 12);
     // Tight metal weld sleeve and a tiny retroreflective ring, both seated on the diagonal bar.
-    tube(2, [lineAt(0.84), lineAt(0.89)], 0.031, 10);
-    tube(3, [lineAt(0.30), lineAt(0.33)], 0.031, 10);
+    tube(2, [lineAt(0.84), lineAt(0.89)], 0.0305, 12);
+    tube(3, [lineAt(0.30), lineAt(0.33)], 0.0305, 12);
   }
   // Three front-facing slot tags distinguish the wheel positions at a glance.
-  for (const [i, x] of stations.entries()) badge(x, 0.04, row.d / 2, 0.12, 0.034);
+  for (const x of [-0.625, 0, 0.625]) badge(x, 0.04, row.d / 2, 0.12, 0.034);
   return { materials, textures: [label], bake: { strength: 0.12 } };
 }
 

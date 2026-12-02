@@ -44,10 +44,14 @@ export async function boardPrinting(panel, moons, earth, blue, ivory) {
   }
   moons.forEach((p, i) => {
     const dx = p.center[0] - earth.center[0], dy = p.center[1] - earth.center[1], l = Math.hypot(dx, dy);
-    const x = X(p.center[0] + dx / l * 0.083), y = Y(p.center[1] + dy / l * 0.083);
-    body += text(x, y - 2, PHASES[i], 11.5, fg) + text(x, y + 10, DAYS[i], 8, fg, 'opacity="0.8"');
+    const x = X(p.center[0] + dx / l * 0.104), y = Y(p.center[1] + dy / l * 0.104);
+    // The top phase uses a side callout so its heading has clear space above the sphere.
+    const xx = i === 0 ? x + 45 : x, yy = i === 0 ? y + 22 : y;
+    body += text(xx, yy - 2, PHASES[i], 12.5, fg) + text(xx, yy + 11, DAYS[i], 8.5, fg, 'opacity="0.85"');
+    const nx = X(p.center[0] - dx / l * 0.078), ny = Y(p.center[1] - dy / l * 0.078);
+    body += `<circle cx="${nx}" cy="${ny}" r="6.5" fill="none" stroke="${fg}" stroke-opacity="0.55" stroke-width="0.8"/>` + text(nx, ny + 3, String(i + 1), 8, fg);
   });
-  body += text(256, 486, '관찰하고 · 돌리고 · 비교해요', 12, fg);
+  body += text(256, 492, '관찰하고 · 돌리고 · 비교해요', 12, fg);
   body += `<path d="M348,113q20,8 29,25l-1,-10m1,10l-10,-3" fill="none" stroke="${fg}" stroke-width="1.4" opacity="0.65"/>`;
   return drawing(svg(512, 512, body), 512, 512);
 }
@@ -60,10 +64,11 @@ export async function tablePrinting(panel, moons, ivory, navy, orbital) {
   if (orbital) {
     const radius = moons[0].center[0], rx = radius / panel.size[0] * width, ry = radius / panel.size[2] * height;
     body += `<ellipse cx="256" cy="204" rx="${rx}" ry="${ry}" fill="none" stroke="${fg}" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="3 5"/>`;
-    body += text(96, 377, '달 · 지구 · 태양', 14, fg) + text(96, 392, '달은 지구 주위를 돌아요', 8, fg);
+    body += text(143, 375, '달 · 지구 · 태양', 17, fg) + text(143, 393, '한 바퀴, 약 29.5일', 10, fg);
+    body += `<path d="M354,376h91l-7,-4m7,4l-7,4" fill="none" stroke="${fg}" stroke-opacity="0.5" stroke-width="1.2"/>` + text(399, 393, '천천히 돌려요', 10, fg);
     body += text(X(-0.4356), Y(-0.268), '태양', 10, fg) + text(X(0.09), Y(0.07), '지구', 10, fg);
   } else {
-    body += text(256, 48, '달의 위상 관찰', 22, fg) + text(256, 67, '하루하루 달의 모양을 비교해요', 11, fg);
+    body += text(256, 35, '달의 위상 관찰', 24, fg) + text(256, 56, '하루하루 달의 모양을 비교해요', 12, fg);
     body += `<path d="M58,83H454l-8,-4m8,4l-8,4" fill="none" stroke="${fg}" stroke-width="1.2" opacity="0.45"/>`;
   }
   moons.forEach((p, i) => {
@@ -74,7 +79,7 @@ export async function tablePrinting(panel, moons, ivory, navy, orbital) {
       const xx = X(p.center[0] * (1 + 0.076 / length)), yy = Y(p.center[2] * (1 + 0.076 / length));
       body += text(xx, yy - 1, PHASES[i], 10, fg) + text(xx, yy + 11, DAYS[i], 7, fg, 'opacity="0.7"');
     } else {
-      body += text(x, Y(0.091), DAYS[i], 11, fg) + text(x, Y(0.135), String(i + 1).padStart(2, '0'), 7, fg, 'opacity="0.6"');
+      body += text(x, Y(0.091), DAYS[i], 12, fg) + text(x, Y(0.135), String(i + 1).padStart(2, '0'), 8, fg, 'opacity="0.7"');
     }
   });
   return drawing(svg(width, height, body), width, height);
@@ -84,7 +89,7 @@ export async function railPrinting(navy, ivory) {
   let body = `<rect width="1060" height="60" fill="${ink(navy)}"/>`;
   PHASES.forEach((phase, i) => {
     const x = (i + 0.5) * 1060 / 8;
-    body += text(x, 38, phase, 27, ink(ivory));
+    body += text(x, 39, phase, 30, ink(ivory));
     if (i) body += `<path d="M${i * 1060 / 8},15v30" stroke="${ink(ivory)}" stroke-opacity="0.3"/>`;
   });
   return drawing(svg(1060, 60, body), 512, 32);
