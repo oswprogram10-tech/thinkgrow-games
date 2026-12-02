@@ -135,15 +135,13 @@ function addCargo(row, cfg, bodyW, cargoRoof) {
     soft(M.ivory, x + side * 0.017, 0.976, -0.285, 0.018, 0.405, 0.625, 0.014, 0.26);
     for (const z of [-0.355, -0.205]) {
       soft(M.orange, x + side * 0.029, 0.976, z, 0.012, 0.295, 0.064, 0.008, 0.22);
-      for (const y of [0.835, 1.115]) cylinder(M.steel, x + side * 0.029, y, z, 0.006, 0.006, { axis: 'x', seg: 6, res: 0.2 });
     }
 
     // Cargo sliding-door seams, three hinge plates, latch and a low bright rub strip.
-    for (const z of [-0.77, 0.22]) flat(M.steel, x + side * 0.010, (cargoRoof + base) / 2, z, 0.012, cargoRoof - base - 0.06, 0.009);
-    flat(M.steel, x + side * 0.018, 0.58, -0.25, 0.020, 0.035, 1.10);
+    for (const z of [-0.77, 0.22]) decal(M.steel, x + side * 0.016, (cargoRoof + base) / 2, z, 0.009, cargoRoof - base - 0.06, side > 0 ? '+x' : '-x');
+    decal(M.steel, side * (bodyW / 2 + 0.028), 0.58, -0.25, 1.10, 0.035, side > 0 ? '+x' : '-x');
     for (const y of [0.67, 0.88, 1.09]) {
       soft(M.steel, x + side * 0.020, y, -0.77, 0.025, 0.075, 0.035, 0.008, 0.18);
-      cylinder(M.dark, x + side * 0.035, y, -0.77, 0.006, 0.006, { axis: 'x', seg: 6, res: 0.2 });
     }
     soft(M.steel, x + side * 0.025, 0.84, 0.07, 0.020, 0.075, 0.10, 0.008, 0.2);
     soft(M.ivory, x + side * 0.038, 0.84, 0.07, 0.008, 0.045, 0.052, 0.004, 0.16);
@@ -161,22 +159,21 @@ function addCargo(row, cfg, bodyW, cargoRoof) {
     soft(M.ivory, side * bodyW * 0.235, doorY, back, bodyW * 0.455, doorH, 0.030, 0.016, 0.35);
     for (const y of [0.66, cargoRoof - 0.12]) {
       soft(M.steel, side * (bodyW * 0.425), y, back - 0.022, 0.040, 0.075, 0.014, 0.007, 0.18);
-      cylinder(M.dark, side * (bodyW * 0.425), y, back - 0.033, 0.006, 0.006, { axis: 'z', seg: 8, res: 0.08 });
     }
     soft(M.steel, side * 0.10, 0.94, back - 0.023, 0.034, 0.205, 0.015, 0.008, 0.18);
     soft(M.ivory, side * 0.10, 0.94, back - 0.034, 0.014, 0.142, 0.008, 0.004, 0.16);
     soft(M.tail, side * (bodyW * 0.43), 0.54, back - 0.018, 0.105, 0.145, 0.032, 0.015, 0.2);
     soft(M.lamp, side * (bodyW * 0.43), 0.59, back - 0.038, 0.060, 0.036, 0.010, 0.006, 0.16);
   }
-  flat(M.steel, 0, doorY, back - 0.022, 0.012, doorH - 0.04, 0.010);
+  decal(M.steel, 0, doorY, back - 0.031, 0.012, doorH - 0.04, '-z');
   soft(M.ivory, 0, 0.47, back - 0.018, 0.275, 0.068, 0.018, 0.008, 0.18);
   decal(M.label, 0, 0.47, back - 0.007, 0.235, 0.046, '-z');
 
   // Front and rear bumper bars stay thin; only the chassis line is visible below the body.
   soft(M.steel, 0, 0.405, D / 2 - 0.022, row.w * 0.77, 0.075, 0.044, 0.016, 0.3);
   soft(M.steel, 0, 0.405, -D / 2 + 0.022, row.w * 0.77, 0.075, 0.044, 0.016, 0.3);
-  soft(M.ivory, 0, 0.408, D / 2 - 0.050, row.w * 0.56, 0.018, 0.010, 0.005, 0.18);
-  soft(M.ivory, 0, 0.408, -D / 2 + 0.050, row.w * 0.56, 0.018, 0.010, 0.005, 0.18);
+  decal(M.ivory, 0, 0.408, D / 2, row.w * 0.56, 0.018, '+z');
+  decal(M.ivory, 0, 0.408, -D / 2, row.w * 0.56, 0.018, '-z');
 }
 
 function addRoofRack(row, cfg) {
