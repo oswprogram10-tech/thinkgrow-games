@@ -43,12 +43,13 @@ const MATERIALS = {
 };
 
 function rounded(material, x, y, z, w, h, d, r = 0.012, res = 0.72) {
-  return roundedBox(material, x, y, z, w, h, d, r, { seg: 1, res, uv: 0.8 });
+  if (Math.min(w, h, d) < 0.03) return box(material, x, y, z, w, h, d, { uv: 0.8 });
+  return roundedBox(material, x, y, z, w, h, d, r, { seg: 1, res: Math.max(2.4, res), uv: 0.8 });
 }
 function plain(material, x, y, z, w, h, d) {
   return box(material, x, y, z, w, h, d, { uv: 0.8 });
 }
-function tube(material, x, y, z, radius, length, axis = 'y', seg = 10, bevel = 0) {
+function tube(material, x, y, z, radius, length, axis = 'y', seg = 8, bevel = 0) {
   return cylinder(material, x, y, z, radius, length, { axis, seg, bevel, caps: true, res: 0.5, uv: 0.8 });
 }
 
@@ -82,16 +83,16 @@ async function labelTexture(row) {
 function wheel(material, source, side, z) {
   const { wheelX, wheelY, tireRadius, tireWidth } = source;
   const x = side * wheelX;
-  tube(MATERIALS.tire, x, wheelY, z, tireRadius, tireWidth, 'x', 16, 0.012);
+  tube(MATERIALS.tire, x, wheelY, z, tireRadius, tireWidth, 'x', 12, 0.012);
 
   // The broad grey hub and small ivory centre retain their original wheel-face sizes.
   const hubX = side * 0.620;
-  tube(MATERIALS.steel, hubX, wheelY, z, 0.169, 0.018, 'x', 16, 0.002);
-  tube(MATERIALS.ivory, side * 0.632, wheelY, z, 0.063, 0.021, 'x', 12, 0.002);
+  tube(MATERIALS.steel, hubX, wheelY, z, 0.169, 0.018, 'x', 12, 0.002);
+  tube(MATERIALS.ivory, side * 0.632, wheelY, z, 0.063, 0.021, 'x', 10, 0.002);
   for (let i = 0; i < 4; i++) {
     const a = Math.PI * 2 * i / 4;
     const xFace = side * 0.633;
-    tube(MATERIALS.dark, xFace, wheelY + Math.sin(a) * 0.112, z + Math.cos(a) * 0.112, 0.016, 0.008, 'x', 8);
+    tube(MATERIALS.dark, xFace, wheelY + Math.sin(a) * 0.112, z + Math.cos(a) * 0.112, 0.016, 0.008, 'x', 6);
   }
 }
 
@@ -99,7 +100,7 @@ function chassis(source) {
   const { wheelY, axles } = source;
   // Only the source-width axle shafts remain visible under the low body; the raised
   // ladder rails and exposed steps from the rejected version are removed.
-  for (const z of axles) tube(MATERIALS.steel, 0, wheelY, z, 0.034, 1.19, 'x', 10);
+  for (const z of axles) tube(MATERIALS.steel, 0, wheelY, z, 0.034, 1.19, 'x', 8);
   for (const z of axles) for (const side of [-1, 1]) wheel(MATERIALS, source, side, z);
 }
 
@@ -110,11 +111,6 @@ function cab(row, source, c) {
   rounded(c.body, 0, low.y, low.z, low.w, low.h, low.d, 0.025, 0.7);
   const upperH = Math.min(high.h, 2 * (row.h - high.y));
   rounded(c.body, 0, high.y, high.z, high.w, upperH, high.d, 0.024, 0.7);
-
-  // A short painted front fascia closes the original grille and lamp faces against the cab.
-  const fasciaDepth = Math.max(0.018, halfD - source.cabFront + 0.004);
-  const fasciaZ = (source.cabFront + halfD - 0.004) / 2;
-  rounded(c.body, 0, 0.72, fasciaZ, 1.02, 0.34, fasciaDepth, 0.012, 0.7);
 
   const glass = source.windshield;
   const windshield = rounded(c.glass, 0, glass.y, glass.z, 0.885, 0.382, 0.015, 0.005, 0.7);
@@ -146,15 +142,12 @@ function cab(row, source, c) {
   }
 
   // Driver-facing +z: grille, warm headlights, and bumper stay at the source end.
-  const fasciaFront = halfD - 0.004;
-  rounded(c.dark, 0, 0.70, fasciaFront - 0.009, 0.314, 0.106, 0.017, 0.005, 0.5);
-  for (const y of [0.672, 0.700, 0.728]) plain(c.steel, 0, y, fasciaFront + 0.001, 0.268, 0.006, 0.004);
+  rounded(c.dark, 0, 0.70, source.cabFront + 0.009, 0.314, 0.106, 0.017, 0.005, 0.5);
+  for (const y of [0.672, 0.700, 0.728]) plain(c.steel, 0, y, source.cabFront + 0.018, 0.268, 0.006, 0.004);
   for (const side of [-1, 1]) {
-    rounded(c.lamp, side * source.headX, source.headY, halfD - source.lampZOffset, 0.206, 0.127, 0.037, 0.009, 0.5);
-    plain(c.ivory, side * source.headX, source.headY, halfD - 0.015, 0.11, 0.063, 0.004);
+    rounded(c.lamp, side * source.headX, source.headY, source.cabFront + 0.0185, 0.206, 0.127, 0.037, 0.009, 0.5);
   }
   rounded(c.steel, 0, source.bumperY, halfD - 0.0425, source.bumperW, 0.095, 0.085, 0.014, 0.6);
-  for (const x of [-0.35, 0.35]) tube(c.dark, x, source.bumperY, halfD - 0.009, 0.004, 0.003, 'z', 8);
 
   // Rear identity: red lamps and the ivory plate remain at -z, attached to the bumper line.
   const rearLampZ = -halfD + 0.052;
@@ -187,9 +180,6 @@ function boxTruck(row, c, atlas) {
   rounded(c.wood, 0, 0.615, -0.516, 1.114, 0.127, 2.174, 0.008, 0.75);
   for (const side of [-1, 1]) {
     plain(c.body, side * 0.563, 1.167, -0.516, 0.021, 0.127, 1.631);
-    for (const z of [-1.38, -0.92, -0.12, 0.35]) {
-      tube(c.steel, side * 0.565, 0.615, z, 0.009, 0.008, 'x', 8);
-    }
     sideLabel(c, atlas, side, 0.566, 0.96, -0.39, 0.43, 0.13);
   }
 
@@ -199,7 +189,7 @@ function boxTruck(row, c, atlas) {
     rounded(c.cargo, x, 1.17, doorZ, 0.535, 0.92, 0.018, 0.006, 0.7);
     plain(c.dark, x, 1.17, doorZ - 0.011, 0.009, 0.79, 0.006);
     for (const y of [0.76, 1.53]) {
-      rounded(c.steel, x + Math.sign(x) * 0.23, y, doorZ - 0.021, 0.055, 0.07, 0.026, 0.006, 0.5);
+      plain(c.steel, x + Math.sign(x) * 0.23, y, doorZ - 0.021, 0.055, 0.07, 0.026);
       tube(c.dark, x + Math.sign(x) * 0.23, y, doorZ - 0.038, 0.008, 0.008, 'z', 8);
     }
     rounded(c.dark, x, 1.13, doorZ - 0.018, 0.026, 0.21, 0.018, 0.004, 0.5);
@@ -224,7 +214,6 @@ function dumpTruck(row, c, atlas) {
     rounded(c.body, side * 0.536, wallY, -0.512, 0.084, wallH, 2.219, 0.009, 0.75);
     for (const z of [-1.464, -0.812, -0.160, 0.493]) {
       plain(c.lamp, side * 0.585, wallY, z, 0.026, 0.463, 0.063);
-      for (const y of [0.72, 1.13]) tube(c.steel, side * 0.603, y, z, 0.008, 0.008, 'x', 8);
     }
     sideLabel(c, atlas, side, 0.606, 0.985, -0.486, 0.40, 0.12);
   }
