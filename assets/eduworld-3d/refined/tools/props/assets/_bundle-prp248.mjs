@@ -1,6 +1,7 @@
 // Farm sheep and goat: smooth versions of their own source meshes, preserving
 // every original component's position, bounds, colour, and +z-facing layout.
 import { allParts } from '../../kit.mjs';
+import { drawing } from '../../style.mjs';
 import { readOriginal, bounds } from './_bundle-prp241-source.mjs';
 import { add, cross, mul, unit, refineComponent, surface, stroke } from './_bundle-prp241-geometry.mjs';
 
@@ -67,15 +68,15 @@ function woolDetails(parts, source, coat) {
   // clarify their layered, springy edges on both flanks without adding volume.
   for (let id = 27; id <= 44; id++) {
     const fleece = parts[id], b = fleece.box;
-    for (const side of [-1, 1]) {
+    for (const side of [-1, 1]) for (let curl = 0; curl < 2; curl++) {
       const path = [];
       for (let i = 0; i < 4; i++) {
-        const y = b.center[1] + b.size[1] * (0.17 - i * 0.095);
-        const z = b.center[2] + b.size[2] * (-0.27 + i * 0.18);
+        const y = b.center[1] + b.size[1] * (0.18 - curl * 0.40 - i * 0.070);
+        const z = b.center[2] + b.size[2] * (-0.30 + curl * 0.30 + i * 0.18);
         const hit = surface(fleece, [side * (b.max[0] + 0.02), y, z], [-side, 0, 0], -0.00035);
         if (hit) path.push(hit.point);
       }
-      if (path.length > 2) stroke(coat, path, Math.min(b.size[0] * 0.018, 0.0042), 4);
+      if (path.length > 2) stroke(coat, path, Math.min(b.size[0] * 0.022, 0.0055), 4);
     }
   }
   // A few fine combed lines on the original rump and shoulder help the fleece
@@ -186,16 +187,21 @@ function fitExactly(row) {
 export default async function make(row) {
   if (!MEMBERS.has(row.short)) throw Error(`Not a prp248 animal: ${row.short}`);
   const source = readOriginal(row.short), materials = [], byColor = new Map();
+  const sheep = row.short.includes('sheep');
+  const textures = sheep ? [await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#fff"/><g fill="none" stroke="#d7d7d7" stroke-width="4" stroke-opacity=".56" stroke-linecap="round">${Array.from({ length: 9 }, (_, i) => {
+    const y = 8 + i * 15, x = (i % 3) * 43 - 18;
+    return `<path d="M${x} ${y}c8-12 20-12 27 0s19 12 27 0 19-12 27 0 18 12 27 0"/>`;
+  }).join('')}</g></svg>`, 128, 128)] : [];
   const materialFor = (component) => {
-    const key = component.base.join(',');
+    const fleece = sheep && component.index >= 27 && component.index <= 44;
+    const key = `${component.base.join(',')}${fleece ? ':fleece' : ''}`;
     if (!byColor.has(key)) {
       byColor.set(key, materials.length);
-      materials.push({ name: `${row.short} original ${key}`, color: [...component.base, 1] });
+      materials.push({ name: `${row.short} original ${key}`, color: [...component.base, 1], ...(fleece ? { texture: 0 } : {}) });
     }
     return byColor.get(key);
   };
   const parts = [];
-  const sheep = row.short.includes('sheep');
   const smooth = sheep
     ? new Set([0, 17, 18, 19, 26])
     : new Set([0, 17, 18, 19, 28, 29, 30]);
@@ -218,5 +224,5 @@ export default async function make(row) {
     if (actual.size.some((v, k) => Math.abs(v / expected.size[k] - 1) > 0.01)) throw Error(`${row.short}: source part ${i} bounds drifted`);
   }
   console.log(`  prp248 ${sheep ? 'sheep' : 'goat'}: ${source.components.length} source parts, ${points} points, original colours retained`);
-  return { materials, textures: [], bake: { strength: 0.16, far: 0.10, rays: 32 } };
+  return { materials, textures, bake: { strength: 0.16, far: 0.10, rays: 32 } };
 }
