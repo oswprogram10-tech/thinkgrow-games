@@ -11,7 +11,7 @@ const SOURCE = {
   'vehicle-truck-002': {
     paint: [23, 88, 161], wheelX: 0.541, wheelY: 0.2865, tireRadius: 0.2865, tireWidth: 0.148,
     axles: [-1.023, 1.008], bumperY: 0.382, bumperW: 0.952,
-    cabFront: 1.6205, mirrorY: 1.061, mirrorZ: 1.419,
+    cabFront: 1.6205, cabTop: 1.474, mirrorY: 1.061, mirrorZ: 1.419,
     lower: { w: 1.082, h: 0.721, d: 0.997, y: 0.827, z: 1.122 },
     upper: { w: 1.029, h: 0.520, d: 0.965, y: 1.214, z: 1.117 },
     windshield: { y: 1.220, z: 1.532 }, sideGlass: { y: 1.220, z: 1.112 },
@@ -20,7 +20,7 @@ const SOURCE = {
   'vehicle-truck-003': {
     paint: [212, 96, 35], wheelX: 0.536, wheelY: 0.284, tireRadius: 0.284, tireWidth: 0.147,
     axles: [-1.035, 1.019], bumperY: 0.379, bumperW: 0.944,
-    cabFront: 1.6395, mirrorY: 1.052, mirrorZ: 1.439,
+    cabFront: 1.6395, cabTop: 1.462, mirrorY: 1.052, mirrorZ: 1.439,
     lower: { w: 1.073, h: 0.715, d: 0.989, y: 0.820, z: 1.145 },
     upper: { w: 1.020, h: 0.515, d: 0.957, y: 1.204, z: 1.139 },
     windshield: { y: 1.210, z: 1.551 }, sideGlass: { y: 1.210, z: 1.134 },
@@ -29,7 +29,7 @@ const SOURCE = {
   'vehicle-truck-001': {
     paint: [55, 121, 80], wheelX: 0.541, wheelY: 0.2865, tireRadius: 0.2865, tireWidth: 0.148,
     axles: [-0.959, 0.946], bumperY: 0.382, bumperW: 0.952,
-    cabFront: 1.5205, mirrorY: 1.061, mirrorZ: 1.319,
+    cabFront: 1.5205, cabTop: 1.4742, mirrorY: 1.061, mirrorZ: 1.319,
     lower: { w: 1.082, h: 0.721, d: 0.997, y: 0.827, z: 1.022 },
     upper: { w: 1.029, h: 0.520, d: 0.965, y: 1.214, z: 1.016 },
     windshield: { y: 1.220, z: 1.432 }, sideGlass: { y: 1.220, z: 1.011 },
@@ -109,12 +109,12 @@ function cab(row, source, c) {
   const low = source.lower;
   const high = source.upper;
   rounded(c.body, 0, low.y, low.z, low.w, low.h, low.d, 0.025, 0.7);
-  const upperH = Math.min(high.h, 2 * (row.h - high.y));
+  const upperH = 2 * (Math.min(source.cabTop, row.h) - high.y);
   rounded(c.body, 0, high.y, high.z, high.w, upperH, high.d, 0.024, 0.7);
 
-  const glass = source.windshield;
-  const windshield = rounded(c.glass, 0, glass.y, glass.z, 0.885, 0.382, 0.015, 0.005, 0.7);
-  transform(windshield, { rotX: -16.5, about: [0, glass.y, glass.z] });
+  // Seat the windshield just in front of the upper cab's front face so the cab box does not hide it.
+  const glass = { y: source.windshield.y, z: high.z + high.d / 2 + 0.012 };
+  rounded(c.glass, 0, glass.y, glass.z, 0.885, 0.382, 0.015, 0.005, 0.7);
 
   // Original large side panes remain on the same +x/-x cab doors.
   for (const side of [-1, 1]) {
