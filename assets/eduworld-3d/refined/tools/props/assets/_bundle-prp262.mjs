@@ -1,6 +1,6 @@
 // Care and rest furniture bundle: original silhouettes and colour assignments, with soft edges and small use details.
 import { roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE, WOODS, woodTexture, fabricTexture, labelTexture } from '../../style.mjs';
+import { PALETTE, woodTexture, fabricTexture, labelTexture } from '../../style.mjs';
 
 const C = {
   wood: [161, 116, 70],
@@ -35,11 +35,10 @@ function legs(W, D, { top = 0.24, insetX = 0.085, insetZ = 0.075, wood = M.wood 
   }
 }
 
-function textile({ woodTone, clothTone, pillowTone, railTone, labelText }) {
-  const oak = WOODS.oak.base;
-  const woodFactor = C.wood.map((v, i) => v / oak[i]);
+function textile({ clothTone, pillowTone, railTone, labelText }) {
   return Promise.all([
-    woodTexture('oak', { size: 128, seed: 262, marks: false }),
+    // Neutral fine grain leaves the original RGB timber pigment unchanged.
+    woodTexture({ base: [255, 255, 255], grain: 0.025 }, { size: 128, seed: 262, marks: false }),
     fabricTexture([255, 255, 255], { size: 128, seed: 263 }),
     labelTexture([{ text: labelText, size: 38, color: '#665344' }], {
       width: 180, height: 88, paper: '#fff9e9', border: '#c9ad82', radius: 10, out: [128, 64],
@@ -47,7 +46,7 @@ function textile({ woodTone, clothTone, pillowTone, railTone, labelText }) {
   ]).then((textures) => ({
     textures,
     materials: [
-      { name: 'Original warm tan wood with fine grain', texture: 0, color: [...woodFactor, 1] },
+      { name: 'Original warm tan wood with fine grain', texture: 0, color: [...C.wood.map(v => v / 255), 1] },
       { name: 'Original coloured woven upholstery', texture: 1, color: [...clothTone.map(v => v / 255), 1] },
       { name: 'Original ivory upholstery', texture: 1, color: [...C.ivory.map(v => v / 255), 1] },
       { name: 'Original pillow colour', texture: 1, color: [...pillowTone.map(v => v / 255), 1] },
@@ -94,7 +93,7 @@ function sofa(row, twoSeat = true) {
     detail(M.ivory, bx, 0.449, -0.202, cushionW - 0.06, 0.006, 0.008, 0.003);
     for (const by of [0.63, 0.79]) cylinder(M.ivory, bx, by, -0.202, 0.008, 0.003, { axis: 'z', seg: 6, res: 1 });
   }
-  frontLabel(0, 0.30, D / 2 + 0.004, 0.25);
+  frontLabel(0, 0.30, D / 2 - 0.009, 0.25);
 }
 
 function daybed(row) {
@@ -124,7 +123,7 @@ function daybed(row) {
     detail(M.ivory, x, 0.72, -0.207, 0.006, 0.33, 0.008, 0.003);
     for (const y of [0.64, 0.78]) cylinder(M.ivory, x, y, -0.206, 0.008, 0.003, { axis: 'z', seg: 6, res: 1 });
   }
-  frontLabel(0, 0.30, D / 2 + 0.004, 0.25);
+  frontLabel(0, 0.30, D / 2 - 0.009, 0.25);
 }
 
 function sectional(row) {
@@ -178,38 +177,36 @@ function sectional(row) {
 }
 
 function chaise(row) {
-  const { w: W, d: D, h: H } = row;
-  const backAngle = 30;
-  legs(W, D * 0.68, { top: 0.31, insetX: 0.075, insetZ: 0.07 });
-  // Visible rails and a low, open timber support frame (not a solid floor-to-seat block).
-  round(M.wood, 0, 0.30, 0.26, W - 0.045, 0.12, 1.08, 0.025, { res: 0.17 });
-  round(M.wood, 0, 0.30, D / 2 - 0.035, W - 0.045, 0.12, 0.07, 0.018, { res: 0.25 });
-  round(M.wood, 0, 0.405, 0.28, W - 0.04, 0.035, 1.02, 0.012, { res: 0.18 });
-  for (const z of [-0.12, 0.30, 0.68]) round(M.wood, 0, 0.415, z, W - 0.06, 0.025, 0.045, 0.009, { res: 0.4 });
-
-  round(M.cloth, 0, 0.51, 0.365, W - 0.035, 0.15, 0.82, 0.045, { res: 0.13 });
-  detail(M.ivory, 0, 0.584, 0.70, W - 0.11, 0.008, 0.012, 0.004);
-  // Rear pad is tilted up toward -z, like the original reclining seat.
-  const panelD = 0.82, panelT = 0.12;
-  const sin = Math.sin(backAngle * Math.PI / 180), cos = Math.cos(backAngle * Math.PI / 180);
-  const cornerLoss = 0.045 * (sin + cos - 1);
-  const halfY = panelD / 2 * sin + panelT / 2 * cos - cornerLoss;
-  const halfZ = panelD / 2 * cos + panelT / 2 * sin - cornerLoss;
-  const panelY = H - halfY, panelZ = -D / 2 + halfZ;
-  const back = round(M.cloth, 0, panelY, panelZ, W, panelT, panelD, 0.045, { res: 0.13 });
-  transform(back, { rotX: backAngle, about: [0, panelY, panelZ] });
-  // Under-back support, side hinge knuckles and small adjuster caps are kept below the upholstered outline.
-  for (const sx of [-1, 1]) {
-    const support = round(M.wood, sx * (W / 2 - 0.055), panelY - 0.07, panelZ, 0.035, 0.045, 0.58, 0.01, { res: 0.4 });
-    transform(support, { rotX: backAngle, about: [0, panelY, panelZ] });
-    cylinder(M.metal, sx * (W / 2 - 0.06), 0.48, -0.025, 0.04, 0.035, { axis: 'x', seg: 12, res: 0.08 });
-    cylinder(M.wood, sx * (W / 2 - 0.055), 0.48, -0.025, 0.018, 0.042, { axis: 'x', seg: 10, res: 0.08 });
+  // The original recliner has an offset leg pattern, a long flat pad, and a
+  // steep head panel. Keep each source part's centre and extent.
+  for (const x of [-0.31, 0.31]) for (const z of [-0.1605, 0.6995]) {
+    box(M.rubber, x, 0.012, z, 0.054, 0.024, 0.054);
+    round(M.wood, x, 0.17, z, 0.05, 0.34, 0.05, 0.009, { res: 0.5 });
   }
-  // A sewn head-end piping line follows the same recline angle.
-  const seam = detail(M.ivory, 0, panelY + 0.015, panelZ + 0.015, W - 0.11, 0.008, 0.012, 0.004);
-  transform(seam, { rotX: backAngle, about: [0, panelY, panelZ] });
-  frontLabel(0, 0.25, D / 2 - 0.004, 0.22);
-  screwsZ(0, 0.34, D / 2 - 0.003, 3, 0.28);
+  round(M.wood, 0, 0.32, 0.2695, 0.76, 0.065, 1.10, 0.012, { res: 0.5 });
+  round(M.cloth, 0, 0.42, 0.2695, 0.76, 0.18, 1.10, 0.022, { res: 0.5 });
+  detail(M.ivory, 0, 0.512, 0.68, 0.64, 0.006, 0.008, 0.003);
+  for (const z of [-0.04, 0.26, 0.56]) detail(M.ivory, 0, 0.512, z, 0.64, 0.005, 0.007, 0.0025);
+
+  const backAngle = 43;
+  const backCenter = [0, 0.66, -0.48055];
+  const back = round(M.cloth, ...backCenter, 0.76, 0.0373, 0.892, 0.008, { res: 0.5 });
+  transform(back, { rotX: backAngle, about: backCenter });
+  const backSeam = detail(M.ivory, 0, 0.66, -0.48055, 0.62, 0.005, 0.008, 0.0025);
+  transform(backSeam, { rotX: backAngle, about: backCenter });
+
+  // Two angled timber stays match the source supports and meet the back panel.
+  for (const sx of [-1, 1]) {
+    const braceCenter = [sx * 0.30, 0.575, -0.445];
+    const brace = round(M.wood, ...braceCenter, 0.045, 0.04, 0.70, 0.008, { seg: 1, res: 0.9 });
+    transform(brace, { rotX: 40, about: braceCenter });
+    cylinder(M.metal, sx * 0.352, 0.46, -0.18, 0.026, 0.024, { axis: 'x', seg: 10, res: 1 });
+    cylinder(M.wood, sx * 0.365, 0.46, -0.18, 0.009, 0.006, { axis: 'x', seg: 8, res: 1 });
+  }
+
+  // The front card and welt finish the open foot end without changing the outline.
+  frontLabel(0, 0.32, 0.820, 0.22);
+  screwsZ(0, 0.32, 0.8165, 3, 0.28);
 }
 
 function bed(row, safetyRail = false) {
@@ -241,8 +238,6 @@ function bed(row, safetyRail = false) {
       cylinder(M.metal, sx * (W / 2 - 0.03), 0.39, z, 0.009, 0.006, { axis: 'x', seg: 8, res: 1 });
     }
   }
-  frontLabel(0, 0.28, footZ + boardD / 2 + 0.005, 0.22);
-
   if (safetyRail) {
     // The original right-hand guard rail stays on +x; its top and posts remain inside the source silhouette.
     const x = W / 2 - 0.03, railY = 0.867;
