@@ -133,11 +133,11 @@ async function make(row) {
   for (const x of [-0.52, 0.52]) for (const z of [-0.31, 0.31]) {
     box(clipMat, x, 0.394, z, 0.024, 0.01, 0.018);
   }
-  decal(plaqueMat, 0.265, 0.256, 0.4, 0.27, 0.043, '+z');
-  decal(rulerMat, 0.54827, 0.515, 0.035, 0.105, 0.235, '+x');
+  decal(plaqueMat, 0, 0.256, 0.4005, 0.32, 0.052, '+z');
+  decal(rulerMat, 0.54827, 0.515, 0.035, 0.095, 0.22, '+x');
 
   const textures = [
-    await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="96"><rect width="256" height="96" rx="14" fill="#fff5dc"/><rect x="4" y="4" width="248" height="88" rx="12" fill="none" stroke="#b99052" stroke-width="5"/><g fill="#cead68" stroke="#8b7040" stroke-width="3"><circle cx="20" cy="48" r="7"/><circle cx="236" cy="48" r="7"/></g><path d="M17 45l6 6m210-6l6 6" stroke="#6c5737" stroke-width="2"/><text x="128" y="61" text-anchor="middle" font-family="sans-serif" font-size="37" font-weight="bold" fill="#315b65">해류 순환 실험</text></svg>', 256, 96),
+    await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="96"><rect width="256" height="96" rx="14" fill="#fff5dc"/><rect x="4" y="4" width="248" height="88" rx="12" fill="none" stroke="#b99052" stroke-width="5"/><g fill="#cead68" stroke="#8b7040" stroke-width="3"><circle cx="20" cy="48" r="7"/><circle cx="236" cy="48" r="7"/></g><path d="M17 45l6 6m210-6l6 6" stroke="#6c5737" stroke-width="2"/><text x="128" y="61" text-anchor="middle" font-family="sans-serif" font-size="43" font-weight="bold" fill="#315b65">해류 순환 실험</text></svg>', 256, 96),
     await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="256"><rect width="128" height="256" rx="12" fill="#fff5dc"/><rect x="5" y="5" width="118" height="246" rx="10" fill="none" stroke="#8fbfc4" stroke-width="4"/><text x="64" y="35" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#315b65">수온</text><text x="64" y="61" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#315b65">°C</text><path d="M38 76v145m0-10h22m-22-24h13m-13-24h22m-22-24h13m-13-24h22m-22-24h13" stroke="#315b65" stroke-width="3" fill="none"/></svg>', 128, 256),
   ];
 

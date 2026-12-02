@@ -209,7 +209,8 @@ async function surfaceTextures() {
   const tags = [0, 1, 2].map((i) => `<rect x="${i * 96 + 3}" y="103" width="90" height="64" rx="9" fill="#f8f4e8" stroke="#b8aa94" stroke-width="3"/><text x="${i * 96 + 48}" y="151" text-anchor="middle" font-size="45" fill="#514d44">${i + 1}</text>`).join('');
   const atlas = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="white"/><g font-family="WenQuanYi Zen Hei"><rect x="2" y="2" width="508" height="76" rx="8" fill="#f8f4e8" stroke="#b8aa94" stroke-width="3"/><text x="256" y="59" text-anchor="middle" font-size="48" fill="#514d44">토양층 관찰</text>${tags}<rect x="0" y="184" width="400" height="66" rx="7" fill="#f8f4e8"/><text x="200" y="226" text-anchor="middle" font-size="30" fill="#61594c">관찰 후 제자리에</text><rect x="448" y="112" width="64" height="400" fill="#f8f4e8"/><text x="480" y="136" text-anchor="middle" font-size="18" fill="#61594c">깊이</text>${ticks}<rect x="5" y="278" width="290" height="22" rx="11" fill="#747474"/><path d="M 17 296 h 266" fill="none" stroke="#bcbcbc" stroke-width="3"/><path d="M 14 283 h 272" fill="none" stroke="#4b4b4b" stroke-width="3"/></g></svg>`;
   return [
-    await paintTexture(PALETTE.white, { size: 128, seed: 326, chips: 1 }),
+    // Neutral modulation preserves the source hue, including the saturated turquoise and blue variants.
+    await paintTexture([255, 255, 255], { size: 128, seed: 326, chips: 1 }),
     await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="white"/>${soilDots}</svg>`, 256, 256),
     await drawing(atlas, 512, 512),
   ];
@@ -256,7 +257,12 @@ async function make(row) {
   const glazeAlpha = original.json.materials[glazePrimitive.material].pbrMetallicRoughness.baseColorFactor[3];
   const sleevedMaterial = (name, selector, textureIndex = 1) => {
     const soilColor = sourceColor(original, 2, selector);
-    return material(name, soilColor.map((channel, i) => channel * (1 - glazeAlpha) + originalGlaze[i] * glazeAlpha), textureIndex);
+    // A full linear blend overstates the milky reflection on the original narrow curved sleeves.
+    const curvedReflection = variant === 2
+      ? keyOf(selector) === keyOf(EARTH.humus) ? 0.5 : keyOf(selector) === keyOf(EARTH.brown) ? 0.8 : 1
+      : 1;
+    const alpha = glazeAlpha * curvedReflection;
+    return material(name, soilColor.map((channel, i) => channel * (1 - alpha) + originalGlaze[i] * alpha), textureIndex);
   };
   const baseSelector = variant === 1 ? [42, 154, 159] : variant === 2 ? [55, 121, 80] : [23, 88, 161];
   const baseColor = sourceColor(original, 0, baseSelector);
@@ -368,7 +374,7 @@ async function make(row) {
   for (const sign of [-1, 1]) atlasDecal(gripMaterial, sign * (row.w / 2 + 0.00001), 0.0375, 0, 0.19, 0.019, sign > 0 ? '+x' : '-x', [0, 274, 300, 32]);
 
   fitCatalog(row);
-  return { materials, textures, bake: { strength: 0.045 } };
+  return { materials, textures, bake: { strength: 0.025 } };
 }
 
 export default make;
