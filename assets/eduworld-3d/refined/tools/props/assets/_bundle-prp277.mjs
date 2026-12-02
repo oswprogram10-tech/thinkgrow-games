@@ -106,7 +106,7 @@ export default async function make(row) {
     }
     return primitiveData[0].colors.find((c) => colorKey(c) === [...counts].sort((a, b) => b[1] - a[1])[0][0]).slice(0, 3);
   })();
-  const gillColor = material(bodyColor.map((v) => v * 0.76), `${spec.title} · soft gill and mouth detail`);
+  const gillColor = material(bodyColor.map((v) => v * 0.70), `${spec.title} · soft gill and mouth detail`);
   const rayColor = material(bodyColor.map((v) => Math.min(1, v * 1.08)), `${spec.title} · fin-ray highlights`);
 
   const W = row.w, D = row.d, H = row.h;
@@ -172,7 +172,7 @@ export default async function make(row) {
   };
 
   // Shallow lateral lines, soft gill crescents, and restrained fin-ray accents follow the source hull.
-  const lineRadius = Math.min(W, H) * 0.006;
+  const lineRadius = Math.min(W, H) * 0.009;
   for (const side of [-1, 1]) {
     surfaceLine(side, (t) => D * (-0.30 + t * 0.58), (t) => H * (0.49 + 0.025 * Math.sin(Math.PI * t)), rayColor, lineRadius, 12);
     for (let slit = 0; slit < 2; slit++) {
@@ -193,8 +193,8 @@ export default async function make(row) {
   if (spec.scales) {
     // Small overlapping relief scales, kept within the original olive-bronze body colour family.
     const scaleColor = material(bodyColor.map((v, i) => Math.min(1, v * (i === 2 ? 1.055 : 1.035))), 'Common carp · subtle scale relief');
-    for (const side of [-1, 1]) for (let rowIndex = 0; rowIndex < 2; rowIndex++) for (let i = 0; i < 5; i++) {
-      const z = D * (-0.14 + i * 0.105), y = H * (0.45 + rowIndex * 0.15 + 0.012 * (i % 2));
+    for (const side of [-1, 1]) for (let rowIndex = 0; rowIndex < 3; rowIndex++) for (let i = 0; i < 5; i++) {
+      const z = D * (-0.14 + i * 0.105), y = H * (0.38 + rowIndex * 0.14 + 0.012 * (i % 2));
       const p = atSurface(side, z, y, Math.min(W, H) * 0.002);
       addEllipsoid(scaleColor, p, [W * 0.018, H * 0.027, D * 0.024], 5, 7);
     }

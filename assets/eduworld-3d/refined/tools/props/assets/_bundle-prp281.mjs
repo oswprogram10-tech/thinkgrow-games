@@ -67,7 +67,7 @@ function tap(x, bowlTop, z, { height = 0.12, toward = 0.065, lever = 0.035 } = {
   cylinder(MAT.STEEL, x, (stemBottom + stemTop) / 2, z, 0.012, stemTop - stemBottom, { seg: 12, res: 1 });
   cylinder(MAT.STEEL, x, stemTop, z + toward * 0.48, 0.010, toward, { axis: 'z', seg: 12, res: 1 });
   cylinder(MAT.STEEL, x, stemTop - 0.018, z + toward, 0.008, 0.036, { seg: 10, res: 1 });
-  rounded(MAT.STEEL, x, bowlTop + height - 0.0045, z - lever * 0.45, 0.032, 0.009, lever, 0.003, trim);
+  rounded(MAT.STEEL, x, bowlTop + height - 0.0045, z - lever * 0.5158, 0.032, 0.009, lever, 0.003, trim);
 }
 
 async function labelTexture(label) {
@@ -169,7 +169,7 @@ function makeRound(row) {
   annularLip(MAT.MIST, 0, 0, 0.257, 0.222, 1.264, 1.269, 32);
   // Four-sided faucet and control sit on their original offset sides of the bowl.
   cylinder(MAT.STEEL, 0.132, 1.347, 0, 0.016, 0.186, { seg: 12, res: 1 });
-  cylinder(MAT.STEEL, 0.096, 1.438, 0, 0.015, 0.072, { axis: 'x', seg: 12, res: 1 });
+  cylinder(MAT.STEEL, 0.096, 1.435, 0, 0.015, 0.072, { axis: 'x', seg: 12, res: 1 });
   cylinder(MAT.STEEL, 0.060, 1.416, 0, 0.010, 0.044, { seg: 10, res: 1 });
   rounded(MAT.STEEL, 0.132, 1.443, -0.012, 0.024, 0.014, 0.038, 0.005, trim);
   cylinder(MAT.WATER, -0.204, 1.267, 0, 0.023, 0.018, { seg: 12, bevel: 0.004, res: 1 });

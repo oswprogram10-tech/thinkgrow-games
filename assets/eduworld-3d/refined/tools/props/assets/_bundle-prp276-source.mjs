@@ -83,6 +83,11 @@ export async function source(short) {
     const color = p.colors.values.slice(start * p.colors.width, start * p.colors.width + 3);
     parts[name] = {
       name, kind, positions, normals: p.normals.slice(start * 3, (start + count) * 3), color: [...color, 1],
+      physical: {
+        metallicFactor: p.definition.pbrMetallicRoughness?.metallicFactor ?? 0,
+        roughnessFactor: p.definition.pbrMetallicRoughness?.roughnessFactor ?? 1,
+        ...(p.definition.emissiveFactor ? { emissiveFactor: p.definition.emissiveFactor } : {}),
+      },
       indices: p.indices ? p.indices.filter((_, i, all) => {
         const t = Math.floor(i / 3) * 3; return all.slice(t, t + 3).every(v => v >= start && v < start + count);
       }).map(i => i - start) : Array.from({ length: count }, (_, i) => i),

@@ -15,8 +15,8 @@ function mesh(material, positions, normals, uvs, indices, extra = {}) {
 }
 
 // A hollow arched shade, with the same exterior bounds as each original visor.
-function hood(material, cx, bottom, cz, width, height, depth, angle = 0) {
-  const P = [], N = [], U = [], I = [], n = 8, wall = Math.min(0.006, height * 0.16);
+function hood(material, cx, bottom, cz, width, height, depth, angle = 0, n = 8) {
+  const P = [], N = [], U = [], I = [], wall = Math.min(0.006, height * 0.16);
   const point = (a, inner, z) => [(width / 2 - (inner ? wall : 0)) * Math.cos(a), (height - (inner ? wall : 0)) * Math.sin(a), z];
   const quad = (ps, ns) => {
     const b = P.length / 3; P.push(...ps.flat()); N.push(...ns.flat()); U.push(0, 0, 1, 0, 1, 1, 0, 1); I.push(b, b + 2, b + 1, b, b + 3, b + 2);
@@ -74,29 +74,61 @@ function atlas(material, tile, cx, cy, cz, w, h, facing = '+z') {
   return p;
 }
 
+// The shared writer asks this array to map its definitions to glTF materials.
+// Extend that mapping locally so the original lens emission and brass finish
+// survive, without modifying the shared writer or recolouring any source part.
+function retainSourceShading(materials) {
+  Object.defineProperty(materials, 'map', { value(callback, thisArg) {
+    return Array.prototype.map.call(this, (material, index) => {
+      const result = callback.call(thisArg, material, index, this);
+      if (result?.pbrMetallicRoughness && material.physical) {
+        const { emissiveFactor, ...surface } = material.physical;
+        Object.assign(result.pbrMetallicRoughness, surface);
+        if (emissiveFactor) result.emissiveFactor = emissiveFactor;
+      }
+      return result;
+    });
+  } });
+  return materials;
+}
+
+function surfaceY(part, x, z) {
+  let highest = -Infinity;
+  for (let i = 0; i < part.indices.length; i += 3) {
+    const [a, b, c] = part.indices.slice(i, i + 3).map(index => part.positions.slice(index * 3, index * 3 + 3));
+    const denominator = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+    if (Math.abs(denominator) < 1e-10) continue;
+    const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / denominator;
+    const v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / denominator, w = 1 - u - v;
+    if (Math.min(u, v, w) >= -1e-6) highest = Math.max(highest, u * a[1] + v * b[1] + w * c[1]);
+  }
+  if (!Number.isFinite(highest)) throw new Error('Foot fastener missed its supporting surface');
+  return highest;
+}
+
 export default async function make(row) {
   const original = await source(row.short), p = original.parts, suffix = row.short.slice(-3), heritage = suffix === '004';
-  const materials = [], indices = new Map();
-  const mat = (name, color, texture) => {
-    const key = color.map(v => v.toFixed(6)).join(',') + '/' + texture;
+  const materials = retainSourceShading([]), indices = new Map();
+  const mat = (name, color, texture, physical = {}) => {
+    const key = color.map(v => v.toFixed(6)).join(',') + '/' + texture + '/' + JSON.stringify(physical);
     if (indices.has(key)) return indices.get(key);
-    const i = materials.length; materials.push({ name, color, ...(texture === undefined ? {} : { texture }) }); indices.set(key, i); return i;
+    const i = materials.length; materials.push({ name, color, physical, ...(texture === undefined ? {} : { texture }) }); indices.set(key, i); return i;
   };
   for (const part of Object.values(p)) {
     const lens = /^(red|amber|green|sideRed|sideGreen|lowerRed|lowerAmber|lowerGreen|backRed|backAmber|backGreen|rightRed|rightAmber|rightGreen|leftRed|leftAmber|leftGreen|beacon)$/.test(part.name);
-    part.material = mat(`${part.name} · original ${hex(part.color)}`, part.color, lens ? undefined : 0);
+    part.material = mat(`${part.name} · original ${hex(part.color)}`, part.color, lens ? undefined : 0, part.physical);
     const [x, y, z] = part.center, [w, h, d] = part.size;
     if (part.kind === 'round') {
       roundedBox(part.material, x, y, z, w, h, d, Math.min(0.008, Math.min(w, h, d) * 0.22), CHEAP);
     } else if (/Hood$|^hood$/.test(part.kind)) {
       const angle = { hood: 0, sideHood: 90, backHood: 180, leftHood: -90 }[part.kind];
-      hood(part.material, x, part.min[1], z, Math.abs(angle) === 90 ? d : w, h, Math.abs(angle) === 90 ? w : d, angle);
+      hood(part.material, x, part.min[1], z, Math.abs(angle) === 90 ? d : w, h, Math.abs(angle) === 90 ? w : d, angle, heritage ? 6 : 8);
     } else {
       mesh(part.material, part.positions.slice(), part.normals.slice(), Array.from({ length: part.positions.length / 3 }, (_, i) => [part.positions[i * 3] / 0.2, part.positions[i * 3 + 1] / 0.2]).flat(), part.indices.slice());
     }
   }
   const dark = p.mast.material, housing = p.housing.material;
-  const silver = mat('Brushed fasteners', p.push?.color || rgba(PALETTE.brass), 0);
+  const silver = mat('Brushed fasteners', p.push?.color || p.cornice.color, 0, p.push?.physical || p.cornice.physical);
   const ink = mat('Rubber gaskets', (heritage ? p.mast.color : p.housing.color).map((v, i) => i === 3 ? v : v * 0.65));
   const print = mat('Shared Korean maintenance markings', [1, 1, 1, 1], 2);
   const bolt = (x, y, z, axis = 'z', material = silver, r = 0.007) => cylinder(material, x, y, z, r, 0.004, { axis, seg: 6, res: 100 });
@@ -110,7 +142,7 @@ export default async function make(row) {
     const center = part.center.slice(); center[axis] = (sign === 1 ? part.max[axis] : part.min[axis]) + sign * 0.00035;
     const diameter = part.size[1];
     annulus(ink, center, diameter / 2 + 0.006, 0.005, face);
-    const optical = mat(part.name + ' prismatic face', part.color, 1);
+    const optical = mat(part.name + ' prismatic face', part.color, 1, part.physical);
     const disc = decal(optical, ...center, diameter * 0.91, diameter * 0.91, face);
     // Clip the printed square to a 12-sided disc, using its UVs as a lens map.
     const P = [], N = [], U = [], I = [], normal = [axis === 0 ? sign : 0, 0, axis === 2 ? sign : 0];
@@ -128,8 +160,8 @@ export default async function make(row) {
   // hinge knuckles, key slot and an electrical inspection label.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const x = mx + sx * p.base.size[0] * 0.29, z = mz + sz * p.base.size[2] * 0.29;
-    const footHeight = baseTop * 0.52;
-    cylinder(dark, x, footHeight, z, 0.015, 0.005, { seg: 8, res: 100 }); bolt(x, footHeight + 0.005, z, 'y', silver, 0.01);
+    const footHeight = surfaceY(p.base, x, z);
+    cylinder(dark, x, footHeight - 0.001, z, 0.015, 0.008, { seg: 8, res: 100 }); bolt(x, footHeight + 0.005, z, 'y', silver, 0.01);
   }
   const serviceZ = p.mast.max[2], serviceY = 0.50, serviceW = p.mast.size[0] * 0.7;
   roundedBox(ink, mx, serviceY, serviceZ + 0.001, serviceW, 0.21, 0.004, 0.003, CHEAP);
@@ -177,7 +209,7 @@ export default async function make(row) {
       // Visible panel seams on the retained thick arm and upper brace.
       box(ink, 0.24, 3.101, 0.0405, 0.004, 0.064, 0.001);
       for (const y of [2.34, 2.19, 2.04]) {
-        box(housing, -0.35, y, 0.251, 0.105, 0.009, 0.05);
+        roundedBox(housing, -0.35, y, 0.242, 0.105, 0.009, 0.048, 0.003, CHEAP);
       }
     }
     if (suffix === '003') {
