@@ -50,7 +50,7 @@ function soften(material, x, y, z, w, h, d, radius = 0.014, res = 0.55) {
 
 function wheel(side, x, y, z) {
   const width = 0.15, radius = 0.31, faceX = side * (x + width / 2 + 0.003);
-  cylinder(M.tire, side * x, y, z, radius, width, { axis: 'x', seg: 14, res: 0.3 });
+  cylinder(M.tire, side * x, y, z, radius, width, { axis: 'x', seg: 12, res: 0.3 });
   cylinder(M.navy, faceX, y, z, 0.218, 0.009, { axis: 'x', seg: 14, res: 0.2 });
   cylinder(M.steel, faceX + side * 0.006, y, z, 0.15, 0.012, { axis: 'x', seg: 14, res: 0.2 });
   cylinder(M.ivory, faceX + side * 0.014, y, z, 0.074, 0.012, { axis: 'x', seg: 12, res: 0.2 });
@@ -246,6 +246,7 @@ function addTank(row) {
   // Circular inspection hatch and a short vent on top, with source-metal grey retained.
   cylinder(M.steel, 0, top + 0.052, cz - 0.48, 0.115, 0.105, { axis: 'y', seg: 12, res: 0.2 });
   cylinder(M.navy, 0, top + 0.11, cz - 0.48, 0.067, 0.018, { axis: 'y', seg: 12, res: 0.2 });
+  cylinder(M.steel, 0, top + 0.1085, cz - 0.48, 0.044, 0.045, { axis: 'y', seg: 10, res: 0.2 });
   cylinder(M.amber, 0, top + 0.014, cz + 0.72, 0.055, 0.028, { axis: 'y', seg: 10, res: 0.2 });
   // A compact rear hose outlet and coupling stay at the back end.
   const rear = -D / 2 + 0.09;
@@ -260,7 +261,7 @@ export default async function make(row) {
   const isLadder = short === 'vehicle-fire-engine-002';
   const isWater = short === 'vehicle-fire-engine-003';
   const amber = short === 'vehicle-fire-engine-001' ? C.amber001 : isLadder ? C.amber002 : C.amberMetal003;
-  const axles = isLadder ? [-1.24, -0.43, 1.18].map(z => z * D / 3.8) : [-1.07, 1.07].map(z => z * D / 3.46);
+  const axles = isLadder ? [-1.24, -0.43, 1.18] : [-1.07, 1.07];
   const bodyW = 1.18, cabRoof = H - 0.27;
   const materials = [
     { name: 'Original fire-engine red paint', color: C.red },
@@ -302,8 +303,7 @@ export default async function make(row) {
   else if (isWater) addTank(row);
   else addReels(row, amber);
 
-  // Preserve the source's light/siren cluster at the cab roof; it stays below H unless it is the topmost feature.
-  soften(M.navy, 0, cab.roofY + 0.022, cab.frontTop - 0.12, 0.53, 0.035, 0.18, 0.012, 0.3);
+  // addCab places the source's separate blue/red siren cluster on the cab roof.
   void W;
   return { materials, textures: [label], bake: { rays: 32, far: 0.24, strength: 0.12 } };
 }

@@ -79,15 +79,16 @@ function cab(row, c) {
   const glassY = top - 0.26, glassZ = front - 0.025;
   const pane = soft(c.glass, 0, glassY, glassZ, 0.91, 0.34, 0.018, 0.008);
   transform(pane, { rotX: -13, about: [0, glassY, glassZ] });
+  const mirrorEdge = row.w / 2 - 0.003;
   // Side windows, divided vent pane and simple wiper blades.
   for (const side of [-1, 1]) {
     const paneX = side * 0.535;
     rb(c.glass, paneX, top - 0.27, upperZ - 0.02, 0.018, 0.285, upperD * 0.62, 0.006);
     bx(c.body, paneX + side * 0.011, top - 0.27, upperZ + 0.13, 0.012, 0.29, 0.018);
     // Mirror arm and shell sit outside the door but within the original wheel width.
-    bx(c.steel, side * 0.583, top - 0.59, front - 0.09, 0.105, 0.018, 0.018);
-    rb(c.body, side * 0.66, top - 0.55, front - 0.09, 0.08, 0.105, 0.047, 0.012);
-    bx(c.glass, side * 0.697, top - 0.55, front - 0.09, 0.006, 0.067, 0.025);
+    bx(c.steel, side * (mirrorEdge - 0.09), top - 0.59, front - 0.09, 0.105, 0.018, 0.018);
+    rb(c.body, side * (mirrorEdge - 0.04), top - 0.55, front - 0.09, 0.08, 0.105, 0.047, 0.012);
+    bx(c.glass, side * mirrorEdge, top - 0.55, front - 0.09, 0.006, 0.067, 0.025);
     // Door handle, seam and a sturdy step below the door.
     bx(c.dark, side * 0.542, 0.88, rear + 0.18, 0.01, 0.018, 0.085);
     rb(c.steel, side * 0.575, 0.46, rear + 0.19, 0.14, 0.045, 0.30, 0.009);
@@ -224,9 +225,10 @@ function openBed(row, c, atlas) {
   rb(c.body, 0, 0.77, rear, 1.12, 0.25, 0.07, 0.008);
   rb(c.body, 0, 0.77, front, 1.12, 0.25, 0.07, 0.008);
   // Four separate, warm-toned parcels stay arranged inside the original open bed.
-  for (const z of [-1.03, -0.55]) for (const [i, x] of [-0.34, 0, 0.34].entries()) {
-    crate(c, x, z, i === 1 && z < -0.8);
-  }
+  crate(c, -0.23, -1.03, true);
+  crate(c, 0.23, -1.03, false);
+  crate(c, -0.23, -0.55, false);
+  crate(c, 0.23, -0.55, false);
   for (const side of [-1, 1]) {
     cy(c.steel, side * 0.43, 0.72, rear - 0.04, 0.022, 0.15, 'x', 8, 0.003);
   }
