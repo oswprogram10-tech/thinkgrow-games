@@ -104,7 +104,8 @@ function cylindricalUV(positions, box) {
   return uvs;
 }
 
-const channel = (v) => Math.round(Math.max(0, Math.min(1, v)) * 255);
+const srgb = (v) => v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+const channel = (v) => Math.round(Math.max(0, Math.min(1, srgb(v))) * 255);
 
 async function signatureCoatTexture(component, species) {
   const size = 512, base = component.base.map(channel);
@@ -116,18 +117,19 @@ async function signatureCoatTexture(component, species) {
       for (let i = 0; i < 8; i++) {
         const center = 0.11 + i * 0.105;
         const wave = 0.0055 * Math.sin(u * Math.PI * 6 + i * 1.8) + 0.0025 * Math.sin(u * Math.PI * 18 - i);
-        const width = 0.026 + 0.004 * Math.sin(u * Math.PI * 4 + i * 1.2);
+        const width = 0.044 + 0.006 * Math.sin(u * Math.PI * 4 + i * 1.2);
         if (Math.abs(v - center - wave) < width / 2) return ink;
       }
       return base;
     }
     for (let row = 0; row < 7; row++) for (let around = 0; around < 7; around++) {
-      const centerU = ((around + (row % 2) * 0.5) / 7 + 1) % 1, centerV = 0.12 + row * 0.125;
-      let du = Math.abs(u - centerU); du = Math.min(du, 1 - du);
       const phase = (row * 7 + around) * 1.71;
-      const ru = 0.025 + 0.002 * Math.sin(phase), rv = 0.031 + 0.002 * Math.cos(phase * 0.7);
+      const centerU = (((around + (row % 2) * 0.5) / 7 + 0.012 * Math.sin(phase) + 1) % 1);
+      const centerV = 0.12 + row * 0.125 + 0.008 * Math.cos(phase * 0.7);
+      let du = Math.abs(u - centerU); du = Math.min(du, 1 - du);
+      const ru = 0.034 + 0.003 * Math.sin(phase), rv = 0.042 + 0.003 * Math.cos(phase * 0.7);
       const distance = Math.hypot(du / ru, (v - centerV) / rv);
-      if ((distance > 0.70 && distance < 1.03) || distance < 0.16) return ink;
+      if ((distance > 0.58 && distance < 1.05) || distance < 0.18) return ink;
     }
     return base;
   }, { png: true });

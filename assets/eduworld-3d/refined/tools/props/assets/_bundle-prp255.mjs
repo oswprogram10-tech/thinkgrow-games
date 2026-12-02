@@ -295,5 +295,5 @@ export default async function make(row) {
 
   addWingFeathers(source, wings, primary.color);
   fitCatalog(row);
-  return { materials: source.materials, textures: [], ...(row.short === 'a160-peafowl-001-v1' ? { bake: { strength: 0.18 } } : {}) };
+  return { materials: source.materials, textures: [], ...(row.short === 'a160-peafowl-001-v1' ? { bake: { strength: 0.05 } } : {}) };
 }
