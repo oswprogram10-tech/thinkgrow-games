@@ -83,8 +83,9 @@ function quill(a, b, radius, rootMat, tipMat, sides = 6) {
     }
     mesh(mat, p, n, ix);
   };
-  makeSection(rootMat, 0, 0.54, radius, radius * 0.69);
-  makeSection(tipMat, 0.54, 1, radius * 0.69, 0.0015);
+  // The original quills read mostly pale: keep the charcoal to a short root band.
+  makeSection(rootMat, 0, 0.26, radius, radius * 0.86);
+  makeSection(tipMat, 0.26, 1, radius * 0.86, 0.0015);
 }
 
 function fitCatalog(row) {
