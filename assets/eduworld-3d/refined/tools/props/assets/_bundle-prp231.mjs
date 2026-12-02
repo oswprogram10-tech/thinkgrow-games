@@ -149,7 +149,7 @@ function equipmentDetails(row, components, material, labelMaterial) {
     const basket = components.filter(c => componentColor(c) === '154/108/62' && c.size[0] > 0.30 && c.size[1] > 0.18 && c.center[1] > 0.50 && c.center[1] < 0.82)
       .sort((a, b) => b.size[0] * b.size[1] - a.size[0] * a.size[1])[0];
     if (basket) {
-      patch(labelMaterial, basket, 7, basket.center[0], basket.center[1] + basket.size[1] * 0.04, Math.min(0.19, basket.size[0] * 0.62), Math.min(0.075, basket.size[1] * 0.36), { offset: 0.0012 });
+      patch(labelMaterial, basket, 7, basket.center[0], basket.center[1] + basket.size[1] * 0.04, Math.min(0.13, basket.size[0] * 0.48), Math.min(0.11, basket.size[1] * 0.52), { offset: 0.0012 });
       const pale = material(pigment('218/204/175'));
       for (const f of [-0.30, 0.30]) {
         const y = basket.center[1] + basket.size[1] * f;
@@ -157,7 +157,7 @@ function equipmentDetails(row, components, material, labelMaterial) {
       }
     }
   }
-  if (row.short.includes('coastal-fisher-001')) {
+  if (row.short.includes('coastal-fisher')) {
     const net = components.filter(c => componentColor(c) === '85/109/118' && c.size[0] > 0.20 && c.size[1] > 0.22 && c.size[2] < 0.07 && c.center[1] > 1.0)
       .sort((a, b) => b.size[0] * b.size[1] - a.size[0] * a.size[1])[0];
     if (net) {
@@ -201,12 +201,12 @@ export default async function make(row) {
   if (row.short.includes('fish-market-vendor')) {
     const bib = components.filter(c => rgbKey(c.color) === '218/204/175' && c.size[0] > 0.29 && c.size[1] > 0.40 && c.center[1] > 0.85 && c.center[1] < 1.15)
       .sort((a, b) => b.size[0] * b.size[1] - a.size[0] * a.size[1])[0];
-    if (bib) patch(labelMaterial, bib, roleIndex, bib.center[0], bib.center[1] + bib.size[1] * 0.40, Math.min(0.18, bib.size[0] * 0.58), 0.074);
-    patch(labelMaterial, uniform, 8, uniform.center[0], uniform.center[1] - uniform.size[1] * 0.12, Math.min(0.15, uniform.size[0] * 0.36), 0.062, { back: true });
+    if (bib) patch(labelMaterial, bib, roleIndex, bib.center[0], bib.center[1] + bib.size[1] * 0.40, Math.min(0.14, bib.size[0] * 0.46), 0.115);
+    patch(labelMaterial, uniform, 8, uniform.center[0], uniform.center[1] - uniform.size[1] * 0.12, Math.min(0.14, uniform.size[0] * 0.34), 0.115, { back: true });
   } else {
     const x = uniform.center[0], y = uniform.center[1] + uniform.size[1] * 0.015;
-    patch(labelMaterial, uniform, roleIndex, x, y, Math.min(0.18, uniform.size[0] * 0.43), 0.076);
-    patch(labelMaterial, uniform, 8, x, y - uniform.size[1] * 0.19, Math.min(0.14, uniform.size[0] * 0.35), 0.058, { back: true });
+    patch(labelMaterial, uniform, roleIndex, x, y, Math.min(0.14, uniform.size[0] * 0.34), 0.115);
+    patch(labelMaterial, uniform, 8, x, y - uniform.size[1] * 0.19, Math.min(0.14, uniform.size[0] * 0.34), 0.115, { back: true });
     for (const side of [-1, 1]) {
       const px = x + side * uniform.size[0] * 0.29, py = y - uniform.size[1] * 0.25, pw = uniform.size[0] * 0.16, ph = uniform.size[1] * 0.12;
       surfaceLine(ivory, uniform, [[px - pw / 2, py - ph / 2], [px + pw / 2, py - ph / 2], [px + pw / 2, py + ph / 2], [px - pw / 2, py + ph / 2], [px - pw / 2, py - ph / 2]], 0.0024);

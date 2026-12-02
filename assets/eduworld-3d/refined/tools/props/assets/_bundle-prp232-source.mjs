@@ -94,8 +94,7 @@ export function putOriginal(component, materialFor, { rounded = true, texture = 
     for (let i = 0; i < c.positions.length / 3; i++) {
       const key = key3(c.positions.slice(i * 3, i * 3 + 3));
       if (!neighbours.has(key)) neighbours.set(key, []);
-      const n = c.normals.slice(i * 3, i * 3 + 3);
-      if (!neighbours.get(key).some((v) => dot(v, n) > 0.9999)) neighbours.get(key).push(n);
+      neighbours.get(key).push(c.normals.slice(i * 3, i * 3 + 3));
     }
     const batches = new Map();
     for (let t = 0; t < c.positions.length / 3; t += 3) {
@@ -104,9 +103,9 @@ export function putOriginal(component, materialFor, { rounded = true, texture = 
       const part = batches.get(colorKey);
       for (let a = 0; a < 3; a++) {
         const i = t + a, at = c.positions.slice(i * 3, i * 3 + 3), old = c.normals.slice(i * 3, i * 3 + 3);
-        const near = neighbours.get(key3(at)).filter((n) => dot(n, old) > 0.55);
+        const near = neighbours.get(key3(at));
         const normal = norm(near.reduce((sum, n) => sum.map((v, k) => v + n[k]), [0, 0, 0]));
-        const key = key3(at) + '/' + key3(normal);
+        const key = key3(at);
         let index = part.welded.get(key);
         if (index === undefined) {
           index = part.positions.length / 3; part.welded.set(key, index);

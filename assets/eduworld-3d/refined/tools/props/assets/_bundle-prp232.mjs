@@ -87,6 +87,7 @@ export default async function make(row) {
       const side = center(tank, 0) < xCenter ? -1 : 1;
       cylinderY(trim, center(tank, 0) + side * extent(tank, 0) * 0.31, tank.box.max[1] - 0.11, tank.box.max[2] - 0.018, 0.014, 0.006);
       add(fittings, center(tank, 0) + side * extent(tank, 0) * 0.31, tank.box.max[1] - 0.11, tank.box.max[2] - 0.014, 0.003, 0.003, 0.002, 0.001);
+      add(trim, center(tank, 0), center(tank, 1) - 0.035, tank.box.max[2] - 0.008, extent(tank, 0) * 0.77, 0.014, 0.005, 0.002);
     }
     const torch = first((c) => c.pi === 0 && c.box.size[1] > 0.12 && c.box.size[1] < 0.19 && c.box.center[1] > 1.05 && c.box.center[1] < 1.35 && Math.abs(c.box.center[0] - xCenter) > 0.18);
     if (torch) {
@@ -107,6 +108,9 @@ export default async function make(row) {
       add(bodyTone, px, py, pz + 0.002, extent(radio, 0) * 0.72, extent(radio, 1) * 0.66, 0.006, 0.004);
       for (let i = 0; i < 3; i++) add(trim, px - extent(radio, 0) * 0.19 + i * extent(radio, 0) * 0.19, py, pz + 0.007, 0.006, 0.011, 0.003, 0.001);
       cylinderY(trim, px, py + extent(radio, 1) * 0.36, pz + 0.004, 0.005, 0.01);
+      const tagW = Math.min(0.048, extent(radio, 0) * 0.78), tagH = 0.022, tagY = py - extent(radio, 1) * 0.28;
+      add(trim, px, tagY, pz + 0.008, tagW + 0.004, tagH + 0.004, 0.004, 0.0015);
+      decal(labelMat, px, tagY, pz + 0.0105, tagW, tagH, '+z');
     }
   } else {
     const carriedCase = first((c) => c.pi === 0 && c.box.center[1] > 0.5 && c.box.center[1] < 0.9 && c.box.size[0] > 0.2 && c.box.size[0] < 0.34 && Math.abs(c.box.center[0] - xCenter) > 0.18);
@@ -114,11 +118,16 @@ export default async function make(row) {
       const px = center(carriedCase, 0), py = carriedCase.box.max[1], pz = center(carriedCase, 2);
       for (const sx of [-1, 1]) add(fittings, px + sx * extent(carriedCase, 0) * 0.22, py + 0.003, pz, 0.01, 0.006, 0.016, 0.002);
       add(trim, px, py - 0.018, carriedCase.box.max[2] + 0.002, extent(carriedCase, 0) * 0.36, 0.006, 0.003, 0.001);
+      const caseTagW = Math.min(0.088, extent(carriedCase, 0) * 0.36), caseTagH = 0.035;
+      const caseTagY = center(carriedCase, 1) - 0.015, caseFront = carriedCase.box.max[2] + 0.001;
+      add(trim, px, caseTagY, caseFront, caseTagW + 0.004, caseTagH + 0.004, 0.003, 0.0015);
+      decal(labelMat, px, caseTagY, caseFront + 0.002, caseTagW, caseTagH, '+z');
       const frontPanel = parts.find((c) => c.pi === 0 && c.box.center[1] > 0.9 && c.box.center[1] < 1.35 && c.box.center[2] < -0.08 && c.box.size[0] > 0.18 && c.color[0] > 0.75);
       if (frontPanel) {
         const backY = center(frontPanel, 1) + extent(frontPanel, 1) * 0.04;
         add(bodyTone, center(frontPanel, 0), backY, frontPanel.box.min[2] + 0.004, extent(frontPanel, 0) * 0.53, 0.068, 0.006, 0.006);
         add(trim, center(frontPanel, 0), backY, frontPanel.box.min[2] + 0.008, extent(frontPanel, 0) * 0.3, 0.004, 0.003, 0.001);
+        decal(labelMat, center(frontPanel, 0), backY, frontPanel.box.min[2] + 0.008, Math.min(0.075, extent(frontPanel, 0) * 0.34), 0.038, '-z');
       }
     }
   }
