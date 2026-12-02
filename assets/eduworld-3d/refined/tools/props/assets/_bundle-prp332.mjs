@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { allParts, box, roundedBox, cylinder, decal } from '../../kit.mjs';
+import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
 import { PALETTE, drawing } from '../../style.mjs';
 
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -44,7 +44,7 @@ function loadOriginal(short) {
 }
 
 function putOriginal(source, materials) {
-  const { json, accessor } = source, byMatColor = new Map(), materialFor = new Map();
+  const { json, accessor } = source, materialFor = new Map();
   const createMaterial = (sourceIndex, rgb) => {
     const key = `${sourceIndex}:${rgb.join(',')}`;
     if (materialFor.has(key)) return materialFor.get(key);
@@ -105,7 +105,8 @@ async function addDetails(short, materials, textures) {
   materials.push({ name: 'Survey fascia graphics', texture: 0, alpha: 'blend' });
   const cream = materials.length;
   materials.push({ name: 'Ivory acrylic retaining clips', color: [...PALETTE.cream.map((v) => v / 255), 1] });
-  const brass = materials.length;
+  const sideScale = materials.length;
+  materials.push({ name: 'Side depth gauge overlay', texture: 1, alpha: 'blend' });
   const rubber = materials.length;
   materials.push({ name: 'Non-slip feet', color: [0.17, 0.22, 0.24, 1] });
 
@@ -114,9 +115,15 @@ async function addDetails(short, materials, textures) {
     `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="128"><g fill="#cead68" stroke="#7d633a" stroke-width="3"><circle cx="31" cy="64" r="8"/><circle cx="993" cy="64" r="8"/></g><g stroke="#f0d88f" stroke-width="5" stroke-linecap="round"><path d="M90 28v34m42-21v21m42-34v34m42-21v21m42-34v34m42-21v21"/><path d="M934 28v34m-42-21v21m-42-34v34m-42-21v21m-42-34v34m-42-21v21"/></g><rect x="340" y="20" width="344" height="88" rx="14" fill="#f2ead6" stroke="#9d8050" stroke-width="6"/><circle cx="364" cy="64" r="7" fill="#68553b"/><circle cx="660" cy="64" r="7" fill="#68553b"/><text x="512" y="78" text-anchor="middle" font-family="sans-serif" font-size="37" font-weight="bold" fill="#314957">${text}</text><g fill="#f2ead6" stroke="#806a46" stroke-width="4"><circle cx="31" cy="94" r="10"/><circle cx="993" cy="94" r="10"/></g></svg>`,
     512, 64,
   ));
+  textures.push(await drawing(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128"><rect x="4" y="4" width="248" height="120" rx="12" fill="#f2ead6" fill-opacity="0.84" stroke="#9d8050" stroke-width="5"/><text x="128" y="38" text-anchor="middle" font-family="sans-serif" font-size="28" font-weight="bold" fill="#314957">수심</text><path d="M74 55v53m0-5h32m-32-12h20m-20-12h32m-32-12h20m-20-12h32" fill="none" stroke="#806a46" stroke-width="4" stroke-linecap="round"/><text x="156" y="77" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#314957">0 · 5 · 10</text><text x="156" y="103" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#68553b">cm</text></svg>',
+    192, 96,
+  ));
 
   // Transparent ink keeps the original coloured fascia visible beneath the title, graduations and screws.
   decal(plaque, 0, 0.054, 0.435, 1.08, 0.101, '+z');
+  // A compact side depth gauge provides a second reading without covering the contoured basin.
+  decal(sideScale, 0.652, 0.278, 0, 0.22, 0.11, '+x');
 
   // Small removable acrylic clips capture the clear survey cover at its four corners.
   for (const x of [-0.604, 0.604]) for (const z of [-0.388, 0.388]) {

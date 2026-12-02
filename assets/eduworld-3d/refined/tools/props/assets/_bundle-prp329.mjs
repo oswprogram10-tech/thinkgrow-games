@@ -14,12 +14,12 @@ async function labelAtlas() {
     ['광원', '전원', '유리 주의'],
   ];
   const tiles = labels.flatMap((line, row) => line.map((text, col) => {
-    const x = col * 170, y = row * 112;
-    return `<g transform="translate(${x},${y})"><rect width="170" height="112" fill="#ffefbc"/>` +
-      '<rect x="7" y="12" width="156" height="88" rx="8" fill="none" stroke="#896a39" stroke-width="2"/>' +
-      `<text x="85" y="65" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="25" fill="#253747">${text}</text></g>`;
+    const x = col * 170, y = row * 56;
+    return `<g transform="translate(${x},${y})"><rect width="170" height="56" fill="#ffefbc"/>` +
+      '<rect x="5" y="5" width="160" height="46" rx="6" fill="none" stroke="#896a39" stroke-width="2"/>' +
+      `<text x="85" y="37" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="27" fill="#253747">${text}</text></g>`;
   })).join('');
-  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="510" height="224">${tiles}</svg>`, 510, 224);
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="510" height="112">${tiles}</svg>`, 510, 112);
 }
 
 function label(material, tile, x, y, z, w, h, face = 'up') {
@@ -54,11 +54,11 @@ function copyPart(source, material) {
 }
 
 function screw(material, slot, x, y, z, face = 'up', radius = 0.004) {
-  const axis = face === 'up' ? 'y' : face;
+  const axis = face === 'up' ? 'y' : face.replace('-', '');
   cylinder(material, x, y, z, radius, 0.0016, { axis, seg: 8, res: 0.5 });
-  const offset = face === 'x' ? -0.0009 : 0.0009;
+  const offset = face === 'x' || face.startsWith('-') ? -0.0009 : 0.0009;
   if (face === 'up') box(slot, x, y + offset, z, radius * 1.15, 0.00035, 0.00075);
-  else if (face === 'x') box(slot, x + offset, y, z, 0.00035, 0.00075, radius * 1.15);
+  else if (axis === 'x') box(slot, x + offset, y, z, 0.00035, 0.00075, radius * 1.15);
   else box(slot, x, y, z + offset, radius * 1.15, 0.00075, 0.00035);
 }
 
@@ -115,7 +115,15 @@ export default async function make(row) {
 
   // Copy every ray, spectrum strip, slit, prism edge and closed triangular glass body from this exact source.
   // The original glass is alpha 0.13 with BLEND; the solid faces are essential to the optical lesson.
-  for (const piece of pieces.filter((p) => p.material >= 2)) copyPart(piece, assigned.get(piece));
+  for (const piece of pieces.filter((p) => p.material >= 2)) {
+    copyPart(piece, assigned.get(piece));
+    if (source.json.materials[piece.material].doubleSided) {
+      // kit.mjs does not write doubleSided. Explicit back faces preserve the source's same 0.13 alpha and tint.
+      const reverse = [];
+      for (let i = 0; i < piece.indices.length; i += 3) reverse.push(piece.indices[i], piece.indices[i + 2], piece.indices[i + 1]);
+      copyPart({ ...piece, indices: reverse, normals: piece.normals.map((v) => -v) }, assigned.get(piece));
+    }
+  }
 
   const printed = materials.length;
   materials.push({ name: 'Shared Korean lab label atlas', texture: 0 });
@@ -130,6 +138,21 @@ export default async function make(row) {
   box(ivoryMat, -0.445, 0.535, 0.0842, 0.0012, 0.007, 0.0007);
   cylinder(brassMat, -0.411, 0.535, 0.083, 0.0045, 0.002, { axis: 'z', seg: 8, res: 0.5 });
   cylinder(ivoryMat, -0.411, 0.535, 0.0842, 0.0025, 0.0008, { axis: 'z', seg: 8, res: 0.5 });
+  label(printed, 4, -0.437, 0.513, 0.0823, 0.041, 0.014, '+z');
+
+  // The opposite side gets the same fitted cover, with a recessed supply socket and restrained grille detail.
+  roundedBox(footMat, -0.43, 0.601, -0.0804, 0.114, 0.18, 0.001, 0.0004, rounded);
+  roundedBox(frameMat, -0.43, 0.601, -0.081, 0.11, 0.176, 0.001, 0.0004, rounded);
+  for (const x of [-0.477, -0.383]) for (const y of [0.522, 0.68]) screw(brassMat, footMat, x, y, -0.082, '-z', 0.0028);
+  for (let i = 0; i < 5; i++) box(footMat, -0.43, 0.601 + i * 0.012, -0.0818, 0.057, 0.0024, 0.0007);
+  cylinder(footMat, -0.43, 0.551, -0.082, 0.0105, 0.0018, { axis: 'z', seg: 10, res: 0.5 });
+  cylinder(brassMat, -0.43, 0.551, -0.0831, 0.004, 0.001, { axis: 'z', seg: 8, res: 0.5 });
+
+  // Four fine axial grip marks sit on the original brass collar, without changing its size or profile.
+  for (const z of [-0.025, -0.009, 0.009, 0.025]) {
+    const y = 0.625 + Math.sqrt(0.04 ** 2 - z ** 2);
+    box(brassMat, -0.34, y + 0.0002, z, 0.032, 0.0008, 0.0012);
+  }
 
   // Broad original shoes receive a shallow mould seam and a centred retaining screw on their outward faces.
   for (const foot of feet) {
@@ -163,6 +186,6 @@ export default async function make(row) {
   return {
     materials,
     textures: [await labelAtlas(), await paintTexture([255, 255, 255], { seed: 329, size: 64, chips: 1 })],
-    bake: { strength: 0.08 },
+    bake: { strength: 0.04 },
   };
 }
