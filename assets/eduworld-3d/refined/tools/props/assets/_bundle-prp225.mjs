@@ -254,6 +254,12 @@ export default async function make(row) {
     line(torso, [tx - tw * 0.38, ty - th * 0.36], [tx + tw * 0.38, ty - th * 0.36], seamWidth * 0.8, front);
     for (const side of [-1, 1]) line(torso, [tx + side * tw * 0.43, ty - th * 0.22], [tx + side * tw * 0.42, ty + th * 0.22], seamWidth * 0.75, front);
   }
+  if (role === 'laboratory') {
+    for (const side of [-1, 1]) {
+      line(torso, [tx + side * tw * 0.08, ty + th * 0.39], [tx + side * tw * 0.28, ty + th * 0.10], seamWidth * 1.08, true);
+      line(torso, [tx + side * tw * 0.28, ty + th * 0.10], [tx + side * tw * 0.34, ty - th * 0.34], seamWidth * 0.88, true);
+    }
+  }
   const pocketX = tx - tw * 0.23, pocketY = ty + th * 0.03;
   const pocketW = tw * 0.23, pocketH = th * 0.15;
   for (const [a, b] of [
@@ -266,6 +272,15 @@ export default async function make(row) {
     tw * 0.19, th * 0.115, [0.51, 0.51, 0.48, 0.48], limits);
   const buttons = role === 'laboratory' ? 2 : 3;
   for (let i = 0; i < buttons; i++) addDot(torso.geometry, ink, tx + tw * 0.10, ty + th * (0.16 - i * 0.17), 0.0031 * scaled, limits);
+  const cuffs = source.filter(p => CLOSE(p.color, outfit) && p.size[0] > 0.055 && p.size[0] < 0.13 &&
+    p.size[1] > 0.065 && Math.abs(p.center[0] - tx) > tw * 0.45 && p.center[1] < ty);
+  for (const cuff of cuffs) {
+    const x = cuff.center[0], y = cuff.center[1], half = cuff.size[0] * 0.24;
+    for (const front of [true, false]) {
+      line(cuff, [x - half, y - cuff.size[1] * 0.17], [x + half, y - cuff.size[1] * 0.17], seamWidth * 0.78, front);
+      line(cuff, [x - half, y - cuff.size[1] * 0.24], [x + half, y - cuff.size[1] * 0.24], seamWidth * 0.55, front);
+    }
+  }
   // Pant creases, knee bar tacks and shoe welts stay inside the original limbs.
   for (const index of [1, 7]) {
     const leg = source[index], x = leg.center[0];

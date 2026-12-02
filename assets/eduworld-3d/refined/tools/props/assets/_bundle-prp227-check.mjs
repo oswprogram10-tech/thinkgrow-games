@@ -9,10 +9,10 @@ const rows = readFileSync(`${ROOT}/oc/runs/prp227/list.tsv`, 'utf8').trim().spli
 const command = process.argv[2] || 'check';
 function run(args, cwd, env = {}) { const r = spawnSync(process.execPath, args, { cwd, stdio: 'inherit', env: { ...process.env, ...env } }); if (r.status !== 0) throw new Error(`${args[0]} exited ${r.status}`); }
 if (command === 'build') for (const row of rows) run(['build.mjs', '--asset', row.id], tools);
-else if (command === 'render') {
+else if (command === 'render' || command === 'render-back') {
   const output = `${ROOT}/oc/runs/prp227/cmp.png`, args = ['ev.cjs', output];
   for (const row of rows) args.push(`${row.name} 원본@3.4@0.81=orig-bld/${row.short}.glb`, `${row.name} 개선@3.4@0.81=${join(refined, basename(row.path))}`);
-  run(args, `${ROOT}/refine`); console.log(output);
+  run(args, `${ROOT}/refine`, { VIEWS: JSON.stringify([[command === 'render-back' ? '뒤' : '앞', command === 'render-back' ? Math.PI + 0.7 : 0.55]]) }); console.log(output);
 } else {
   for (const row of rows) {
     const file = join(refined, basename(row.path)), model = readGlb(file), g = model.gltf;

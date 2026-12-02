@@ -125,6 +125,16 @@ export default async function make(row) {
   stroke(torso, seam, [[cx - tw * 0.4, cy + th * 0.19], [cx - tw * 0.18, cy + th * 0.24], [cx, cy + th * 0.25], [cx + tw * 0.18, cy + th * 0.24], [cx + tw * 0.4, cy + th * 0.19]], 0.0025, false);
   for (const side of [-1, 1]) line(torso, seam, [cx + side * tw * 0.31, y0 + 0.065], [cx + side * tw * 0.37, cy + th * 0.1], 0.0023);
   patch(C[L.badge], atlas, TILES[L.kind]);
+  // Arm details use each posed sleeve's own surface, including the raised arm.
+  const shoulders = L.kind === 'dance' ? [21, 33] : [15, 26], cuffs = L.kind === 'dance' ? [22, 34] : [18, 29];
+  for (const si of shoulders) {
+    const p = C[si], [x, y] = p.box.center, [w, h] = p.box.size;
+    stroke(p, seam, [[x - w * 0.3, y + h * 0.1], [x - w * 0.08, y + h * 0.27], [x + w * 0.18, y + h * 0.22]], 0.0023);
+  }
+  for (const ci of cuffs) {
+    const p = C[ci], [x, y] = p.box.center, [w, h] = p.box.size;
+    for (const off of [-0.12, 0.04]) line(p, seam, [x - w * 0.31, y + h * off], [x + w * 0.31, y + h * off], 0.0017, true, 6);
+  }
   for (const pi of L.trim) {
     const p = C[pi], [x, y] = p.box.center, [w, h] = p.box.size;
     if (h > w * 1.5) { line(p, thread, [x - w * 0.3, y - h * 0.43], [x - w * 0.3, y + h * 0.43], 0.0012); line(p, thread, [x + w * 0.3, y - h * 0.43], [x + w * 0.3, y + h * 0.43], 0.0012); }
@@ -144,8 +154,9 @@ export default async function make(row) {
   }
   for (const hi of L.hair) {
     const p = C[hi], [x, y] = p.box.center, [w, h] = p.box.size;
-    for (const side of [true, false]) for (const t of [-0.24, 0, 0.24]) {
-      stroke(p, t === 0 ? hairLight : hairLine, Array.from({ length: 9 }, (_, i) => { const f = i / 8; return [x + w * (t + Math.sin(f * Math.PI) * 0.065), y + h * (0.34 - f * 0.67)]; }), 0.0017, side);
+    const small = h < 0.15 && w < 0.12, segments = small ? 4 : 8;
+    for (const side of [true, false]) for (const t of small ? [-0.15, 0.15] : [-0.24, 0, 0.24]) {
+      stroke(p, t === 0 ? hairLight : hairLine, Array.from({ length: segments + 1 }, (_, i) => { const f = i / segments; return [x + w * (t + Math.sin(f * Math.PI) * 0.065), y + h * (0.34 - f * 0.67)]; }), small ? 0.0013 : 0.0017, side);
     }
   }
   for (const pi of L.pupils) { const p = C[pi]; spot(p, trim, p.box.center[0] - p.box.size[0] * 0.16, p.box.center[1] + p.box.size[1] * 0.17, 0.0016, 0.0021); }
@@ -154,6 +165,10 @@ export default async function make(row) {
   if (L.kind === 'dance') {
     const hip = C[L.hips], [x, y] = hip.box.center, [w, h] = hip.box.size;
     line(hip, seam, [x - w * 0.33, y + h * 0.1], [x + w * 0.33, y + h * 0.1], 0.003);
+    patch(C[L.trim.at(-1)], atlas, TILES.rhythm);
+    const cordY = y - h * 0.08;
+    stroke(hip, trim, [[x, cordY], [x - 0.025, cordY + 0.011], [x - 0.033, cordY - 0.004], [x - 0.012, cordY - 0.009], [x, cordY], [x + 0.023, cordY + 0.01], [x + 0.032, cordY - 0.005], [x + 0.012, cordY - 0.009], [x, cordY]], 0.0022);
+    for (const sign of [-1, 1]) line(hip, trim, [x, cordY], [x + sign * 0.013, cordY - 0.033], 0.0022, true, 4);
     const ribbon = C[L.ribbon];
     // A narrow centre stitch follows the original zigzag streamer.
     const unique = [], seen = new Set();
@@ -181,8 +196,15 @@ export default async function make(row) {
       const yy = neck.box.max[1] - 0.025 - i * 0.028, xx = neck.box.center[0] + side * 0.023, zz = zAt(neck, neck.box.center[0], yy) || neck.box.center[2];
       cylinder(tail, xx, yy, zz, 0.005, 0.012, { axis: 'x', seg: 8, res: 1 });
     }
-    const bow = C[L.bow], [bx, by] = bow.box.center, [bw, bh] = bow.box.size;
-    line(bow, trim, [bx - bw * 0.44, by + bh * 0.43], [bx + bw * 0.44, by - bh * 0.43], 0.0022, true, 32);
+    const bow = C[L.bow], ends = [bow.box.min[1], bow.box.max[1]].map(target => {
+      const pts = [];
+      for (let i = 0; i < bow.positions.length; i += 3) if (Math.abs(bow.positions[i + 1] - target) < bow.box.size[1] * 0.045) pts.push(bow.positions.slice(i, i + 3));
+      return [0, 1, 2].map(k => pts.reduce((s, p) => s + p[k], 0) / pts.length);
+    });
+    const a = mix(ends[0], ends[1], 0.04), b = mix(ends[0], ends[1], 0.96);
+    line(bow, trim, a, b, 0.0018, true, 30);
+    const frog = mix(ends[0], ends[1], 0.11);
+    roundedBox(tail, frog[0], frog[1], frog[2] + 0.002, 0.015, 0.014, 0.012, 0.002, { seg: 1, res: 2 });
     // Ivory cuffs remain ivory; the original blue tie keeps its own colour.
     for (const li of L.trim) { const p = C[li], [tx, ty] = p.box.center; line(p, seam, [tx - p.box.size[0] * 0.34, ty - p.box.size[1] * 0.3], [tx + p.box.size[0] * 0.34, ty - p.box.size[1] * 0.3], 0.0015); }
   } else {
@@ -199,6 +221,8 @@ export default async function make(row) {
       line(cap, seam, [hx - hw * 0.32, hy - hh * 0.12], [hx + hw * 0.32, hy - hh * 0.12], 0.003, front);
       for (const sign of [-1, 1]) stroke(cap, thread, [[hx + sign * hw * 0.1, hy + hh * 0.3], [hx + sign * hw * 0.18, hy + hh * 0.14], [hx + sign * hw * 0.24, hy - hh * 0.08]], 0.0016, front);
     }
+    const brim = C[L.brim];
+    line(brim, seam, [brim.box.center[0] - brim.box.size[0] * 0.38, brim.box.center[1]], [brim.box.center[0] + brim.box.size[0] * 0.38, brim.box.center[1]], 0.0016, true, 8);
     const pouch = C[L.pouch], [px, py] = pouch.box.center, [pw, ph] = pouch.box.size, stitch = mat('Pouch edge · original warm tan', tint(pouch.color, 0.72));
     stroke(pouch, stitch, [[px - pw * 0.37, py + ph * 0.3], [px, py + ph * 0.12], [px + pw * 0.37, py + ph * 0.3]], 0.002);
     spot(pouch, blue, px, py + ph * 0.14, 0.004);
@@ -218,5 +242,5 @@ export default async function make(row) {
   const pointCount = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
   if (pointCount > 6000) throw new Error(`prp227 hard point budget: ${pointCount}`);
   if (tex.length > 6) throw new Error('prp227 texture budget');
-  return { materials, textures: tex, bake: { rays: 24, far: 0.06, strength: 0.19 } };
+  return { materials, textures: tex, bake: { rays: 24, far: 0.045, strength: 0.10 } };
 }

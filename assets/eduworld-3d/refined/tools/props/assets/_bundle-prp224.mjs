@@ -59,6 +59,8 @@ function commonDetails(parts, l, m) {
   stitchRect(apron, thread, 0.008, '+z', true);
   stitchRect(pocket, pocketThread, 0.007, '+z', true);
   stitchRect(pouch, shade, 0.008, '+z', false);
+  const hemY = apron.min[1] + 0.018;
+  surfacePath(apron, thread, [[apron.min[0] + 0.018, hemY], [apron.max[0] - 0.018, hemY]], 0.0024);
   const pocketTop = pocket.max[1] - 0.004;
   surfacePath(pocket, shirtThread, [[pocket.min[0] + 0.009, pocketTop], [pocket.max[0] - 0.009, pocketTop]], 0.0032);
   for (const x of [pocket.min[0] + 0.009, pocket.max[0] - 0.009]) {
@@ -72,12 +74,22 @@ function commonDetails(parts, l, m) {
     disk(brass, at, 0.005, 0.005, [0, 0, 1], 10);
     disk(thread, add(at, [0, 0, 0.0002]), 0.0017, 0.0017, [0, 0, 1], 8);
   }
-  const badge = parts[l.badge];
-  atlasDecal(badgeMat, l.label, [badge.center[0], badge.center[1], badge.max[2] + 0.0013], badge.size[0] * 0.92, badge.size[1] * 0.9);
+  atlasDecal(badgeMat, l.label, [apron.center[0], apron.min[1] + 0.075, apron.max[2] + 0.0013], 0.072, 0.038);
   for (const side of [-1, 1]) {
     const x = shirt.center[0] + side * 0.068, y = shirt.max[1] - 0.02;
     surfacePath(shirt, shirtThread, [[x - side * 0.02, y + 0.001], [x, y - 0.013], [x + side * 0.032, y - 0.022]], 0.003);
   }
+  // Two small original-colour fasteners and an embroidered yoke define the work tunic above its bib.
+  const shirtButtons = m.shade('Tunic fasteners in original cloth tone', shirt.color, 0.72);
+  for (const dy of [0.025, 0.066]) {
+    const p = surface(shirt, shirt.center[0], shirt.max[1] - dy);
+    if (p) {
+      disk(brass, p, 0.0038, 0.0038, [0, 0, 1], 10);
+      disk(shirtButtons, [p[0], p[1] - 0.009, p[2]], 0.0022, 0.0022, [0, 0, 1], 8);
+    }
+  }
+  const yokeY = shirt.max[1] - 0.09;
+  surfacePath(shirt, shirtThread, [[shirt.min[0] + 0.035, yokeY - 0.018], [shirt.center[0], yokeY], [shirt.max[0] - 0.035, yokeY - 0.018]], 0.003);
   // Narrow cuff seams, laid directly on the existing sleeves in their individual poses.
   for (const i of [16, 28]) {
     const c = parts[i];
@@ -219,7 +231,7 @@ function painterDetails(parts, l, m, common) {
   if (l.shaft !== undefined) {
     const shaft = parts[l.shaft], grain = m.shade('Brush handle grain', shaft.color, 0.86);
     surfacePath(shaft, grain, [[shaft.center[0], shaft.min[1] + 0.025], [shaft.center[0], shaft.max[1] - 0.025]], 0.0018);
-    for (const y of [shaft.min[1] + 0.03, shaft.max[1] - 0.032]) surfacePath(shaft, common.metal, [[shaft.min[0] + 0.004, y], [shaft.max[0] - 0.004, y]], 0.0022);
+    for (const y of [shaft.min[1] + 0.03, shaft.max[1] - 0.032]) surfacePath(shaft, grain, [[shaft.min[0] + 0.004, y], [shaft.max[0] - 0.004, y]], 0.0022);
   }
   for (const [index, strips, factor] of [[l.ferrule, 2, 0.79]]) {
     if (index === undefined) continue;
