@@ -44,8 +44,11 @@ function sideQuad(material, side, x, profile) {
 }
 
 function soften(material, x, y, z, w, h, d, radius = 0.014, res = 0.55) {
+  // Tiny applied hardware, vents, louvers and labels are clean, faceted parts;
+  // reserve rounded grids for the larger body forms to stay within the GLB budget.
+  if (Math.min(w, h, d) < 0.065 || Math.max(w, h, d) < 0.28) return box(material, x, y, z, w, h, d, { uv: 0.55 });
   const r = Math.max(0.001, Math.min(radius, w * 0.42, h * 0.42, d * 0.42));
-  return roundedBox(material, x, y, z, w, h, d, r, { seg: 1, res, uv: 0.55 });
+  return roundedBox(material, x, y, z, w, h, d, r, { seg: 1, res: Math.max(1.4, res), uv: 0.55 });
 }
 
 function wheel(side, x, y, z) {
