@@ -5,7 +5,7 @@ import { labelTexture } from '../../style.mjs';
 
 const C = {
   ivory: [1, 0.939, 0.738, 1],
-  dark: [0.034, 0.07, 0.125, 1],
+  dark: [0.04, 0.054, 0.068, 1],
   red: [0.799, 0.153, 0.117, 1],
   brown: [0.407, 0.216, 0.107, 1],
   blue: [0.089, 0.347, 0.631, 1],
@@ -62,18 +62,20 @@ function conePoint(material, axis, cx, cy, cz, baseAt, tipAt, radius, sides = 8)
   for (let i = 0; i < sides; i++) {
     const a = (2 * Math.PI * i) / sides;
     ring.push(axis === 'x' ? [baseAt, cy + radius * Math.sin(a), cz + radius * Math.cos(a)]
-      : [cx + radius * Math.cos(a), cy + radius * Math.sin(a), baseAt]);
+      : axis === 'y' ? [cx + radius * Math.cos(a), baseAt, cz + radius * Math.sin(a)]
+        : [cx + radius * Math.cos(a), cy + radius * Math.sin(a), baseAt]);
   }
-  const tip = axis === 'x' ? [tipAt, cy, cz] : [cx, cy, tipAt];
+  const tip = axis === 'x' ? [tipAt, cy, cz] : axis === 'y' ? [cx, tipAt, cz] : [cx, cy, tipAt];
   const delta = tipAt - baseAt, length = Math.abs(delta), direction = Math.sign(delta);
   const faces = [];
   for (let i = 0; i < sides; i++) {
-    const j = (i + 1) % sides, baseCenter = axis === 'x' ? [baseAt, cy, cz] : [cx, cy, baseAt];
+    const j = (i + 1) % sides, baseCenter = axis === 'x' ? [baseAt, cy, cz] : axis === 'y' ? [cx, baseAt, cz] : [cx, cy, baseAt];
+    const along = axis === 'x' ? 0 : axis === 'y' ? 1 : 2;
     const radial = [0, 1, 2].map((k) => (ring[i][k] + ring[j][k]) / 2 - baseCenter[k]);
-    radial[axis === 'x' ? 0 : 2] = 0;
-    const normal = [...radial]; normal[axis === 'x' ? 0 : 2] = direction * radius / length;
+    radial[along] = 0;
+    const normal = [...radial]; normal[along] = direction * radius / length;
     faces.push([ring[i], ring[j], tip, normal]);
-    const baseNormal = [0, 0, 0]; baseNormal[axis === 'x' ? 0 : 2] = -direction;
+    const baseNormal = [0, 0, 0]; baseNormal[along] = -direction;
     faces.push([baseCenter, ring[j], ring[i], baseNormal]);
   }
   return addTrianglePart(material, faces);
@@ -160,17 +162,18 @@ export default async function make(row) {
     roundArrow(MAT.red, 'x', [-0.3821, 0.6358, 0.14, 0.014, 0.2858], [-0.2625, -0.1867, 0.0392]);
     roundArrow(MAT.red, 'x', [0.3821, 0.6358, 0.1393, 0.014, 0.2858], [0.2625, 0.1867, 0.0392]);
   } else if (id === '002') {
-    // Matching brown blocks with cyan caps, a visible orange spreading boundary,
-    // and the opposed pair of arrows from the source lesson diagram.
-    const centers = [-0.3035, 0.3035], bottom = 0.344, top = 0.5775, plateW = 0.60, plateD = 0.584;
+    // Preserve the original separated plates, exposed magma in the center gap,
+    // its yellow upward arrow, and the opposed red spreading arrows.
+    const centers = [-0.338335, 0.338335], bottom = 0.34417, top = 0.5775, plateW = 0.53667, plateD = 0.58334;
     for (const x of centers) {
       roundedBox(MAT.brown, x, (bottom + top) / 2, 0, plateW, top - bottom, plateD, 0.009, { seg: 2, res: 0.16 });
-      roundedBox(MAT.cyan, x, (top + 0.6) / 2, 0, plateW, 0.6 - top, plateD, 0.005, { seg: 1, res: 0.2 });
+      roundedBox(MAT.cyan, x, (0.57867 + 0.59967) / 2, 0, plateW, 0.59967 - 0.57867, plateD, 0.005, { seg: 1, res: 0.2 });
     }
     roundedBox(MAT.orange, 0, 0.42, 0, 0.104, 0.152, 0.584, 0.006, { seg: 1, res: 0.2 });
-    faceBolts(MAT.dark, [-0.57, -0.04, 0.04, 0.57], [0.38, 0.54], 0.292);
-    plateLabel(MAT.ivory, MAT.plateLabel, -0.3035, 0.41, 0.292);
-    plateLabel(MAT.ivory, MAT.plateLabel, 0.3035, 0.41, 0.292);
+    faceBolts(MAT.dark, [-0.57, -0.13, 0.13, 0.57], [0.38, 0.54], 0.29167);
+    plateLabel(MAT.ivory, MAT.plateLabel, centers[0], 0.41, 0.29167);
+    plateLabel(MAT.ivory, MAT.plateLabel, centers[1], 0.41, 0.29167);
+    roundArrow(MAT.yellow, 'y', [0, 0.49375, 0.33833, 0.014, 0.1825], [0.56, 0.63583, 0.0392]);
     roundArrow(MAT.red, 'x', [-0.30365, 0.6475, 0.1626, 0.0136, 0.3027], [-0.4317, -0.5075, 0.0392]);
     roundArrow(MAT.red, 'x', [0.30365, 0.6475, 0.1633, 0.0136, 0.3027], [0.4317, 0.5075, 0.0392]);
   } else {
