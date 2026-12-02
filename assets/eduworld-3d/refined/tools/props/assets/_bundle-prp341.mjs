@@ -131,6 +131,9 @@ export default async function make(row) {
   tube(seatJoint, rearHub, cfg.frameRadius);
   tube(crank, rearHub, cfg.frameRadius);
   tube(headTop, headBottom, cfg.frameRadius);
+  // A short steel headset collar sits directly over the steering tube junction.
+  cylinder(METAL, 0, (headTopY + headBottomY) / 2, cfg.head[3] - 0.0175,
+    cfg.frameRadius * 1.2, 0.016, { axis: 'y', seg: 10, bevel: 0.003, res: 1 });
 
   // The long-tail bicycle has a visibly extended painted carrier frame beneath its crate.
   if (cfg.cargo) {
@@ -161,7 +164,8 @@ export default async function make(row) {
     tube([sx * (halfW - 0.09), gripY - 0.006, barZ - 0.006],
       [sx * (halfW - 0.11), gripY - 0.052, barZ - 0.008], 0.0055, METAL);
   }
-  cylinder(METAL, 0.055, gripY - 0.005, barZ + 0.018, 0.014, 0.018, { axis: 'y', seg: 10, bevel: 0.003, res: 1 });
+  // Low rounded bell beside the stem, sized as a visible accessory rather than a pin.
+  cylinder(METAL, 0.055, gripY - 0.008, barZ + 0.018, 0.019, 0.022, { axis: 'y', seg: 10, bevel: 0.007, res: 1 });
 
   // Seat post, shaped saddle and paired silver axle nuts.
   tube([0, headTopY - 0.05, seatZ + 0.012], [0, seatY - cfg.seatSize[1] / 2, seatZ], 0.014, METAL);

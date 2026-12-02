@@ -110,7 +110,7 @@ function addCabShell({ bodyWidth, baseY, profileTop, frontBottomZ, frontTopZ, re
   quad(MATERIAL.body, [
     [half, baseY, rearBottomZ], [-half, baseY, rearBottomZ],
     [-half, profileTop, rearTopZ], [half, profileTop, rearTopZ],
-  ], [0, -0.7, -0.7]);
+  ], [0, 0.7, -0.7]);
   return { half, profile };
 }
 
@@ -153,8 +153,8 @@ function addGlassWindows({ bodyWidth, baseY, profileTop, frontBottomZ, frontTopZ
   ];
   quad(MATERIAL.body, scaleQuad(front, 1.08, [0, 0, 0.003]), [0, 0.7, 0.7]);
   quad(MATERIAL.glass, scaleQuad(front, 0.92, [0, 0, 0.006]), [0, 0.7, 0.7]);
-  quad(MATERIAL.body, scaleQuad(rear, 1.08, [0, 0, -0.003]), [0, -0.7, -0.7]);
-  quad(MATERIAL.glass, scaleQuad(rear, 0.92, [0, 0, -0.006]), [0, -0.7, -0.7]);
+  quad(MATERIAL.body, scaleQuad(rear, 1.08, [0, 0, -0.003]), [0, 0.7, -0.7]);
+  quad(MATERIAL.glass, scaleQuad(rear, 0.92, [0, 0, -0.006]), [0, 0.7, -0.7]);
 
   // Two short wipers lie on the front pane; their positions follow its slope.
   for (const x of [-0.16, 0.16]) {
