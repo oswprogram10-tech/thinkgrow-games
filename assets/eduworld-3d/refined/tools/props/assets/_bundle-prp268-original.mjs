@@ -74,6 +74,12 @@ export function originalBox(material, source, radius = 0.005, seg = 1) {
 // Bounds include real vertices, rather than a tolerance in the runner's size check.
 export function fitCatalog(row) {
   const parts = allParts();
+  // Ink and paper labels are real output geometry too. Remove decal's padded helper
+  // bounds so the printed size and the actual GLB both use precisely the same extent.
+  for (const p of parts) {
+    bounds(p);
+    if (p.decal) delete p.decal;
+  }
   const min = [0, 1, 2].map(k => Math.min(...parts.map(p => p.box.min[k])));
   const max = [0, 1, 2].map(k => Math.max(...parts.map(p => p.box.max[k])));
   const target = [row.w, row.h, row.d], factor = target.map((v, k) => v / (max[k] - min[k]));

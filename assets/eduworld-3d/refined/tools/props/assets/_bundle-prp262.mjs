@@ -61,6 +61,19 @@ function frontLabel(x, y, z, w = 0.24) {
   decal(M.label, x, y, z, w * 1.2, 0.09, '+z');
 }
 
+function matchPartBounds(part, min, max) {
+  const source = part.box, center = [0, 1, 2].map(axis => (source.min[axis] + source.max[axis]) / 2);
+  const scale = [0, 1, 2].map(axis => (max[axis] - min[axis]) / (source.max[axis] - source.min[axis]));
+  const target = [0, 1, 2].map(axis => (min[axis] + max[axis]) / 2);
+  for (let i = 0; i < part.positions.length; i += 3) {
+    for (let axis = 0; axis < 3; axis++) part.positions[i + axis] = target[axis] + (part.positions[i + axis] - center[axis]) * scale[axis];
+    const normal = [part.normals[i], part.normals[i + 1], part.normals[i + 2]].map((value, axis) => value / scale[axis]);
+    const length = Math.hypot(...normal) || 1;
+    for (let axis = 0; axis < 3; axis++) part.normals[i + axis] = normal[axis] / length;
+  }
+  part.box = { min, max };
+}
+
 function sofa(row, twoSeat = true) {
   const { w: W, d: D, h: H } = row;
   const footX = W / 2 - 0.085, footZ = D / 2 - 0.08;
@@ -192,6 +205,7 @@ function chaise(row) {
   const backCenter = [0, 0.66, -0.48055];
   const back = round(M.cloth, ...backCenter, 0.76, 0.0373, 0.892, 0.008, { res: 0.5 });
   transform(back, { rotX: backAngle, about: backCenter });
+  matchPartBounds(back, [-0.38, 0.3422, -0.8195], [0.38, 0.9778, -0.1416]);
   const backSeam = detail(M.ivory, 0, 0.66, -0.48055, 0.62, 0.005, 0.008, 0.0025);
   transform(backSeam, { rotX: backAngle, about: backCenter });
 
