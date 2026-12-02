@@ -127,7 +127,7 @@ export default async function make(row) {
   // principal axis so the original raised/extended pose remains recognizable.
   for (const [i, c] of components.entries()) {
     const rounded = (i <= 13 || (i >= 38 && i <= 41) || i === 14 || i === 15 || i === 26 || i === 27);
-    if (rounded) roundedBox(mat[i], ...c.box.center, ...c.box.size, Math.min(.008, ...c.box.size.map(v => v * .13)), { seg: 1, res: .07, uv: .18 });
+    if (rounded) roundedBox(mat[i], ...c.box.center, ...c.box.size, Math.min(.008, ...c.box.size.map(v => v * .13)), { seg: 1, res: .5, uv: .18 });
     else orientedBox(mat[i], c);
   }
 
