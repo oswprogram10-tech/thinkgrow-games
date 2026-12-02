@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { allParts } from '../../kit.mjs';
+import { allParts, roundedBox } from '../../kit.mjs';
 
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld/';
 const COMPONENT_BYTES = { 5121: 1, 5123: 2, 5125: 4, 5126: 4 };
@@ -151,9 +151,9 @@ function tubePath(material, controls, radii, sides = 7, steps = 3) {
 
 function palmatePlate(material, bounds, side) {
   const outlineControls = [
-    [0.15, 0.00], [0.36, 0.08], [0.50, 0.20], [0.62, 0.14], [0.84, 0.18], [1.00, 0.34],
-    [0.90, 0.52], [0.70, 0.48], [0.76, 0.65], [0.74, 0.88], [0.59, 1.00], [0.44, 0.82],
-    [0.36, 0.65], [0.23, 0.90], [0.08, 0.92], [0.00, 0.73], [0.11, 0.52], [0.00, 0.37], [0.10, 0.19],
+    [0.18, 0.00], [0.43, 0.10], [0.72, 0.20], [0.92, 0.31], [1.00, 0.45], [0.92, 0.58],
+    [0.72, 0.60], [0.77, 0.79], [0.66, 0.93], [0.47, 1.00], [0.29, 0.90], [0.22, 0.70],
+    [0.07, 0.80], [0.00, 0.66], [0.12, 0.50], [0.03, 0.33], [0.16, 0.19],
   ];
   const outline = [];
   for (let span = 0; span < outlineControls.length; span++) {
@@ -230,6 +230,29 @@ function regionTube(source, short, bounds, controls, radii, sides = 7, steps = 3
   const part = tubePath(source.materialByColor.get(original.color), controls, radii, sides, steps);
   fitToSource(part, original);
   return { original, part };
+}
+
+function fitCatalog(row) {
+  const parts = allParts(), min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const part of parts) for (let i = 0; i < part.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+    min[k] = Math.min(min[k], part.positions[i + k]);
+    max[k] = Math.max(max[k], part.positions[i + k]);
+  }
+  const scale = [row.w / (max[0] - min[0]), row.h / (max[1] - min[1]), row.d / (max[2] - min[2])];
+  for (const part of parts) {
+    part.box = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+    for (let i = 0; i < part.positions.length; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        const value = (part.positions[i + k] - min[k]) * scale[k] + (k === 0 ? -row.w / 2 : k === 1 ? 0 : -row.d / 2);
+        part.positions[i + k] = value;
+        part.normals[i + k] /= scale[k];
+        part.box.min[k] = Math.min(part.box.min[k], value);
+        part.box.max[k] = Math.max(part.box.max[k], value);
+      }
+      const normal = normalize(part.normals.slice(i, i + 3));
+      normal.forEach((v, k) => { part.normals[i + k] = v; });
+    }
+  }
 }
 
 function ridgeRing(material, center, axis, radius, tubeRadius, around = 9, across = 3) {
@@ -342,6 +365,7 @@ function makeGoral(row, source) {
   for (const bounds of GORAL.eyes) regionShape(source, short, bounds, [9, 5]);
   for (const bounds of GORAL.glints) regionShape(source, short, bounds, [7, 4]);
 
+  fitCatalog(row);
   return { materials: source.materials, textures: [] };
 }
 
@@ -424,7 +448,13 @@ function makeReindeer(row, source) {
   const headCenterY = (head.min[1] + head.max[1]) / 2, headCenterZ = (head.min[2] + head.max[2]) / 2;
   // A longer skull flows into a broad, forward boxy muzzle; both remain rounded and inside the source head envelope.
   ellipsoid(coat, { min: [head.min[0], head.min[1], head.min[2]], max: [head.max[0], head.max[1], headCenterZ + 0.030] }, 14, 8);
-  ellipsoid(coat, { min: [-0.091, headCenterY - 0.066, headCenterZ + 0.022], max: [0.091, headCenterY + 0.066, head.max[2]] }, 12, 7);
+  const muzzleBounds = { min: [-0.091, headCenterY - 0.066, headCenterZ + 0.022], max: [0.091, headCenterY + 0.066, head.max[2]] };
+  roundedBox(coat,
+    (muzzleBounds.min[0] + muzzleBounds.max[0]) / 2,
+    (muzzleBounds.min[1] + muzzleBounds.max[1]) / 2,
+    (muzzleBounds.min[2] + muzzleBounds.max[2]) / 2,
+    muzzleBounds.max[0] - muzzleBounds.min[0], muzzleBounds.max[1] - muzzleBounds.min[1], muzzleBounds.max[2] - muzzleBounds.min[2],
+    0.034, { seg: 2, res: 0.045 });
   for (const bounds of REINDEER.ears) regionShape(source, short, bounds, [10, 6]);
   for (const bounds of REINDEER.innerEars) regionShape(source, short, bounds, [9, 5]);
   for (const bounds of REINDEER.nostrils) regionShape(source, short, bounds, [8, 5]);
@@ -454,6 +484,7 @@ function makeReindeer(row, source) {
     palmatePlate(antler, original, side);
   }
 
+  fitCatalog(row);
   return { materials: source.materials, textures: [] };
 }
 

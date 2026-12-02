@@ -320,7 +320,8 @@ export default async function make(row) {
   for (const c of source.components) {
     const sourceMat = materialFor(c.base);
     const smooth = [0, 2, 8, 14, 20, 25, 26, 27].includes(c.index) || c.positions.length === 216;
-    const shouldSmooth = smooth && !(row.short.includes('cheetah') && [0, 2, 8, 14, 20].includes(c.index));
+    const shouldSmooth = smooth && !(row.short.includes('cheetah') && [0, 2, 8, 14, 20].includes(c.index)) &&
+      !(row.short.includes('lion') && [2, 8, 14, 20].includes(c.index));
     const pieces = c.colorCount > 1 && c.index === 0 ? recordColorFaces(c, (rgb) => materialFor(rgb, 'original coat marking'), sourceMat) : [recordSource(c, sourceMat, shouldSmooth ? 1 : 0)];
     for (const p of pieces) {
       p.sourceMaterial = c.material; p.baseLuma = luminance(c.base); p.base = c.base;
