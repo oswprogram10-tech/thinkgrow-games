@@ -140,17 +140,17 @@ function sideDoor(mats, side, bodyW, centers, paneH, paneD, y, routeLabel = fals
 function addWheels(mats, W, source) {
   const axleLength = W - 0.18;
   for (const z of source.wheelZ) {
-    cylinder(mats.STEEL, 0, source.wheelY, z, 0.036, axleLength, { axis: 'x', seg: 8, res: 1 });
+    cylinder(mats.STEEL, 0, source.wheelY, z, 0.036, axleLength, { axis: 'x', seg: 6, res: 1 });
     for (const side of [-1, 1]) {
       const tireX = side * (W / 2 - 0.105);
-      cylinder(mats.RUBBER, tireX, source.wheelY, z, source.wheelR, 0.155, { axis: 'x', seg: 12, bevel: 0.009, res: 0.3 });
+      cylinder(mats.RUBBER, tireX, source.wheelY, z, source.wheelR, 0.155, { axis: 'x', seg: 10, bevel: 0.009, res: 0.3 });
       cylinder(mats.STEEL, side * (W / 2 - 0.030), source.wheelY, z, source.wheelR * 0.59, 0.038, { axis: 'x', seg: 10, res: 0.3 });
       // A light hub cap and four dark, raised lug heads retain the source wheel rhythm.
       cylinder(mats.CREAM, side * (W / 2 - 0.008), source.wheelY, z, source.wheelR * 0.22, 0.010, { axis: 'x', seg: 8, res: 0.5 });
       for (let i = 0; i < 4; i++) {
         const a = (Math.PI * 2 * i) / 4 + Math.PI / 4;
       cylinder(mats.FRAME, side * (W / 2 - 0.004), source.wheelY + Math.sin(a) * source.wheelR * 0.34,
-          z + Math.cos(a) * source.wheelR * 0.34, 0.015, 0.008, { axis: 'x', seg: 6, res: 1 });
+          z + Math.cos(a) * source.wheelR * 0.34, 0.015, 0.008, { axis: 'x', seg: 4, res: 1 });
       }
     }
   }
