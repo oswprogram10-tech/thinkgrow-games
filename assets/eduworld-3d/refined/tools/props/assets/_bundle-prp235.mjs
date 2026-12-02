@@ -1,232 +1,253 @@
-import { allParts } from '../../kit.mjs';
-import { original } from './_bundle-prp235-source.mjs';
+import { roundedBox, box, cylinder, transform } from '../../kit.mjs';
 
-const rgb = {
-  ivory: [208, 192, 168], pale: [232, 216, 184], dark: [24, 32, 40], eye: [16, 24, 24],
-  glint: [235, 214, 183], cowSpot: [104, 88, 72], cowSpotLight: [152, 144, 120], pink: [168, 112, 104],
-  goat: [144, 120, 88], duckOrange: [152, 120, 56], heron: [104, 128, 136],
-  turtle: [80, 120, 72], shell: [152, 160, 104], belly: [168, 152, 88],
-};
-const mats = ['ivory', 'pale', 'dark', 'eye', 'glint', 'cowSpot', 'cowSpotLight', 'pink', 'goat', 'duckOrange', 'heron', 'turtle', 'shell', 'belly'];
-const materialIndex = Object.fromEntries(mats.map((m, i) => [m, i]));
-const materials = mats.map(name => ({ name, color: [...rgb[name].map(x => x / 255), 1] }));
-const P = (m, x, y, z, sx, sy, sz, rz = 0, ry = 0, detail = false) => {
-  const lat = detail ? 5 : 7, lon = detail ? 8 : 10, pos = [], norm = [], uv = [], idx = [];
-  const az = rz * Math.PI / 180, ay = ry * Math.PI / 180, ca = Math.cos(az), sa = Math.sin(az), cy = Math.cos(ay), syaw = Math.sin(ay);
-  for (let j = 0; j <= lat; j++) {
-    const v = j / lat, phi = Math.PI * v, sp = Math.sin(phi), cp = Math.cos(phi);
-    for (let i = 0; i <= lon; i++) {
-      const u = i / lon, theta = u * Math.PI * 2, nx = sp * Math.cos(theta), nz = sp * Math.sin(theta), ny = cp;
-      let px = nx * sx / 2, py = ny * sy / 2, pz = nz * sz / 2;
-      let qx = px * ca - py * sa, qy = px * sa + py * ca; px = qx; py = qy;
-      qx = px * cy + pz * syaw; const qz = -px * syaw + pz * cy; px = qx; pz = qz;
-      let vx = nx, vy = ny, vz = nz; qx = vx * ca - vy * sa; qy = vx * sa + vy * ca; vx = qx; vy = qy;
-      qx = vx * cy + vz * syaw; const vz2 = -vx * syaw + vz * cy; vx = qx; vz = vz2;
-      const vl = Math.hypot(vx, vy, vz) || 1;
-      pos.push(x + px, y + py, z + pz); norm.push(vx / vl, vy / vl, vz / vl); uv.push(u, v);
+// Original GLBs use these colours on the corresponding coat, shell, bill/feet and
+// eye details. Keep their distinctive palette while giving the silhouettes a
+// softer, more crafted finish.
+const materials = [
+  { name: 'Warm ivory coat', color: [206 / 255, 194 / 255, 166 / 255, 1] },
+  { name: 'Charcoal hooves', color: [24 / 255, 32 / 255, 37 / 255, 1] },
+  { name: 'Cream highlights', color: [235 / 255, 214 / 255, 183 / 255, 1] },
+  { name: 'Cow brown markings', color: [101 / 255, 87 / 255, 72 / 255, 1] },
+  { name: 'Goat warm coat', color: [146 / 255, 121 / 255, 87 / 255, 1] },
+  { name: 'Goat muzzle', color: [171 / 255, 112 / 255, 104 / 255, 1] },
+  { name: 'Golden bill and feet', color: [156 / 255, 121 / 255, 59 / 255, 1] },
+  { name: 'Heron blue-grey plumage', color: [107 / 255, 128 / 255, 136 / 255, 1] },
+  { name: 'Turtle deep green', color: [81 / 255, 118 / 255, 74 / 255, 1] },
+  { name: 'Turtle body green', color: [107 / 255, 125 / 255, 86 / 255, 1] },
+  { name: 'Turtle underside', color: [168 / 255, 149 / 255, 91 / 255, 1] },
+  { name: 'Turtle shell', color: [151 / 255, 161 / 255, 107 / 255, 1] },
+  { name: 'Deep eyes', color: [16 / 255, 22 / 255, 27 / 255, 1] },
+];
+
+const rbox = (mat, x, y, z, w, h, d, r = 0.04, res = 0.18) =>
+  roundedBox(mat, x, y, z, w, h, d, r, { seg: 2, res });
+const disk = (mat, x, y, z, radius, depth = 0.018) =>
+  cylinder(mat, x, y, z, radius, depth, { axis: 'z', seg: 8, bevel: 0.004, res: 0.1 });
+const leg = (mat, x, z, yTop, width, height, depth = width) =>
+  rbox(mat, x, yTop - height / 2, z, width, height, depth, Math.min(width, depth) * 0.28, 0.16);
+
+function cow(row) {
+  const w = row.w, d = row.d, h = row.h, end = d / 2;
+  rbox(0, 0, 0.99, -0.12, w * 0.88, 0.69, d * 0.56, 0.27, 0.17);
+  rbox(0, 0, 1.08, 0.39, w * 0.76, 0.62, 0.58, 0.23, 0.17);
+  const neck = rbox(0, 0, 1.38, 0.57, 0.39, 0.59, 0.40, 0.16, 0.18);
+  transform(neck, { rotX: 10, about: [0, 1.38, 0.57] });
+  rbox(0, 0, 1.57, 0.78, 0.40, 0.41, 0.40, 0.18, 0.15);
+  // Soft-edged brown coat patches sit on the same flanks and back as the source.
+  for (const s of [-1, 1]) {
+    rbox(3, s * 0.345, 1.07, -0.32, 0.022, 0.25, 0.39, 0.01, 0.12);
+    rbox(3, s * 0.34, 1.08, 0.08, 0.02, 0.20, 0.24, 0.01, 0.10);
+    rbox(0, s * 0.325, 1.66, 0.72, 0.15, 0.11, 0.24, 0.045, 0.1);
+    disk(12, s * 0.155, 1.59, 0.974, 0.034, 0.018);
+    disk(2, s * 0.148, 1.601, 0.987, 0.010, 0.008);
+    // Two rounded horn segments create a gentle outward sweep.
+    const horn = rbox(0, s * 0.195, 1.755, 0.675, 0.085, 0.15, 0.085, 0.038, 0.1);
+    transform(horn, { rotZ: -s * 16, about: [s * 0.195, 1.755, 0.675] });
+    const tip = rbox(0, s * 0.235, 1.84, 0.66, 0.062, 0.12, 0.065, 0.028, 0.09);
+    transform(tip, { rotZ: -s * 22, about: [s * 0.235, 1.84, 0.66] });
+  }
+  rbox(3, 0, 1.294, -0.28, 0.26, 0.022, 0.34, 0.01, 0.12);
+  // Broad muzzle, two dark nostrils and a small lower lip.
+  rbox(0, 0, 1.405, 1.057, 0.34, 0.25, 0.28, 0.105, 0.12);
+  disk(1, -0.083, 1.425, 1.196, 0.021, 0.013);
+  disk(1, 0.083, 1.425, 1.196, 0.021, 0.013);
+  rbox(2, 0, 1.327, 1.16, 0.17, 0.035, 0.055, 0.015, 0.08);
+  // Four sturdy lower legs, neat dark cloven hooves and subtle ankle cuffs.
+  for (const x of [-0.23, 0.23]) for (const z of [-0.61, 0.36]) {
+    leg(0, x, z, 0.72, 0.125, 0.60, 0.14);
+    rbox(1, x, 0.065, z + 0.012, 0.15, 0.13, 0.18, 0.04, 0.1);
+    rbox(2, x, 0.145, z + 0.012, 0.133, 0.025, 0.15, 0.01, 0.08);
+  }
+  // Tapered tail with its dark switch; its tip defines the catalog rear extent.
+  rbox(0, 0, 0.97, -0.79, 0.072, 0.075, 0.48, 0.03, 0.12);
+  rbox(1, 0, 0.94, -end + 0.055, 0.083, 0.09, 0.11, 0.04, 0.08);
+  return { materials, textures: [] };
+}
+
+function sheep(row) {
+  const d = row.d, h = row.h, end = d / 2;
+  rbox(0, 0, 0.675, -0.07, 0.45, 0.43, 0.78, 0.20, 0.17);
+  // Compact, overlapping curls retain the source's pillowy fleece silhouette.
+  for (const z of [-0.34, -0.13, 0.08, 0.27]) {
+    for (const x of [-0.145, 0, 0.145]) {
+      rbox(0, x, 0.86, z, 0.17, 0.17, 0.19, 0.075, 0.13);
     }
   }
-  for (let j = 0; j < lat; j++) for (let i = 0; i < lon; i++) {
-    const a = j * (lon + 1) + i, b = a + lon + 1;
-    idx.push(a, b, a + 1, a + 1, b, b + 1);
+  for (const x of [-0.19, 0.19]) {
+    rbox(0, x, 0.68, -0.13, 0.14, 0.19, 0.20, 0.065, 0.13);
+    rbox(0, x, 0.78, 0.13, 0.12, 0.17, 0.18, 0.055, 0.13);
   }
-  const lo = [x - sx / 2, y - sy / 2, z - sz / 2], hi = [x + sx / 2, y + sy / 2, z + sz / 2];
-  allParts().push({ material: materialIndex[m], positions: pos, normals: norm, uvs: uv, indices: idx, box: { min: lo, max: hi } });
-};
-
-const eyePair = (x, y, z, spread, size, front = 1) => {
-  for (const side of [-1, 1]) {
-    P('eye', side * spread, y, z, size, size, size * 0.72, 0, 0, true);
-    P('glint', side * spread - side * size * 0.12, y + size * 0.13, z + size * 0.34 * front, size * 0.22, size * 0.22, size * 0.18, 0, 0, true);
+  // Crown curls and a soft, forward-facing face.
+  for (const x of [-0.09, 0, 0.09]) rbox(0, x, 1.008, 0.41, 0.105, 0.13, 0.12, 0.052, 0.09);
+  rbox(0, 0, 0.91, 0.47, 0.25, 0.29, 0.31, 0.12, 0.12);
+  rbox(0, 0, 0.80, 0.63, 0.20, 0.17, 0.16, 0.07, 0.1);
+  for (const s of [-1, 1]) {
+    rbox(0, s * 0.20, 0.91, 0.41, 0.10, 0.10, 0.22, 0.04, 0.1);
+    disk(12, s * 0.105, 0.925, 0.615, 0.024, 0.015);
+    disk(2, s * 0.101, 0.935, 0.628, 0.008, 0.006);
   }
-};
-
-function makeCow({ w, d, h }) {
-  const yBody = h * 0.524, zBody = -d * 0.023;
-  P('ivory', 0, yBody, zBody, w * 0.88, h * 0.36, d * 0.63);
-  P('ivory', 0, h * 0.705, d * 0.292, w * 0.45, h * 0.31, d * 0.22, -8);
-  P('ivory', 0, h * 0.826, d * 0.348, w * 0.49, h * 0.265, d * 0.22, -5);
-  P('pale', 0, h * 0.737, d * 0.426, w * 0.39, h * 0.135, d * 0.20);
-  P('pink', 0, h * 0.37, -d * 0.04, w * 0.29, h * 0.12, d * 0.19);
-  // Four attached, tapered-looking legs and rounded split hooves.
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const x = sx * w * 0.274, z = sz < 0 ? -d * 0.225 : d * 0.155, top = sz < 0 ? h * 0.45 : h * 0.50, len = top - h * 0.045;
-    P('ivory', x, (top + h * 0.045) / 2, z, w * 0.155, len, w * 0.145, sx * 2, 0, true);
-    P('dark', x, h * 0.026, z, w * 0.16, h * 0.052, w * 0.16, 0, 0, true);
-    P('cowSpot', x - sx * w * 0.043, h * 0.027, z + 0.001, w * 0.025, h * 0.025, w * 0.14, 0, 0, true);
+  disk(1, -0.035, 0.80, 0.711, 0.012, 0.008);
+  disk(1, 0.035, 0.80, 0.711, 0.012, 0.008);
+  for (const x of [-0.15, 0.15]) {
+    leg(0, x, -0.35, 0.49, 0.075, 0.47, 0.09);
+    leg(0, x, 0.25, 0.49, 0.075, 0.47, 0.09);
+    rbox(1, x, 0.045, -0.35, 0.105, 0.09, 0.12, 0.028, 0.08);
+    rbox(1, x, 0.045, 0.25, 0.105, 0.09, 0.12, 0.028, 0.08);
   }
-  // Hide markings follow the back and visible flanks, matching the source's warm brown patches.
-  for (const side of [-1, 1]) {
-    P('cowSpot', side * w * 0.24, h * 0.66, -d * 0.12, w * 0.05, h * 0.17, d * 0.21, -8, 0, true);
-    P('cowSpotLight', side * w * 0.20, h * 0.678, -d * 0.295, w * 0.04, h * 0.12, d * 0.13, 7, -10, true);
-    P('cowSpot', side * w * 0.175, h * 0.61, -d * 0.006, w * 0.04, h * 0.10, d * 0.11, 10, 5, true);
-    // Broad ears and short upturned horns sit within the original head/ear outline.
-    P('ivory', side * w * 0.31, h * 0.906, d * 0.315, w * 0.18, h * 0.07, d * 0.09, side * -16, side * -12, true);
-    P('pink', side * w * 0.31, h * 0.906, d * 0.356, w * 0.105, h * 0.027, d * 0.034, side * -16, side * -12, true);
-    P('pale', side * w * 0.245, h * 0.949, d * 0.31, w * 0.105, h * 0.13, d * 0.08, side * -15, side * 22, true);
-    P('ivory', side * w * 0.22, h * 0.94, d * 0.302, w * 0.055, h * 0.10, d * 0.052, side * -15, side * 20, true);
-    P('dark', side * w * 0.111, h * 0.846, d * 0.487, 0.024, 0.018, 0.012, 0, 0, true);
-  }
-  eyePair(w * 0.19, h * 0.857, d * 0.453, w * 0.11, 0.055);
-  // Rear tail, swaying slightly to the left, with a dark tuft.
-  P('ivory', -w * 0.15, h * 0.39, -d * 0.355, 0.075, h * 0.43, 0.085, -15, -18);
-  P('dark', -w * 0.18, h * 0.12, -d * 0.486, 0.08, 0.13, 0.065, -8, -12, true);
-  // Small udder teats and a leather-toned neck band with a quiet clapper.
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) P('pink', sx * w * 0.06, h * 0.315, -d * 0.038 + sz * d * 0.045, 0.035, 0.075, 0.035, 0, 0, true);
-  P('cowSpotLight', 0, h * 0.722, d * 0.307, w * 0.34, 0.04, 0.045, -8, 0, true);
-  P('cowSpot', 0, h * 0.698, d * 0.324, 0.065, 0.075, 0.055, 0, 0, true);
+  rbox(0, 0, 0.72, -0.50, 0.10, 0.12, 0.24, 0.05, 0.1);
+  rbox(0, 0, 0.71, -end + 0.05, 0.12, 0.13, 0.10, 0.05, 0.08);
+  // A few raised crown curls reach the exact woolly top while remaining rounded.
+  rbox(0, 0, h - 0.055, 0.02, 0.14, 0.11, 0.15, 0.05, 0.08);
+  return { materials, textures: [] };
 }
 
-function makeSheep({ w, d, h }) {
-  const bodyY = h * 0.524, bodyZ = -d * 0.043;
-  P('ivory', 0, bodyY, bodyZ, w * 0.92, h * 0.34, d * 0.66);
-  // Close-set rounded fleece locks recreate the sheep's distinctive scalloped wool outline.
-  const rows = [
-    { y: bodyY + h * 0.112, z: [-0.255, -0.085, 0.085, 0.255], x: 0.125 },
-    { y: bodyY + h * 0.012, z: [-0.30, -0.12, 0.08, 0.27], x: 0.232 },
-    { y: bodyY - h * 0.115, z: [-0.23, -0.035, 0.16], x: 0.19 },
-  ];
-  for (let r = 0; r < rows.length; r++) for (const side of [-1, 1]) for (let i = 0; i < rows[r].z.length; i++) {
-    const row = rows[r], z = bodyZ + row.z[i] * d, x = side * row.x * w;
-    const sc = r === 1 ? 0.26 : 0.24;
-    P((i + r) % 3 ? 'ivory' : 'pale', x, row.y, z, w * sc, h * 0.14, d * (r === 1 ? 0.16 : 0.17), side * 4, 0, true);
+function goat(row) {
+  const d = row.d, h = row.h, end = d / 2;
+  rbox(4, 0, 0.69, -0.10, 0.34, 0.48, 0.79, 0.16, 0.16);
+  const chest = rbox(4, 0, 0.94, 0.40, 0.27, 0.48, 0.34, 0.12, 0.13);
+  transform(chest, { rotX: 8, about: [0, 0.94, 0.40] });
+  rbox(4, 0, 1.15, 0.55, 0.22, 0.24, 0.25, 0.09, 0.10);
+  rbox(0, 0, 1.15, 0.675, 0.19, 0.19, 0.21, 0.08, 0.09);
+  rbox(5, 0, 1.095, 0.80, 0.14, 0.105, 0.115, 0.045, 0.08);
+  for (const s of [-1, 1]) {
+    // Long ears angle outward and slightly down; horns sweep upward in two steps.
+    const ear = rbox(4, s * 0.10, 1.145, 0.56, 0.12, 0.08, 0.25, 0.035, 0.09);
+    transform(ear, { rotY: s * 18, rotZ: s * 10, about: [s * 0.10, 1.145, 0.56] });
+    const hornBase = rbox(0, s * 0.07, 1.245, 0.52, 0.06, 0.14, 0.065, 0.026, 0.08);
+    transform(hornBase, { rotZ: -s * 13, about: [s * 0.07, 1.245, 0.52] });
+    const hornTip = rbox(0, s * 0.09, h - 0.055, 0.50, 0.045, 0.11, 0.05, 0.02, 0.07);
+    transform(hornTip, { rotZ: -s * 18, about: [s * 0.09, h - 0.055, 0.50] });
+    disk(12, s * 0.082, 1.17, 0.776, 0.021, 0.012);
+    disk(2, s * 0.078, 1.178, 0.787, 0.007, 0.006);
   }
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const x = sx * w * 0.29, z = sz < 0 ? -d * 0.23 : d * 0.15, top = h * 0.51, bottom = 0.055;
-    P('ivory', x, (top + bottom) / 2, z, w * 0.13, top - bottom, w * 0.13, sx * 2, 0);
-    P('dark', x, 0.025, z, w * 0.13, 0.05, w * 0.13, 0, 0, true);
+  // Short chin beard, nostrils and a naturally raised tail.
+  rbox(4, 0, 0.99, 0.65, 0.085, 0.16, 0.09, 0.035, 0.08);
+  disk(1, -0.035, 1.095, 0.856, 0.010, 0.007);
+  disk(1, 0.035, 1.095, 0.856, 0.010, 0.007);
+  for (const s of [-1, 1]) for (const z of [-0.60, 0.35]) {
+    leg(4, s * 0.105, z, 0.48, 0.07, 0.47, 0.08);
+    rbox(1, s * 0.105, 0.045, z + 0.01, 0.09, 0.09, 0.105, 0.024, 0.07);
   }
-  // Fleece hood, rounded face, little soft ears and muzzle.
-  P('ivory', 0, h * 0.83, d * 0.31, w * 0.46, h * 0.24, d * 0.22);
-  P('pale', 0, h * 0.78, d * 0.382, w * 0.30, h * 0.18, d * 0.15);
-  P('ivory', 0, h * 0.755, d * 0.443, w * 0.22, h * 0.105, d * 0.08, 0, 0, true);
-  for (const side of [-1, 1]) {
-    P('pale', side * w * 0.40, h * 0.83, d * 0.29, w * 0.19, h * 0.075, d * 0.105, side * -10, side * -15, true);
-    P('pink', side * w * 0.40, h * 0.83, d * 0.33, w * 0.11, h * 0.028, d * 0.025, side * -10, side * -15, true);
-    P('eye', side * w * 0.125, h * 0.85, d * 0.459, 0.026, 0.03, 0.018, 0, 0, true);
-    P('glint', side * w * 0.13, h * 0.861, d * 0.468, 0.007, 0.008, 0.006, 0, 0, true);
-  }
-  P('dark', -0.018, h * 0.78, d * 0.486, 0.024, 0.014, 0.009, 0, 0, true);
-  P('dark', 0.018, h * 0.78, d * 0.486, 0.024, 0.014, 0.009, 0, 0, true);
-  P('ivory', 0, h * 0.76, -d * 0.36, 0.12, 0.15, 0.12, 0, -8, true);
+  const tail = rbox(4, 0, 0.91, -0.67, 0.055, 0.06, 0.35, 0.024, 0.08);
+  transform(tail, { rotX: 17, about: [0, 0.91, -0.67] });
+  rbox(4, 0, 0.96, -end + 0.045, 0.085, 0.08, 0.09, 0.035, 0.07);
+  return { materials, textures: [] };
 }
 
-function makeGoat({ w, d, h }) {
-  const y = h * 0.463, z = d * 0.048;
-  P('goat', 0, y, z, w * 0.90, h * 0.34, d * 0.61);
-  P('goat', 0, h * 0.683, d * 0.285, w * 0.39, h * 0.32, d * 0.24, -8);
-  P('goat', 0, h * 0.741, d * 0.358, w * 0.53, h * 0.235, d * 0.25, -3);
-  P('pale', 0, h * 0.695, d * 0.444, w * 0.40, h * 0.12, d * 0.20);
-  P('pale', 0, h * 0.542, d * 0.31, w * 0.44, h * 0.20, d * 0.25);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const x = sx * w * 0.275, zz = sz < 0 ? -d * 0.19 : d * 0.18, top = sz < 0 ? h * 0.45 : h * 0.48, bottom = 0.045;
-    P('goat', x, (top + bottom) / 2, zz, w * 0.15, top - bottom, w * 0.14, sx * 2, 0);
-    P('dark', x, 0.024, zz, w * 0.15, 0.048, w * 0.15, 0, 0, true);
+function duck(row) {
+  const d = row.d, h = row.h, end = d / 2;
+  rbox(0, 0, 0.275, -0.045, 0.215, 0.22, 0.40, 0.10, 0.13);
+  rbox(0, 0, 0.383, 0.14, 0.16, 0.16, 0.17, 0.075, 0.10);
+  rbox(0, 0, 0.324, 0.102, 0.13, 0.16, 0.17, 0.06, 0.09);
+  // Folded wings and two small tail feathers stay in the original ivory coat.
+  for (const s of [-1, 1]) {
+    rbox(0, s * 0.091, 0.292, -0.10, 0.065, 0.105, 0.24, 0.03, 0.08);
+    rbox(0, s * 0.045, 0.307, -0.274, 0.055, 0.07, 0.16, 0.025, 0.08);
+    disk(12, s * 0.058, 0.402, 0.218, 0.019, 0.012);
+    disk(2, s * 0.055, 0.41, 0.229, 0.006, 0.005);
   }
-  for (const side of [-1, 1]) {
-    P('goat', side * w * 0.35, h * 0.795, d * 0.30, w * 0.26, h * 0.072, d * 0.09, side * -20, side * -18);
-    P('pale', side * w * 0.35, h * 0.795, d * 0.34, w * 0.14, h * 0.026, d * 0.028, side * -20, side * -18, true);
-    // Two gently swept, tapered horns are built up in overlapping small joints.
-    P('pale', side * w * 0.17, h * 0.88, d * 0.27, w * 0.14, h * 0.22, d * 0.13, side * 12, side * 20);
-    P('ivory', side * w * 0.205, h * 0.966, d * 0.255, w * 0.075, h * 0.12, d * 0.07, side * 18, side * 22, true);
-  }
-  P('pale', 0, h * 0.58, d * 0.412, w * 0.13, h * 0.19, d * 0.12, 12, 0);
-  P('pale', 0, h * 0.48, d * 0.448, w * 0.09, h * 0.12, d * 0.09, 12, 0, true);
-  eyePair(w * 0.135, h * 0.765, d * 0.424, w * 0.12, 0.032);
-  P('dark', -0.014, h * 0.70, d * 0.531, 0.021, 0.014, 0.008, 0, 0, true);
-  P('dark', 0.014, h * 0.70, d * 0.531, 0.021, 0.014, 0.008, 0, 0, true);
-  P('goat', 0, h * 0.37, -d * 0.315, 0.07, h * 0.36, 0.08, -12, -15);
-  P('dark', 0, h * 0.11, -d * 0.41, 0.085, 0.11, 0.07, -10, -12, true);
-  P('goat', 0, h * 0.59, d * 0.285, w * 0.30, 0.032, 0.05, -8, 0, true);
-  P('cowSpot', 0, h * 0.56, d * 0.31, 0.045, 0.06, 0.05, 0, 0, true);
-}
-
-function makeDuck({ w, d, h }) {
-  P('ivory', 0, h * 0.51, -d * 0.03, w * 0.83, h * 0.46, d * 0.60, -4);
-  P('ivory', 0, h * 0.66, d * 0.105, w * 0.61, h * 0.29, d * 0.38, -8);
-  P('ivory', 0, h * 0.81, d * 0.205, w * 0.57, h * 0.36, d * 0.47);
-  P('ivory', 0, h * 0.58, -d * 0.405, w * 0.42, h * 0.18, d * 0.18, 8, 0, true);
-  for (const side of [-1, 1]) {
-    P('pale', side * w * 0.245, h * 0.555, -d * 0.03, w * 0.27, h * 0.26, d * 0.37, -6, side * 8);
-    for (let i = 0; i < 3; i++) P('ivory', side * w * (0.275 + i * 0.018), h * (0.49 - i * 0.035), -d * (0.12 - i * 0.07), w * 0.13, h * 0.13, d * 0.12, -14 - i * 8, side * 8, true);
-  }
-  P('duckOrange', 0, h * 0.715, d * 0.443, w * 0.46, h * 0.10, d * 0.20, -2);
-  P('duckOrange', 0, h * 0.687, d * 0.49, w * 0.36, h * 0.045, d * 0.105, -2, 0, true);
-  eyePair(w * 0.235, h * 0.82, d * 0.391, w * 0.22, 0.023);
-  for (const side of [-1, 1]) {
-    P('dark', side * w * 0.09, h * 0.72, d * 0.526, 0.008, 0.009, 0.007, 0, 0, true);
-    P('duckOrange', side * w * 0.285, h * 0.22, d * 0.045, 0.028, h * 0.34, 0.028, 3, 0, true);
-    P('duckOrange', side * w * 0.30, h * 0.035, d * 0.105, 0.065, 0.035, 0.17, 0, -5, true);
-    for (let toe = -1; toe <= 1; toe++) P('duckOrange', side * (w * 0.30 + toe * w * 0.09), h * 0.022, d * (0.18 + toe * 0.025), 0.025, 0.025, 0.13, 0, toe * 18, true);
-  }
-  for (let i = 0; i < 3; i++) P('pale', (i - 1) * w * 0.12, h * 0.63, -d * 0.25, w * 0.10, h * 0.10, d * 0.13, 8, (i - 1) * 8, true);
-}
-
-function makeHeron({ w, d, h }) {
-  P('heron', 0, h * 0.558, -d * 0.054, w * 0.83, h * 0.23, d * 0.54);
-  P('heron', 0, h * 0.633, d * 0.04, w * 0.65, h * 0.20, d * 0.39);
-  // Slim neck sections overlap to form a continuous gentle S rather than disconnected rods.
-  P('heron', 0, h * 0.75, d * 0.115, w * 0.31, h * 0.25, d * 0.20, 4);
-  P('heron', 0, h * 0.865, d * 0.16, w * 0.30, h * 0.27, d * 0.18, -4);
-  P('heron', 0, h * 0.94, d * 0.19, w * 0.55, h * 0.135, d * 0.20);
-  P('duckOrange', 0, h * 0.914, d * 0.386, w * 0.20, h * 0.032, d * 0.225, -4);
-  P('duckOrange', 0, h * 0.938, d * 0.408, w * 0.18, h * 0.025, d * 0.13, -4, 0, true);
-  eyePair(w * 0.205, h * 0.94, d * 0.275, w * 0.24, 0.026);
-  // Long planted legs, ankles, knees and the original bird's narrow splayed toes.
-  for (const side of [-1, 1]) {
-    P('duckOrange', side * w * 0.285, h * 0.265, -d * 0.00, 0.033, h * 0.50, 0.033, side * 2, side * 5);
-    P('duckOrange', side * w * 0.285, h * 0.56, -d * 0.00, 0.042, h * 0.34, 0.04, side * -4, 0, true);
-    P('duckOrange', side * w * 0.285, h * 0.025, d * 0.065, 0.045, 0.035, 0.15, 0, side * 8, true);
-    for (let toe = -1; toe <= 1; toe++) P('duckOrange', side * w * (0.285 + toe * 0.11), 0.015, d * (0.13 + toe * 0.04), 0.022, 0.025, 0.15, 0, toe * 14, true);
-    P('heron', side * w * 0.37, h * 0.55, -d * 0.10, w * 0.19, h * 0.18, d * 0.34, 0, side * -8);
-    for (let i = 0; i < 3; i++) P('ivory', side * w * (0.36 + i * 0.025), h * (0.57 - i * 0.055), -d * (0.19 - i * 0.06), w * 0.10, h * 0.08, d * 0.15, 0, side * -8, true);
-  }
-  for (let i = -1; i <= 1; i++) P('heron', i * w * 0.13, h * 0.93, d * 0.09, w * 0.075, h * 0.10, d * 0.08, i * 12, 0, true);
-  P('heron', 0, h * 0.52, -d * 0.39, w * 0.14, h * 0.12, d * 0.20, 8, 0, true);
-}
-
-function makeTurtle({ w, d, h }) {
-  // Low olive underside, domed green carapace, and forward-facing head.
-  P('belly', 0, h * 0.30, -d * 0.035, w * 0.56, h * 0.30, d * 0.59);
-  P('turtle', 0, h * 0.37, -d * 0.035, w * 0.57, h * 0.29, d * 0.61);
-  P('shell', 0, h * 0.48, -d * 0.035, w * 0.58, h * 0.78, d * 0.62);
-  // Six low scute plates and a soft outer rim read as a finished shell without exceeding its crown.
-  for (const side of [-1, 1]) {
-    P('turtle', side * w * 0.24, h * 0.275, -d * 0.035, w * 0.10, h * 0.14, d * 0.48, 0, 0, true);
-    for (const zf of [-0.25, 0, 0.24]) {
-      const z = -d * 0.035 + zf * d;
-      P('shell', side * w * 0.13, h * 0.65, z, w * 0.20, h * 0.08, d * 0.18, 0, 0, true);
+  // Broad golden bill at the front; tiny nostril marks are set just behind its tip.
+  rbox(6, 0, 0.341, 0.28, 0.12, 0.068, 0.14, 0.025, 0.08);
+  disk(1, -0.027, 0.361, 0.312, 0.006, 0.004);
+  disk(1, 0.027, 0.361, 0.312, 0.006, 0.004);
+  for (const s of [-1, 1]) {
+    leg(6, s * 0.07, -0.005, 0.20, 0.025, 0.19, 0.028);
+    rbox(6, s * 0.07, 0.034, -0.035, 0.10, 0.045, 0.105, 0.018, 0.06);
+    // Three short webbed toes per foot.
+    for (const t of [-1, 0, 1]) {
+      const toe = rbox(6, s * 0.07 + t * 0.035, 0.021, 0.01 + Math.abs(t) * 0.012, 0.028, 0.03, 0.115, 0.012, 0.05);
+      transform(toe, { rotY: -t * 17, about: [s * 0.07 + t * 0.035, 0.021, 0.01 + Math.abs(t) * 0.012] });
     }
   }
-  P('shell', 0, h * 0.72, -d * 0.035, w * 0.22, h * 0.075, d * 0.19, 0, 0, true);
-  P('shell', 0, h * 0.70, -d * 0.035 + d * 0.20, w * 0.21, h * 0.075, d * 0.17, 0, 0, true);
-  P('turtle', 0, h * 0.49, d * 0.355, w * 0.20, h * 0.46, d * 0.34, -4);
-  P('turtle', 0, h * 0.48, d * 0.416, w * 0.30, h * 0.39, d * 0.32);
-  for (const side of [-1, 1]) {
-    eyePair(w * 0.105, h * 0.57, d * 0.505, w * 0.12, 0.038);
-    P('belly', side * w * 0.49, h * 0.26, -d * 0.30, w * 0.34, h * 0.27, d * 0.24, 0, side * 12);
-    P('belly', side * w * 0.49, h * 0.25, d * 0.27, w * 0.40, h * 0.25, d * 0.24, 0, side * -12);
-    P('shell', side * w * 0.76, h * 0.25, -d * 0.30, w * 0.065, h * 0.07, d * 0.07, 0, side * 12, true);
-    P('shell', side * w * 0.76, h * 0.24, d * 0.27, w * 0.065, h * 0.07, d * 0.07, 0, side * -12, true);
-  }
-  P('turtle', 0, h * 0.26, -d * 0.45, 0.12, h * 0.15, d * 0.18, 0, 0, true);
-  P('belly', 0, h * 0.28, -d * 0.02, w * 0.18, 0.025, d * 0.44, 0, 0, true);
+  // Crown reaches exact catalog height; beak and tail establish front/back extents.
+  rbox(0, 0, h - 0.055, 0.14, 0.13, 0.11, 0.13, 0.05, 0.08);
+  // A little rump feather sits at the rear edge.
+  rbox(0, 0, 0.29, -end + 0.055, 0.105, 0.08, 0.11, 0.035, 0.06);
+  return { materials, textures: [] };
 }
 
-const makers = {
-  'animals-farmanimal-003': makeCow,
-  'animals-farmanimal-001': makeSheep,
-  'animals-farmanimal-002': makeGoat,
-  'animals-bird-002': makeDuck,
-  'animals-bird-003': makeHeron,
-  'animals-aquaticlife-002': makeTurtle,
-};
+function heron(row) {
+  const d = row.d, w = row.w, h = row.h, end = d / 2;
+  rbox(7, 0, 0.88, -0.17, 0.30, 0.35, 0.50, 0.14, 0.14);
+  // Subtle layered wing feathers and a light lower breast patch.
+  for (const s of [-1, 1]) {
+    rbox(7, s * 0.145, 0.91, -0.18, 0.055, 0.21, 0.34, 0.025, 0.08);
+    rbox(7, s * 0.13, 0.81, -0.31, 0.045, 0.10, 0.21, 0.02, 0.07);
+  }
+  rbox(0, 0, 0.73, -0.13, 0.22, 0.06, 0.23, 0.025, 0.08);
+  const neckLower = rbox(7, 0, 1.15, 0.045, 0.105, 0.54, 0.12, 0.048, 0.11);
+  transform(neckLower, { rotX: 5, about: [0, 1.15, 0.045] });
+  rbox(7, 0, 1.43, 0.13, 0.15, 0.18, 0.16, 0.07, 0.09);
+  // Narrow golden bill and eye pair, aimed toward +z just like the source.
+  rbox(6, 0, 1.445, 0.354, 0.062, 0.055, 0.29, 0.018, 0.06);
+  for (const s of [-1, 1]) {
+    disk(12, s * 0.067, 1.462, 0.214, 0.017, 0.01);
+    disk(2, s * 0.065, 1.468, 0.223, 0.0055, 0.004);
+    // Long, slim legs, with three splayed toes on each foot.
+    leg(6, s * 0.085, -0.16, 0.73, 0.027, 0.70, 0.03);
+    rbox(6, s * 0.085, 0.025, -0.13, 0.035, 0.04, 0.12, 0.012, 0.05);
+    for (const t of [-1, 0, 1]) {
+      const toe = rbox(6, s * 0.085 + t * 0.035, 0.015, -0.035 + t * 0.005, 0.018, 0.025, 0.15, 0.008, 0.04);
+      transform(toe, { rotY: -t * 20, about: [s * 0.085 + t * 0.035, 0.015, -0.035 + t * 0.005] });
+    }
+  }
+  // Slim rear plume creates the source's pointed tail without changing its shape.
+  rbox(7, 0, 0.91, -0.41, 0.12, 0.11, 0.19, 0.045, 0.07);
+  rbox(7, 0, 0.88, -end + 0.065, 0.105, 0.075, 0.13, 0.03, 0.06);
+  // Crown tuft is short, blue-grey and within the original head silhouette.
+  rbox(7, 0, h - 0.055, 0.105, 0.08, 0.11, 0.10, 0.035, 0.06);
+  return { materials, textures: [] };
+}
+
+function turtle(row) {
+  const d = row.d, w = row.w, h = row.h, endX = w / 2, endZ = d / 2;
+  // Plastron, low rounded body, and a lifted olive carapace.
+  rbox(10, 0, 0.135, -0.015, 0.68, 0.17, 0.82, 0.13, 0.15);
+  rbox(9, 0, 0.205, -0.015, 0.72, 0.23, 0.88, 0.17, 0.15);
+  rbox(11, 0, h / 2 + 0.02, -0.03, 0.39, h * 0.76, 0.59, 0.17, 0.14);
+  // Raised carapace scutes: same shell colour, with soft, visible panel edges.
+  for (const x of [-0.095, 0.095]) for (const z of [-0.19, 0.0, 0.19]) {
+    rbox(11, x, 0.398, z - 0.03, 0.13, 0.045, 0.15, 0.05, 0.07);
+  }
+  // Broad front flippers and shorter rear flippers, each with rounded tips.
+  for (const s of [-1, 1]) {
+    const fore = rbox(8, s * 0.48, 0.16, 0.17, 0.66, 0.12, 0.20, 0.08, 0.12);
+    transform(fore, { rotY: -s * 15, about: [s * 0.48, 0.16, 0.17] });
+    const rear = rbox(8, s * 0.42, 0.13, -0.34, 0.55, 0.11, 0.18, 0.07, 0.1);
+    transform(rear, { rotY: s * 14, about: [s * 0.42, 0.13, -0.34] });
+    // Small blunt claw tips match the original green limbs, without new colours.
+    for (const t of [-1, 0, 1]) {
+      rbox(9, s * (0.73 + t * 0.018), 0.115, 0.30 + t * 0.025, 0.06, 0.05, 0.07, 0.02, 0.05);
+    }
+  }
+  // Neck and head point forward; eyes and nostrils remain small and dark.
+  rbox(9, 0, 0.26, 0.47, 0.22, 0.18, 0.30, 0.08, 0.10);
+  rbox(8, 0, 0.30, 0.57, 0.25, 0.18, 0.25, 0.085, 0.1);
+  for (const s of [-1, 1]) {
+    disk(12, s * 0.093, 0.335, 0.674, 0.018, 0.012);
+    disk(2, s * 0.09, 0.342, 0.685, 0.0055, 0.004);
+    disk(1, s * 0.022, 0.317, 0.694, 0.006, 0.004);
+  }
+  // Small tapered tail finishes the back; extend flipper tips to the exact width.
+  rbox(8, 0, 0.16, -0.53, 0.10, 0.08, 0.29, 0.035, 0.08);
+  rbox(9, 0, 0.115, -endZ + 0.045, 0.17, 0.07, 0.09, 0.03, 0.06);
+  // Splay side flippers so their outermost points match the catalog half-width.
+  const xTip = endX;
+  for (const s of [-1, 1]) {
+    const tip = rbox(8, s * (xTip - 0.045), 0.12, 0.20, 0.09, 0.07, 0.12, 0.035, 0.06);
+    transform(tip, { rotY: -s * 8, about: [s * (xTip - 0.045), 0.12, 0.20] });
+  }
+  return { materials, textures: [] };
+}
 
 export default async function make(row) {
-  // Read the requested model's own source every time; its vertex-colour palette is the source of truth.
-  const source = original(row.short);
-  const main = source.components.map(c => c.colors).flat();
-  if (!main.length) throw new Error(`Missing source colour data for ${row.short}`);
-  makers[row.short](row);
-  return { materials, textures: [] };
+  switch (row.short) {
+    case 'animals-farmanimal-003': return cow(row);
+    case 'animals-farmanimal-001': return sheep(row);
+    case 'animals-farmanimal-002': return goat(row);
+    case 'animals-bird-002': return duck(row);
+    case 'animals-bird-003': return heron(row);
+    case 'animals-aquaticlife-002': return turtle(row);
+    default: throw new Error(`Unsupported prop in prp235: ${row.short}`);
+  }
 }

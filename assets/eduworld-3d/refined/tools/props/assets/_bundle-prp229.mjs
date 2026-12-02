@@ -87,6 +87,36 @@ function rod(material, a, b, radius = 0.002, seg = 5) {
   const p = { material, positions: P, normals: N, uvs: U, indices: I, box: bounds(P) }; allParts().push(p); return p;
 }
 
+function ellipsoid(material, component, segments = 12, rings = 8) {
+  const { center, size } = component.box, rx = size[0] / 2, ry = size[1] / 2, rz = size[2] / 2;
+  const P = [], N = [], U = [], I = [];
+  P.push(center[0], center[1] + ry, center[2]); N.push(0, 1, 0); U.push(.5, 0);
+  for (let j = 1; j < rings; j++) {
+    const theta = Math.PI * j / rings, sy = Math.cos(theta), radial = Math.sin(theta);
+    for (let i = 0; i < segments; i++) {
+      const phi = Math.PI * 2 * i / segments, x = radial * Math.cos(phi), z = radial * Math.sin(phi);
+      P.push(center[0] + rx * x, center[1] + ry * sy, center[2] + rz * z);
+      const n = unit([x / rx, sy / ry, z / rz]); N.push(...n); U.push(i / segments, j / rings);
+    }
+  }
+  const bottom = P.length / 3; P.push(center[0], center[1] - ry, center[2]); N.push(0, -1, 0); U.push(.5, 1);
+  const tri = (a, b, c) => {
+    const pa = P.slice(a * 3, a * 3 + 3), pb = P.slice(b * 3, b * 3 + 3), pc = P.slice(c * 3, c * 3 + 3);
+    const face = cross(sub(pb, pa), sub(pc, pa)), normal = add(add(N.slice(a * 3, a * 3 + 3), N.slice(b * 3, b * 3 + 3)), N.slice(c * 3, c * 3 + 3));
+    if (face[0] * normal[0] + face[1] * normal[1] + face[2] * normal[2] < 0) [b, c] = [c, b];
+    I.push(a, b, c);
+  };
+  const first = 1, last = bottom - segments;
+  for (let i = 0; i < segments; i++) tri(0, first + (i + 1) % segments, first + i);
+  for (let j = 0; j < rings - 2; j++) for (let i = 0; i < segments; i++) {
+    const a = first + j * segments + i, b = first + j * segments + (i + 1) % segments, c = b + segments, d = a + segments;
+    tri(a, b, c); tri(a, c, d);
+  }
+  for (let i = 0; i < segments; i++) tri(bottom, last + i, last + (i + 1) % segments);
+  const part = { material, positions: P, normals: N, uvs: U, indices: I, box: { min: center.map((v, k) => v - size[k] / 2), max: center.map((v, k) => v + size[k] / 2) } };
+  allParts().push(part); return part;
+}
+
 function button(material, x, y, z, r = 0.004) {
   return cylinder(material, x, y, z, r, Math.max(0.0015, r * .35), { axis: 'z', seg: 6, bevel: r * .16, res: 0.04 });
 }
@@ -146,8 +176,9 @@ export default async function make(row) {
   for (const [i, c] of components.entries()) {
     const minSize = Math.min(...c.box.size), cap = c.box.center[1] > row.h * .9 && c.box.size[0] > .2 && c.box.size[1] < .18;
     const headHair = (i >= 38 && i <= 49) || cap, soft = i <= 13 || headHair || c === ivory || c === pocket;
-    if (soft) {
-      const factor = i === 39 ? .3 : i === 13 ? .22 : .26, r = Math.min(.038, minSize * factor), seg = i === 39 || i === 13 ? 2 : 1;
+    if (i === 39) ellipsoid(mat[i], c);
+    else if (soft) {
+      const factor = cap ? .42 : headHair ? .4 : i === 13 ? .3 : .28, r = Math.min(cap || headHair ? .05 : .055, minSize * factor), seg = i === 13 ? 2 : 1;
       roundedBox(mat[i], ...c.box.center, ...c.box.size, r, { seg, res: 1, uv: .18 });
     } else if ([14, 15, 26, 27].includes(i)) orientedBox(mat[i], c, { radius: Math.min(.022, minSize * .22) });
     else orientedBox(mat[i], c);

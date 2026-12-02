@@ -192,19 +192,14 @@ export default async function make(row) {
       cuff.size[0] * 0.35, 0.0016, 0.002);
   }
 
-  // A quiet stitched Korean staff mark on the back and a small chest badge on
-  // uniforms without a paper held in front of them.
+  // A quiet stitched Korean staff mark on the back of each original uniform.
   tag(uniform.center[0], uniform.max[1] - uniform.size[1] * 0.30, uniform.min[2] - 0.001,
     Math.min(0.15, uniform.size[0] * 0.36), 0.054, '-z');
   const boards = role === 'facility' ? [] : components.filter(c => colorKey(c.color) === colorKey(ivory)
     && c.size[0] > 0.29 && c.size[1] > 0.20 && c.size[2] < 0.07 && c.center[1] > 0.72 && c.center[1] < 1.4)
     .sort((a, b) => b.size[0] * b.size[1] - a.size[0] * a.size[1]);
   const board = boards[0];
-  if (!board) {
-    const patchX = uniform.min[0] + uniform.size[0] * 0.23, patchY = uniform.max[1] - uniform.size[1] * 0.25;
-    small(steelMat, patchX, patchY, uniform.max[2] - 0.001, 0.092, 0.062, 0.003, 0.008);
-    tag(patchX, patchY, uniform.max[2] + 0.002, 0.078, 0.048);
-  } else {
+  if (board) {
     const x = board.center[0], z = board.max[2] + 0.003;
     // A real clip, four corner studs and a printed school document keep the
     // source clipboard in the same hands and orientation as its original.
@@ -218,6 +213,12 @@ export default async function make(row) {
     for (let i = 0; i < 3; i++) small(steelMat,
       board.min[0] + board.size[0] * (0.16 + i * 0.08), board.min[1] + board.size[1] * 0.12, z,
       0.012, 0.012, 0.003, 0.002);
+    // A slim pen is clipped along the board's own edge, staying on its face.
+    const penX = board.max[0] - board.size[0] * 0.075, penZ = z + 0.004;
+    small(steelMat, penX, board.center[1] - board.size[1] * 0.015, penZ,
+      0.006, board.size[1] * 0.36, 0.003, 0.002);
+    small(inkMat, penX, board.center[1] + board.size[1] * 0.17, penZ + 0.001,
+      0.008, 0.014, 0.003, 0.002);
   }
 
   // Shoe piping and two tiny laces on each source shoe, plus narrow sole marks.
