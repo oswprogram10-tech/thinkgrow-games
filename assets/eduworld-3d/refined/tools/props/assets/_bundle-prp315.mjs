@@ -1,9 +1,10 @@
 import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
-import { PALETTE, labelTexture } from '../../style.mjs';
+import { PALETTE, labelTexture, paintTexture } from '../../style.mjs';
 import { bounds, readSource } from './_bundle-prp315-source.mjs';
 
 const colorKey = p => `${p.sourceMaterial}:${p.rgb.join(',')}`;
 const unit = v => { const length = Math.hypot(...v) || 1; return v.map(x => x / length); };
+const linear = value => { const c = value / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 
 function originalParts(source, materials) {
   const mapping = new Map();
@@ -16,18 +17,46 @@ function originalParts(source, materials) {
       const factor = pbr.baseColorFactor || [1, 1, 1, 1];
       mapping.set(key, materials.length);
       materials.push({ name: `${definition.name} original ${component.rgb.join('-')}`,
-        color: [...component.rgb.map((v, k) => v / 255 * factor[k] * darken), 1] });
+        // Compensate the neutral finish texture so the source hue and value are retained.
+        color: [...component.rgb.map((v, k) => v / 255 * factor[k] * darken / linear(PALETTE.white[k])), 1], texture: 1 });
     }
     component.material = mapping.get(key);
     const { center: c, size: s } = component.box;
     if (component.sourceMaterial === 0) {
       // Both blue slabs, and each other original plinth, keep their own exact bounds.
-      roundedBox(component.material, ...c, s[0], s[1], s[2], Math.min(0.009, s[1] * 0.12), { seg: 2, res: 2 });
+      component.cornerRadius = Math.min(0.009, s[1] * 0.12);
+      component.part = roundedBox(component.material, ...c, s[0], s[1], s[2], component.cornerRadius, { seg: 2, res: 2 });
     } else {
+      const uvs = [];
+      for (let i = 0; i < component.positions.length; i += 3) {
+        const normal = component.normals.slice(i, i + 3).map(Math.abs);
+        const axes = normal[1] > Math.max(normal[0], normal[2]) ? [0, 2] : normal[0] > normal[2] ? [2, 1] : [0, 1];
+        uvs.push(component.positions[i + axes[0]] / 0.18, component.positions[i + axes[1]] / 0.18);
+      }
       allParts().push({ material: component.material, positions: component.positions, normals: component.normals,
-        indices: component.indices, uvs: new Array(component.positions.length / 3 * 2).fill(0), box: component.box });
+        indices: component.indices, uvs, box: component.box });
     }
   }
+}
+
+function recessedBadge(base, material, s) {
+  const part = base.part, z = base.box.max[2], r = base.cornerRadius;
+  const [cx, cy] = base.box.center, width = 0.235 * s, height = 0.043 * s;
+  const retained = [];
+  for (let i = 0; i < part.indices.length; i += 3) {
+    const tri = part.indices.slice(i, i + 3);
+    if (!tri.every(index => part.normals[index * 3 + 2] > 0.99999 && Math.abs(part.positions[index * 3 + 2] - z) < 1e-7)) retained.push(...tri);
+  }
+  part.indices = retained;
+  const x0 = base.box.min[0] + r, x1 = base.box.max[0] - r;
+  const y0 = base.box.min[1] + r, y1 = base.box.max[1] - r;
+  const left = cx - width / 2, right = cx + width / 2, bottom = cy - height / 2, top = cy + height / 2;
+  // Four flush strips surround a shallow recess; no sticker projects past the catalog depth.
+  decal(base.material, (x0 + x1) / 2, (y0 + bottom) / 2, z, x1 - x0, bottom - y0, '+z');
+  decal(base.material, (x0 + x1) / 2, (top + y1) / 2, z, x1 - x0, y1 - top, '+z');
+  decal(base.material, (x0 + left) / 2, cy, z, left - x0, height, '+z');
+  decal(base.material, (right + x1) / 2, cy, z, x1 - right, height, '+z');
+  decal(material, cx, cy, z - 0.0002, width, height, '+z');
 }
 
 function surfaceZ(component, x, y) {
@@ -63,7 +92,7 @@ function details(row, source, materials) {
 
   const label = materials.length;
   materials.push({ name: 'Shared Korean classroom identification', texture: 0 });
-  decal(label, bx, base.box.center[1], base.box.max[2] + 0.0003, 0.235 * s, 0.043 * s, '+z');
+  recessedBadge(base, label, s);
 
   // Bolts, post sleeve, lock collar and scale remain within the original dimensions.
   for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
@@ -73,6 +102,8 @@ function details(row, source, materials) {
   const postBottom = pole.box.min[1];
   cylinder(steel, px, (baseY + postBottom) / 2, pz, pr, postBottom - baseY + 0.001 * s, { seg: 12, res: 2 });
   cylinder(steel, px, baseY + 0.009 * s, pz, pr * 1.4, 0.018 * s, { seg: 12, res: 2 });
+  roundedBox(steel, px, baseY + 0.0032 * s, (pz + socket.box.center[2]) / 2,
+    pr * 1.7, 0.0064 * s, Math.abs(pz - socket.box.center[2]) + pr * 1.5, 0.0025 * s, { seg: 1, res: 2 });
   const collarY = ring.box.center[1] - 0.105 * s;
   cylinder(steel, px, collarY, pz, pr * 1.34, 0.022 * s, { seg: 12, res: 2 });
   cylinder(steel, px + pr * 1.8, collarY, pz, 0.007 * s, pr * 1.8, { axis: 'x', seg: 8, res: 2 });
@@ -88,7 +119,7 @@ function details(row, source, materials) {
   triangle(eyes[0].material, [[nx - 0.007 * s, ny - 0.007 * s], [nx + 0.007 * s, ny - 0.007 * s], [nx, ny + 0.007 * s]]
     .map(([x, y]) => [x, y, surfaceZ(skull, x, y) + 0.0004]));
   const seam = materials.length;
-  materials.push({ name: 'Fine warm resin seams', color: [...materials[bone].color.slice(0, 3).map(v => v * 0.72), 1] });
+  materials.push({ name: 'Fine warm resin seams', color: [...skull.rgb.map(v => v / 255 * 0.72), 1] });
   const paper = materials.length;
   materials.push({ name: 'Ivory identification plate', color: [...PALETTE.cream.map(v => v / 255), 1] });
 
@@ -120,6 +151,16 @@ function details(row, source, materials) {
     decal(seam, nx + offset * 0.011 * s, jawY, jawZ + 0.00005, 0.001 * s, 0.011 * s, '+z');
   }
 
+  // A narrow molding seam follows the source skull surface rather than changing its shape.
+  const seamBottom = skull.box.center[1] + 0.027 * s, seamTop = skull.box.max[1] - 0.008 * s;
+  for (let i = 0; i < 10; i++) {
+    const y0 = seamBottom + (seamTop - seamBottom) * i / 10, y1 = seamBottom + (seamTop - seamBottom) * (i + 1) / 10;
+    const vertices = [[nx - 0.0005 * s, y0], [nx + 0.0005 * s, y0], [nx + 0.0005 * s, y1], [nx - 0.0005 * s, y1]]
+      .map(([x, y]) => [x, y, surfaceZ(skull, x, y) + 0.0002]);
+    triangle(seam, [vertices[0], vertices[1], vertices[2]]);
+    triangle(seam, [vertices[0], vertices[2], vertices[3]]);
+  }
+
   // Resin joint caps fit inside the original joint silhouettes, with shallow pin slots.
   const usedJoints = new Set();
   for (const joint of components) {
@@ -129,8 +170,20 @@ function details(row, source, materials) {
     if (usedJoints.has(key)) continue;
     usedJoints.add(key);
     const radius = size[0] * 0.18;
-    cylinder(bone, center[0], center[1], joint.box.max[2] - 0.0002, radius, 0.002 * s, { axis: 'z', seg: 10, res: 2 });
-    decal(seam, center[0], center[1], joint.box.max[2] + 0.0009, radius * 1.12, 0.0014 * s, '+z');
+    cylinder(bone, center[0], center[1], joint.box.max[2] - 0.0025 * s, radius, 0.006 * s, { axis: 'z', seg: 10, res: 2 });
+    decal(seam, center[0], center[1], joint.box.max[2] + 0.0006 * s, radius * 1.12, 0.0014 * s, '+z');
+  }
+
+  const kneePin = components.find(p => p.sourceMaterial === 1 && p.rgb[0] === 179);
+  if (kneePin) {
+    // The separate demonstration knee retains its own original bronze joint and position.
+    const [x, y, z] = kneePin.box.center;
+    const inset = materials.length;
+    materials.push({ name: 'Bronze knee-pin engraving', color: [...kneePin.rgb.map(v => v / 255 * 0.52 * 0.7), 1] });
+    cylinder(kneePin.material, kneePin.box.max[0] - 0.0016 * s, y, z, 0.017 * s, 0.0044 * s,
+      { axis: 'x', seg: 12, res: 2 });
+    decal(inset, kneePin.box.max[0] + 0.0007 * s, y, z, 0.019 * s, 0.0025 * s, '+x');
+    void x;
   }
   return { base, pole, socket, ring, skull, eyes, bone, steel, label, seam, s };
 }
@@ -144,5 +197,8 @@ export default async function make(row) {
     { text: '인체 골격', size: 44, color: hex(PALETTE.charcoal) },
     { text: '과학실 · 교육용 모형', size: 25, color: hex(PALETTE.navy) },
   ], { width: 420, height: 140, paper: hex(PALETTE.cream), border: hex(PALETTE.brass), radius: 12, out: [256, 96] });
-  return { materials, textures: [label], bake: { strength: 0.07 } };
+  const finish = await paintTexture(PALETTE.white, { seed: 3153, size: 128, chips: 1 });
+  const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
+  if (points > 6000) throw new Error(`Skeleton point budget exceeded: ${points}`);
+  return { materials, textures: [label, finish], bake: { strength: 0.04 } };
 }

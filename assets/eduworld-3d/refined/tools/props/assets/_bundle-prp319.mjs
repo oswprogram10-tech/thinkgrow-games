@@ -120,8 +120,8 @@ export default async function make(row) {
   for (const sx of [-1, 1]) {
     roundedBox(gridMat, sx * (baseW / 2 - bumperW / 2), baseH * 0.49, baseD / 2 - bumperD / 2, bumperW, bumperH, bumperD, 0.0012, { seg: 1, res: 1 });
     const gripX = sx * (baseW / 2 - 0.0015);
-    roundedBox(gridMat, gripX, baseH * 0.46, 0, 0.003, Math.min(0.016, baseH * 0.22), Math.min(0.095, baseD * 0.19), 0.0013, { seg: 1, res: 1 });
-    roundedBox(topMat, sx * (baseW / 2 - 0.0024), baseH * 0.46, 0, 0.0012, Math.min(0.004, baseH * 0.055), Math.min(0.062, baseD * 0.12), 0.0005, { seg: 1, res: 1 });
+    roundedBox(gridMat, gripX, baseH * 0.46, 0, 0.003, Math.min(0.023, baseH * 0.30), Math.min(0.145, baseD * 0.29), 0.0013, { seg: 1, res: 1 });
+    roundedBox(topMat, sx * (baseW / 2 - 0.0024), baseH * 0.46, 0, 0.0012, Math.min(0.005, baseH * 0.07), Math.min(0.092, baseD * 0.18), 0.0005, { seg: 1, res: 1 });
   }
 
   // Small flush fasteners on the front/back edge give the portable board a finished frame.
@@ -130,12 +130,19 @@ export default async function make(row) {
     cylinder(gridMat, sx * screwX, screwY, side * screwZ, 0.006, 0.0028, { axis: 'z', seg: 8, bevel: 0.0007, res: 1 });
   }
 
-  const texture = await labelTexture([{ text: '좌표 평면', size: 52 }], {
-    paper: '#ffefbc', border: '#556879', radius: 10, out: [256, 80],
+  // Four slotted, flush fasteners sit on the clear ivory margin, away from the plotted grid and markers.
+  const topScrewX = faceW / 2 - 0.018, topScrewZ = faceD / 2 - 0.018;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    cylinder(gridMat, sx * topScrewX, face.max[1] + 0.00125, sz * topScrewZ, 0.0065, 0.0025, { axis: 'y', seg: 8, bevel: 0.0006, res: 1 });
+    roundedBox(topMat, sx * topScrewX, face.max[1] + 0.00225, sz * topScrewZ, 0.0065, 0.0005, 0.0012, 0.0002, { seg: 1, res: 1 });
+  }
+
+  const texture = await labelTexture([{ text: '좌표 평면', size: 58 }], {
+    paper: '#ffefbc', border: '#556879', radius: 12, out: [320, 96],
   });
   const labelMaterial = materials.length;
   materials.push({ name: 'Small Korean edge label', texture: 0 });
-  const labelW = Math.min(0.22, baseW * 0.22), labelH = Math.min(0.026, baseH * 0.36);
+  const labelW = Math.min(0.30, baseW * 0.30), labelH = Math.min(0.032, baseH * 0.44);
   decal(labelMaterial, 0, baseH * 0.52, baseD / 2 + 0.0002, labelW, labelH, '+z');
 
   return {

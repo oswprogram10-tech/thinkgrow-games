@@ -82,6 +82,38 @@ function compact(part, printed = false) {
   Object.assign(part, { positions: P, normals: N, uvs: U, indices: I });
 }
 
+// Cut the label rectangle out of the edge's flat front face. The label can then
+// share that exact plane, keeping the complete GLB at the catalog depth without
+// coplanar faces or a sticker protruding beyond its bounds.
+function frontLabelOpening(part, cx, cy, width, height) {
+  const z = part.box.max[2], flat = new Set();
+  for (let i = 0; i < part.positions.length / 3; i++) {
+    if (Math.abs(part.positions[i * 3 + 2] - z) < 1e-8 && part.normals[i * 3 + 2] > 0.999999) flat.add(i);
+  }
+  const x = [...flat].map((i) => part.positions[i * 3]), y = [...flat].map((i) => part.positions[i * 3 + 1]);
+  const left = Math.min(...x), right = Math.max(...x), bottom = Math.min(...y), top = Math.max(...y);
+  const x0 = cx - width / 2, x1 = cx + width / 2, y0 = cy - height / 2, y1 = cy + height / 2;
+  if (x0 <= left || x1 >= right || y0 <= bottom || y1 >= top) throw new Error('Edge label exceeds the flat face');
+  const indices = [];
+  let removed = 0;
+  for (let i = 0; i < part.indices.length; i += 3) {
+    const tri = part.indices.slice(i, i + 3);
+    if (tri.every((j) => flat.has(j))) removed++;
+    else indices.push(...tri);
+  }
+  if (removed !== 2) throw new Error('Unexpected front edge tessellation');
+  for (const [a, b, c, d] of [[left, x0, bottom, top], [x1, right, bottom, top],
+    [x0, x1, bottom, y0], [x0, x1, y1, top]]) {
+    const base = part.positions.length / 3;
+    part.positions.push(a, c, z, b, c, z, b, d, z, a, d, z);
+    part.normals.push(0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1);
+    part.uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  part.indices = indices;
+  return z;
+}
+
 async function labelAtlas() {
   const ink = '#455762', cream = '#fff4d9';
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
@@ -118,7 +150,8 @@ export default async function make(row) {
     }
     return materialKeys.get(key);
   };
-  for (const source of originals) sourceShape(source, materialFor(source));
+  const rebuilt = new Map();
+  for (const source of originals) rebuilt.set(source.id, sourceShape(source, materialFor(source)));
   const M = Object.fromEntries([['frame', '0:6'], ['boom', '0:9'], ['trim', '0:4'], ['ivory', '0:5'],
     ['rubber', '0:0'], ['base', '1:5'], ['brass', '1:6'], ['steel', '1:17'], ['piston', '1:9'],
     ['ink', '2:2']].map(([name, id]) => [name, materialFor(byId.get(id))]));
@@ -144,7 +177,8 @@ export default async function make(row) {
   for (const x of [-0.378, -0.202]) for (const z of [0.048, 0.212]) screw([x, 0.468, z], 'y', 0.0045);
   print([-0.29, 0.343, 0.236], 0.133, 0.024, '+z', [0, 96, 256, 64]);
   print([-0.29, 0.404, 0.0244], 0.145, 0.032, '-z', [256, 96, 256, 64]);
-  print([0.08, 0.281, 0.3805], 0.30, 0.048, '+z', [0, 0, 512, 96]);
+  const labelZ = frontLabelOpening(rebuilt.get('0:4'), 0.08, 0.281, 0.30, 0.048);
+  print([0.08, 0.281, labelZ], 0.30, 0.048, '+z', [0, 0, 512, 96]);
   print([0.28, 0.3256, 0.185], 0.35, 0.090, 'up', [0, 160, 512, 96]);
   // A narrow lid joint follows the original case perimeter; it never changes
   // the housing's coloured faces or shifts it away from the turntable.

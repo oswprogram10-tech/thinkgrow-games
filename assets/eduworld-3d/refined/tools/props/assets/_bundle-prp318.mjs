@@ -104,12 +104,40 @@ export default async function make(row) {
     rounded(leg, LEG, sz(0.0025));
     screw(leg.c[0], leg.max[1] - sz(0.027), leg.max[2] + sz(0.001), sz(0.004), '+z');
   }
-  rounded(frame, FRAME, sz(0.007), { seg: 2, res: 10, uv: 0.4 });
+  const framePart = rounded(frame, FRAME, sz(0.007), { seg: 2, res: 10, uv: 0.4 });
   rounded(painted[5], IVORY, sz(0.0035), { ...SMALL, uv: 0.4 });
   for (const sx of [-1, 1]) for (const signZ of [-1, 1])
     screw(sz(sx * 0.466), top + 0.0001, sz(signZ * 0.29), sz(0.005));
-  label(`title${variant}`, 0, frame.c[1], frame.max[2] + 0.0005, sz(0.59), sz(0.043), '+z');
-  label('inventory', 0, frame.c[1], frame.min[2] - 0.0005, sz(0.32), sz(0.033), '-z');
+  function insetFrameLabel(key, w, h, side) {
+    const z = side > 0 ? frame.max[2] : frame.min[2], facing = side > 0 ? '+z' : '-z';
+    const flat = [], planar = (i) => framePart.normals[i * 3 + 2] * side > 0.9999 &&
+      Math.abs(framePart.positions[i * 3 + 2] - z) < 1e-8;
+    for (let i = 0; i < framePart.positions.length / 3; i++)
+      if (planar(i)) flat.push(...framePart.positions.slice(i * 3, i * 3 + 3));
+    const face = bounds(flat), kept = [];
+    let removed = 0;
+    for (let i = 0; i < framePart.indices.length; i += 3) {
+      const triangle = framePart.indices.slice(i, i + 3);
+      if (triangle.every(planar)) removed++; else kept.push(...triangle);
+    }
+    if (removed !== 2) throw Error('Unexpected frame face topology');
+    framePart.indices = kept;
+    const x0 = -w / 2, x1 = w / 2, y0 = frame.c[1] - h / 2, y1 = frame.c[1] + h / 2;
+    for (const [left, bottom, right, upper] of [
+      [face.min[0], face.min[1], x0, face.max[1]], [x1, face.min[1], face.max[0], face.max[1]],
+      [x0, face.min[1], x1, y0], [x0, y1, x1, face.max[1]],
+    ]) {
+      const strip = decal(FRAME, (left + right) / 2, (bottom + upper) / 2, z, right - left, upper - bottom, facing);
+      for (let i = 0; i < strip.uvs.length; i += 2) {
+        strip.uvs[i] = strip.positions[i / 2 * 3] / 0.4;
+        strip.uvs[i + 1] = strip.positions[i / 2 * 3 + 1] / 0.4;
+      }
+    }
+    label(key, 0, frame.c[1], z, w, h, facing);
+  }
+  // Printed insets replace the underlying face, so labels neither protrude nor z-fight.
+  insetFrameLabel(`title${variant}`, sz(0.59), sz(0.043), 1);
+  insetFrameLabel('inventory', sz(0.32), sz(0.033), -1);
 
   // A single coloured battery housing, with matching lid and a narrow service seam.
   rounded(battery, FRAME, sz(0.006), { seg: 2, res: 10, uv: 0.25 });
