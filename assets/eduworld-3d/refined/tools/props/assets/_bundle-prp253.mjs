@@ -157,6 +157,24 @@ function ellipsoid(material, center, radii, rotation = {}, segments = 12, rings 
   return register(material, P, N, U, I);
 }
 
+function taperedEar(material, center, rx, ry, rz, rotation = {}) {
+  const sides = 12, rings = 9, P = [], N = [], U = [], I = [];
+  for (let j = 0; j <= rings; j++) {
+    const t = j / rings, width = Math.max(.015, (1 - t) ** .86);
+    for (let i = 0; i <= sides; i++) {
+      const phi = TAU * i / sides;
+      const local = [rx * width * Math.cos(phi), (2 * t - 1) * ry, rz * Math.sqrt(width) * Math.sin(phi)];
+      const p = rotate(local, rotation), n = unit(rotate([Math.cos(phi), .30 * width, Math.sin(phi)], rotation));
+      P.push(center[0] + p[0], center[1] + p[1], center[2] + p[2]); N.push(...n); U.push(i / sides, t);
+    }
+  }
+  for (let j = 0; j < rings; j++) for (let i = 0; i < sides; i++) {
+    const a = j * (sides + 1) + i, b = a + 1, d = a + sides + 1, c = d + 1;
+    I.push(a, c, b, a, d, c);
+  }
+  return register(material, P, N, U, I);
+}
+
 function ellipsoidAlong(material, a, b, radiusX, radiusZ, extra = 0) {
   const delta = b.map((v, i) => v - a[i]), length = Math.hypot(...delta);
   const center = a.map((v, i) => (v + b[i]) / 2);
