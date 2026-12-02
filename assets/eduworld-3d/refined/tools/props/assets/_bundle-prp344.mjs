@@ -170,7 +170,7 @@ function deliveryScooter(row) {
   rb(M.IVORY, 0, 0.994, cargoZ + 0.005, 0.49, 0.018, 0.463, 0.009, { seg: 1, res: 1 });
   for (const side of [-1, 1]) {
     rb(M.METAL, side * 0.166, 1.002, cargoZ - 0.184, 0.034, 0.012, 0.055, 0.004, { seg: 1, res: 1 });
-    for (const zz of [-0.16, 0.15]) cylinder(M.METAL, side * 0.239, 0.78, cargoZ + zz, 0.007, 0.006, { axis: 'x', seg: 8, bevel: 0.001, res: 0.08 });
+    cylinder(M.METAL, side * 0.239, 0.78, cargoZ - 0.16, 0.007, 0.006, { axis: 'x', seg: 8, bevel: 0.001, res: 0.08 });
     decal(M.LABEL, side * 0.236, 0.82, cargoZ, 0.235, 0.105, side > 0 ? '+x' : '-x');
   }
   handlebars(row, { z: barZ, stemZ });
