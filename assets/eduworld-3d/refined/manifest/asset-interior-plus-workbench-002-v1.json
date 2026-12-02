@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-plus-workbench-002-v1": {
+  "file": "ew3d-interior-plus-workbench-002-v1.glb",
+  "refines": "9f9e0f284abb7e7b85d36c74cf579b088fbc7e8ee9876a9f13ac0f1bf3f66b9a",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-expansion-48/006-workbench/ew3d-interior-plus-workbench-002-v1.glb"
+ }
+}
