@@ -265,7 +265,6 @@ export default async function make(row) {
     for (const ear of uniqueByColour(cs, bodyKey, c => c.size[1] > .2 && c.size[1] < .34 && c.size[0] < .09 && c.centre[1] > 1.02)) {
       const x = ear.centre[0], z = ear.max[2] - .001;
       stroke(bodyLight, [[x, ear.min[1] + .055, z], [x + .001, ear.max[1] - .055, z]], .0011);
-      for (const y of [ear.min[1] + .08, ear.max[1] - .08]) ellipsoid(ivory, [x, y, z], [.005, .005, .001], 8, 4);
     }
     const board = findByColour(cs, '218,204,175', c => c.size[0] > .2 && c.size[1] > .16 && c.centre[1] > .5 && c.centre[1] < .7 && c.centre[2] > .2);
     if (board) {
@@ -283,9 +282,6 @@ export default async function make(row) {
       return ellipsoidSurface(body, x, y, false, .0017);
     });
     stroke(bodyShade, hem, .0013);
-    for (let i = 1; i < hem.length - 1; i += 2) {
-      const p = hem[i]; stroke(bodyLight, [[p[0] - .0025, p[1] - .002, p[2] + .0003], [p[0] + .0025, p[1] + .002, p[2] + .0003]], .00065);
-    }
     // A tiny lower-front fabric badge sits below the held sign.
     const badgePoint = ellipsoidSurface(body, body.centre[0], .30, false, .0018);
     atlasPatch(ATLAS, badgePoint[0], badgePoint[1], badgePoint[2], .095, .021, activity ? 5 : 3);

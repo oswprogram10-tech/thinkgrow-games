@@ -128,11 +128,34 @@ export default async function make(row) {
   }
   // Friendly Korean ID uses the original's ivory tag, wherever that tag sits.
   const badge=source.find(c=>c.colors[0][0]==='daccaf' && c.bounds.size[0]>.07 && c.bounds.size[0]<.11 && c.bounds.size[1]>.05 && c.bounds.center[1]<1.4);
-  if(badge) patch(badge,material('daccaf','atlas'),isMechanic?0:isParcel?1:2,badge.bounds.center[0],badge.bounds.center[1],badge.bounds.size[0]*.91,badge.bounds.size[1]*.9);
+  if(badge) {
+    const [x,y]=badge.bounds.center,[w,h]=badge.bounds.size;
+    // A thin stitched badge backing supports the print at the foremost surface.
+    roundedBox(mIvory,x,y,badge.bounds.max[2]+.0001,w*.94,h*.94,.0014,.0006,opts);
+    patch(badge,material('daccaf','atlas'),isMechanic?0:isParcel?1:2,x,y,w*.91,h*.9);
+  }
   // Back yoke, short stitched seam and a small workwear inspection label.
   line(torso,mSeam,tx-tw*.35,top-.09,tx+tw*.35,top-.09,.002,false);
   line(torso,mSeam,tx,top-.10,tx,ty-th*.36,.0016,false);
   patch(torso,material(shirt,'atlas'),15,tx,ty+.08,tw*.45,th*.14,false);
+  const cap=source.find(c=>c.colors[0][0]===shirt && c.bounds.center[1]>1.6 && c.bounds.size[0]>.3 && c.bounds.size[1]>.15);
+  if(cap) {
+    const [x,y]=cap.bounds.center,[w,h]=cap.bounds.size;
+    patch(cap,material(shirt,'atlas'),13,x,y-h*.08,.037,.037);
+    for(const front of [true,false]) for(let i=0;i<6;i++) {
+      const x0=x-w*.36+i*w*.12,x1=x0+w*.115;
+      line(cap,material(shirt,'plain',.87),x0,y-h*.28,x1,y-h*.28,.0015,front);
+    }
+  }
+  // Tiny cream highlights sit on the original pupils, keeping their eye bounds.
+  for(const eye of source.filter(c=>c.source.material===2 && c.colors[0][0]==='192632' && c.bounds.size[0]<.02 && c.bounds.size[1]>.02)) {
+    const [x,y]=eye.bounds.center;
+    cylinder(mIvory,x-.002,y+.004,eye.bounds.max[2]+.0004,.0017,.001,{axis:'z',seg:6,res:10});
+  }
+  for(const index of [16,27]) {
+    const cuff=source[index],[x,y]=cuff.bounds.center,[w,h]=cuff.bounds.size;
+    line(cuff,mSeam,x-w*.24,y-h*.21,x+w*.24,y-h*.21,.002);
+  }
 
   // Original leg and shoe bounds drive every seam, lace panel and sole.
   for(const index of [1,7]) {
@@ -170,7 +193,13 @@ export default async function make(row) {
     const [x,y]=c.bounds.center,[w,h]=c.bounds.size;
     patch(c,material('9a6c3e','atlas'),6,x,y,w*.9,h*.9);
     const z=surface(c,x,y+h*.29);
-    if(z!==null && w>.08) cylinder(mMetal,x,y+h*.29,z+.0012,.004,.002,{axis:'z',seg:6,res:10});
+    if(z!==null) {
+      if(w>.08) cylinder(mMetal,x,y+h*.29,z+.0012,.004,.002,{axis:'z',seg:6,res:10});
+      else {
+        roundedBox(mLeather,x,y+h*.34,z+.001,w*.61,.012,.003,.0014,opts);
+        cylinder(mMetal,x,y+h*.34,z+.0027,.0028,.0015,{axis:'z',seg:6,res:10});
+      }
+    }
   }
   if(isMechanic) {
     const tool=source.find(c=>c.colors[0][0]==='9a6c3e' && c.bounds.size[1]>.30 && c.bounds.size[0]<.05);
@@ -182,6 +211,8 @@ export default async function make(row) {
       const [x,y]=jaw.bounds.center,[w,h]=jaw.bounds.size;
       line(jaw,material('556d76','plain',1.16),x-w*.29,y+h*.27,x+w*.29,y+h*.27,.0025);
       patch(jaw,material('556d76','atlas'),7,x,y,w*.52,h*.37);
+      const z=surface(jaw,x,y-h*.29);
+      if(z!==null && w>.04) cylinder(material('556d76','metal',1.16),x,y-h*.29,z+.001,.0032,.0015,{axis:'z',seg:6,res:10});
     }
   }
   if(isParcel) {
@@ -229,8 +260,21 @@ export default async function make(row) {
     }
     p.box=bounds(p.positions);
   }
+  // Independently enforce the source-body rule on the principal body parts.
+  let maximumBodySizeError=0,maximumBodyCenterError=0;
+  for(const index of [0,1,6,7,13,14,19,25,30,36,37,40]) {
+    const c=source[index], rebuilt=bounds(sourceParts.filter(p=>p.component===index).flatMap(p=>p.part.positions));
+    for(let k=0;k<3;k++) {
+      const referenceScale=[row.w/original.bounds.size[0],row.h/original.bounds.size[1],row.d/original.bounds.size[2]][k];
+      const referenceSize=c.bounds.size[k]*referenceScale;
+      const referenceCenter=(c.bounds.center[k]-(k===1?original.bounds.min[k]:original.bounds.center[k]))*referenceScale;
+      maximumBodySizeError=Math.max(maximumBodySizeError,Math.abs(rebuilt.size[k]/referenceSize-1));
+      maximumBodyCenterError=Math.max(maximumBodyCenterError,Math.abs(rebuilt.center[k]-referenceCenter)/Math.max(referenceSize,.05));
+    }
+  }
+  if(maximumBodySizeError>.03 || maximumBodyCenterError>.03) throw new Error(`Body proportions differ: size ${maximumBodySizeError}, centre ${maximumBodyCenterError}`);
   const pointCount=allParts().reduce((sum,p)=>sum+p.positions.length/3,0);
   if(pointCount>6000 || textures.length>6) throw new Error(`Bundle budget exceeded: ${pointCount} points, ${textures.length} textures`);
-  console.log(`prp213: ${source.length} source body/equipment components; ${pointCount} points; ${textures.length} shared-recipe textures; skin #${skin}; hair #${hair}; uniform #${shirt}`);
+  console.log(`prp213: ${source.length} source body/equipment components; ${pointCount} points; ${textures.length} shared-recipe textures; skin #${skin}; hair #${hair}; uniform #${shirt}; maximum body size/centre drift ${(maximumBodySizeError*100).toFixed(2)}%/${(maximumBodyCenterError*100).toFixed(2)}%`);
   return {materials,textures,bake:{strength:.20,far:.12,rays:32}};
 }

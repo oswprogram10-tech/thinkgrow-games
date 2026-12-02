@@ -144,12 +144,13 @@ export default async function make(row) {
   const legColor = components.filter(c => c.center[1] > 0.25 && c.center[1] < 0.95 && c.size[1] > 0.5)
     .sort((a, b) => a.center[1] - b.center[1])[0]?.color;
   if (legColor) {
+    const pantStitch = mat(legColor.map(v => Math.min(1, v * 1.42)));
     const legs = components.filter(c => SRC(c.color) === SRC(legColor) && c.center[1] > 0.30 && c.center[1] < 0.95 && c.size[1] > 0.5 && c.size[0] < 0.20);
     for (const leg of legs) {
-      const x = leg.center[0] + Math.sign(leg.center[0] || 1) * leg.size[0] * 0.30;
-      for (const side of [-1, 1]) {
-        const z = side > 0 ? leg.max[2] + 0.0012 : leg.min[2] - 0.0012;
-        box(stitch, x, leg.center[1], z, 0.0018, leg.size[1] * 0.54, 0.0012);
+      const x = leg.center[0] + Math.sign(leg.center[0] || 1) * leg.size[0] * 0.12;
+      for (let y = leg.min[1] + 0.10; y < leg.max[1] - 0.08; y += 0.10) {
+        const z = surfaceZ(leg, x, y) + 0.0016;
+        box(pantStitch, x, y, z, 0.0032, 0.014, 0.0018);
       }
     }
     const shoes = components.filter(c => SRC(c.color) === SRC(legColor) && c.center[1] < 0.15 && c.size[0] > 0.10 && c.size[1] < 0.15);
@@ -167,6 +168,7 @@ export default async function make(row) {
       paperLabel(carton, carton.center[0], carton.center[1] + 0.015, 0.164, 0.070, 0);
       const tape = mat(carton.color.map(v => Math.min(1, v * 1.16)));
       frontStrip(carton, carton.center[0], carton.center[1] - carton.size[1] * 0.34, carton.size[0] * 0.72, 0.0025, tape, 0.0025);
+      frontStrip(carton, carton.center[0], carton.center[1] + carton.size[1] * 0.34, carton.size[0] * 0.72, 0.003, tape, 0.0025);
       for (const side of [-1, 1]) {
         const x = carton.center[0] + side * carton.size[0] * 0.42;
         frontStrip(carton, x, carton.center[1], 0.0024, carton.size[1] * 0.72, tape, 0.002);
@@ -189,6 +191,19 @@ export default async function make(row) {
         const x = board.center[0] + i * 0.060, z = surfaceZ(board, x, ctrlY) + 0.005;
         cylinder(i === 0 ? brass : steel, x, ctrlY, z, 0.008, 0.004, { axis: 'z', seg: 8, res: 1 });
         box(ink, x, ctrlY - 0.021, z - 0.001, 0.024, 0.002, 0.002);
+      }
+      // Two tactile faders and a short status-light row make the carried board
+      // read as lighting controls rather than a blank clipboard.
+      for (const side of [-1, 1]) {
+        const x = board.center[0] + side * board.size[0] * 0.34;
+        const y = ctrlY + 0.036, z = surfaceZ(board, x, y) + 0.0035;
+        box(steel, x, y, z, 0.003, 0.055, 0.003);
+        box(brass, x, y + side * 0.008, z + 0.002, 0.016, 0.009, 0.004);
+      }
+      for (let i = 0; i < 4; i++) {
+        const x = board.center[0] - 0.024 + i * 0.016, y = board.min[1] + 0.020;
+        const z = surfaceZ(board, x, y) + 0.003;
+        box(i % 2 ? steel : brass, x, y, z, 0.008, 0.006, 0.003);
       }
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
         const x = board.center[0] + sx * board.size[0] * 0.43;
@@ -231,9 +246,9 @@ export default async function make(row) {
       const head = components.filter(c => SRC(c.color) === '25/38/50' && c.size[0] > 0.07 && c.size[0] < 0.14 && c.size[1] > 0.10 && c.size[1] < 0.16 && Math.abs(c.center[0] - shaft.center[0]) < 0.08)
         .sort((a, b) => Math.abs(a.center[1] - shaft.max[1]) - Math.abs(b.center[1] - shaft.max[1]))[0];
       if (head && Math.abs(head.center[1] - shaft.max[1]) < 0.10) {
-        for (let i = -1; i <= 1; i++) {
-          const x = head.center[0] + i * 0.014, y = head.center[1] - 0.012;
-          cylinder(steel, x, y, surfaceZ(head, x, y) + 0.0015, 0.0022, 0.0012, { axis: 'z', seg: 6, res: 1 });
+        for (let iy = -1; iy <= 1; iy++) for (let ix = -1; ix <= 1; ix++) {
+          const x = head.center[0] + ix * 0.014, y = head.center[1] + iy * 0.012;
+          cylinder(steel, x, y, surfaceZ(head, x, y) + 0.0015, 0.0020, 0.0012, { axis: 'z', seg: 6, res: 1 });
         }
         frontStrip(head, head.center[0], head.center[1] - head.size[1] * 0.36, head.size[0] * 0.45, 0.002, brass, 0.0015);
       }
