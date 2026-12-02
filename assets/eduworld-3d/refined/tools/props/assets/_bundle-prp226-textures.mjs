@@ -1,4 +1,4 @@
-import { PALETTE, fabricTexture, drawing } from '../../style.mjs';
+import { PALETTE, WOODS, fabricTexture, woodTexture, drawing } from '../../style.mjs';
 
 const svg = (body, w = 512, h = 512) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>`;
 const font = 'font-family="WenQuanYi Zen Hei,sans-serif"';
@@ -7,7 +7,7 @@ const text = (s, x, y, size, color = '#646464') => `<text x="${x}" y="${y}" ${fo
 
 export const REGIONS = {
   jacket: [0, 0, 0.5, 0.5], pocket: [0.5, 0, 0.25, 0.25], cuff: [0.75, 0, 0.25, 0.25],
-  pack: [0, 0.5, 0.5, 0.5], shoe: [0.5, 0.5, 0.25, 0.25], scale: [0.75, 0.5, 0.25, 0.5], band: [0.5, 0.25, 0.5, 0.25],
+  pack: [0, 0.5, 0.5, 0.5], shoe: [0.5, 0.5, 0.25, 0.25], back: [0.5, 0.75, 0.25, 0.25], scale: [0.75, 0.5, 0.25, 0.5], band: [0.5, 0.25, 0.5, 0.25],
 };
 
 let cached;
@@ -17,8 +17,9 @@ export default async function sharedTextures() {
     fabricTexture(PALETTE.white.map(() => 255), { size: 128, seed: 226 }),
     drawing(svg('<rect width="512" height="512" fill="white"/>' +
       border(7, 7, 242, 242, '#b4b4b4', '3 4') +
-      '<path d="M125 12V243M133 12V243M14 66h228M17 72h222" stroke="#c7c7c7" stroke-width="1.5"/>' +
-      '<path d="M20 37h69v45H20Zm146 0h69v45h-69M20 136h70v82H20Zm146 0h69v82h-69" fill="none" stroke="#b0b0b0" stroke-width="2" stroke-dasharray="3 4"/>' +
+      '<path d="M23 12V243M230 12V243" stroke="#d1d1d1" stroke-width="1.5"/>' +
+      '<path d="M43 31h170v61H43Zm0 110h170v91H43Z" fill="none" stroke="#aaa" stroke-width="2" stroke-dasharray="3 4"/>' +
+      '<path d="M43 39h170M43 149h170M55 33v12m146-12v12M55 143v12m146-12v12" stroke="#b5b5b5" stroke-width="2"/>' +
       // Upper-right pocket and cuff tiles.
       '<path d="M264 16h111M267 20v91h105V20M272 23v83h95V23M264 25h111" fill="none" stroke="#aaa" stroke-width="2" stroke-dasharray="3 3"/>' +
       '<path d="M389 41h115M389 72h115M389 78h115" stroke="#bbb" stroke-width="2" stroke-dasharray="4 4"/>' +
@@ -35,6 +36,8 @@ export default async function sharedTextures() {
       // Dark shoe stitching and soft laces are tinted by original shoe colour.
       '<path d="M264 372q55 14 111 0M266 294q55-19 105 0v63q-53 20-105 0Z" fill="none" stroke="#c0c0c0" stroke-width="2" stroke-dasharray="3 3"/>' +
       '<path d="M290 308l60 11m-60 0 60-11m-60 20 60 11m-60 0 60-11" stroke="#ededed" stroke-width="3" stroke-linecap="round"/>' +
+      // Back yoke, center seam and double hem; no pockets on the back of a shirt.
+      '<path d="M263 414q56 28 112 0M319 429v65M264 494h110M264 500h110" fill="none" stroke="#bcbcbc" stroke-width="1.5" stroke-dasharray="3 4"/>' +
       // Millimetre/centimetre survey scale within the existing coloured sections.
       Array.from({ length: 25 }, (_, i) => `<path d="M390 ${261 + i * 10}h${i % 5 ? 30 : 59}" stroke="#5c5c5c" stroke-width="${i % 5 ? 2 : 3}"/>`).join('') +
       [1, 2, 3, 4].map((n, i) => text(String(n * 5), 479, 304 + i * 50, 20)).join('')
@@ -57,6 +60,7 @@ export default async function sharedTextures() {
       '<path d="M0 198h256M0 225h256" stroke="#b8b8b8" stroke-width="2" stroke-dasharray="4 5"/>' +
       [32,96,160,224].map(x => `<path d="M${x} 194q-9-65 0-181" fill="none" stroke="#c6c6c6" stroke-width="1.8" stroke-dasharray="4 4"/>`).join('') +
       '<path d="M0 203h256M0 230h256" stroke="#e0e0e0" stroke-width="2"/>', 256, 256), 256, 256),
+    woodTexture({ ...WOODS.oak, base: [255, 255, 255] }, { size: 128, seed: 226, marks: false }),
   ]);
   return cached;
 }

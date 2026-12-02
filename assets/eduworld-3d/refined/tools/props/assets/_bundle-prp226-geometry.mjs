@@ -14,17 +14,22 @@ export function sourcePart(source, material) {
   }
   // Smooth the already rounded source shapes at their existing vertices. Core
   // positions and part bounds are untouched; duplicate flat-normal points weld.
-  const positions = [], normals = [], indices = [], uvs = [], map = new Map(), sums = [];
-  for (const id of source.indices) {
-    const p = source.positions.slice(id * 3, id * 3 + 3), k = key(p);
-    if (!map.has(k)) { map.set(k, positions.length / 3); positions.push(...p); sums.push([0, 0, 0]); }
-    const at = map.get(k), n = source.normals.slice(id * 3, id * 3 + 3);
-    for (let j = 0; j < 3; j++) sums[at][j] += n[j];
-    indices.push(at);
+  const neighbours = new Map();
+  for (let i = 0; i < source.positions.length; i += 3) {
+    const k = key(source.positions.slice(i, i + 3)), n = source.normals.slice(i, i + 3);
+    if (!neighbours.has(k)) neighbours.set(k, new Map());
+    neighbours.get(k).set(key(n), n);
   }
-  for (let i = 0; i < positions.length; i += 3) {
-    normals.push(...norm(sums[i / 3]));
-    uvs.push((positions[i] + positions[i + 2] * 0.37) / 0.16, positions[i + 1] / 0.16);
+  const positions = [], normals = [], indices = [], uvs = [], map = new Map();
+  for (const id of source.indices) {
+    const p = source.positions.slice(id * 3, id * 3 + 3), oldNormal = source.normals.slice(id * 3, id * 3 + 3);
+    const near = [...neighbours.get(key(p)).values()].filter(n => n.reduce((sum, v, k) => sum + v * oldNormal[k], 0) > 0.50);
+    const n = norm([0, 1, 2].map(k => near.reduce((sum, q) => sum + q[k], 0))), k = key([...p, ...n]);
+    if (!map.has(k)) {
+      map.set(k, positions.length / 3); positions.push(...p); normals.push(...n);
+      uvs.push((p[0] + p[2] * 0.37) / 0.16, p[1] / 0.16);
+    }
+    indices.push(map.get(k));
   }
   const part = { material, positions, normals, uvs, indices, box: { min: [...source.min], max: [...source.max] }, sourceId: source.id };
   allParts().push(part);
@@ -74,6 +79,13 @@ export function cylindricalUV(part, source) {
 export function finish(row, original) {
   // All original part positions share one very small catalog rounding change.
   // Decorations are included, so the actual GLB bounds are exact as well.
+  const physical = bounds(allParts().filter(p => !p.decal).flatMap(p => p.positions));
+  // Surface ink cannot enlarge a prop. Clip only the submillimetre print bias
+  // at the global physical extrema, leaving genuine geometry to define size.
+  for (const part of allParts().filter(p => p.decal)) for (let i = 0; i < part.positions.length; i++) {
+    const k = i % 3;
+    part.positions[i] = Math.max(physical.min[k], Math.min(physical.max[k], part.positions[i]));
+  }
   const whole = bounds(allParts().flatMap(p => p.positions)), target = [row.w, row.h, row.d];
   const scale = target.map((v, k) => v / whole.size[k]), origin = [whole.center[0], whole.min[1], whole.center[2]];
   for (const part of allParts()) {

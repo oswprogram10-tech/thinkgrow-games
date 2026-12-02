@@ -306,8 +306,8 @@ export default async function make(row) {
         p.box = bounds(p.positions);
       }
       decal(mat('Original equipment frame · trackpad', source.find(p => p.color[0] < 0.4 && p.color[1] < 0.5)?.color || pants),
-        laptopBase.center[0], Math.min(limits[1][1], top), laptopBase.center[2] + laptopBase.size[2] * 0.48,
-        laptopBase.size[0] * 0.25, laptopBase.size[2] * 0.105, 'up');
+        laptopBase.center[0], Math.min(limits[1][1], top), laptopBase.center[2] + laptopBase.size[2] * 0.02,
+        laptopBase.size[0] * 0.25, laptopBase.size[2] * 0.09, 'up');
     }
   }
 

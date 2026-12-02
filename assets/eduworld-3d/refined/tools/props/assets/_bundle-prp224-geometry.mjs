@@ -15,7 +15,7 @@ function register(material, positions, normals, uvs, indices, extra = {}) {
 
 // Weld the source's triangle soup, then smooth compatible normals. Sharp crate/box corners retain creases.
 // Every source vertex remains in its original position, so heads, hands, limbs and hair keep their measurements.
-export function measuredMesh(c, material, { uv = 0.2, spherical = false, crease = 75 } = {}) {
+export function measuredMesh(c, material, { uv = 0.2, spherical = false, crease = 75, projection = '+z' } = {}) {
   const groups = new Map(), positions = [], sums = [], indices = [];
   const limit = Math.cos(crease * Math.PI / 180);
   for (const old of c.indices) {
@@ -36,7 +36,7 @@ export function measuredMesh(c, material, { uv = 0.2, spherical = false, crease 
     if (spherical) {
       const q = p.map((v, k) => (v - c.center[k]) / (c.size[k] / 2));
       uvs.push(0.5 + Math.atan2(q[2], q[0]) / (2 * Math.PI), 0.5 - Math.asin(Math.max(-1, Math.min(1, q[1]))) / Math.PI);
-    } else uvs.push(p[0] / uv, p[1] / uv);
+    } else uvs.push(p[0] / uv, p[projection === 'up' ? 2 : 1] / uv);
   }
   return register(material, positions, normals, uvs, indices, { sourceIndex: c.index });
 }

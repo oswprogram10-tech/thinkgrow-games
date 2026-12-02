@@ -49,7 +49,7 @@ export function readGlb(file) {
     for (const child of node.children || []) visit(child, m);
   }
   for (const n of gltf.scenes[gltf.scene || 0].nodes) visit(n, identity());
-  return { gltf, parts, bounds: bounds(parts.flatMap(p => p.positions)), bytes: buffer.length };
+  return { gltf, parts, bounds: bounds(parts.flatMap(p => p.positions)), bytes: buffer.length, binary };
 }
 export function original(short) { return readGlb(`${ROOT}/refine/orig-bld/${short}.glb`); }
 

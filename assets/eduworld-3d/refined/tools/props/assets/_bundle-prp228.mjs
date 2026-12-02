@@ -45,6 +45,12 @@ function fit(part,target) {
 function softBox(material, b, r=0.005) {
   return roundedBox(material,...b.center,...b.size,Math.min(r,...b.size.map(v=>v*0.2)),SMALL);
 }
+function frontCylinder(material,cx,cy,cz,radius,length,options) {
+  const p=cylinder(material,cx,cy,cz,radius,length,options);
+  // The kit's z-axis placement reflects y/z; restore outward triangle winding.
+  if(options.axis==='z')for(let i=0;i<p.indices.length;i+=3)[p.indices[i+1],p.indices[i+2]]=[p.indices[i+2],p.indices[i+1]];
+  return p;
+}
 function rod(mat, a, b, radius=0.002, seg=6) {
   const delta=sub(b,a), y=unit(delta), helper=Math.abs(y[2])<0.9?[0,0,1]:[1,0,0], x=unit(cross(y,helper)), z=cross(x,y);
   const p={material:mat,positions:[],normals:[],uvs:[],indices:[]};
@@ -85,7 +91,7 @@ function disc(mat,x,y,z,r,depth=.002,axis='z',seg=8) {
 let commonTextures;
 async function textures() {
   if(commonTextures) return commonTextures;
-  const ink='#9fb6c0';
+  const ink='#647b88';
   let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="#fff"/>
   <g fill="${ink}" stroke="${ink}" font-family="WenQuanYi Zen Hei">
    <rect x="5" y="6" width="246" height="84" rx="10" fill="none" stroke-width="3"/>
@@ -157,8 +163,8 @@ export default async function make(row) {
     const c=src[i];
     // Existing planar collars, badges and covers get small true bevels. All
     // anatomical surfaces retain their original points and exact part bounds.
-    if(c.positions.length===108&&i>40)softBox(mats[i],c.box,.003);
-    else softened(c,mats[i],roleOf(i,c,src,kind)==='hair'?.10:.18);
+    const p=c.positions.length===108&&i>40?softBox(mats[i],c.box,.003):softened(c,mats[i],roleOf(i,c,src,kind)==='hair'?.10:.18);
+    p.sourceIndex=i;
   }
   const basePoints=allParts().reduce((n,p)=>n+p.positions.length/3,0);
 
@@ -190,6 +196,14 @@ export default async function make(row) {
   const backZ=body.min[2]+.001;
   stroke(seam,[[cx-bw*.29,cy+bh*.3,backZ],[cx+bw*.29,cy+bh*.3,backZ]],.0011);
   stroke(seam,[[cx,cy+bh*.28,backZ],[cx,cy-bh*.32,backZ]],.0009);
+  // Tailored cuff stitching is perpendicular to each original forearm.
+  for(const [wristIndex,elbowIndex] of [[18,16],[29,27]]) {
+    const w=src[wristIndex].box,e=src[elbowIndex].box,tangent=unit(sub(w.center,e.center));
+    const x=unit(cross(tangent,Math.abs(tangent[2])<.9?[0,0,1]:[0,1,0])),z=cross(x,tangent),center=mix(w.center,e.center,.14);
+    const radius=Math.min(...w.size)*.46,pts=[];
+    for(let j=0;j<=12;j++){const a=j/12*Math.PI*2;pts.push(center.map((v,k)=>v+radius*(x[k]*Math.cos(a)+z[k]*Math.sin(a))));}
+    stroke(seam,pts,.001);
+  }
   // Trouser seams, cuffs, shoe welts and three small lace bars per shoe.
   for(const [footIndex,legIndex] of [[0,1],[6,7]]) {
     const f=src[footIndex].box,l=src[legIndex].box;
@@ -197,8 +211,8 @@ export default async function make(row) {
     stroke(trouserSeam,[[l.center[0],l.max[1]-.03,l.max[2]-.015],[knee[0],knee[1],knee[2]+l.size[2]*.34],[ankle[0],ankle[1]+.018,ankle[2]+l.size[2]*.24]],.0011);
     // Elliptical welt on the existing shoe; the foot's silhouette is unchanged.
     const pts=[];
-    for(let k=0;k<=16;k++){const a=k/16*Math.PI*2;pts.push([f.center[0]+Math.cos(a)*f.size[0]*.465,f.min[1]+f.size[1]*.34,f.center[2]+Math.sin(a)*f.size[2]*.465]);}
-    stroke(sole,pts,.002);
+    for(let k=0;k<=16;k++){const a=k/16*Math.PI*2;pts.push([f.center[0]+Math.cos(a)*f.size[0]*.497,f.min[1]+f.size[1]*.35,f.center[2]+Math.sin(a)*f.size[2]*.497]);}
+    stroke(sole,pts,.0017);
     for(let j=0;j<3;j++) {
       const z=f.center[2]+f.size[2]*(.02+j*.07),y=f.max[1]-f.size[1]*.20;
       rod(shoe,[f.center[0]-f.size[0]*.21,y,z],[f.center[0]+f.size[0]*.21,y,z],.0015,5);
@@ -215,8 +229,8 @@ export default async function make(row) {
 
   if(kind==='drum') {
     const b=drumBody.c.box,h=drumHead.c.box;
-    fit(cylinder(mats[drumBody.i],0,0,0,.18,.20,{axis:'z',seg:20,bevel:.004,res:5,uv:.18}),b);
-    fit(cylinder(mats[drumHead.i],0,0,0,.17,.02,{axis:'z',seg:20,bevel:.002,res:5,uv:.22}),h);
+    fit(frontCylinder(mats[drumBody.i],0,0,0,.18,.20,{axis:'z',seg:20,bevel:.004,res:5,uv:.18}),b).sourceIndex=drumBody.i;
+    fit(frontCylinder(mats[drumHead.i],0,0,0,.17,.02,{axis:'z',seg:20,bevel:.002,res:5,uv:.22}),h).sourceIndex=drumHead.i;
     // Original blue shoulder straps gain short stitches and adjustable buckles.
     const straps=src.filter(c=>c.material===1);
     for(const c of straps) {
@@ -227,10 +241,10 @@ export default async function make(row) {
     }
     // Tension hoops, lugs, screws and shell seam remain inside the source drum.
     for(const z of [b.min[2]+.008,b.max[2]-.008]) {
-      const pts=[];for(let j=0;j<=24;j++){const a=j/24*Math.PI*2;pts.push([b.center[0]+Math.cos(a)*b.size[0]*.486,b.center[1]+Math.sin(a)*b.size[1]*.486,z]);}stroke(blue,pts,.0022);
+      const pts=[];for(let j=0;j<=24;j++){const a=j/24*Math.PI*2;pts.push([b.center[0]+Math.cos(a)*b.size[0]*.498,b.center[1]+Math.sin(a)*b.size[1]*.498,z]);}stroke(blue,pts,.0022);
     }
     for(let j=0;j<8;j++) {
-      const a=(j+.5)/8*Math.PI*2,x=b.center[0]+Math.cos(a)*b.size[0]*.482,y=b.center[1]+Math.sin(a)*b.size[1]*.482;
+      const a=(j+.5)/8*Math.PI*2,x=b.center[0]+Math.cos(a)*b.size[0]*.498,y=b.center[1]+Math.sin(a)*b.size[1]*.498;
       rod(blue,[x,y,b.min[2]+.024],[x,y,b.max[2]-.019],.0027,6);
       disc(ivory,x,y,b.max[2]-.010,.0045,.003,'z',8);
     }
@@ -245,7 +259,7 @@ export default async function make(row) {
   }
   if(kind==='flute') {
     const b=flute.c.box;
-    fit(cylinder(blue,0,0,0,.014,b.size[0],{axis:'x',seg:12,bevel:.001,res:5,uv:.1}),b);
+    fit(cylinder(blue,0,0,0,.014,b.size[0],{axis:'x',seg:12,bevel:.001,res:5,uv:.1}),b).sourceIndex=flute.i;
     // Headjoint, body and footjoint collars; mechanism and key cups keep the
     // exact low carrying pose / raised playing pose of the corresponding model.
     for(const t of [.035,.19,.76,.96]) {
@@ -286,6 +300,12 @@ export default async function make(row) {
     }
   }
 
+  // Small added seams stay within the original envelope, including the back of
+  // a stepped foot. Body surfaces themselves remain at their original bounds.
+  for(const p of allParts())if(p.sourceIndex===undefined) {
+    for(let i=0;i<p.positions.length;i+=3)for(let k=0;k<3;k++)p.positions[i+k]=Math.max(original.box.min[k],Math.min(original.box.max[k],p.positions[i+k]));
+    p.box=bounds(p.positions);
+  }
   // Match the catalog exactly, including the source files' rounding at 0.1 mm.
   // Uniform coordinate changes here are <0.1% for these six originals.
   const whole=bounds(allParts().flatMap(p=>p.positions)), target={center:[0,row.h/2,0],size:[row.w,row.h,row.d]};

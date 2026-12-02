@@ -2,15 +2,15 @@
 import { allParts, roundedBox } from '../../kit.mjs';
 import { original, bounds } from './_bundle-prp224-source.mjs';
 import { materialsFor, sharedTextures } from './_bundle-prp224-materials.mjs';
-import { measuredMesh, measuredRoundedBox, exactCatalog, surface, surfacePath, disk, path, line, quad, atlasDecal, boxFrame, unit, mul, add } from './_bundle-prp224-geometry.mjs';
+import { measuredMesh, measuredRoundedBox, exactCatalog, surface, surfacePath, disk, line, atlasDecal, boxFrame, add } from './_bundle-prp224-geometry.mjs';
 
 const LOOKUP = {
   'textile-craftsperson-001': { nose: 50, apron: 51, straps: [52, 53], pocket: 54, pouch: 55, basket: 56, walls: [57, 58], yarn: [59, 60, 61], handles: [62, 63], face: 64, badge: 71, label: 0 },
   'textile-craftsperson-002': { nose: 45, apron: 46, straps: [47, 48], pocket: 49, pouch: 50, basket: 51, walls: [52, 53], yarn: [54, 55, 56, 57], handles: [58, 59], face: 60, badge: 67, label: 0 },
   'sculptor-001': { nose: 43, apron: 44, straps: [45, 46], pocket: 47, pouch: 48, loops: [49, 50, 51], sculpture: 52, face: 53, badge: 60, label: 1 },
   'sculptor-002': { nose: 46, apron: 47, straps: [48, 49], pocket: 50, pouch: 51, loops: [52, 53, 54, 55], sculpture: 56, face: 57, badge: 64, label: 1 },
-  'painter-artist-001': { nose: 50, apron: 51, straps: [52, 53], pocket: 54, hat: 55, brim: 56, pouch: 57, loops: [58, 59, 60], palette: 61, face: 65, badge: 72, paints: [73, 74, 75, 76], label: 2 },
-  'painter-artist-002': { nose: 45, apron: 46, straps: [47, 48], pocket: 49, hat: 50, brim: 51, pouch: 52, loops: [53, 54, 55, 56], palette: 57, shaft: 58, bristles: 60, face: 61, badge: 68, paints: [69, 70, 71, 72], label: 2 },
+  'painter-artist-001': { nose: 50, apron: 51, straps: [52, 53], pocket: 54, hat: 55, brim: 56, pouch: 57, loops: [58, 59, 60], palette: 61, shaft: 62, ferrule: 63, bristles: 64, face: 65, badge: 72, paints: [73, 74, 75, 76], label: 2 },
+  'painter-artist-002': { nose: 45, apron: 46, straps: [47, 48], pocket: 49, hat: 50, brim: 51, pouch: 52, loops: [53, 54, 55, 56], palette: 57, shaft: 58, ferrule: 59, bristles: 60, face: 61, badge: 68, paints: [69, 70, 71, 72], label: 2 },
 };
 
 function stitchRect(c, material, inset = 0.008, facing = '+z', dashed = false) {
@@ -36,11 +36,12 @@ function sourceTexture(c, l) {
 }
 
 function smoothFigure(parts, l, m) {
+  const rounded = [l.apron, l.pocket, l.pouch, l.brim, ...(l.walls || []), ...(l.loops || [])];
   for (const c of parts) {
     const material = m.material('Original part ' + c.index, c.color, sourceTexture(c, l));
-    // The original planar apron, pockets, cap visor and brush blocks acquire rounded sewn/finished edges.
-    if ([l.apron, l.pocket].includes(c.index) && c.positions.length === 108 && c.indices.length === 36) measuredRoundedBox(c, material, c.index === l.apron ? 0.007 : 0.004);
-    else measuredMesh(c, material, { spherical: (l.yarn || []).includes(c.index), crease: c.index === 39 ? 180 : 75, uv: c.index < 14 ? 0.22 : 0.14 });
+    // Soften the measured boxes without changing any part's size, pose or source colour.
+    if (rounded.includes(c.index) && c.positions.length === 108 && c.indices.length === 36) measuredRoundedBox(c, material, c.index === l.apron ? 0.007 : 0.004);
+    else measuredMesh(c, material, { spherical: (l.yarn || []).includes(c.index), crease: c.index === 39 ? 180 : 75, uv: c.index < 14 ? 0.22 : 0.14, projection: c.index === l.palette ? 'up' : '+z' });
   }
 }
 
@@ -94,6 +95,20 @@ function commonDetails(parts, l, m) {
   for (const i of [16, 28]) {
     const c = parts[i];
     surfacePath(c, shirtThread, [[c.center[0] - 0.031, c.center[1]], [c.center[0], c.center[1] - 0.013], [c.center[0] + 0.031, c.center[1]]], 0.002);
+  }
+  // Back collar, work-shirt yoke and an apron tie follow the existing torso surface.
+  const backCurve = (width, y, bow, samples = 13) => Array.from({ length: samples }, (_, i) => {
+    const t = i / (samples - 1);
+    return [shirt.center[0] + (t - 0.5) * width, y - Math.sin(t * Math.PI) * bow];
+  });
+  surfacePath(shirt, shirtThread, backCurve(0.145, shirt.max[1] - 0.027, 0.026), 0.0025, '-z');
+  surfacePath(shirt, shirtThread, backCurve(shirt.size[0] * 0.70, shirt.max[1] - 0.102, -0.012), 0.002, '-z');
+  const waistY = shirt.min[1] + 0.105, tie = m.material('Apron waist tie in its original cloth colour', apron.color, 0);
+  surfacePath(shirt, tie, backCurve(shirt.size[0] * 0.77, waistY, 0.007), 0.008, '-z');
+  const knot = surface(shirt, shirt.center[0] + 0.018, waistY - 0.007, '-z');
+  if (knot) disk(thread, knot, 0.006, 0.0045, [0, 0, -1], 10);
+  for (const side of [-1, 1]) {
+    surfacePath(shirt, tie, [[shirt.center[0] + 0.018, waistY - 0.007], [shirt.center[0] + 0.018 + side * 0.018, waistY - 0.024], [shirt.center[0] + 0.018 + side * 0.023, waistY - 0.053]], 0.006, '-z');
   }
   const pantsThread = m.shade('Trouser seams', parts[1].color, 1.19);
   for (const i of [1, 7]) {
@@ -233,16 +248,12 @@ function painterDetails(parts, l, m, common) {
     surfacePath(shaft, grain, [[shaft.center[0], shaft.min[1] + 0.025], [shaft.center[0], shaft.max[1] - 0.025]], 0.0018);
     for (const y of [shaft.min[1] + 0.03, shaft.max[1] - 0.032]) surfacePath(shaft, grain, [[shaft.min[0] + 0.004, y], [shaft.max[0] - 0.004, y]], 0.0022);
   }
-  for (const [index, strips, factor] of [[l.ferrule, 2, 0.79]]) {
+  for (const [index, count, factor, name] of [[l.ferrule, 2, 0.79, 'Brush crimp seams'], [l.bristles, 7, 0.83, 'Individual bristle groups']]) {
     if (index === undefined) continue;
-    const c = parts[index], f = boxFrame(c), ink = m.shade(index === l.ferrule ? 'Brush crimp seams' : 'Individual bristle groups', c.color, factor);
-    const normal = f.axes[2];
-    if (index === l.ferrule) for (let j = 0; j < strips; j++) {
-      const y = (j ? 0.29 : -0.3) * f.size[1];
-      line(ink, f.at(-f.size[0] * 0.43, y, f.size[2] / 2 + 0.001), f.at(f.size[0] * 0.43, y, f.size[2] / 2 + 0.001), 0.002, normal);
-    } else for (let j = 0; j < strips; j++) {
-      const x = ((j + 1) / (strips + 1) - 0.5) * f.size[0] * 0.9;
-      line(ink, f.at(x, -f.size[1] * 0.37, f.size[2] / 2 + 0.001), f.at(x, f.size[1] * 0.36, f.size[2] / 2 + 0.001), 0.0012, normal);
+    const c = parts[index], ink = m.shade(name, c.color, factor), inset = c.size[0] * 0.17;
+    for (let j = 1; j <= count; j++) {
+      const y = c.min[1] + c.size[1] * j / (count + 1);
+      surfacePath(c, ink, [[c.min[0] + inset, y], [c.max[0] - inset, y]], index === l.ferrule ? 0.002 : 0.0014);
     }
   }
   const hat = parts[l.hat], hatSeam = m.shade('Cap panel seams', hat.color, 0.89);
@@ -255,6 +266,9 @@ function painterDetails(parts, l, m, common) {
   }
   const brim = parts[l.brim];
   surfacePath(brim, hatSeam, [[brim.min[0] + 0.018, brim.center[2] + 0.018], [brim.center[0], brim.max[2] - 0.014], [brim.max[0] - 0.018, brim.center[2] + 0.018]], 0.0018, 'up');
+  // The cap's back band remains the same lilac or mint as this individual original.
+  const backBand = Array.from({ length: 13 }, (_, j) => [hat.center[0] + (j / 12 - 0.5) * hat.size[0] * 0.77, hat.min[1] + 0.024]);
+  surfacePath(hat, hatSeam, backBand, 0.0022, '-z');
   for (const i of l.loops) stitchRect(parts[i], common.shade, 0.006);
   const apron = parts[l.apron];
   for (let j = 0; j < 6; j++) {

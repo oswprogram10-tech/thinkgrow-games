@@ -52,7 +52,7 @@ export default async function make(row) {
   const zipY = ty - 0.11, zipZ = surfaceZ(torso, tx, zipY);
   roundedBox(metalMat, tx, zipY, zipZ + 0.002, 0.009, 0.020, 0.003, 0.001, OPT);
   roundedBox(shirtMat, tx, zipY - 0.016, zipZ + 0.002, 0.010, 0.014, 0.003, 0.001, OPT);
-  surfaceDecal(jacketPrint, torso, tx, ty - 0.018, torso.size[0] * 0.84, torso.size[1] * 0.86, R.jacket, true);
+  surfaceDecal(jacketPrint, torso, tx, ty - 0.018, torso.size[0] * 0.84, torso.size[1] * 0.86, R.back, true);
 
   // The original shirt cuffs retain their original extents, even in the raised
   // left-arm pose. Add an inset tab and a small snap on each sleeve end.
@@ -66,7 +66,7 @@ export default async function make(row) {
   // placed on the actual upper surface without enlarging the shoes.
   const shoePrint = mat('Original navy shoe / sewn upper', pants, 1);
   for (const shoe of [C[0], C[6]]) {
-    surfaceDecal(shoePrint, shoe, shoe.center[0], shoe.center[1] + 0.010, shoe.size[0] * 0.73, shoe.size[1] * 0.65, R.shoe);
+    surfaceDecal(shoePrint, shoe, shoe.center[0], shoe.center[1] - 0.005, shoe.size[0] * 0.50, shoe.size[1] * 0.32, R.shoe);
   }
 
   // Existing hats receive panel stitching via a cylindrical UV projection.
@@ -86,6 +86,9 @@ export default async function make(row) {
     if (pocket) {
       atlas(ivoryPrint, pocket.center[0], pocket.center[1], pocket.min[2] - 0.0008, pocket.size[0] * 0.97, pocket.size[1] * 0.96, R.pocket, '-z');
       atlas(badgePrint, pocket.center[0], pocket.center[1] - 0.018, pocket.min[2] - 0.0016, pocket.size[0] * 0.53, 0.036, [0, 0.75, 1, 0.25], '-z');
+      const pullX = pocket.center[0] - pocket.size[0] * 0.35, pullY = pocket.max[1] - 0.019;
+      roundedBox(metalMat, pullX, pullY, pocket.min[2] - 0.0012, 0.009, 0.023, 0.004, 0.0013, OPT);
+      roundedBox(ivoryMat, pullX, pullY - 0.002, pocket.min[2] - 0.0030, 0.003, 0.010, 0.002, 0.0005, OPT);
     }
     for (const side of [-1, 1]) {
       const x = pack.center[0] + side * pack.size[0] * 0.35, y = pack.max[1] - 0.048;
@@ -105,7 +108,8 @@ export default async function make(row) {
     const handle = C.find(c => c.size[0] > 0.03 && c.size[0] < 0.034 && c.size[1] > 0.33 && c.size[2] < 0.033);
     const ring = C.find(c => same(c.color, steel) && c.size[0] > 0.16 && c.size[1] > 0.15 && c.size[2] < 0.026);
     if (!handle || !ring) throw Error('Missing original magnifier');
-    const woodMat = mat('Original warm wooden magnifier handle', handle.color);
+    const woodMat = mat('Original warm wooden magnifier handle / grain', handle.color, 5);
+    allParts().find(p => p.sourceId === handle.id).material = woodMat;
     for (const t of [0.13, 0.19, 0.25]) cylinder(woodMat, handle.center[0], handle.min[1] + handle.size[1] * t, handle.center[2], handle.size[0] * 0.48, 0.004, { seg: 8, res: 10 });
     cylinder(metalMat, handle.center[0], handle.max[1] - 0.025, handle.center[2], handle.size[0] * 0.48, 0.027, { seg: 10, res: 10 });
     // Keep the magnifier's own open circular shape. The thin glass sits inside
@@ -142,11 +146,8 @@ export default async function make(row) {
       const printMat = mat('Original-colour survey staff / engraved scale', section.color, 1);
       surfaceDecal(printMat, section, section.center[0], section.center[1], section.size[0] * 0.55, section.size[1] * 0.94, R.scale);
     }
-    const staff = C.find(c => same(c.color, steel) && c.size[1] > 1.30);
-    if (staff) {
-      const y = staff.max[1] - 0.045, x = staff.max[0] - 0.021;
-      snap(snapMat, staff, x, y, 0.004);
-    }
+    const topSleeve = sections.slice().sort((a, b) => b.center[1] - a.center[1])[0];
+    snap(snapMat, topSleeve, topSleeve.center[0], topSleeve.max[1] - 0.013, 0.0034);
   }
 
   // Tiny eye catchlights are kept inside the original iris footprints.

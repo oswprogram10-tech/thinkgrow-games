@@ -16,7 +16,7 @@ function layout(short) {
 // Weld the original triangle soup, averaging only within its own connected
 // anatomical component. No vertex moves: head, neck, arms, fingers and feet
 // retain the original's exact size, centre, contact and pose.
-function copy(source, material, { uvScale = 0.2, tile, smooth = true, frontMaterial } = {}) {
+function copy(source, material, { uvScale = 0.2, tile, smooth = true, frontMaterial, limb } = {}) {
   const buckets = new Map();
   for (let t = 0; t < source.indices.length; t += 3) {
     const tri = source.indices.slice(t, t + 3), front = frontMaterial !== undefined && tri.reduce((n, i) => n + source.normals[i * 3 + 2], 0) / 3 > 0.52;
@@ -24,7 +24,15 @@ function copy(source, material, { uvScale = 0.2, tile, smooth = true, frontMater
     if (!buckets.has(mat)) buckets.set(mat, { material: mat, positions: [], normals: [], uvs: [], indices: [], map: new Map(), sums: [] });
     const p = buckets.get(mat);
     for (const i of tri) {
-      const pos = source.positions.slice(i * 3, i * 3 + 3), n = source.normals.slice(i * 3, i * 3 + 3);
+      const pos = source.positions.slice(i * 3, i * 3 + 3);
+      let n = source.normals.slice(i * 3, i * 3 + 3);
+      // Continuous trouser-fabric lighting over the original overlapping knee
+      // pieces avoids a dark horizontal ring, while every vertex stays put.
+      if (limb) {
+        const t = Math.max(0, Math.min(1, (pos[1] - limb[0][1]) / (limb[1][1] - limb[0][1]))), c = mix(limb[0], limb[1], t);
+        const radial = [pos[0] - c[0], 0, pos[2] - c[2]];
+        if (Math.hypot(...radial) > 0.0005) n = unit(mix(n, unit(radial), 0.9));
+      }
       const key = pos.map(v => v.toFixed(7)).join(',') + (smooth ? '' : ':' + n.map(v => v.toFixed(5)).join(','));
       let j = p.map.get(key);
       if (j === undefined) {
@@ -104,6 +112,7 @@ export default async function make(row) {
   let soundboard;
   if (L.kind === 'violin') { tex.push(await violinArtwork()); soundboard = mat('Warm wood soundboard · original wood hue', C[L.body].color.map((v, i) => v / neutral[i]), 4); }
   for (const [i, p] of C.entries()) {
+    const start = allParts().length;
     const isSkin = p.color.every((v, k) => Math.abs(v - skin[k]) < 1e-5), isHair = L.hair.includes(i), isWood = [L.body, L.bow, L.pouch].includes(i);
     let texture = p.material === 2 || isSkin ? undefined : isWood ? 2 : isHair || L.shoes.includes(i) ? 1 : 0;
     if (L.strings?.includes(i) || i === L.fingerboard || L.rules?.includes(i)) texture = undefined;
@@ -113,7 +122,12 @@ export default async function make(row) {
     if ([L.board, L.paper, L.pouch, L.brim, L.badge, ...L.trim].includes(i) && p.indices.length === 36) {
       const [x, y, z] = p.box.center, [w, h, d] = p.box.size;
       roundedBox(m, x, y, z, w, h, d, Math.min(0.005, Math.min(w, h, d) * 0.23), { seg: 1, res: 2, uv: 0.2 });
-    } else copy(p, m, { frontMaterial: i === L.body ? soundboard : undefined });
+    } else {
+      const legBase = L.kind !== 'dance' && ((i >= 1 && i <= 5) ? 0 : (i >= 7 && i <= 11) ? 6 : -1);
+      const limb = typeof legBase === 'number' && legBase >= 0 ? [C[legBase + 5].box.center, C[legBase + 2].box.center] : undefined;
+      copy(p, m, { frontMaterial: i === L.body ? soundboard : undefined, limb });
+    }
+    for (const result of allParts().slice(start)) result.sourceComponent = i;
   }
 
   // Tailoring follows the original surface, leaving silhouette and skin alone.
@@ -151,6 +165,15 @@ export default async function make(row) {
     stroke(p, shoeStitch, [[x - w * 0.34, y + 0.007], [x - w * 0.22, y], [x, y - 0.004], [x + w * 0.22, y], [x + w * 0.34, y + 0.007]], 0.0021);
     for (let i = 0; i < 3; i++) line(p, shoeStitch, [x - w * 0.13, y + h * (0.16 + i * 0.085)], [x + w * 0.13, y + h * (0.16 + i * 0.085)], 0.0025, true, 4);
     line(p, dark, [x - w * 0.2, p.box.min[1] + h * 0.22], [x + w * 0.2, p.box.min[1] + h * 0.22], 0.003);
+    stroke(p, shoeStitch, [[x - w * 0.21, y + h * 0.2], [x - w * 0.2, y - h * 0.04], [x + w * 0.2, y - h * 0.04], [x + w * 0.21, y + h * 0.2]], 0.0017, false);
+  }
+  // Pocket topstitch and corner bar tacks on the original rear hip panel.
+  const hips = C[L.hips], [hipX, hipY] = hips.box.center, [hipW, hipH] = hips.box.size;
+  for (const sign of [-1, 1]) {
+    const x = hipX + sign * hipW * 0.235, y = hipY - hipH * 0.16, pw = hipW * 0.18, ph = hipH * 0.25;
+    const pocket = [[x - pw / 2, y + ph / 2], [x - pw / 2, y - ph * 0.27], [x, y - ph / 2], [x + pw / 2, y - ph * 0.27], [x + pw / 2, y + ph / 2], [x - pw / 2, y + ph / 2]];
+    stroke(hips, trouserSeam, pocket, 0.0018, false);
+    for (const corner of [-1, 1]) line(hips, trouserSeam, [x + corner * pw * 0.43, y + ph * 0.48], [x + corner * pw * 0.43, y + ph * 0.28], 0.002, false, 1);
   }
   for (const hi of L.hair) {
     const p = C[hi], [x, y] = p.box.center, [w, h] = p.box.size;
@@ -223,6 +246,9 @@ export default async function make(row) {
     }
     const brim = C[L.brim];
     line(brim, seam, [brim.box.center[0] - brim.box.size[0] * 0.38, brim.box.center[1]], [brim.box.center[0] + brim.box.size[0] * 0.38, brim.box.center[1]], 0.0016, true, 8);
+    // Exposed page-edge rules remain inside the original ivory sheet.
+    const paper = C[L.paper];
+    for (const sign of [-1, 1]) line(paper, blue, [paper.box.center[0] + sign * paper.box.size[0] * 0.454, paper.box.min[1] + 0.015], [paper.box.center[0] + sign * paper.box.size[0] * 0.454, paper.box.max[1] - 0.026], 0.00065, true, 6);
     const pouch = C[L.pouch], [px, py] = pouch.box.center, [pw, ph] = pouch.box.size, stitch = mat('Pouch edge · original warm tan', tint(pouch.color, 0.72));
     stroke(pouch, stitch, [[px - pw * 0.37, py + ph * 0.3], [px, py + ph * 0.12], [px + pw * 0.37, py + ph * 0.3]], 0.002);
     spot(pouch, blue, px, py + ph * 0.14, 0.004);
