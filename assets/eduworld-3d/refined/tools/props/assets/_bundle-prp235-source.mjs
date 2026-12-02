@@ -51,6 +51,8 @@ export function original(short) {
     const adjacency = points.map(() => new Set()), triangles = [];
     for (let i = 0; i < I.length; i += 3) {
       const tri = I.slice(i, i + 3).map(x => indices[x]); triangles.push(tri);
+      // Preserve each face's own colour, including the cow's brown patch edges.
+      tri.color = [0, 1, 2].map(k => I.slice(i, i + 3).reduce((sum, id) => sum + C[id * cn + k] * factor[k], 0) / 3);
       for (const a of tri) for (const b of tri) adjacency[a].add(b);
     }
     const groups = new Int32Array(points.length).fill(-1), pointGroups = [];
@@ -66,7 +68,7 @@ export function original(short) {
       const positions = ids.flatMap(id => points[id]);
       const colors = ids.flatMap(id => colours[id].map(x => x / colourCounts[id]));
       components.push({ index: components.length, material: primitive.material, positions, colors,
-        indices: triGroups[g].flatMap(t => t.map(i => remap.get(i))), ...bounds(positions) });
+        indices: triGroups[g].flatMap(t => t.map(i => remap.get(i))), faceColors: triGroups[g].map(t => t.color), ...bounds(positions) });
     });
   }
   return { ...source, components, nodes: Object.fromEntries(source.json.nodes.filter(n => n.name).map(n => [n.name, n])) };

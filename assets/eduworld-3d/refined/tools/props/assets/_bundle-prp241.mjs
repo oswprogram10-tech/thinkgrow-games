@@ -1,280 +1,255 @@
-// Forest and meadow hoofed mammals. Each coat/detail palette is read from its own source GLB.
-// The animals keep their original +z-facing stance and species-specific outline.
-import { allParts, roundedBox } from '../../kit.mjs';
+// Six forest/meadow ungulates. All main shapes and all main colours come from
+// that particular animal's source GLB; no species borrows a sibling's palette.
+import { allParts } from '../../kit.mjs';
+import { drawing } from '../../style.mjs';
+import { readOriginal, bounds } from './_bundle-prp241-source.mjs';
+import { add, sub, mul, cross, unit, normals, refineComponent, ellipsoid, stroke, surface, fitCatalog } from './_bundle-prp241-geometry.mjs';
 
-const C = {
-  water: { coat: [124, 99, 67], pink: true, muzzle: true },
-  roe: { coat: [134, 105, 72], pink: true, antlers: 3 },
-  bison: { coat: [108, 82, 57], horns: true },
-  boar: { coat: [99, 80, 63], pink: true, muzzle: true, tusks: true },
-  moose: { coat: [96, 76, 57], pink: true, paddle: true },
-  deer: { coat: [139, 104, 67], pink: true, antlers: 4 },
-};
-const DARK = [24, 32, 37], BONE = [206, 194, 166], EAR = [171, 112, 104];
-const EYE = [16, 22, 27], GLEAM = [235, 214, 183];
-const rgba = (rgb) => [...rgb.map((v) => v / 255), 1];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
+const MEMBERS = new Set(['water-deer', 'roe-deer', 'bison', 'wild-boar', 'moose', 'deer'].map((s) => `a160-${s}-001-v1`));
+let sharedTextures;
 
-function mesh(material, positions, normals, indices) {
-  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < positions.length; i += 3) for (let k = 0; k < 3; k++) {
-    min[k] = Math.min(min[k], positions[i + k]); max[k] = Math.max(max[k], positions[i + k]);
-  }
-  const count = positions.length / 3;
-  const part = { material, positions, normals, uvs: Array(count * 2).fill(0), indices, box: { min, max } };
-  allParts().push(part);
-  return part;
+async function textures() {
+  // Neutral microtextures multiply the exact source colours. The same two images
+  // are reused by every member; no baked labels or unnatural markings on wildlife.
+  sharedTextures ??= Promise.all([
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="white"/>${Array.from({ length: 90 }, (_, i) => {
+      const x = (i * 43 + 7) % 128, y = (i * 61 + 11) % 128;
+      return `<path d="M${x} ${y}q-1 3 1 7" fill="none" stroke="#eeeeee" stroke-opacity=".42" stroke-width=".6"/>`;
+    }).join('')}</svg>`, 128, 128),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="128"><rect width="64" height="128" fill="white"/>${Array.from({ length: 28 }, (_, i) => `<path d="M${(i * 19) % 64} 0q2 32 0 64t0 64" stroke="#f1f1f1" stroke-width=".55" fill="none"/>`).join('')}</svg>`, 64, 128),
+  ]);
+  return sharedTextures;
 }
 
-function ellipsoid(mat, x, y, z, rx, ry, rz, longitude = 12, latitude = 8) {
-  const p = [], n = [], ix = [];
-  for (let j = 0; j <= latitude; j++) {
-    const phi = -Math.PI / 2 + Math.PI * j / latitude, cp = Math.cos(phi), sp = Math.sin(phi);
-    for (let i = 0; i <= longitude; i++) {
-      const theta = 2 * Math.PI * i / longitude, ct = Math.cos(theta), st = Math.sin(theta);
-      p.push(x + rx * cp * ct, y + ry * sp, z + rz * cp * st);
-      n.push(...unit([cp * ct / rx, sp / ry, cp * st / rz]));
+function faceDetails(source, parts, materials) {
+  const head = parts[18], muzzle = parts[19], scale = source.components[18].box.size[0];
+  // Two slim upper eyelids follow each source eye. Original pupils and their
+  // tiny warm glints retain their own bounds and their original side placement.
+  for (const side of ['left', 'right']) {
+    const anchor = source.anchors[`eye.${side}`], normal = anchor.extras.normal;
+    const eye = source.components.find((c) => c.material === 2 && c.base[0] < .2 && Math.sign(c.box.center[0]) === Math.sign(anchor.translation[0]));
+    const center = eye.box.center, r = Math.max(...eye.box.size) * .49;
+    const u = unit(cross([0, 1, 0], normal)), v = unit(cross(normal, u));
+    const path = Array.from({ length: 6 }, (_, i) => {
+      const a = .12 + (Math.PI - .24) * i / 5;
+      return add(add(add(center, mul(normal, r * .22)), mul(u, r * Math.cos(a))), mul(v, r * Math.sin(a)));
+    });
+    stroke(materials.coat, path, r * .105, 5);
+  }
+  // A shallow curved lip seam connects the source's paired mouth corners. Its
+  // centre lies on the refined muzzle surface, so it cannot float in front.
+  const b = muzzle.box, lip = [];
+  for (let i = 0; i < 9; i++) {
+    const t = (i / 8 - .5) * 1.2, x = b.center[0] + b.size[0] * t * .52;
+    const y = b.center[1] - b.size[1] * (.22 - .09 * t * t);
+    const hit = surface(muzzle, [x, y, b.max[2] + .01], [0, 0, -1], .0003);
+    if (hit) lip.push(hit.point);
+  }
+  if (lip.length > 2) stroke(materials.coatCrease, lip, scale * .0021, 5);
+  // Raised short fur over the cheek follows the actual head rather than a
+  // spherical guess, and stays in the same coat colour as the original.
+  for (const s of [-1, 1]) for (let j = 0; j < 2; j++) {
+    const path = [];
+    for (let i = 0; i < 4; i++) {
+      const y = head.box.center[1] - head.box.size[1] * (.1 + j * .13) - i * scale * .018;
+      const z = head.box.center[2] + head.box.size[2] * (.10 - i * .032);
+      const hit = surface(head, [s * (head.box.max[0] + .02), y, z], [-s, 0, 0], -.0004);
+      if (hit) path.push(hit.point);
     }
+    if (path.length > 2) stroke(materials.coat, path, scale * .004, 5);
   }
-  const stride = longitude + 1;
-  for (let j = 0; j < latitude; j++) for (let i = 0; i < longitude; i++) {
-    const a = j * stride + i, b = a + stride;
-    ix.push(a, b, b + 1, a, b + 1, a + 1);
-  }
-  return mesh(mat, p, n, ix);
 }
 
-// Low-poly, softly tapered round beams for legs, tails, tines and horns.
-function link(mat, a, b, ra, rb = ra, sides = 8) {
-  const axis = unit(b.map((v, k) => v - a[k]));
-  const u = unit(cross(axis, Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
-  const v = unit(cross(axis, u)), p = [], n = [], ix = [];
-  for (const [t, radius] of [[0, ra], [.18, ra * .96], [.78, rb * 1.06], [1, rb]]) {
-    const center = a.map((q, k) => q + (b[k] - q) * t);
-    for (let i = 0; i < sides; i++) {
-      const th = 2 * Math.PI * i / sides, normal = u.map((q, k) => q * Math.cos(th) + v[k] * Math.sin(th));
-      p.push(...center.map((q, k) => q + normal[k] * radius)); n.push(...normal);
+function sculptHooves(parts) {
+  for (const id of [3, 7, 11, 15]) {
+    const part = parts[id], b = part.box;
+    for (let i = 0; i < part.positions.length; i += 3) {
+      const x = Math.abs(part.positions[i] - b.center[0]) / (b.size[0] * .18);
+      const front = Math.max(0, (part.positions[i + 2] - b.center[2]) / b.size[2]);
+      part.positions[i + 2] -= Math.max(0, 1 - x) ** 2 * front * b.size[2] * .16;
     }
-  }
-  for (let j = 0; j < 3; j++) for (let i = 0; i < sides; i++) {
-    const a0 = j * sides + i, a1 = j * sides + (i + 1) % sides, b0 = (j + 1) * sides + i, b1 = (j + 1) * sides + (i + 1) % sides;
-    ix.push(a0, a1, b1, a0, b1, b0);
-  }
-  return mesh(mat, p, n, ix);
-}
-
-function pad(mat, x, y, z, w, h, d, r) {
-  return roundedBox(mat, x, y, z, w, h, d, r, { seg: 2, res: .12, uv: 1 });
-}
-
-const PROPORTIONS = {
-  water: { bodyY: .52, bodyZ: -.126, headY: .83, headZ: .31, foreZ: .085, hindZ: -.34, bodyX: .40, bodyRY: .14, bodyRZ: .29 },
-  roe: { bodyY: .382, bodyZ: -.043, headY: .61, headZ: .337, foreZ: .14, hindZ: -.23, bodyX: .39, bodyRY: .105, bodyRZ: .27 },
-  bison: { bodyY: .524, bodyZ: -.023, headY: .834, headZ: .343, foreZ: .155, hindZ: -.20, bodyX: .43, bodyRY: .205, bodyRZ: .30 },
-  boar: { bodyY: .525, bodyZ: -.022, headY: .824, headZ: .343, foreZ: .155, hindZ: -.20, bodyX: .48, bodyRY: .17, bodyRZ: .31 },
-  moose: { bodyY: .362, bodyZ: -.044, headY: .575, headZ: .337, foreZ: .142, hindZ: -.23, bodyX: .29, bodyRY: .105, bodyRZ: .28 },
-  deer: { bodyY: .382, bodyZ: -.044, headY: .607, headZ: .337, foreZ: .14, hindZ: -.23, bodyX: .38, bodyRY: .11, bodyRZ: .28 },
-};
-
-function face(m, row, p, colorSpec) {
-  const { w, d, h } = row, headY = p.headY * h, headZ = p.headZ * d;
-  const big = colorSpec.horns || colorSpec.paddle;
-  const headRx = w * (colorSpec.horns ? .245 : colorSpec.paddle ? .18 : .235);
-  const headRy = h * (colorSpec.horns ? .105 : .095);
-  const headRz = d * (colorSpec.horns ? .090 : .082);
-  // The jaw and cheeks touch the neck and retain the source's gently forward-pointing head.
-  ellipsoid(m.coat, 0, headY - headRy * .24, headZ + d * .005, headRx * 1.06, headRy * .91, headRz * 1.02, 12, 8);
-  ellipsoid(m.coat, 0, headY - headRy * .63, headZ + headRz * .68, headRx * .62, headRy * .48, headRz * .73, 10, 7);
-  const snoutY = headY - headRy * (colorSpec.tusks ? .55 : .57);
-  const snoutZ = d * .465;
-  ellipsoid(colorSpec.muzzle ? 2 : 0, 0, snoutY, snoutZ - d * .020, w * (colorSpec.tusks ? .19 : .155), h * .052, d * (colorSpec.tusks ? .055 : .044), 10, 7);
-  // A soft nose pad and paired nostrils sit at the original +z end of the muzzle.
-  ellipsoid(1, 0, snoutY + h * .004, d * .492, w * (colorSpec.tusks ? .086 : .055), h * .024, d * .012, 10, 7);
-  for (const s of [-1, 1]) {
-    ellipsoid(4, s * w * .064, headY + headRy * .12, headZ + headRz * .78, w * .030, h * .018, d * .022, 9, 6);
-    ellipsoid(1, s * w * .067, headY + headRy * .12, headZ + headRz * .98, w * .014, h * .012, d * .009, 8, 6);
-    ellipsoid(5, s * w * .060, headY + headRy * .15, headZ + headRz * 1.07, w * .007, h * .006, d * .004, 7, 5);
-    // Ears angle outward and back. Pink appears only on species whose source has it.
-    const earRoot = [s * w * .17, headY + headRy * .50, headZ - headRz * .18];
-    const earTip = [s * w * .45, Math.min(h * .92, headY + h * .13), headZ - d * .055];
-    const earMid = earRoot.map((v, k) => (v + earTip[k]) / 2);
-    ellipsoid(m.coat, ...earMid, w * .075, h * .038, d * .055, 10, 7);
-    if (colorSpec.pink) ellipsoid(3, earMid[0] + s * w * .008, earMid[1], earMid[2] + d * .012, w * .036, h * .020, d * .018, 9, 6);
-  }
-  // Short brow/forelock locks add a finished sculpted transition without changing the outline.
-  if (!big) for (const s of [-1, 1]) {
-    ellipsoid(0, s * w * .065, headY + headRy * .68, headZ - headRz * .12, w * .045, h * .025, d * .032, 9, 6);
-  }
-  if (colorSpec.tusks) for (const s of [-1, 1]) {
-    const base = [s * w * .105, snoutY - h * .004, d * .423];
-    link(2, base, [s * w * .14, snoutY + h * .065, d * .445], w * .040, w * .004, 8);
-  }
-  return { headY, headZ, headRy, headRz, headRx };
-}
-
-function antlers(m, row, p, spec, head) {
-  const { w, d, h } = row, z = head.headZ - d * .01, rootY = head.headY + head.headRy * .72;
-  if (spec.horns) {
-    // Bison horns sweep sideways first, then lift into short sharp tips.
-    for (const s of [-1, 1]) {
-      const path = [
-        [s * w * .18, rootY, z], [s * w * .31, rootY + h * .018, z + d * .012],
-        [s * w * .43, rootY + h * .050, z + d * .006], [s * w * .49, h * .91, z],
-        [s * w * .50, h * .995, z - d * .012],
-      ];
-      for (let i = 1; i < path.length; i++) link(2, path[i - 1], path[i], w * (.048 - i * .006), w * (.042 - i * .007), 9);
-      ellipsoid(2, s * w * .20, rootY, z, w * .060, h * .035, d * .045, 9, 6);
-    }
-  } else if (spec.paddle) {
-    // The source moose has two broad upright paddles. Bevelled blades and short tines preserve that flag-like shape.
-    for (const s of [-1, 1]) {
-      link(2, [s * w * .11, rootY, z], [s * w * .20, h * .77, z], w * .043, w * .055, 9);
-      pad(2, s * w * .355, h * .85, z, w * .285, h * .235, d * .048, Math.min(w * .035, h * .025));
-      for (const [fx, height] of [[.235, .94], [.315, .99], [.405, .975], [.472, .935]]) {
-        link(2, [s * w * fx, h * .93, z], [s * w * (fx + .012), h * height, z], w * .037, w * .004, 8);
-      }
-      // Brow tines curve toward the face, as in the original's lower antler branches.
-      link(2, [s * w * .16, h * .77, z], [s * w * .12, h * .84, z + d * .025], w * .034, w * .003, 8);
-    }
-  } else if (spec.antlers) {
-    for (const s of [-1, 1]) {
-      const beam = [
-        [s * w * .09, rootY, z], [s * w * .17, h * .77, z], [s * w * .30, h * .80, z - d * .008],
-        [s * w * .42, h * .83, z - d * .015], [s * w * .49, h * .86, z - d * .02],
-      ];
-      for (let i = 1; i < beam.length; i++) link(2, beam[i - 1], beam[i], w * (.036 - i * .004), w * (.033 - i * .004), 8);
-      const branches = spec.antlers === 3
-        ? [[.17, .94], [.29, .965], [.42, .95]]
-        : [[.15, .90], [.23, .98], [.33, .95], [.44, .99]];
-      for (const [x, top] of branches) {
-        const y = x < .2 ? h * .76 : x < .35 ? h * .80 : h * .83;
-        link(2, [s * w * x, y, z], [s * w * (x + .012), h * top, z - d * .008], w * .027, w * .003, 8);
-      }
-      ellipsoid(2, s * w * .10, rootY, z, w * .045, h * .028, d * .032, 8, 6);
-    }
+    const got = bounds(part.positions);
+    part.positions = part.positions.map((v, i) => { const k = i % 3; return b.min[k] + (v - got.min[k]) * b.size[k] / got.size[k]; });
+    part.normals = normals(part.positions, part.indices); part.box = bounds(part.positions);
   }
 }
 
-function tail(m, row, p, species) {
-  const { w, d, h } = row, rear = p.bodyZ * d - d * .235;
-  if (species === 'bison') {
-    const a = [0, p.bodyY * h + h * .05, rear], b = [0, h * .25, -d * .39], c = [0, h * .06, -d * .475];
-    link(0, a, b, w * .039, w * .023, 8); link(0, b, c, w * .024, w * .004, 8);
-    ellipsoid(0, 0, h * .045, -d * .48, w * .035, h * .035, d * .025, 9, 6);
-  } else {
-    const a = [0, p.bodyY * h + h * .02, rear], b = [0, p.bodyY * h - h * .025, -d * .40], c = [0, p.bodyY * h - h * .07, -d * .485];
-    link(0, a, b, w * .026, w * .015, 7); link(0, b, c, w * .016, w * .003, 7);
-    ellipsoid(0, 0, c[1], c[2], w * .022, h * .025, d * .020, 8, 6);
-  }
-}
-
-function makeAnimal(row, species) {
-  const spec = C[species], p = PROPORTIONS[species], { w, d, h } = row;
-  const COAT = 0, NOSE = 1, BONE_MAT = 2, PINK = 3, EYE_WHITE = 4, EYE_BLACK = 5;
-  const bodyY = p.bodyY * h, bodyZ = p.bodyZ * d;
-  const bodyRX = w * p.bodyX, bodyRY = h * p.bodyRY, bodyRZ = d * p.bodyRZ;
-  // Deep oval barrel, chest and haunches meet as a single continuous quadruped body.
-  ellipsoid(COAT, 0, bodyY, bodyZ, bodyRX, bodyRY, bodyRZ, 14, 9);
-  const shoulderZ = bodyZ + bodyRZ * .48;
-  const rumpZ = bodyZ - bodyRZ * .56;
-  if (species === 'bison') {
-    ellipsoid(COAT, 0, bodyY + bodyRY * .63, shoulderZ, w * .405, h * .205, d * .205, 13, 8);
-    ellipsoid(COAT, 0, bodyY - bodyRY * .30, bodyZ - d * .015, w * .34, h * .13, d * .22, 12, 7);
-    // Layered same-coat locks make the heavy shoulder and hanging beard read as shaggy fur.
+function hoofDetails(parts, m) {
+  for (const id of [3, 7, 11, 15]) {
+    const hoof = parts[id], b = hoof.box, path = [];
     for (let i = 0; i < 7; i++) {
-      const x = (i - 3) * w * .092;
-      ellipsoid(COAT, x, bodyY - h * (.06 + (i % 2) * .025), shoulderZ + d * .065, w * .072, h * .08, d * .075, 9, 6);
+      const a = -.18 + i * .23;
+      const origin = [b.center[0], b.center[1] + Math.sin(a) * b.size[1], b.center[2] + Math.cos(a) * b.size[2]];
+      const hit = surface(hoof, origin, sub(b.center, origin), .0001);
+      if (hit) path.push(hit.point);
     }
-  } else if (species === 'boar') {
-    ellipsoid(COAT, 0, bodyY + bodyRY * .18, shoulderZ, w * .36, h * .13, d * .22, 12, 7);
-    ellipsoid(COAT, 0, bodyY + bodyRY * .27, rumpZ, w * .35, h * .14, d * .17, 12, 7);
-  } else if (species === 'moose') {
-    ellipsoid(COAT, 0, bodyY - bodyRY * .22, shoulderZ, w * .26, h * .10, d * .17, 12, 7);
-    ellipsoid(COAT, 0, bodyY + bodyRY * .12, rumpZ, w * .25, h * .10, d * .15, 12, 7);
-  } else {
-    ellipsoid(COAT, 0, bodyY - bodyRY * .13, shoulderZ, bodyRX * .84, bodyRY * .82, bodyRZ * .58, 12, 7);
-    ellipsoid(COAT, 0, bodyY - bodyRY * .12, rumpZ, bodyRX * .80, bodyRY * .84, bodyRZ * .52, 12, 7);
-  }
-
-  const head = face({ coat: COAT, pink: PINK, muzzle: spec.muzzle, tusks: spec.tusks }, row, p, spec);
-  const neckA = [0, bodyY + bodyRY * .37, shoulderZ - d * .035];
-  const neckB = [0, head.headY - head.headRy * .52, head.headZ - head.headRz * .42];
-  const neckRadius = species === 'bison' ? w * .17 : species === 'moose' ? w * .125 : w * .12;
-  link(COAT, neckA, neckB, neckRadius, neckRadius * .78, 10);
-  ellipsoid(COAT, 0, (neckA[1] + neckB[1]) / 2, (neckA[2] + neckB[2]) / 2, neckRadius * .96, Math.abs(neckB[1] - neckA[1]) * .55, Math.abs(neckB[2] - neckA[2]) * .53 + neckRadius * .55, 11, 7);
-  antlers({ coat: COAT, pink: PINK, muzzle: 2, tusks: BONE_MAT }, row, p, spec, head);
-
-  // Four slim legs with rounded knees, visible ankles and split, flat-bottomed hooves.
-  const legX = w * (species === 'moose' ? .285 : species === 'boar' ? .31 : .295);
-  const footH = Math.min(h * .027, .055), topY = p.bodyY * h - bodyRY * .48;
-  const kneeY = species === 'moose' || species === 'deer' || species === 'roe' ? h * .235 : h * .255;
-  const ankleY = footH * .83;
-  for (const side of [-1, 1]) for (const [zRatio, front] of [[p.foreZ, true], [p.hindZ, false]]) {
-    const z = zRatio * d, splay = side * w * .018;
-    const upper = [side * legX * .91, topY, z];
-    const knee = [side * (legX + splay), kneeY, z + (front ? -d * .008 : d * .008)];
-    const ankle = [side * (legX + splay * .55), ankleY, z + (front ? d * .004 : -d * .006)];
-    link(COAT, upper, knee, w * (species === 'bison' ? .052 : .042), w * .030, 9);
-    ellipsoid(COAT, ...knee, w * .035, h * .024, d * .024, 9, 6);
-    link(COAT, knee, ankle, w * .029, w * .022, 8);
-    const hoofY = footH * .54;
-    for (const toe of [-1, 1]) {
-      ellipsoid(NOSE, ankle[0] + toe * w * .014, hoofY, ankle[2] + d * .008,
-        w * .044, footH * .47, d * .039, 9, 6);
+    if (path.length > 2) stroke(m.hoofCrease, path, b.size[0] * .018, 5);
+    // The coronary band is rounded keratin, with the same charcoal as the hoof.
+    const band = [];
+    for (let i = 0; i <= 12; i++) {
+      const a = i / 12 * Math.PI * 2, origin = [b.center[0] + Math.cos(a) * b.size[0], b.center[1] + b.size[1] * .31, b.center[2] + Math.sin(a) * b.size[2]];
+      const hit = surface(hoof, origin, [b.center[0] - origin[0], 0, b.center[2] - origin[2]], -.0002);
+      if (hit) band.push(hit.point);
     }
-    // A small dewclaw behind each fetlock follows the dark source detail without changing the stance.
-    ellipsoid(NOSE, ankle[0], footH * .83, ankle[2] - d * .038, w * .018, footH * .20, d * .018, 7, 5);
+    if (band.length > 5) stroke(m.hoof, band, b.size[0] * .008, 4, false);
+    // Paired rear dewclaws meet the original lower leg, above the main hoof.
+    const leg = parts[id - 1], y = b.max[1] + b.size[1] * .26;
+    for (const s of [-1, 1]) {
+      const origin = [b.center[0] + s * b.size[0] * .12, y, b.min[2] - .01];
+      const hit = surface(leg, origin, [0, 0, 1], -.0005);
+      if (hit) ellipsoid(m.hoof, hit.point, [b.size[0] * .052, b.size[1] * .12, b.size[2] * .035], 6, 4);
+    }
   }
-  tail({ coat: COAT }, row, p, species);
-
-  return {
-    materials: [
-      { name: `${species} original coat`, color: rgba(spec.coat) },
-      { name: 'Original charcoal hooves and muzzle marks', color: rgba(DARK) },
-      { name: 'Original warm ivory antlers and muzzle', color: rgba(BONE) },
-      { name: 'Original rose ear interior', color: rgba(EAR) },
-      { name: 'Original warm eye glint', color: rgba(GLEAM) },
-      { name: 'Original dark eye', color: rgba(EYE) },
-    ],
-    textures: [],
-  };
 }
 
-function fitCatalog(row) {
-  const parts = allParts(), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-  for (const p of parts) for (let i = 0; i < p.positions.length; i++) {
-    const k = i % 3; lo[k] = Math.min(lo[k], p.positions[i]); hi[k] = Math.max(hi[k], p.positions[i]);
-  }
-  const scale = [row.w / (hi[0] - lo[0]), row.h / (hi[1] - lo[1]), row.d / (hi[2] - lo[2])];
-  const shift = [-(lo[0] + hi[0]) / 2, -lo[1], -(lo[2] + hi[2]) / 2];
-  for (const p of parts) {
-    p.box = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
-    for (let i = 0; i < p.positions.length; i += 3) {
-      for (let k = 0; k < 3; k++) {
-        p.positions[i + k] = (p.positions[i + k] + shift[k]) * scale[k];
-        p.normals[i + k] /= scale[k];
-        p.box.min[k] = Math.min(p.box.min[k], p.positions[i + k]);
-        p.box.max[k] = Math.max(p.box.max[k], p.positions[i + k]);
+function coatDetails(parts, m) {
+  // Short directional locks on chest, haunch and neck. All are sampled from the
+  // source-derived smooth surface, embedded halfway, and retain the coat colour.
+  for (const [id, marks] of [[0, 5], [17, 3]]) {
+    const part = parts[id], b = part.box;
+    for (const side of [-1, 1]) for (let j = 0; j < marks; j++) {
+      const path = [];
+      for (let i = 0; i < 4; i++) {
+        const z = b.center[2] + b.size[2] * ((j / Math.max(1, marks - 1) - .5) * .63 - i * .025);
+        const y = b.center[1] + b.size[1] * (.16 - (j % 2) * .16 - i * .037);
+        const hit = surface(part, [side * (b.max[0] + .03), y, z], [-side, 0, 0], -.0005);
+        if (hit) path.push(hit.point);
       }
-      const n = unit(p.normals.slice(i, i + 3));
-      for (let k = 0; k < 3; k++) p.normals[i + k] = n[k];
+      if (path.length > 2) stroke(m.coatCrease, path, b.size[0] * (id === 17 ? .009 : .006), 4);
+    }
+  }
+  // The standing support axes stay unchanged; slender tendon ridges follow the
+  // original lower legs rather than thickening them with extra joint spheres.
+  for (const id of [2, 6, 10, 14]) {
+    const part = parts[id], b = part.box, side = Math.sign(b.center[0]), path = [];
+    for (let i = 0; i < 4; i++) {
+      const y = b.min[1] + b.size[1] * (.16 + i * .045), z = b.center[2] + b.size[2] * .05;
+      const hit = surface(part, [b.center[0] + side * b.size[0], y, z], [-side, 0, 0], -.0003);
+      if (hit) path.push(hit.point);
+    }
+    if (path.length > 2) stroke(m.coat, path, b.size[0] * .012, 4);
+  }
+}
+
+function earDetails(source, parts, m) {
+  for (const side of [-1, 1]) {
+    const ear = source.components.find((c) => [25, 27].includes(c.index) && c.positions.length === 18 && Math.sign(c.box.center[0]) === side);
+    if (!ear) continue; // Bison ears keep their original all-brown colour.
+    const part = parts[ear.index], b = part.box, path = [];
+    for (let i = 0; i < 6; i++) {
+      const y = b.min[1] + b.size[1] * (.17 + i * .12), x = b.center[0] + side * b.size[0] * (i / 5 - .5) * .10;
+      const hit = surface(part, [x, y, b.max[2] + .01], [0, 0, -1], -.00015);
+      if (hit) path.push(hit.point);
+    }
+    if (path.length > 2) stroke(m.ear, path, Math.min(b.size[0] * .015, b.size[2] * .18), 4);
+    for (const branch of [-1, 1]) {
+      const fold = [];
+      for (let i = 0; i < 4; i++) {
+        const x = b.center[0] + branch * b.size[0] * i * .055, y = b.center[1] + b.size[1] * (i * .04 - .13);
+        const hit = surface(part, [x, y, b.max[2] + .01], [0, 0, -1], -.0001);
+        if (hit) fold.push(hit.point);
+      }
+      if (fold.length > 2) stroke(m.ear, fold, Math.min(b.size[0] * .012, b.size[2] * .17), 4);
+    }
+  }
+}
+
+function signatureFur(parts, m, species) {
+  if (species === 'bison') {
+    const hump = parts[30], b = hump.box;
+    // Short combed locks are carved into the existing hump, including its rear
+    // face. They preserve the source's unusually rearward hump and its outline.
+    for (const side of [-1, 1]) for (let j = 0; j < 6; j++) {
+      const path = [];
+      for (let i = 0; i < 5; i++) {
+        const y = b.center[1] + b.size[1] * (.26 - j % 2 * .19 - i * .026);
+        const z = b.center[2] + b.size[2] * ((j / 5 - .5) * .68 - i * .014);
+        const hit = surface(hump, [side * (b.max[0] + .03), y, z], [-side, 0, 0], -.0012);
+        if (hit) path.push(hit.point);
+      }
+      if (path.length > 2) stroke(m.coatCrease, path, b.size[0] * .0045, 4);
+    }
+  } else if (species === 'wild-boar') {
+    const mane = parts[32], b = mane.box;
+    // Individual bristle channels follow the original charcoal dorsal crest.
+    for (let j = 0; j < 8; j++) {
+      const path = [];
+      for (let i = 0; i < 4; i++) {
+        const x = b.center[0] + b.size[0] * (j % 2 ? .14 : -.14);
+        const z = b.center[2] + b.size[2] * ((j / 7 - .5) * .70 - i * .013);
+        const hit = surface(mane, [x, b.max[1] + .03, z], [0, -1, 0], -.0003);
+        if (hit) path.push(hit.point);
+      }
+      if (path.length > 2) stroke(m.hoofCrease, path, b.size[0] * .018, 4);
+    }
+  }
+}
+
+function hornDetails(source, parts, m, species) {
+  const roots = species === 'water-deer' ? [28, 29] : species === 'wild-boar' ? [30, 31] : species === 'bison' ? [28, 29] : species === 'moose' ? [29, 34] : [29, 33];
+  for (const id of roots) {
+    const part = parts[id], b = part.box;
+    for (const t of [.13, .21]) {
+      const y = b.min[1] + b.size[1] * t;
+      const candidates = Array.from({ length: part.positions.length / 3 }, (_, i) => part.positions.slice(i * 3, i * 3 + 3)).sort((a, c) => Math.abs(a[1] - y) - Math.abs(c[1] - y)).slice(0, 8);
+      const center = candidates.reduce((a, p) => add(a, mul(p, 1 / candidates.length)), [0, 0, 0]); center[1] = y;
+      const ring = [];
+      for (let i = 0; i <= 8; i++) {
+        const a = i / 8 * Math.PI * 2, direction = [Math.cos(a), 0, Math.sin(a)], origin = add(center, mul(direction, Math.max(...b.size)));
+        const hit = surface(part, origin, mul(direction, -1), -.0002);
+        if (hit) ring.push(hit.point);
+      }
+      if (ring.length > 5) stroke(m.boneCrease, ring, Math.min(b.size[0], b.size[2]) * .009, 4, false);
     }
   }
 }
 
 export default async function make(row) {
-  const species = {
-    'a160-water-deer-001-v1': 'water',
-    'a160-roe-deer-001-v1': 'roe',
-    'a160-bison-001-v1': 'bison',
-    'a160-wild-boar-001-v1': 'boar',
-    'a160-moose-001-v1': 'moose',
-    'a160-deer-001-v1': 'deer',
-  }[row.short];
-  if (!species) throw new Error(`Not part of hoofed-animal bundle prp241: ${row.short}`);
-  const result = makeAnimal(row, species);
-  fitCatalog(row);
-  return result;
+  if (!MEMBERS.has(row.short)) throw Error('Not a prp241 asset: ' + row.short);
+  const source = readOriginal(row.short), materials = [], byColor = new Map();
+  const materialFor = (component) => {
+    const key = component.base.join(',');
+    if (!byColor.has(key)) {
+      const coat = key === source.components[0].base.join(','), eye = component.material === 2;
+      byColor.set(key, materials.length);
+      materials.push({ name: `${row.short} source ${coat ? 'coat' : eye ? 'eye' : 'detail'} ${key}`, color: [...component.base, 1], ...(!eye ? { texture: coat || component.positions.length === 18 ? 0 : 1 } : {}) });
+    }
+    return byColor.get(key);
+  };
+  const parts = [];
+  const species = row.short.slice(5, -7);
+  for (const c of source.components) {
+    let passes = [0, 1, 5, 9, 13, 17, 18, 19].includes(c.index) ? 1 : 0;
+    if (c.positions.length === 18) passes = 2; // original pointed ears and inner ear leaf
+    if (row.short.includes('bison') && c.index === 30) passes = 1; // original rear shoulder hump
+    if (row.short.includes('moose') && [33, 38].includes(c.index)) passes = 2; // soften the existing antler palms
+    const smoothing = row.short.includes('moose') && [33, 38].includes(c.index) ? .18 : 1;
+    parts.push(refineComponent(c, materialFor(c), passes, smoothing));
+  }
+  const coat = materialFor(source.components[0]), hoof = materialFor(source.components[3]);
+  const coatCrease = materials.push({ name: 'Fine creases in original coat', color: [...source.components[0].base.map((v) => v * .88), 1], texture: 0 }) - 1;
+  const hoofCrease = materials.push({ name: 'Cloven hoof cleft', color: [...source.components[3].base.map((v) => v * .65), 1], texture: 1 }) - 1;
+  const earComponent = source.components.find((c) => c.index === 25 && c.positions.length === 18);
+  const boneComponent = source.components.find((c) => c.base[0] > .7 && c.base[1] > .7 && c.material !== 2);
+  const boneCrease = materials.push({ name: 'Original ivory keratin growth lines', color: [...boneComponent.base.map((v) => v * .91), 1], texture: 1 }) - 1;
+  const m = { coat, hoof, coatCrease, hoofCrease, ear: earComponent ? materialFor(earComponent) : coat, boneCrease };
+  sculptHooves(parts);
+  faceDetails(source, parts, m);
+  hoofDetails(parts, m);
+  coatDetails(parts, m);
+  earDetails(source, parts, m);
+  hornDetails(source, parts, m, species);
+  signatureFur(parts, m, species);
+
+  const scale = fitCatalog(row);
+  if (scale.some((v) => Math.abs(v - 1) > .001)) throw Error('Detail changed source silhouette: ' + scale.join(', '));
+  const count = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
+  if (count > 6000) throw Error(`prp241 point budget exceeded: ${count}`);
+  // Every source body part retains its own box, independently of the final
+  // sub-millimetre fit needed for the catalog's four-decimal rounded dimensions.
+  for (let i = 0; i < parts.length; i++) {
+    const actual = bounds(parts[i].positions), expected = source.components[i].box;
+    if (actual.size.some((v, k) => Math.abs(v / expected.size[k] - 1) > .003)) throw Error('Source part changed size: ' + i);
+  }
+  return { materials, textures: await textures(), bake: { strength: .16, far: .10, rays: 32 } };
 }

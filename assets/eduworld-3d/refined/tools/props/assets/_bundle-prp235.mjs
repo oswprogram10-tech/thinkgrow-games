@@ -1,4 +1,5 @@
 import { allParts, roundedBox, cylinder, transform } from '../../kit.mjs';
+import organic from './_bundle-prp235-organic.mjs';
 
 // Original GLBs use these colours on the corresponding coat, shell, bill/feet and
 // eye details. Keep their distinctive palette while giving the silhouettes a
@@ -263,12 +264,12 @@ function turtle(row) {
 
 export default async function make(row) {
   switch (row.short) {
-    case 'animals-farmanimal-003': return cow(row);
     case 'animals-farmanimal-001': return sheep(row);
-    case 'animals-farmanimal-002': return goat(row);
     case 'animals-bird-002': return duck(row);
-    case 'animals-bird-003': return heron(row);
-    case 'animals-aquaticlife-002': return turtle(row);
+    case 'animals-farmanimal-003':
+    case 'animals-farmanimal-002':
+    case 'animals-bird-003':
+    case 'animals-aquaticlife-002': return organic(row);
     default: throw new Error(`Unsupported prop in prp235: ${row.short}`);
   }
 }

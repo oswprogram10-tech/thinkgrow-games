@@ -11,10 +11,10 @@ const BIRDS = {
   'a160-whooper-swan-001-v1': {
     body: [
       [.80, .11, .62, -.21, .020], [.82, .08, .63, -.19, .017],
-      [.78, .14, .60, -.23, .015], [.76, .17, .58, -.25, .013],
-      [.75, .20, .58, -.20, .011],
+      [.78, .14, .60, -.23, .021], [.76, .17, .58, -.25, .018],
+      [.75, .20, .58, -.20, .015],
     ],
-    tail: [[.60, -.34, .49, -.55, .014], [.61, -.32, .50, -.52, .011], [.58, -.31, .48, -.49, .009]],
+    tail: [[.60, -.34, .49, -.55, .017], [.61, -.32, .50, -.52, .014], [.58, -.31, .48, -.49, .011]],
     billZ: [.535, .635], legX: .155, legFrontZ: .12,
     legBands: [.105, .18, .26, .33], footY: .020,
     toeGrooves: [[-.194, .13, -.174, .13], [.194, .13, .174, .13]],
@@ -22,10 +22,10 @@ const BIRDS = {
   'a160-stork-001-v1': {
     body: [
       [1.06, .10, .84, -.28, .019], [1.08, .07, .86, -.26, .016],
-      [1.04, .13, .83, -.30, .014], [1.02, .16, .81, -.31, .012],
-      [1.00, .19, .80, -.27, .010],
+      [1.04, .13, .83, -.30, .019], [1.02, .16, .81, -.31, .016],
+      [1.00, .19, .80, -.27, .014],
     ],
-    tail: [[.88, -.28, .78, -.48, .012], [.90, -.26, .80, -.45, .010], [.86, -.25, .77, -.43, .008]],
+    tail: [[.88, -.28, .78, -.48, .015], [.90, -.26, .80, -.45, .012], [.86, -.25, .77, -.43, .010]],
     billZ: [.335, .535], legX: .112, legFrontZ: .001,
     legBands: [.13, .27, .41, .55, .69, .75], footY: .018,
     toeGrooves: [[-.146, .015, -.126, .015], [.146, .015, .126, .015]],
@@ -108,7 +108,7 @@ function surfacePoint(src, key, axis, side, u, v) {
   return found;
 }
 
-function ribbon(src, key, material, axis, side, start, end, halfWidth, { relief = .0008, feather = true } = {}) {
+function ribbon(src, key, material, axis, side, start, end, halfWidth, { relief = .0018, feather = true } = {}) {
   const du = end[0] - start[0], dv = end[1] - start[1], length = Math.hypot(du, dv);
   if (length < 1e-5) return false;
   const pu = -dv / length, pv = du / length;
@@ -183,7 +183,7 @@ function addDetails(src, row, config) {
   const accent = new Map();
   const shade = key => {
     if (!accent.has(key)) {
-      const rgb = key.split(',').map(v => Math.round(Number(v) * .90));
+      const rgb = key.split(',').map(v => Math.round(Number(v) * .83));
       accent.set(key, src.materials.length);
       src.materials.push({ name: `Subtle ${key} feather and groove accents`, color: [...rgb.map(v => v / 255), 1] });
     }
@@ -194,27 +194,31 @@ function addDetails(src, row, config) {
   // Layered feather vanes follow the same ivory wing and tail surfaces on each bird.
   for (const side of [-1, 1]) {
     for (const [y1, z1, y2, z2, width] of config.body) ribbon(src, PLUMAGE, bodyAccent, 0, side, [y1, z1], [y2, z2], width);
-    for (const [y1, z1, y2, z2, width] of config.tail) ribbon(src, PLUMAGE, bodyAccent, 0, side, [y1, z1], [y2, z2], width, { relief: .0006 });
+    for (const [y1, z1, y2, z2, width] of config.tail) ribbon(src, PLUMAGE, bodyAccent, 0, side, [y1, z1], [y2, z2], width, { relief: .0012 });
   }
 
   // Short inset strokes are laid directly on visible mesh triangles, so the feather lines cannot float off a curved wing.
   for (const side of [-1, 1]) {
-    faceDashes(src, PLUMAGE, bodyAccent, { normalAxis: 0, normalSign: side, minNormal: .55, width: .0032, limit: 19,
+    faceDashes(src, PLUMAGE, bodyAccent, { normalAxis: 0, normalSign: side, minNormal: .55, width: .0042, relief: .0010, limit: 19,
       select: c => side * c[0] > (config.crown ? .085 : .12) && c[1] >= (config.crown ? .87 : .52) && c[1] <= (config.crown ? 1.06 : .80) && c[2] >= -.31 && c[2] <= .16 });
-    faceDashes(src, PLUMAGE, bodyAccent, { normalAxis: 0, normalSign: side, minNormal: .55, width: .0027, relief: .0005, limit: 6,
+    faceDashes(src, PLUMAGE, bodyAccent, { normalAxis: 0, normalSign: side, minNormal: .55, width: .0036, relief: .0008, limit: 6,
       select: c => side * c[0] > (config.crown ? .08 : .11) && c[1] >= (config.crown ? .78 : .46) && c[1] <= (config.crown ? .94 : .64) && c[2] >= -.56 && c[2] <= -.28 });
   }
 
   // Fine shank bands, feathered foot-web grooves, and a raised bill keel use only the bird's own gold.
-  for (const side of [-1, 1]) faceDashes(src, BILL, billAccent, { normalAxis: 2, normalSign: 1, minNormal: .35, width: .0018, relief: .00045, limit: 8,
-    select: c => Math.abs(Math.abs(c[0]) - config.legX) < (config.crown ? .055 : .065) && c[1] > .07 && c[1] < (config.crown ? .78 : .40) });
-  for (const side of [-1, 1]) faceDashes(src, BILL, billAccent, { normalAxis: 2, normalSign: 1, minNormal: .25, width: .0022, relief: .00035, limit: 5,
-    select: c => c[1] < .045 && Math.abs(c[0]) > config.legX * 1.1 && Math.abs(c[0]) < config.legX * 1.7 && c[2] > -.04 && c[2] < .30 });
+  for (const side of [-1, 1]) faceDashes(src, BILL, billAccent, { normalAxis: 2, normalSign: 1, minNormal: .35, width: .0028, relief: .0009, limit: 8,
+    select: c => side * c[0] > 0 && Math.abs(Math.abs(c[0]) - config.legX) < (config.crown ? .055 : .065) && c[1] > .07 && c[1] < (config.crown ? .78 : .40) });
+  for (const side of [-1, 1]) faceDashes(src, BILL, billAccent, { normalAxis: 2, normalSign: 1, minNormal: .25, width: .0032, relief: .0007, limit: 5,
+    select: c => side * c[0] > 0 && c[1] < .045 && Math.abs(c[0]) > config.legX * 1.1 && Math.abs(c[0]) < config.legX * 1.7 && c[2] > -.04 && c[2] < .30 });
   for (const [x1, z1, x2, z2] of config.toeGrooves) {
-    ribbon(src, BILL, billAccent, 1, 1, [x1, z1], [x2, z2], .0012, { relief: .0003, feather: false });
+    ribbon(src, BILL, billAccent, 1, 1, [x1, z1], [x2, z2], .0015, { relief: .0005, feather: false });
   }
-  faceDashes(src, BILL, billAccent, { normalAxis: 0, normalSign: 1, minNormal: .25, width: .0018, relief: .0005, limit: 5,
+  for (const side of [-1, 1]) faceDashes(src, BILL, billAccent, { normalAxis: 0, normalSign: side, minNormal: .25, width: .0025, relief: .0008, limit: 5,
     select: c => c[1] > (config.crown ? 1.40 : 1.25) && c[2] > config.billZ[0] - .035 && c[2] < config.billZ[1] + .035 });
+
+  // A small nostril crease sits near the base of the bill, in its source gold on both sides.
+  for (const side of [-1, 1]) faceDashes(src, BILL, billAccent, { normalAxis: 0, normalSign: side, minNormal: .35, width: .004, relief: .001, limit: 1,
+    select: c => side * c[0] > 0 && c[1] > (config.crown ? 1.40 : 1.25) && c[2] > config.billZ[0] && c[2] < config.billZ[0] + .035 });
 
   // The stork's warm crown patch is retained in its original location and colour.
   if (config.crown) {

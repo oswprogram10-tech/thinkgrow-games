@@ -44,10 +44,10 @@ function anteater(row, p) {
     }
   }
   eyePair(4, 5, [[-.077, .648, .748], [.077, .648, .748]], .014);
-  // Small fur creases on the brush and soft belly folds give the broad surfaces scale.
+  // Fine same-coat grooves let the broad, original brown brush read as layered fur.
   for (const z of [-.96, -.82, -.68, -.54, -.40]) {
     const y = .285 + .212 * Math.sqrt(Math.max(.08, 1 - ((z + .66) / .557) ** 2));
-    T(3, [[-.11, y, z], [0, y + .006, z + .012], [.11, y, z]], [.0032, .0032, .0032], 6);
+    T(2, [[-.11, y, z], [0, y + .006, z + .012], [.11, y, z]], [.0032, .0032, .0032], 6);
   }
   T(0, [[-.108, .29, -.02], [-.11, .275, .15], [-.105, .29, .31]], .003, 6);
 }
@@ -77,10 +77,6 @@ function sloth(row, p) {
   // Fine fur ridges follow the torso and the little rounded feet touch the low edge of the source silhouette.
   for (const z of [-.072, -.034, .004, .042]) {
     T(2, [[-.075, .44, z], [-.09, .45, z + .018], [-.075, .46, z + .035]], [.0025, .0025, .0025], 6);
-  }
-  for (const side of [-1, 1]) {
-    E(1, side * .072, .018, -.018, .045, .018, .04, 6, 8);
-    T(1, [[side * .09, .04, -.025], [side * .12, .02, -.035], [side * .135, .004, -.04]], [.010, .007, .002], 6);
   }
 }
 
