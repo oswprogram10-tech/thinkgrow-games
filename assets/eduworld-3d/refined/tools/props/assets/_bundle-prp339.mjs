@@ -43,9 +43,9 @@ function quad(material, points, normal) {
   return part;
 }
 
-function scaleQuad(points, amount) {
+function scaleQuad(points, amount, offset = [0, 0, 0]) {
   const center = [0, 1, 2].map((k) => points.reduce((sum, point) => sum + point[k], 0) / points.length);
-  return points.map((point) => point.map((value, k) => center[k] + (value - center[k]) * amount));
+  return points.map((point) => point.map((value, k) => center[k] + (value - center[k]) * amount + offset[k]));
 }
 
 function round(material, x, y, z, w, h, d, radius = 0.01, res = 0.35) {
@@ -131,7 +131,7 @@ function addGlassWindows({ bodyWidth, baseY, profileTop, frontBottomZ, frontTopZ
   for (const side of [-1, 1]) {
     const x = side * (cabHalf + 0.003);
     for (const profile of [frontWindow, rearWindow]) {
-      sideQuad(MATERIAL.dark, side, x, insetProfile(profile, 1.04));
+      sideQuad(MATERIAL.body, side, x, insetProfile(profile, 1.04));
       sideQuad(MATERIAL.glass, side, x + side * 0.0015, insetProfile(profile, 0.92));
     }
     // A painted central pillar and low door seal keep the cabin divided as in the source.
@@ -151,10 +151,10 @@ function addGlassWindows({ bodyWidth, baseY, profileTop, frontBottomZ, frontTopZ
     [xGlass, yLow, rz(yLow) - 0.005], [-xGlass, yLow, rz(yLow) - 0.005],
     [-xGlass, yHigh, rz(yHigh) - 0.005], [xGlass, yHigh, rz(yHigh) - 0.005],
   ];
-  quad(MATERIAL.dark, scaleQuad(front, 1.08), [0, 0.7, 0.7]);
-  quad(MATERIAL.glass, scaleQuad(front, 0.92), [0, 0.7, 0.7]);
-  quad(MATERIAL.dark, scaleQuad(rear, 1.08), [0, -0.7, -0.7]);
-  quad(MATERIAL.glass, scaleQuad(rear, 0.92), [0, -0.7, -0.7]);
+  quad(MATERIAL.body, scaleQuad(front, 1.08, [0, 0, 0.003]), [0, 0.7, 0.7]);
+  quad(MATERIAL.glass, scaleQuad(front, 0.92, [0, 0, 0.006]), [0, 0.7, 0.7]);
+  quad(MATERIAL.body, scaleQuad(rear, 1.08, [0, 0, -0.003]), [0, -0.7, -0.7]);
+  quad(MATERIAL.glass, scaleQuad(rear, 0.92, [0, 0, -0.006]), [0, -0.7, -0.7]);
 
   // Two short wipers lie on the front pane; their positions follow its slope.
   for (const x of [-0.16, 0.16]) {
@@ -221,17 +221,12 @@ function endDetails(row, bodyWidth, plateTexture) {
     round(MATERIAL.ivory, 0, 0.505, z, 0.292, 0.067, 0.012, 0.008, 0.25);
     decal(MATERIAL.plate, 0, 0.505, z + end * 0.007, 0.268, 0.052, end > 0 ? '+z' : '-z');
   }
-  // Small rear-window defroster lines and a discrete maker badge.
-  for (let i = 0; i < 4; i++) {
-    const x = (i - 1.5) * 0.10;
-    box(MATERIAL.ivory, x, 0.803, -D * 0.20, 0.004, 0.003, 0.12);
-  }
 }
 
 function addRoofRack(row, roofTop, frontTopZ, rearTopZ) {
   const railZ = (frontTopZ + rearTopZ) / 2;
   const railLength = Math.max(0.62, frontTopZ - rearTopZ - 0.12);
-  const railY = row.h - 0.018;
+  const railY = row.h - 0.014;
   for (const x of [-0.29, 0.29]) {
     round(MATERIAL.steel, x, railY, railZ, 0.024, 0.028, railLength, 0.009, 0.25);
     for (const z of [railZ - railLength * 0.34, railZ, railZ + railLength * 0.34]) {
@@ -303,10 +298,6 @@ export default async function make(row) {
   // Door pockets, handles, hood and hatch panel seams, hinges, and small side reflectors.
   for (const side of [-1, 1]) {
     const x = side * (bodyWidth / 2 + 0.002);
-    for (const z of [-D * 0.36, D * 0.11]) {
-      round(MATERIAL.steel, side * (bodyWidth / 2 + 0.008), 0.59, z, 0.012, 0.026, 0.10, 0.007, 10);
-      cylinder(MATERIAL.ivory, side * (bodyWidth / 2 + 0.016), 0.59, z + 0.052, 0.0045, 0.004, { axis: 'x', seg: 8, res: 10 });
-    }
     box(MATERIAL.dark, side * (bodyWidth * 0.37), 0.731, hoodZ + 0.06, 0.003, 0.004, 0.48);
     // A thin bright side marker close to the front wheel, matching the original ivory trim family.
     round(MATERIAL.ivory, x + side * 0.004, 0.585, D * 0.31, 0.012, 0.024, 0.07, 0.006, 10);

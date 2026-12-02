@@ -36,6 +36,7 @@ function makeMaterials(row) {
       { name: 'Original warm ivory lamps and fittings', color: rgb([255, 240, 192]) },
       { name: 'Original red rear lamps', color: rgb([200, 40, 32]) },
       { name: 'Korean fleet and cargo labels', texture: 0, color: [1, 1, 1, 1] },
+      { name: 'Original ivory cargo ribs and trim', color: rgb([232, 224, 192]) },
     ],
   };
 }
@@ -54,25 +55,14 @@ function chassis(row, c) {
   // Two slim ladder rails and the cross members leave the wheels and ground clearance open.
   for (const x of [-0.34, 0.34]) rb(c.dark, x, 0.365, -0.02, 0.075, 0.05, row.d * 0.64, 0.012);
   for (const z of [-axle, 0, axle]) rb(c.steel, 0, 0.357, z, 0.87, 0.035, 0.075, 0.008);
-  for (const z of [-axle, axle]) cy(c.dark, 0, wheelY, z, 0.034, 1.04, 'x', 10, 0.004);
+  for (const z of [-axle, axle]) cy(c.dark, 0, wheelY, z, 0.034, 1.10, 'x', 10, 0.004);
 
   for (const z of [-axle, axle]) for (const side of [-1, 1]) {
-    const x = side * (halfW - tireWidth / 2);
+    const x = side * (halfW - 0.14);
     cy(c.tire, x, wheelY, z, tireR, tireWidth, 'x', 10, 0.004);
-    // Low, broad tread lugs on the circumference; kept inside the tire's original profile.
-    for (let n = 0; n < 8; n++) {
-      const a = n * Math.PI / 4, rr = tireR - 0.014;
-      const tread = bx(c.tire, x, wheelY + Math.cos(a) * rr, z + Math.sin(a) * rr,
-        tireWidth * 0.86, 0.022, 0.039);
-      transform(tread, { rotX: a, about: [x, wheelY + Math.cos(a) * rr, z + Math.sin(a) * rr] });
-    }
-    const hubX = side * (halfW - 0.031);
+    const hubX = x + side * (tireWidth / 2 - 0.013);
     cy(c.steel, hubX, wheelY, z, 0.081, 0.026, 'x', 8, 0.002);
-    cy(c.dark, side * (halfW - 0.014), wheelY, z, 0.036, 0.008, 'x', 10, 0.001);
-    for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
-      cy(c.steel, side * (halfW - 0.013), wheelY + Math.cos(a) * 0.058, z + Math.sin(a) * 0.058,
-        0.006, 0.006, 'x', 6);
-    }
+    cy(c.dark, x + side * (tireWidth / 2 - 0.004), wheelY, z, 0.036, 0.008, 'x', 8, 0.001);
   }
   return { axle, wheelY, tireR };
 }
@@ -96,8 +86,8 @@ function cab(row, c) {
     bx(c.body, paneX + side * 0.011, top - 0.27, upperZ + 0.13, 0.012, 0.29, 0.018);
     // Mirror arm and shell sit outside the door but within the original wheel width.
     bx(c.steel, side * 0.583, top - 0.59, front - 0.09, 0.105, 0.018, 0.018);
-    rb(c.body, side * 0.626, top - 0.55, front - 0.09, 0.068, 0.105, 0.047, 0.012);
-    bx(c.glass, side * 0.662, top - 0.55, front - 0.09, 0.006, 0.067, 0.025);
+    rb(c.body, side * 0.66, top - 0.55, front - 0.09, 0.08, 0.105, 0.047, 0.012);
+    bx(c.glass, side * 0.697, top - 0.55, front - 0.09, 0.006, 0.067, 0.025);
     // Door handle, seam and a sturdy step below the door.
     bx(c.dark, side * 0.542, 0.88, rear + 0.18, 0.01, 0.018, 0.085);
     rb(c.steel, side * 0.575, 0.46, rear + 0.19, 0.14, 0.045, 0.30, 0.009);
@@ -158,7 +148,7 @@ function boxTruck(row, c, atlas) {
   // Paired rear doors with locking bars, hinges, catches and a short fleet plate.
   const doorZ = rear - 0.014;
   for (const x of [-0.275, 0.275]) {
-    bx(c.ivory, x, 1.17, doorZ, 0.535, 0.92, 0.018);
+    bx(c.steel, x, 1.17, doorZ, 0.535, 0.92, 0.018);
     bx(c.dark, x, 1.17, doorZ - 0.012, 0.012, 0.79, 0.009);
     for (const y of [0.76, 1.53]) {
       rb(c.steel, x + Math.sign(x) * 0.23, y, doorZ - 0.022, 0.055, 0.07, 0.028, 0.008);
@@ -183,7 +173,7 @@ function dumpTruck(row, c, atlas) {
     rb(c.body, side * 0.55, wallTop - 0.018, centerZ, 0.09, 0.036, depth + 0.025, 0.008);
     // Original warm-brown reinforcing ribs remain on the orange sides.
     for (const z of [-1.30, -0.92, -0.54, -0.16, 0.22]) {
-      rb(c.wood, side * 0.592, 0.91, z, 0.035, 0.34, 0.071, 0.008);
+      rb(c.ivory, side * 0.592, 0.91, z, 0.035, 0.34, 0.071, 0.008);
       cy(c.steel, side * 0.615, 0.76, z, 0.009, 0.008, 'x', 8);
       cy(c.steel, side * 0.615, 1.04, z, 0.009, 0.008, 'x', 8);
     }
@@ -211,7 +201,6 @@ function crate(c, x, z, label = false) {
     bx(c.wood, x + side * (w / 2 - 0.025), y, z, 0.018, h * 0.92, d + 0.006);
     bx(c.wood, x, y + h / 2 - 0.045, z + side * (d / 2 + 0.003), w * 0.90, 0.018, 0.008);
   }
-  bx(c.dark, x, y + h / 2 + 0.006, z, 0.065, 0.008, 0.022);
   if (label) {
     rb(c.ivory, x, y + 0.015, z + d / 2 + 0.006, 0.18, 0.105, 0.008, 0.004);
     bx(c.dark, x, y + 0.015, z + d / 2 + 0.012, 0.12, 0.012, 0.004);
@@ -235,10 +224,9 @@ function openBed(row, c, atlas) {
   rb(c.body, 0, 0.77, rear, 1.12, 0.25, 0.07, 0.008);
   rb(c.body, 0, 0.77, front, 1.12, 0.25, 0.07, 0.008);
   // Four separate, warm-toned parcels stay arranged inside the original open bed.
-  crate(c, -0.23, -1.03, true);
-  crate(c, 0.23, -1.03, false);
-  crate(c, -0.23, -0.55, false);
-  crate(c, 0.23, -0.55, false);
+  for (const z of [-1.03, -0.55]) for (const [i, x] of [-0.34, 0, 0.34].entries()) {
+    crate(c, x, z, i === 1 && z < -0.8);
+  }
   for (const side of [-1, 1]) {
     cy(c.steel, side * 0.43, 0.72, rear - 0.04, 0.022, 0.15, 'x', 8, 0.003);
   }
@@ -246,9 +234,9 @@ function openBed(row, c, atlas) {
 
 export default async function make(row) {
   const { materials, body } = makeMaterials(row);
-  const c = { tire: 0, body: 1, cargo: 2, wood: 3, steel: 4, dark: 5, glass: 6, lamp: 7, red: 8, label: 9, ivory: 2 };
+  const c = { tire: 0, body: 1, cargo: 2, wood: 3, steel: 4, dark: 5, glass: 6, lamp: 7, red: 8, label: 9, ivory: 10 };
   // For the open green/orange vehicles, cargo shares the original body paint and wood stays brown.
-  if (!row.short.endsWith('-002')) c.ivory = 7;
+  if (row.short.endsWith('-002')) c.ivory = 10;
   if (row.short.endsWith('-003')) c.cargo = c.body;
   const atlas = await labelTexture(row);
   chassis(row, c);

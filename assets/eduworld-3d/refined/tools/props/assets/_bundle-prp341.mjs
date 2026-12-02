@@ -155,11 +155,11 @@ export default async function make(row) {
   const handleEnd = halfW;
   tube([-handleEnd + 0.035, gripY, barZ], [handleEnd - 0.035, gripY, barZ], 0.009, METAL);
   for (const sx of [-1, 1]) {
-    cylinder(SADDLE, sx * (halfW - 0.035), gripY, barZ, gripR, 0.07, { axis: 'x', seg: 10, bevel: 0.004, res: 1 });
-    // Short metal brake levers and their visible cable runs.
-    const bx = sx * (halfW - 0.09);
-    tube([bx, gripY - 0.008, barZ - 0.008], [sx * 0.055, gripY - 0.048, barZ - 0.025], 0.0045, METAL);
-    tube([bx, gripY - 0.002, barZ + 0.01], [sx * 0.045, headTopY + 0.02, cfg.head[3] - 0.035], 0.0032, METAL);
+    // The source has substantial block grips at both ends of the handlebar.
+    round(SADDLE, sx * (halfW - 0.055), H - 0.026, barZ, 0.11, 0.052, 0.06, 0.009, 2);
+    // Short levers tuck below the grips without introducing wire-thin cable loops.
+    tube([sx * (halfW - 0.09), gripY - 0.006, barZ - 0.006],
+      [sx * (halfW - 0.11), gripY - 0.052, barZ - 0.008], 0.0055, METAL);
   }
   cylinder(METAL, 0.055, gripY - 0.005, barZ + 0.018, 0.014, 0.018, { axis: 'y', seg: 10, bevel: 0.003, res: 1 });
 

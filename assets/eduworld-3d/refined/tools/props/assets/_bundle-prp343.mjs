@@ -7,32 +7,33 @@ import { readOriginal, addOriginal, finishGeometry, softBox } from './_bundle-pr
 const round = { seg: 1, res: 0.4 };
 const nearColor = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 0.00002);
 
-async function serviceAtlas() {
+async function serviceAtlas(accentRgb) {
+  const accent = `#${accentRgb.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
   const cells = [
-    ['119', '응급 출동'], ['산악 구조', '119 구조대'], ['구급차', '환자 이송'], ['구조 장비', '안전 우선'],
-    ['점검 완료', '출동 준비'], ['응급 처치', '구급 용품'], ['안전 운행', '천천히'], ['119', '대한민국 구급'],
-    ['장비 확인', '구조대'], ['산길 안전', '산악 구조'], ['긴급 연락', '119'], ['산소 장비', '주의'],
-    ['문을 닫아주세요', '안전 확인'], ['구급 장비', '정리 완료'], ['구조 차량', '안전 제일'], ['차량 번호', '119'],
+    '119 구급', '산악 구조', '구급차', '구조 장비', '점검 완료', '응급 처치', '안전 운행', '119 구조',
+    '장비 확인', '산길 안전', '긴급 연락', '산소 장비', '문 확인', '구급 용품', '구조 차량', '차량 119',
   ];
-  const groups = cells.map(([main, sub], i) => {
+  const groups = cells.map((label, i) => {
     const x = i % 4 * 128, y = Math.floor(i / 4) * 128;
-    const mainSize = main.length > 6 ? 19 : main.length > 4 ? 22 : 27;
-    return `<g transform="translate(${x},${y})"><text x="64" y="61" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${mainSize}" font-weight="bold" fill="#fff3d7" stroke="#24323f" stroke-width="3" paint-order="stroke">${main}</text><text x="64" y="94" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="16" font-weight="bold" fill="#fff3d7" stroke="#24323f" stroke-width="2.4" paint-order="stroke">${sub}</text></g>`;
+    const fontSize = label.length > 6 ? 17 : label.length > 4 ? 20 : 24;
+    return `<g transform="translate(${x},${y})"><rect x="5" y="25" width="118" height="78" rx="10" fill="#e7dec9"/><rect x="8" y="28" width="112" height="72" rx="8" fill="none" stroke="${accent}" stroke-width="4"/><text x="64" y="75" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${fontSize}" font-weight="bold" fill="#263440">${label}</text></g>`;
   }).join('');
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${groups}</svg>`, 512, 512);
 }
 
-function atlasCell(part, cell) {
+function atlasCell(part, cell, width, height) {
   const u = (cell % 4) * 128, v = Math.floor(cell / 4) * 128, inset = 4, span = 120;
+  const verticalSpan = Math.max(0.12, Math.min(0.36, height / width));
+  const verticalStart = 0.5 - verticalSpan / 2;
   for (let i = 0; i < part.uvs.length; i += 2) {
     part.uvs[i] = (u + inset + part.uvs[i] * span) / 512;
-    part.uvs[i + 1] = (v + inset + part.uvs[i + 1] * span) / 512;
+    part.uvs[i + 1] = (v + inset + (verticalStart + part.uvs[i + 1] * verticalSpan) * span) / 512;
   }
   return part;
 }
 
 function putLabel(material, cell, x, y, z, w, h, facing) {
-  atlasCell(decal(material, x, y, z, w, h, facing), cell);
+  atlasCell(decal(material, x, y, z, w, h, facing), cell, w, h);
 }
 
 function rounded(material, x, y, z, w, h, d, radius = 0.004) {
@@ -128,9 +129,7 @@ function addCabAndCargoHardware(source, row, ids, atlasMat, titleCell, isIntegra
     const side = Math.sign(stripe.center[0]);
     const outerX = stripe.center[0] + side * (stripe.size[0] / 2 + 0.0012);
     const centerZ = stripe.center[2] + 0.22;
-    putLabel(atlasMat, titleCell, outerX, stripe.center[1], centerZ, 0.50, 0.071, side > 0 ? '+x' : '-x');
-    putLabel(atlasMat, isIntegrated ? 2 : titleCell, outerX, stripe.center[1] - 0.009, stripe.center[2] - 0.58,
-      0.24, 0.052, side > 0 ? '+x' : '-x');
+    putLabel(atlasMat, titleCell, outerX, stripe.center[1] + 0.15, centerZ, 0.50, 0.12, side > 0 ? '+x' : '-x');
     for (const z of [stripe.center[2] - stripe.size[2] * 0.43, stripe.center[2] + stripe.size[2] * 0.43]) {
       rivet(ids.steel, outerX - side * 0.001, stripe.center[1], z, side, 0.004);
     }
@@ -207,12 +206,12 @@ export default async function make(row) {
   addWindshieldWipers(source, ids.glass, ids.navy);
   addBumperPlates(source, atlasMat, ids.navy, ids.ivory);
   addGrilleAccents(source, ids.steel, ids.navy);
-  addCabAndCargoHardware(source, row, ids, atlasMat, rescue ? 1 : 0, integrated);
+  addCabAndCargoHardware(source, row, ids, atlasMat, rescue ? 1 : integrated ? 2 : 0, integrated);
   if (rescue) addRescueLadderClips(source, ids);
 
   const points = finishGeometry(row, materials);
   if (points > 6000) throw new Error(`Hard 6000 point budget exceeded: ${points}`);
-  const textures = [await serviceAtlas()];
+  const textures = [await serviceAtlas(rescue ? colors.orange : colors.red)];
   if (textures.length > 6) throw new Error('Hard six-texture budget exceeded');
   return { materials, textures, bake: { rays: 32, far: 0.12, strength: 0.12 } };
 }
