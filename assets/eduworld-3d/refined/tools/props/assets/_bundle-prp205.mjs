@@ -25,7 +25,7 @@ const looks = {
   },
   'c132-art-teacher-001-v1': {
     outfit: [136, 154, 101], skin: [175, 105, 67], hair: [66, 37, 20],
-    accent: [154, 108, 62], extra: [118, 152, 166], secondary: [136, 154, 101],
+    accent: [154, 108, 62], extra: [136, 154, 101], secondary: [118, 152, 166],
     palettePink: [171, 125, 147], paletteLilac: [136, 130, 179],
     pose: 'art-palette', item: 'palette', glasses: false, hairStyle: 'ponytail', hat: true, label: ['미술 수업', '색을 살펴봐요'],
   },
@@ -43,15 +43,15 @@ const PAPER = [218, 204, 175];
 
 function soft(m, x, y, z, w, h, d, r = 0.009, res = 0.17) {
   w = Math.max(0.002, w); h = Math.max(0.002, h); d = Math.max(0.002, d);
-  roundedBox(m, x, y, z, w, h, d, Math.max(0.0005, Math.min(r, w * 0.44, h * 0.44, d * 0.44)), { seg: 1, res });
+  return roundedBox(m, x, y, z, w, h, d, Math.max(0.0005, Math.min(r, w * 0.44, h * 0.44, d * 0.44)), { seg: 1, res: Math.max(res, 0.28) });
 }
 function flat(m, x, y, z, w, h, d) { box(m, x, y, z, w, h, d, { res: 0 }); }
 
 function segment(m, a, b, depth, thickness, radius) {
   const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
   const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, z = (a[2] + b[2]) / 2;
-  const p = roundedBox(m, x, y, z, Math.max(len, 0.002), thickness, depth,
-    Math.max(0.0005, Math.min(radius, thickness * 0.42, depth * 0.42)), { seg: 1, res: 0.17 });
+  const p = roundedBox(m, x, y, z, Math.max(len, 0.002), thickness, depth + Math.abs(b[2] - a[2]),
+    Math.max(0.0005, Math.min(radius, thickness * 0.42, depth * 0.42)), { seg: 1, res: 0.28 });
   transform(p, { rotZ: Math.atan2(dy, dx) * 180 / Math.PI, about: [x, y, z] });
 }
 
@@ -87,7 +87,7 @@ export default async function make(row) {
     const legX = s * W * 0.115, legW = W * 0.115, legD = D * 0.20;
     soft(PANTS_I, legX, (footH + legTop) / 2, bodyZ - D * 0.045, legW, legTop - footH + 0.012, legD, 0.018, 0.15);
     // Pressed trouser crease, ankle seam, and softly capped shoe with a distinct sole.
-    flat(HAIR, legX, H * 0.34, bodyZ + legD * 0.51, W * 0.006, H * 0.34, D * 0.002);
+    flat(PANTS_I, legX, H * 0.34, bodyZ + legD * 0.51, W * 0.006, H * 0.34, D * 0.002);
     const shoeW = W * 0.145, shoeD = D * 0.27;
     soft(SHOE_I, legX, H * 0.020, bodyZ + D * 0.015, shoeW, H * 0.040, shoeD, 0.015, 0.14);
     soft(SHOE_I, legX, H * 0.060, bodyZ + D * 0.020, shoeW * 0.94, H * 0.052, shoeD * 0.89, 0.018, 0.14);
@@ -170,21 +170,21 @@ export default async function make(row) {
     : look.item === 'class-note' || look.item === 'class-chart' ? W * 0.58
       : look.item === 'palette' ? W * 0.40 : W * 0.38;
   const gripX = itemW / 2 - W * 0.022;
-  const itemDepth = look.pose === 'lab-tray' ? D * 0.20 : look.item === 'clay-study' ? D * 0.22 : D * 0.034;
+  const itemDepth = look.pose === 'lab-tray' ? D * 0.20 : look.item === 'clay-study' ? D * 0.22 : look.pose === 'clipboard' ? D * 0.028 : D * 0.034;
   const itemZ = D / 2 - itemDepth / 2;
   const itemFront = D / 2;
   for (const s of [-1, 1]) {
     const shoulder = [s * W * 0.205, torsoTop - H * 0.016, -D * 0.015];
     const elbow = [s * W * 0.45, H * 0.715, D * 0.20];
-    const wrist = [s * gripX, itemY, itemZ + itemDepth * 0.20];
-    segment(OUTFIT, shoulder, elbow, D * 0.18, H * 0.070, 0.018);
+    const wrist = [s * gripX, itemY, itemFront - D * 0.04];
+    segment(OUTFIT, shoulder, elbow, D * 0.09, H * 0.070, 0.018);
     // Small elbow cuff extends precisely to +/- half-width and overlaps the sleeve.
     soft(OUTFIT, s * W * 0.465, H * 0.715, D * 0.205, W * 0.070, H * 0.078, D * 0.16, 0.014, 0.12);
-    segment(OUTFIT, elbow, wrist, D * 0.135, H * 0.056, 0.014);
-    soft(METAL, s * gripX, itemY, itemZ + itemDepth * 0.32, W * 0.092, H * 0.042, D * 0.055, 0.008, 0.16);
-    const palmZ = itemZ + itemDepth * 0.36;
+    segment(OUTFIT, elbow, wrist, D * 0.065, H * 0.056, 0.014);
+    soft(METAL, s * gripX, itemY, itemFront - D * 0.07, W * 0.092, H * 0.042, D * 0.055, 0.008, 0.16);
+    const palmZ = itemFront - D * 0.04;
     soft(SKIN, s * gripX, itemY, palmZ, W * 0.073, H * 0.048, D * 0.075, 0.011, 0.15);
-    soft(SKIN, s * (gripX + W * 0.022), itemY + H * 0.012, palmZ + D * 0.027, W * 0.038, H * 0.026, D * 0.030, 0.007, 0.2);
+    soft(SKIN, s * (gripX + W * 0.022), itemY + H * 0.012, palmZ + D * 0.015, W * 0.038, H * 0.026, D * 0.030, 0.007, 0.2);
     flat(METAL, s * gripX, itemY - H * 0.024, palmZ + D * 0.020, W * 0.023, H * 0.003, D * 0.002);
   }
 
@@ -199,8 +199,8 @@ export default async function make(row) {
     soft(METAL, 0, itemY - H * 0.024, itemZ, itemW, H * 0.042, itemDepth, 0.012, 0.13);
     soft(ACCENT, 0, itemY + H * 0.002, itemZ + D * 0.004, itemW * 0.95, H * 0.014, itemDepth * 0.86, 0.006, 0.13);
     for (const s of [-1, 1]) soft(METAL, s * itemW * 0.475, itemY + H * 0.021, itemZ, W * 0.025, H * 0.031, itemDepth * 0.94, 0.006, 0.10);
-    soft(PAPER_I, 0, itemY - H * 0.003, itemFront + D * 0.002, W * 0.14, H * 0.022, D * 0.003, 0.003, 0.4);
-    decal(LABEL, 0, itemY - H * 0.003, itemFront + D * 0.004, W * 0.12, H * 0.016, '+z');
+    soft(PAPER_I, 0, itemY - H * 0.003, itemFront - D * 0.003, W * 0.14, H * 0.022, D * 0.003, 0.003, 0.4);
+    decal(LABEL, 0, itemY - H * 0.003, itemFront, W * 0.12, H * 0.016, '+z');
     if (look.item === 'test-tubes') {
       // Three capped specimen tubes with liquid marks, a reagent vial, and a small stirrer.
       for (let i = 0; i < 3; i++) {
@@ -232,38 +232,39 @@ export default async function make(row) {
     // An ivory-backed teacher's board with a tan folio edge, spring clip, Korean title and neat classroom notes.
     const boardH = H * 0.245, boardY = itemY + H * 0.018, boardD = D * 0.028;
     soft(TAN, 0, boardY, itemZ, itemW, boardH, boardD, 0.009, 0.13);
-    soft(PAPER_I, 0, boardY + H * 0.006, itemZ + boardD * 0.55, itemW * 0.92, boardH * 0.91, D * 0.009, 0.006, 0.12);
-    soft(METAL, 0, boardY + boardH * 0.455, itemZ + boardD * 0.90, itemW * 0.23, H * 0.026, D * 0.009, 0.004, 0.11);
-    flat(ACCENT, 0, boardY + boardH * 0.25, itemFront + D * 0.006, itemW * 0.58, H * 0.006, D * 0.003);
-    flat(METAL, 0, boardY + boardH * 0.13, itemFront + D * 0.006, itemW * 0.44, H * 0.004, D * 0.003);
-    decal(LABEL, 0, boardY + boardH * 0.35, itemFront + D * 0.008, itemW * 0.48, H * 0.033, '+z');
+    soft(PAPER_I, 0, boardY + H * 0.006, itemZ + boardD / 2 - D * 0.0045, itemW * 0.92, boardH * 0.91, D * 0.009, 0.006, 0.12);
+    soft(METAL, 0, boardY + boardH * 0.455, itemFront - D * 0.008, itemW * 0.23, H * 0.026, D * 0.009, 0.004, 0.11);
+    flat(ACCENT, 0, boardY + boardH * 0.25, itemFront - D * 0.004, itemW * 0.58, H * 0.006, D * 0.003);
+    flat(METAL, 0, boardY + boardH * 0.13, itemFront - D * 0.004, itemW * 0.44, H * 0.004, D * 0.003);
+    decal(LABEL, 0, boardY + boardH * 0.35, itemFront, itemW * 0.48, H * 0.033, '+z');
     // Bottom ruled notes and a folded corner tab give the handout a used-but-neat finish.
-    for (let i = 0; i < 3; i++) flat(ACCENT, 0, boardY - boardH * (0.08 + i * 0.12), itemFront + D * 0.006,
+    for (let i = 0; i < 3; i++) flat(ACCENT, 0, boardY - boardH * (0.08 + i * 0.12), itemFront - D * 0.004,
       itemW * (0.60 - i * 0.08), H * 0.0035, D * 0.002);
-    soft(PAPER_I, itemW * 0.39, boardY - boardH * 0.37, itemFront + D * 0.008, itemW * 0.07, boardH * 0.10, D * 0.004, 0.003, 0.3);
+    soft(PAPER_I, itemW * 0.39, boardY - boardH * 0.37, itemFront - D * 0.005, itemW * 0.07, boardH * 0.10, D * 0.004, 0.003, 0.3);
     if (look.item === 'class-chart') {
-      flat(METAL, -itemW * 0.28, boardY - boardH * 0.035, itemFront + D * 0.008, W * 0.006, boardH * 0.42, D * 0.003);
+      flat(METAL, -itemW * 0.28, boardY - boardH * 0.035, itemFront - D * 0.004, W * 0.006, boardH * 0.42, D * 0.003);
       for (let i = 0; i < 3; i++) {
-        soft(ACCENT, -itemW * 0.16 + i * itemW * 0.16, boardY - boardH * 0.04, itemFront + D * 0.010, W * 0.035, H * 0.027, D * 0.006, 0.004, 0.25);
-        flat(TAN, -itemW * 0.16 + i * itemW * 0.16, boardY - boardH * 0.23, itemFront + D * 0.009, W * 0.055, H * 0.004, D * 0.003);
+        soft(ACCENT, -itemW * 0.16 + i * itemW * 0.16, boardY - boardH * 0.04, itemFront - D * 0.006, W * 0.035, H * 0.027, D * 0.006, 0.004, 0.25);
+        flat(TAN, -itemW * 0.16 + i * itemW * 0.16, boardY - boardH * 0.23, itemFront - D * 0.005, W * 0.055, H * 0.004, D * 0.003);
       }
-      flat(SECONDARY, itemW * 0.30, boardY - boardH * 0.02, itemFront + D * 0.008, W * 0.055, H * 0.035, D * 0.004);
+      flat(SECONDARY, itemW * 0.30, boardY - boardH * 0.02, itemFront - D * 0.004, W * 0.055, H * 0.035, D * 0.004);
     } else {
-      soft(TAN, -itemW * 0.28, boardY - boardH * 0.20, itemFront + D * 0.012, W * 0.055, H * 0.026, D * 0.006, 0.004, 0.2);
+      soft(TAN, -itemW * 0.28, boardY - boardH * 0.20, itemFront - D * 0.006, W * 0.055, H * 0.026, D * 0.006, 0.004, 0.2);
     }
   } else if (look.item === 'palette') {
     // Warm wood palette with thumb opening, four source-coloured paint dabs, a paintbrush and a paper swatch.
     const paletteY = itemY - H * 0.005, paletteZ = itemZ;
     soft(TAN, 0, paletteY, paletteZ, itemW, H * 0.14, itemDepth, 0.045, 0.11);
-    soft(PAPER_I, W * 0.02, paletteY + H * 0.006, itemFront + D * 0.004, itemW * 0.64, H * 0.08, D * 0.008, 0.025, 0.12);
-    for (const [i, m] of [ACCENT, SECONDARY, ART_PINK, ART_LILAC].entries()) {
+    soft(PAPER_I, W * 0.02, paletteY + H * 0.006, itemFront - D * 0.005, itemW * 0.64, H * 0.08, D * 0.008, 0.025, 0.12);
+    for (const [i, m] of [METAL, SECONDARY, ART_PINK, ART_LILAC].entries()) {
       const x = (i - 1.5) * W * 0.075;
-      cylinder(m, x, paletteY + H * 0.047, itemFront + D * 0.010, W * 0.020, H * 0.010, { axis: 'y', seg: 8, bevel: H * 0.004, res: 0.08 });
+      const dabR = W * 0.020;
+      cylinder(m, x, paletteY + H * 0.047, itemFront - dabR - D * 0.002, dabR, H * 0.010, { axis: 'y', seg: 8, bevel: H * 0.004, res: 0.08 });
     }
-    const brush = soft(METAL, W * 0.155, paletteY + H * 0.025, itemFront + D * 0.015, W * 0.30, H * 0.012, D * 0.010, 0.004, 0.12);
-    transform(brush, { rotZ: -9, about: [W * 0.155, paletteY + H * 0.025, itemFront + D * 0.015] });
-    soft(ACCENT, W * 0.29, paletteY + H * 0.049, itemFront + D * 0.016, W * 0.055, H * 0.020, D * 0.014, 0.005, 0.1);
-    flat(PAPER_I, -itemW * 0.25, paletteY - H * 0.015, itemFront + D * 0.008, itemW * 0.30, H * 0.003, D * 0.003);
+    const brush = soft(METAL, W * 0.155, paletteY + H * 0.025, itemFront - D * 0.015, W * 0.30, H * 0.012, D * 0.010, 0.004, 0.12);
+    transform(brush, { rotZ: -9, about: [W * 0.155, paletteY + H * 0.025, itemFront - D * 0.015] });
+    soft(ACCENT, W * 0.29, paletteY + H * 0.049, itemFront - D * 0.018, W * 0.055, H * 0.020, D * 0.014, 0.005, 0.1);
+    flat(PAPER_I, -itemW * 0.25, paletteY - H * 0.015, itemFront - D * 0.005, itemW * 0.30, H * 0.003, D * 0.003);
   } else {
     // The activity art teacher carries a small clay study: a rounded vessel, foot ring, neck and incised ivory band.
     const clayY = itemY - H * 0.004, radius = Math.min(W * 0.18, D * 0.19), clayZ = itemFront - radius;

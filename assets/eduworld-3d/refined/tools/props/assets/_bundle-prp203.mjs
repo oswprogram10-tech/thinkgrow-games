@@ -97,7 +97,6 @@ function sourcePart(component, material) {
 }
 
 const colorKey = rgb => rgb.map(v => Math.round(v * 255)).join('/');
-const rgb8 = color => color.map(v => Math.round(v * 255));
 const equalColor = (a, b) => colorKey(a) === colorKey(b);
 
 function boundsOf(components) {
@@ -106,20 +105,24 @@ function boundsOf(components) {
   return { min, max };
 }
 
-function surfaceZ(component, x, y, back = false) {
+function surfaceAlong(component, axis, x, y, back = false) {
+  const axes = axis === 1 ? [0, 2] : [0, 1];
   let best = back ? Infinity : -Infinity;
   for (let i = 0; i < component.sourceIndices.length; i += 3) {
-    const [a, b, c] = component.sourceIndices.slice(i, i + 3).map(j => component.positions[j]);
+    const source = component.sourceIndices.slice(i, i + 3).map(j => component.positions[j]);
+    const [a, b, c] = source.map(p => [p[axes[0]], p[axes[1]]]);
     const det = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
     if (Math.abs(det) < 1e-10) continue;
     const u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / det;
     const v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / det;
     if (u < -1e-5 || v < -1e-5 || u + v > 1.00001) continue;
-    const z = u * a[2] + v * b[2] + (1 - u - v) * c[2];
+    const z = u * source[0][axis] + v * source[1][axis] + (1 - u - v) * source[2][axis];
     best = back ? Math.min(best, z) : Math.max(best, z);
   }
-  return Number.isFinite(best) ? best : back ? component.min[2] : component.max[2];
+  return Number.isFinite(best) ? best : back ? component.min[axis] : component.max[axis];
 }
+const surfaceZ = (component, x, y, back = false) => surfaceAlong(component, 2, x, y, back);
+const surfaceY = (component, x, z) => surfaceAlong(component, 1, x, z);
 
 function labelAtlas() {
   const paper = '#daccaf', ink = '#192632', trim = '#556d76';
@@ -134,7 +137,7 @@ function labelAtlas() {
     const x = (i % 4) * 128, y = Math.floor(i / 4) * 128;
     cells += `<g transform="translate(${x} ${y})"><rect x="5" y="5" width="118" height="118" rx="14" fill="${paper}"/><rect x="8" y="8" width="112" height="112" rx="12" fill="none" stroke="${trim}" stroke-width="4"/><path d="M19 29h20m-10-10v20" stroke="${trim}" stroke-width="3" stroke-linecap="round"/><text x="75" y="39" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="19" fill="${ink}">${words[i][0]}</text><path d="M20 52h88" stroke="${trim}" stroke-width="2"/><text x="64" y="80" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="18" fill="${ink}">${words[i][1]}</text><text x="64" y="105" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="11" fill="${trim}">현장 확인</text></g>`;
   }
-  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${cells}</svg>`, 512, 512);
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="${paper}"/>${cells}</svg>`, 512, 512);
 }
 
 function finishTextures() {
@@ -196,7 +199,7 @@ export default async function make(row) {
   const dark = sourceMat([25, 38, 50]);
   const textures = [await labelAtlas(), ...await Promise.all(finishTextures())];
 
-  const within = (x, y, z, w, h, d, pad = 0.0002) =>
+  const within = (x, y, z, w, h, d, pad = -0.0015) =>
     x - w / 2 >= bounds.min[0] + pad && x + w / 2 <= bounds.max[0] - pad &&
     y - h / 2 >= bounds.min[1] + pad && y + h / 2 <= bounds.max[1] - pad &&
     z - d / 2 >= bounds.min[2] + pad && z + d / 2 <= bounds.max[2] - pad;
@@ -209,11 +212,25 @@ export default async function make(row) {
     return cylinder(material, x, y, z, radius, depth, { axis: 'z', seg: 8, bevel: 0, res: 1 });
   };
   const addBadge = (component, tile, x, y, w, h, back = false) => {
-    const faceZ = surfaceZ(component, x, y, back);
-    const z = back ? Math.max(faceZ - 0.0008, bounds.min[2]) : Math.min(faceZ + 0.0008, bounds.max[2]);
-    const part = decal(labelMaterial, x, y, z, w, h, back ? '-z' : '+z');
+    const part = decal(labelMaterial, x, y, 0, w, h, back ? '-z' : '+z');
     const tx = tile % 4, ty = Math.floor(tile / 4);
-    part.uvs = part.uvs.map((v, i) => (v * 0.96 + 0.02 + (i % 2 ? ty : tx)) / 4);
+    // A small grid conforms to the real source surface, preventing clipped
+    // label corners on the round crown and angled sleeves.
+    const cols = component.uniquePositions === 8 ? 1 : 4, rows = component.uniquePositions === 8 ? 1 : 3;
+    part.positions = []; part.normals = []; part.uvs = []; part.indices = [];
+    for (let iy = 0; iy <= rows; iy++) for (let ix = 0; ix <= cols; ix++) {
+      const u = ix / cols, v = iy / rows;
+      const px = x + (back ? -1 : 1) * (u - 0.5) * w, py = y + (v - 0.5) * h;
+      const pz = surfaceZ(component, px, py, back) + (back ? -0.0003 : 0.0003);
+      part.positions.push(px, py, pz);
+      part.normals.push(0, 0, back ? -1 : 1);
+      part.uvs.push((u * 0.96 + 0.02 + tx) / 4, ((1 - v) * 0.96 + 0.02 + ty) / 4);
+    }
+    for (let iy = 0; iy < rows; iy++) for (let ix = 0; ix < cols; ix++) {
+      const a = iy * (cols + 1) + ix, b = a + 1, c = a + cols + 1, d = c + 1;
+      part.indices.push(a, b, d, a, d, c);
+    }
+    part.box = { min: [0, 1, 2].map(k => Math.min(...part.positions.filter((_, i) => i % 3 === k))), max: [0, 1, 2].map(k => Math.max(...part.positions.filter((_, i) => i % 3 === k))) };
     return part;
   };
   const lineOn = (component, material, x, y, w, h, back = false) => {
@@ -224,7 +241,6 @@ export default async function make(row) {
 
   const shirtMaterial = matFor(shirt.color, 1);
   const chestX = shirt.center[0], chestY = shirt.max[1] - shirt.size[1] * 0.28;
-  const badgeX = chestX - shirt.size[0] * 0.23, badgeY = chestY + shirt.size[1] * 0.10;
   const roleTile = role === 'orchard' ? (activity ? 2 : 0) : role === 'field' ? (activity ? 6 : 4) : (activity ? 10 : 8);
   const nameplate = components.find(c => equalColor(c.color, ivoryColor) && c.size[0] > 0.07 && c.size[0] < 0.11 && c.size[1] > 0.05 && c.size[1] < 0.08 && c.center[1] > 1.1);
   if (nameplate) addBadge(nameplate, roleTile, nameplate.center[0], nameplate.center[1], nameplate.size[0] * 0.94, nameplate.size[1] * 0.85);
@@ -316,6 +332,14 @@ export default async function make(row) {
       }
       lineOn(frontPanel, steel, frontPanel.center[0], frontPanel.min[1] + 0.018, frontPanel.size[0] * 0.74, 0.002, false);
     }
+    // Short stems sit on the source fruit rather than replacing their shapes
+    // or moving any of the original pink, purple, golden or green colors.
+    const fruit = components.filter(c => c.center[1] > 0.70 && c.center[1] < 0.80 && c.size[0] > 0.09 && c.size[0] < 0.11 && c.size[1] > 0.10 && c.size[1] < 0.13 && c.size[2] > 0.09);
+    const stemMaterial = matFor(earthColor);
+    for (const piece of fruit) {
+      const top = surfaceY(piece, piece.center[0], piece.center[2]);
+      addBox(stemMaterial, piece.center[0], top + 0.005, piece.center[2], 0.006, 0.012, 0.006);
+    }
   }
 
   if (role === 'forest') {
@@ -345,14 +369,20 @@ export default async function make(row) {
     addPin(dark, radio.center[0] + radio.size[0] * 0.22, radio.center[1] - radio.size[1] * 0.22, z, 0.0025, 0.002);
   }
 
-  // Two neat lace bars and a sole seam on each original shoe, inside its bounds.
+  // Two flat lace bars conform to each original shoe's upper surface.
   const shoes = components.filter(c => equalColor(c.color, [25 / 255, 38 / 255, 50 / 255]) && c.center[1] < 0.10 && c.size[0] > 0.11 && c.size[1] > 0.09 && c.size[1] < 0.14);
   for (const shoe of shoes) {
     for (let i = 0; i < 2; i++) {
-      const z = shoe.center[2] + shoe.size[2] * (0.15 + 0.14 * i);
-      addBox(steel, shoe.center[0], shoe.max[1] - 0.005, z, shoe.size[0] * 0.34, 0.0025, 0.003);
+      const z = shoe.center[2] + shoe.size[2] * (0.11 + 0.12 * i), positions = [], uvs = [], indices = [];
+      for (let iz = 0; iz < 2; iz++) for (let ix = 0; ix < 5; ix++) {
+        const px = shoe.center[0] + (ix / 4 - 0.5) * shoe.size[0] * 0.34, pz = z + (iz - 0.5) * 0.003;
+        positions.push(px, surfaceY(shoe, px, pz) + 0.0003, pz); uvs.push(ix / 4, iz);
+      }
+      for (let ix = 0; ix < 4; ix++) indices.push(ix, ix + 6, ix + 1, ix, ix + 5, ix + 6);
+      const part = { material: steel, positions, normals: positions.map((_, k) => k % 3 === 1 ? 1 : 0), uvs, indices, decal: true };
+      part.box = { min: [0, 1, 2].map(k => Math.min(...positions.filter((_, j) => j % 3 === k))), max: [0, 1, 2].map(k => Math.max(...positions.filter((_, j) => j % 3 === k))) };
+      allParts().push(part);
     }
-    addBox(dark, shoe.center[0], shoe.min[1] + 0.003, shoe.center[2] + shoe.size[2] * 0.35, shoe.size[0] * 0.58, 0.002, 0.003);
   }
 
   const points = allParts().reduce((sum, p) => sum + p.positions.length / 3, 0);
@@ -360,8 +390,9 @@ export default async function make(row) {
   console.log(`${short}: ${points} POSITION points`);
   // Catalog values are rounded to 0.1 mm. This minute correction makes the
   // final bounds exact while preserving all relative proportions and poses.
-  const target = [row.w, row.h, row.d], scale = target.map((v, k) => v / (bounds.max[k] - bounds.min[k]));
-  const origin = [(bounds.min[0] + bounds.max[0]) / 2, bounds.min[1], (bounds.min[2] + bounds.max[2]) / 2];
+  const completed = boundsOf(allParts().map(p => p.box));
+  const target = [row.w, row.h, row.d], scale = target.map((v, k) => v / (completed.max[k] - completed.min[k]));
+  const origin = [(completed.min[0] + completed.max[0]) / 2, completed.min[1], (completed.min[2] + completed.max[2]) / 2];
   for (const part of allParts()) {
     for (let i = 0; i < part.positions.length; i += 3) for (let k = 0; k < 3; k++) part.positions[i + k] = (part.positions[i + k] - origin[k]) * scale[k];
     for (let i = 0; i < part.normals.length; i += 3) {
