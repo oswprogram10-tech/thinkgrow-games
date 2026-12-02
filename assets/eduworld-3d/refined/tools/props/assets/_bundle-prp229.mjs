@@ -13,7 +13,7 @@ const mul = (a, s) => a.map(v => v * s);
 const unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-function orientedBox(material, component, { rounded = false } = {}) {
+function orientedBox(material, component, { radius = 0, seg = 1 } = {}) {
   const b = component.box, points = component.positions;
   let axis = [1, 0, 0];
   if (points.length >= 9) {
@@ -43,19 +43,36 @@ function orientedBox(material, component, { rounded = false } = {}) {
   }
   const ext = [0, 1, 2].map(k => Math.max(...local.map(p => p[k])) - Math.min(...local.map(p => p[k])));
   const half = ext.map(v => Math.max(v / 2, 0.001));
-  const vertices = [];
-  for (const z of [-1, 1]) for (const y of [-1, 1]) for (const x of [-1, 1]) vertices.push(add(center, add(add(mul(axis, x * half[0]), mul(side, y * half[1])), mul(up, z * half[2]))));
-  const generated = vertices.flat(), gb = bounds(generated), scale = b.size.map((v, k) => v / (gb.size[k] || 1));
-  for (const p of vertices) for (let k = 0; k < 3; k++) p[k] = center[k] + (p[k] - gb.center[k]) * scale[k];
-  const P = [], N = [], U = [], I = [];
-  const faces = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]];
-  for (const face of faces) {
-    const a = vertices[face[0]], bb = vertices[face[1]], c = vertices[face[2]], n = unit(cross(sub(bb, a), sub(c, a))), base = P.length / 3;
-    for (const j of face) { P.push(...vertices[j]); N.push(...n); U.push(vertices[j][0] / 0.16, vertices[j][1] / 0.16); }
-    I.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  let part;
+  if (radius > 0) {
+    part = roundedBox(material, 0, 0, 0, ...ext, radius, { seg, res: 1, uv: .18 });
+    for (let i = 0; i < part.positions.length; i += 3) {
+      const local = part.positions.slice(i, i + 3), world = add(center, add(add(mul(axis, local[0]), mul(side, local[1])), mul(up, local[2])));
+      for (let k = 0; k < 3; k++) part.positions[i + k] = world[k];
+      const n = part.normals.slice(i, i + 3), normal = add(add(mul(axis, n[0]), mul(side, n[1])), mul(up, n[2]));
+      for (let k = 0; k < 3; k++) part.normals[i + k] = normal[k];
+    }
+  } else {
+    const vertices = [];
+    for (const z of [-1, 1]) for (const y of [-1, 1]) for (const x of [-1, 1]) vertices.push(add(center, add(add(mul(axis, x * half[0]), mul(side, y * half[1])), mul(up, z * half[2]))));
+    const P = [], N = [], U = [], I = [];
+    const faces = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]];
+    for (const face of faces) {
+      const a = vertices[face[0]], bb = vertices[face[1]], c = vertices[face[2]], n = unit(cross(sub(bb, a), sub(c, a))), base = P.length / 3;
+      for (const j of face) { P.push(...vertices[j]); N.push(...n); U.push(vertices[j][0] / 0.16, vertices[j][1] / 0.16); }
+      I.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    part = { material, positions: P, normals: N, uvs: U, indices: I };
+    allParts().push(part);
   }
-  const part = { material, positions: P, normals: N, uvs: U, indices: I, box: { min: [...b.min], max: [...b.max] } };
-  allParts().push(part); return part;
+  const gb = bounds(part.positions), scale = b.size.map((v, k) => v / (gb.size[k] || 1));
+  for (let i = 0; i < part.positions.length; i += 3) {
+    for (let k = 0; k < 3; k++) part.positions[i + k] = center[k] + (part.positions[i + k] - gb.center[k]) * scale[k];
+    const n = [part.normals[i] / scale[0], part.normals[i + 1] / scale[1], part.normals[i + 2] / scale[2]], l = Math.hypot(...n) || 1;
+    for (let k = 0; k < 3; k++) part.normals[i + k] = n[k] / l;
+  }
+  part.box = { min: [...b.min], max: [...b.max] };
+  return part;
 }
 
 function rod(material, a, b, radius = 0.002, seg = 5) {
@@ -114,6 +131,7 @@ export default async function make(row) {
   const ivory = components.find(c => c.color[0] > .8 && c.color[1] > .7 && c.box.size[0] > .2) || components.find(c => c.color[0] > .8);
   const teal = components.find(c => c.color[0] > .25 && c.color[0] < .4 && c.color[1] > .35 && c.color[1] < .5);
   const warm = components.find(c => c.color[0] > .45 && c.color[0] < .7 && c.color[1] > .25 && c.color[1] < .55);
+  const pocket = components.find((c, i) => i > 40 && key(c.color) === key(shirt.color) && c.box.size[0] > .18 && c.box.size[1] < .16);
   const shirtMat = material('Original shirt stitching', shirt.color.map(v => v * .82));
   const ivoryMat = material('Original ivory trim', ivory?.color || [0.855, .799, .687]);
   const darkMat = material('Original dark trim', pants.color.map(v => v * .72));
@@ -126,8 +144,12 @@ export default async function make(row) {
   // largest garment pieces receive a small bevel; arm and hair boxes use a
   // principal axis so the original raised/extended pose remains recognizable.
   for (const [i, c] of components.entries()) {
-    const rounded = (i <= 13 || (i >= 38 && i <= 41) || i === 14 || i === 15 || i === 26 || i === 27);
-    if (rounded) roundedBox(mat[i], ...c.box.center, ...c.box.size, Math.min(.008, ...c.box.size.map(v => v * .13)), { seg: 1, res: .5, uv: .18 });
+    const minSize = Math.min(...c.box.size), cap = c.box.center[1] > row.h * .9 && c.box.size[0] > .2 && c.box.size[1] < .18;
+    const headHair = (i >= 38 && i <= 49) || cap, soft = i <= 13 || headHair || c === ivory || c === pocket;
+    if (soft) {
+      const factor = i === 39 ? .3 : i === 13 ? .22 : .26, r = Math.min(.038, minSize * factor), seg = i === 39 || i === 13 ? 2 : 1;
+      roundedBox(mat[i], ...c.box.center, ...c.box.size, r, { seg, res: 1, uv: .18 });
+    } else if ([14, 15, 26, 27].includes(i)) orientedBox(mat[i], c, { radius: Math.min(.022, minSize * .22) });
     else orientedBox(mat[i], c);
   }
 
@@ -151,7 +173,6 @@ export default async function make(row) {
     rod(ivoryMat, [b.min[0] + .009, b.min[1] + .012, front(ivory)], [b.max[0] - .009, b.min[1] + .012, front(ivory)], .001, 5);
     rod(ivoryMat, [b.min[0] + .009, b.max[1] - .012, front(ivory)], [b.max[0] - .009, b.max[1] - .012, front(ivory)], .001, 5);
     for (const side of [-1, 1]) rod(ivoryMat, [b.center[0] + side * (b.size[0] / 2 - .009), b.min[1] + .018, front(ivory)], [b.center[0] + side * (b.size[0] / 2 - .009), b.max[1] - .018, front(ivory)], .001, 5);
-    const pocket = components.find((c, i) => i > 40 && key(c.color) === key(shirt.color) && c.box.size[0] > .18 && c.box.size[1] < .16);
     if (pocket) {
       const p = pocket.box, z = front(pocket);
       rod(shirtMat, [p.min[0] + .006, p.max[1] - .008, z], [p.max[0] - .006, p.max[1] - .008, z], .001, 5);
