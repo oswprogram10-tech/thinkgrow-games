@@ -77,27 +77,18 @@ function cog(material, cx, cy, cz, rootRadius, tipRadius, teeth, thickness) {
   return { material, positions: P, normals: N, uvs: U, indices: I, box: boundsOf(P) };
 }
 
-function arrowPlate(material, x0, x1, y0, y1, z0, z1, shaftHeight) {
-  const yc = (y0 + y1) / 2, xb = x1 - 0.105;
-  const outline = [
-    [x0, yc - shaftHeight / 2], [xb, yc - shaftHeight / 2], [xb, y0],
-    [x1, yc], [xb, y1], [xb, yc + shaftHeight / 2], [x0, yc + shaftHeight / 2],
-  ];
-  const P = [], N = [], U = [], I = [], nf = outline.length;
-  const push = (x, y, z, n) => { P.push(x, y, z); N.push(...n); U.push(x, y); };
-  for (const [x, y] of outline) push(x, y, z1, [0, 0, 1]);
-  for (const [x, y] of outline) push(x, y, z0, [0, 0, -1]);
-
-  // The face is a single right-pointing silhouette, matching the front-facing
-  // raised pointer in the source model. The reverse face keeps the extrusion closed.
-  for (const tri of [[0, 1, 5], [0, 5, 6], [1, 2, 3], [2, 3, 4], [3, 4, 5]]) I.push(...tri);
-  for (const tri of [[0, 5, 1], [0, 6, 5], [1, 3, 2], [2, 4, 3], [3, 5, 4]]) I.push(...tri.map((i) => i + nf));
-
-  for (let i = 0; i < nf; i++) {
-    const j = (i + 1) % nf, [ax, ay] = outline[i], [bx, by] = outline[j];
-    const nx = by - ay, ny = ax - bx, base = P.length / 3;
-    for (const [x, y, z] of [[ax, ay, z1], [bx, by, z1], [bx, by, z0], [ax, ay, z0]]) push(x, y, z, [nx, ny, 0]);
-    I.push(base, base + 3, base + 2, base, base + 2, base + 1);
+function coneX(material, baseX, tipX, cy, cz, radius, seg = 8) {
+  const P = [], N = [], U = [], I = [];
+  const push = (p, n) => { P.push(...p); N.push(...n); U.push(p[1], p[2]); };
+  const tip = [tipX, cy, cz];
+  for (let i = 0; i < seg; i++) {
+    const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
+    const p0 = [baseX, cy + Math.cos(a0) * radius, cz + Math.sin(a0) * radius];
+    const p1 = [baseX, cy + Math.cos(a1) * radius, cz + Math.sin(a1) * radius];
+    const u = p1.map((v, k) => v - p0[k]), v = tip.map((n, k) => n - p0[k]);
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const len = Math.hypot(...n) || 1, normal = n.map((v) => v / len), base = P.length / 3;
+    push(p0, normal); push(p1, normal); push(tip, normal); I.push(base, base + 1, base + 2);
   }
   return { material, positions: P, normals: N, uvs: U, indices: I, box: boundsOf(P) };
 }
@@ -248,8 +239,10 @@ function rackAndPinion(row, c, tableInfo) {
     cyl(c.axle, Math.cos(a) * 0.025, centerY + Math.sin(a) * 0.025, 0.097, 0.0032, 0.003, 'z', 7);
   }
 
-  // Preserve the source pointer's raised, +z-facing silhouette and measured bounds.
-  c.extraParts.push(arrowPlate(c.red, -0.32, 0.25, 0.4414, 0.5086, 0.1664, 0.2336, 0.018));
+  // The original indicator is a slim shaft and an eight-facet point along +x.
+  // Its source bounds are x [-0.32, 0.25], y [.4414, .5086], z [.1664, .2336].
+  cyl(c.red, -0.0575, 0.475, 0.2, 0.012, 0.525, 'x', 8);
+  c.extraParts.push(coneX(c.red, 0.185, 0.25, 0.475, 0.2, 0.0336, 8));
 }
 
 export default async function make(row) {
