@@ -357,6 +357,25 @@ function tailRidges(row, tails, bodyMaterial, isWhale) {
   }
 }
 
+function fitFinalBounds(row) {
+  const parts = allParts(), total = bounds(parts.filter((p) => !p.decal).flatMap((p) => p.positions));
+  const factors = [row.w / total.size[0], row.h / total.size[1], row.d / total.size[2]];
+  for (const part of parts) {
+    if (part.decal) continue;
+    for (let i = 0; i < part.positions.length; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        const center = k === 1 ? total.min[k] : total.center[k];
+        part.positions[i + k] = (part.positions[i + k] - center) * factors[k];
+        part.normals[i + k] /= factors[k];
+      }
+      const n = unit(part.normals.slice(i, i + 3));
+      for (let k = 0; k < 3; k++) part.normals[i + k] = n[k];
+    }
+    const box = bounds(part.positions);
+    part.box = { min: box.min, max: box.max };
+  }
+}
+
 function sourcePalette(source) {
   const counts = new Map();
   for (const component of source.components) for (const face of component.faces) {
@@ -408,6 +427,7 @@ export default async function make(row) {
     if (torso) blowholeRim(source, scale, torso, bodyMaterial);
   }
 
+  fitFinalBounds(row);
   const pointCount = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
   if (pointCount > 10000) throw new Error(`${row.short}: POSITION point budget exceeded (${pointCount})`);
   if (materials.length > 6) throw new Error(`${row.short}: texture/material palette unexpectedly expanded (${materials.length})`);
