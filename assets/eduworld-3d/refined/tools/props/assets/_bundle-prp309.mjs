@@ -1,5 +1,5 @@
 // Greenhouse teaching models: preserve each original's lesson, coloured parts, and part dimensions.
-import { allParts, roundedBox, box, cylinder, decal } from '../../kit.mjs';
+import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE, paintTexture, metalTexture, drawing } from '../../style.mjs';
 import { readOriginal, bounds } from './_bundle-prp309-source.mjs';
 
@@ -10,6 +10,7 @@ const LABELS = {
   title: [0, 0, 512, 56], globe: [0, 64, 512, 56], chambers: [0, 128, 512, 56], diagram: [0, 192, 512, 56],
   solar: [0, 256, 256, 48], heat: [256, 256, 256, 48], left: [0, 312, 256, 48], right: [256, 312, 256, 48],
   atmosphere: [0, 368, 256, 48], ground: [256, 368, 256, 48], instrument: [0, 424, 256, 40], service: [256, 424, 256, 40],
+  units: [0, 472, 128, 32],
 };
 
 function label(partMat, key, cx, cy, cz, w, h, facing = '+z') {
@@ -71,7 +72,8 @@ async function sharedTextures() {
     ${text('solar', '태양빛', '#a57022', 35)} ${text('heat', '지구의 열', '#a34f40', 35)}
     ${text('left', '온도계 ①', '#365157', 32)} ${text('right', '온도계 ②', '#365157', 32)}
     ${text('atmosphere', '대기', '#365157', 36)} ${text('ground', '지표면', '#365157', 36)}
-    ${text('instrument', '관찰 모형', '#365157', 21)} ${text('service', '과학 교구 · 03', '#365157', 18)}
+    ${text('instrument', '관찰 모형', '#365157', 21)} ${text('service', '과학 교구', '#365157', 23)}
+    ${text('units', '°C', '#365157', 25)}
     </svg>`;
   const grid = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128"><rect width="256" height="128" fill="white"/>
     <g fill="none" stroke="#cedee5" stroke-width="0.65" opacity="0.7">
@@ -120,7 +122,7 @@ export default async function make(row) {
   softOriginal(apron, 0.007); softOriginal(top, 0.003);
   const legs = parts.filter(p => p.primitiveIndex === 1 && p.size[1] > 0.17 && p.size[1] < 0.19);
   legs.forEach(p => softOriginal(p, 0.004));
-  const frameMat = originalMaterial(apron), topMat = originalMaterial(top), footMat = originalMaterial(feet[0]);
+  const frameMat = originalMaterial(apron), footMat = originalMaterial(feet[0]);
   const sourceSteel = parts.find(p => p.primitiveIndex === 1 && p.size[1] > 0.3);
   const steelMat = sourceSteel ? originalMaterial(sourceSteel) : mat('Fasteners', PALETTE.steel.map(n => n / 255 * 0.32), 1);
   const seamMat = mat('Subtle colour-matched apron seam', apron.rgb.map(n => n * 0.79));
@@ -151,6 +153,16 @@ export default async function make(row) {
     cylinder(steelMat, 0, 0.301, 0, 0.039, 0.012, { seg: 16, res: 1 });
     for (const x of [-0.025, 0.025]) screw(steelMat, x, 0.3076, 0, 'up', 0.003);
     cylinder(steelMat, 0, post.min[1] + 0.032, 0, 0.021, 0.011, { seg: 12, res: 1 });
+    const outerRing = parts.find(p => p.primitiveIndex === 1 && p.size[0] > 0.6);
+    const rimInk = mat('Engraved atmosphere-ring marks', outerRing.rgb.map(n => n * 0.34), 1);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * TAU, x = 0.29 * Math.cos(a), y = 0.605 + 0.29 * Math.sin(a);
+        const tick = decal(rimInk, x, y, side * 0.01045, 0.0065, 0.0015, side > 0 ? '+z' : '-z');
+        transform(tick, { rotZ: a * 180 / Math.PI, about: [x, y, side * 0.01045] });
+      }
+      screw(steelMat, 0, 0.315, side * 0.0106, '+z', 0.0035);
+    }
     label(LABEL, 'solar', -0.321, 0.2956, 0.154, 0.21, 0.039, 'up');
     label(LABEL, 'heat', 0.322, 0.2956, 0.154, 0.21, 0.039, 'up');
   } else if (variant === 2) {
@@ -184,6 +196,9 @@ export default async function make(row) {
       for (const s of [-1, 1]) roundedBox(green, x + s * 0.13, 0.312, 0.07, 0.027, 0.006, 0.025, 0.002, SMALL);
       const plate = parts.find(q => q.primitiveIndex === 0 && Math.abs(q.center[0] - x) < 0.01 && q.size[1] > 0.3);
       roundedBox(originalMaterial(plate), x, 0.325, 0.12, 0.036, 0.025, 0.025, 0.003, SMALL);
+      roundedBox(originalMaterial(plate), x, 0.652, 0.12, 0.075, 0.006, 0.026, 0.002, SMALL);
+      label(LABEL, 'units', x, 0.639, 0.1332, 0.043, 0.018);
+      for (const s of [-1, 1]) screw(steelMat, x + s * 0.028, 0.641, 0.1334, '+z', 0.0025);
     }
     cylinder(steelMat, 0, 0.3, -0.22, 0.031, 0.01, { seg: 12, res: 1 });
   } else {
@@ -211,6 +226,16 @@ export default async function make(row) {
     label(LABEL, 'heat', 0.326, 0.2957, 0.167, 0.205, 0.036, 'up');
     label(LABEL, 'instrument', 0, 0.864, -0.1531, 0.21, 0.034, '-z');
     label(LABEL, 'title', -0.13, 0.891, -0.1071, 0.29, 0.038);
+    const board = parts.find(p => p.primitiveIndex === 0 && p.size[1] > 0.6);
+    const boardEdge = mat('Ivory board edge binding', board.rgb.map(n => n * 0.9));
+    for (const s of [-1, 1]) {
+      box(boardEdge, s * 0.451, 0.625, -0.1531, 0.0013, 0.596, 0.0005);
+      box(boardEdge, 0, 0.625 + s * 0.298, -0.1531, 0.902, 0.0013, 0.0005);
+      for (const y of [0.344, 0.906]) {
+        screw(steelMat, s * 0.429, y, -0.1535, '+z', 0.0031);
+        screw(steelMat, s * 0.429, y, -0.1069, '+z', 0.0031);
+      }
+    }
   }
 
   // Match the rounded catalogue height, including the 0.02 mm rounding in the first original.
