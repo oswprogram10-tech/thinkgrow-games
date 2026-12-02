@@ -1,6 +1,7 @@
 import { roundedBox, cylinder, decal } from '../../kit.mjs';
 import { labelTexture } from '../../style.mjs';
 import { loadOriginal, putOriginal } from './_bundle-prp232-source.mjs';
+import { uniformFabric } from './_bundle-prp232-materials.mjs';
 
 const key = (c) => c.map((v) => +v.toFixed(6)).join(',');
 const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
@@ -8,26 +9,33 @@ const extent = (c, axis) => c.box.size[axis];
 const center = (c, axis) => c.box.center[axis];
 
 export default async function make(row) {
-  const source = loadOriginal(row), materials = [], textures = [], materialMap = new Map();
-  const materialFor = (color) => {
-    const k = key(color);
+  const source = loadOriginal(row), materials = [], materialMap = new Map();
+  const fabric = await uniformFabric(), textures = [null, fabric.texture];
+  const materialFor = (color, surface = 'solid') => {
+    const k = `${key(color)} ${surface}`;
     if (!materialMap.has(k)) {
       materialMap.set(k, materials.length);
-      materials.push({ name: `Original ${k}`, color: [...color, 1] });
+      const factor = surface === 'fabric' ? color.map((v, i) => v / fabric.mean[i]) : color;
+      materials.push({ name: `Original ${k}`, color: [...factor, 1], ...(surface === 'fabric' ? { texture: 1 } : {}) });
     }
     return materialMap.get(k);
   };
-  for (const component of source.components) putOriginal(component, materialFor);
 
   const first = (test, order = source.components) => order.find(test);
   const parts = source.components;
   const mainCloth = first((c) => c.pi === 0 && c.box.center[1] > 0.95 && c.box.center[1] < 1.35 && c.box.size[0] > 0.36 && c.box.size[1] > 0.35);
   const shirt = mainCloth || parts.find((c) => c.pi === 0 && c.box.center[1] > 0.9 && c.box.center[1] < 1.35);
+  const trouser = first((c) => c.pi === 0 && c.box.center[1] > 0.25 && c.box.center[1] < 0.7 && c.box.size[1] > 0.5);
+  for (const component of parts) {
+    const uniform = component.pi === 0 && ((key(component.color) === key(shirt.color) && center(component, 1) > 0.9)
+      || (trouser && key(component.color) === key(trouser.color) && center(component, 1) > 0.15 && center(component, 1) < 1.05));
+    putOriginal(component, (color) => materialFor(color, uniform ? 'fabric' : 'solid'));
+  }
   const ivory = first((c) => c.pi === 0 && c.color[0] > 0.78 && c.color[1] > 0.68 && c.color[2] > 0.56);
   const equipment = first((c) => c.pi === 1 && c.color[0] > 0.2 && c.color[1] > 0.3);
   const fittings = materialFor(equipment?.color || [0.332452, 0.42869, 0.462077]);
   const trim = materialFor(ivory?.color || [0.854993, 0.799103, 0.686685]);
-  const bodyTone = materialFor(shirt.color);
+  const bodyTone = materialFor(shirt.color, 'fabric');
   const garmentY = shirt.box.center[1];
   const garmentZ = shirt.box.max[2];
   const xCenter = shirt.box.center[0];
@@ -40,7 +48,7 @@ export default async function make(row) {
   const badge = await labelTexture([{ text: korean, size: 48, color: '#4e514d' }], { width: 192, height: 96, paper: '#f5ebd2', border: '#c9b893', radius: 10, out: [128, 64] });
   const labelMat = materials.length;
   materials.push({ name: `${korean} role badge`, texture: 0 });
-  textures.push(badge);
+  textures[0] = badge;
 
   // A compact cloth pocket, double top-stitch, and Korean role badge are placed
   // just above the lower reflective tape, matching the original workwear colours.
@@ -139,5 +147,7 @@ export default async function make(row) {
     const px = center(sleeve, 0), py = sleeve.box.min[1] + extent(sleeve, 1) * 0.24;
     add(trim, px, py, sleeve.box.max[2] + 0.002, Math.min(0.04, extent(sleeve, 0) * 0.42), 0.007, 0.003, 0.001);
   }
-  return { materials, textures };
+  // Full-strength furniture AO muddies these small, tightly packed figures.
+  // Keep the original colour factors and use only local, soft contact shade.
+  return { materials, textures, bake: { strength: 0.06, far: 0.08 } };
 }

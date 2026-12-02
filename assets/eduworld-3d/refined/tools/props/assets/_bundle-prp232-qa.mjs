@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { catalogRows, loadOriginal, readGlb, REFINED, RUN } from './_bundle-prp232-source.mjs';
+import { textureLinearMean } from './_bundle-prp232-materials.mjs';
 
 const tools = fileURLToPath(new URL('../../', import.meta.url));
 const viewer = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine';
@@ -44,7 +45,14 @@ if (command === '--build') {
 } else if (command === '--materials') {
   for (const row of rows) {
     const original = loadOriginal(row), refined = readGlb(`${REFINED}/${row.path.split('/').at(-1)}`);
-    const factors = refined.json.materials.map((m) => m.pbrMetallicRoughness.baseColorFactor.slice(0, 3));
+    const textureMeans = await Promise.all((refined.json.textures || []).map(async (t) => {
+      const image = refined.json.images[t.source], view = refined.json.bufferViews[image.bufferView];
+      return textureLinearMean(refined.binary.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength));
+    }));
+    const factors = refined.json.materials.map((m) => {
+      const pbr = m.pbrMetallicRoughness, mean = pbr.baseColorTexture ? textureMeans[pbr.baseColorTexture.index] : [1, 1, 1];
+      return pbr.baseColorFactor.slice(0, 3).map((v, k) => v * mean[k]);
+    });
     const originals = [...new Map(original.components.map((c) => [c.color.join(','), c.color])).values()];
     for (const color of originals) {
       if (!factors.some((f) => f.every((v, k) => Math.abs(v - color[k]) < 1e-5))) {
@@ -54,7 +62,7 @@ if (command === '--build') {
     const materials = refined.json.meshes.flatMap((mesh) => mesh.primitives).map((p) => {
       const material = refined.json.materials[p.material];
       const colors = refined.accessor(p.attributes.COLOR_0);
-      return { name: material.name, factor: material.pbrMetallicRoughness.baseColorFactor.slice(0, 3), meanBake: +(colors.reduce((a, v) => a + v, 0) / colors.length).toFixed(4) };
+      return { name: material.name, effectiveColor: factors[p.material].map((v) => +v.toFixed(6)), meanBake: +(colors.reduce((a, v) => a + v, 0) / colors.length).toFixed(4) };
     });
     console.log(JSON.stringify({ short: row.short, originalColours: originals.length, materials }));
   }
