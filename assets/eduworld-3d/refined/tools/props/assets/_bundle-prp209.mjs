@@ -1,5 +1,6 @@
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { drawing } from '../../style.mjs';
+import { readOriginalFigure, originalHairParts, originalHeadPart } from './_bundle-prp209-original.mjs';
 
 const rgb = (c) => [...c.map((v) => v / 255), 1];
 const DARK = [25, 38, 50], SLATE = [85, 109, 118], IVORY = [218, 204, 175];
@@ -69,13 +70,15 @@ function mapArt(title = '우리동네') {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="240"><rect width="360" height="240" fill="#daccaf"/><rect x="5" y="5" width="350" height="230" rx="13" fill="none" stroke="#556d76" stroke-width="5"/><path d="M30 180 L88 148 L122 167 L165 112 L215 134 L253 83 L329 53 M36 57 L101 88 L152 54 L202 88 L282 32 M70 221 L112 186 L142 203 L203 160 L270 188 L332 142" fill="none" stroke="#709a8b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M55 43 L92 64 M228 211 L258 184" fill="none" stroke="#556d76" stroke-width="7" stroke-linecap="round"/><circle cx="253" cy="83" r="12" fill="#192632"/><text x="180" y="224" text-anchor="middle" font-family="WenQuanYi Zen Hei,sans-serif" font-size="24" fill="#192632">${title}</text></svg>`;
 }
 
-function person(row, isMap, waving) {
+function person(row, isMap, waving, original = null) {
   const isTeacher002 = row.short.endsWith('teacher-002');
   const skin = isTeacher002 ? [125, 67, 42] : [149, 77, 44];
   const shirt = isTeacher002 ? [136, 130, 179] : [136, 154, 101];
   const hair = isTeacher002 ? [42, 38, 32] : [19, 18, 17];
   const { result: mats, ids: M } = materials([skin, shirt, DARK, SLATE, hair, IVORY, [154, 108, 62]], ['skin', 'shirt', 'pants', 'shoe', 'hair', 'ivory', 'tan'], 0);
   const h = row.h, headY = isTeacher002 ? 1.5739 : h - 0.125, faceZ = isTeacher002 ? 0.054 : 0.105;
+  const hairEnvelope = [];
+  let headEnvelope = null;
 
   // Slim trousers, separate legs and modest forward-pointing shoes preserve the human silhouette.
   rb(M.pants, 0, 0.925, 0, 0.37, 0.13, 0.21, 0.025, 0.11);
@@ -88,14 +91,15 @@ function person(row, isMap, waving) {
   rb(M.shirt, 0, 1.125, 0, 0.435, 0.50, 0.235, 0.055, 0.11);
   rb(M.skin, 0, 1.397, 0, 0.105, 0.12, 0.105, 0.024, 0.08);
 
-  // Face, short hair, tiny eyes and a warm, readable smile.
-  if (isTeacher002) rb(M.skin, 0, 1.53294, -0.08292, 0.25672, 0.33599, 0.25203, 0.118, 0.08, 2);
+  // Face, source-matched hair, tiny eyes and a warm, readable smile.
+  if (isTeacher002) headEnvelope = rb(M.skin, 0, 1.53294, -0.08292, 0.25672, 0.33599, 0.25203, 0.118, 0.08, 2);
   else rb(M.skin, 0, headY, 0, 0.238, 0.244, 0.208, 0.055, 0.08);
   if (isTeacher002) {
-    // Three dark hair pieces match the original rounded cap, gathered back section, and long ponytail bounds.
-    rb(M.hair, 0, 1.6570, -0.09736, 0.2596, 0.11653, 0.2590, 0.05, 0.07, 2);
-    rb(M.hair, 0, 1.5707, -0.21616, 0.1721, 0.2130, 0.0992, 0.044, 0.07, 2);
-    rb(M.hair, 0.01434, 1.5189, -0.28186, 0.10325, 0.2471, 0.1278, 0.032, 0.07, 2);
+    // Retain the accepted fit for the clothes, pose and face. These temporary
+    // envelopes are replaced below with the original's curved hair surfaces.
+    hairEnvelope.push(rb(M.hair, 0, 1.6570, -0.09736, 0.2596, 0.11653, 0.2590, 0.05, 0.07, 2));
+    hairEnvelope.push(rb(M.hair, 0, 1.5707, -0.21616, 0.1721, 0.2130, 0.0992, 0.044, 0.07, 2));
+    hairEnvelope.push(rb(M.hair, 0.01434, 1.5189, -0.28186, 0.10325, 0.2471, 0.1278, 0.032, 0.07, 2));
   } else {
     rb(M.hair, 0, h - 0.036, -0.003, 0.246, 0.072, 0.213, 0.025, 0.08);
     for (const s of [-1, 1]) rb(M.hair, s * 0.105, headY + 0.008, -0.003, 0.035, 0.105, 0.19, 0.014, 0.07);
@@ -162,14 +166,23 @@ function person(row, isMap, waving) {
     // Move the badge behind the board: it remains part of the shirt lanyard without z-fighting.
     for (let i = 2; i < badge.positions.length; i += 3) badge.positions[i] -= 0.06;
   }
-  fitExact(row); budget(row);
+  fitExact(row);
+  if (isTeacher002) {
+    if (!original) throw new Error('Teacher 002 requires its original hair measurements.');
+    const replacements = originalHairParts(original, M.hair);
+    mats[M.hair].color = [...original.hair[0].color, 1];
+    hairEnvelope.forEach((part, i) => { allParts()[allParts().indexOf(part)] = replacements[i]; });
+    allParts()[allParts().indexOf(headEnvelope)] = originalHeadPart(original, M.skin);
+  }
+  budget(row);
   return { materials: mats, textures: [null] };
 }
 
 async function makeTeacher(row) {
   const map = row.short.endsWith('teacher-002');
+  const original = map ? await readOriginalFigure(row) : null;
   const art = map ? await drawing(mapArt('우리동네 길'), 360, 240) : await drawing(cardArt('선생님', '친절한 안내'), 320, 150);
-  const out = person(row, map, row.short.endsWith('teacher-003'));
+  const out = person(row, map, row.short.endsWith('teacher-003'), original);
   out.textures[0] = art;
   out.bake = { rays: 32, far: 0.08, strength: 0.18 };
   return out;

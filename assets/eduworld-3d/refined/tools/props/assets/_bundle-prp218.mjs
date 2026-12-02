@@ -1,4 +1,4 @@
-import { allParts, box, decal, roundedBox } from '../../kit.mjs';
+import { allParts, cylinder, decal, roundedBox } from '../../kit.mjs';
 import { drawing } from '../../style.mjs';
 import { readOriginal } from './_bundle-prp218-source.mjs';
 
@@ -45,6 +45,7 @@ export default async function make(row) {
   };
   for (const c of components) allParts().push(makeGeometryPart(c));
 
+  // Preserve each source GLB's own vertex-colour triplets on the same parts.
   const materials = original.colors.map((color, i) => ({ name: `Original ${row.short} colour ${i}`, color: [...color, 1] }));
   const detailIndex = materials.length;
   const shirt = components.filter(c => c.size[0] > row.w * 0.35 && c.size[1] > 0.34 && c.size[2] > 0.16 && c.center[1] > 1.02 && c.center[1] < 1.25)
@@ -82,6 +83,11 @@ export default async function make(row) {
     rounded(detailIndex, apron.center[0], py + pocketH * 0.55, front, pocketW * 0.7, 0.0035, 0.0024, 0.001);
     rounded(detailIndex, apron.center[0] - pocketW * 0.36, py, front, 0.0032, pocketH, 0.0024, 0.001);
     rounded(detailIndex, apron.center[0] + pocketW * 0.36, py, front, 0.0032, pocketH, 0.0024, 0.001);
+    // A little thread bobbin and its metal-coloured pin at the apron waistband.
+    const spoolX = apron.center[0] + apron.size[0] * 0.30;
+    const spoolY = apron.center[1] + apron.size[1] * 0.36;
+    cylinder(detailIndex, spoolX, spoolY, Math.min(front, fullBounds.max[2] - 0.003), 0.007, 0.014,
+      { axis: 'z', seg: 8, bevel: 0.001, res: 0.02 });
     const labelZ = Math.min(front + 0.0015, fullBounds.max[2] - 0.001);
     apronPatch = { x: apron.center[0], y: apron.center[1] + apron.size[1] * 0.29, z: labelZ,
       w: Math.min(0.10, apron.size[0] * 0.34), h: 0.033 };
@@ -110,5 +116,5 @@ export default async function make(row) {
     rounded(detailIndex, leg.center[0], leg.center[1] + 0.015, z, Math.min(0.0028, leg.size[0] * 0.12), leg.size[1] * 0.76, 0.0018, 0.0007);
   }
 
-  return { materials, textures: [badgeTexture, carryTexture] };
+  return { materials, textures: [badgeTexture, carryTexture], bake: { strength: 0.34, far: 0.20 } };
 }
