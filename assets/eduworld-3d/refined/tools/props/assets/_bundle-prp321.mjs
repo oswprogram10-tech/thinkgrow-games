@@ -96,8 +96,8 @@ async function labelAtlas() {
   const rows = labels.map((name, i) => `<g transform="translate(0,${i * 112})">
     <rect x="0" y="0" width="512" height="104" rx="10" fill="${cream}"/>
     <rect x="7" y="7" width="498" height="90" rx="7" fill="none" stroke="${brass}" stroke-width="3"/>
-    <text x="256" y="45" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="31" fill="${ink}">지렛대 실험 · ${name}</text>
-    <text x="256" y="80" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="${ink}">힘과 받침점을 살펴봐요</text>
+    <text x="256" y="47" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="43" fill="${ink}">지렛대 실험</text>
+    <text x="256" y="83" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="31" fill="${ink}">${name}</text>
     <circle cx="20" cy="52" r="3" fill="${brass}"/><circle cx="492" cy="52" r="3" fill="${brass}"/>
   </g>`).join('');
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
@@ -167,16 +167,17 @@ export default async function make(row) {
   }
 
   // The small instruction card lies in the clear front margin of the tabletop.
+  box(originalMaterial[5], 0, top + 0.0005, row.d * 0.335, Math.min(0.37, row.w * 0.40), 0.001, 0.075);
   patch(LABEL, 0, top + 0.0012, row.d * 0.335, Math.min(0.37, row.w * 0.40), 0.075, 'up', [0, look.title * 112, 512, 104]);
 
   // Matching-color apron join plates and inset hex screws on both elevations.
   // All hardware is within the catalog footprint, below the top's edge band.
   for (const side of [-1, 1]) for (const end of [-1, 1]) {
     const x = side * (row.w / 2 - 0.032), y = apron.center[1];
-    const z = end * (row.d / 2 - 0.0008);
+    const z = end * (row.d / 2 - 0.002);
     box(originalMaterial[4], x, y, z, 0.031, apron.size[1] * 0.55, 0.002);
-    cylinder(SOFT_METAL, x, y, z + end * 0.0011, 0.0048, 0.0014, { axis: 'z', seg: 6, res: 10 });
-    patch(LABEL, x, y, z + end * 0.00185, 0.006, 0.006, end > 0 ? '+z' : '-z', [19, 432, 34, 34]);
+    cylinder(SOFT_METAL, x, y, z + end * 0.0008, 0.0048, 0.0024, { axis: 'z', seg: 6, res: 10 });
+    patch(LABEL, x, y, end * row.d / 2, 0.006, 0.006, end > 0 ? '+z' : '-z', [19, 432, 34, 34]);
   }
 
   // Pivot end washers and slotted retaining bolts. The original brass axle
@@ -199,7 +200,7 @@ export default async function make(row) {
     roundedBox(BRASS, mountX, mountY, z, plateW, 0.016, 0.0025, 0.001, UNIT);
     for (const side of [-1, 1]) cylinder(SOFT_METAL, mountX + side * plateW * 0.32, mountY, z + sign * 0.002, 0.0035, 0.002, { axis: 'z', seg: 6, res: 10 });
     const labelWidth = Math.min(0.086, support.size[0] * 0.76);
-    patch(LABEL, mountX, mountY + 0.032, z + sign * 0.0005, labelWidth, labelWidth * 0.265, sign > 0 ? '+z' : '-z', [0, 340, 248, 72]);
+    patch(LABEL, mountX, mountY + 0.032, support.center[2] + sign * (support.size[2] / 2 + 0.0003), labelWidth, labelWidth * 0.265, sign > 0 ? '+z' : '-z', [0, 340, 248, 72]);
   }
 
   // Weight stacks: exactly the original silhouettes, with turned rim lines,
@@ -207,11 +208,18 @@ export default async function make(row) {
   for (let i = 0; i < look.weights.length; i++) {
     const id = look.weights[i], b = source[id].box, cord = source[look.cords[i]].box;
     const weightMat = originalMaterial[id], radius = b.size[0] / 2;
+    const SEAM = mat(`Turned rim ${variant}-${i}`, source[id].color.map(v => v * 0.82), 1);
     for (const fraction of [0.18, 0.80]) {
-      washer(weightMat, b.center[0], b.min[1] + b.size[1] * fraction, b.center[2], radius * 1.002, radius * 0.94, 0.0013, 'y', 16);
+      washer(SEAM, b.center[0], b.min[1] + b.size[1] * fraction, b.center[2], radius * 1.002, radius * 0.94, 0.0013, 'y', 16);
     }
     washer(LEG, cord.center[0], b.max[1] + 0.0015, b.center[2], radius * 0.22, cord.size[0] * 0.52, 0.003, 'y', 10);
     patch(LABEL, b.center[0], b.max[1] + 0.0008, b.center[2] + radius * 0.47, radius * 0.91, radius * 0.28, 'up', [256, 342, 245, 72]);
+    const beam = source[look.beam[0]].box;
+    for (const sign of [-1, 1]) {
+      const z = beam.center[2] + sign * (beam.size[2] / 2 + 0.0015);
+      cylinder(BRASS, cord.center[0], cord.max[1], z, 0.008, 0.003, { axis: 'z', seg: 8, res: 10 });
+      box(INK, cord.center[0], cord.max[1], z + sign * 0.0017, 0.0065, 0.0015, 0.0004);
+    }
   }
 
   // Only the sliding experiment has the original nine scale marks. Copying
@@ -231,5 +239,5 @@ export default async function make(row) {
     await paintTexture([255, 255, 255], { seed: 321, size: 128, chips: 1 }),
     await metalTexture([255, 255, 255], { seed: 321, size: 128 }),
     await labelAtlas(),
-  ], bake: { strength: 0.12 } };
+  ], bake: { strength: 0.08 } };
 }

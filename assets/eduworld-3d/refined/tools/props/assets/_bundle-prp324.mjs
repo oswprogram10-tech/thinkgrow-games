@@ -1,6 +1,6 @@
 // Teaching clocks, rebuilt from the original per-variant dimensions, positions and vertex colours.
 // The two open clocks keep their 10/13 tooth gear lesson; the cased clock keeps its pendulum layout.
-import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
+import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { labelTexture } from '../../style.mjs';
 
 const rgb = (r, g, b) => [r / 255, g / 255, b / 255, 1];
@@ -61,6 +61,18 @@ function annulus(material, cx, cy, z0, z1, outer, inner, segments = 40) {
   addMesh(material, P, N, I);
 }
 
+function circleCap(material, cx, cy, z, radius, facing, segments = 48) {
+  const P = [cx, cy, z], N = [0, 0, facing], I = [];
+  for (let i = 0; i < segments; i++) {
+    const a = (i * Math.PI * 2) / segments; P.push(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius, z); N.push(0, 0, facing);
+  }
+  for (let i = 0; i < segments; i++) {
+    const a = i + 1, b = ((i + 1) % segments) + 1;
+    I.push(...(facing > 0 ? [0, a, b] : [0, b, a]));
+  }
+  addMesh(material, P, N, I);
+}
+
 function extrudedPolygon(material, points, z0, z1) {
   const n = points.length, P = [], N = [], I = [];
   P.push(points.reduce((s, p) => s + p[0], 0) / n, points.reduce((s, p) => s + p[1], 0) / n, z1); N.push(0, 0, 1);
@@ -80,6 +92,29 @@ function extrudedPolygon(material, points, z0, z1) {
   addMesh(material, P, N, I);
 }
 
+function ellipsoid(material, cx, cy, cz, rx, ry, rz, segments = 12, rings = 7) {
+  const P = [cx, cy - ry, cz], N = [0, -1, 0], I = [], rows = [];
+  for (let j = 1; j < rings; j++) {
+    const phi = -Math.PI / 2 + (j * Math.PI) / rings, ring = [];
+    for (let i = 0; i < segments; i++) {
+      const theta = (i * Math.PI * 2) / segments, nx = Math.cos(phi) * Math.cos(theta), ny = Math.sin(phi), nz = Math.cos(phi) * Math.sin(theta);
+      ring.push(P.length / 3); P.push(cx + rx * nx, cy + ry * ny, cz + rz * nz);
+      const n = Math.hypot(nx / rx, ny / ry, nz / rz) || 1; N.push(nx / rx / n, ny / ry / n, nz / rz / n);
+    }
+    rows.push(ring);
+  }
+  const top = P.length / 3; P.push(cx, cy + ry, cz); N.push(0, 1, 0);
+  const first = rows[0];
+  for (let i = 0; i < segments; i++) I.push(0, first[i], first[(i + 1) % segments]);
+  for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < segments; i++) {
+    const a = rows[j][i], b = rows[j][(i + 1) % segments], c = rows[j + 1][(i + 1) % segments], d = rows[j + 1][i];
+    I.push(a, d, c, a, c, b);
+  }
+  const last = rows[rows.length - 1];
+  for (let i = 0; i < segments; i++) I.push(last[(i + 1) % segments], last[i], top);
+  addMesh(material, P, N, I);
+}
+
 function clockHand(material, cx, cy, tipX, tipY, widthBase, widthTip, z0, z1) {
   const dx = tipX - cx, dy = tipY - cy, length = Math.hypot(dx, dy), px = -dy / length, py = dx / length;
   const pts = [
@@ -94,7 +129,6 @@ function clockHand(material, cx, cy, tipX, tipY, widthBase, widthTip, z0, z1) {
 }
 
 function gearSet(M, variant, shiftX) {
-  const steel = M('Satin support metal', [85, 104, 121]);
   const brass = M('Warm brass axles', [179, 119, 38]);
   const dark = M('Inset axle centres', [16, 23, 33]);
   const sets = variant === 1
@@ -136,8 +170,6 @@ export default async function make(row) {
   const trim = M('Original clock bezel', trimColor);
   const bx = variant === 3 ? -0.027605 : 0;
   const baseW = 0.8666667, baseH = 0.0758333, floorD = row.d;
-  const gearColors = variant === 3 ? null : undefined;
-  void gearColors;
 
   // Catalog footprint: variant 003 deliberately has its original left-shifted plinth and right wheel,
   // whose combined bounds are the wider 0.9219 m catalog width.
@@ -145,8 +177,8 @@ export default async function make(row) {
   const plate = M('Cream enamel lesson plaque', [231, 220, 194]);
   const labelMaterial = materials.length;
   materials.push({ name: 'Korean clock lesson tag', texture: 0 });
-  roundedBox(plate, bx, baseH + 0.002, floorD * 0.33, 0.218, 0.004, 0.070, 0.002, { seg: 1, res: 1 });
-  decal(labelMaterial, bx, baseH + 0.0041, floorD * 0.33, 0.202, 0.056, 'up');
+  roundedBox(plate, bx, baseH + 0.002, floorD * 0.33, 0.250, 0.004, 0.083, 0.002, { seg: 1, res: 1 });
+  decal(labelMaterial, bx, baseH + 0.0041, floorD * 0.33, 0.234, 0.072, 'up');
 
   // Small fasteners on the base top are added detail; the original base paint remains unchanged.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -158,19 +190,20 @@ export default async function make(row) {
   if (variant === 2) {
     const wood = M('Original warm brown case', [149, 80, 32]);
     roundedBox(wood, 0, row.h - 1.01834 / 2, -0.07583, 0.67166, 1.01834, 0.195, 0.009, { seg: 1, res: 0.18 });
-    roundedBox(inlaid, 0, 0.574165, 0.02925, 0.56334, 0.75833, 0.013, 0.004, { seg: 1, res: 0.2 });
+    roundedBox(inlaid, 0, 0.574165, 0.025, 0.56334, 0.75833, 0.006, 0.002, { seg: 1, res: 0.2 });
     faceR = 0.24917; faceY = row.h - 0.27084;
     cylinder(steel, 0, (baseH + 0.17333) / 2, 0, 0.03792, 0.17333 - baseH, { axis: 'y', seg: 12, bevel: 0.003, res: 1 });
     // Warm metal pendulum rod and its rounded, faceted weight retain the source centre and reach.
-    roundedBox(brass, 0.0325, (0.3128 + 0.71636) / 2, 0.0655, 0.016, 0.40356, 0.0247, 0.007, { seg: 1, res: 1 });
-    cylinder(brass, 0.04333, 0.31417, 0.065, 0.0685, 0.141, { axis: 'y', seg: 14, bevel: 0.025, res: 1 });
+    const rodY = (0.3128 + 0.71636) / 2, rod = roundedBox(brass, 0.021665, rodY, 0.0655, 0.016, 0.40356, 0.0247, 0.007, { seg: 1, res: 1 });
+    transform(rod, { rotZ: 9.6, about: [0.021665, rodY, 0.0655] });
+    ellipsoid(brass, 0.04333, 0.31417, 0.065, 0.0685, 0.0705, 0.0685, 12, 7);
     // Four tiny brass case pins on the exposed wood corners.
     for (const sx of [-1, 1]) for (const sy of [0.21, 0.96]) {
       cylinder(brass, sx * 0.307, sy, 0.024, 0.008, 0.003, { axis: 'z', seg: 8, bevel: 0.001, res: 1 });
     }
   } else {
     faceR = 0.31417; faceY = row.h - faceR;
-    const postZ = -0.01354;
+    const postZ = -0.100;
     roundedBox(steel, faceX, (baseH + faceY) / 2, postZ, 0.07583, faceY - baseH, 0.10292, 0.009, { seg: 1, res: 0.3 });
     gearSet(M, variant, variant === 3 ? 0 : 0);
   }
@@ -178,6 +211,9 @@ export default async function make(row) {
   // Original ivory clock body, teal/green/blue outer ring, and the same twelve lesson positions.
   const backZ = -0.002705, bodyDepth = 0.08125;
   cylinder(ivory, faceX, faceY, backZ, faceR, bodyDepth, { axis: 'z', seg: 40, bevel: 0.003, res: 1 });
+  // Explicit front/back enamel faces keep the ivory disc continuous behind the bezels and case panel.
+  circleCap(ivory, faceX, faceY, 0.0385, faceR, 1, 48);
+  circleCap(ivory, faceX, faceY, -0.04334, faceR, -1, 48);
   const ringOuter = variant === 2 ? 0.24765 : 0.31005;
   const ringInner = variant === 2 ? 0.225 : 0.284;
   annulus(trim, faceX, faceY, 0.034667, 0.051142, ringOuter, ringInner, 40);
