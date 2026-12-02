@@ -1,6 +1,6 @@
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { drawing } from '../../style.mjs';
-import { readOriginalFigure, originalHairParts, originalHeadPart } from './_bundle-prp209-original.mjs';
+import { readOriginalFigure, originalHairParts, originalHeadPart, originalNeckPart, originalFaceParts } from './_bundle-prp209-original.mjs';
 
 const rgb = (c) => [...c.map((v) => v / 255), 1];
 const DARK = [25, 38, 50], SLATE = [85, 109, 118], IVORY = [218, 204, 175];
@@ -89,7 +89,7 @@ function person(row, isMap, waving, original = null) {
     bx(M.pants, s * 0.112, 0.116, 0.107, 0.035, 0.008, 0.021);
   }
   rb(M.shirt, 0, 1.125, 0, 0.435, 0.50, 0.235, 0.055, 0.11);
-  rb(M.skin, 0, 1.397, 0, 0.105, 0.12, 0.105, 0.024, 0.08);
+  const neckEnvelope = rb(M.skin, 0, 1.397, 0, 0.105, 0.12, 0.105, 0.024, 0.08);
 
   // Face, source-matched hair, tiny eyes and a warm, readable smile.
   if (isTeacher002) headEnvelope = rb(M.skin, 0, 1.53294, -0.08292, 0.25672, 0.33599, 0.25203, 0.118, 0.08, 2);
@@ -104,6 +104,7 @@ function person(row, isMap, waving, original = null) {
     rb(M.hair, 0, h - 0.036, -0.003, 0.246, 0.072, 0.213, 0.025, 0.08);
     for (const s of [-1, 1]) rb(M.hair, s * 0.105, headY + 0.008, -0.003, 0.035, 0.105, 0.19, 0.014, 0.07);
   }
+  const faceStart = allParts().length;
   for (const x of [-0.043, 0.043]) {
     eye(M.ivory, x, headY + 0.006, faceZ, 0.014);
     eye(M.pants, x + 0.002, headY + 0.004, faceZ + 0.008, 0.0065);
@@ -111,6 +112,7 @@ function person(row, isMap, waving, original = null) {
   rb(M.skin, 0, headY - 0.025, faceZ + 0.01, 0.018, 0.021, 0.019, 0.006, 0.08);
   bx(M.hair, -0.010, headY - 0.064, faceZ + 0.012, 0.025, 0.004, 0.003);
   bx(M.hair, 0.010, headY - 0.064, faceZ + 0.012, 0.025, 0.004, 0.003);
+  const faceEnvelope = isTeacher002 ? allParts().slice(faceStart) : [];
 
   const shoulderY = 1.325;
   if (isMap) {
@@ -173,6 +175,11 @@ function person(row, isMap, waving, original = null) {
     mats[M.hair].color = [...original.hair[0].color, 1];
     hairEnvelope.forEach((part, i) => { allParts()[allParts().indexOf(part)] = replacements[i]; });
     allParts()[allParts().indexOf(headEnvelope)] = originalHeadPart(original, M.skin);
+    allParts()[allParts().indexOf(neckEnvelope)] = originalNeckPart(original, M.skin);
+    // Fit the small face details to the restored curved head, using the source
+    // attachment positions rather than leaving the old features in mid-air.
+    const faceIndex = allParts().indexOf(faceEnvelope[0]);
+    allParts().splice(faceIndex, faceEnvelope.length, ...originalFaceParts(original, mats));
   }
   budget(row);
   return { materials: mats, textures: [null] };

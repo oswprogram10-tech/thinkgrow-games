@@ -1,0 +1,8 @@
+{
+ "model:ew3d-c132-urban-search-rescuer-001-v1": {
+  "file": "ew3d-c132-urban-search-rescuer-001-v1.glb",
+  "refines": "acfc94448db32bb02d8964067a66cc86253d1db389393b8ccc041c7d546c348f",
+  "role": "prop",
+  "path": "assets/library/characters/expansion-132x2/053-urban-search-rescuer/ew3d-c132-urban-search-rescuer-001-v1.glb"
+ }
+}

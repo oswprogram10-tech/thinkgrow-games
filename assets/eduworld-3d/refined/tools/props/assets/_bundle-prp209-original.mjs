@@ -104,7 +104,11 @@ export async function readOriginalFigure(row) {
   hair.sort((a, b) => b.max[1] - a.max[1]);
   const heads = parts.filter((part) => part.min[1] > row.h * 0.75 && part.size[1] > row.h * 0.15 && part.color[0] > part.color[1] * 1.4);
   if (heads.length !== 1) throw new Error(`Expected one original head, found ${heads.length}.`);
-  return { parts, hair, head: heads[0] };
+  const necks = parts.filter((part) => part.min[1] > row.h * 0.75 && part.max[1] < row.h * 0.88 && part.size[1] > row.h * 0.07 && part.color.every((v, k) => Math.abs(v - heads[0].color[k]) < 1e-6));
+  if (necks.length !== 1) throw new Error(`Expected one original neck, found ${necks.length}.`);
+  const face = parts.filter((part) => part.min[1] > row.h * 0.85 && part.min[2] > 0);
+  if (face.length !== 8) throw new Error(`Expected eight original face details, found ${face.length}.`);
+  return { parts, hair, head: heads[0], neck: necks[0], face };
 }
 
 function originalSurface(source, material, label) {
@@ -145,3 +149,9 @@ function originalSurface(source, material, label) {
 
 export const originalHairParts = (original, material) => original.hair.map((part, i) => originalSurface(part, material, ['cap', 'gathered back', 'ponytail'][i]));
 export const originalHeadPart = (original, material) => originalSurface(original.head, material, 'rounded head');
+export const originalNeckPart = (original, material) => originalSurface(original.neck, material, 'neck');
+export const originalFaceParts = (original, materials) => original.face.map((part, i) => {
+  const material = materials.findIndex((m) => part.color.every((v, k) => Math.round(v * 255) === Math.round(m.color[k] * 255)));
+  if (material < 0) throw new Error('Original face colour is missing from the refined materials.');
+  return originalSurface(part, material, `face detail ${i + 1}`);
+});
