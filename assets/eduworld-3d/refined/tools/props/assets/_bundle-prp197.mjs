@@ -4,12 +4,12 @@ import { roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { fabricTexture, labelTexture } from '../../style.mjs';
 
 const looks = {
-  'c132-high-school-learner-001-v1': { clothes: [118, 152, 166], skin: [175, 105, 67], hair: [31, 22, 18], glasses: false, child: false, pony: false, xAdjust: 0, kind: 'book', title: '학습 노트', sub: '오늘도 화이팅' },
-  'c132-high-school-learner-002-v1': { clothes: [171, 125, 147], skin: [101, 48, 28], hair: [19, 18, 17], glasses: false, child: false, pony: false, xAdjust: 0, kind: 'tablet', title: '수업 준비', sub: '배움 중' },
-  'c132-adult-learner-001-v1': { clothes: [136, 154, 101], skin: [204, 128, 81], hair: [66, 37, 20], glasses: true, child: false, pony: true, xAdjust: 0, kind: 'book', title: '배움 노트', sub: '오늘의 기록' },
-  'c132-adult-learner-002-v1': { clothes: [136, 130, 179], skin: [212, 155, 110], hair: [96, 66, 41], glasses: true, child: false, pony: false, xAdjust: 0, kind: 'tablet', title: '학습 화면', sub: '함께 배워요' },
-  'c132-preschool-learner-001-v1': { clothes: [118, 152, 166], skin: [149, 77, 44], hair: [66, 37, 20], glasses: true, child: true, pony: false, xAdjust: 0, kind: 'book', title: '그림 노트', sub: '즐겁게 배워요' },
-  'c132-preschool-learner-002-v1': { clothes: [171, 125, 147], skin: [125, 67, 42], hair: [96, 66, 41], glasses: true, child: true, pony: false, xAdjust: 0, kind: 'book', title: '오늘의 책', sub: '참 잘했어요' },
+  'c132-high-school-learner-001-v1': { clothes: [118, 152, 166], skin: [175, 105, 67], hair: [31, 22, 18], glasses: false, child: false, pony: false, xAdjust: 0.0090775, kind: 'book', title: '학습 노트', sub: '오늘도 화이팅' },
+  'c132-high-school-learner-002-v1': { clothes: [171, 125, 147], skin: [101, 48, 28], hair: [19, 18, 17], glasses: false, child: false, pony: false, xAdjust: 0.009171, kind: 'tablet', title: '수업 준비', sub: '배움 중' },
+  'c132-adult-learner-001-v1': { clothes: [136, 154, 101], skin: [204, 128, 81], hair: [66, 37, 20], glasses: true, child: false, pony: true, xAdjust: 0.0092175, kind: 'book', title: '배움 노트', sub: '오늘의 기록' },
+  'c132-adult-learner-002-v1': { clothes: [136, 130, 179], skin: [212, 155, 110], hair: [96, 66, 41], glasses: true, child: false, pony: false, xAdjust: 0.009311, kind: 'tablet', title: '학습 화면', sub: '함께 배워요' },
+  'c132-preschool-learner-001-v1': { clothes: [118, 152, 166], skin: [149, 77, 44], hair: [66, 37, 20], glasses: true, child: true, pony: false, xAdjust: 0.0070545, kind: 'book', title: '그림 노트', sub: '즐겁게 배워요' },
+  'c132-preschool-learner-002-v1': { clothes: [171, 125, 147], skin: [125, 67, 42], hair: [96, 66, 41], glasses: true, child: true, pony: false, xAdjust: 0.007127, kind: 'book', title: '오늘의 책', sub: '참 잘했어요' },
 };
 
 const rgb = (c) => [...c.map((v) => v / 255), 1];
@@ -112,17 +112,17 @@ export default async function make(row) {
 
   // Original portable folder on the basic roles, or a bright blue-grey tablet on the active roles.
   if (look.kind === 'book') {
-    soft(IVORY, 0, itemY, itemZ, itemW, itemH, itemD, 0.012, 0.12);
-    soft(TRIM, -itemW * 0.445, itemY, itemFront - D * 0.012, itemW * 0.075, itemH * 0.98, D * 0.018, 0.005, 0.18);
+    soft(IVORY, 0, itemY, itemZ - 0.001, itemW, itemH, itemD, 0.012, 0.12);
+    soft(TRIM, -itemW * 0.445, itemY, itemFront - 0.0004, itemW * 0.075, itemH * 0.98, 0.0005, 0.0002, 0.18);
     // Repeated ruled lines echo the source prop's striped cover; a warm ivory name slip carries Korean text.
     for (let i = 0; i < 3; i++) {
       const y = itemY + itemH * (0.18 - i * 0.12);
-      flat(TRIM, 0, y, itemFront - D * 0.004, itemW * 0.61, H * 0.0045, D * 0.002);
+      flat(TRIM, 0, y, itemFront - 0.0003, itemW * 0.61, H * 0.0045, 0.0004);
     }
-    decal(LABEL, itemW * 0.21, itemY - itemH * 0.27, itemFront + 0.000001, itemW * 0.42, itemH * 0.25, '+z');
+    decal(LABEL, itemW * 0.21, itemY - itemH * 0.27, itemFront, itemW * 0.42, itemH * 0.25, '+z');
     // Three exposed paper edges and a small corner tab.
     for (let i = 0; i < 2; i++) flat(IVORY, itemW * 0.31, itemY - itemH * (0.48 + i * 0.018), itemZ, itemW * 0.19, H * 0.0035, itemD * 0.82);
-    flat(TRIM, itemW * 0.405, itemY + itemH * 0.40, itemFront - D * 0.015, itemW * 0.055, itemH * 0.075, D * 0.012);
+    flat(TRIM, itemW * 0.405, itemY + itemH * 0.40, itemFront - 0.00035, itemW * 0.055, itemH * 0.075, 0.0005);
   } else {
     const deviceD = D * 0.075;
     soft(TRIM, 0, itemY, itemZ, itemW, itemH, deviceD, 0.016, 0.13);
@@ -174,7 +174,7 @@ export default async function make(row) {
       transform(pony, { rotZ: -12, about: [headW * 0.10, headY - headH * 0.50, -D * 0.34] });
     } else {
       // A short nape lock gives the rear silhouette its measured depth while reading as hair, not a carried pack.
-      soft(HAIR, headW * 0.08, headY - headH * 0.48, -D * 0.34, headW * 0.14, headH * 0.15, D * 0.32, 0.012, 0.12);
+      soft(HAIR, headW * 0.08, headY - headH * 0.48, -D * 0.34, headW * 0.05, headH * 0.06, D * 0.32, 0.003, 0.12);
     }
   }
 

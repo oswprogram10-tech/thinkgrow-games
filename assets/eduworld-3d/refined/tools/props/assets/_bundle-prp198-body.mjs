@@ -9,16 +9,19 @@ const bx = (mat, x, y, z, w, h, d) => box(mat, x, y, z, w, h, d, {uv:.25});
 const roundBounds = (mat, b, r) => rb(mat, ...center(b), ...extent(b), r);
 
 // Smooth indexed profiles keep rounded anatomy within the source's measured silhouette.
-function profile(mat, cx, cz, rings, seg = 12) {
+function profile(mat, cx, cz, rings, seg = 12, exponent = 1) {
   const positions = [], normals = [], uvs = [], indices = [];
   for (let i = 0; i < rings.length; i++) {
     const [y, rx, rz] = rings[i], lo = rings[Math.max(0, i - 1)], hi = rings[Math.min(rings.length - 1, i + 1)];
     const dy = hi[0] - lo[0], dx = hi[1] - lo[1], dz = hi[2] - lo[2];
     for (let s = 0; s <= seg; s++) {
-      const a = s / seg * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      const a=s/seg*Math.PI*2,co=Math.cos(a),si=Math.sin(a);
+      const c=Math.sign(co)*Math.abs(co)**exponent,sn=Math.sign(si)*Math.abs(si)**exponent;
+      const dc=-exponent*Math.max(1e-8,Math.abs(co))**(exponent-1)*si;
+      const ds=exponent*Math.max(1e-8,Math.abs(si))**(exponent-1)*co;
       positions.push(cx + rx * c, y, cz + rz * sn);
       const n = rx < 1e-8 || rz < 1e-8 ? [0, i === 0 ? -1 : 1, 0]
-        : [rz * c * dy, -(rz * dx * c * c + rx * dz * sn * sn), rx * sn * dy];
+        : [rz*ds*dy,rx*dc*dz*sn-rz*ds*dx*c,-rx*dc*dy];
       const len = Math.hypot(...n) || 1;
       normals.push(...n.map((v) => v / len));
       uvs.push(s / seg, y / .25);
@@ -100,35 +103,55 @@ export default function makeBody(row, look, M, sticker, link) {
     oval(M.TROUSER,[knee[0]-kr,knee[1]-kr*.5,knee[2]-kr,knee[0]+kr,knee[1]+kr*.5,knee[2]+kr],12,4);
     const sb = s < 0 ? m.shoe : mirrored(m.shoe).map((v,i) => i === 2 || i === 5 ? v + m.stride : v);
     const [sx,,sz] = center(sb), [sw,sh,sd] = extent(sb);
-    profile(M.TROUSER,sx,sz,[[0,0,0],[0,sw*.36,sd*.36],
-      [sh*.17,sw/2,sd/2],[sh*.58,sw*.48,sd*.48],[sh,sw*.18,sd*.20],[sh,0,0]],12);
+    // The original foot's six measured latitude rings, with its maximum breadth at mid-height.
+    profile(M.TROUSER,sx,sz,[[0,0,0],[sh*.09549,sw*.309017,sd*.309017],
+      [sh*.34549,sw/2,sd/2],[sh*.65451,sw/2,sd/2],
+      [sh*.90451,sw*.309017,sd*.309017],[sh,0,0]],12);
     bx(M.FRAME,sx,sh*.62,sz+sd*.29,sw*.65,.0018*H,.0015*H);
     for (let i=0;i<2;i++) bx(M.FRAME,sx,sh*.90,sz+sd*(.04+i*.055),sw*.30,.0014*H,.0015*H);
     bx(M.FRAME,knee[0],knee[1]+.013*H,knee[2]+kr*.99,kr*.90,.0012*H,.001*H);
   }
 
-  // Source-width shirt with a folded collar, stitched placket and two small buttons.
-  roundBounds(M.SHIRT,m.torso,.021 * H);
+  // Measured torso sections retain the narrow hem and sloping shoulders, with soft corners.
+  const tc=center(m.torso),[tw,th,td]=extent(m.torso);
+  const torsoSections=[[0,.79146,.86556],[.22472,.83414,.9160],[.60674,.919436,1],
+    [.83146,1,.983193],[.93258,.919436,.90756],[1,.40284,.63025]];
+  profile(M.SHIRT,tc[0],tc[2],[[m.torso[1],0,0],
+    ...torsoSections.map(([y,x,z])=>[m.torso[1]+y*th,x*tw/2,z*td/2]),[torsoTop,0,0]],16,.45);
+  const torsoSurface=(x,y,front=true)=>{
+    const t=Math.max(0,Math.min(1,(y-m.torso[1])/th));
+    let i=1;while(i<torsoSections.length-1&&torsoSections[i][0]<t)i++;
+    const a=torsoSections[i-1],b=torsoSections[i],f=(t-a[0])/(b[0]-a[0]);
+    const rx=(a[1]+(b[1]-a[1])*f)*tw/2,rz=(a[2]+(b[2]-a[2])*f)*td/2;
+    const dz=rz*Math.max(0,1-(Math.abs(x)/rx)**(2/.45))**(.45/2);
+    return tc[2]+(front?dz:-dz);
+  };
   for (const s of [-1,1]) {
-    const collar = rb(M.SHIRT,s*.032*H,torsoTop-.010*H,torsoFront+.002*H,.050*H,.020*H,.006*H,.002*H);
-    transform(collar,{rotZ:-s*12,about:[s*.032*H,torsoTop-.010*H,torsoFront]});
+    const y=torsoTop-.010*H,z=torsoSurface(s*.032*H,y)+.001*H;
+    const collar = rb(M.SHIRT,s*.032*H,y,z,.050*H,.020*H,.006*H,.002*H);
+    transform(collar,{rotZ:-s*12,about:[s*.032*H,y,z]});
   }
-  bx(M.FRAME,0,torsoTop-.053*H,torsoFront+.0008*H,.0013*H,.065*H,.0012*H);
+  const placketY=torsoTop-.053*H;
+  bx(M.FRAME,0,placketY,torsoSurface(0,placketY)+.0008*H,.0013*H,.035*H,.0012*H);
   for (let i=0;i<2;i++) {
     const y=torsoTop-(.033+.024*i)*H;
-    oval(M.IVORY,[-.0025*H,y-.0025*H,torsoFront+.0005*H,.0025*H,y+.0025*H,torsoFront+.0035*H],8,4);
+    const z=torsoSurface(0,y);
+    oval(M.IVORY,[-.0025*H,y-.0025*H,z+.0005*H,.0025*H,y+.0025*H,z+.0035*H],8,4);
   }
 
   // Flat, thin webbing follows the shirt surface instead of forming raised shoulder loops.
   const strapX = bagW * .45, strapW = .019 * H;
   for (const s of [-1,1]) {
-    const x=s*strapX,path=[[x,m.bag[4]-.012*H,m.bag[5]+.001*H],
-      [x,torsoTop-.014*H,m.torso[2]+.002*H],[x,torsoTop+.0012*H,m.torso[2]+.029*H],
-      [x,torsoTop+.0012*H,torsoFront-.029*H],[x,torsoTop-.014*H,torsoFront+.0015*H],
-      [x,m.bag[1]+.018*H,torsoFront+.0015*H]];
+    const x=s*strapX,shoulderY=torsoTop-th*.12,lowerY=torsoTop-th*.30;
+    const path=[[x,m.bag[4]-.012*H,m.bag[5]+.001*H],
+      [x,shoulderY,torsoSurface(x,shoulderY,false)-.001*H],
+      [x,torsoTop-th*.045,tc[2]],
+      [x,shoulderY,torsoSurface(x,shoulderY)+.001*H],
+      [x,lowerY,torsoSurface(x,lowerY)+.001*H],
+      [x,m.bag[1]+.018*H,torsoSurface(x,m.bag[1]+.018*H)+.001*H]];
     for (let i=0;i<path.length-1;i++) ribbon(M.FRAME,path[i],path[i+1],strapW,.0025*H);
-    rb(M.IVORY,x,torsoTop-.064*H,torsoFront+.003*H,strapW*1.18,.016*H,.005*H,.0015*H);
-    bx(M.IVORY,x,torsoTop-.024*H,torsoFront+.0031*H,strapW*.7,.0012*H,.001*H);
+    rb(M.IVORY,x,lowerY,torsoSurface(x,lowerY)+.003*H,strapW*1.18,.016*H,.005*H,.0015*H);
+    bx(M.IVORY,x,shoulderY,torsoSurface(x,shoulderY)+.0026*H,strapW*.7,.0012*H,.001*H);
   }
 
   // The neck intersects both the original asymmetrical head profile and the shirt.
@@ -143,9 +166,11 @@ export default function makeBody(row, look, M, sticker, link) {
 
   // Close caps, the two bobs and the upper-primary ponytail follow their own originals.
   const cap=m.hair[0],cc=center(cap),[cw,ch,cd]=extent(cap);
-  profile(M.HAIR,cc[0],cc[2],[[cap[1],0,0],[cap[1],cw*.49,cd*.49],
-    [cap[1]+ch*.25,cw/2,cd/2],[cap[1]+ch*.66,cw*.37,cd*.37],
-    [cap[1]+ch*.91,cw*.19,cd*.19],[cap[4],0,0]],16);
+  // Source cap-ring ratios: no rim bulge or extra volume above the measured dome.
+  profile(M.HAIR,cc[0],cc[2],[[cap[1],0,0],[cap[1],cw/2,cd/2],
+    [cap[1]+ch*.3953,cw*.43908,cd*.43908],
+    [cap[1]+ch*.7172,cw*.325605,cd*.325605],
+    [cap[1]+ch*.9271,cw*.17319,cd*.17319],[cap[4],0,0]],16);
   for (const hairPart of m.hair.slice(1)) oval(M.HAIR,hairPart,12,8);
   if (m.tufts) for (let i=-2;i<=2;i++) {
     const x=i*cw*.145,tw=cw*.24;

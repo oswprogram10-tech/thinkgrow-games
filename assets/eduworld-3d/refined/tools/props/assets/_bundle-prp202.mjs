@@ -206,6 +206,19 @@ export default async function make(row) {
     box(ivory, band.center[0], y, band.max[2] + 0.0007, band.size[0] * 0.82, 0.0014, 0.0011);
   }
 
+  // Tiny role tabs and double-stitched cuff edges follow the actual source
+  // sleeve pieces, including the bent or pointing activity poses.
+  const cuffs = components.filter(c => colorKey(c.color) === colorKey(uniformColor)
+    && Math.abs(c.center[0] - torso.center[0]) > 0.13
+    && c.center[1] > 0.90 && c.center[1] < 1.28
+    && c.size[0] > 0.075 && c.size[0] < 0.13
+    && c.size[1] > 0.085 && c.size[1] < 0.15);
+  for (const cuff of cuffs) {
+    const x = cuff.center[0], y = cuff.center[1], z = surfaceZ(cuff, x, y) + 0.0015;
+    addLabel(paper, role === 'wildlife' ? 8 : role === 'recycling' ? 3 : 5, cuff, x, y, 0.074, 0.043);
+    for (const s of [-1, 1]) box(shirtThread, x, y + s * cuff.size[1] * 0.32, z + 0.0005, cuff.size[0] * 0.70, 0.0016, 0.0012);
+  }
+
   // Refined shoe details: visible source-matched slate laces and a compact sole line.
   const shoes = components.filter(c => colorKey(c.color) === colorKey(pantsColor) && c.center[1] < 0.15 && c.size[0] > 0.10 && c.size[1] < 0.14);
   for (const shoe of shoes) {
