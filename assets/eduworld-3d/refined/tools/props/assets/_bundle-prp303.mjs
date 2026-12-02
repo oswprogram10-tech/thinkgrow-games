@@ -90,6 +90,8 @@ async function makeResonanceTubes() {
     // Two restrained graduations on each resonator show the changing air column.
     for (const f of [0.24, 0.40]) line(M.ink, xs[i], bottom + height * f, -0.0235, 0.021, 0.0024, 0.0015);
   }
+  // The original mallet handle: a wooden rod lying in front of the tubes, ending inside the striker ball.
+  cylinder(M.wood, -0.02, 0.465, 0.17, 0.009, 0.52, { axis: 'x', seg: 10, res: 0.2 });
   // The original gold striker is retained at its measured centre and diameter.
   cylinder(M.ochre, 0.26, 0.465, 0.17, 0.042, 0.086, { axis: 'y', seg: 16, bevel: 0.037, res: 0.1 });
   return { materials: materials(frame), textures: [await addStickerTexture()], bake: { strength: 0.12 } };
