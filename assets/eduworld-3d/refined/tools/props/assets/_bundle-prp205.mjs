@@ -16,7 +16,7 @@ const looks = {
   'c132-homeroom-teacher-001-v1': {
     outfit: [136, 154, 101], skin: [149, 77, 44], hair: [19, 18, 17],
     accent: [85, 109, 118], extra: [154, 108, 62], secondary: [218, 204, 175],
-    pose: 'clipboard', item: 'class-note', glasses: false, hairStyle: 'ponytail', label: ['우리 반', '함께 배워요'],
+    pose: 'clipboard', item: 'class-note', glasses: false, hairStyle: 'short', label: ['우리 반', '함께 배워요'],
   },
   'c132-homeroom-teacher-002-v1': {
     outfit: [136, 130, 179], skin: [125, 67, 42], hair: [42, 38, 32],
@@ -25,13 +25,13 @@ const looks = {
   },
   'c132-art-teacher-001-v1': {
     outfit: [136, 154, 101], skin: [175, 105, 67], hair: [66, 37, 20],
-    accent: [154, 108, 62], extra: [136, 154, 101], secondary: [118, 152, 166],
+    accent: [154, 108, 62], tan: [154, 108, 62], extra: [136, 154, 101], secondary: [118, 152, 166],
     palettePink: [171, 125, 147], paletteLilac: [136, 130, 179],
-    pose: 'art-palette', item: 'palette', glasses: false, hairStyle: 'ponytail', hat: true, label: ['미술 수업', '색을 살펴봐요'],
+    pose: 'art-palette', item: 'palette', glasses: false, hairStyle: 'short', hat: true, label: ['미술 수업', '색을 살펴봐요'],
   },
   'c132-art-teacher-002-v1': {
     outfit: [136, 130, 179], skin: [101, 48, 28], hair: [96, 66, 41],
-    accent: [154, 108, 62], extra: [85, 109, 118], secondary: [218, 204, 175],
+    accent: [154, 108, 62], tan: [154, 108, 62], extra: [85, 109, 118], secondary: [218, 204, 175],
     pose: 'art-palette', item: 'clay-study', glasses: false, hairStyle: 'bob', hat: true, label: ['작품 관찰', '천천히 빚어요'],
   },
 };
@@ -43,7 +43,9 @@ const PAPER = [218, 204, 175];
 
 function soft(m, x, y, z, w, h, d, r = 0.009, res = 0.17) {
   w = Math.max(0.002, w); h = Math.max(0.002, h); d = Math.max(0.002, d);
-  return roundedBox(m, x, y, z, w, h, d, Math.max(0.0005, Math.min(r, w * 0.44, h * 0.44, d * 0.44)), { seg: 1, res: Math.max(res, 0.28) });
+  // Flat tiny trim, buttons and labels are both crisper and cheaper than a subdivided bevel at this scale.
+  if (Math.max(w, h, d) <= 0.065) return box(m, x, y, z, w, h, d, { res: 0 });
+  return roundedBox(m, x, y, z, w, h, d, Math.max(0.0005, Math.min(r, w * 0.44, h * 0.44, d * 0.44)), { seg: 1, res: Math.max(res, 0.42) });
 }
 function flat(m, x, y, z, w, h, d) { box(m, x, y, z, w, h, d, { res: 0 }); }
 
@@ -51,7 +53,7 @@ function segment(m, a, b, depth, thickness, radius) {
   const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
   const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, z = (a[2] + b[2]) / 2;
   const p = roundedBox(m, x, y, z, Math.max(len, 0.002), thickness, depth + Math.abs(b[2] - a[2]),
-    Math.max(0.0005, Math.min(radius, thickness * 0.42, depth * 0.42)), { seg: 1, res: 0.28 });
+    Math.max(0.0005, Math.min(radius, thickness * 0.42, depth * 0.42)), { seg: 1, res: 0.42 });
   transform(p, { rotZ: Math.atan2(dy, dx) * 180 / Math.PI, about: [x, y, z] });
 }
 
@@ -117,7 +119,7 @@ export default async function make(row) {
   const headW = W * 0.31, headH = H * 0.18, headD = D * 0.28;
   const headY = H * 0.89, headZ = -D * 0.10, headBottom = headY - headH / 2;
   soft(SKIN, 0, H * 0.795, bodyZ, headW * 0.36, H * 0.095, headD * 0.58, 0.012, 0.12);
-  soft(SKIN, 0, headY, headZ, headW, headH, headD, 0.035, 0.095);
+  soft(SKIN, 0, headY, headZ, headW, headH, headD, 0.055, 0.095);
   const faceZ = headZ + headD / 2 + D * 0.006;
   for (const s of [-1, 1]) {
     soft(SKIN, s * headW * 0.49, headY - H * 0.01, headZ, headW * 0.14, headH * 0.24, headD * 0.30, 0.008, 0.15);
@@ -128,18 +130,17 @@ export default async function make(row) {
   soft(SKIN, 0, headY - H * 0.025, faceZ + D * 0.018, W * 0.022, H * 0.025, D * 0.024, 0.007, 0.3);
   flat(HAIR, 0, headY - H * 0.064, faceZ + D * 0.012, W * 0.038, H * 0.004, D * 0.003);
   // Hair crown matches the original model's own hair colour and meets the back/nape lock without gaps.
-  soft(HAIR, 0, H * 0.978, headZ - D * 0.012, headW * 1.03, H * 0.044, headD * 1.02, 0.016, 0.10);
+  soft(HAIR, 0, H * 0.978, headZ - D * 0.10, headW * 1.03, H * 0.044, headD * 0.72, 0.020, 0.10);
   const rearDepth = D * 0.27;
   const rearZ = -D / 2 + rearDepth / 2;
   if (look.hairStyle === 'ponytail') {
-    soft(HAIR, W * 0.035, H * 0.835, rearZ, W * 0.16, H * 0.21, rearDepth, 0.021, 0.10);
-    soft(HAIR, W * 0.035, H * 0.757, -D * 0.405, W * 0.085, H * 0.085, D * 0.19, 0.012, 0.12);
+    soft(HAIR, W * 0.035, H * 0.89, rearZ, W * 0.075, H * 0.12, rearDepth, 0.023, 0.10);
     soft(METAL, W * 0.035, H * 0.91, headZ - headD * 0.45, W * 0.06, H * 0.017, D * 0.018, 0.004, 0.3);
   } else if (look.hairStyle === 'bob') {
-    soft(HAIR, 0, H * 0.825, rearZ, headW * 0.84, H * 0.25, rearDepth, 0.025, 0.11);
-    for (const s of [-1, 1]) soft(HAIR, s * headW * 0.43, H * 0.84, headZ + D * 0.008, headW * 0.19, H * 0.22, headD * 0.54, 0.012, 0.12);
+    soft(HAIR, 0, H * 0.875, rearZ, W * 0.19, H * 0.17, rearDepth, 0.045, 0.11);
+    for (const s of [-1, 1]) soft(HAIR, s * headW * 0.43, H * 0.875, headZ + D * 0.008, headW * 0.19, H * 0.17, headD * 0.54, 0.016, 0.12);
   } else {
-    soft(HAIR, 0, H * 0.84, rearZ, headW * 0.70, H * 0.16, rearDepth, 0.018, 0.11);
+    soft(HAIR, 0, H * 0.966, rearZ, W * 0.38, H * 0.065, rearDepth, 0.045, 0.11);
   }
   if (look.hat) {
     soft(OUTFIT, 0, H * 0.974, headZ + D * 0.014, headW * 0.91, H * 0.052, headD * 0.82, 0.013, 0.10);
@@ -268,7 +269,7 @@ export default async function make(row) {
   } else {
     // The activity art teacher carries a small clay study: a rounded vessel, foot ring, neck and incised ivory band.
     const clayY = itemY - H * 0.004, radius = Math.min(W * 0.18, D * 0.19), clayZ = itemFront - radius;
-    cylinder(TAN, 0, clayY, clayZ, radius, H * 0.19, { axis: 'y', seg: 12, bevel: H * 0.052, res: 0.10 });
+    cylinder(TAN, 0, clayY, clayZ, radius, H * 0.15, { axis: 'y', seg: 12, bevel: H * 0.063, res: 0.10 });
     cylinder(METAL, 0, clayY - H * 0.085, clayZ, radius * 0.72, H * 0.022, { axis: 'y', seg: 12, bevel: H * 0.008, res: 0.08 });
     cylinder(TAN, 0, clayY + H * 0.112, clayZ, radius * 0.58, H * 0.045, { axis: 'y', seg: 12, bevel: H * 0.010, res: 0.08 });
     cylinder(PAPER_I, 0, clayY + H * 0.130, clayZ, radius * 0.66, H * 0.012, { axis: 'y', seg: 12, bevel: H * 0.004, res: 0.06 });

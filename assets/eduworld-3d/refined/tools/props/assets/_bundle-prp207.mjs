@@ -98,8 +98,8 @@ function addBadge({ torso, paper, role, variant, mats }) {
   const x = torso.center[0] + torso.size[0] * .28;
   const y = torso.center[1] + torso.size[1] * .12;
   const z = surfaceZ(torso, x, y) + .004;
-  soft(ivory, x, y, z, .105, .057, .009, .005);
-  stamp(paper, ROLE[role].badge + (variant ? 1 : 0), x, y, z + .005, .089, .037);
+  soft(ivory, x, y, z, .116, .062, .009, .005);
+  stamp(paper, ROLE[role].badge + (variant ? 1 : 0), x, y, z + .005, .098, .041);
   // Two visible fasteners and a short placket sit on the source-coloured shirt.
   flat(trim, torso.center[0], torso.center[1] + torso.size[1] * .16, surfaceZ(torso, torso.center[0], torso.center[1] + torso.size[1] * .16) + .003, .008, torso.size[1] * .26, .004);
   for (const dy of [-.035, .02]) disk(ivory, torso.center[0], torso.center[1] + torso.size[1] * .16 + dy, surfaceZ(torso, torso.center[0], torso.center[1] + torso.size[1] * .16 + dy) + .007, .009, .006);
@@ -110,7 +110,7 @@ function addBadge({ torso, paper, role, variant, mats }) {
 function addBackLabel({ torso, paper, role, mats }) {
   const y = torso.center[1] - torso.size[1] * .08;
   const z = surfaceZ(torso, torso.center[0], y, true) - .002;
-  stamp(paper, ROLE[role].badge + 2, torso.center[0], y, z, .15, .047, '-z');
+  stamp(paper, ROLE[role].badge + 2, torso.center[0], y, z, .17, .055, '-z');
   flat(mats.garmentDark, torso.center[0], torso.center[1] + torso.size[1] * .25, z - .002, torso.size[0] * .52, .004, .003);
   flat(mats.garmentDark, torso.center[0], torso.center[1] - torso.size[1] * .16, z - .002, .004, torso.size[1] * .42, .003);
 }
@@ -119,7 +119,12 @@ function addBoardDetails({ board, paper, role, variant, mats }) {
   const z = board.max[2] + .003;
   const title = ROLE[role].badge + (variant ? 1 : 0);
   // The original ivory hand board remains ivory; the printed title occupies its open upper area.
-  stamp(paper, title, board.center[0], board.center[1] + board.size[1] * .26, z, Math.min(.14, board.size[0] * .52), .043);
+  stamp(paper, title, board.center[0], board.center[1] + board.size[1] * .26, z, Math.min(.155, board.size[0] * .56), .050);
+  flat(mats.trim, board.center[0], board.center[1] + board.size[1] * .385, z + .004, board.size[0] * .58, .006, .006);
+  // The source's broad ruled lines remain visible; this short vertical route/check mark
+  // makes the handout read as a working guide rather than an unprinted slab.
+  flat(mats.trim, board.center[0] - board.size[0] * .23, board.center[1] - board.size[1] * .14, z + .004, .006, board.size[1] * .18, .006);
+  for (let i = 0; i < 3; i++) disk(mats.trim, board.center[0] - board.size[0] * .23, board.center[1] - board.size[1] * (.22 - i * .075), z + .008, .006, .004);
   for (const sx of [-1, 1]) disk(mats.trim, board.center[0] + sx * board.size[0] * .39, board.center[1] - board.size[1] * .37, z + .003, .011, .006);
   soft(mats.trim, board.center[0], board.max[1] - .018, z + .004, board.size[0] * .20, .011, .011, .003);
   // A paper corner and a colored route/museum marker make the board useful at a glance.
@@ -133,6 +138,10 @@ function addPouchDetails({ pouch, role, paper, mats }) {
   soft(mats.trim, x, y, z, Math.min(.055, pouch.size[0] * .45), .022, .008, .004);
   disk(mats.ivory, x, pouch.max[1] - .017, z + .006, .008, .006);
   stamp(paper, ROLE[role].badge + 3, x, pouch.center[1] - pouch.size[1] * .12, z + .006, Math.min(.06, pouch.size[0] * .46), .024);
+  // Two little key heads and a short ring make the existing brown utility pouch
+  // read as something a guide or officer actually uses.
+  for (const dx of [-.024, .024]) disk(mats.trim, x + dx, pouch.min[1] + .020, z + .008, .006, .005);
+  flat(mats.trim, x, pouch.min[1] + .020, z + .006, .062, .004, .004);
 }
 
 function addCapBadge({ cap, paper, role, mats }) {

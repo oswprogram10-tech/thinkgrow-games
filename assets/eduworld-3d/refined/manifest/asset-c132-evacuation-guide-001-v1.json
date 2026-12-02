@@ -1,0 +1,8 @@
+{
+ "model:ew3d-c132-evacuation-guide-001-v1": {
+  "file": "ew3d-c132-evacuation-guide-001-v1.glb",
+  "refines": "5ae455a4c6f421845accdce5f319b1496db11c4c6467c03b74c332001b9d4eb1",
+  "role": "prop",
+  "path": "assets/library/characters/expansion-132x2/030-evacuation-guide/ew3d-c132-evacuation-guide-001-v1.glb"
+ }
+}
