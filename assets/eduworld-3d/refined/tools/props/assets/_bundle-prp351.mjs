@@ -97,11 +97,11 @@ function buildTable() {
   }
 
   // The front name plate, discreet fasteners and the shallow lower trim are shared by both sizes.
-  roundedBox(1, 0, 0.301, 0.352, 0.318, 0.046, 0.006, 0.006, { seg: 1, res: 0.7 });
-  decal(12, 0, 0.301, 0.3553, 0.292, 0.035, '+z');
+  roundedBox(1, 0, 0.301, 0.345, 0.318, 0.046, 0.006, 0.006, { seg: 1, res: 0.7 });
+  decal(12, 0, 0.301, 0.3483, 0.292, 0.035, '+z');
   for (const x of [-0.49, 0.49]) {
-    ellipsoid(2, x, 0.302, 0.353, 0.014, 0.014, 0.006, 5, 8);
-    box(2, x, 0.302, 0.357, 0.008, 0.0015, 0.001, { res: 0 });
+    ellipsoid(2, x, 0.302, 0.347, 0.014, 0.014, 0.006, 5, 8);
+    box(2, x, 0.302, 0.3495, 0.008, 0.0015, 0.001, { res: 0 });
   }
 }
 
@@ -155,7 +155,7 @@ function butterfly(x, y, z) {
   ellipsoid(4, x - 0.025, y - 0.028, z + 0.005, 0.038, 0.034, 0.018, 8, 10);
   ellipsoid(4, x + 0.025, y - 0.028, z + 0.005, 0.038, 0.034, 0.018, 8, 10);
   for (const side of [-1, 1]) {
-    ellipsoid(7, x + side * 0.023, y + 0.009, z + 0.015, 0.009, 0.010, 0.004, 5, 7);
+    ellipsoid(0, x + side * 0.023, y + 0.009, z + 0.015, 0.009, 0.010, 0.004, 5, 7);
     rod(2, [x + side * 0.006, y + 0.029, z], [x + side * 0.016, y + 0.040, z + 0.002], 0.003, 6);
   }
 }
