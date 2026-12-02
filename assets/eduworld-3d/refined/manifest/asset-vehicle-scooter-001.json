@@ -1,0 +1,8 @@
+{
+ "model:ew3d-vehicle-scooter-001": {
+  "file": "ew3d-vehicle-scooter-001-v1.glb",
+  "refines": "bf53f089a1a1d560dc16dd883e1732fd1f590d25dceeba3de73012a976dbe181",
+  "role": "prop",
+  "path": "assets/library/vehicles/ew3d-vehicle-scooter-001-v1.glb"
+ }
+}

@@ -79,6 +79,10 @@ function addCab(row, bodyW, roofY) {
   const border = wind.map(p => p.map((v, k) => center[k] + (v - center[k]) * 1.08));
   quad(M.navy, border, [0, 0.42, 0.91]);
   quad(M.glass, wind.map(p => p.map((v, k) => center[k] + (v - center[k]) * 0.91)), [0, 0.42, 0.91]);
+  for (const x of [-0.14, 0.14]) {
+    const wy = y0 + 0.035;
+    box(M.navy, x, wy, zAtFront(wy) + 0.024, 0.19, 0.008, 0.012);
+  }
 
   // Side panes sit on the original cab sides; the painted red pillars stay visible.
   const sideWindow = [[zAtFront(y0) - 0.06, y0], [zAtFront(y1) - 0.06, y1], [rearZ + 0.12, y1], [rearZ + 0.12, y0]];
@@ -224,9 +228,19 @@ function addLadder(row, amber) {
 
 function addTank(row) {
   const D = row.d, top = 1.53, cz = -0.56;
-  // Broad warm-ivory water tank and sloped shoulder panels; keep it separate from cab.
-  soften(M.ivory, 0, 1.06, cz, 0.94, 0.94, 1.94, 0.075, 0.48);
-  soften(M.ivory, 0, top - 0.012, cz, 0.90, 0.045, 1.87, 0.025, 0.45);
+  // Tapered warm-ivory tank: broad flat roof, sloped shoulders and a narrower base.
+  const yBottom = 0.61, yTop = 1.49, xBottom = 0.27, xTop = 0.47;
+  const zFrontBottom = 0.20, zFrontTop = 0.41, zRearBottom = -1.34, zRearTop = -1.53;
+  for (const side of [-1, 1]) {
+    const xB = side * xBottom, xT = side * xTop;
+    const p = [[xB, yBottom, zRearBottom], [xT, yTop, zRearTop], [xT, yTop, zFrontTop], [xB, yBottom, zFrontBottom]];
+    quad(M.ivory, side > 0 ? p : [...p].reverse(), [side, 0, 0]);
+  }
+  quad(M.ivory, [[-xBottom, yBottom, zFrontBottom], [xBottom, yBottom, zFrontBottom], [xTop, yTop, zFrontTop], [-xTop, yTop, zFrontTop]], [0, -0.23, 0.97]);
+  quad(M.ivory, [[xBottom, yBottom, zRearBottom], [-xBottom, yBottom, zRearBottom], [-xTop, yTop, zRearTop], [xTop, yTop, zRearTop]], [0, -0.2, -0.98]);
+  quad(M.ivory, [[-xTop, yTop, zRearTop], [-xTop, yTop, zFrontTop], [xTop, yTop, zFrontTop], [xTop, yTop, zRearTop]], [0, 1, 0]);
+  // Raised edge strip makes the horizontal lid read as a real tank cover.
+  box(M.ivory, 0, 1.505, cz, 0.90, 0.05, 1.87);
   for (const side of [-1, 1]) {
     for (const z of [cz - 0.78, cz + 0.78]) {
       soften(M.red, side * 0.485, 1.46, z, 0.035, 0.13, 0.035, 0.01, 0.3);
@@ -236,7 +250,7 @@ function addTank(row) {
   // Circular inspection hatch and a short vent on top, with source-metal grey retained.
   cylinder(M.steel, 0, top + 0.052, cz - 0.48, 0.115, 0.105, { axis: 'y', seg: 12, res: 0.2 });
   cylinder(M.navy, 0, top + 0.11, cz - 0.48, 0.067, 0.018, { axis: 'y', seg: 12, res: 0.2 });
-  cylinder(M.steel, 0, top + 0.1085, cz - 0.48, 0.044, 0.045, { axis: 'y', seg: 10, res: 0.2 });
+  cylinder(M.steel, 0, top + 0.1082, cz - 0.48, 0.044, 0.045, { axis: 'y', seg: 10, res: 0.2 });
   cylinder(M.amber, 0, top + 0.014, cz + 0.72, 0.055, 0.028, { axis: 'y', seg: 10, res: 0.2 });
   // A compact rear hose outlet and coupling stay at the back end.
   const rear = -D / 2 + 0.09;
@@ -295,5 +309,5 @@ export default async function make(row) {
 
   // addCab places the source's separate blue/red siren cluster on the cab roof.
   void W;
-  return { materials, textures: [label], bake: { rays: 32, far: 0.24, strength: 0.12 } };
+  return { materials, textures: [label], bake: { rays: 32, far: 0.24, strength: 0.18 } };
 }
