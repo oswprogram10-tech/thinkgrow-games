@@ -102,6 +102,14 @@ export function components(source) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const short of SHORTS) {
     const s = loadOriginal(short);
+    if (process.argv.includes('--stats')) {
+      console.log(JSON.stringify({ short, parts: components(s).length, primitives: s.primitives.map(p => ({
+        points: p.positions.length / 3,
+        uniquePositions: new Set(Array.from({ length: p.positions.length / 3 }, (_, i) => p.positions.slice(i * 3, i * 3 + 3).map(v => v.toFixed(6)).join(','))).size,
+        colors: [...new Set(Array.from({ length: p.positions.length / 3 }, (_, i) => p.colors.slice(i * p.colorWidth, i * p.colorWidth + 3).map(v => Math.round(v * 255)).join(',')))],
+      })) }));
+      continue;
+    }
     console.log(JSON.stringify({ short, bytes: s.bytes, min: s.min, max: s.max,
       materials: s.json.materials.map((m, i) => ({ i, name: m.name, color: m.pbrMetallicRoughness?.baseColorFactor })),
       parts: components(s).map(p => ({ id: p.id, material: p.primitive.material, color: p.color,
