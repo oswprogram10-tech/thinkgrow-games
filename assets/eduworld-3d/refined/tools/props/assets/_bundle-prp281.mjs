@@ -1,14 +1,14 @@
 import { allParts, roundedBox, box, cylinder, decal } from '../../kit.mjs';
 import { PALETTE, drawing } from '../../style.mjs';
 
-const MAT = { BODY: 0, IVORY: 1, NAVY: 2, MIST: 3, STEEL: 4, WATER: 5, HONEY: 6, LABEL: 7, PORCELAIN: 8 };
+const MAT = { BODY: 0, IVORY: 1, NAVY: 2, MIST: 3, STEEL: 4, WATER: 5, HONEY: 6, LABEL: 7, PORCELAIN: 8, CANOPY: 9 };
 const SOURCE = {
   green: [55, 121, 80], blue: [23, 88, 161], teal: [42, 154, 159],
   ivory: [231, 220, 194], mist: [188, 208, 208], navy: [9, 18, 32],
   steel: [85, 104, 121], water: [42, 154, 159], honey: [255, 239, 188],
 };
 const metal = SOURCE.steel.map(v => v * (1 - 0.48));
-const porcelain = SOURCE.ivory.map(v => v * 0.86);
+const porcelain = [164, 156, 138];
 const color = rgb => [...rgb.map(v => v / 255), 1];
 const opts = { seg: 2, res: 0.24, uv: 0.24 };
 const fine = { seg: 1, res: 0.16, uv: 0.18 };
@@ -91,6 +91,7 @@ const materials = [
   { name: 'Original warm indicator detail', color: color(SOURCE.honey) },
   { name: 'Korean water-use plate', texture: 0 },
   { name: 'Porcelain calibrated to the source finish', color: color(porcelain) },
+  { name: 'Warm source-ivory canopy', color: color([239, 228, 176]) },
 ];
 
 function makeDouble(row) {
@@ -126,7 +127,7 @@ function makeRefill(row) {
   // Broad floor plate, tall blue column, original cream canopy and forward low pet basin.
   rounded(MAT.NAVY, 0, 0.0475, 0, row.w, 0.095, row.d, 0.028, opts);
   rounded(MAT.BODY, 0, 0.6985, 0.013, 0.296, 1.397, 0.638, 0.025, opts);
-  rounded(MAT.IVORY, 0, 1.4185, -0.1105, 0.38, 0.063, 0.411, 0.018, opts);
+  rounded(MAT.CANOPY, 0, 1.4185, -0.1105, 0.38, 0.063, 0.411, 0.018, opts);
   // Canopy seams and inset fasteners remain confined to the cream cap.
   rounded(MAT.MIST, 0, 1.391, 0.092, 0.29, 0.007, 0.004, 0.002, trim);
   for (const x of [-0.158, 0.158]) for (const z of [-0.278, 0.045]) {
@@ -201,7 +202,7 @@ export default async function make(row) {
   else if (row.short.endsWith('001')) result = makeRound(row);
   else throw new Error(`Unsupported fountain asset: ${row.short}`);
   const label = row.short.endsWith('003') ? '반려동물 물' : row.short.endsWith('001') ? '공원 식수' : '식수대';
-  const body = row.short.endsWith('003') ? [26, 100, 184] : row.short.endsWith('001') ? [63, 173, 178] : SOURCE.green;
+  const body = row.short.endsWith('003') ? [28, 108, 199] : row.short.endsWith('001') ? [69, 175, 177] : SOURCE.green;
   const modelMaterials = result.materials.map(m => ({ ...m }));
   modelMaterials[MAT.BODY] = { ...modelMaterials[MAT.BODY], color: color(body) };
   return { materials: modelMaterials, textures: [await labelTexture(label)], bake: { strength: 0.12 } };

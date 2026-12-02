@@ -124,8 +124,8 @@ async function makeWave(row) {
   tube(0, pts, tubeR, 10);
   // Short polished sleeves at each high point, like replaceable wear guards.
   for (const x of [-xEnd, -xEnd / 3, xEnd / 3, xEnd]) {
-    const y = (ymin + ymax) / 2 + ((ymax - ymin) / 2) * Math.cos(3 * Math.PI * ((x + xEnd) / (2 * xEnd)));
-    cylinder(3, x, y, 0, 0.047, 0.012, { axis: 'x', seg: 10, bevel: 0.002, res: 0.02 });
+    const peak = (ymin + ymax) / 2 + ((ymax - ymin) / 2) * Math.cos(3 * Math.PI * ((x + xEnd) / (2 * xEnd)));
+    cylinder(3, x, peak - 0.047, 0, 0.047, 0.012, { axis: 'x', seg: 10, bevel: 0.002, res: 0.02 });
   }
   badge(-xPad, 0.062, footDepth / 2, 0.145, 0.033);
   badge(xPad, 0.062, footDepth / 2, 0.145, 0.033);
