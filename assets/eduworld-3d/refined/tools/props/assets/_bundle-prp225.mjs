@@ -31,7 +31,7 @@ const sharedTextures = () => texturePromise ??= Promise.all([
       <rect x="112" y="316" width="116" height="84" rx="8" fill="#f5f4ed" stroke="#77878a" stroke-width="3"/>
       <path d="M126 380l22-27 18 16 22-30 25 41" fill="none" stroke="#77878a" stroke-width="4"/>
       <rect x="264" y="264" width="240" height="28" rx="6" fill="#e5ebeb"/>
-      <text x="384" y="284" text-anchor="middle" font-size="15">과학 탐구</text>
+      <text x="384" y="284" text-anchor="middle" font-size="15">이름표</text>
       <path d="M280 322h98m-98 18h134m-134 18h84m-84 18h118" stroke="#65777a" stroke-width="5" stroke-linecap="round"/>
     </g>
   </svg>`, 512, 512),
@@ -115,14 +115,14 @@ function sourceGeometry(part, material, mapPoint, region) {
   for (const tri of part.triangles) indices.push(...tri.map(i => vertexRemap.get(i)));
   const geometry = { material, positions, normals, uvs, indices, box: bounds(positions), sourceIndex: part.index };
   if (region) {
-    const [rx, ry, rw, rh] = region, [xmin, ymin, zmin] = part.min.map(mapPoint), [xmax, ymax] = part.max.map((_, k) => k < 2 ? mapPoint(part.max)[k] : 0);
+    const [rx, ry, rw, rh] = region, [xmin, ymin] = part.min, [xmax, ymax] = part.max;
     const sx = Math.max(0.0001, xmax - xmin), sy = Math.max(0.0001, ymax - ymin);
     for (let i = 0; i < positions.length; i += 3) {
       const normalZ = part.normals[part.vertices.find(v => vertexRemap.get(v) === i / 3)]?.[2] ?? 0;
       const front = normalZ > 0.55;
       const px = Math.max(0, Math.min(1, (positions[i] - xmin) / sx));
       const py = Math.max(0, Math.min(1, (positions[i + 1] - ymin) / sy));
-      const r = front ? region : [0.755, 0.755, 0.235, 0.235];
+      const r = front ? region : [0.91, 0.91, 0.07, 0.07];
       uvs[i / 3 * 2] = r[0] + px * r[2];
       uvs[i / 3 * 2 + 1] = r[1] + (1 - py) * r[3];
     }
@@ -177,6 +177,20 @@ function addDot(target, material, x, y, radius, limits) {
   allParts().push({ material, positions, normals, uvs, indices, decal: true, box: bounds(positions) });
 }
 
+function addSurfaceCard(target, material, x, y, w, h, region, limits) {
+  const xy = [[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2]];
+  const positions = xy.flatMap(([px, py]) => {
+    const sx = Math.max(target.box.min[0] + 0.0002, Math.min(target.box.max[0] - 0.0002, px));
+    const sy = Math.max(target.box.min[1] + 0.0002, Math.min(target.box.max[1] - 0.0002, py));
+    let z = surfaceZ(target, sx, sy) + 0.00016;
+    if (limits) z = Math.max(limits[0][2], Math.min(limits[1][2], z));
+    return [sx, sy, z];
+  });
+  const [u, v, uw, vh] = region;
+  allParts().push({ material, positions, normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+    uvs: [u, v + vh, u + uw, v + vh, u + uw, v, u, v], indices: [0, 1, 2, 0, 2, 3], decal: true, box: bounds(positions) });
+}
+
 function setRegionUv(part, region) {
   const [rx, ry, rw, rh] = region;
   for (let i = 0; i < part.uvs.length; i += 2) {
@@ -208,10 +222,8 @@ export default async function make(row) {
     }
     return materialIds.get(key);
   };
-  const woven = mat('Original uniform · fine woven finish', outfit, 0);
   const seam = mat('Original uniform · tonal stitching', outfit.map(v => v * 0.78));
   const stitch = mat('Original trouser · raised seam', pants.map(v => Math.min(1, v * 1.42)));
-  const skin = source.find(p => p.index === 37 || p.index === 39)?.color || source[36].color;
   const ivory = source.find(p => p.color[0] > 0.72 && p.color[1] > 0.64 && p.color[2] > 0.52)?.color || outfit;
   const equipmentInk = source.find(p => p.color[0] < 0.14 && p.color[1] < 0.18 && p.color[2] < 0.20)?.color || pants;
   const paper = mat('Original warm cream · insignia', ivory);
@@ -233,7 +245,7 @@ export default async function make(row) {
 
   const scaled = row.h / (activity ? 1.78 : 1.74), [tx, ty] = torso.center, [tw, th] = torso.size;
   const seamWidth = 0.0016 * scaled, epsilon = 0.00018;
-  const line = (part, a, b, width = seamWidth, front = true) => addRibbon(part.geometry, front ? seam : seam, a, b, width, front, limits);
+  const line = (part, a, b, width = seamWidth, front = true, material = seam) => addRibbon(part.geometry, material, a, b, width, front, limits);
   // Shoulder yokes, side seams, hem and a small stitched chest pocket follow
   // the source torso's own front and rear surfaces.
   for (const front of [true, false]) {
@@ -250,23 +262,24 @@ export default async function make(row) {
     [[pocketX - pocketW / 2, pocketY - pocketH / 2], [pocketX - pocketW / 2, pocketY + pocketH / 2]],
     [[pocketX + pocketW / 2, pocketY - pocketH / 2], [pocketX + pocketW / 2, pocketY + pocketH / 2]],
   ]) line(torso, a, b, seamWidth * 0.72, true);
+  addSurfaceCard(torso.geometry, uiMaterial(ivory), tx + tw * 0.275, ty + th * 0.20,
+    tw * 0.19, th * 0.115, [0.51, 0.51, 0.48, 0.48], limits);
   const buttons = role === 'laboratory' ? 2 : 3;
   for (let i = 0; i < buttons; i++) addDot(torso.geometry, ink, tx + tw * 0.10, ty + th * (0.16 - i * 0.17), 0.0031 * scaled, limits);
   // Pant creases, knee bar tacks and shoe welts stay inside the original limbs.
   for (const index of [1, 7]) {
     const leg = source[index], x = leg.center[0];
-    line(leg, [x, leg.min[1] + leg.size[1] * 0.18], [x, leg.max[1] - leg.size[1] * 0.10], seamWidth * 0.66, true);
-    line(leg, [x - leg.size[0] * 0.25, leg.center[1]], [x + leg.size[0] * 0.25, leg.center[1]], seamWidth * 0.6, true);
+    line(leg, [x, leg.min[1] + leg.size[1] * 0.18], [x, leg.max[1] - leg.size[1] * 0.10], seamWidth * 0.66, true, stitch);
+    line(leg, [x - leg.size[0] * 0.25, leg.center[1]], [x + leg.size[0] * 0.25, leg.center[1]], seamWidth * 0.6, true, stitch);
   }
   for (const index of [0, 6]) {
     const foot = source[index], x = foot.center[0], y = foot.min[1] + foot.size[1] * 0.24;
-    line(foot, [x - foot.size[0] * 0.30, y], [x + foot.size[0] * 0.30, y], seamWidth * 0.7, true);
-    line(foot, [x - foot.size[0] * 0.12, y + foot.size[1] * 0.20], [x + foot.size[0] * 0.12, y + foot.size[1] * 0.20], seamWidth * 0.65, true);
+    line(foot, [x - foot.size[0] * 0.30, y], [x + foot.size[0] * 0.30, y], seamWidth * 0.7, true, stitch);
+    line(foot, [x - foot.size[0] * 0.12, y + foot.size[1] * 0.20], [x + foot.size[0] * 0.12, y + foot.size[1] * 0.20], seamWidth * 0.65, true, stitch);
   }
 
   if (role === 'software') {
-    const keyboard = source.find(p => p.primitive === 0 && CLOSE(p.color, source[44]?.color || p.color) && p.size[0] > row.w * 0.48 && p.size[2] > row.d * 0.26 && p.size[1] < row.h * 0.04);
-    const laptopBase = keyboard || source.find(p => p.size[0] > row.w * 0.48 && p.size[2] > row.d * 0.26 && p.size[1] < row.h * 0.04);
+    const laptopBase = source.find(p => p.size[0] > row.w * 0.48 && p.size[2] > row.d * 0.26 && p.size[1] < row.h * 0.04);
     if (laptopBase) {
       const keyMat = mat('Original dark trouser-blue · keyboard keys', pants);
       const top = laptopBase.max[1] + epsilon, cols = 9, rows = 3;
@@ -290,6 +303,8 @@ export default async function make(row) {
         const y = tube.min[1] + tube.size[1] * t, half = tube.size[0] * (t === 0.50 ? 0.27 : 0.17);
         line(tube, [tube.center[0] - half, y], [tube.center[0] + half, y], seamWidth * 0.8, true);
       }
+      if (Math.abs(tube.center[0]) < row.w * 0.19) addSurfaceCard(tube.geometry, uiMaterial(ivory), tube.center[0], tube.center[1],
+        tube.size[0] * 0.78, tube.size[1] * 0.15, [0.01, 0.51, 0.48, 0.48], limits);
     }
     const tray = source.find(p => p.color[0] < 0.40 && p.color[1] > 0.37 && p.color[2] > 0.39 && p.size[0] > row.w * 0.60 && p.size[2] > row.d * 0.38 && p.size[1] < row.h * 0.04);
     if (tray) {

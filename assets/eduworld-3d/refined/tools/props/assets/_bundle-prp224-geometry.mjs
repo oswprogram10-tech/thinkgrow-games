@@ -140,7 +140,12 @@ export function atlasDecal(material, cell, center, w, h, facing = '+z') {
 }
 
 export function exactCatalog(row, source) {
-  const all = allParts(), raw = bounds(all.flatMap(p => p.positions));
+  const all = allParts(), solid = bounds(all.filter(p => !p.decal).flatMap(p => p.positions));
+  // Flush marks at an extremity must not make a nominally larger, unprintable decal-only bounding box.
+  for (const part of all.filter(p => p.decal)) for (let i = 0; i < part.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+    part.positions[i + k] = Math.max(solid.min[k], Math.min(solid.max[k], part.positions[i + k]));
+  }
+  const raw = bounds(all.flatMap(p => p.positions));
   const target = [row.w, row.h, row.d], scale = target.map((v, k) => v / raw.size[k]);
   // A detail must never force a material change to the original body's proportions.
   if (scale.some(v => Math.abs(1 - v) > 0.025)) throw Error('Detail exceeds original silhouette: ' + JSON.stringify(scale));

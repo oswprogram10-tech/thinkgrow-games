@@ -9,8 +9,8 @@ const LOOKUP = {
   'textile-craftsperson-002': { nose: 45, apron: 46, straps: [47, 48], pocket: 49, pouch: 50, basket: 51, walls: [52, 53], yarn: [54, 55, 56, 57], handles: [58, 59], face: 60, badge: 67, label: 0 },
   'sculptor-001': { nose: 43, apron: 44, straps: [45, 46], pocket: 47, pouch: 48, loops: [49, 50, 51], sculpture: 52, face: 53, badge: 60, label: 1 },
   'sculptor-002': { nose: 46, apron: 47, straps: [48, 49], pocket: 50, pouch: 51, loops: [52, 53, 54, 55], sculpture: 56, face: 57, badge: 64, label: 1 },
-  'painter-artist-001': { nose: 50, apron: 51, straps: [52, 53], pocket: 54, hat: 55, brim: 56, pouch: 57, loops: [58, 59, 60], palette: 61, shaft: 62, ferrule: 63, bristles: 64, face: 65, badge: 72, paints: [73, 74, 75, 76], label: 2 },
-  'painter-artist-002': { nose: 45, apron: 46, straps: [47, 48], pocket: 49, hat: 50, brim: 51, pouch: 52, loops: [53, 54, 55, 56], palette: 57, shaft: 58, ferrule: 59, bristles: 60, face: 61, badge: 68, paints: [69, 70, 71, 72], label: 2 },
+  'painter-artist-001': { nose: 50, apron: 51, straps: [52, 53], pocket: 54, hat: 55, brim: 56, pouch: 57, loops: [58, 59, 60], palette: 61, face: 65, badge: 72, paints: [73, 74, 75, 76], label: 2 },
+  'painter-artist-002': { nose: 45, apron: 46, straps: [47, 48], pocket: 49, hat: 50, brim: 51, pouch: 52, loops: [53, 54, 55, 56], palette: 57, shaft: 58, bristles: 60, face: 61, badge: 68, paints: [69, 70, 71, 72], label: 2 },
 };
 
 function stitchRect(c, material, inset = 0.008, facing = '+z', dashed = false) {
@@ -39,7 +39,7 @@ function smoothFigure(parts, l, m) {
   for (const c of parts) {
     const material = m.material('Original part ' + c.index, c.color, sourceTexture(c, l));
     // The original planar apron, pockets, cap visor and brush blocks acquire rounded sewn/finished edges.
-    if (c.positions.length === 108 && c.indices.length === 36) measuredRoundedBox(c, material, c.index === l.apron ? 0.007 : 0.004);
+    if ([l.apron, l.pocket].includes(c.index) && c.positions.length === 108 && c.indices.length === 36) measuredRoundedBox(c, material, c.index === l.apron ? 0.007 : 0.004);
     else measuredMesh(c, material, { spherical: (l.yarn || []).includes(c.index), crease: c.index === 39 ? 180 : 75, uv: c.index < 14 ? 0.22 : 0.14 });
   }
 }
@@ -216,7 +216,13 @@ function painterDetails(parts, l, m, common) {
     if (p) disk(highlight, p, 0.007, 0.002, [0, 1, 0], 10);
   }
   // Brush ferrule and bristles use their own original colour on exactly the original angled blocks.
-  for (const [index, strips, factor] of [[l.ferrule, 2, 0.79], [l.bristles, 7, 0.8]]) {
+  if (l.shaft !== undefined) {
+    const shaft = parts[l.shaft], grain = m.shade('Brush handle grain', shaft.color, 0.86);
+    surfacePath(shaft, grain, [[shaft.center[0], shaft.min[1] + 0.025], [shaft.center[0], shaft.max[1] - 0.025]], 0.0018);
+    for (const y of [shaft.min[1] + 0.03, shaft.max[1] - 0.032]) surfacePath(shaft, common.metal, [[shaft.min[0] + 0.004, y], [shaft.max[0] - 0.004, y]], 0.0022);
+  }
+  for (const [index, strips, factor] of [[l.ferrule, 2, 0.79]]) {
+    if (index === undefined) continue;
     const c = parts[index], f = boxFrame(c), ink = m.shade(index === l.ferrule ? 'Brush crimp seams' : 'Individual bristle groups', c.color, factor);
     const normal = f.axes[2];
     if (index === l.ferrule) for (let j = 0; j < strips; j++) {
