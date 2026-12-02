@@ -30,7 +30,9 @@ should share one script with different colours / details per variant.
   down to the wheel arches and only a thin chassis line shows, as in the original.
 - People / figures: keep the original's body proportions exactly (head size, torso length, slim legs, small feet, arm
   pose), taken from the original's mesh bounds. All parts must touch (no gaps between head, neck, torso and legs). Hair,
-  straps and clothing details must not change the silhouette.
+  straps and clothing details must not change the silhouette. Method: load the original GLB in your build script, read
+  each body part's bounding box (head, hair, torso, arms, legs, feet, carried item) and build each refined part with the
+  same centre and size (within ~3%). Keep each figure's original carried item.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
   These are HARD limits: a model over any of them fails and the whole bundle is redone. Check all three for every model.
 

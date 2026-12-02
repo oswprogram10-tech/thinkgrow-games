@@ -83,7 +83,7 @@ function person(row, isMap, waving) {
     rb(M.pants, s * 0.104, 0.505, 0, 0.091, 0.81, 0.115, 0.025, 0.13);
     rb(M.shoe, s * 0.112, 0.062, 0.035, 0.151, 0.112, 0.222, 0.039, 0.11);
     bx(M.pants, s * 0.112, 0.018, 0.035, 0.14, 0.024, 0.205);
-    bx(M.ivory, s * 0.112, 0.116, 0.107, 0.035, 0.008, 0.021);
+    bx(M.pants, s * 0.112, 0.116, 0.107, 0.035, 0.008, 0.021);
   }
   rb(M.shirt, 0, 1.125, 0, 0.435, 0.50, 0.235, 0.055, 0.11);
   rb(M.skin, 0, 1.397, 0, 0.105, 0.12, 0.105, 0.024, 0.08);
@@ -116,13 +116,13 @@ function person(row, isMap, waving) {
     decal(M.paper, 0, 1.145, 0.341, 0.326, 0.255, '+z');
   } else if (waving) {
     // One arm waves high while the other rests at the side, as in the catalog figure.
-    const leftShoulder = [-0.205, shoulderY, -0.005], leftElbow = [-0.254, 1.095, -0.11], leftWrist = [-0.294, 0.916, -0.235];
+    const leftShoulder = [-0.205, shoulderY, -0.005], leftElbow = [-0.254, 1.19, -0.11], leftWrist = [-0.225, 1.06, -0.235];
     segBox(M.shirt, leftShoulder, leftElbow, 0.092, 0.125, 0.031); segBox(M.shirt, leftElbow, leftWrist, 0.078, 0.105, 0.027);
-    rb(M.skin, -0.301, 0.90, -0.246, 0.078, 0.082, 0.085, 0.026, 0.08);
-    const rightShoulder = [0.205, shoulderY, 0.005], rightElbow = [0.25, 1.205, 0.11], rightWrist = [0.285, 1.345, 0.225];
+    rb(M.skin, -0.225, 1.045, -0.246, 0.078, 0.082, 0.085, 0.026, 0.08);
+    const rightShoulder = [0.205, shoulderY, 0.005], rightElbow = [0.25, 1.225, 0.11], rightWrist = [0.285, 1.245, 0.225];
     segBox(M.shirt, rightShoulder, rightElbow, 0.094, 0.125, 0.031); segBox(M.shirt, rightElbow, rightWrist, 0.079, 0.105, 0.027);
-    rb(M.skin, 0.293, 1.365, 0.238, 0.075, 0.082, 0.082, 0.026, 0.08);
-    for (const x of [-0.03, 0, 0.03]) rod(M.skin, [0.293 + x, 1.398, 0.25], [0.293 + x * 1.4, 1.44, 0.25], 0.009, 6);
+    rb(M.skin, 0.293, 1.265, 0.238, 0.075, 0.082, 0.082, 0.026, 0.08);
+    for (const x of [-0.03, 0, 0.03]) rod(M.skin, [0.293 + x, 1.298, 0.25], [0.293 + x * 1.4, 1.34, 0.25], 0.009, 6);
   } else {
     for (const s of [-1, 1]) {
       const shoulder = [s * 0.205, shoulderY, 0], elbow = [s * 0.305, 1.10, 0.018], wrist = [s * 0.389, 0.91, 0.055];
@@ -144,7 +144,7 @@ function person(row, isMap, waving) {
   bx(M.ivory, -0.115, 1.031, 0.13, 0.058, 0.006, 0.004);
   for (const x of [-0.045, 0.045]) eye(M.ivory, x, 1.285, 0.125, 0.009);
   for (const s of [-1, 1]) {
-    rb(M.ivory, s * 0.232, 1.055, 0.065, 0.018, 0.052, 0.112, 0.007, 0.07);
+    rb(M.shirt, s * 0.232, 1.055, 0.065, 0.018, 0.052, 0.112, 0.007, 0.07);
   }
   const badge = decal(M.paper, 0.065, 1.171, 0.136, 0.075, 0.089, '+z');
   if (isMap) {
@@ -229,9 +229,10 @@ async function makeRobot(row) {
   rod(M.slate, [0, 1.151, 0], [0, 1.206, 0], 0.009, 8);
   rb(M.lilac, 0, 1.211, 0, 0.053, 0.043, 0.053, 0.019, 0.05);
   const z = 0.176;
-  for (const x of [-0.09, 0.09]) { eye(M.dark, x, 0.969, z, 0.021); eye(M.ivory, x - 0.004, 0.977, z + 0.009, 0.006); }
-  bx(M.dark, -0.032, 0.884, z + 0.004, 0.025, 0.006, 0.003);
-  bx(M.dark, 0.032, 0.884, z + 0.004, 0.025, 0.006, 0.003);
+  for (const x of [-0.09, 0.09]) { eye(M.dark, x, 0.969, z, 0.012); eye(M.ivory, x - 0.003, 0.975, z + 0.009, 0.0035); }
+  bx(M.dark, -0.014, 0.882, z + 0.004, 0.014, 0.004, 0.003);
+  bx(M.dark, 0.014, 0.882, z + 0.004, 0.014, 0.004, 0.003);
+  bx(M.dark, 0, 0.876, z + 0.005, 0.019, 0.004, 0.003);
   // Arms extend out to the original full width, with joint bands, cuff rings and soft ivory hands.
   for (const s of [-1, 1]) {
     const shoulder = [s * 0.20, 0.58, 0], elbow = [s * 0.315, 0.56, 0.015], wrist = [s * 0.397, 0.535, 0.025];
@@ -275,7 +276,9 @@ async function makeExplorer(row) {
 
   // Broad soft-brimmed tan explorer hat and the ivory face are the prominent source details.
   rb(M.ivory, 0, 0.865, 0.025, 0.356, 0.335, 0.31, 0.12, 0.08);
-  rb(M.tan, 0, 1.012, 0, row.w, 0.052, row.d, 0.15, 0.085);
+  const brim = cylinder(M.tan, 0, 1.012, 0, row.d / 2, 0.052, { axis: 'y', seg: 32, bevel: 0.008, res: 0.1 });
+  for (let i = 0; i < brim.positions.length; i += 3) brim.positions[i] *= row.w / row.d;
+  brim.box = { min: [-row.w / 2, 1.012 - 0.026, -row.d / 2], max: [row.w / 2, 1.012 + 0.026, row.d / 2] };
   rb(M.tan, 0, 1.095, -0.008, 0.402, 0.126, 0.315, 0.062, 0.075);
   rb(M.ivory, 0, 0.855, 0.188, 0.043, 0.029, 0.018, 0.011, 0.05);
   for (const x of [-0.058, 0.058]) { eye(M.dark, x, 0.884, 0.194, 0.014); eye(M.ivory, x - 0.003, 0.889, 0.203, 0.004); }

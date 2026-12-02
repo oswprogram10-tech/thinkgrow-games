@@ -130,17 +130,17 @@ export default async function make(row) {
   soft(SKIN, 0, headY - H * 0.025, faceZ + D * 0.018, W * 0.022, H * 0.025, D * 0.024, 0.007, 0.3);
   flat(HAIR, 0, headY - H * 0.064, faceZ + D * 0.012, W * 0.038, H * 0.004, D * 0.003);
   // Hair crown matches the original model's own hair colour and meets the back/nape lock without gaps.
-  soft(HAIR, 0, H * 0.978, headZ - D * 0.10, headW * 1.03, H * 0.044, headD * 0.72, 0.020, 0.10);
+  soft(HAIR, 0, H * 0.965, headZ - D * 0.10, headW * 0.98, H * 0.070, headD * 0.75, 0.030, 0.10);
   const rearDepth = D * 0.27;
   const rearZ = -D / 2 + rearDepth / 2;
   if (look.hairStyle === 'ponytail') {
-    soft(HAIR, W * 0.035, H * 0.89, rearZ, W * 0.075, H * 0.12, rearDepth, 0.023, 0.10);
+    soft(HAIR, W * 0.035, H * 0.885, rearZ, W * 0.045, H * 0.11, rearDepth, 0.018, 0.10);
     soft(METAL, W * 0.035, H * 0.91, headZ - headD * 0.45, W * 0.06, H * 0.017, D * 0.018, 0.004, 0.3);
   } else if (look.hairStyle === 'bob') {
-    soft(HAIR, 0, H * 0.875, rearZ, W * 0.19, H * 0.17, rearDepth, 0.045, 0.11);
+    soft(HAIR, 0, H * 0.875, rearZ, W * 0.14, H * 0.15, rearDepth, 0.038, 0.11);
     for (const s of [-1, 1]) soft(HAIR, s * headW * 0.43, H * 0.875, headZ + D * 0.008, headW * 0.19, H * 0.17, headD * 0.54, 0.016, 0.12);
   } else {
-    soft(HAIR, 0, H * 0.966, rearZ, W * 0.38, H * 0.065, rearDepth, 0.045, 0.11);
+    soft(HAIR, 0, H * 0.966, rearZ, W * 0.09, H * 0.060, rearDepth, 0.025, 0.11);
   }
   if (look.hat) {
     soft(OUTFIT, 0, H * 0.974, headZ + D * 0.014, headW * 0.91, H * 0.052, headD * 0.82, 0.013, 0.10);
