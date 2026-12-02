@@ -142,7 +142,8 @@ function duck(row) {
   // Folded wings and two small tail feathers stay in the original ivory coat.
   for (const s of [-1, 1]) {
     rbox(0, s * 0.091, 0.292, -0.10, 0.065, 0.105, 0.24, 0.03, 0.08);
-    rbox(0, s * 0.045, 0.307, -0.274, 0.055, 0.07, 0.16, 0.025, 0.08);
+    rbox(0, s * 0.045, 0.307, -0.27, 0.055, 0.07, 0.16, 0.025, 0.08);
+    rbox(0, s * 0.12035, 0.292, -0.10, 0.045, 0.085, 0.15, 0.025, 0.07);
     disk(12, s * 0.058, 0.402, 0.218, 0.019, 0.012);
     disk(2, s * 0.055, 0.41, 0.229, 0.006, 0.005);
   }
@@ -155,8 +156,8 @@ function duck(row) {
     rbox(6, s * 0.07, 0.034, -0.035, 0.10, 0.045, 0.105, 0.018, 0.06);
     // Three short webbed toes per foot.
     for (const t of [-1, 0, 1]) {
-      const toe = rbox(6, s * 0.07 + t * 0.035, 0.021, 0.01 + Math.abs(t) * 0.012, 0.028, 0.03, 0.115, 0.012, 0.05);
-      transform(toe, { rotY: -t * 17, about: [s * 0.07 + t * 0.035, 0.021, 0.01 + Math.abs(t) * 0.012] });
+      const toe = rbox(6, s * 0.07 + t * 0.035, 0.015, 0.01 + Math.abs(t) * 0.012, 0.028, 0.03, 0.115, 0.012, 0.05);
+      transform(toe, { rotY: -t * 17, about: [s * 0.07 + t * 0.035, 0.015, 0.01 + Math.abs(t) * 0.012] });
     }
   }
   // Crown reaches exact catalog height; beak and tail establish front/back extents.
@@ -171,7 +172,7 @@ function heron(row) {
   rbox(7, 0, 0.88, -0.17, 0.30, 0.35, 0.50, 0.14, 0.14);
   // Subtle layered wing feathers and a light lower breast patch.
   for (const s of [-1, 1]) {
-    rbox(7, s * 0.145, 0.91, -0.18, 0.055, 0.21, 0.34, 0.025, 0.08);
+    rbox(7, s * 0.145, 0.91, -0.18, 0.0748, 0.21, 0.34, 0.025, 0.08);
     rbox(7, s * 0.13, 0.81, -0.31, 0.045, 0.10, 0.21, 0.02, 0.07);
   }
   rbox(0, 0, 0.73, -0.13, 0.22, 0.06, 0.23, 0.025, 0.08);
@@ -179,20 +180,20 @@ function heron(row) {
   transform(neckLower, { rotX: 5, about: [0, 1.15, 0.045] });
   rbox(7, 0, 1.43, 0.13, 0.15, 0.18, 0.16, 0.07, 0.09);
   // Narrow golden bill and eye pair, aimed toward +z just like the source.
-  rbox(6, 0, 1.445, 0.354, 0.062, 0.055, 0.29, 0.018, 0.06);
+  rbox(6, 0, 1.445, 0.3538, 0.062, 0.055, 0.29, 0.018, 0.06);
   for (const s of [-1, 1]) {
     disk(12, s * 0.067, 1.462, 0.214, 0.017, 0.01);
     disk(2, s * 0.065, 1.468, 0.223, 0.0055, 0.004);
     // Long, slim legs, with three splayed toes on each foot.
     leg(6, s * 0.085, -0.16, 0.73, 0.027, 0.70, 0.03);
-    rbox(6, s * 0.085, 0.025, -0.13, 0.035, 0.04, 0.12, 0.012, 0.05);
+    rbox(6, s * 0.085, 0.02, -0.13, 0.035, 0.04, 0.12, 0.012, 0.05);
     for (const t of [-1, 0, 1]) {
-      const toe = rbox(6, s * 0.085 + t * 0.035, 0.015, -0.035 + t * 0.005, 0.018, 0.025, 0.15, 0.008, 0.04);
-      transform(toe, { rotY: -t * 20, about: [s * 0.085 + t * 0.035, 0.015, -0.035 + t * 0.005] });
+      const toe = rbox(6, s * 0.085 + t * 0.035, 0.0125, -0.035 + t * 0.005, 0.018, 0.025, 0.15, 0.008, 0.04);
+      transform(toe, { rotY: -t * 20, about: [s * 0.085 + t * 0.035, 0.0125, -0.035 + t * 0.005] });
     }
   }
   // Slim rear plume creates the source's pointed tail without changing its shape.
-  rbox(7, 0, 0.91, -0.41, 0.12, 0.11, 0.19, 0.045, 0.07);
+  rbox(7, 0, 0.91, -0.4038, 0.12, 0.11, 0.19, 0.045, 0.07);
   rbox(7, 0, 0.88, -end + 0.065, 0.105, 0.075, 0.13, 0.03, 0.06);
   // Crown tuft is short, blue-grey and within the original head silhouette.
   rbox(7, 0, h - 0.055, 0.105, 0.08, 0.11, 0.10, 0.035, 0.06);
@@ -202,27 +203,27 @@ function heron(row) {
 function turtle(row) {
   const d = row.d, w = row.w, h = row.h, endX = w / 2, endZ = d / 2;
   // Plastron, low rounded body, and a lifted olive carapace.
-  rbox(10, 0, 0.135, -0.015, 0.68, 0.17, 0.82, 0.13, 0.15);
-  rbox(9, 0, 0.205, -0.015, 0.72, 0.23, 0.88, 0.17, 0.15);
-  rbox(11, 0, h / 2 + 0.02, -0.03, 0.39, h * 0.76, 0.59, 0.17, 0.14);
+  rbox(10, 0, 0.085, -0.015, 0.68, 0.17, 0.82, 0.13, 0.15);
+  rbox(9, 0, 0.155, -0.015, 0.72, 0.23, 0.88, 0.17, 0.15);
+  rbox(11, 0, h / 2 + 0.02, -0.03, 0.39, h - 0.09, 0.59, 0.17, 0.14);
   // Raised carapace scutes: same shell colour, with soft, visible panel edges.
   for (const x of [-0.095, 0.095]) for (const z of [-0.19, 0.0, 0.19]) {
-    rbox(11, x, 0.398, z - 0.03, 0.13, 0.045, 0.15, 0.05, 0.07);
+    rbox(11, x, 0.4638, z - 0.03, 0.13, 0.045, 0.15, 0.05, 0.07);
   }
   // Broad front flippers and shorter rear flippers, each with rounded tips.
   for (const s of [-1, 1]) {
-    const fore = rbox(8, s * 0.48, 0.16, 0.17, 0.66, 0.12, 0.20, 0.08, 0.12);
-    transform(fore, { rotY: -s * 15, about: [s * 0.48, 0.16, 0.17] });
-    const rear = rbox(8, s * 0.42, 0.13, -0.34, 0.55, 0.11, 0.18, 0.07, 0.1);
+    const fore = rbox(8, s * 0.476945, 0.06, 0.17, 0.66, 0.12, 0.20, 0.08, 0.12);
+    transform(fore, { rotY: -s * 15, about: [s * 0.476945, 0.06, 0.17] });
+    const rear = rbox(8, s * 0.42, 0.055, -0.34, 0.55, 0.11, 0.18, 0.07, 0.1);
     transform(rear, { rotY: s * 14, about: [s * 0.42, 0.13, -0.34] });
     // Small blunt claw tips match the original green limbs, without new colours.
     for (const t of [-1, 0, 1]) {
-      rbox(9, s * (0.73 + t * 0.018), 0.115, 0.30 + t * 0.025, 0.06, 0.05, 0.07, 0.02, 0.05);
+      rbox(9, s * (0.73 + t * 0.018), 0.025, 0.30 + t * 0.025, 0.06, 0.05, 0.07, 0.02, 0.05);
     }
   }
   // Neck and head point forward; eyes and nostrils remain small and dark.
   rbox(9, 0, 0.26, 0.47, 0.22, 0.18, 0.30, 0.08, 0.10);
-  rbox(8, 0, 0.30, 0.57, 0.25, 0.18, 0.25, 0.085, 0.1);
+  rbox(8, 0, 0.30, 0.57, 0.25, 0.18, 0.2875, 0.085, 0.1);
   for (const s of [-1, 1]) {
     disk(12, s * 0.093, 0.335, 0.674, 0.018, 0.012);
     disk(2, s * 0.09, 0.342, 0.685, 0.0055, 0.004);
@@ -234,8 +235,8 @@ function turtle(row) {
   // Splay side flippers so their outermost points match the catalog half-width.
   const xTip = endX;
   for (const s of [-1, 1]) {
-    const tip = rbox(8, s * (xTip - 0.045), 0.12, 0.20, 0.09, 0.07, 0.12, 0.035, 0.06);
-    transform(tip, { rotY: -s * 8, about: [s * (xTip - 0.045), 0.12, 0.20] });
+    const tip = rbox(8, s * (xTip - 0.048055), 0.12, 0.20, 0.09, 0.07, 0.12, 0.035, 0.06);
+    transform(tip, { rotY: -s * 8, about: [s * (xTip - 0.048055), 0.12, 0.20] });
   }
   return { materials, textures: [] };
 }

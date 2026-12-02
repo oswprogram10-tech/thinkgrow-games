@@ -29,7 +29,10 @@ export default async function make(row) {
   for (const component of parts) {
     const uniform = component.pi === 0 && ((key(component.color) === key(shirt.color) && center(component, 1) > 0.9)
       || (trouser && key(component.color) === key(trouser.color) && center(component, 1) > 0.15 && center(component, 1) < 1.05));
-    putOriginal(component, (color) => materialFor(color, uniform ? 'fabric' : 'solid'));
+    // Some source sleeves share a connected piece with exposed wrist skin.
+    // Select cloth per face colour as well as per original component.
+    putOriginal(component, (color) => materialFor(color, uniform
+      && (key(color) === key(shirt.color) || (trouser && key(color) === key(trouser.color))) ? 'fabric' : 'solid'));
   }
   const ivory = first((c) => c.pi === 0 && c.color[0] > 0.78 && c.color[1] > 0.68 && c.color[2] > 0.56);
   const equipment = first((c) => c.pi === 1 && c.color[0] > 0.2 && c.color[1] > 0.3);

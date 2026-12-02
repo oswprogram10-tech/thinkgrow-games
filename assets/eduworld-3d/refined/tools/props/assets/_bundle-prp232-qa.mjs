@@ -47,7 +47,10 @@ if (command === '--build') {
     const original = loadOriginal(row), refined = readGlb(`${REFINED}/${row.path.split('/').at(-1)}`);
     const textureMeans = await Promise.all((refined.json.textures || []).map(async (t) => {
       const image = refined.json.images[t.source], view = refined.json.bufferViews[image.bufferView];
-      return textureLinearMean(refined.binary.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength));
+      const bytes = refined.binary.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength);
+      const dimensions = await sharp(bytes).metadata();
+      if (dimensions.width > 512 || dimensions.height > 512) throw Error(`Oversized texture: ${row.short}`);
+      return textureLinearMean(bytes);
     }));
     const factors = refined.json.materials.map((m) => {
       const pbr = m.pbrMetallicRoughness, mean = pbr.baseColorTexture ? textureMeans[pbr.baseColorTexture.index] : [1, 1, 1];
