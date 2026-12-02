@@ -162,7 +162,6 @@ export default async function make(row) {
   const accent = material(sh(apronColor), undefined, 'Tone-on-tone apron stitching');
   const shirtSeam = material(sh(shirtColor), undefined, 'Tone-on-tone garment seams');
   const paper = material(apronColor, undefined, 'Source ivory details');
-  const ink = material([0.16, 0.21, 0.23], undefined, 'Quiet label ink');
   const print = material([1, 1, 1], 2, 'Small Korean service labels');
 
   // Fine seamwork follows the original front apron; the source colour remains the large surface.
@@ -182,6 +181,33 @@ export default async function make(row) {
   roundedLine(shirtSeam, shirt.centre[0], placketY, placketZ, 0.003, 0.085, 0.002);
   for (let i = 0; i < 3; i++) roundedLine(paper, shirt.centre[0] + 0.012, placketY - 0.022 + i * 0.022, placketZ + 0.002, 0.0048, 0.0048, 0.002, 0.0022);
 
+  // Cuff topstitching and trouser outseams follow the original limb components.
+  const shirtKey = colourKey(shirtColor), trouserKey = colourKey(trouserColor);
+  const cuffs = cs.filter(c => colourKey(c.colour) === shirtKey && c.size[0] > 0.095 && c.size[0] < 0.14 &&
+    c.size[1] > 0.085 && c.size[1] < 0.14 && (c.centre[0] < apron.min[0] - 0.025 || c.centre[0] > apron.max[0] + 0.025));
+  for (const cuff of cuffs) {
+    const z = cuff.max[2] + 0.001;
+    box(shirtSeam, cuff.centre[0], cuff.min[1] + 0.013, z, cuff.size[0] * 0.79, 0.0022, 0.0012);
+    for (const side of [-1, 1]) box(paper, cuff.centre[0] + side * cuff.size[0] * 0.31, cuff.min[1] + 0.013, z + 0.001, 0.002, 0.003, 0.001);
+  }
+  // Small ivory lace bars sit on the source shoes' upper faces.
+  const shoes = cs.filter(c => colourKey(c.colour) === trouserKey && c.centre[1] < 0.19 && c.size[0] < 0.11 && c.size[1] < 0.12 && c.size[2] < 0.11);
+  for (const shoe of shoes) for (let i = 0; i < 2; i++) {
+    roundedLine(paper, shoe.centre[0], shoe.max[1] + 0.001, shoe.centre[2] - shoe.size[2] * 0.10 + i * shoe.size[2] * 0.22,
+      shoe.size[0] * 0.34, 0.002, 0.006, 0.0008);
+  }
+
+  // Stitch around existing utility pockets without covering or replacing them.
+  const pockets = cs.filter(c => c !== apron && c.size[0] > 0.045 && c.size[0] < 0.18 && c.size[1] > 0.05 && c.size[1] < 0.20 &&
+    c.centre[0] > apron.min[0] + apron.size[0] * 0.18 && c.centre[0] < apron.max[0] - apron.size[0] * 0.18 &&
+    c.centre[1] > apron.min[1] + 0.055 && c.centre[1] < apron.max[1] - 0.045 && c.max[2] > apron.centre[2] + 0.004);
+  for (const pocket of pockets) {
+    const thread = material(sh(pocket.colour.slice(0, 3)), undefined, 'Pocket edge stitching in its source hue');
+    const z = pocket.max[2] + 0.001;
+    box(thread, pocket.centre[0], pocket.max[1] - 0.004, z, pocket.size[0] * 0.80, 0.0018, 0.001);
+    for (const side of [-1, 1]) box(thread, pocket.centre[0] + side * pocket.size[0] * 0.39, pocket.centre[1], z, 0.0018, pocket.size[1] * 0.72, 0.001);
+  }
+
   if (row.short.includes('florist')) {
     // A narrow tie secures the very same source bouquet; leaf geometry stays untouched.
     const leaf = cs.find(c => c.size[0] > 0.10 && c.size[1] > 0.25 && c.size[2] < 0.04 && c.centre[1] > 1.0 && c.centre[1] < 1.3);
@@ -189,6 +215,8 @@ export default async function make(row) {
       const greenTie = material(sh(leaf.colour.slice(0, 3)), undefined, 'Bouquet stem tie, original leaf hue');
       roundedLine(greenTie, leaf.centre[0], leaf.min[1] + 0.105, leaf.centre[2], Math.min(0.12, leaf.size[0] * 0.82), 0.016, 0.015, 0.004);
       roundedLine(greenTie, leaf.centre[0] + 0.047, leaf.min[1] + 0.118, leaf.centre[2] + 0.009, 0.029, 0.012, 0.014, 0.004);
+      box(greenTie, leaf.centre[0], leaf.centre[1], leaf.max[2] + 0.001, 0.0018, leaf.size[1] * 0.68, 0.0012);
+      label(print, 3, leaf.centre[0] + leaf.size[0] * 0.18, leaf.min[1] + 0.15, leaf.max[2] + 0.002, 0.048, 0.031);
     }
   } else if (row.short.includes('hairdresser')) {
     // Subtle grip ridges on the existing comb/clipper assembly, all within its source envelope.
@@ -199,6 +227,7 @@ export default async function make(row) {
       for (let i = 0; i < 3; i++) box(groove, metal.centre[0] - metal.size[0] * 0.25 + i * metal.size[0] * 0.25, metal.centre[1], metal.max[2] + 0.001, 0.0017, metal.size[1] * 0.55, 0.0012);
       // Small cuff bands on the source tool handle add a finished hardware edge.
       roundedLine(paper, metal.centre[0], metal.centre[1] - metal.size[1] * 0.36, metal.max[2] + 0.0015, metal.size[0] * 0.22, 0.003, 0.002, 0.001);
+      label(print, 1, metal.centre[0], metal.centre[1] + metal.size[1] * 0.18, metal.max[2] + 0.003, 0.047, 0.026);
     }
   } else {
     // The catalog book remains in the original hand and orientation; add a small printed title above its ruled lines.

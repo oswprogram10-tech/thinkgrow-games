@@ -75,7 +75,7 @@ function person(row, isMap, waving) {
   const shirt = isTeacher002 ? [136, 130, 179] : [136, 154, 101];
   const hair = isTeacher002 ? [42, 38, 32] : [19, 18, 17];
   const { result: mats, ids: M } = materials([skin, shirt, DARK, SLATE, hair, IVORY, [154, 108, 62]], ['skin', 'shirt', 'pants', 'shoe', 'hair', 'ivory', 'tan'], 0);
-  const h = row.h, headY = h - 0.125, faceZ = 0.105;
+  const h = row.h, headY = isTeacher002 ? 1.5739 : h - 0.125, faceZ = isTeacher002 ? 0.054 : 0.105;
 
   // Slim trousers, separate legs and modest forward-pointing shoes preserve the human silhouette.
   rb(M.pants, 0, 0.925, 0, 0.37, 0.13, 0.21, 0.025, 0.11);
@@ -89,12 +89,13 @@ function person(row, isMap, waving) {
   rb(M.skin, 0, 1.397, 0, 0.105, 0.12, 0.105, 0.024, 0.08);
 
   // Face, short hair, tiny eyes and a warm, readable smile.
-  rb(M.skin, 0, headY, 0, 0.238, 0.244, 0.208, 0.055, 0.08);
+  if (isTeacher002) rb(M.skin, 0, 1.53294, -0.08292, 0.25672, 0.33599, 0.25203, 0.118, 0.08, 2);
+  else rb(M.skin, 0, headY, 0, 0.238, 0.244, 0.208, 0.055, 0.08);
   if (isTeacher002) {
-    // Restore the original rounded hair cap and long rear ponytail at their measured source bounds.
-    rb(M.hair, 0, 1.534987, -0.085677, 0.25672, 0.337768, 0.249427, 0.116, 0.08, 2);
-    rb(M.hair, -0.105, 1.498, -0.214, 0.105, 0.132, 0.184, 0.041, 0.07, 2);
-    rb(M.hair, -0.110, 1.429, -0.2648, 0.086, 0.090, 0.160, 0.038, 0.07, 2);
+    // Three dark hair pieces match the original rounded cap, gathered back section, and long ponytail bounds.
+    rb(M.hair, 0, 1.6570, -0.09736, 0.2596, 0.11653, 0.2590, 0.05, 0.07, 2);
+    rb(M.hair, 0, 1.5707, -0.21616, 0.1721, 0.2130, 0.0992, 0.044, 0.07, 2);
+    rb(M.hair, 0.01434, 1.5189, -0.28186, 0.10325, 0.2471, 0.1278, 0.032, 0.07, 2);
   } else {
     rb(M.hair, 0, h - 0.036, -0.003, 0.246, 0.072, 0.213, 0.025, 0.08);
     for (const s of [-1, 1]) rb(M.hair, s * 0.105, headY + 0.008, -0.003, 0.035, 0.105, 0.19, 0.014, 0.07);

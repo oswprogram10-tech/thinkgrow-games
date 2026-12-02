@@ -110,6 +110,13 @@ export default async function make(row) {
   // Fine back hem and a same-colour hanging-loop stitch beneath the collar.
   line(shirt, shirt.center[0], shirt.min[1] + 0.028, shirt.size[0] * 0.62, 0.002, stitch, true);
   for (const side of [-1, 1]) line(shirt, shirt.center[0] + side * 0.011, shirt.max[1] - 0.065, 0.0018, 0.022, stitch, true);
+  // A matched pair of tidy cuff bars and elbow reinforcement seams follows
+  // each source sleeve without adding bulk to the pose.
+  const sleeves = components.filter(c => colorKey(c.color) === shirtColor && c.size[0] > 0.07 && c.size[0] < 0.20 && c.size[1] > 0.19 && c.size[1] < 0.40 && c.center[1] > 0.88 && c.center[1] < 1.38);
+  for (const sleeve of sleeves) {
+    for (const y of [sleeve.min[1] + 0.034, sleeve.min[1] + 0.043]) line(sleeve, sleeve.center[0], y, sleeve.size[0] * 0.46, 0.0018, stitch);
+    line(sleeve, sleeve.center[0], sleeve.center[1] - sleeve.size[1] * 0.16, sleeve.size[0] * 0.29, 0.0015, stitch, true);
+  }
 
   const pantStitch = mat(shade(pants.color, 1.19));
   const legs = components.filter(c => same(c, pantColor) && c.center[1] > 0.3 && c.center[1] < 0.8 && c.size[1] > 0.5);
@@ -138,6 +145,12 @@ export default async function make(row) {
     }
     line(carton, carton.center[0], carton.max[1] - 0.014, carton.size[0] * 0.88, 0.003, kraft);
     line(carton, carton.center[0], carton.min[1] + 0.016, carton.size[0] * 0.86, 0.0024, rim);
+    // Little paper-reinforced carry slots and flap scores on the exposed side.
+    for (const side of [-1, 1]) {
+      const x = carton.center[0] + side * carton.size[0] * 0.28;
+      roundedBox(kraft, x, carton.center[1] + 0.026, carton.max[2] + 0.0012, 0.039, 0.018, 0.0022, 0.008, { seg: 1, res: 1 });
+      box(mat(shade(carton.color, 0.63)), x, carton.center[1] + 0.026, carton.max[2] + 0.0025, 0.022, 0.005, 0.001);
+    }
     atlasUV(decal(labels, carton.max[0] + 0.0008, carton.center[1], carton.center[2], 0.127, 0.067, '+x'), 15);
     atlasUV(decal(labels, carton.min[0] - 0.0008, carton.center[1], carton.center[2], 0.11, 0.057, '-x'), 1);
     patch(lid, labels, lid.center[0], lid.center[2] - 0.015, 0.12, 0.064, { tile: 2, up: true });
@@ -160,6 +173,16 @@ export default async function make(row) {
       box(brass, x, rail.center[1], z + 0.0032, 0.0025, 0.009, 0.001);
       for (let k = -3; k <= 3; k++) line(board, board.center[0] + k * 0.030, rail.center[1] - 0.011, 0.0015, k % 2 ? 0.003 : 0.005, ink);
     });
+    // Four recessed status pips and their printed channel ticks sit on the
+    // lower face of the original ivory console, clear of its headline label.
+    for (let i = 0; i < 4; i++) {
+      const x = board.center[0] + (i - 1.5) * 0.030, y = board.min[1] + 0.026;
+      const z = surface(board, x, y) + 0.0022;
+      const lampColor = i === 0 ? mat(rgb(PALETTE.mint)) : i === 3 ? mat(rgb(PALETTE.peach)) : steel;
+      cylinder(brass, x, y, z, 0.008, 0.003, { axis: 'z', seg: 8, res: 1 });
+      cylinder(lampColor, x, y, z + 0.002, 0.0048, 0.002, { axis: 'z', seg: 8, res: 1 });
+      line(board, x, y - 0.013, 0.013, 0.0015, ink);
+    }
     const knobs = components.filter(c => same(c, shirtColor) && c.size[0] > 0.025 && c.size[0] < 0.04 && c.size[1] < 0.02 && c.center[2] > board.max[2]);
     for (const knob of knobs) {
       patch(knob, ivory, knob.center[0], knob.center[2] + 0.004, 0.0022, 0.011, { up: true, rows: 2, cols: 1 });
