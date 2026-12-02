@@ -36,9 +36,9 @@ export default async function make(row) {
     fitParts(strokes, emblem);
   }
   function capSeam(cap) {
-    const edge = seam(cap), inset = cap.size[1] * 0.28;
-    decal(edge, cap.center[0], cap.min[1] + inset, cap.max[2] + 0.0006, cap.size[0] - 0.013, 0.0017);
-    decal(edge, cap.max[0] + 0.0006, cap.min[1] + inset, cap.center[2], cap.size[2] - 0.013, 0.0017, '+x');
+    const edge = seam(cap), y = cap.min[1] + 0.004;
+    smallBox(edge, cap.center[0], y, cap.max[2] - 0.0025, cap.size[0] - 0.018, 0.002, 0.005, 0.0006);
+    smallBox(edge, cap.max[0] - 0.0025, y, cap.center[2], 0.005, 0.002, cap.size[2] - 0.018, 0.0006);
   }
   function labelHolder(paint, x, y, z, w, h, cell) {
     // The shallow folded rim and paper sit directly on the coloured door.
@@ -47,8 +47,8 @@ export default async function make(row) {
     atlasDecal(material(paint, 2), cell, x, y, z + 0.0039, w * 0.97, h * 0.96);
   }
   function lightWear(g, x, y, length = 0.022) {
-    decal(material(g, null, 1.06, 'Small paint rubs, original hue'), x, y, g.max[2] + 0.0008, length, 0.0015);
-    decal(material(g, null, 1.04, 'Small paint rubs, original hue'), x + length * 0.23, y + 0.004, g.max[2] + 0.0008, length * 0.38, 0.001);
+    decal(material(g, null, 1.06, 'Small paint rubs, original hue'), x, y, g.max[2] + 0.0008, length, 0.0015, '+z');
+    decal(material(g, null, 1.04, 'Small paint rubs, original hue'), x + length * 0.23, y + 0.004, g.max[2] + 0.0008, length * 0.38, 0.001, '+z');
   }
   function anchorBolts(g, mat) {
     for (const side of [-1, 1]) for (const end of [-1, 1]) {
@@ -119,7 +119,7 @@ export default async function make(row) {
       labelHolder(body, x - 0.065, y + 0.056, face, 0.088, 0.068, 4 + (2 - i % 3) * 2 + Math.floor(i / 3));
       cylinder(metalMat(base), handle.center[0], y - 0.062, face + 0.002, 0.008, 0.004, { axis: 'z', seg: 8, res: 2 });
       atlasDecal(material(base, 2), 14, handle.center[0], y - 0.062, face + 0.0043, 0.012, 0.012);
-      for (let vent = 0; vent < 3; vent++) decal(seam(door), x - 0.022, y - 0.107 + vent * 0.011, face + 0.0004, 0.15, 0.0028);
+      for (let vent = 0; vent < 3; vent++) decal(seam(door), x - 0.022, y - 0.107 + vent * 0.011, face + 0.0004, 0.15, 0.0028, '+z');
       for (const end of [-1, 1]) atlasDecal(material(door, 2), 10, door.min[0] + 0.019, y + end * 0.105, face + 0.0004, 0.009, 0.009);
       for (const end of [-1, 1]) atlasDecal(material(body, 2), 10, handle.center[0], y + end * 0.023, handle.max[2] + 0.0005, 0.006, 0.006);
       lightWear(door, door.min[0] + 0.038, door.min[1] + 0.024, 0.022);
@@ -160,7 +160,7 @@ export default async function make(row) {
       screw(metalMat(base), x, base.max[1] - 0.0005, pz, 0.008, 'y');
     }
     for (const x of [-0.163, 0.163]) {
-      atlasDecal(material(hood, 2), 10, x, hood.center[1], hood.max[2] + 0.0005, 0.011, 0.011);
+      atlasDecal(material(hood, 2), 10, x, hood.max[1] + 0.0005, hood.center[2], 0.011, 0.011, 'up');
     }
     for (const x of [-0.15, 0.15]) atlasDecal(material(maker, 2), 10, x, maker.center[1], maker.max[2] + 0.0007, 0.009, 0.009);
     lightWear(body, 0.176, 0.683, 0.024);

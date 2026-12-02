@@ -81,3 +81,22 @@ export function orient(part, axes, center) {
   }
   part.box = bounds(part.positions); return part;
 }
+
+// Smooth the original curved surfaces, preserving the crease where a tube meets its end cap.
+export function smoothNormals(part) {
+  const groups = new Map(), source = part.normals.slice();
+  for (let i = 0; i < part.positions.length; i += 3) {
+    const key = part.positions.slice(i, i + 3).map(v => v.toFixed(5)).join(',');
+    if (!groups.has(key)) groups.set(key, []); groups.get(key).push(i);
+  }
+  for (const ids of groups.values()) for (const i of ids) {
+    const normal = source.slice(i, i + 3), neighbours = new Map();
+    for (const j of ids) {
+      const n = source.slice(j, j + 3);
+      if (dot(normal, n) > 0.6) neighbours.set(n.map(v => v.toFixed(4)).join(','), n);
+    }
+    const average = unit([...neighbours.values()].reduce((a, n) => a.map((v, k) => v + n[k]), [0, 0, 0]));
+    for (let k = 0; k < 3; k++) part.normals[i + k] = average[k];
+  }
+  return part;
+}

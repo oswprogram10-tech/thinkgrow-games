@@ -1,6 +1,6 @@
 import { PALETTE, WOODS, paintTexture, woodTexture, metalTexture, drawing } from '../../style.mjs';
 
-const C = { paper: '#fff8df', ivory: '#f4efdf', green: '#80b798', teal: '#71cccf', blue: '#549fd0', ink: '#344b63', gold: '#f3c95d' };
+const C = { paper: '#fff8df', ivory: '#f4efe2', green: '#80b798', teal: '#71cccf', blue: '#549fd0', ink: '#344b63', gold: '#f3c95d' };
 const text = (x, y, value, size = 18, color = C.ink, anchor = 'middle') =>
   `<text x="${x}" y="${y}" font-family="WenQuanYi Zen Hei" font-size="${size}" fill="${color}" text-anchor="${anchor}">${value}</text>`;
 const svg = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
@@ -59,7 +59,7 @@ function atlas() {
 
 export default async function textures() {
   // Neutral recipes let each original's own linear material colour remain the tint.
-  const white = PALETTE.white.map(v => v / v * 255);
+  const white = PALETTE.white.map(() => 255);
   return [
     await paintTexture(white, { size: 128, seed: 282, chips: 1 }),
     await woodTexture({ base: white, grain: WOODS.oak.grain }, { size: 128, seed: 282, marks: false }),

@@ -49,10 +49,10 @@ function lathe(material, cx, cz, radius, low, high, profile, segments = 24) {
 function basin(material, cx, cz, r, low, high, { segments = 24, oval = 1, floor = MAT.MIST } = {}) {
   const height = high - low;
   const profile = [
-    [r * 0.64, 0], [r * 0.73, 0.08], [r * 0.91, 0.54],
-    [r * 0.985, 0.82], [r, 0.94], [r, 0.985],
-    [r * 0.86, 0.985], [r * 0.82, 0.94], [r * 0.68, 0.59],
-    [r * 0.58, 0.24], [r * 0.64, 0],
+    [r * 0.72, 0], [r * 0.79, 0.06], [r * 0.88, 0.30],
+    [r * 0.96, 0.70], [r * 0.99, 0.90], [r, 0.96], [r, 0.985],
+    [r * 0.86, 0.985], [r * 0.83, 0.94], [r * 0.78, 0.75],
+    [r * 0.68, 0.44], [r * 0.59, 0.24], [r * 0.72, 0],
   ].map(([rad, y]) => [rad * oval, y]);
   lathe(material, cx, cz, r, low, high, profile, segments);
   const floorY = low + height * 0.245;
@@ -63,7 +63,7 @@ function basin(material, cx, cz, r, low, high, { segments = 24, oval = 1, floor 
 }
 
 function tap(x, bowlTop, z, { height = 0.12, toward = 0.065, lever = 0.035 } = {}) {
-  const stemBottom = bowlTop + 0.012;
+  const stemBottom = bowlTop - 0.014;
   const stemTop = bowlTop + height * 0.72;
   cylinder(MAT.STEEL, x, (stemBottom + stemTop) / 2, z, 0.012, stemTop - stemBottom, { seg: 12, res: 1 });
   cylinder(MAT.STEEL, x, stemTop, z + toward * 0.48, 0.010, toward, { axis: 'z', seg: 12, res: 1 });
@@ -133,9 +133,10 @@ function makeRefill(row) {
     cylinder(MAT.STEEL, x, 1.448, z, 0.0055, 0.004, { seg: 8, res: 1 });
   }
   // Recessed front refill window: dark gasket, ivory instruction panel, two steel rails.
-  rounded(MAT.NAVY, 0, 1.088, 0.340, 0.198, 0.385, 0.016, 0.012, fine);
-  rounded(MAT.IVORY, 0, 1.091, 0.350, 0.158, 0.337, 0.006, 0.006, fine);
-  for (const x of [-0.084, 0.084]) rounded(MAT.STEEL, x, 1.09, 0.354, 0.006, 0.31, 0.003, 0.002, trim);
+  rounded(MAT.BODY, 0, 1.088, 0.344, 0.198, 0.385, 0.024, 0.012, fine);
+  rounded(MAT.NAVY, 0, 1.088, 0.354, 0.198, 0.385, 0.012, 0.010, fine);
+  rounded(MAT.IVORY, 0, 1.091, 0.362, 0.158, 0.337, 0.006, 0.006, fine);
+  for (const x of [-0.084, 0.084]) rounded(MAT.STEEL, x, 1.09, 0.3665, 0.006, 0.31, 0.003, 0.002, trim);
   // Fountain tap on the upper left of the panel and the push control below it.
   cylinder(MAT.STEEL, -0.066, 1.236, 0.363, 0.012, 0.12, { seg: 12, res: 1 });
   cylinder(MAT.STEEL, -0.036, 1.293, 0.363, 0.010, 0.065, { axis: 'x', seg: 12, res: 1 });
