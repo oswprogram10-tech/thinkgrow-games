@@ -297,5 +297,5 @@ export default async function make(row) {
   else sofaAndDaybed(row);
   exactCatalogFit(row);
   const textures = [await labelArt()];
-  return { materials, textures, bake: { rays: 32, far: 0.26, strength: 0.12 } };
+  return { materials, textures, bake: { rays: 32, far: 0.26, strength: 0.06 } };
 }

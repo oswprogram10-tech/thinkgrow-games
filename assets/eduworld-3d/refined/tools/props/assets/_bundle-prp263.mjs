@@ -30,8 +30,9 @@ function original(short) {
     if (positions.length % 36) throw Error(`Unexpected original panel topology: ${short}`);
     return Array.from({ length: positions.length / 36 }, (_, i) => {
       const points = positions.slice(i * 36, i * 36 + 36);
-      const min = [0, 1, 2].map(k => Math.min(...points.map(p => p[k])));
-      const max = [0, 1, 2].map(k => Math.max(...points.map(p => p[k])));
+      // Recover intended micrometre coordinates from the source's float32 representation.
+      const min = [0, 1, 2].map(k => +Math.min(...points.map(p => p[k])).toFixed(6));
+      const max = [0, 1, 2].map(k => +Math.max(...points.map(p => p[k])).toFixed(6));
       return { min, max, centre: min.map((v, k) => (v + max[k]) / 2), size: min.map((v, k) => max[k] - v), colour: colours[i * 36].slice(0, 3).map((v, k) => v * factor[k]) };
     });
   });
@@ -213,6 +214,9 @@ export default async function make(row) {
     book(-0.51, topFloor, 0.055, 0.06, 0.29, 0.21, 'sky');
     book(-0.438, topFloor, 0.055, 0.065, 0.34, 0.21, 'blush');
     book(-0.362, topFloor, 0.055, 0.06, 0.31, 0.21, 'sage');
+    // A thin folded metal bookend, tucked beneath the last book.
+    box(STEEL, -0.3275, topFloor + 0.1, 0.055, 0.009, 0.2, 0.22);
+    box(STEEL, -0.362, topFloor + 0.003, 0.055, 0.078, 0.006, 0.22);
     book(0.018, bottomFloor, 0.025, 0.25, 0.045, 0.25, 'peach', true);
     book(0.005, bottomFloor + 0.045, 0.025, 0.23, 0.035, 0.235, 'sky', true);
     const basket = mat('Small woven storage tray', linear(PALETTE.sand), 4);
@@ -233,23 +237,61 @@ export default async function make(row) {
     book(-0.125, shelf, 0.035, 0.065, 0.31, 0.23, 'blush');
     book(-0.050, shelf, 0.035, 0.065, 0.265, 0.23, 'butter');
     const cup = mat('Pencil pot', linear(PALETTE.mint), 1);
-    cylinder(cup, 0.17, shelf + 0.064, 0.015, 0.057, 0.128, { seg: 12, bevel: 0.004, res: 1 });
+    const inside = mat('Pencil pot interior', linear(PALETTE.mint).map(v => v * 0.85), 1);
+    cylinder(cup, 0.17, shelf + 0.064, 0.015, 0.057, 0.128, { seg: 12, bevel: 0.004, caps: false, res: 1 });
+    const inner = cylinder(inside, 0.17, shelf + 0.07, 0.015, 0.047, 0.116, { seg: 12, caps: false, res: 1 });
+    inner.normals = inner.normals.map(v => -v);
+    for (let i = 0; i < inner.indices.length; i += 3) [inner.indices[i + 1], inner.indices[i + 2]] = [inner.indices[i + 2], inner.indices[i + 1]];
+    // Join the inner wall to the rounded outer lip with a real annular rim.
+    const rim = { material: cup, positions: [], normals: [], uvs: [], indices: [], box: { min: [0.117, shelf + 0.1275, -0.038], max: [0.223, shelf + 0.128, 0.068] } };
+    for (let i = 0; i <= 12; i++) {
+      const angle = i / 12 * Math.PI * 2;
+      for (const r of [0.047, 0.053]) {
+        const x = Math.cos(angle) * r, z = Math.sin(angle) * r;
+        rim.positions.push(0.17 + x, shelf + 0.128, 0.015 + z);
+        rim.normals.push(0, 1, 0); rim.uvs.push(x + 0.5, z + 0.5);
+      }
+      if (i < 12) { const a = i * 2; rim.indices.push(a, a + 3, a + 1, a, a + 2, a + 3); }
+    }
+    allParts().push(rim);
+    cylinder(inside, 0.17, shelf + 0.014, 0.015, 0.047, 0.004, { seg: 12, res: 1 });
     const pencil = mat('Natural wooden pencils', linear(PALETTE.butter), 0);
+    function point(material, x, y, z, r, h, endRadius = 0.0001) {
+      const p = cylinder(material, x, y + h / 2, z, r, h, { seg: 6, res: 1 });
+      for (let i = 0; i < p.positions.length; i += 3) {
+        const t = Math.max(0, Math.min(1, (p.positions[i + 1] - y) / h));
+        const f = 1 - t + t * endRadius / r;
+        p.positions[i] = x + (p.positions[i] - x) * f;
+        p.positions[i + 2] = z + (p.positions[i + 2] - z) * f;
+        if (Math.abs(p.normals[i + 1]) < 0.5) {
+          const slope = (r - endRadius) / h, scale = Math.hypot(1, slope);
+          p.normals[i] /= scale; p.normals[i + 1] = slope / scale; p.normals[i + 2] /= scale;
+        }
+      }
+    }
     for (const [dx, dz, h] of [[-0.019, -0.012, 0.23], [0.011, 0.007, 0.20], [0.020, -0.019, 0.215]]) {
       cylinder(pencil, 0.17 + dx, shelf + h / 2, 0.015 + dz, 0.0045, h, { seg: 6, res: 1 });
+      point(WOOD, 0.17 + dx, shelf + h, 0.015 + dz, 0.0045, 0.015, 0.0013);
+      point(DARK, 0.17 + dx, shelf + h + 0.015, 0.015 + dz, 0.0013, 0.0045);
     }
     tile(LABEL, 10, 0, shelf - 0.026, panels[3].max[2] + 0.0001, 0.17, 0.036);
   }
 
   const textures = [
     await woodTexture({ base: WHITE, grain: WOODS.oak.grain * 0.6 }, { size: 128, marks: false, seed: 263 }),
-    await paintTexture(WHITE, { size: 128, chips: 1, seed: 263 }),
+    await paintTexture(WHITE, { size: 128, chips: 0.997, under: WHITE.map(v => v * 0.94), seed: 263 }),
     await metalTexture(WHITE, { size: 64, seed: 263 }),
     await labelAtlas(),
   ];
   if (code === '004') textures.push(await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><defs><pattern id="weave" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff"/><path d="M0 4H16M4 0V16" stroke="#e3e3e3" stroke-width="2"/><path d="M8 12H16M12 8V16" stroke="#efefef" stroke-width="2"/></pattern></defs><rect width="128" height="128" fill="url(#weave)"/></svg>`, 128, 128));
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 6000) throw Error(`${row.short}: ${points} points exceeds the 6000-point bundle budget`);
+  const minimum = [0, 1, 2].map(k => Math.min(...allParts().flatMap(p => p.positions.filter((_, i) => i % 3 === k))));
+  const maximum = [0, 1, 2].map(k => Math.max(...allParts().flatMap(p => p.positions.filter((_, i) => i % 3 === k))));
+  const expectedMin = [-row.w / 2, 0, -row.d / 2], expectedMax = [row.w / 2, row.h, row.d / 2];
+  if (minimum.some((v, k) => Math.abs(v - expectedMin[k]) > 1e-6) || maximum.some((v, k) => Math.abs(v - expectedMax[k]) > 1e-6)) {
+    throw Error(`${row.short}: catalog envelope mismatch ${JSON.stringify({ minimum, maximum })}`);
+  }
   console.log(`  bundle-prp263: ${points} points, ${textures.length} textures; original part colours retained`);
-  return { materials, textures, bake: { strength: 0.12 } };
+  return { materials, textures, bake: { strength: 0.08 } };
 }

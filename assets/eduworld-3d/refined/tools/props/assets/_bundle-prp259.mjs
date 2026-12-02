@@ -136,7 +136,9 @@ function connectedTriangleSets(triangles, quantum) {
 }
 
 function shellScutes(row, materials) {
-  const shellMaterial = materials.findIndex(material => colorKey(material.color.slice(0, 3)) === '151,161,107');
+  // The source carapace is the large olive component; the smaller, lighter
+  // 151/161/107 regions are the existing head/face accents, not the shell.
+  const shellMaterial = materials.findIndex(material => colorKey(material.color.slice(0, 3)) === '107,125,86');
   if (shellMaterial < 0) return;
   const shellParts = allParts().filter(part => part.material === shellMaterial);
   const min = [0, 1, 2].map(axis => Math.min(...shellParts.map(part => part.box.min[axis])));
@@ -144,7 +146,8 @@ function shellScutes(row, materials) {
   const centerX = (min[0] + max[0]) / 2, centerZ = (min[2] + max[2]) / 2;
   const rx = (max[0] - min[0]) / 2, rz = (max[2] - min[2]) / 2;
   const darkShell = materials.length;
-  materials.push({ name: 'Carved shell scute seams', color: [0.35, 0.39, 0.24, 1] });
+  const scuteColor = materials.find(material => colorKey(material.color.slice(0, 3)) === '151,161,107')?.color || [0.592, 0.631, 0.42, 1];
+  materials.push({ name: 'Original lighter shell scute detailing', color: [...scuteColor.slice(0, 3), 1] });
   const fallbackY = (xRatio, zRatio) => {
     const radial = Math.max(0.08, 1 - xRatio * xRatio - zRatio * zRatio);
     return min[1] + (max[1] - min[1]) * Math.sqrt(radial);
