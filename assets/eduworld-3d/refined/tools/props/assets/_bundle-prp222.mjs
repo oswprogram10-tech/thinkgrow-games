@@ -197,10 +197,11 @@ export default async function make(row) {
     box(light, commX, commY - 0.002, commZ + 0.0055, 0.014, 0.004, 0.002, OPT);
     cylinder(metal, commX, commY + 0.010, commZ + 0.003, 0.004, 0.013, { axis: 'y', seg: 6, res: 0.1 });
   } else {
-    box(dark, commX, commY, commZ, 0.043, 0.073, 0.012, OPT);
-    box(light, commX, commY + 0.010, commZ + 0.0072, 0.030, 0.027, 0.002, OPT);
-    box(metal, commX, commY - 0.025, commZ + 0.0072, 0.018, 0.004, 0.002, OPT);
+    box(dark, commX, commY, commZ, 0.052, 0.084, 0.014, OPT);
+    box(light, commX, commY + 0.012, commZ + 0.0082, 0.035, 0.031, 0.002, OPT);
+    box(metal, commX, commY - 0.028, commZ + 0.0082, 0.023, 0.004, 0.002, OPT);
     cylinder(light, commX, commY - 0.043, commZ + 0.006, 0.0045, 0.002, { axis: 'z', seg: 6, res: 0.1 });
+    box(dark, commX + 0.013, commY + 0.057, commZ + 0.003, 0.003, 0.024, 0.003, OPT);
   }
   const zipperX = torso.center[0] + torso.size[0] * 0.07;
   const zipperY = torso.center[1] - torso.size[1] * 0.03;
@@ -253,6 +254,23 @@ export default async function make(row) {
         box(metal, x, yy, z, 0.014, 0.022, 0.002, OPT);
         box(light, x, yy, z - 0.0012, 0.006, 0.010, 0.002, OPT);
       }
+      for (const s of [-1, 1]) {
+        const x = gear.center[0] + s * gear.size[0] * 0.38, y = gear.center[1];
+        box(metal, x, y, surfaceZ(gear, x, y, true) - 0.001, 0.004, gear.size[1] * 0.56, 0.002, OPT);
+      }
+    }
+  }
+
+  // Reflective keeper bands mark the original ring carried by each rescuer; the ring itself remains source-coloured.
+  if (family !== 'fire') {
+    const rings = components.filter(c => c.center[1] > 0.25 && c.center[1] < 1.0
+      && Math.abs(c.center[0] - torso.center[0]) > 0.15 && c.size[0] > 0.29 && c.size[1] > 0.28
+      && c.size[2] < 0.09).sort((a, b) => b.size[0] * b.size[1] - a.size[0] * a.size[1]);
+    const ring = rings[0];
+    if (ring) for (const s of [-1, 1]) {
+      const y = ring.center[1] + s * ring.size[1] * 0.38, x = ring.center[0];
+      const z = surfaceZ(ring, x, y) + 0.001;
+      box(light, x, y, z, Math.min(0.048, ring.size[0] * 0.18), 0.014, 0.002, OPT);
     }
   }
 
@@ -269,6 +287,9 @@ export default async function make(row) {
       cylinder(steel === navy ? dark : metal, tank.center[0], capY, tank.center[2], 0.015, 0.012, { axis: 'y', seg: 8, res: 0.1 });
       const bandY = tank.max[1] - 0.065;
       box(metal, tank.center[0], bandY, tank.center[2] + tank.size[2] * 0.44, tank.size[0] * 0.64, 0.006, 0.003, OPT);
+      const gaugeY = tank.center[1] + tank.size[1] * 0.12, gaugeZ = surfaceZ(tank, tank.center[0], gaugeY, true) - 0.003;
+      cylinder(light, tank.center[0], gaugeY, gaugeZ, 0.022, 0.004, { axis: 'z', seg: 8, res: 0.1 });
+      cylinder(dark, tank.center[0], gaugeY, gaugeZ - 0.003, 0.014, 0.004, { axis: 'z', seg: 8, res: 0.1 });
       if (done.length === 2) break;
     }
   }

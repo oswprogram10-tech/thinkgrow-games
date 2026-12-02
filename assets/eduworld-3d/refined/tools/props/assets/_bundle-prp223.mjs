@@ -39,6 +39,9 @@ async function sharedTextures() {
     ), 512, 512),
     drawing(svg('<rect width="512" height="256" fill="white"/>' +
       ['도예 공방', '목공 교실', '금속 공방'].map((t, i) => `<g transform="translate(0 ${i * 85})"><rect x="10" y="6" width="492" height="73" rx="8" fill="none" stroke="#bbb" stroke-width="2"/><text x="256" y="55" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="49" fill="#5a5a5a">${t}</text></g>`).join(''), 512, 256), 512, 256),
+    drawing(svg('<rect width="256" height="256" fill="white"/>' +
+      Array.from({ length: 14 }, (_, i) => `<path d="M0 ${23 + i * 15}q64-2 128 0t128 0" fill="none" stroke="${i % 3 ? '#e4e4e4' : '#c6c6c6'}" stroke-width="${i % 3 ? 1.1 : 1.6}"/>`).join('') +
+      '<path d="M24 51l9 1m103 87l13-1m44 50l12 1" stroke="#eee" stroke-width="2"/>', 256, 256), 256, 256),
   ]);
   return cachedTextures;
 }
@@ -116,7 +119,7 @@ export default async function make(row) {
   for (const p of parts) {
     let texture;
     if (same(p.color, shirt) || same(p.color, pants) || p === apron || (same(p.color, apron.color) && p.box.size[2] < 0.15)) texture = 0;
-    if (p.id > 42 && same(p.color, wood) && p !== apron && p !== pocket && p.box.size[2] > 0.07) texture = 1;
+    if (kind === 'wood' && p.id > 42 && same(p.color, wood) && p !== apron && p !== pocket && p.box.size[2] > 0.07) texture = 1;
     const mat = material(`Source ${p.color.map(c => Math.round(c * 255)).join('-')}`, p.color, texture);
     // Source plain slabs get a tiny real bevel while preserving all six bounds.
     if (p.positions.length === 72 && p.box.size.every(v => v > 0.005)) {
@@ -137,6 +140,10 @@ export default async function make(row) {
   }
   // Keep the existing ivory name badge in exactly the same place.
   atlasDecal(labelMat, ...[label.box.center[0], label.box.center[1], label.box.max[2] + 0.0008], label.box.size[0] * 0.96, label.box.size[1] * 0.90, [0, ({ ceramic: 0, wood: 85, metal: 170 }[kind]) / 256, 1, 85 / 256]);
+  // A legible Korean workshop mark sits on the apron (or on the carried
+  // woodwork, where that original object covers the apron face).
+  const titleRow = ({ ceramic: 0, wood: 85, metal: 170 })[kind];
+  const workshopMat = material('Korean workshop mark on original colour', apron.color, 3);
 
   // Strap fasteners, neck binding and shirt buttons all sit within the source
   // silhouette. The existing straps and joints themselves are unchanged.
@@ -168,8 +175,12 @@ export default async function make(row) {
     // Fine horizontal wheel lines follow the actual source vertices.
     const originalPart = allParts().find(p => p.box.min.every((v, k) => Math.abs(v - b.min[k]) < 1e-7) && p.box.max.every((v, k) => Math.abs(v - b.max[k]) < 1e-7));
     if (originalPart) {
-      const clayTexture = material('Original ochre clay', pot.color, 0);
+      const clayTexture = material('Original ochre clay / wheel-thrown grooves', pot.color, 4);
       originalPart.material = clayTexture;
+      originalPart.uvs = [];
+      for (let i = 0; i < originalPart.positions.length; i += 3) {
+        originalPart.uvs.push(Math.atan2((originalPart.positions[i + 2] - b.center[2]) / b.size[2], (originalPart.positions[i] - b.center[0]) / b.size[0]) / (2 * Math.PI) + 0.5, 1 - (originalPart.positions[i + 1] - b.min[1]) / b.size[1]);
+      }
     }
     // A small maker's seal applied to the front, below the widest shoulder.
     atlasDecal(clayMat, b.center[0], b.center[1] - b.size[1] * 0.05, b.max[2] + 0.0005, 0.050, 0.050, [0.5, 0.5, 0.25, 0.25]);
@@ -179,6 +190,7 @@ export default async function make(row) {
       const capMat = material('Original ivory cap stitching', cap.color, 2);
       atlasDecal(capMat, cap.box.center[0], cap.box.min[1] + 0.043, cap.box.max[2] - 0.013, cap.box.size[0] * 0.60, 0.025, [0.5, 0.25, 0.5, 0.125]);
     }
+    atlasDecal(workshopMat, ax, ay - ah * 0.20, front + 0.0015, Math.min(0.18, aw * 0.72), 0.052, [0, titleRow / 256, 1, 85 / 256]);
   }
   if (kind === 'wood') {
     const block = parts.find(p => p.id > apron.id && p.positions.length === 72 && same(p.color, wood) && p.box.size[0] > 0.3 && p.box.size[1] > 0.20 && p.box.size[1] < 0.30);
@@ -187,8 +199,10 @@ export default async function make(row) {
     atlasDecal(woodAtlasMat, b.center[0], b.center[1], b.max[2] + 0.0007, b.size[0] * 0.98, b.size[1] * 0.98, [0, 0.5, 0.5, 0.5]);
     atlasDecal(woodAtlasMat, b.max[0] + 0.0007, b.center[1], b.center[2], b.size[2] * 0.97, b.size[1] * 0.98, [0, 0.5, 0.5, 0.5], '+x');
     for (const sx of [-1, 1]) cylinder(brassMat, b.center[0] + sx * b.size[0] * 0.41, b.center[1], b.max[2] + 0.001, 0.005, 0.002, { axis: 'z', seg: 8, res: 1 });
+    atlasDecal(workshopMat, b.center[0], b.center[1] - b.size[1] * 0.22, b.max[2] + 0.0016, Math.min(0.18, b.size[0] * 0.58), 0.052, [0, titleRow / 256, 1, 85 / 256]);
   }
   if (kind === 'metal') {
+    atlasDecal(workshopMat, ax, ay - ah * 0.20, front + 0.0015, Math.min(0.18, aw * 0.72), 0.052, [0, titleRow / 256, 1, 85 / 256]);
     // Retain the original loupe ring and pliers, with a fine ferrule and
     // two engraved bands on each warm wooden handle.
     for (const handle of parts.filter(p => p.id > apron.id && same(p.color, apron.color) && p.box.size[1] > 0.30 && p.box.size[0] < 0.15)) {
@@ -211,6 +225,22 @@ export default async function make(row) {
       p.positions[i + 1] = (p.positions[i + 1] - source.box.min[1]) * sy;
       p.positions[i + 2] = (p.positions[i + 2] - source.box.center[2]) * sz;
       const n = [p.normals[i] / sx, p.normals[i + 1] / sy, p.normals[i + 2] / sz], l = Math.hypot(...n) || 1;
+      for (let k = 0; k < 3; k++) p.normals[i + k] = n[k] / l;
+    }
+    const b = bounds(p.positions);
+    p.box = { min: b.min, max: b.max };
+  }
+  // The decorations themselves participate in the catalog bounds. Compensate
+  // their tiny surface offsets so the final complete object remains exact.
+  const overall = bounds(allParts().flatMap(p => p.positions));
+  const cx = (overall.min[0] + overall.max[0]) / 2, cz = (overall.min[2] + overall.max[2]) / 2;
+  const fix = [row.w / overall.size[0], row.h / overall.size[1], row.d / overall.size[2]];
+  for (const p of allParts()) {
+    for (let i = 0; i < p.positions.length; i += 3) {
+      p.positions[i] = (p.positions[i] - cx) * fix[0];
+      p.positions[i + 1] = (p.positions[i + 1] - overall.min[1]) * fix[1];
+      p.positions[i + 2] = (p.positions[i + 2] - cz) * fix[2];
+      const n = [p.normals[i] / fix[0], p.normals[i + 1] / fix[1], p.normals[i + 2] / fix[2]], l = Math.hypot(...n) || 1;
       for (let k = 0; k < 3; k++) p.normals[i + k] = n[k] / l;
     }
     const b = bounds(p.positions);
