@@ -98,7 +98,6 @@ function deer(row) {
 
   // Long, deep torso, rounded haunches, and a raised shoulder preserve the stag's original silhouette.
   ellipsoid(coat, 0, 0.91, -0.075, 0.22, 0.29, 0.51, 16, 10);
-  ellipsoid(coat, 0, 0.94, 0.28, 0.165, 0.215, 0.22, 14, 8);
   tapered(coat, [0, 1.00, 0.30], [0, 1.48, 0.59], 0.145, 0.105, 12, 4);
   ellipsoid(coat, 0, 1.49, 0.635, 0.135, 0.15, 0.16, 16, 10);
   ellipsoid(coat, 0, 1.365, 0.815, 0.084, 0.068, 0.085, 12, 8);
@@ -125,7 +124,8 @@ function deer(row) {
   for (const xSide of [-1, 1]) for (const front of [false, true]) {
     const x = xSide * 0.145, z = front ? 0.255 : -0.43;
     const kneeY = front ? 0.36 : 0.34, kneeZ = z + (front ? -0.015 : 0.02);
-    tapered(coat, [x, 0.59, z], [xSide * 0.15, kneeY, kneeZ], 0.031, 0.023, 8, 3);
+    if (!front) ellipsoid(coat, xSide * 0.085, 0.75, -0.36, 0.105, 0.19, 0.18, 12, 8);
+    tapered(coat, [x, front ? 0.74 : 0.62, z], [xSide * 0.15, kneeY, kneeZ], 0.031, 0.023, 8, 3);
     tapered(coat, [xSide * 0.15, kneeY, kneeZ], [xSide * 0.155, 0.075, z + (front ? -0.02 : 0.035)], 0.024, 0.015, 8, 4);
     ellipsoid(hoof, xSide * 0.155, 0.034, z + (front ? -0.02 : 0.035), 0.043, 0.034, 0.063, 10, 6);
     // A narrow central cleft gives each hoof a readable cloven profile.
@@ -134,7 +134,7 @@ function deer(row) {
 
   // A compact tail and small coat tufts add finish without changing the body outline.
   tapered(coat, [0, 0.96, -0.48], [0, 0.99, -row.d / 2], 0.052, 0, 9, 4);
-  return { materials, textures: [], bake: { strength: 0.18, far: Math.max(0.16, row.h * 0.08) } };
+  return { materials, textures: [], bake: { strength: 0.06, far: Math.max(0.16, row.h * 0.08) } };
 }
 
 function fox(row) {
@@ -167,7 +167,8 @@ function fox(row) {
   // The long rear brush remains russet with the source's pale terminal tip.
   tapered(coat, [0, 0.29, -0.13], [0, 0.30, -0.36], 0.098, 0.096, 10, 4);
   tapered(coat, [0, 0.30, -0.36], [0, 0.335, -0.545], 0.096, 0.069, 10, 4);
-  tapered(ivory, [0, 0.335, -0.545], [0, 0.375, -row.d / 2], 0.069, 0, 10, 4);
+  tapered(coat, [0, 0.335, -0.545], [0, 0.355, -row.d / 2 + 0.074], 0.069, 0.052, 10, 4);
+  ellipsoid(ivory, 0, 0.365, -row.d / 2 + 0.041, 0.048, 0.052, 0.041, 12, 8);
 
   // Short legs and softly rounded paws stay clearly below the belly.
   for (const side of [-1, 1]) for (const front of [false, true]) {
@@ -175,7 +176,7 @@ function fox(row) {
     tapered(coat, [x, 0.22, z], [x * 1.04, 0.055, pawZ], 0.025, 0.017, 8, 3);
     ellipsoid(coat, x * 1.04, 0.032, pawZ, 0.038, 0.032, 0.057, 9, 5);
   }
-  return { materials, textures: [], bake: { strength: 0.18, far: Math.max(0.12, row.h * 0.18) } };
+  return { materials, textures: [], bake: { strength: 0.06, far: Math.max(0.12, row.h * 0.18) } };
 }
 
 function rabbit(row) {
@@ -202,9 +203,9 @@ function rabbit(row) {
   for (const side of [-1, 1]) {
     ellipsoid(dark, side * 0.052, 0.327, 0.207, 0.014, 0.02, 0.014, 10, 6);
     ellipsoid(glint, side * 0.048, 0.334, 0.219, 0.004, 0.005, 0.003, 8, 4);
-    const earX = side * 0.037;
-    ellipsoid(ivory, earX, 0.375, 0.115, 0.026, 0.0542, 0.022, 12, 8);
-    ellipsoid(rose, earX, 0.375, 0.136, 0.014, 0.038, 0.006, 12, 8);
+    const earX = side * 0.046;
+    ellipsoid(ivory, earX, 0.375, 0.14, 0.023, 0.0542, 0.021, 12, 8);
+    ellipsoid(rose, earX, 0.375, 0.159, 0.013, 0.038, 0.006, 12, 8);
   }
 
   // Four tucked legs and soft paws meet the floor; the rear puff reaches the original back boundary.
@@ -217,7 +218,7 @@ function rabbit(row) {
   // Tiny cheek-fur lobes soften the head-to-body transition without altering its outline.
   ellipsoid(ivory, -0.071, 0.285, 0.16, 0.023, 0.036, 0.04, 9, 5);
   ellipsoid(ivory, 0.071, 0.285, 0.16, 0.023, 0.036, 0.04, 9, 5);
-  return { materials, textures: [], bake: { strength: 0.18, far: Math.max(0.12, row.h * 0.18) } };
+  return { materials, textures: [], bake: { strength: 0.06, far: Math.max(0.12, row.h * 0.18) } };
 }
 
 export default async function make(row) {
