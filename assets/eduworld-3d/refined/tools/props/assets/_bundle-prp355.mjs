@@ -2,7 +2,7 @@
 // Only the display furniture is softened; all colours come from this asset's GLB.
 import { readFileSync } from 'node:fs';
 import { allParts, roundedBox, box, cylinder, decal } from '../../kit.mjs';
-import { PALETTE, drawing, metalTexture } from '../../style.mjs';
+import { drawing, metalTexture } from '../../style.mjs';
 
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld/';
 const TYPES = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
@@ -115,6 +115,67 @@ function atlasDecal(material, x, y, z, w, h, facing, cell) {
   }
 }
 
+function frameFace(frame, mesh, side, label, seam, cell) {
+  // Replace the central flat face with coplanar panels and an inlaid label.
+  // This avoids floating stickers or growth beyond the catalog footprint.
+  const kept = [];
+  for (let i = 0; i < mesh.indices.length; i += 3) {
+    const triangle = mesh.indices.slice(i, i + 3);
+    if (!triangle.every(index => Math.abs(mesh.normals[index * 3 + 2] - side) < 1e-6)) kept.push(...triangle);
+  }
+  mesh.indices = kept;
+  const radius = 0.005, left = frame.min[0] + radius, right = frame.max[0] - radius;
+  const bottom = frame.min[1] + radius, top = frame.max[1] - radius;
+  const z = side > 0 ? frame.max[2] : frame.min[2], facing = side > 0 ? '+z' : '-z';
+  const labelW = side > 0 ? 0.29 : 0.31, labelH = side > 0 ? 0.035 : 0.031;
+  const y = centre(frame)[1] - 0.002, seamY = frame.max[1] - 0.008;
+  const panel = (mat, x0, y0, x1, y1) => {
+    if (x1 > x0 && y1 > y0) decal(mat, (x0 + x1) / 2, (y0 + y1) / 2, z, x1 - x0, y1 - y0, facing);
+  };
+  panel(frame.material, left, bottom, right, y - labelH / 2);
+  panel(frame.material, left, y - labelH / 2, -labelW / 2, y + labelH / 2);
+  panel(frame.material, labelW / 2, y - labelH / 2, right, y + labelH / 2);
+  panel(frame.material, left, y + labelH / 2, right, seamY - 0.0009);
+  panel(seam, left, seamY - 0.0009, right, seamY + 0.0009);
+  panel(frame.material, left, seamY + 0.0009, right, top);
+  atlasDecal(label, 0, y, z, labelW, labelH, facing, cell);
+}
+
+function plinthLabel(p, material, cell) {
+  // Follow the original twelve-sided plinth instead of bridging it with a flat card.
+  const [cx, cy, cz] = centre(p), half = 0.053, height = 0.032;
+  const radius = size(p)[0] / 2, front = new Map();
+  for (const v of p.positions) {
+    const x = v[0] - cx, z = v[2] - cz;
+    if (z >= -1e-6 && Math.hypot(x, z) > radius * 0.9) {
+      const key = x.toFixed(7);
+      if (!front.has(key) || front.get(key)[1] < z) front.set(key, [x, z]);
+    }
+  }
+  const profile = [...front.values()].sort((a, b) => a[0] - b[0]);
+  const knots = [-half, ...profile.map(v => v[0]).filter(x => x > -half + 1e-6 && x < half - 1e-6), half];
+  const at = x => {
+    for (let i = 0; i < profile.length - 1; i++) {
+      const a = profile[i], b = profile[i + 1];
+      if (x >= a[0] - 1e-6 && x <= b[0] + 1e-6) return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+    }
+    throw Error('Plinth label outside original profile.');
+  };
+  const positions = [], normals = [], uvs = [], indices = [];
+  for (let i = 0; i < knots.length - 1; i++) {
+    const x0 = knots[i], x1 = knots[i + 1], z0 = at(x0), z1 = at(x1);
+    const length = Math.hypot(x1 - x0, z1 - z0), normal = [-(z1 - z0) / length, 0, (x1 - x0) / length];
+    const base = positions.length / 3;
+    for (const [x, y, z, v] of [[x0, -height / 2, z0, 1], [x1, -height / 2, z1, 1], [x1, height / 2, z1, 0], [x0, height / 2, z0, 0]]) {
+      positions.push(cx + x + normal[0] * 0.00025, cy + y, cz + z + normal[2] * 0.00025);
+      normals.push(...normal);
+      uvs.push(cell[0] + (x + half) / (2 * half) * (cell[2] - cell[0]), cell[1] + v * (cell[3] - cell[1]));
+    }
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  allParts().push({ material, positions, normals, uvs, indices, decal: true, box: { min: [...p.min], max: [...p.max] } });
+}
+
 async function labelAtlas(ink, paper) {
   const font = 'Noto Sans CJK KR,WenQuanYi Zen Hei,sans-serif';
   const text = (x, y, value, fontSize = 25, anchor = 'middle') => `<text x="${x}" y="${y}" fill="${hex(ink)}" font-family="${font}" font-size="${fontSize}" font-weight="500" text-anchor="${anchor}">${value}</text>`;
@@ -151,7 +212,7 @@ export default async function make(row) {
     if ((p.sourceMaterial === 0 || p.sourceMaterial === 1) && p.positions.length === 36) {
       const [x, y, z] = centre(p), [w, h, d] = size(p);
       const radius = p === frame ? 0.005 : p === top ? 0.002 : p.sourceMaterial === 1 ? 0.0025 : 0.004;
-      roundedBox(p.material, x, y, z, w, h, d, radius, { seg: 1, res: 2 });
+      p.mesh = roundedBox(p.material, x, y, z, w, h, d, radius, { seg: 1, res: 2 });
     } else retain(p, p.material);
   }
   const rubber = material(feet[0].color, 'Original charcoal rubber');
@@ -163,11 +224,6 @@ export default async function make(row) {
   materials.push({ name: 'Shared Korean lesson labels', texture: 0 });
   const ivory = top.color;
 
-  // A recessed joint follows the original painted frame, below its ivory laminate.
-  for (const side of [-1, 1]) {
-    box(seam, 0, frame.max[1] - 0.008, side * (row.d / 2 - 0.0004), row.w - 0.028, 0.0018, 0.001);
-    box(seam, side * (row.w / 2 - 0.0004), frame.max[1] - 0.008, 0, 0.001, 0.0018, row.d - 0.028);
-  }
   // Foot socket lips and leg fixing heads fit inside the original part envelopes.
   for (let i = 0; i < legs.length; i++) {
     const leg = legs[i], foot = feet[i], [x, , z] = centre(leg), [w, , d] = size(leg);
@@ -183,14 +239,32 @@ export default async function make(row) {
     box(ink, x, top.max[1] + 0.0011, z, 0.005, 0.0003, 0.0008);
   }
   const isNet = row.short.endsWith('002');
-  const frameY = centre(frame)[1];
-  atlasDecal(label, 0, frameY - 0.002, row.d / 2 + 0.0005, 0.29, 0.035, '+z', [0, isNet ? 0 : 0.25, 1, isNet ? 0.25 : 0.5]);
-  atlasDecal(label, 0, frameY - 0.002, -row.d / 2 - 0.0005, 0.31, 0.031, '-z', [0, 0.75, 1, 1]);
-  if (!isNet) {
+  frameFace(frame, frame.mesh, 1, label, seam, [0, isNet ? 0 : 0.25, 1, isNet ? 0.25 : 0.5]);
+  frameFace(frame, frame.mesh, -1, label, seam, [0, 0.75, 1, 1]);
+  if (isNet) {
+    const tiles = parts.filter(p => p.sourceMaterial === 2 && p.positions.length === 36);
+    for (let i = 0; i < tiles.length; i++) for (let j = i + 1; j < tiles.length; j++) {
+      const a = centre(tiles[i]), b = centre(tiles[j]);
+      const dx = Math.abs(a[0] - b[0]), dz = Math.abs(a[2] - b[2]);
+      const adjacentX = dz < 1e-5 && Math.abs(dx - 0.18) < 0.001;
+      const adjacentZ = dx < 1e-5 && Math.abs(dz - 0.18) < 0.001;
+      if (!adjacentX && !adjacentZ) continue;
+      const x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2, y = tiles[i].max[1] - 0.005;
+      cylinder(hardware, x, y, z, 0.0035, 0.043, { axis: adjacentX ? 'z' : 'x', seg: 8, res: 2 });
+      for (const sign of [-1, 1]) box(hardware, x + (adjacentX ? sign * 0.006 : 0), y - 0.002, z + (adjacentZ ? sign * 0.006 : 0), adjacentX ? 0.009 : 0.028, 0.002, adjacentZ ? 0.009 : 0.028);
+    }
+  } else {
     const plinths = parts.filter(p => p.sourceMaterial === 0 && p.positions.length !== 36).sort((a, b) => centre(a)[0] - centre(b)[0]);
     for (let i = 0; i < plinths.length; i++) {
       const p = plinths[i], [x, y] = centre(p);
-      atlasDecal(label, x, y, p.max[2] + 0.0006, 0.104, 0.031, '+z', [i / 3, 0.5, (i + 1) / 3, 0.75]);
+      plinthLabel(p, label, [i / 3, 0.5, (i + 1) / 3, 0.75]);
+      const radius = size(p)[0] / 2;
+      cylinder(seam, x, p.min[1] + 0.008, 0, radius + 0.00025, 0.002, { seg: 12, caps: false, res: 2 });
+      for (const sign of [-1, 1]) {
+        const bx = x + sign * radius * 0.55, bz = -radius * 0.40;
+        cylinder(hardware, bx, p.max[1] + 0.0005, bz, 0.0034, 0.001, { seg: 8, res: 2 });
+        box(ink, bx, p.max[1] + 0.0011, bz, 0.0042, 0.0003, 0.0007);
+      }
     }
   }
   return {
