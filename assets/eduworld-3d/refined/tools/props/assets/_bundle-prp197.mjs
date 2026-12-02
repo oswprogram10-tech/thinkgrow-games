@@ -4,12 +4,12 @@ import { roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { fabricTexture, labelTexture } from '../../style.mjs';
 
 const looks = {
-  'c132-high-school-learner-001-v1': { clothes: [118, 152, 166], skin: [175, 105, 67], hair: [31, 22, 18], glasses: false, child: false, pony: false, kind: 'book', title: '학습 노트', sub: '오늘도 화이팅' },
-  'c132-high-school-learner-002-v1': { clothes: [171, 125, 147], skin: [101, 48, 28], hair: [19, 18, 17], glasses: false, child: false, pony: false, kind: 'tablet', title: '수업 준비', sub: '배움 중' },
-  'c132-adult-learner-001-v1': { clothes: [136, 154, 101], skin: [204, 128, 81], hair: [66, 37, 20], glasses: true, child: false, pony: true, kind: 'book', title: '배움 노트', sub: '오늘의 기록' },
-  'c132-adult-learner-002-v1': { clothes: [136, 130, 179], skin: [212, 155, 110], hair: [96, 66, 41], glasses: true, child: false, pony: false, kind: 'tablet', title: '학습 화면', sub: '함께 배워요' },
-  'c132-preschool-learner-001-v1': { clothes: [118, 152, 166], skin: [149, 77, 44], hair: [66, 37, 20], glasses: true, child: true, pony: false, kind: 'book', title: '그림 노트', sub: '즐겁게 배워요' },
-  'c132-preschool-learner-002-v1': { clothes: [171, 125, 147], skin: [125, 67, 42], hair: [96, 66, 41], glasses: true, child: true, pony: false, kind: 'book', title: '오늘의 책', sub: '참 잘했어요' },
+  'c132-high-school-learner-001-v1': { clothes: [118, 152, 166], skin: [175, 105, 67], hair: [31, 22, 18], glasses: false, child: false, pony: false, xAdjust: -0.0000355, kind: 'book', title: '학습 노트', sub: '오늘도 화이팅' },
+  'c132-high-school-learner-002-v1': { clothes: [171, 125, 147], skin: [101, 48, 28], hair: [19, 18, 17], glasses: false, child: false, pony: false, xAdjust: -0.000161, kind: 'tablet', title: '수업 준비', sub: '배움 중' },
+  'c132-adult-learner-001-v1': { clothes: [136, 154, 101], skin: [204, 128, 81], hair: [66, 37, 20], glasses: true, child: false, pony: true, xAdjust: -0.0002235, kind: 'book', title: '배움 노트', sub: '오늘의 기록' },
+  'c132-adult-learner-002-v1': { clothes: [136, 130, 179], skin: [212, 155, 110], hair: [96, 66, 41], glasses: true, child: false, pony: false, xAdjust: -0.000349, kind: 'tablet', title: '학습 화면', sub: '함께 배워요' },
+  'c132-preschool-learner-001-v1': { clothes: [118, 152, 166], skin: [149, 77, 44], hair: [66, 37, 20], glasses: true, child: true, pony: false, xAdjust: 0.0014095, kind: 'book', title: '그림 노트', sub: '즐겁게 배워요' },
+  'c132-preschool-learner-002-v1': { clothes: [171, 125, 147], skin: [125, 67, 42], hair: [96, 66, 41], glasses: true, child: true, pony: false, xAdjust: 0.0012615, kind: 'book', title: '오늘의 책', sub: '참 잘했어요' },
 };
 
 const rgb = (c) => [...c.map((v) => v / 255), 1];
@@ -44,7 +44,7 @@ export default async function make(row) {
   const itemH = child ? H * 0.16 : look.kind === 'tablet' ? H * 0.14 : H * (row.short.includes('adult') ? 0.162 : 0.205);
   const itemD = D * 0.075;
   const itemZ = D * 0.4625;
-  const itemFront = itemZ + itemD / 2 + 0.001;
+  const itemFront = itemZ + itemD / 2;
 
   // Low, rounded shoes; trousers are split into two visible legs with a soft waist seam.
   const footH = child ? H * 0.075 : H * 0.062;
@@ -72,7 +72,7 @@ export default async function make(row) {
   const torsoH = child ? H * 0.245 : H * 0.25;
   const torsoW = W * (child ? 0.57 : 0.56);
   const torsoD = D * 0.315;
-  soft(CLOTH, 0, torsoY, bodyZ, torsoW, torsoH, torsoD, 0.042, 0.16);
+  soft(CLOTH, 0, torsoY, bodyZ, torsoW, torsoH, torsoD, 0.06, 0.16);
   const torsoFront = bodyZ + torsoD / 2 + 0.002;
   const collarY = torsoY + torsoH * 0.47;
   soft(CLOTH, 0, collarY, torsoFront + D * 0.012, W * 0.19, H * 0.042, D * 0.038, 0.009, 0.25);
@@ -84,7 +84,7 @@ export default async function make(row) {
   // Two shallow chest pockets, topstitch marks and tiny pocket corners.
   for (const s of [-1, 1]) {
     const px = s * torsoW * 0.29, py = torsoY + torsoH * 0.20;
-    flat(CLOTH, px, py, torsoFront + 0.003, torsoW * 0.19, torsoH * 0.17, D * 0.018);
+    flat(CLOTH, px, py, torsoFront + 0.003, torsoW * 0.13, torsoH * 0.12, D * 0.018);
     flat(TRIM, px, py + torsoH * 0.075, torsoFront + D * 0.015, torsoW * 0.15, H * 0.003, D * 0.002);
   }
   // Short shoulder-to-wrist sleeves, cuffs, folded forearms and hands supporting the portable item.
@@ -92,11 +92,18 @@ export default async function make(row) {
   const handY = itemY - itemH * 0.10;
   const handW = W * 0.105;
   const sleeveD = D * 0.19;
+  const sleeveAngle = 24 * Math.PI / 180;
+  const sleeveH = H * 0.065;
+  const sleeveX = W / 2 - W * 0.35 / 2 * Math.cos(sleeveAngle) - sleeveH / 2 * Math.sin(sleeveAngle) + look.xAdjust;
   for (const s of [-1, 1]) {
-    soft(CLOTH, s * W * 0.32, shoulderY - H * 0.02, bodyZ + D * 0.015, W * 0.28, H * 0.085, sleeveD, 0.018, 0.16);
-    soft(CLOTH, s * W * 0.40, (shoulderY + handY) * 0.5, D * 0.12, W * 0.20, Math.abs(shoulderY - handY) + H * 0.045, D * 0.12, 0.018, 0.17);
-    flat(TRIM, s * W * 0.442, handY + H * 0.024, D * 0.245, W * 0.095, H * 0.024, D * 0.08);
-    const hx = s * (W / 2 - handW / 2);
+    const sleeveY = shoulderY - H * 0.02, sleeveZ = bodyZ + D * 0.015;
+    const sleeve = soft(CLOTH, s * sleeveX, sleeveY, sleeveZ, W * 0.35, sleeveH, sleeveD, 0.025, 0.14);
+    transform(sleeve, { rotZ: -s * 12, about: [s * sleeveX, sleeveY, sleeveZ] });
+    const forearmY = (shoulderY + handY) * 0.5;
+    const forearm = soft(CLOTH, s * W * 0.32, forearmY, D * 0.29, W * 0.28, H * 0.065, D * 0.22, 0.02, 0.14);
+    transform(forearm, { rotZ: s * 22, about: [s * W * 0.32, forearmY, D * 0.29] });
+    flat(TRIM, s * W * 0.265, handY + H * 0.024, D * 0.382, W * 0.09, H * 0.024, D * 0.075);
+    const hx = s * (itemW * 0.5 - handW * 0.42);
     soft(SKIN, hx, handY, itemFront - D * 0.045, handW, H * (child ? 0.054 : 0.048), D * 0.075, 0.012, 0.24);
     // A thumb lies over the near edge; two fine finger creases make the grip readable.
     soft(SKIN, s * (itemW * 0.46), handY + H * 0.005, itemFront - D * 0.025, W * 0.042, H * 0.026, D * 0.025, 0.008, 0.3);
@@ -112,7 +119,7 @@ export default async function make(row) {
       const y = itemY + itemH * (0.18 - i * 0.12);
       flat(TRIM, 0, y, itemFront - D * 0.004, itemW * 0.61, H * 0.0045, D * 0.002);
     }
-    decal(LABEL, itemW * 0.21, itemY - itemH * 0.27, itemFront + 0.0003, itemW * 0.42, itemH * 0.25, '+z');
+    decal(LABEL, itemW * 0.21, itemY - itemH * 0.27, itemFront + 0.00015, itemW * 0.42, itemH * 0.25, '+z');
     // Three exposed paper edges and a small corner tab.
     for (let i = 0; i < 2; i++) flat(IVORY, itemW * 0.31, itemY - itemH * (0.48 + i * 0.018), itemZ, itemW * 0.19, H * 0.0035, itemD * 0.82);
     flat(TRIM, itemW * 0.405, itemY + itemH * 0.40, itemFront - D * 0.015, itemW * 0.055, itemH * 0.075, D * 0.012);
@@ -133,8 +140,11 @@ export default async function make(row) {
   // Neck and head. Rounded facial planes, ears and deliberately small features preserve the source's friendly scale.
   const neckH = child ? H * 0.075 : H * 0.065;
   soft(SKIN, 0, headBottom + neckH * 0.48, headZ, headW * 0.38, neckH, headD * 0.58, 0.012, 0.16);
-  soft(SKIN, 0, headY, headZ, headW, headH, headD, 0.045, 0.12);
+  soft(SKIN, 0, headY, headZ, headW, headH, headD, Math.min(headW * 0.33, headH * 0.2, headD * 0.43), 0.10);
   const faceZ = headZ + headD * 0.5 + D * 0.006;
+  // A smooth hair cap covers the rear of the skull in the back view, matching the source hairstyle colour.
+  soft(HAIR, 0, headY - headH * 0.015, headZ - headD * 0.41, headW * 0.98, headH * 0.86, headD * 0.205,
+    Math.min(headW * 0.18, headH * 0.12, headD * 0.09), 0.12);
   for (const s of [-1, 1]) {
     soft(SKIN, s * headW * 0.49, headY - headH * 0.025, headZ, headW * 0.16, headH * 0.23, headD * 0.34, 0.012, 0.2);
     const eyeX = s * headW * 0.23, eyeY = headY + headH * 0.055;
@@ -151,8 +161,8 @@ export default async function make(row) {
   soft(HAIR, 0, crownBottom + crownH * 0.5, headZ - D * 0.015, headW * 1.02, crownH, headD * 1.08, 0.025, 0.12);
   if (child) {
     // Soft bucket cap with a forward brim and stitched band; hat colour matches the source garment, not the sibling.
-    soft(CLOTH, 0, H - H * 0.045, headZ + D * 0.01, headW * 1.32, H * 0.09, headD * 1.28, 0.03, 0.11);
-    soft(CLOTH, 0, H - H * 0.074, headZ + D * 0.04, headW * 1.48, H * 0.025, headD * 1.55, 0.012, 0.12);
+    soft(CLOTH, 0, H - H * 0.045, headZ + D * 0.01, headW * 1.32, H * 0.09, headD * 1.28, 0.04, 0.11);
+    soft(CLOTH, 0, H - H * 0.074, headZ + D * 0.04, headW * 1.48, H * 0.025, headD * 1.55, 0.02, 0.12);
     flat(TRIM, 0, H - H * 0.075, headZ + D * 0.04 + headD * 0.79, headW * 0.82, H * 0.0035, D * 0.002);
   } else {
     for (const s of [-1, 1]) {
@@ -160,11 +170,11 @@ export default async function make(row) {
       soft(HAIR, s * headW * 0.48, headY - headH * 0.30, headZ - D * 0.015, headW * 0.11, headH * 0.24, headD * 0.55, 0.012, 0.2);
     }
     if (look.pony) {
-      const pony = soft(HAIR, headW * 0.16, headY - headH * 0.51, -D * 0.34, headW * 0.40, headH * 0.62, D * 0.32, 0.025, 0.1);
-      transform(pony, { rotZ: -12, about: [headW * 0.16, headY - headH * 0.51, -D * 0.34] });
+      const pony = soft(HAIR, headW * 0.10, headY - headH * 0.50, -D * 0.34, headW * 0.22, headH * 0.42, D * 0.32, 0.022, 0.1);
+      transform(pony, { rotZ: -12, about: [headW * 0.10, headY - headH * 0.50, -D * 0.34] });
     } else {
       // A short nape lock gives the rear silhouette its measured depth while reading as hair, not a carried pack.
-      soft(HAIR, headW * 0.10, headY - headH * 0.48, -D * 0.34, headW * 0.28, headH * 0.30, D * 0.32, 0.025, 0.12);
+      soft(HAIR, headW * 0.08, headY - headH * 0.48, -D * 0.34, headW * 0.14, headH * 0.15, D * 0.32, 0.012, 0.12);
     }
   }
 

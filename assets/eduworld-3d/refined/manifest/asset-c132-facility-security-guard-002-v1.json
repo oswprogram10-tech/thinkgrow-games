@@ -1,0 +1,8 @@
+{
+ "model:ew3d-c132-facility-security-guard-002-v1": {
+  "file": "ew3d-c132-facility-security-guard-002-v1.glb",
+  "refines": "95d76c282b5354dc185e17bb3dc3cf933e5df5060a66eb84ccb54351e1985adb",
+  "role": "prop",
+  "path": "assets/library/characters/expansion-132x2/059-facility-security-guard/ew3d-c132-facility-security-guard-002-v1.glb"
+ }
+}

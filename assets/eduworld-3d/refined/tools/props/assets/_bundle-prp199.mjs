@@ -208,9 +208,7 @@ export default async function make(row) {
   // shoe.  The components remain in exactly their original positions.
   const shoes = cs.filter(c => c.center[1] < 0.2 && c.size[0] > 0.10).sort((a, b) => a.center[0] - b.center[0]).slice(0, 2);
   for (const shoe of shoes) {
-    rb(uniformShade, shoe.center[0], shoe.min[1] + 0.006, shoe.max[2] + 0.001, shoe.size[0] * 0.78, 0.009, shoe.size[2] * 0.36, 0.002);
     for (const z of [shoe.center[2] + shoe.size[2] * 0.16, shoe.center[2] + shoe.size[2] * 0.30]) rb(steelMat, shoe.center[0], shoe.max[1] + 0.001, z, shoe.size[0] * 0.42, 0.004, 0.004, 0.001);
-    rb(pantsMat, shoe.center[0], shoe.max[1] - 0.012, shoe.min[2] + 0.007, shoe.size[0] * 0.23, shoe.size[1] * 0.32, 0.006, 0.002);
   }
 
   // Small sleeve snaps follow both the lowered and raised arm poses.
