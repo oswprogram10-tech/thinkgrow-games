@@ -298,15 +298,15 @@ function addFinRidges(row, fins, bodyMaterial, isWhale) {
 }
 
 function whaleTubercles(row, head, bodyMaterial) {
-  const b = head.box, s = row.w / 7.24382;
+  const b = head.box, s = row.w / 7.2438;
   for (const side of [-1, 1]) for (let j = 0; j < 3; j++) {
-    const z = b.center[2] + b.size[2] * (.10 + j * .14), y = b.center[1] + b.size[1] * (.11 + (j % 2) * .08);
-    const hit = raySurface(head, [side * (b.max[0] + .35), y, z], [-side, 0, 0], .0007);
-    if (hit) addSurfaceEllipsoid(bodyMaterial, hit, [.030 * s, .024 * s, .019 * s], 8, 5);
+    const z = b.center[2] + b.size[2] * (.16 + j * .16), y = b.center[1] + b.size[1] * (.11 + (j % 2) * .09);
+    const hit = raySurface(head, [side * (b.max[0] + .35), y, z], [-side, 0, 0], .0008);
+    if (hit) addSurfaceEllipsoid(bodyMaterial, hit, [.046 * s, .035 * s, .031 * s], 9, 6);
   }
 }
 
-function belugaMouth(row, head, bodyMaterial) {
+function makeMouthSeam(row, head, darkMaterial) {
   const b = head.box, points = [], half = b.size[0] * .29, zStart = b.max[2] + b.size[2] * .55;
   for (let i = 0; i <= 14; i++) {
     const t = i / 14, x = (t * 2 - 1) * half, curve = (t * 2 - 1) ** 2;
@@ -314,7 +314,34 @@ function belugaMouth(row, head, bodyMaterial) {
     points.push([x, y, zStart]);
   }
   const path = samplesAlong(head, points, [0, 0, -1], .0014);
-  if (path.length >= 9) makeRaisedStroke(bodyMaterial, path, row.w * .0025, 7);
+  if (path.length >= 9) makeRaisedStroke(darkMaterial, path, row.w * (row.short.includes('beluga') ? .0024 : .0010), 7);
+}
+
+function sourcePoint(point, source, scale) {
+  return [point[0], point[1], point[2]].map((v, k) => (v - (k === 0 || k === 2 ? source.sourceBox.center[k] : source.sourceBox.min[k])) * scale.factor[k]);
+}
+
+function blowholeRim(source, scale, body, bodyMaterial, swatchMaterial) {
+  const spots = source.components.filter((c) => c.primitiveIndex === 1 && c.faces.some((f) => f.colorKey !== source.darkKey));
+  const holes = source.components.filter((c) => c.primitiveIndex === 1 && c.originalBox.size[1] < .08 && c.originalBox.center[1] > source.sourceBox.size[1] * .55 && c.originalBox.size[2] < source.sourceBox.size[2] * .06);
+  const sourceHoleBounds = holes.length ? holes.map((part) => part.originalBox) : [];
+  const centers = sourceHoleBounds.length
+    ? sourceHoleBounds.map((b) => b.center)
+    : source.anchors.blowhole ? [source.anchors.blowhole] : [];
+  const r = source.sourceBox.size[0] > 3 ? .12 : .042;
+  for (const center of centers) {
+    const c = sourcePoint(center, source, scale), path = [];
+    for (let i = 0; i <= 16; i++) {
+      const a = i / 16 * Math.PI * 2;
+      const hit = raySurface(body, [c[0] + Math.cos(a) * r * scale.factor[0], body.box.max[1] + .5, c[2] + Math.sin(a) * r * scale.factor[2]], [0, -1, 0], .0008);
+      if (hit) path.push(hit);
+    }
+    if (path.length > 9) makeRaisedStroke(bodyMaterial, path, r * scale.factor[0] * .055, 6);
+  }
+  // The original blowhole's own dark insets remain untouched; the pale rim is
+  // only placed on its surrounding original-colour body surface.
+  void swatchMaterial;
+  void spots;
 }
 
 function sourcePalette(source) {
@@ -348,15 +375,22 @@ export default async function make(row) {
     made.push(surface);
   }
   const bodyMaterial = materialMap.get(palette.bodyKey);
+  const darkMaterial = palette.darkKey === undefined ? bodyMaterial : materialMap.get(palette.darkKey);
+  const torso = made.filter((part) => part.primitiveIndex === 0).sort((a, b) => b.positions.length - a.positions.length)[0];
   const fins = made.filter((part) => part.primitiveIndex === 0 && Math.abs(part.box.center[0]) > row.w * (isWhale ? .15 : .20) && part.box.size[0] > row.w * (isWhale ? .28 : .24));
   addFinRidges(row, fins, bodyMaterial, isWhale);
 
   if (isWhale) {
     const head = made.filter((part) => part.primitiveIndex === 0 && Math.abs(part.box.center[0]) < row.w * .08 && part.box.size[2] > row.d * .16).sort((a, b) => b.box.max[2] - a.box.max[2])[0];
-    if (head) whaleTubercles(row, head, bodyMaterial);
+    if (head) {
+      whaleTubercles(row, head, bodyMaterial);
+      makeMouthSeam(row, head, darkMaterial);
+    }
+    if (torso) blowholeRim(source, scale, torso, bodyMaterial, darkMaterial);
   } else {
     const head = made.filter((part) => part.primitiveIndex === 0 && Math.abs(part.box.center[0]) < row.w * .08 && part.box.size[2] > row.d * .17).sort((a, b) => b.box.max[2] - a.box.max[2])[0];
-    if (head) belugaMouth(row, head, bodyMaterial);
+    if (head) makeMouthSeam(row, head, darkMaterial);
+    if (torso) blowholeRim(source, scale, torso, bodyMaterial, darkMaterial);
   }
 
   const pointCount = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);

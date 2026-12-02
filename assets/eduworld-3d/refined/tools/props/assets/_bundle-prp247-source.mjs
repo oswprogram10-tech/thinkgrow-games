@@ -47,8 +47,11 @@ export function readOriginal(short) {
       const find = (i) => parent[i] === i ? i : (parent[i] = find(parent[i]));
       const triangles = [];
       for (let i = 0; i < indices.length; i += 3) {
-        const tri = indices.slice(i, i + 3).map((v) => remap[v]);
+        const originalIds = indices.slice(i, i + 3), tri = originalIds.map((v) => remap[v]);
         if (new Set(tri).size !== 3) continue;
+        // Coincident seam vertices can have different paint colors. Keep the
+        // per-face colors before welding positions to measure connected parts.
+        tri.colors = originalIds.map((id) => colors[id].slice(0, 3).map((v, k) => v * factor[k]));
         parent[find(tri[1])] = find(tri[0]);
         parent[find(tri[2])] = find(tri[0]);
         triangles.push(tri);
@@ -69,7 +72,7 @@ export function readOriginal(short) {
         }
         const base = [...histogram].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number);
         components.push({ index: components.length, material: primitive.material, positions: P, colors: C,
-          indices: faces.flatMap((tri) => tri.map((id) => map.get(id))), base,
+          indices: faces.flatMap((tri) => tri.map((id) => map.get(id))), faceColors: faces.map((tri) => tri.colors), base,
           palette: [...histogram.keys()].map((key) => key.split(',').map(Number)),
           box: bounds(P), colorCount: histogram.size });
       }

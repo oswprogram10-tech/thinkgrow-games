@@ -1,13 +1,11 @@
 // Rounded, source-faithful refinement for the donkey, pig, llama, horse, cattle
 // and alpaca. Every base material and component bound is measured per original.
 import { allParts } from '../../kit.mjs';
-import { PALETTE, paintTexture } from '../../style.mjs';
 import { readOriginal, bounds } from './_bundle-prp247-source.mjs';
-import { add, sub, mul, unit, ellipsoid, refineComponent, stroke, surface, fitCatalog } from './_bundle-prp247-geometry.mjs';
+import { mul, ellipsoid, smoothPatchedBody, refineComponent, stroke, surface, fitCatalog } from './_bundle-prp247-geometry.mjs';
+import { grainBase, coatGrain } from './_bundle-prp247-texture.mjs';
 
 const MEMBERS = new Set(['donkey', 'pig', 'llama', 'horse', 'cattle', 'alpaca'].map((animal) => `a160-${animal}-001-v1`));
-const srgbToLinear = (v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-const grainBase = PALETTE.white.map((v) => srgbToLinear(v / 255));
 
 function setup(short) {
   if (short.includes('donkey') || short.includes('horse')) return {
@@ -55,16 +53,18 @@ function addFaceDetails(parts, source, m, ids, unitScale) {
   }
   if (lip.length > 2) stroke(m.featureInk, lip, unitScale * 0.0065, 4);
 
-  // Two embedded nostrils and four whisker follicles give the broad original
-  // muzzle a readable soft nose without changing its source-sized outline.
-  const nostrilR = [Math.min(b.size[0] * 0.055, unitScale * 0.018),
-    Math.min(b.size[1] * 0.065, unitScale * 0.014), Math.min(b.size[2] * 0.022, unitScale * 0.007)];
-  const noseY = b.center[1] + b.size[1] * 0.05;
-  for (const side of [-1, 1]) {
-    const x = b.center[0] + side * b.size[0] * 0.23;
-    const hit = surface(muzzle, [x, noseY, b.max[2] + b.size[2] * 0.42], [0, 0, -1], 0);
-    if (hit) ellipsoid(m.featureInk, [hit.point[0], hit.point[1], hit.point[2] - nostrilR[2] * 0.2], nostrilR);
+  // Fine rims follow the two existing source nostrils; their original dark
+  // centers, size and position remain intact. No extra nostrils are introduced.
+  for (const id of [ids.muzzle + 1, ids.muzzle + 3]) {
+    const nb = source.components[id].box, rim = [];
+    for (let i = 0; i <= 6; i++) {
+      const angle = i / 6 * Math.PI * 2;
+      rim.push([nb.center[0] + Math.cos(angle) * nb.size[0] * 0.45,
+        nb.center[1] + Math.sin(angle) * nb.size[1] * 0.45, nb.center[2] + nb.size[2] * 0.30]);
+    }
+    stroke(m.faceShade, rim, unitScale * 0.0035, 4);
   }
+  // Four tiny follicles sit embedded in the muzzle rather than changing it.
   const follicleR = unitScale * 0.006;
   for (const side of [-1, 1]) for (const level of [0, 1]) {
     const x = b.center[0] + side * b.size[0] * (0.31 + level * 0.11);
@@ -241,8 +241,9 @@ export default async function make(row) {
   const componentParts = [];
   for (const component of source.components) {
     const isPatchedBody = cattleCoat && component.index === 0;
-    const refined = refineComponent(component, materialFor(component), smooth.has(component.index) ? 1 : 0,
-      1, isPatchedBody ? null : (color) => materialFor({ base: color }, 1, 'original coat marking'), isPatchedBody);
+    const refined = isPatchedBody ? smoothPatchedBody(component, materialFor(component)) :
+      refineComponent(component, materialFor(component), smooth.has(component.index) ? 1 : 0,
+        1, (color) => materialFor({ base: color }, 1, 'original coat marking'));
     const group = Array.isArray(refined) ? refined : [refined];
     componentParts[component.index] = group;
     parts[component.index] = group[0];
@@ -257,6 +258,16 @@ export default async function make(row) {
   addManeDetails(parts, m, ids, unitScale);
   addFleeceDetails(parts, m, row.short, unitScale);
 
+  // Fine surface strokes must never enlarge the animal and trigger a global
+  // rescale of its anatomy. Clip only new detail vertices to the original
+  // envelope, keeping all measured source parts untouched.
+  for (const part of allParts().filter((part) => part.sourceIndex === undefined)) {
+    part.positions = part.positions.map((value, i) => {
+      const k = i % 3;
+      return Math.max(source.box.min[k] + 0.0001, Math.min(source.box.max[k] - 0.0001, value));
+    });
+    part.box = bounds(part.positions);
+  }
   const scale = fitCatalog(row);
   if (scale.some((v) => Math.abs(v - 1) > 0.03)) throw Error(`Added detail changed ${row.short} silhouette: ${scale.join(',')}`);
   for (let i = 0; i < source.components.length; i++) {
@@ -267,6 +278,6 @@ export default async function make(row) {
   }
   const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
   if (points > 6000) throw Error(`${row.short} exceeds 6000 points: ${points}`);
-  const textures = [await paintTexture(PALETTE.white, { seed: 247, size: 128, chips: 1 })];
+  const textures = [await coatGrain()];
   return { materials, textures, bake: { strength: 0.20, far: 0.10, rays: 24 } };
 }

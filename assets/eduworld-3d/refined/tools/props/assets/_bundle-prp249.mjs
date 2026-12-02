@@ -163,6 +163,16 @@ function addRostrumSeam(head, beak, material) {
   if (path.length > 4) stroke(material, path, Math.max(.0015, h.size[0] * .006), 5, true);
 }
 
+function addDorsalTrace(part, material, radiusScale = .008) {
+  const b = part.box, path = [];
+  for (let i = 0; i <= 12; i++) {
+    const z = b.min[2] + b.size[2] * (.28 + i * .036);
+    const hit = surface(part, [b.center[0], b.max[1] + b.size[1] * .12 + .003, z], [0, -1, 0], -.0003);
+    if (hit) path.push(hit.point);
+  }
+  if (path.length > 6) stroke(material, path, Math.max(.002, Math.min(b.size[0], b.size[1]) * radiusScale), 5, true);
+}
+
 export default async function make(row) {
   if (!MEMBERS.has(row.short)) throw Error('Not a prp249 asset: ' + row.short);
   const species = row.short.slice(5, -7), source = readOriginal(row.short), materials = [], byColor = new Map(), parts = [];
@@ -207,6 +217,7 @@ export default async function make(row) {
       if (path.length > 5) stroke(softLineId, path, .014, 5, true);
     }
     addFinSeams(parts, [3, 4], softLineId, 3);
+    addDorsalTrace(body, softLineId, .012);
     const blowholes = source.components.filter((c) => c.index >= 17 && c.index <= 18);
     for (const hole of blowholes) addTopRing(body, hole.box.center, .16, .19, softLineId, .012);
     addFinSeams(parts, [6], lineId, 2);
@@ -221,13 +232,16 @@ export default async function make(row) {
       if (path.length > 2) stroke(lineId, path, Math.max(.001, b.size[0] * .045), 4, true);
     }
     addMammalFolds(parts[1], softLineId, 3, .02);
+    addDorsalTrace(body, softLineId, .016);
     for (const side of [-1, 1]) addFurTracks(parts[0], side, softLineId, 4);
   } else if (species === 'seal') {
     addFinSeams(parts, [3, 4, 5, 6], softLineId, 2);
     addMammalFolds(parts[1], softLineId, 3, .018);
+    addDorsalTrace(body, softLineId, .018);
     for (const side of [-1, 1]) addFurTracks(body, side, softLineId, 5);
   } else if (species === 'orca') {
     addFinSeams(parts, [3, 4, 6], softLineId, 2);
+    addDorsalTrace(body, softLineId, .012);
     const blowhole = source.components.find((c) => c.index === 17);
     if (blowhole) addTopRing(body, blowhole.box.center, .075, .095, softLineId, .004);
     const belly = parts[8], b = belly.box;
@@ -240,6 +254,7 @@ export default async function make(row) {
   } else if (species === 'bottlenose-dolphin') {
     addFinSeams(parts, [3, 4, 6], softLineId, 2);
     addRostrumSeam(parts[1], parts[2], lineId);
+    addDorsalTrace(body, softLineId, .015);
     const blowhole = source.components.find((c) => c.index === 12);
     if (blowhole) addTopRing(parts[1], blowhole.box.center, .018, .023, softLineId, .0014);
     addFurTracks(body, -1, softLineId, 4);
@@ -250,6 +265,7 @@ export default async function make(row) {
       addFurTracks(parts[1], side, softLineId, 3);
     }
     addFinSeams(parts, [2, 3, 5, 6, 7], lineId, 2);
+    addDorsalTrace(body, softLineId, .02);
     // A tiny nose uses the same dark tone as the source's eyes and sits on the
     // cream face; source face/body colours remain on their own parts.
     const face = parts[1], b = face.box;

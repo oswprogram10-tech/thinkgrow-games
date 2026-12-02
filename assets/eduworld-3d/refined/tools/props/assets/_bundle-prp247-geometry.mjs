@@ -52,6 +52,34 @@ export function ellipsoid(material, center, radii, longitude = 6, latitude = 4) 
   return mesh(material, P, I, N);
 }
 
+export function sourcePigments(part, colors, base) {
+  const pigment = colors.flatMap((color) => color.map((value, k) => value / base[k]));
+  let baked = pigment.slice();
+  Object.defineProperty(part, 'colors', {
+    enumerable: true,
+    get: () => baked,
+    set: (occlusion) => { baked = occlusion.map((value, i) => value * pigment[i]); },
+  });
+  return part;
+}
+
+export function smoothPatchedBody(component, material) {
+  const b = component.box;
+  const part = ellipsoid(material, b.center, b.size.map((v) => v / 2), 64, 32);
+  const original = { positions: component.positions, indices: component.indices,
+    normals: normals(component.positions, component.indices) };
+  const colors = [];
+  for (let i = 0; i < part.positions.length; i += 3) {
+    const point = part.positions.slice(i, i + 3), outward = unit(sub(point, b.center));
+    const origin = add(b.center, mul(outward, Math.max(...b.size) * 2));
+    const hit = surface(original, origin, mul(outward, -1));
+    colors.push(hit ? [0, 1, 2].map((k) => hit.ids.reduce((sum, id, j) =>
+      sum + (component.faceColors?.[hit.triangleIndex]?.[j]?.[k] ?? component.colors[id][k]) * hit.weights[j], 0)) : component.base.slice());
+  }
+  part.sourceIndex = component.index;
+  return sourcePigments(part, colors, component.base);
+}
+
 // One Loop pass softens the source's broad polygon facets, then the result is
 // fitted to that source component's own exact box so ears, limbs and features
 // retain their original centres and dimensions.
@@ -115,13 +143,7 @@ export function refineComponent(component, material, passes = 0, smoothing = 1, 
     // The kit supplies AO through this standard color property after make().
     // Preserve the measured source vertex pigments while multiplying that AO,
     // so smooth patches retain their original position and interpolated edge.
-    const pigment = C.flatMap((color) => color.map((value, k) => value / component.base[k]));
-    let baked = pigment.slice();
-    Object.defineProperty(part, 'colors', {
-      enumerable: true,
-      get: () => baked,
-      set: (occlusion) => { baked = occlusion.map((value, i) => value * pigment[i]); },
-    });
+    sourcePigments(part, C, component.base);
     part.sourceIndex = component.index;
     return part;
   }
@@ -171,7 +193,7 @@ export function stroke(material, path, radius, sides = 4) {
 }
 
 export function surface(part, origin, direction, lift = 0) {
-  let best = Infinity, normal, point;
+  let best = Infinity, normal, point, triangle, weights, triangleIndex;
   const ray = unit(direction), P = part.positions;
   for (let i = 0; i < part.indices.length; i += 3) {
     const ids = part.indices.slice(i, i + 3), [a, b, c] = ids.map((id) => P.slice(id * 3, id * 3 + 3));
@@ -183,8 +205,9 @@ export function surface(part, origin, direction, lift = 0) {
     normal = unit(ids.reduce((n, id, j) => add(n,
       mul(part.normals.slice(id * 3, id * 3 + 3), [1 - u - v, u, v][j])), [0, 0, 0]));
     point = add(add(origin, mul(ray, t)), mul(normal, lift));
+    triangle = ids; weights = [1 - u - v, u, v]; triangleIndex = i / 3;
   }
-  return point ? { point, normal } : null;
+  return point ? { point, normal, ids: triangle, weights, triangleIndex } : null;
 }
 
 export function fitCatalog(row) {
