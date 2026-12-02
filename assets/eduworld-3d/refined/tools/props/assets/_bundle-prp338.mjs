@@ -309,15 +309,16 @@ function makeLobster(row) {
     bbox([0.0139, 0.0601, 0.0783], [0.0585, 0.0958, 0.1742]),
   ];
   for (let i = 0; i < feelerBoxes.length; i++) {
-    const b = scaleBox(feelerBoxes[i], s), cx = (b.min[0] + b.max[0]) / 2, cy = (b.min[1] + b.max[1]) / 2;
-    const sway = i % 2 ? -1 : 1;
+    const b = scaleBox(feelerBoxes[i], s), sign = i < 2 ? -1 : 1;
+    const x0 = sign > 0 ? b.min[0] : b.max[0], x1 = sign > 0 ? b.max[0] : b.min[0], dx = x1 - x0;
     const raw = [
-      [cx, cy, b.min[2] + 0.002, 0.0015],
-      [sway > 0 ? b.min[0] + 0.002 : b.max[0] - 0.002, b.max[1] - 0.002, b.min[2] + 0.028, 0.0013],
-      [sway > 0 ? b.max[0] - 0.002 : b.min[0] + 0.002, b.min[1] + 0.002, b.min[2] + 0.066, 0.0010],
-      [cx, cy, b.max[2] - 0.002, 0.0006],
+      [x0, b.min[1] + 0.003, b.min[2] + 0.002, 0.0015],
+      [x0 + dx * 0.19, b.min[1] + (b.max[1] - b.min[1]) * 0.34, b.min[2] + 0.024, 0.0014],
+      [x0 + dx * 0.46, b.max[1] - 0.002, b.min[2] + 0.050, 0.0012],
+      [x0 + dx * 0.75, b.min[1] + (b.max[1] - b.min[1]) * 0.70, b.min[2] + 0.074, 0.0009],
+      [x1, b.min[1] + (b.max[1] - b.min[1]) * 0.56, b.max[2] - 0.002, 0.0006],
     ];
-    fittedTube(1, raw, b, 7, 4);
+    fittedTube(1, raw, b, 7, 5);
   }
   for (const b of [
     bbox([-0.0358, 0.0614, 0.0700], [-0.0243, 0.0885, 0.0789]),
@@ -336,12 +337,14 @@ function makeLobster(row) {
   for (const sign of [-1, 1]) {
     const claw = sign > 0 ? bbox([0.0859, 0.0205, 0.0298], [0.1297, 0.0378, 0.0720]) : bbox([-0.1297, 0.0205, 0.0298], [-0.0859, 0.0378, 0.0720]);
     const b = scaleBox(claw, s), c = b.min.map((v, k) => (v + b.max[k]) / 2);
-    const depth = b.max[2] - b.min[2];
-    ellipsoidBox(2, bbox([b.min[0] + (b.max[0] - b.min[0]) * 0.10, b.min[1], b.min[2]], [b.max[0] - (b.max[0] - b.min[0]) * 0.10, b.max[1], b.min[2] + depth * 0.58]), 12, 8);
+    const depth = b.max[2] - b.min[2], width = b.max[0] - b.min[0];
+    const wrist = bbox([c[0] - width * 0.15, b.min[1], b.min[2]], [c[0] + width * 0.15, b.max[1], b.min[2] + depth * 0.38]);
+    ellipsoidBox(2, wrist, 12, 8);
     const outer = sign > 0 ? b.max[0] : b.min[0], inner = sign > 0 ? b.min[0] : b.max[0];
-    for (const [x0, x1] of [[outer - sign * 0.006, outer - sign * 0.003], [inner + sign * 0.010, inner + sign * 0.004]]) {
-      tube(2, [[x0, c[1], b.min[2] + depth * 0.50, 0.0040], [x0 + sign * 0.002, c[1] + 0.001, b.max[2] - 0.010, 0.0030], [x1, c[1], b.max[2] - 0.001, 0.0009]], 8, 4);
-    }
+    const outerBend = outer - sign * 0.0035, outerTip = inner + sign * 0.030;
+    const innerRoot = inner + sign * 0.010, innerBend = inner + sign * 0.014, innerTip = inner + sign * 0.024;
+    tube(2, [[outer - sign * 0.006, c[1], b.min[2] + depth * 0.24, 0.0036], [outerBend, c[1] + 0.001, b.min[2] + depth * 0.73, 0.0032], [outerTip, c[1] + 0.001, b.max[2] - 0.001, 0.0010]], 8, 4);
+    tube(2, [[innerRoot, c[1], b.min[2] + depth * 0.24, 0.0036], [innerBend, c[1] - 0.001, b.min[2] + depth * 0.70, 0.0032], [innerTip, c[1], b.max[2] - 0.003, 0.0009]], 8, 4);
     const arm = [[sign * 0.030, 0.057, 0.063, 0.004], [sign * 0.050, 0.046, 0.062, 0.0045], [sign * 0.073, 0.036, 0.055, 0.004], [sign * 0.091, 0.030, 0.047, 0.003]];
     tube(0, scaleControls(arm, s), 8, 4);
   }

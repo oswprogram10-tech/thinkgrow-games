@@ -80,21 +80,36 @@ const SCHOOL_AMBER = [0.83077, 0.37626, 0.13843];
 
 const rgb = (c) => [...c, 1];
 const fine = { seg: 1, res: 0.55 };
-const soft = (material, x, y, z, w, h, d, r = 0.012, options = fine) =>
-  roundedBox(material, x, y, z, w, h, d, r, { ...options, seg: options.seg ?? 1, res: options.res ?? 0.55 });
+const soft = (material, x, y, z, w, h, d, r = 0.012, options = fine) => {
+  const part = roundedBox(material, x, y, z, w, h, d, r, { ...options, seg: options.seg ?? 1, res: options.res ?? 0.55 });
+  // Rounded boxes duplicate their flat-face vertices.  Weld identical position /
+  // normal pairs so the detail budget stays below the bundle limit.
+  const seen = new Map(), P = [], N = [], U = [], remap = [];
+  for (let i = 0; i < part.positions.length / 3; i++) {
+    const pos = part.positions.slice(i * 3, i * 3 + 3), normal = part.normals.slice(i * 3, i * 3 + 3);
+    const key = [...pos, ...normal].map((v) => Math.round(v * 1e7)).join(',');
+    if (!seen.has(key)) {
+      seen.set(key, P.length / 3);
+      P.push(...pos); N.push(...normal); U.push(...part.uvs.slice(i * 2, i * 2 + 2));
+    }
+    remap.push(seen.get(key));
+  }
+  part.positions = P; part.normals = N; part.uvs = U; part.indices = part.indices.map((i) => remap[i]);
+  return part;
+};
 const plain = (material, x, y, z, w, h, d, options = {}) => box(material, x, y, z, w, h, d, options);
 
 function sideWindow(mats, side, bodyW, y, z, h, d) {
   const bodySide = bodyW / 2;
   // The frame, pane, and a small upper reflection are all attached to the same side skin.
-  soft(mats.FRAME, side * (bodySide + 0.020), y, z, 0.040, h + 0.080, d + 0.080, 0.008, { seg: 1, res: 0.7 });
-  plain(mats.GLASS, side * (bodySide + 0.043), y, z, 0.012, h, d);
+  plain(mats.FRAME, side * (bodySide + 0.020), y, z, 0.040, h + 0.080, d + 0.080);
+  decal(mats.GLASS, side * (bodySide + 0.050), y, z, d, h, side > 0 ? '+x' : '-x');
   plain(mats.IVORY, side * (bodySide + 0.050), y + h * 0.32, z - d * 0.17, 0.004, 0.014, d * 0.42);
 }
 
 function frontWindow(mats, plane, w, h, y, z, { divider = true } = {}) {
   soft(mats.FRAME, 0, y, z, w + 0.090, h + 0.090, 0.042, 0.016, { seg: 1, res: 0.65 });
-  plain(mats.GLASS, 0, y, z + 0.028, w, h, 0.012);
+  decal(mats.GLASS, 0, y, z + 0.035, w, h, '+z');
   if (divider) plain(mats.FRAME, 0, y, z + 0.038, 0.022, h - 0.060, 0.010);
   // Two short wipers meet the lower edge of the windscreen.
   for (const side of [-1, 1]) {
@@ -103,15 +118,15 @@ function frontWindow(mats, plane, w, h, y, z, { divider = true } = {}) {
     transform(p, { rotZ: side * 16, about: [x, wy, z + 0.044] });
   }
   // A thin sill below the glass keeps the pane seated in the body.
-  plain(mats.CREAM, 0, y - h / 2 - 0.025, plane + 0.045, w * 0.82, 0.028, 0.024);
+  plain(mats.CREAM, 0, y - h / 2 - 0.025, plane + 0.010, w * 0.82, 0.028, 0.020);
 }
 
 function sideDoor(mats, side, bodyW, centers, paneH, paneD, y, routeLabel = false) {
   const bodySide = bodyW / 2;
   const xFrame = side * (bodySide + 0.020), xGlass = side * (bodySide + 0.045);
   for (const [i, z] of centers.entries()) {
-    soft(mats.FRAME, xFrame, y, z, 0.040, paneH + 0.080, paneD + 0.080, 0.008, { seg: 1, res: 0.7 });
-    plain(mats.GLASS, xGlass, y + 0.015, z, 0.012, paneH, paneD);
+    plain(mats.FRAME, xFrame, y, z, 0.040, paneH + 0.080, paneD + 0.080);
+    decal(mats.GLASS, xGlass + side * 0.007, y + 0.015, z, paneD, paneH, side > 0 ? '+x' : '-x');
     // Vertical pull and two hinge barrels on each leaf.
     plain(mats.STEEL, side * (bodySide + 0.053), y - 0.015, z - paneD * 0.28, 0.010, 0.12, 0.014);
     for (const hy of [y - paneH * 0.34, y + paneH * 0.34]) {
@@ -129,12 +144,12 @@ function addWheels(mats, W, source) {
     for (const side of [-1, 1]) {
       const tireX = side * (W / 2 - 0.105);
       cylinder(mats.RUBBER, tireX, source.wheelY, z, source.wheelR, 0.155, { axis: 'x', seg: 12, bevel: 0.009, res: 0.3 });
-      cylinder(mats.STEEL, side * (W / 2 - 0.030), source.wheelY, z, source.wheelR * 0.59, 0.038, { axis: 'x', seg: 12, bevel: 0.003, res: 0.3 });
+      cylinder(mats.STEEL, side * (W / 2 - 0.030), source.wheelY, z, source.wheelR * 0.59, 0.038, { axis: 'x', seg: 10, res: 0.3 });
       // A light hub cap and four dark, raised lug heads retain the source wheel rhythm.
-      cylinder(mats.CREAM, side * (W / 2 - 0.008), source.wheelY, z, source.wheelR * 0.22, 0.010, { axis: 'x', seg: 10, bevel: 0.002, res: 0.5 });
+      cylinder(mats.CREAM, side * (W / 2 - 0.008), source.wheelY, z, source.wheelR * 0.22, 0.010, { axis: 'x', seg: 8, res: 0.5 });
       for (let i = 0; i < 4; i++) {
         const a = (Math.PI * 2 * i) / 4 + Math.PI / 4;
-        cylinder(mats.FRAME, side * (W / 2 - 0.002), source.wheelY + Math.sin(a) * source.wheelR * 0.34,
+      cylinder(mats.FRAME, side * (W / 2 - 0.004), source.wheelY + Math.sin(a) * source.wheelR * 0.34,
           z + Math.cos(a) * source.wheelR * 0.34, 0.015, 0.008, { axis: 'x', seg: 6, res: 1 });
       }
     }
@@ -146,7 +161,7 @@ function addMirrors(mats, W, D, H) {
   for (const side of [-1, 1]) {
     soft(mats.STEEL, side * (W / 2 - 0.030), y - 0.08, z, 0.050, 0.030, 0.19, 0.008, { seg: 1, res: 0.7 });
     soft(mats.FRAME, side * (W / 2 - 0.020), y, z, 0.040, 0.13, 0.14, 0.012, { seg: 1, res: 0.7 });
-    plain(mats.GLASS, side * (W / 2 - 0.003), y, z, 0.010, 0.080, 0.092);
+    plain(mats.GLASS, side * (W / 2 - 0.006), y, z, 0.010, 0.080, 0.092);
   }
 }
 
@@ -159,9 +174,9 @@ function addEnds(mats, row, source, W, D) {
     plain(mats.STEEL, 0, y, front - 0.074, W * 0.32, 0.008, 0.008);
   }
   for (const side of [-1, 1]) {
-    soft(mats.IVORY, side * W * 0.27, source.headlampY, front - 0.004, W * 0.16, 0.115, 0.030, 0.014, { seg: 1, res: 0.5 });
-    soft(mats.TAIL, side * W * 0.27, source.tailLampY, rear + 0.004, W * 0.105, 0.115, 0.030, 0.012, { seg: 1, res: 0.5 });
-    plain(mats.CREAM, side * W * 0.27, source.tailLampY - 0.092, rear + 0.004, W * 0.09, 0.012, 0.010);
+    soft(mats.IVORY, side * W * 0.27, source.headlampY, front - 0.015, W * 0.16, 0.115, 0.030, 0.014, { seg: 1, res: 0.5 });
+    soft(mats.TAIL, side * W * 0.27, source.tailLampY, rear + 0.015, W * 0.105, 0.115, 0.030, 0.012, { seg: 1, res: 0.5 });
+    plain(mats.CREAM, side * W * 0.27, source.tailLampY - 0.092, rear + 0.015, W * 0.09, 0.012, 0.010);
   }
   // Front and rear registration plates are small, readable from the room camera.
   decal(mats.LABEL, 0, source.frontBumperY + 0.010, front - 0.078, 0.27, 0.055, '+z');
@@ -187,7 +202,7 @@ function addLockers(mats, source, W) {
   const bodySide = source.bodyBox.w / 2;
   for (const side of [-1, 1]) for (const [i, z] of source.lockerCenters.entries()) {
     const x = side * (bodySide + 0.022), outer = side * (bodySide + 0.044);
-    soft(mats.CREAM, x, source.lockerY, z, 0.034, source.lockerH, source.lockerD, 0.010, { seg: 1, res: 0.55 });
+    plain(mats.CREAM, x, source.lockerY, z, 0.034, source.lockerH, source.lockerD);
     // Fitted dark seams keep each luggage door a separate original part.
     for (const dz of [-source.lockerD / 2 + 0.012, source.lockerD / 2 - 0.012]) plain(mats.FRAME, outer, source.lockerY, z + dz, 0.006, source.lockerH - 0.035, 0.010);
     for (const yy of [source.lockerY - source.lockerH / 2 + 0.014, source.lockerY + source.lockerH / 2 - 0.014]) plain(mats.FRAME, outer, yy, z, 0.006, 0.010, source.lockerD - 0.028);
@@ -259,7 +274,7 @@ export default async function make(row) {
 
   // Side safety rails stay cream, on the same lower band as the originals.
   const railY = source.school ? 0.86795 : source.lockerCenters ? 0.84020 : 0.81675;
-  for (const side of [-1, 1]) soft(mats.CREAM, side * (body.w / 2 + 0.024), railY, 0, 0.025, 0.065, source.school ? 2.97021 : 3.11054, 0.006, { seg: 1, res: 0.7 });
+  for (const side of [-1, 1]) plain(mats.CREAM, side * (body.w / 2 + 0.024), railY, 0, 0.025, 0.065, source.school ? 2.97021 : 3.11054);
 
   frontWindow(mats, source.frontWindow.z, source.frontWindow.w, source.frontWindow.h, source.frontWindow.y, source.frontWindow.z);
   addMirrors(mats, W, D, H);

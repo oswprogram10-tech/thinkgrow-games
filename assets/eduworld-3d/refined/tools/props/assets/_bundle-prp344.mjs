@@ -25,8 +25,8 @@ function makeWheel({ R, z, front, rear }) {
   for (const side of [-1, 1]) {
     const x = side * (sideX + 0.004);
     cylinder(M.METAL, x, R, z, R * 0.67, 0.008, { axis: 'x', seg: 16, bevel: 0.003, res: 0.08 });
-    cylinder(M.NAVY, side * (sideX + 0.009), R, z, R * 0.48, 0.007, { axis: 'x', seg: 14, bevel: 0.002, res: 0.08 });
-    cylinder(M.METAL, side * (sideX + 0.014), R, z, R * 0.25, 0.008, { axis: 'x', seg: 12, bevel: 0.003, res: 0.08 });
+    cylinder(M.METAL, side * (sideX + 0.009), R, z, R * 0.48, 0.007, { axis: 'x', seg: 14, bevel: 0.002, res: 0.08 });
+    cylinder(M.NAVY, side * (sideX + 0.014), R, z, R * 0.25, 0.008, { axis: 'x', seg: 12, bevel: 0.003, res: 0.08 });
     for (let i = 0; i < 6; i++) {
       const a = (Math.PI * 2 * i) / 6;
       cylinder(M.METAL, side * (sideX + 0.019), R + Math.sin(a) * R * 0.43, z + Math.cos(a) * R * 0.43,
