@@ -134,6 +134,8 @@ function screen(source, c) {
   // alpha blending or a solid wall hiding the original three-dimensional lesson.
   for (const part of source.acrylic) {
     const [x, y, z] = part.center, [w, h, d] = part.size, t = 0.0045;
+    if (w > d) box(c.pane, x, y, z, w - 2 * t, h - 2 * t, Math.min(d, 0.003));
+    else box(c.pane, x, y, z, Math.min(w, 0.003), h - 2 * t, d - 2 * t);
     if (w > d) {
       for (const sy of [-1, 1]) box(c.glass, x, y + sy * (h / 2 - t / 2), z, w, t, d);
       for (const sx of [-1, 1]) box(c.glass, x + sx * (w / 2 - t / 2), y, z, t, h, d);
@@ -244,6 +246,9 @@ export default async function make(row) {
   c.print = materials.length; materials.push({ name: 'Shared Korean water-cycle lesson atlas', texture: textures.length });
   textures.push(await atlas(source));
   c.glass = colorMaterial('Original acrylic pale blue-grey edges', source.acrylic[0] || { color: [0.7379, 0.8148, 0.8148], metallic: 0 });
+  // The original acrylic case is a translucent pane (alpha 0.13, blended); keep the panes, not only their edges.
+  c.pane = materials.length;
+  materials.push({ name: 'Original clear acrylic pane', color: [...(source.acrylic[0]?.color || [0.7379, 0.8148, 0.8148]).slice(0, 3), 0.16], alpha: 'blend' });
 
   for (let i = 0; i < 4; i++) {
     fittedBox(c.rubber, p[i], 0.005);

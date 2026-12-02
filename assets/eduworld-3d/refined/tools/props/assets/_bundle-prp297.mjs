@@ -77,6 +77,37 @@ function print(material, region, x, y, z, w, h, face = 'up') {
   return part;
 }
 
+// Print directly on the existing flat fascia: no floating overlay or change to the board's bounds.
+function fasciaPrint(board, material, sign) {
+  const positions = [], normals = [], indices = [], uvs = [], remap = new Map(), retained = [];
+  const z = sign > 0 ? board.box.max[2] : board.box.min[2];
+  for (let i = 0; i < board.indices.length; i += 3) {
+    const triangle = board.indices.slice(i, i + 3);
+    if (!triangle.every((v) => Math.abs(board.positions[v * 3 + 2] - z) < 1e-7 && board.normals[v * 3 + 2] * sign > 0.999)) {
+      retained.push(...triangle); continue;
+    }
+    for (const v of triangle) {
+      if (!remap.has(v)) {
+        remap.set(v, positions.length / 3);
+        positions.push(...board.positions.slice(v * 3, v * 3 + 3));
+        normals.push(...board.normals.slice(v * 3, v * 3 + 3));
+      }
+      indices.push(remap.get(v));
+    }
+  }
+  if (!indices.length) throw new Error('Missing board fascia');
+  const xs = positions.filter((_, i) => i % 3 === 0), ys = positions.filter((_, i) => i % 3 === 1);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const [sx, sy, sw, sh] = ATLAS.side;
+  for (let i = 0; i < positions.length; i += 3) {
+    const u = sign > 0 ? (positions[i] - x0) / (x1 - x0) : (x1 - positions[i]) / (x1 - x0);
+    uvs.push((sx + u * sw) / 512, (sy + (y1 - positions[i + 1]) / (y1 - y0) * sh) / 512);
+  }
+  board.indices = retained;
+  allParts().push({ material, positions, normals, uvs, indices, decal: true,
+    box: { min: [x0, y0, z - 0.001], max: [x1, y1, z + 0.001] } });
+}
+
 // An opaque, gently rounded printed arrow. It lies on the tile/card instead of hovering above it.
 function arrowPrint(material, arrow, y, shaft = 0.014, head = 0.0392, headLength = 0.045) {
   const L = arrow.length, shoulder = L - headLength;
@@ -184,7 +215,9 @@ export default async function make(row) {
   const roundSource = (mat, part, radius, options = SMALL) => roundedBox(mat, ...part.c, ...part.size, radius, options);
 
   // The main slab retains the exact footprint, original thickness and floor contact.
-  roundedBox(body, 0, s.base.size[1] / 2, 0, row.w, s.base.size[1], row.d, 0.014, { seg: 2, res: 1, uv: 1.1 });
+  const board = roundedBox(body, 0, s.base.size[1] / 2, 0, row.w, s.base.size[1], row.d, 0.014, { seg: 2, res: 1, uv: 1.1 });
+  fasciaPrint(board, bodyInk, 1);
+  fasciaPrint(board, bodyInk, -1);
   print(bodyInk, 'title', -0.06, 0.0904, -0.543, 0.58, 0.074);
   print(bodyInk, 'level' + variant, -0.669, 0.0904, -0.355, 0.114, 0.062);
   print(bodyInk, 'commands', -0.66, 0.0904, 0.518, 0.105, 0.054);
@@ -211,6 +244,10 @@ export default async function make(row) {
     roundSource(barrier, wall, 0.006);
     print(barrierInk, 'barrier', wall.c[0], wall.c[1], wall.max[2] + 0.00025, 0.149, 0.081, '+z');
     print(barrierInk, 'barrier', wall.c[0], wall.c[1], wall.min[2] - 0.00025, 0.149, 0.081, '-z');
+    for (const side of [-1, 1]) for (const x of [-0.057, 0.057]) {
+      cylinder(steel, wall.c[0] + x, wall.c[1] + 0.027, wall.c[2] + side * (wall.size[2] / 2 + 0.0002),
+        0.0025, 0.001, { axis: 'z', seg: 6, res: 1 });
+    }
   }
 
   for (const [i, card] of s.cards.entries()) {
