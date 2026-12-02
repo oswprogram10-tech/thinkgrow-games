@@ -63,7 +63,10 @@ export function readModel(file) {
         positions.push(matrix[k] * raw[i] + matrix[4 + k] * raw[i + 1] + matrix[8 + k] * raw[i + 2] + matrix[12 + k]);
       }
       const indices = primitive.indices === undefined ? Array.from({ length: raw.length / 3 }, (_, i) => i) : accessor(primitive.indices);
-      parts.push({ node: node.name || String(index), primitiveIndex, material: primitive.material || 0, positions, indices, box: bounds(positions) });
+      const colorIndex = primitive.attributes.COLOR_0;
+      const colorWidth = colorIndex === undefined ? 0 : WIDTH[gltf.accessors[colorIndex].type];
+      const colors = colorIndex === undefined ? [] : accessor(colorIndex);
+      parts.push({ node: node.name || String(index), primitiveIndex, material: primitive.material || 0, positions, indices, colors, colorWidth, box: bounds(positions) });
     }
     for (const child of node.children || []) visit(child, matrix);
   };
@@ -87,7 +90,8 @@ export function components(part) {
     const positions = vertices.flatMap((i) => part.positions.slice(i * 3, i * 3 + 3));
     const indices = [];
     for (let i = 0; i < part.indices.length; i += 3) if (map.has(part.indices[i])) indices.push(...part.indices.slice(i, i + 3).map((v) => map.get(v)));
-    return { material: part.material, node: part.node, positions, indices, box: bounds(positions) };
+    const colors = vertices.flatMap((i) => part.colors.slice(i * part.colorWidth, (i + 1) * part.colorWidth));
+    return { material: part.material, node: part.node, positions, indices, colors, colorWidth: part.colorWidth, box: bounds(positions) };
   }).sort((a, b) => a.box.min[1] - b.box.min[1]);
 }
 
@@ -95,8 +99,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const short of ['prop-edu-dnahelix-001', 'prop-edu-dnahelix-002']) {
     const model = readModel(`${SOURCE}/${short}.glb`);
     const round = (values) => values.map((v) => +v.toFixed(6));
+    const palette = (part) => {
+      const colors = new Map();
+      for (let i = 0; i < part.positions.length / 3; i++) {
+        const color = part.colors.slice(i * part.colorWidth, (i + 1) * part.colorWidth).map((v) => +v.toFixed(6));
+        const key = color.join(','); colors.set(key, (colors.get(key) || 0) + 1);
+      }
+      return [...colors.entries()].map(([rgba, count]) => ({ rgba, count }));
+    };
     console.log(JSON.stringify({ short, bytes: model.bytes, materials: model.gltf.materials,
-      parts: model.parts.map((p) => ({ node: p.node, material: p.material, points: p.positions.length / 3,
-        components: components(p).map((c) => ({ points: c.positions.length / 3, min: round(c.box.min), max: round(c.box.max), size: round(c.box.max.map((v, k) => v - c.box.min[k])) })) })) }, null, 2));
+      parts: model.parts.map((p) => ({ node: p.node, material: p.material, points: p.positions.length / 3, palette: palette(p),
+        components: components(p).map((c) => ({ points: c.positions.length / 3, min: round(c.box.min), max: round(c.box.max), size: round(c.box.max.map((v, k) => v - c.box.min[k])), palette: palette(c) })) })) }, null, 2));
   }
 }
