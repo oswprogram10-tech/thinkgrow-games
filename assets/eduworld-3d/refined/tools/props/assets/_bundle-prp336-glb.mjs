@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 
 export const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld/';
 const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -61,7 +62,7 @@ export function readGlb(path) {
     for (const child of node.children || []) visit(child, world);
   }
   for (const node of gltf.scenes[gltf.scene || 0].nodes) visit(node);
-  return { gltf, bytes: bytes.length, parts, bounds: bounds(parts.flatMap(p => p.positions)), accessor };
+  return { gltf, bin, bytes: bytes.length, parts, bounds: bounds(parts.flatMap(p => p.positions)), accessor };
 }
 export function components(model) {
   const result = [];
@@ -93,10 +94,37 @@ export function components(model) {
   return result;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2), detailed = args.includes('--components');
+  const args = process.argv.slice(2), detailed = args.includes('--components'), audit = args.includes('--audit');
   for (const arg of args.filter(a => !a.startsWith('--'))) {
     const path = arg.startsWith('/') ? arg : `${ORIGINALS}${arg}.glb`, model = readGlb(path);
     const round = a => a.map(v => +v.toFixed(5));
+    if (audit) {
+      const accessors = new Set(model.gltf.meshes.flatMap(m => m.primitives.map(p => p.attributes.POSITION)));
+      const points = [...accessors].reduce((n, a) => n+model.gltf.accessors[a].count, 0);
+      const textures = model.gltf.textures?.length || 0, textureSizes = [];
+      for (const image of model.gltf.images || []) {
+        const view = model.gltf.bufferViews[image.bufferView], start = view.byteOffset || 0;
+        const metadata = await sharp(model.bin.subarray(start, start+view.byteLength)).metadata();
+        textureSizes.push([metadata.width, metadata.height]);
+      }
+      const short = model.gltf.nodes.find(n => n.name?.startsWith('prop-edu-probability-'))?.name;
+      const catalog = { 'prop-edu-probability-001': [0.7919, 1.2, 0.6701], 'prop-edu-probability-002': [1.0179, 0.5325, 0.75], 'prop-edu-probability-003': [1.1, 0.9379, 0.6368] }[short];
+      const exactSize = !!catalog && catalog.every((v, k) => Math.abs(v-model.bounds.size[k]) < 1e-6);
+      const centeredAndGrounded = Math.abs(model.bounds.min[1]) < 1e-7 && [0, 2].every(k => Math.abs(model.bounds.center[k]) < 1e-7);
+      const original = short ? readGlb(`${ORIGINALS}${short}.glb`) : null;
+      const sourceColorsRetained = !!original && components(original).every(p => {
+        const pbr = original.gltf.materials[p.material].pbrMetallicRoughness, metallic = pbr.metallicFactor || 0;
+        const color = p.color.slice(0, 3).map((v, k) => v*(pbr.baseColorFactor?.[k] ?? 1)*(metallic > 0.3 ? 1-metallic : 1));
+        return model.gltf.materials.some(m => m.name.startsWith('Original-') && color.every((v, k) => Math.abs(v-m.pbrMetallicRoughness.baseColorFactor[k]) < 1e-7));
+      });
+      const valid = points <= 6000 && model.bytes <= 300*1024 && textures <= 6 && textureSizes.every(s => s.every(n => n <= 512));
+      console.log(JSON.stringify({ path, bytes: model.bytes, KB: +(model.bytes/1024).toFixed(2), points, textures, textureSizes,
+        size: { w: model.bounds.size[0], d: model.bounds.size[2], h: model.bounds.size[1] },
+        floor: model.bounds.min[1], center: [model.bounds.center[0], model.bounds.center[2]], budgetsPassed: valid,
+        exactSize, centeredAndGrounded, sourceColorsRetained }));
+      if (!valid || !exactSize || !centeredAndGrounded || !sourceColorsRetained) process.exitCode = 1;
+      continue;
+    }
     console.log(JSON.stringify({ path, KB: +(model.bytes/1024).toFixed(2), bounds: model.bounds,
       points: model.parts.reduce((n, p) => n+p.positions.length/3, 0), textures: (model.gltf.textures || []).length,
       materials: model.gltf.materials, parts: model.parts.map(p => ({ name: p.name, material: p.material,

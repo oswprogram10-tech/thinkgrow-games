@@ -86,7 +86,7 @@ function extrudedPolygon(material, points, z0, z1) {
   addMesh(material, P, N, I);
 }
 
-function ellipsoid(material, cx, cy, cz, rx, ry, rz, segments = 12, rings = 7) {
+function ellipsoid(material, cx, cy, cz, rx, ry, rz, segments = 12, rings = 7, flat = false) {
   const P = [cx, cy - ry, cz], N = [0, -1, 0], I = [], rows = [];
   for (let j = 1; j < rings; j++) {
     const phi = -Math.PI / 2 + (j * Math.PI) / rings, ring = [];
@@ -106,7 +106,21 @@ function ellipsoid(material, cx, cy, cz, rx, ry, rz, segments = 12, rings = 7) {
   }
   const last = rows[rows.length - 1];
   for (let i = 0; i < segments; i++) I.push(last[(i + 1) % segments], last[i], top);
-  addMesh(material, P, N, I);
+  if (!flat) { addMesh(material, P, N, I); return; }
+  const FP = [], FN = [], FI = [];
+  for (let i = 0; i < I.length; i += 3) {
+    const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3;
+    const A = P.slice(a, a + 3), B = P.slice(b, b + 3), C = P.slice(c, c + 3);
+    const u = B.map((v, k) => v - A[k]), v = C.map((n, k) => n - A[k]);
+    let normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const center = [0, 1, 2].map((k) => (A[k] + B[k] + C[k]) / 3 - [cx, cy, cz][k]);
+    if (normal.reduce((sum, n, k) => sum + n * center[k], 0) < 0) normal = normal.map((n) => -n);
+    const length = Math.hypot(...normal) || 1;
+    normal = normal.map((n) => n / length);
+    const base = FP.length / 3;
+    FP.push(...A, ...B, ...C); FN.push(...normal, ...normal, ...normal); FI.push(base, base + 1, base + 2);
+  }
+  addMesh(material, FP, FN, FI);
 }
 
 function clockHand(material, cx, cy, tipX, tipY, widthBase, widthTip, z0, z1) {
@@ -123,16 +137,16 @@ function clockHand(material, cx, cy, tipX, tipY, widthBase, widthTip, z0, z1) {
 }
 
 function gearSet(M, variant, shiftX) {
-  const brass = M('Warm brass axles', [179, 119, 38]);
-  const dark = M('Inset axle centres', [16, 23, 33]);
+  const brass = M('Warm brass axles', [179, 119, 38], 0.48);
+  const dark = M('Inset axle centres', [16, 23, 33], 0.48);
   const sets = variant === 1
     ? [
       { x: -0.1625, y: 0.31417, radius: 0.12133, teeth: 10, color: [42, 154, 159], phase: -Math.PI / 10, back: true },
-      { x: 0.0861, y: 0.31473, radius: 0.15327, teeth: 10, color: [212, 96, 35], phase: Math.PI - Math.PI / 10, back: true },
+      { x: 0.0861, y: 0.31473, radius: 0.15327, teeth: 10, color: [212, 96, 35], phase: 0.19 * (Math.PI * 2 / 10), back: true },
     ]
     : [
       { x: -0.00594, y: 0.39, radius: 0.18544, teeth: 10, color: [42, 154, 159], phase: -Math.PI / 10, back: false },
-      { x: 0.30767, y: 0.39056, radius: 0.15394, teeth: 10, color: [229, 149, 28], phase: Math.PI - Math.PI / 10, back: false },
+      { x: 0.307667, y: 0.39056, radius: 0.153272, teeth: 10, color: [229, 149, 28], phase: 0.19 * (Math.PI * 2 / 10), back: false },
     ];
   for (const g of sets) {
     const x = g.x + shiftX, gearMat = M(g.teeth + '-tooth lesson wheel', g.color, 0.48), zc = g.back ? 0.043333 : 0;
@@ -146,7 +160,7 @@ function gearSet(M, variant, shiftX) {
 export default async function make(row) {
   const variant = Number(row.short.match(/-(\d+)$/)?.[1] || 1);
   const colors = new Map(), materials = [];
-  const M = (name, color) => {
+  const M = (name, color, metallic = 0.03) => {
     const key = color.join(',') + ':' + metallic;
     if (!colors.has(key)) {
       colors.set(key, materials.length);
@@ -192,7 +206,7 @@ export default async function make(row) {
     // Warm metal pendulum rod and its rounded, faceted weight retain the source centre and reach.
     const rodY = (0.3128 + 0.71636) / 2, rod = roundedBox(brass, 0.021665, rodY, 0.0655, 0.016, 0.40356, 0.0247, 0.007, { seg: 1, res: 1 });
     transform(rod, { rotZ: 9.6, about: [0.021665, rodY, 0.0655] });
-    ellipsoid(brass, 0.04333, 0.31417, 0.065, 0.0685, 0.0705, 0.0685, 12, 7);
+    ellipsoid(brass, 0.04333, 0.31417, 0.065, 0.0685, 0.0705, 0.0685, 12, 7, true);
     // Four tiny brass case pins on the exposed wood corners.
     for (const sx of [-1, 1]) for (const sy of [0.21, 0.96]) {
       cylinder(brass, sx * 0.307, sy, 0.024, 0.008, 0.003, { axis: 'z', seg: 8, bevel: 0.001, res: 1 });
