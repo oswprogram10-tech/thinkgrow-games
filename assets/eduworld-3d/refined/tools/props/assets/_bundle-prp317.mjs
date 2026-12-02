@@ -9,6 +9,8 @@ const NAVY = [0.0395462, 0.0544803, 0.0684782, 1];
 const METAL = [0.3324515 * 0.52, 0.4072402 * 0.52, 0.4735315 * 0.52, 1];
 const GOLD = [0.7011019 * 0.52, 0.4677838 * 0.52, 0.1499598 * 0.52, 1];
 const BRIGHT_GOLD = [0.8962694 * 0.52, 0.5840784 * 0.52, 0.1094617 * 0.52, 1];
+const LEARN_GOLD = [0.7011019, 0.4677838, 0.1499598, 1];
+const LEARN_YELLOW = [0.8962694, 0.5840784, 0.1094617, 1];
 const RED = [0.7991027, 0.1529261, 0.1169707, 1];
 const BLUE = [0.0886556, 0.3467041, 0.6307572, 1];
 const TEAL = [0.1651322, 0.6038274, 0.6239604, 1];
@@ -101,7 +103,7 @@ function compass(row) {
   roundedBox(7,  0.130, 0.545, 0, 0.260, 0.124, 0.140, 0.008, { seg: 2, res: 0.07 });
   // Field lines are deliberately kept as the original angular, educational
   // pattern rather than replaced with decorative arcs.
-  for (const [half, peak, z, mat] of [[0.258, 0.714, 0.110, 5], [0.318, 0.750, 0.112, 5], [0.373, 0.7808, 0.114, 10]]) {
+  for (const [half, peak, z, mat] of [[0.258, 0.714, 0.110, 10], [0.318, 0.750, 0.112, 10], [0.373, 0.7758, 0.114, 11]]) {
     polyline(mat, [[-0.255, 0.600, z], [-half, peak - 0.070, z], [-half * 0.56, peak, z], [half * 0.56, peak, z], [half, peak - 0.070, z], [0.255, 0.600, z]], 0.0055);
     polyline(mat, [[0.255, 0.600, -z], [half, peak - 0.070, -z], [half * 0.56, peak, -z], [-half * 0.56, peak, -z], [-half, peak - 0.070, -z], [-0.255, 0.600, -z]], 0.0055);
   }
@@ -148,13 +150,14 @@ export default async function make(row) {
     { name: 'Original blue pole and support', color: COLORS.BLUE },
     { name: 'Original pale caps and housing', color: COLORS.PALE },
     { name: 'Dial face', color: COLORS.IVORY },
-    { name: 'Bright original brass', color: COLORS.BRIGHT_GOLD },
+    { name: 'Original learning brass', color: LEARN_GOLD },
+    { name: 'Original learning yellow brass', color: LEARN_YELLOW },
     { name: 'Korean label', texture: 0 },
   ];
   const labels = variant === 'horseshoe' ? [{ text: '자기장 관찰', size: 34 }, { text: 'N · S', size: 28, color: '#9b5147' }]
     : variant === 'bar' ? [{ text: '자석·나침반', size: 32 }, { text: 'N  S', size: 27, color: '#3a6da5' }]
       : [{ text: '전자석 실험', size: 32 }, { text: '전류 ON', size: 27, color: '#a85648' }];
-  table(row, 1, 11, labels);
+  table(row, 1, 12, labels);
   if (variant === 'horseshoe') horseshoe(row, materials);
   else if (variant === 'bar') compass(row);
   else coil(row);
