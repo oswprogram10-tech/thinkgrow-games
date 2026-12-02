@@ -27,7 +27,7 @@ const rb = (m, x, y, z, w, h, d, r = 0.008, res = 0.32, seg = 1) =>
 const cyl = (m, x, y, z, radius, length, axis = 'y', seg = 10) =>
   cylinder(m, x, y, z, radius, length, { axis, seg, bevel: Math.min(0.002, radius * 0.16), caps: true, res: 0.08, uv: 1 });
 
-async function common(labelText = '실험대') {
+async function common(labelText) {
   const label = await labelTexture([{ text: labelText, size: 46, color: '#51493c' }], {
     width: 320, height: 140, paper: '#f4ecd8', border: '#b9a987', radius: 12, out: [256, 112],
   });
@@ -35,7 +35,7 @@ async function common(labelText = '실험대') {
 }
 
 function frontLabel(m, x, y, z, w = 0.19, h = 0.027) {
-  decal(m, x, y, z, w, h, '+z');
+  decal(m, x, y, z, w * 1.12, h * 1.12, '+z');
 }
 
 function legs(m, xs, zs, bottom, top, w = 0.05, d = 0.05) {
@@ -119,7 +119,7 @@ function addScienceIsland(row, labelIndex) {
 }
 
 function addArtBench(row, labelIndex) {
-  const [ivory, steel, support, wood, dark, paint, brush] = [0, 1, 2, 3, 4, 5, 6];
+  const [ivory, steel, support, wood, dark, paint, brush, bristles] = [0, 1, 2, 3, 4, 5, 6, 7];
   rb(ivory, 0, 0.715, 0, 2, 0.07, 0.8, 0.014, 0.42, 2);
   // The original's two warm trestle panels and rear wood stop stay on their own parts.
   rb(support, -0.70, 0.40, 0, 0.40, 0.50, 0.55, 0.018, 0.35, 2);
@@ -136,10 +136,10 @@ function addArtBench(row, labelIndex) {
 
   // A low paint tray, four pigment wells, and two brushes sit safely below the original height.
   rb(dark, -0.42, 0.758, 0.12, 0.26, 0.016, 0.15, 0.012, 0.12);
-  rb(white, -0.42, 0.768, 0.12, 0.235, 0.008, 0.125, 0.008, 0.1);
+  rb(bristles, -0.42, 0.768, 0.12, 0.235, 0.008, 0.125, 0.008, 0.1);
   for (let i = 0; i < 4; i++) cyl(paint, -0.51 + i * 0.06, 0.775, 0.12, 0.018, 0.008, 'y', 10);
   cyl(wood, 0.12, 0.766, 0.16, 0.006, 0.30, 'x', 8);
-  cyl(brush, 0.25, 0.766, 0.16, 0.008, 0.06, 'x', 8);
+  cyl(bristles, 0.25, 0.766, 0.16, 0.008, 0.06, 'x', 8);
   cyl(steel, -0.12, 0.766, 0.16, 0.006, 0.06, 'x', 8);
   rb(wood, 0.52, 0.758, -0.02, 0.24, 0.016, 0.12, 0.008, 0.12);
   frontLabel(labelIndex, 0, 0.715, 0.401, 0.19, 0.026);
@@ -241,7 +241,12 @@ function addRollingBench(row, labelIndex) {
 }
 
 export default async function make(row) {
-  const { label, labelMaterial } = await common();
+  const labelText = row.short.endsWith('001-v1') ? '싱크 실험대'
+    : row.short.endsWith('002-v1') ? '목공 바이스'
+      : row.short.endsWith('003-v1') ? '과학 실험대'
+        : row.short.endsWith('004-v1') ? '미술 작업대'
+          : row.short.endsWith('005-v1') ? '전자 작업대' : '공구 작업대';
+  const { label, labelMaterial } = await common(labelText);
   let materials;
   if (row.short.endsWith('001-v1')) {
     materials = [mat('original ivory enamel', C.ivory), mat('original blue grey steel', C.steel), mat('drain shadow', C.ink), mat('soap bottle', C.sage), labelMaterial];
