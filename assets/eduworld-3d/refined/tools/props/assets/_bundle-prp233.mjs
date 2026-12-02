@@ -199,6 +199,15 @@ export default async function make(row) {
     }
   }
 
+  // A small sewn staff ID on the back makes the rear view as finished as the
+  // front; a simple yoke seam follows the actual back of each original torso.
+  const backZ = torso.min[2] - 0.002;
+  const backLabelY = torso.max[1] - torso.size[1] * 0.27;
+  decal(labelMat, torso.center[0], backLabelY, backZ - 0.001,
+    Math.min(0.14, torso.size[0] * 0.34), 0.061, '-z');
+  small(hardware, torso.center[0], backLabelY + 0.045, backZ - 0.001,
+    torso.size[0] * 0.57, 0.0025, 0.002);
+
   const points = fitCatalog(row);
   if (points > 6000) throw new Error(`${row.short}: ${points} POSITION points exceeds 6000`);
   console.log(`${row.short}: ${points} POSITION points; ${textures.length} texture`);
