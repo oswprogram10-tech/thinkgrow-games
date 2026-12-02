@@ -59,63 +59,72 @@ function textile({ woodTone, clothTone, pillowTone, railTone, labelText }) {
 }
 
 function frontLabel(x, y, z, w = 0.24) {
-  decal(M.label, x, y, z, w, 0.075, '+z');
+  decal(M.label, x, y, z, w * 1.2, 0.09, '+z');
 }
 
 function sofa(row, twoSeat = true) {
   const { w: W, d: D, h: H } = row;
-  const legTop = 0.20, baseTop = 0.42;
-  legs(W, D, { top: legTop, insetX: 0.09, insetZ: 0.075 });
-  round(M.wood, 0, 0.295, 0, W - 0.10, 0.25, D - 0.08, 0.035, { res: 0.18 });
-  round(M.wood, 0, 0.405, 0, W - 0.08, 0.035, D - 0.07, 0.012, { res: 0.18 });
+  const footX = W / 2 - 0.085, footZ = D / 2 - 0.08;
+  for (const x of [-footX, footX]) for (const z of [-footZ, footZ]) {
+    box(M.rubber, x, 0.012, z, 0.054, 0.024, 0.054);
+    round(M.wood, x, 0.10, z, 0.05, 0.20, 0.05, 0.009);
+  }
+  round(M.wood, 0, 0.32, 0, W - 0.03, 0.26, D - 0.02, 0.022, { res: 0.5 });
 
-  const armW = 0.14, armX = W / 2 - armW / 2;
+  const armW = 0.13, armX = W / 2 - armW / 2;
   for (const sx of [-1, 1]) {
-    round(M.ivory, sx * armX, 0.585, 0, armW, 0.34, D, 0.035, { res: 0.14 });
-    detail(M.ivory, sx * armX, 0.763, 0, armW - 0.035, 0.014, D - 0.10, 0.006);
-    screwsZ(sx * (W / 2 - 0.05), 0.32, D / 2 - 0.075, 2, 0.06);
+    round(M.ivory, sx * armX, 0.58, 0, armW, 0.38, D, 0.025, { res: 0.45 });
+    detail(M.ivory, sx * armX, 0.779, 0, armW - 0.025, 0.012, D - 0.10, 0.005);
+    screwsZ(sx * (W / 2 - 0.065), 0.34, D / 2 + 0.003, 2, 0.06);
   }
 
-  const backW = W - 0.22, backZ = -D / 2 + 0.07;
-  round(M.cloth, 0, H - 0.295, backZ, backW, 0.59, 0.14, 0.045, { res: 0.13 });
-  const n = twoSeat ? 2 : 1, cushionW = (W - 0.24 - (n - 1) * 0.018) / n;
+  const backW = W - 0.03, backZ = -0.28;
+  round(M.cloth, 0, 0.72, backZ, backW, 0.55, 0.14, 0.025, { res: 0.42 });
+  const n = twoSeat ? 2 : 1, cushionW = twoSeat ? 0.705 : W - 0.24;
   for (let i = 0; i < n; i++) {
-    const x = (i - (n - 1) / 2) * (cushionW + 0.018);
-    round(M.cloth, x, 0.50, 0.06, cushionW, 0.16, D - 0.16, 0.045, { res: 0.13 });
+    const x = twoSeat ? (i === 0 ? -0.375 : 0.375) : 0;
+    round(M.cloth, x, 0.47, 0.02, cushionW, 0.13, 0.62, 0.022, { res: 0.42 });
     // Front piping and a short top stitch line make each cushion read as sewn fabric.
-    detail(M.ivory, x, 0.572, D / 2 - 0.12, cushionW - 0.10, 0.008, 0.012, 0.004);
-    detail(M.ivory, x, 0.584, -0.015, 0.008, 0.006, D * 0.30, 0.003);
+    detail(M.ivory, x, 0.537, 0.315, cushionW - 0.10, 0.006, 0.008, 0.003);
+    detail(M.ivory, x, 0.538, 0.02, 0.006, 0.005, 0.38, 0.002);
     for (const px of [x - cushionW * 0.28, x + cushionW * 0.28]) {
-      cylinder(M.ivory, px, 0.594, -0.10, 0.012, 0.006, { axis: 'y', seg: 8, res: 1 });
+      cylinder(M.ivory, px, 0.539, -0.10, 0.008, 0.003, { axis: 'y', seg: 6, res: 1 });
     }
-    const bx = (i - (n - 1) / 2) * (backW / n + 0.004);
-    detail(M.ivory, bx, 0.445, backZ + 0.075, backW / n - 0.06, 0.008, 0.008, 0.004);
-    for (const by of [0.60, 0.78]) cylinder(M.ivory, bx, by, backZ + 0.074, 0.011, 0.006, { axis: 'z', seg: 8, res: 1 });
+    const bx = twoSeat ? x : 0;
+    detail(M.ivory, bx, 0.449, -0.202, cushionW - 0.06, 0.006, 0.008, 0.003);
+    for (const by of [0.63, 0.79]) cylinder(M.ivory, bx, by, -0.202, 0.008, 0.003, { axis: 'z', seg: 6, res: 1 });
   }
-  frontLabel(0, 0.30, D / 2 - 0.035, 0.25);
-  return { legTop, baseTop };
+  frontLabel(0, 0.30, D / 2 + 0.004, 0.25);
 }
 
 function daybed(row) {
   const { w: W, d: D, h: H } = row;
-  legs(W, D, { top: 0.20, insetX: 0.09, insetZ: 0.075 });
-  round(M.wood, 0, 0.295, 0, W - 0.10, 0.25, D - 0.08, 0.035, { res: 0.18 });
-  round(M.wood, 0, 0.405, 0, W - 0.08, 0.035, D - 0.07, 0.012, { res: 0.18 });
-  round(M.cloth, 0, H - 0.295, -D / 2 + 0.07, W - 0.20, 0.59, 0.14, 0.045, { res: 0.14 });
-  round(M.cloth, 0, 0.51, 0.055, W - 0.22, 0.18, D - 0.18, 0.05, { res: 0.14 });
-  // A quiet centre seam keeps the broad daybed pad recognisable as one low resting surface.
-  detail(M.ivory, 0, 0.599, 0.06, 0.008, 0.006, D - 0.32, 0.003);
-  detail(M.ivory, 0, 0.585, D / 2 - 0.13, W - 0.34, 0.008, 0.012, 0.004);
-  const armX = W / 2 - 0.07;
+  const footX = W / 2 - 0.085, footZ = D / 2 - 0.08;
+  for (const x of [-footX, footX]) for (const z of [-footZ, footZ]) {
+    box(M.rubber, x, 0.012, z, 0.054, 0.024, 0.054);
+    round(M.wood, x, 0.10, z, 0.05, 0.20, 0.05, 0.009);
+  }
+  round(M.wood, 0, 0.32, 0, W - 0.03, 0.26, D - 0.02, 0.022, { res: 0.5 });
+  round(M.cloth, 0, 0.72, -0.28, W - 0.03, 0.55, 0.14, 0.025, { res: 0.42 });
+  // Preserve the source's two flat, separate seat cushions and the narrow gap between them.
+  for (const [x, side] of [[-0.43745, -1], [0.43745, 1]]) {
+    round(M.cloth, x, 0.47, 0.02, 0.8225, 0.13, 0.62, 0.022, { res: 0.42 });
+    detail(M.ivory, x, 0.537, 0.326, 0.70, 0.006, 0.008, 0.003);
+    detail(M.ivory, x + side * 0.33, 0.538, 0.02, 0.006, 0.005, 0.38, 0.002);
+    for (const px of [x - 0.23, x + 0.23]) cylinder(M.ivory, px, 0.539, -0.08, 0.008, 0.003, { axis: 'y', seg: 6, res: 1 });
+  }
+  const armX = W / 2 - 0.065;
   for (const sx of [-1, 1]) {
-    round(M.ivory, sx * armX, 0.585, 0, 0.14, 0.34, D, 0.035, { res: 0.14 });
-    detail(M.ivory, sx * armX, 0.763, 0, 0.10, 0.014, D - 0.10, 0.006);
-    screwsZ(sx * (W / 2 - 0.05), 0.32, D / 2 - 0.075, 2, 0.06);
+    round(M.ivory, sx * armX, 0.58, 0, 0.13, 0.38, D, 0.025, { res: 0.45 });
+    detail(M.ivory, sx * armX, 0.779, 0, 0.10, 0.012, D - 0.10, 0.005);
+    screwsZ(sx * (W / 2 - 0.065), 0.34, D / 2 + 0.003, 2, 0.06);
   }
-  for (const x of [-W * 0.28, W * 0.28]) {
-    cylinder(M.ivory, x, 0.605, -0.04, 0.012, 0.006, { axis: 'y', seg: 8, res: 1 });
+  // Quiet stitch channels and tuft points on the original sitter-facing back.
+  for (const x of [-0.55, 0, 0.55]) {
+    detail(M.ivory, x, 0.72, -0.207, 0.006, 0.33, 0.008, 0.003);
+    for (const y of [0.64, 0.78]) cylinder(M.ivory, x, y, -0.206, 0.008, 0.003, { axis: 'z', seg: 6, res: 1 });
   }
-  frontLabel(0, 0.30, D / 2 - 0.035, 0.25);
+  frontLabel(0, 0.30, D / 2 + 0.004, 0.25);
 }
 
 function sectional(row) {
@@ -149,7 +158,7 @@ function sectional(row) {
   detail(M.ivory, -W / 2 + 0.07, 0.763, -D * 0.22, 0.10, 0.014, D * 0.48, 0.006);
   detail(M.ivory, W * 0.335, 0.763, D / 2 - 0.07, W * 0.27, 0.014, 0.10, 0.006);
   screwsZ(mainX, 0.31, -D / 2 + 0.08, 2, 0.12);
-  frontLabel(W * 0.30, 0.30, D / 2 - 0.035, 0.27);
+  frontLabel(W * 0.30, 0.30, D / 2 + 0.003, 0.27);
 }
 
 function chaise(row) {
@@ -183,8 +192,8 @@ function chaise(row) {
   // A sewn head-end piping line follows the same recline angle.
   const seam = detail(M.ivory, 0, panelY + 0.015, panelZ + 0.015, W - 0.11, 0.008, 0.012, 0.004);
   transform(seam, { rotX: backAngle, about: [0, panelY, panelZ] });
-  frontLabel(0, 0.25, D / 2 - 0.07, 0.22);
-  screwsZ(0, 0.34, D / 2 - 0.07, 3, 0.28);
+  frontLabel(0, 0.25, D / 2 - 0.004, 0.22);
+  screwsZ(0, 0.34, D / 2 - 0.003, 3, 0.28);
 }
 
 function bed(row, safetyRail = false) {

@@ -74,7 +74,7 @@ async function createTextures() {
   details += rect(103, 113, 50, 12, hex(WOODS.walnut.base), 'rx="6"');
   details += rect(256, 96, 64, 64, brass, 'rx="10"') + `<circle cx="288" cy="128" r="19" fill="${hex(PALETTE.steel)}" stroke="${ink}" stroke-width="3"/><path d="M277 128h22m-11-11v22" stroke="${ink}" stroke-width="3"/>`;
   details += rect(320, 96, 64, 64, cream) + `<circle cx="352" cy="128" r="15" fill="${hex(WOODS.oak.base)}"/><circle cx="352" cy="128" r="6" fill="${hex(WOODS.walnut.base)}"/>`;
-  details += rect(384, 96, 128, 96, paper, `rx="5" stroke="${hex(PALETTE.sage)}" stroke-width="4"`) + text(448, 123, 'おすすめ', 1, paper);
+  details += rect(384, 96, 128, 96, paper, `rx="5" stroke="${hex(PALETTE.sage)}" stroke-width="4"`);
   details += text(448, 130, '이달의 책', 21, ink, 'text-anchor="middle"') + text(448, 154, '하루 한 권', 16, ink, 'text-anchor="middle"') + text(448, 177, '함께 읽어요', 14, ink, 'text-anchor="middle"');
   details += rect(256, 192, 256, 64, cream) + text(270, 216, '우리 학교 도서관', 17) + text(270, 241, '비품 003 · 소중히 써요', 14);
   for (let i = 0; i < 29; i++) details += rect(452 + i * 1.6, 201, i % 3 === 0 ? 1.2 : 0.6, 41, ink);
