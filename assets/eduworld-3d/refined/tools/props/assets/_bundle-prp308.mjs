@@ -25,11 +25,12 @@ function context(source) {
   };
   const woodPart = source.parts.find((p) => p.primitive === 0 && p.rgb[0] > .5 && p.rgb[1] < .5);
   const wood = from(woodPart, 0), seam = from(woodPart, 0, woodPart.rgb, .77);
+  const wear = from(woodPart, 0, woodPart.rgb, 1.10);
   const hardware = material('Recessed steel fixings', PALETTE.steel.map((v) => (v / 255) * .34), 5);
   const slot = material('Screw slots', PALETTE.charcoal.map((v) => (v / 255) * .2));
   const labels = material('Korean specimen cards · shared atlas', [1, 1, 1], 2);
   const card = (index, x, y, z, w, h, facing = '+z') => cardUV(decal(labels, x, y, z, w, h, facing), index);
-  return { materials, material, from, wood, seam, hardware, slot, labels, card };
+  return { materials, material, from, wood, seam, wear, hardware, slot, labels, card };
 }
 
 function soften(part, material, radius = .006, options = LOW) {
@@ -105,7 +106,10 @@ function shelf(source, ctx) {
     if (p.index >= 3) transform(refined, { move: [0, 0, -.0006] });
   }
   const metals = source.parts.filter((p) => p.primitive === 1);
-  for (const p of metals.filter((p) => p.rgb[0] < .1)) soften(p, ctx.from(p, 5), .003);
+  for (const p of metals.filter((p) => p.rgb[0] < .1)) {
+    soften(p, ctx.from(p, 5), .003);
+    screw(ctx, p.center[0], .135, p.max[2] + .0002, .004);
+  }
   for (const p of metals.filter((p) => p.rgb[0] > .1)) specimen(p, ctx, 5);
   for (const p of source.parts.filter((p) => p.primitive === 2)) specimen(p, ctx, 3);
 
@@ -128,6 +132,7 @@ function shelf(source, ctx) {
       roundedBox(ctx.hardware, x * .86, y, z, .036, .04, .032, .003, LOW);
       screw(ctx, x * .86, y - .003, z + .0162, .003);
     }
+    for (const x of [-.46, .462]) box(ctx.wear, x, s.min[1] + .022, front + .00032, .016, .0011, .00015);
   });
   for (const foot of paint.slice(1, 3)) {
     const m = ctx.from(foot, 1, foot.rgb, .88);
@@ -157,11 +162,13 @@ function table(source, ctx) {
   }
   for (const p of source.parts.filter((p) => p.primitive === 2)) specimen(p, ctx, p.size[0] > .19 ? 4 : 1);
   const top = paint[4];
-  ctx.card(10, 0, top.center[1], top.max[2] + .0005, .29, .044);
+  ctx.card(10, 0, top.center[1], top.max[2] + .0005, .28, .052);
   for (const x of [-.48, .48]) for (const z of [-.273, .273]) screw(ctx, x, .29525, z, .0045, 'up');
   for (const [i, p] of paint.slice(6).entries()) {
     ctx.card(i + 4, p.center[0], p.max[1] + .0003, .149, .222, .057, 'up');
     ctx.card(i + 12, p.center[0], p.center[1], p.max[2] + .0003, .072, .033);
+    for (const side of [-1, 1]) roundedBox(ctx.hardware, p.center[0] + side * .109, p.max[1] + .0008, .149,
+      .007, .002, .012, .0006, LOW);
     // Ivory lips remain ivory; this is an inset seam in the same material.
     const seam = ctx.from(p, 1, p.rgb, .88);
     box(seam, p.center[0], p.min[1] + .008, p.max[2] + .0001, p.size[0] - .017, .0011, .0004);
@@ -172,6 +179,7 @@ function table(source, ctx) {
   }
   box(ctx.seam, 0, .228, top.max[2] + .0001, .995, .0015, .0004);
   for (const x of [-.481, .481]) screw(ctx, x, .252, top.max[2] + .0005, .0045);
+  for (const x of [-.456, .445]) box(ctx.wear, x, .271, top.max[2] + .0002, .022, .001, .0002);
   ctx.card(8, 0, .25, top.min[2] - .0004, .28, .05, '-z');
 }
 
@@ -186,6 +194,7 @@ function turntable(source, ctx) {
   cylinder(postMat, 0, post.min[1] + .005, 0, .043, .01, { seg: 16, res: 1 });
   cylinder(postMat, 0, post.max[1] - .004, 0, .044, .01, { seg: 16, res: 1 });
   ring(ctx.hardware, 0, base.max[1] + .0002, 0, .051, .043);
+  screw(ctx, 0, .12, post.max[2] + .0002, .0034);
   for (const p of metals.slice(1)) specimen(p, ctx, 5);
   for (const p of source.parts.filter((p) => p.primitive === 2)) specimen(p, ctx, 3);
   const y = disk.max[1];
@@ -209,6 +218,8 @@ function turntable(source, ctx) {
   for (const x of [-.295, .295]) for (const z of [-.228, .228]) screw(ctx, x, base.max[1] + .0003, z, .0045, 'up');
   const seam = ctx.from(base, 1, base.rgb, .86);
   box(seam, 0, .014, base.max[2] + .00015, base.size[0] - .031, .0017, .0005);
+  const baseWear = ctx.from(base, 1, base.rgb, 1.10);
+  for (const x of [-.302, .279]) box(baseWear, x, .049, base.max[2] + .00017, .017, .0013, .0002);
   ctx.card(8, 0, .036, base.min[2] - .00035, .24, .037, '-z');
 }
 

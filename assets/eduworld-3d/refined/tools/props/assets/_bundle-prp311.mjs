@@ -93,20 +93,24 @@ export default async function make(row) {
 
   // Two heavy parallel boom rails, a cross-piece at the knuckle, and visible
   // gold-coloured pivot hardware preserve the original long/reach silhouette.
-  const boomY = H - 0.045, boomStart = -0.14, boomEnd = 0.355;
+  const boomRootY = H - 0.028, boomStart = -0.14, boomEnd = 0.355;
+  const boomTipY = look.controller === 'syringes' ? H - 0.18 : boomRootY;
   for (const z of [-0.073, 0.073]) {
-    box(M.boom, (boomStart + boomEnd) / 2, boomY, z, boomEnd - boomStart, 0.056, 0.051, 0.012);
-    box(M.metal, 0.11, boomY + 0.023, z, 0.30, 0.006, 0.009, 0.002);
+    link(M.boom, [boomStart, boomRootY, z], [boomEnd, boomTipY, z], 0.056, 0.051, 0.012);
+    link(M.dark, [boomStart + 0.04, boomRootY + 0.018, z], [boomEnd - 0.04, boomTipY + 0.018, z], 0.006, 0.008, 0.002);
   }
-  for (const x of [-0.12, 0.12, 0.33]) box(M.boom, x, boomY, 0, 0.024, 0.056, 0.15, 0.008);
-  box(M.boom, boomStart, H - 0.003, 0, 0.028, 0.006, 0.09, 0.002);
-  pin(M.brass, boomStart, boomY, 0, 0.035, 0.19);
-  pin(M.brass, boomEnd, boomY, 0, 0.031, 0.18);
+  for (const t of [0, 0.52, 1]) {
+    const x = boomStart + (boomEnd - boomStart) * t;
+    const y = boomRootY + (boomTipY - boomRootY) * t;
+    box(M.boom, x, y, 0, 0.024, 0.052, 0.15, 0.008);
+  }
+  pin(M.brass, boomStart, boomRootY, 0, 0.025, 0.19);
+  pin(M.brass, boomEnd, boomTipY, 0, 0.023, 0.18);
 
   // Two stepped hydraulic rams, one at each side of the arm.  The blue-green
   // barrel and gray exposed rod are separate pieces with brass end pins.
   for (const z of [-0.105, 0.105]) {
-    const low = [-0.075, 0.48, z], mid = [0.005, H - 0.28, z], high = [0.125, boomY - 0.028, z];
+    const low = [-0.075, 0.48, z], mid = [0.005, H - 0.28, z], high = [0.125, H - 0.056, z];
     shaft(M.piston, low, mid, 0.022);
     shaft(M.metal, mid, high, 0.012);
     pin(M.brass, low[0], low[1], z, 0.018, 0.052);
@@ -118,16 +122,16 @@ export default async function make(row) {
   // Two small articulated grab fingers at the boom tip. Each has its own pin,
   // substantial gray links and a dark, grippy end cap.
   for (const z of [-0.071, 0.071]) {
-    pin(M.brass, boomEnd, boomY - 0.012, z, 0.023, 0.055);
-    const elbow = [0.405, boomY - 0.105, z];
-    const tip = [0.365, boomY - 0.19, z];
-    link(M.metal, [0.36, boomY - 0.025, z], elbow, 0.031, 0.032, 0.007);
+    pin(M.brass, boomEnd, boomTipY - 0.012, z, 0.023, 0.055);
+    const elbow = [0.405, boomTipY - 0.105, z];
+    const tip = [0.365, boomTipY - 0.19, z];
+    link(M.metal, [0.36, boomTipY - 0.025, z], elbow, 0.031, 0.032, 0.007);
     link(M.metal, elbow, tip, 0.029, 0.03, 0.007);
     box(M.dark, tip[0] - 0.004, tip[1] - 0.012, z, 0.037, 0.026, 0.036, 0.005);
   }
 
   // Side pump block, front-facing pressure gauge and friendly Korean lesson tag.
-  const caseX = look.controller === 'lever' ? -0.35 : 0.265;
+  const caseX = look.controller === 'lever' ? -0.35 : -0.265;
   const caseZ = 0.16, caseW = 0.19;
   box(M.frame, caseX, 0.397, caseZ, caseW, 0.15, 0.16, 0.014);
   box(M.trim, caseX, 0.322, caseZ, caseW + 0.012, 0.012, 0.17, 0.005);

@@ -25,6 +25,7 @@ export async function surfaces() {
     const x = (i % 2) * 256, y = Math.floor(i / 2) * 64;
     return `<g transform="translate(${x},${y})"><rect width="256" height="64" fill="${paper}"/>
       <rect x="4" y="4" width="248" height="56" rx="5" fill="none" stroke="${rule}" stroke-width="1.4"/>
+      <circle cx="10" cy="32" r="1.7" fill="${rule}"/><circle cx="246" cy="32" r="1.7" fill="${rule}"/>
       <text x="128" y="29" font-size="${title.length > 15 ? 17 : 22}" font-weight="bold" text-anchor="middle" fill="${ink}">${title}</text>
       <text x="128" y="49" font-size="10.5" letter-spacing=".5" text-anchor="middle" fill="${ink}">${subtitle}</text></g>`;
   }).join('');
