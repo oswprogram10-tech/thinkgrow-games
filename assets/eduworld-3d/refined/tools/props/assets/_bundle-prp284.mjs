@@ -64,7 +64,7 @@ function anchorPair(x, z, topY, spread, material = 2) {
 function uPath(x, radius, legBottom, archY, tubeRadius) {
   const pts = [];
   for (const y of range(legBottom, archY, 9)) pts.push([x, y, -radius]);
-  for (const theta of range(Math.PI, 0, 34).slice(1)) pts.push([x, archY + radius * Math.sin(theta), radius * Math.cos(theta)]);
+  for (const theta of range(Math.PI, 0, 28).slice(1)) pts.push([x, archY + radius * Math.sin(theta), radius * Math.cos(theta)]);
   for (const y of range(archY, legBottom, 9).slice(1)) pts.push([x, y, radius]);
   return pts;
 }

@@ -127,7 +127,7 @@ function line(material, from, to, thick = 0.006) {
 }
 
 function fitCatalog(row) {
-  const parts = allParts(), b = bounds(parts.filter((p) => !p.decal).flatMap((p) => p.positions));
+  const parts = allParts(), solids = parts.filter((p) => !p.decal), b = bounds(solids.flatMap((p) => p.positions));
   const target = [row.w, row.h, row.d], scale = target.map((v, k) => v / (b.max[k] - b.min[k]));
   const origin = [(b.min[0] + b.max[0]) / 2, b.min[1], (b.min[2] + b.max[2]) / 2];
   for (const part of parts) {
@@ -231,6 +231,12 @@ export default async function make(row) {
   }
 
   if (panel) {
+    // Short ivory mounting blocks bridge the source panel's deliberate gap
+    // above the deck without changing its position or its dark navy face.
+    const gap = panel.box.min[1] - top;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      roundedBox(body.material, at(panel, 0) + sx * width(panel, 0) * 0.37, top + gap / 2, at(panel, 2) + sz * width(panel, 2) * 0.35, 0.023, gap + 0.002, 0.026, 0.003, cheap);
+    }
     croppedDecal(atlas, PATCH.solar, at(panel, 0), panel.box.max[1] + 0.0002, at(panel, 2), width(panel, 0) - 0.021, width(panel, 2) - 0.021, 'up');
     // Preserve the five thick original silver strips and transverse teal bus.
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -245,19 +251,30 @@ export default async function make(row) {
 
   if (mast && camera) {
     // Keep the measured 37 mm mast; collars and its cable are additions.
-    cylinder(metal, at(mast, 0), mast.box.min[1] + 0.009, at(mast, 2), width(mast, 0) * 0.67, 0.014, { axis: 'y', seg: 10, res: 1 });
+    cylinder(metal, at(mast, 0), top + 0.009, at(mast, 2), width(mast, 0) * 0.67, 0.022, { axis: 'y', seg: 10, res: 1 });
     for (const fraction of [0.23, 0.76]) cylinder(metal, at(mast, 0), mast.box.min[1] + width(mast, 1) * fraction, at(mast, 2), width(mast, 0) * 0.59, 0.007, { axis: 'y', seg: 10, res: 1 });
     line(navy, [at(mast, 0), top + 0.006, at(mast, 2) - width(mast, 2) * 0.53], [at(mast, 0), camera.box.min[1] + 0.012, at(mast, 2) - width(mast, 2) * 0.53], 0.004);
     for (const sensor of sensors) disc(atlas, PATCH.lens, at(sensor, 0), at(sensor, 1), sensor.box.max[2] + 0.0002, width(sensor, 1) * 0.46, '+z');
     croppedDecal(atlas, PATCH.camera, at(camera, 0), at(camera, 1), camera.box.min[2] - 0.0003, width(camera, 0) * 0.7, width(camera, 1) * 0.58, '-z');
+    for (const side of [-1, 1]) {
+      const x = side < 0 ? camera.box.min[0] - 0.0002 : camera.box.max[0] + 0.0002;
+      croppedDecal(atlas, PATCH.camera, x, at(camera, 1), at(camera, 2), width(camera, 2) * 0.74, width(camera, 1) * 0.64, side < 0 ? '-x' : '+x');
+    }
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) disc(atlas, PATCH.hub, at(camera, 0) + sx * width(camera, 0) * 0.43, at(camera, 1) + sy * width(camera, 1) * 0.33, camera.box.max[2] + 0.0002, 0.0025, '+z', 6);
   }
 
   if (green) {
     const y = green.box.max[1] - 0.022;
-    for (const s of [-1, 1]) box(green.material, at(green, 0), y, at(green, 2) + s * width(green, 2) * 0.49, width(green, 0) * 0.86, 0.0015, 0.001);
+    const greenSeam = material('Original green case lid seam', green.rgb.map((v) => v * 0.76));
+    for (const s of [-1, 1]) box(greenSeam, at(green, 0), y, at(green, 2) + s * width(green, 2) * 0.497, width(green, 0) * 0.86, 0.0017, 0.001);
     box(seam, at(green, 0), y - 0.012, green.box.max[2] + 0.0005, 0.022, 0.022, 0.003);
     box(metal, at(green, 0), y - 0.012, green.box.max[2] + 0.002, 0.009, 0.013, 0.002);
     croppedDecal(atlas, mission, at(green, 0), at(green, 1) - 0.013, green.box.max[2] + 0.001, 0.082, 0.031, '+z');
+    // Folded handle stays tight to the original green lid.
+    for (const s of [-1, 1]) box(green.material, at(green, 0) + s * 0.026, green.box.max[1] + 0.003, at(green, 2), 0.008, 0.008, 0.012);
+    roundedBox(green.material, at(green, 0), green.box.max[1] + 0.006, at(green, 2), 0.06, 0.006, 0.01, 0.002, cheap);
+    const tool = components.find((p) => isColour(p, [85, 104, 121]) && width(p, 1) > 0.23 && width(p, 1) < 0.25);
+    if (tool) for (const yy of [tool.box.min[1] + 0.032, tool.box.max[1] - 0.018]) cylinder(metal, at(tool, 0), yy, at(tool, 2), width(tool, 0) * 0.57, 0.009, { axis: 'y', seg: 8, res: 1 });
   }
 
   if (row.short.endsWith('003')) {

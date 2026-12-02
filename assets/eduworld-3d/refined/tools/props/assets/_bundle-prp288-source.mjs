@@ -91,6 +91,24 @@ export function exactEnvelope(row) {
     }
     transform(part);
   }
+  // Collapse repeated cap-centre vertices while retaining hard normals and UV seams.
+  // This saves room for useful fittings without changing the rendered shape.
+  for (const part of parts) {
+    const positions = [], normals = [], uvs = [], indices = [], keys = new Map(), remap = [];
+    for (let i = 0; i < part.positions.length / 3; i++) {
+      const p = part.positions.slice(i * 3, i * 3 + 3), n = part.normals.slice(i * 3, i * 3 + 3), uv = part.uvs.slice(i * 2, i * 2 + 2);
+      const key = [...p, ...n, ...uv].map(v => v.toFixed(9)).join(',');
+      if (!keys.has(key)) {
+        keys.set(key, positions.length / 3); positions.push(...p); normals.push(...n); uvs.push(...uv);
+      }
+      remap.push(keys.get(key));
+    }
+    for (let i = 0; i < part.indices.length; i += 3) {
+      const triangle = part.indices.slice(i, i + 3).map(j => remap[j]);
+      if (new Set(triangle).size === 3) indices.push(...triangle);
+    }
+    Object.assign(part, { positions, normals, uvs, indices });
+  }
   const points = parts.reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 6000) throw Error('6000 point budget exceeded: ' + points);
 }

@@ -1,4 +1,4 @@
-import { roundedBox, cylinder, box } from '../../kit.mjs';
+import { roundedBox, cylinder, box, decal } from '../../kit.mjs';
 import { PALETTE } from '../../style.mjs';
 import { source, colorKey, originalBands, exactEnvelope } from './_bundle-prp288-source.mjs';
 import { stamp, glyph, textures } from './_bundle-prp288-print.mjs';
@@ -6,7 +6,7 @@ import { stamp, glyph, textures } from './_bundle-prp288-print.mjs';
 const round = (m, c, s, radius = 0.005, options = {}) => roundedBox(m, ...c, ...s, radius, { seg: 1, res: 10, uv: 0.8, ...options });
 const disc = (m, x, y, z, radius, length, axis = 'z', segments = 8, bevel = 0) => {
   const part = cylinder(m, x, y, z, radius, length, { axis, seg: segments, res: 10, bevel, uv: 0.12 });
-  // The kit's z-axis permutation reverses handedness. Restore outward faces locally.
+  // The kit swaps y and z for this axis; compensate for the reversed handedness.
   if (axis === 'z') for (let i = 0; i < part.indices.length; i += 3) [part.indices[i + 1], part.indices[i + 2]] = [part.indices[i + 2], part.indices[i + 1]];
   return part;
 };
@@ -65,9 +65,10 @@ export default async function make(row) {
       // Recessed nonslip pads retain the original boot's outer size and colour.
       round(ink, [foot.center[0], 0.003, foot.center[2]], [foot.size[0] * 0.83, 0.006, foot.size[2] * 0.83], 0.002);
       screw(foot.center[0], 0.17, foot.center[2] + 0.0246, '+z', 0.004);
+      round(foot.m, [foot.center[0], foot.max[1], foot.center[2]], [0.062, 0.006, 0.062], 0.002);
     }
     stamp(print, 'title', 0, 0.311, 0.349, 0.25, 0.042, 'up');
-    stamp(print, 'care', 0, 0.264, -0.394, 0.3, 0.046, '-z');
+    stamp(print, 'care', 0, 0.264, -0.3935, 0.3, 0.046, '-z');
     for (const x of [-0.473, 0.473]) for (const z of [-0.341, 0.341]) screw(x, 0.3107, z, 'up');
     for (const x of [-0.4, 0.4]) for (const z of [-0.274, 0.274]) screw(x, 0.3633, z, 'up', 0.0045);
     stamp(print, 'task', 0.48, 0.3101, 0, 0.052, 0.12, 'up');
@@ -77,11 +78,19 @@ export default async function make(row) {
     const zs = [...new Set(pegs.map(p => p.center[2].toFixed(6)))].map(Number).sort((a, b) => a - b);
     xs.forEach((x, i) => glyph(coordinates, i + 1, x, board.max[1] + 0.0009, 0.282, 'up', 0.019));
     zs.forEach((z, i) => glyph(coordinates, String.fromCharCode(65 + i), -0.4, board.max[1] + 0.0009, z, 'up', 0.019));
+    // Two thin exposed plywood laminations on the board's front and rear edges.
+    for (const z of [board.min[2] - 0.0002, board.max[2] + 0.0002]) for (const y of [0.323, 0.348])
+      decal(etched, 0, y, z, 0.855, 0.0013, z > 0 ? '+z' : '-z');
   } else {
     const feet = parts.filter(p => p.material === 0 && p.center[1] < 0.05);
     for (const foot of feet) {
       for (const z of [-0.15, 0.15]) round(ink, [foot.center[0], 0.003, z], [foot.size[0] * 0.75, 0.006, 0.065], 0.002);
       for (const z of [-0.075, 0.075]) screw(foot.center[0], foot.max[1] + 0.001, z, 'up');
+      const support = parts.find(p => p.material === 1 && !p.peg && Math.abs(p.center[0] - foot.center[0]) < 0.01);
+      round(support.m, [foot.center[0], foot.max[1] + 0.0015, support.center[2]], [0.084, 0.006, 0.076], 0.0025);
+      for (const dx of [-0.032, 0.032]) screw(foot.center[0] + dx, foot.max[1] + 0.0052, support.center[2], 'up', 0.004);
+      const grip = material('Grip channels in original foot colour', foot.color.map(v => v * 0.85));
+      for (const z of [0.126, 0.151]) decal(grip, foot.center[0], foot.max[1] + 0.00025, z, 0.132, 0.002, 'up');
     }
     stamp(print, circular ? 'circleTitle' : 'title', 0, 1.058, board.max[2] + 0.001, circular ? 0.28 : 0.215, 0.034);
     stamp(print, 'rule', 0, 0.214, board.max[2] + 0.001, 0.23, 0.037);
@@ -107,7 +116,9 @@ export default async function make(row) {
       xs.forEach((x, i) => glyph(coordinates, i + 1, x, 1.016, board.max[2] + 0.0009));
       ys.forEach((y, i) => glyph(coordinates, String.fromCharCode(65 + i), -0.406, y, board.max[2] + 0.0009));
     }
+    if (board.wood) for (const side of [-1, 1]) for (const z of [-0.027, -0.009])
+      decal(etched, side * (board.size[0] / 2 - 0.001), board.center[1], z, 0.0013, board.size[1] - 0.025, side > 0 ? '+x' : '-x');
   }
   exactEnvelope(row);
-  return { materials, textures: await textures(), bake: { strength: 0.12, far: 0.12 } };
+  return { materials, textures: await textures(), bake: { strength: 0.08, far: 0.12 } };
 }
