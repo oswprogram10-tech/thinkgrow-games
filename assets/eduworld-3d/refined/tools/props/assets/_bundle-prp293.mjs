@@ -77,12 +77,28 @@ function cog(material, cx, cy, cz, rootRadius, tipRadius, teeth, thickness) {
   return { material, positions: P, normals: N, uvs: U, indices: I, box: boundsOf(P) };
 }
 
-function arrowHead(material, x0, x1, z0, z1, y, h) {
-  const pts = [[x0, z0], [x0, z1], [x1, (z0 + z1) / 2]], P = [], N = [], U = [], I = [];
-  for (const yy of [y, y + h]) for (const [x, z] of pts) {
-    P.push(x, yy, z); N.push(0, yy === y ? -1 : 1, 0); U.push(x, z);
+function arrowPlate(material, x0, x1, y0, y1, z0, z1, shaftHeight) {
+  const yc = (y0 + y1) / 2, xb = x1 - 0.105;
+  const outline = [
+    [x0, yc - shaftHeight / 2], [xb, yc - shaftHeight / 2], [xb, y0],
+    [x1, yc], [xb, y1], [xb, yc + shaftHeight / 2], [x0, yc + shaftHeight / 2],
+  ];
+  const P = [], N = [], U = [], I = [], nf = outline.length;
+  const push = (x, y, z, n) => { P.push(x, y, z); N.push(...n); U.push(x, y); };
+  for (const [x, y] of outline) push(x, y, z1, [0, 0, 1]);
+  for (const [x, y] of outline) push(x, y, z0, [0, 0, -1]);
+
+  // The face is a single right-pointing silhouette, matching the front-facing
+  // raised pointer in the source model. The reverse face keeps the extrusion closed.
+  for (const tri of [[0, 1, 5], [0, 5, 6], [1, 2, 3], [2, 3, 4], [3, 4, 5]]) I.push(...tri);
+  for (const tri of [[0, 5, 1], [0, 6, 5], [1, 3, 2], [2, 4, 3], [3, 5, 4]]) I.push(...tri.map((i) => i + nf));
+
+  for (let i = 0; i < nf; i++) {
+    const j = (i + 1) % nf, [ax, ay] = outline[i], [bx, by] = outline[j];
+    const nx = by - ay, ny = ax - bx, base = P.length / 3;
+    for (const [x, y, z] of [[ax, ay, z1], [bx, by, z1], [bx, by, z0], [ax, ay, z0]]) push(x, y, z, [nx, ny, 0]);
+    I.push(base, base + 3, base + 2, base, base + 2, base + 1);
   }
-  I.push(0, 2, 1, 3, 4, 5, 0, 3, 5, 0, 5, 2, 1, 2, 4, 1, 4, 3);
   return { material, positions: P, normals: N, uvs: U, indices: I, box: boundsOf(P) };
 }
 
@@ -232,11 +248,8 @@ function rackAndPinion(row, c, tableInfo) {
     cyl(c.axle, Math.cos(a) * 0.025, centerY + Math.sin(a) * 0.025, 0.097, 0.0032, 0.003, 'z', 7);
   }
 
-  // The original red direction arrow remains laid across the customer-facing tabletop.
-  rounded(c.red, -0.055, tableInfo.topY + 0.006, 0.198, 0.42, 0.006, 0.017, 0.0025);
-  const head = arrowHead(c.red, 0.145, 0.25, 0.155, 0.241, tableInfo.topY + 0.003, 0.006);
-  // The triangle is added through the primitive list by its caller.
-  c.extraParts.push(head);
+  // Preserve the source pointer's raised, +z-facing silhouette and measured bounds.
+  c.extraParts.push(arrowPlate(c.red, -0.32, 0.25, 0.4414, 0.5086, 0.1664, 0.2336, 0.018));
 }
 
 export default async function make(row) {
