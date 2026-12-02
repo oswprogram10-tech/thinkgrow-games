@@ -96,7 +96,7 @@ function horizontalCircle(cx, y, cz, radius, count) {
   });
 }
 
-function domeArc(a, b, radius, center, segments = 6) {
+function domeArc(a, b, radius, center, segments = 4) {
   const va = a.map((v, i) => v - center[i]), vb = b.map((v, i) => v - center[i]);
   const ua = va.map((v) => v / radius), ub = vb.map((v) => v / radius);
   const angle = Math.acos(Math.max(-1, Math.min(1, ua.reduce((sum, v, i) => sum + v * ub[i], 0))));
@@ -176,7 +176,7 @@ async function uprightChart(row, meshes) {
 }
 
 function arcDome(row, meshes) {
-  const H = row.h, baseY = 0.246, domeH = H - baseY - 0.008, domeR = 0.4;
+  const H = row.h, baseY = 0.246, domeH = H - baseY - 0.00777, domeR = 0.4;
   roundedBox(1, 0, 0.03889, 0, row.w, 0.07778, row.d, 0.016, { seg: 2, res: 0.13 });
   cylinder(5, 0, 0.122225, 0, 0.03889, 0.08889, { axis: 'y', seg: 16, bevel: 0.004, res: 0.12 });
   cylinder(0, 0, 0.194445, 0, 0.4, 0.05556, { axis: 'y', seg: 32, bevel: 0.006, res: 0.12 });
@@ -203,7 +203,6 @@ function arcDome(row, meshes) {
     points.forEach(([x,y,z], i) => {
       const r = i === 2 || i === 4 ? 0.016 : 0.0135;
       addEllipsoid(meshes[3], [x,y,z], r, r, r, 6, 8);
-      addEllipsoid(meshes[4], [x,y,z + Math.sign(z) * r * 0.82], r * 0.25, r * 0.25, r * 0.16, 5, 7);
     });
   }
   // Small graduations around the rim are part of the circular instrument's scale.
@@ -228,7 +227,7 @@ export default async function make(row) {
     arcDome(row, meshes);
     const label = await labelTexture([{ text: '별자리 투영 돔', size: 31 }, { text: '우주의 별을 찾아요', size: 22, color: '#785c37' }],
       { paper: '#fff3d4', border: '#b78239', radius: 12, out: [256, 112] });
-    decal(6, 0, 0.038, row.d / 2 + 0.001, 0.29, 0.048, '+z');
+    decal(6, 0, 0.038, row.d / 2 + 0.000001, 0.29, 0.048, '+z');
     textures = [label];
   }
   flush(meshes);

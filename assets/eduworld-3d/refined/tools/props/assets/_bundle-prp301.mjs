@@ -11,6 +11,10 @@ const C = {
 const rgba = (rgb) => [...rgb.map((n) => n / 255), 1];
 const hex = (rgb) => `#${rgb.map((n) => n.toString(16).padStart(2, '0')).join('')}`;
 const shade = (rgb, k = 0.68) => rgb.map((n) => Math.round(n * k));
+const textureHex = (linearRgb) => hex(linearRgb.map((n) => {
+  const linear = n / 255;
+  return Math.round(255 * (linear <= 0.0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055));
+}));
 
 function pieTexture(rgb, slices, fraction) {
   const paths = [];
@@ -19,13 +23,13 @@ function pieTexture(rgb, slices, fraction) {
     const x = 64 + Math.cos(a) * 57, y = 64 + Math.sin(a) * 57;
     paths.push(`<path d="M64 64 L${x.toFixed(2)} ${y.toFixed(2)}"/>`);
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="${hex(rgb)}"/><circle cx="64" cy="64" r="59" fill="none" stroke="${hex(shade(rgb, 0.78))}" stroke-width="2"/><g fill="none" stroke="${hex(shade(rgb, 0.62))}" stroke-width="2.4" stroke-linecap="round">${paths.join('')}</g><circle cx="64" cy="64" r="2.5" fill="${hex(shade(rgb, 0.58))}"/><text x="64" y="70" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#fff0c4" stroke="${hex(shade(rgb, 0.55))}" stroke-width="0.7" paint-order="stroke">${fraction}</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="${textureHex(rgb)}"/><circle cx="64" cy="64" r="59" fill="none" stroke="${textureHex(shade(rgb, 0.78))}" stroke-width="2"/><g fill="none" stroke="${textureHex(shade(rgb, 0.62))}" stroke-width="2.4" stroke-linecap="round">${paths.join('')}</g><circle cx="64" cy="64" r="2.5" fill="${textureHex(shade(rgb, 0.58))}"/><text x="64" y="70" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="${textureHex([255, 240, 196])}" stroke="${textureHex(shade(rgb, 0.55))}" stroke-width="0.7" paint-order="stroke">${fraction}</text></svg>`;
   return drawing(svg, 128, 128);
 }
 
 function barLabelTexture(rgb, fraction) {
-  const bg = hex(rgb), edge = hex(shade(rgb, 0.82));
-  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64"><rect width="128" height="64" fill="${bg}"/><rect x="2" y="2" width="124" height="60" rx="9" fill="none" stroke="${edge}" stroke-width="3"/><text x="64" y="43" text-anchor="middle" font-family="sans-serif" font-size="31" font-weight="700" fill="#172338">${fraction}</text></svg>`, 128, 64);
+  const bg = textureHex(rgb), edge = textureHex(shade(rgb, 0.82));
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64"><rect width="128" height="64" fill="${bg}"/><rect x="2" y="2" width="124" height="60" rx="9" fill="none" stroke="${edge}" stroke-width="3"/><text x="64" y="45" text-anchor="middle" font-family="sans-serif" font-size="36" font-weight="700" fill="#172338">${fraction}</text></svg>`, 128, 64);
 }
 
 function topCap(material, cx, y, cz, radius, seg = 32) {
@@ -100,12 +104,12 @@ async function makeTable(row, extended) {
     cylinder(1, sx * 0.515, 0.2965, sz * 0.338, 0.005, 0.003,
       { axis: 'y', seg: 12, bevel: 0.0005, caps: true, res: 0.02 });
   }
-  decal(11, 0, 0.25, D / 2, 0.22, 0.042, '+z');
-  return { materials, textures, bake: { strength: 0.12 } };
+  decal(11, 0, 0.25, D / 2, 0.3, 0.055, '+z');
+  return { materials, textures, bake: { strength: 0 } };
 }
 
 function awaitLabel(text) {
-  return labelTexture([{ text, size: 28, color: '#4b3825' }], {
+  return labelTexture([{ text, size: 32, color: '#4b3825' }], {
     width: 256, height: 72, paper: '#fff0c4', border: '#bd8c4c', radius: 10, out: [256, 72],
   });
 }
@@ -157,23 +161,23 @@ async function makeStand(row) {
     for (let i = 0; i < band.n; i++) {
       const x = -stripWidth / 2 + pieceWidth / 2 + i * (pieceWidth + gap);
       roundedBox(band.material, x, band.y, 0.0265, pieceWidth, stripHeight, stripDepth, 0.006, plain);
-      decal(band.label, x, band.y, 0.041, Math.min(0.12, pieceWidth * 0.58), 0.046, '+z');
+      decal(band.label, x, band.y, 0.041, Math.min(0.16, pieceWidth * 0.68), 0.06, '+z');
     }
   }
 
   // Upper title, fractional scale marks in the open side margin, and visible panel fasteners.
-  decal(12, 0, 0.978, 0.009, 0.35, 0.052, '+z');
+  decal(12, 0, 0.978, 0.009, 0.42, 0.06, '+z');
   for (let i = 0; i < 9; i++) {
     const y = 0.35 + i * 0.068;
     const major = i % 2 === 0;
-    roundedBox(7, -0.5, y, 0.008, major ? 0.03 : 0.018, 0.003, 0.002, 0.0008,
+    roundedBox(7, -0.5, y, 0.008, major ? 0.04 : 0.025, 0.005, 0.002, 0.0008,
       { seg: 1, res: 0.02 });
   }
   for (const x of [-0.52, 0.52]) for (const y of [boardBottom + 0.035, H - 0.03]) {
     cylinder(2, x, y, 0.0085, 0.005, 0.001,
       { axis: 'z', seg: 12, bevel: 0.00025, caps: true, res: 0.02 });
   }
-  return { materials, textures, bake: { strength: 0.12 } };
+  return { materials, textures, bake: { strength: 0 } };
 }
 
 export default async function make(row) {

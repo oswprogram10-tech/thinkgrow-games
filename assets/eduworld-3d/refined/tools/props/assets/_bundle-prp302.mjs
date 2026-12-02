@@ -65,6 +65,47 @@ function polygonPart(material, source) {
   allParts().push(bounds(p)); return p;
 }
 
+function ribbon(material, start, end, width, outward = [0, 1, 0]) {
+  const direction = normal(end.map((v, k) => v - start[k])), side = normal(cross(outward, direction));
+  const vertices = [[start, -1], [end, -1], [end, 1], [start, 1]];
+  const p = { material, positions: vertices.flatMap(([v, sign]) => v.map((coordinate, k) => coordinate + sign * side[k] * width / 2)),
+    normals: Array.from({ length: 4 }, () => outward).flat(), uvs: [0, 0, 1, 0, 1, 1, 0, 1], indices: [0, 1, 2, 0, 2, 3], decal: true };
+  allParts().push(bounds(p)); return p;
+}
+
+function foodCylinder(material, source) {
+  const sourcePoints = Array.from({ length: source.positions.length / 3 }, (_, i) => source.positions.slice(i * 3, i * 3 + 3));
+  const start = sourcePoints.at(-2), end = sourcePoints.at(-1);
+  const axis = normal(end.map((v, k) => v - start[k])), length = Math.hypot(...end.map((v, k) => v - start[k]));
+  const radial = normal([0, 1, 0].map((v, k) => v - axis[k] * axis[1])), tangent = normal(cross(radial, axis));
+  const radius = Math.max(...sourcePoints.map(point => {
+    const delta = point.map((v, k) => v - start[k]), along = dot(delta, axis);
+    return Math.hypot(...delta.map((v, k) => v - along * axis[k]));
+  }));
+  const profile = [[0, -length / 2, -1], [radius * 0.85, -length / 2, -0.8], [radius, -length / 2 + radius * 0.35, 0],
+    [radius, length / 2 - radius * 0.35, 0], [radius * 0.85, length / 2, 0.8], [0, length / 2, 1]];
+  const center = start.map((v, k) => (v + end[k]) / 2), p = { material, positions: [], normals: [], uvs: [], indices: [] };
+  for (const [row, [r, y, ny]] of profile.entries()) for (let column = 0; column <= 8; column++) {
+    const angle = 2 * Math.PI * column / 8, c = Math.cos(angle), s = Math.sin(angle);
+    p.positions.push(...center.map((v, k) => v + y * axis[k] + r * (c * radial[k] + s * tangent[k])));
+    p.normals.push(...normal(axis.map((v, k) => ny * v + (r ? 1 - Math.abs(ny) : 0) * (c * radial[k] + s * tangent[k]))));
+    p.uvs.push(column / 8, row / (profile.length - 1));
+    if (row < profile.length - 1 && column < 8) {
+      const i = row * 9 + column; p.indices.push(i, i + 9, i + 1, i + 1, i + 9, i + 10);
+    }
+  }
+  bounds(p);
+  // Fit the smooth replacement to the measured original bounds, then rest it in the dish.
+  const scale = source.size.map((v, k) => v / (p.box.max[k] - p.box.min[k]));
+  const shiftY = 0.3466 - source.min[1];
+  for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+    p.positions[i + k] = source.min[k] + (p.positions[i + k] - p.box.min[k]) * scale[k] + (k === 1 ? shiftY : 0);
+  }
+  allParts().push(bounds(p));
+  const surfacePoint = t => start.map((v, k) => v + (end[k] - v) * t + radial[k] * radius * 1.015 + (k === 1 ? shiftY : 0));
+  return { surfacePoint, axis, radial, radius };
+}
+
 // Recover the original rotated box's orthogonal axes, retaining its thickness and angle.
 function softOriginalBox(material, source, radius = 0.0015) {
   const points = Array.from({ length: source.positions.length / 3 }, (_, i) => source.positions.slice(i * 3, i * 3 + 3));
@@ -102,7 +143,7 @@ async function labelAtlas(ivory) {
       const x = (i % 2) * 256, y = Math.floor(i / 2) * 64;
       return `<rect x="${x + 5}" y="${y + 6}" width="246" height="52" rx="13" fill="none" stroke="${hex(PALETTE.brass)}" stroke-width="2"/>
         <circle cx="${x + 17}" cy="${y + 32}" r="3" fill="#7d7770"/>
-        <text x="${x + 133}" y="${y + 41}" font-family="sans-serif" font-size="${text.length > 9 ? 23 : 28}" font-weight="600" text-anchor="middle" fill="#4f5757">${text}</text>`;
+        <text x="${x + 133}" y="${y + 42}" font-family="sans-serif" font-size="${text.length > 9 ? 24 : 30}" font-weight="700" text-anchor="middle" fill="#3b4c4b">${text}</text>`;
     }).join('')}</svg>`, 512, 512);
 }
 
@@ -130,6 +171,33 @@ function exactCatalogBounds(row) {
       for (let k = 0; k < 3; k++) p.normals[i + k] = n[k];
     }
     bounds(p);
+    // Weld identical cap vertices and discard zero-area triangles without changing surfaces.
+    const vertices = new Map(), remap = [], positions = [], normals = [], uvs = [];
+    for (let i = 0; i < p.positions.length / 3; i++) {
+      const point = p.positions.slice(i * 3, i * 3 + 3), n = p.normals.slice(i * 3, i * 3 + 3), uv = p.uvs.slice(i * 2, i * 2 + 2);
+      const key = [...point, ...n, ...uv].map(v => Math.round(v * 1e8)).join(',');
+      if (!vertices.has(key)) {
+        vertices.set(key, positions.length / 3); positions.push(...point); normals.push(...n); uvs.push(...uv);
+      }
+      remap.push(vertices.get(key));
+    }
+    const indices = [];
+    for (let i = 0; i < p.indices.length; i += 3) {
+      const triangle = p.indices.slice(i, i + 3).map(index => remap[index]);
+      const a = positions.slice(triangle[0] * 3, triangle[0] * 3 + 3);
+      const b = positions.slice(triangle[1] * 3, triangle[1] * 3 + 3);
+      const c = positions.slice(triangle[2] * 3, triangle[2] * 3 + 3);
+      if (Math.hypot(...cross(b.map((v, k) => v - a[k]), c.map((v, k) => v - a[k]))) > 1e-15) indices.push(...triangle);
+    }
+    const used = new Set(indices), compact = new Map();
+    p.positions = []; p.normals = []; p.uvs = [];
+    for (const index of used) {
+      compact.set(index, p.positions.length / 3);
+      p.positions.push(...positions.slice(index * 3, index * 3 + 3));
+      p.normals.push(...normals.slice(index * 3, index * 3 + 3));
+      p.uvs.push(...uvs.slice(index * 2, index * 2 + 2));
+    }
+    p.indices = indices.map(index => compact.get(index));
   }
 }
 
@@ -162,7 +230,7 @@ export default async function make(row) {
   const postSource = pieces.find(p => p.material === 1 && p.size[1] > 0.2 && p.size[0] < 0.03);
   const steel = material(postSource);
   const rubber = material(pieces.find(p => p.material === 0 && p.size[0] < 0.1));
-  const darkSource = pieces.find(p => p.material === 2 && p.size[0] < 0.02) || pieces.find(p => p.material === 1 && p.size[0] === 0.045);
+  const darkSource = pieces.find(p => p.material === 2 && p.size[0] < 0.02) || pieces.find(p => p.material === 1 && Math.abs(p.size[0] - 0.045) < 0.0001);
   const dark = darkSource ? material(darkSource) : rubber;
   const labels = materials.length; materials.push({ name: 'Shared Korean activity labels', texture: 4 });
   const glint = materials.length; materials.push({ name: 'Ivory highlights', color: [...ivory, 1] });
@@ -177,6 +245,7 @@ export default async function make(row) {
   for (const p of pieces.filter(p => p.material === 1 && p.size[0] > 0.044 && p.size[0] < 0.046)) {
     roundedBox(material(p), ...p.center, ...p.size, 0.003, small);
     cylinder(steel, p.center[0], 0.224, p.center[2] + 0.0228, 0.005, 0.0015, { axis: 'z', seg: 8, res: 2 });
+    decal(rubber, p.center[0], 0.224, p.center[2] + 0.02365, 0.0055, 0.001, '+z');
   }
   roundedBox(accent, ...table.center, ...table.size, 0.008, { ...small, res: 0.35 });
   roundedBox(topMat, ...top.center, ...top.size, 0.004, { ...small, res: 0.32, uv: 0.7 });
@@ -213,14 +282,14 @@ export default async function make(row) {
       ellipsoid(m, position, p.size, 8, 4);
       decal(glint, position[0] - 0.003, position[1] + p.size[1] * 0.48, position[2], 0.002, 0.009);
     } else if (p.center[0] < 0.2) {
-      // A gently curving segmented body stays within the original worm's bounding box.
-      const size = [p.size[0], p.size[1], p.size[2]];
-      ellipsoid(m, position, size, 8, 4);
-      for (const t of [-0.23, 0.16]) decal(dark, position[0], position[1] + size[1] * 0.45,
-        position[2] + t * size[2], 0.006, 0.0012);
+      const food = foodCylinder(m, p);
+      for (const t of [0.3, 0.65]) {
+        const center = food.surfacePoint(t), side = normal(cross(food.radial, food.axis));
+        ribbon(dark, center.map((v, k) => v - side[k] * 0.0025), center.map((v, k) => v + side[k] * 0.0025), 0.0011, food.radial);
+      }
     } else {
-      ellipsoid(m, position, p.size, 8, 4);
-      decal(glint, position[0], position[1] + p.size[1] * 0.49, position[2], 0.0015, p.size[2] * 0.65);
+      const food = foodCylinder(m, p);
+      ribbon(glint, food.surfacePoint(0.13), food.surfacePoint(0.87), 0.0012, food.radial);
     }
   }
 
@@ -230,6 +299,8 @@ export default async function make(row) {
     for (const [index, p] of posts.entries()) {
       // Pivot pin links the two distinct original tweezer arms to their support.
       const arm = arms[index * 2], brass = material(arm);
+      const postTop = p.max[1];
+      cylinder(steel, p.center[0], (postTop + 0.586) / 2, -0.14, p.size[0] / 2, 0.586 - postTop + 0.002, { seg: 12, res: 2 });
       cylinder(brass, p.center[0], 0.585, -0.136, 0.006, 0.028, { axis: 'x', seg: 10, res: 2 });
       cylinder(steel, p.center[0] + 0.015, 0.585, -0.136, 0.0044, 0.002, { axis: 'x', seg: 8, res: 2 });
       label(labels, 5, p.center[0], 0.326, -0.263, 0.17, 0.036);
@@ -240,6 +311,16 @@ export default async function make(row) {
     for (const [index, p] of heads.entries()) {
       ellipsoid(material(p), p.center, p.size, 12, 8);
       const beak = beaks[index]; polygonPart(material(beak), beak);
+      const mouth = materials.length;
+      materials.push({ name: `Original beak shaded mouth ${index + 1}`, color: [...beak.colour.map(v => v * 0.61), 1] });
+      for (const side of [-1, 1]) {
+        const baseIndex = side < 0 ? 0 : 6, tipIndex = side < 0 ? 3 : 7;
+        const base = beak.positions.slice(baseIndex * 3, baseIndex * 3 + 3), tip = beak.positions.slice(tipIndex * 3, tipIndex * 3 + 3);
+        const at = t => base.map((v, k) => v + (tip[k] - v) * t + (k === 0 ? side * 0.00025 : 0));
+        ribbon(mouth, at(0.10), at(0.94), 0.0011, [side, 0, 0]);
+        const nostril = at(0.22);
+        decal(mouth, ...nostril, 0.005, 0.0025, side < 0 ? '-x' : '+x');
+      }
       const eyeY = 0.655, dx = 0.036;
       const surfaceZ = p.center[2] + p.size[2] / 2 * Math.sqrt(Math.max(0, 1 - (dx / (p.size[0] / 2)) ** 2 - ((eyeY - p.center[1]) / (p.size[1] / 2)) ** 2));
       for (const side of [-1, 1]) {
@@ -251,7 +332,13 @@ export default async function make(row) {
   }
   if (rail) {
     roundedBox(material(rail, 'wood'), ...rail.center, ...rail.size, 0.006, { ...small, uv: 0.7, res: 0.35 });
-    for (const p of pieces.filter(p => p.material === 1 && p.size[0] < 0.02 && p.size[1] > 0.22)) softOriginalBox(material(p), p, 0.0017);
+    for (const p of pieces.filter(p => p.material === 1 && p.size[0] < 0.02 && p.size[1] > 0.22)) {
+      softOriginalBox(material(p), p, 0.0017);
+      const vertices = Array.from({ length: p.positions.length / 3 }, (_, i) => p.positions.slice(i * 3, i * 3 + 3)).sort((a, b) => a[1] - b[1]);
+      const lower = [0, 1, 2].map(k => vertices.slice(0, 4).reduce((sum, v) => sum + v[k], 0) / 4);
+      const bottom = rail.max[1] - 0.002, upper = lower[1] + 0.003;
+      cylinder(material(p), p.center[0], (bottom + upper) / 2, lower[2], 0.013, upper - bottom, { seg: 8, res: 2 });
+    }
     for (const x of [-0.424, 0.424]) for (const z of [-0.2244, -0.3156]) cylinder(steel, x, 0.385, z, 0.006, 0.0014, { axis: 'z', seg: 8, res: 2 });
     label(labels, 1, 0, 0.385, -0.316, 0.30, 0.05, '-z');
   }
