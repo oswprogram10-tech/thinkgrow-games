@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { allParts, roundedBox } from '../../kit.mjs';
+import { allParts } from '../../kit.mjs';
 
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld/';
 const COMPONENT_BYTES = { 5121: 1, 5123: 2, 5125: 4, 5126: 4 };
@@ -448,13 +448,9 @@ function makeReindeer(row, source) {
   const headCenterY = (head.min[1] + head.max[1]) / 2, headCenterZ = (head.min[2] + head.max[2]) / 2;
   // A longer skull flows into a broad, forward boxy muzzle; both remain rounded and inside the source head envelope.
   ellipsoid(coat, { min: [head.min[0], head.min[1], head.min[2]], max: [head.max[0], head.max[1], headCenterZ + 0.030] }, 14, 8);
-  const muzzleBounds = { min: [-0.091, headCenterY - 0.066, headCenterZ + 0.022], max: [0.091, headCenterY + 0.066, head.max[2]] };
-  roundedBox(coat,
-    (muzzleBounds.min[0] + muzzleBounds.max[0]) / 2,
-    (muzzleBounds.min[1] + muzzleBounds.max[1]) / 2,
-    (muzzleBounds.min[2] + muzzleBounds.max[2]) / 2,
-    muzzleBounds.max[0] - muzzleBounds.min[0], muzzleBounds.max[1] - muzzleBounds.min[1], muzzleBounds.max[2] - muzzleBounds.min[2],
-    0.034, { seg: 2, res: 0.045 });
+  const muzzleBounds = { min: [-0.078, headCenterY - 0.053, headCenterZ - 0.005], max: [0.078, headCenterY + 0.053, head.max[2]] };
+  // A tapered, softly rounded muzzle overlaps the skull enough to read as one continuous head.
+  ellipsoid(coat, muzzleBounds, 12, 8);
   for (const bounds of REINDEER.ears) regionShape(source, short, bounds, [10, 6]);
   for (const bounds of REINDEER.innerEars) regionShape(source, short, bounds, [9, 5]);
   for (const bounds of REINDEER.nostrils) regionShape(source, short, bounds, [8, 5]);
