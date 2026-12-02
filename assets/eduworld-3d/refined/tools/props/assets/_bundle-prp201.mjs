@@ -118,8 +118,14 @@ export default async function make(row) {
   const pocketZ = frontSurface(torso, pocketX, pocketY) + 0.002;
   box(uniform, pocketX, pocketY, pocketZ, 0.085, 0.056, 0.003);
   box(uniform, pocketX, pocketY + 0.024, pocketZ + 0.002, 0.068, 0.0025, 0.002);
+  box(ivory, pocketX, pocketY + 0.023, pocketZ + 0.004, 0.072, 0.0025, 0.002);
+  for (const dx of [-0.038, 0.038]) box(ivory, pocketX + dx, pocketY - 0.002, pocketZ + 0.004, 0.002, 0.037, 0.002);
   box(steel, pocketX - 0.022, pocketY + 0.012, pocketZ + 0.004, 0.003, 0.023, 0.002);
   pin(steel, pocketX - 0.022, pocketY + 0.025, pocketZ + 0.006, 0.003, 0.003);
+  for (const side of [-1, 1]) {
+    const x = bodyX + side * 0.045, y = torso.max[1] - 0.040;
+    box(ivory, x, y, frontSurface(torso, x, y) + 0.002, 0.070, 0.024, 0.004);
+  }
   for (const dy of [-0.025, 0, 0.025]) pin(steel, bodyX + torso.size[0] * 0.025, bodyY + dy, frontSurface(torso, bodyX + torso.size[0] * 0.025, bodyY + dy) + 0.004, 0.004, 0.003);
 
   // Back yoke seam and second small identification label.
@@ -159,8 +165,15 @@ export default async function make(row) {
   // Contrasting lace bars and a slim sole welt on both original shoes.
   const shoes = cs.filter(c => c.center[1] < 0.15 && c.size[0] > 0.11 && c.size[1] < 0.14 && rgbKey(c.color) === rgbKey(cs[1].color)).sort((a, b) => a.center[0] - b.center[0]);
   for (const shoe of shoes.slice(0, 2)) {
-    for (const z of [shoe.center[2] + shoe.size[2] * 0.12, shoe.center[2] + shoe.size[2] * 0.28]) box(steel, shoe.center[0], shoe.max[1] - 0.024, z, shoe.size[0] * 0.42, 0.003, 0.004);
+    for (const z of [shoe.center[2] + shoe.size[2] * 0.12, shoe.center[2] + shoe.size[2] * 0.28]) box(steel, shoe.center[0], shoe.max[1] - 0.024, z, shoe.size[0] * 0.55, 0.0035, 0.004);
     box(trouser, shoe.center[0], Math.max(0.004, shoe.min[1] + 0.009), shoe.max[2] - 0.010, shoe.size[0] * 0.62, 0.0025, 0.004);
+  }
+  const legs = cs.filter(c => rgbKey(c.color) === rgbKey(cs[1].color) && c.center[1] > 0.30 && c.center[1] < 0.82 && c.size[1] > 0.60 && c.size[0] < 0.18).sort((a, b) => a.center[0] - b.center[0]);
+  for (const leg of legs.slice(0, 2)) {
+    const bandY = leg.min[1] + leg.size[1] * 0.22;
+    box(steel, leg.center[0], bandY, frontSurface(leg, leg.center[0], bandY) + 0.001, leg.size[0] * 0.70, 0.011, 0.002);
+    const kneeY = leg.min[1] + leg.size[1] * 0.57;
+    box(trouser, leg.center[0], kneeY, frontSurface(leg, leg.center[0], kneeY) + 0.001, leg.size[0] * 0.46, 0.0025, 0.002);
   }
 
   if (role === 'park') {
@@ -178,6 +191,7 @@ export default async function make(row) {
     if (device) {
       atlasDecal(labelMaterial, role === 'weather' ? 10 : 11, device, device.center[0], device.center[1] + device.size[1] * 0.08, Math.min(0.075, device.size[0] * 0.69), Math.min(0.074, device.size[1] * 0.45));
       for (const dx of [-0.020, 0, 0.020]) pin(accent, device.center[0] + dx, device.min[1] + device.size[1] * 0.13, frontSurface(device, device.center[0] + dx, device.min[1] + device.size[1] * 0.13) + 0.003, 0.003, 0.003);
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) pin(steel, device.center[0] + sx * device.size[0] * 0.39, device.center[1] + sy * device.size[1] * 0.39, frontSurface(device, device.center[0] + sx * device.size[0] * 0.39, device.center[1] + sy * device.size[1] * 0.39) + 0.002, 0.0025, 0.0025);
     }
     if (role === 'water') {
       // Sample tubes retain the source aqua plastic, with small matching caps and volume ticks.
