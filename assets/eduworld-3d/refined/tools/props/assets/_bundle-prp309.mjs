@@ -1,5 +1,5 @@
 // Greenhouse teaching models: preserve each original's lesson, coloured parts, and part dimensions.
-import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, roundedBox, box, cylinder, decal } from '../../kit.mjs';
 import { PALETTE, paintTexture, metalTexture, drawing } from '../../style.mjs';
 import { readOriginal, bounds } from './_bundle-prp309-source.mjs';
 
@@ -45,22 +45,32 @@ function screw(mat, x, y, z, facing = '+z', radius = 0.0042) {
   cylinder(mat, x, y, z, radius, 0.0017, { axis, seg: 8, res: 1 });
 }
 
+function sleeveReflection(mat, cx, cz, radius, a0, a1, lo, hi) {
+  const P = [], N = [], I = [], steps = 5;
+  for (let i = 0; i <= steps; i++) {
+    const a = a0 + (a1 - a0) * i / steps;
+    for (const y of [lo, hi]) { P.push(cx + Math.cos(a) * radius, y, cz + Math.sin(a) * radius); N.push(Math.cos(a), 0, Math.sin(a)); }
+    if (i < steps) { const k = i * 2; I.push(k, k + 1, k + 3, k, k + 3, k + 2); }
+  }
+  return addMesh(mat, P, N, I);
+}
+
 async function sharedTextures() {
   const text = (key, value, colour = '#365157', font = 24, sub = '') => {
     const [x, y, w, h] = LABELS[key];
     return `<g transform="translate(${x} ${y})"><rect width="${w}" height="${h}" rx="7" fill="#fff8df"/>
       <path d="M12 ${h - 5}H${w - 12}" stroke="#b5b9a2" stroke-width="1"/>
-      <text x="${w / 2}" y="${sub ? h * 0.47 : h * 0.68}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${font}" fill="${colour}">${value}</text>
+      <text x="${w / 2}" y="${sub ? h * 0.47 : h * 0.77}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${font}" fill="${colour}">${value}</text>
       ${sub ? `<text x="${w / 2}" y="${h * 0.84}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="11" fill="#667876">${sub}</text>` : ''}</g>`;
   };
   const atlas = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="#fff8df"/>
-    ${text('title', '온실 효과', '#365157', 33, '지구와 대기의 에너지')}
-    ${text('globe', '지구와 대기', '#365157', 29, '빛이 들어오고 · 열이 나가요')}
-    ${text('chambers', '온도 비교 실험', '#365157', 29, '같은 빛 · 서로 다른 온도')}
-    ${text('diagram', '에너지의 이동', '#365157', 29, '태양빛과 지구의 열을 따라가요')}
-    ${text('solar', '태양빛', '#a57022', 27)} ${text('heat', '지구의 열', '#a34f40', 27)}
-    ${text('left', '온도계 ①', '#365157', 24)} ${text('right', '온도계 ②', '#365157', 24)}
-    ${text('atmosphere', '대기', '#365157', 26)} ${text('ground', '지표면', '#365157', 26)}
+    ${text('title', '온실 효과', '#365157', 45)}
+    ${text('globe', '지구와 대기', '#365157', 41)}
+    ${text('chambers', '온도 비교 실험', '#365157', 41)}
+    ${text('diagram', '에너지의 이동', '#365157', 41)}
+    ${text('solar', '태양빛', '#a57022', 35)} ${text('heat', '지구의 열', '#a34f40', 35)}
+    ${text('left', '온도계 ①', '#365157', 32)} ${text('right', '온도계 ②', '#365157', 32)}
+    ${text('atmosphere', '대기', '#365157', 36)} ${text('ground', '지표면', '#365157', 36)}
     ${text('instrument', '관찰 모형', '#365157', 21)} ${text('service', '과학 교구 · 03', '#365157', 18)}
     </svg>`;
   const grid = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128"><rect width="256" height="128" fill="white"/>
@@ -125,8 +135,8 @@ export default async function make(row) {
     screw(steelMat, x, 0.187, z + 0.0236, '+z', 0.0034);
     box(footMat, x, 0.047, z + 0.0426, 0.059, 0.002, 0.0005);
   }
-  label(LABEL, 'title', 0, 0.254, 0.3501, 0.3, 0.033);
-  label(LABEL, variant === 1 ? 'globe' : variant === 2 ? 'chambers' : 'diagram', 0, 0.2955, 0.254, 0.42, 0.052, 'up');
+  label(LABEL, 'title', 0, 0.254, 0.3501, 0.38, 0.042);
+  label(LABEL, variant === 1 ? 'globe' : variant === 2 ? 'chambers' : 'diagram', 0, 0.2955, 0.254, 0.45, 0.058, 'up');
   label(LABEL, 'service', 0, 0.252, -0.3501, 0.206, 0.028, '-z');
   for (const x of [-0.462, 0.462]) screw(steelMat, x, 0.296, 0.256, 'up', 0.0034);
   const already = new Set([...feet, apron, top, ...legs]);
@@ -165,11 +175,15 @@ export default async function make(row) {
         const P = [a0, a1, a1, a0].flatMap((a, i) => [x + Math.cos(a) * radius, i < 2 ? lo : hi, z + Math.sin(a) * radius]);
         const N = [a0, a1, a1, a0].flatMap(a => [Math.cos(a), 0, Math.sin(a)]);
         addMesh(clearMat, P, N, [0, 1, 2, 0, 2, 3]);
+        const a = side < 0 ? Math.PI - 0.17 : -0.17;
+        sleeveReflection(clearMat, x, z, radius - 0.0002, a, a + 0.34, p.min[1] + 0.01, p.max[1] - 0.01);
       }
       for (const offset of [-0.1, 0.1]) screw(steelMat, x + offset, 0.316, -0.08, 'up', 0.0032);
       label(LABEL, x < 0 ? 'left' : 'right', x, 0.296, 0.205, 0.202, 0.039, 'up');
       // Small moulded footing pads touch the original green circular plinth.
       for (const s of [-1, 1]) roundedBox(green, x + s * 0.13, 0.312, 0.07, 0.027, 0.006, 0.025, 0.002, SMALL);
+      const plate = parts.find(q => q.primitiveIndex === 0 && Math.abs(q.center[0] - x) < 0.01 && q.size[1] > 0.3);
+      roundedBox(originalMaterial(plate), x, 0.325, 0.12, 0.036, 0.025, 0.025, 0.003, SMALL);
     }
     cylinder(steelMat, 0, 0.3, -0.22, 0.031, 0.01, { seg: 12, res: 1 });
   } else {
@@ -185,6 +199,10 @@ export default async function make(row) {
       screw(steelMat, x, 0.795, 0.076, '+z', 0.0038);
       screw(steelMat, x, 0.416, 0.131, '+z', 0.0038);
     }
+    for (const x of [-0.345, 0.345]) {
+      cylinder(steelMat, x, 0.795, -0.058, 0.009, 0.106, { axis: 'z', seg: 8, res: 1 });
+      cylinder(steelMat, x, 0.415, -0.078, 0.009, 0.063, { axis: 'z', seg: 8, res: 1 });
+    }
     for (const x of [-0.2944, 0.2944]) {
       screw(steelMat, x - 0.048, 0.366, -0.245, 'up', 0.0033);
       screw(steelMat, x + 0.048, 0.366, -0.245, 'up', 0.0033);
@@ -192,6 +210,7 @@ export default async function make(row) {
     label(LABEL, 'solar', -0.332, 0.2957, 0.167, 0.205, 0.036, 'up');
     label(LABEL, 'heat', 0.326, 0.2957, 0.167, 0.205, 0.036, 'up');
     label(LABEL, 'instrument', 0, 0.864, -0.1531, 0.21, 0.034, '-z');
+    label(LABEL, 'title', -0.13, 0.891, -0.1071, 0.29, 0.038);
   }
 
   // Match the rounded catalogue height, including the 0.02 mm rounding in the first original.

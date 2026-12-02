@@ -5,7 +5,7 @@ import { drawing } from '../../style.mjs';
 
 const rgba = (rgb) => [...rgb.map((v) => v / 255), 1];
 const metalRgb = (rgb) => rgb.map((v) => v * (1 - 0.48));
-const paintRgb = (rgb) => rgb.map((v) => v * 0.86);
+const paintRgb = (rgb) => rgb.map((v) => v * (1 - 0.48));
 
 function boundsOf(positions) {
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
