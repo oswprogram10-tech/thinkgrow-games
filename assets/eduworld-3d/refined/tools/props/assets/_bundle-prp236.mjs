@@ -98,13 +98,11 @@ function deer(row) {
 
   // Long, deep torso, rounded haunches, and a raised shoulder preserve the stag's original silhouette.
   ellipsoid(coat, 0, 0.91, -0.075, 0.22, 0.29, 0.51, 16, 10);
-  ellipsoid(coat, -0.105, 0.84, -0.34, 0.125, 0.235, 0.235, 12, 8);
-  ellipsoid(coat, 0.105, 0.84, -0.34, 0.125, 0.235, 0.235, 12, 8);
-  ellipsoid(coat, 0, 0.96, 0.30, 0.18, 0.245, 0.235, 12, 8);
+  ellipsoid(coat, 0, 0.94, 0.28, 0.165, 0.215, 0.22, 14, 8);
   tapered(coat, [0, 1.00, 0.30], [0, 1.48, 0.59], 0.145, 0.105, 12, 4);
-  ellipsoid(coat, 0, 1.49, 0.635, 0.135, 0.15, 0.16, 14, 9);
-  ellipsoid(coat, 0, 1.365, 0.815, 0.088, 0.077, 0.09, 12, 7);
-  ellipsoid(hoof, 0, 1.37, row.d / 2 - 0.012, 0.018, 0.014, 0.012, 10, 6);
+  ellipsoid(coat, 0, 1.49, 0.635, 0.135, 0.15, 0.16, 16, 10);
+  ellipsoid(coat, 0, 1.365, 0.815, 0.084, 0.068, 0.085, 12, 8);
+  ellipsoid(hoof, 0, 1.37, row.d / 2 - 0.012, 0.018, 0.014, 0.012, 12, 6);
   ellipsoid(rose, 0, 1.315, 0.885, 0.018, 0.009, 0.025, 10, 5);
   eyePair({ white: ivory, pupil: dark, glint, x: 0.102, y: 1.51, z: 0.741, scale: 0.8 });
 
@@ -127,8 +125,7 @@ function deer(row) {
   for (const xSide of [-1, 1]) for (const front of [false, true]) {
     const x = xSide * 0.145, z = front ? 0.255 : -0.43;
     const kneeY = front ? 0.36 : 0.34, kneeZ = z + (front ? -0.015 : 0.02);
-    ellipsoid(coat, x, 0.61, z, 0.042, 0.095, 0.054, 9, 6);
-    tapered(coat, [x, 0.67, z], [xSide * 0.15, kneeY, kneeZ], 0.033, 0.024, 8, 3);
+    tapered(coat, [x, 0.59, z], [xSide * 0.15, kneeY, kneeZ], 0.031, 0.023, 8, 3);
     tapered(coat, [xSide * 0.15, kneeY, kneeZ], [xSide * 0.155, 0.075, z + (front ? -0.02 : 0.035)], 0.024, 0.015, 8, 4);
     ellipsoid(hoof, xSide * 0.155, 0.034, z + (front ? -0.02 : 0.035), 0.043, 0.034, 0.063, 10, 6);
     // A narrow central cleft gives each hoof a readable cloven profile.
@@ -137,11 +134,7 @@ function deer(row) {
 
   // A compact tail and small coat tufts add finish without changing the body outline.
   tapered(coat, [0, 0.96, -0.48], [0, 0.99, -row.d / 2], 0.052, 0, 9, 4);
-  for (const side of [-1, 1]) {
-    ellipsoid(coat, side * 0.17, 0.91, -0.10, 0.044, 0.10, 0.21, 10, 6);
-    ellipsoid(coat, side * 0.145, 1.02, 0.36, 0.04, 0.12, 0.12, 10, 6);
-  }
-  return { materials, textures: [] };
+  return { materials, textures: [], bake: { strength: 0.18, far: Math.max(0.16, row.h * 0.08) } };
 }
 
 function fox(row) {
@@ -156,13 +149,11 @@ function fox(row) {
   ];
 
   ellipsoid(coat, 0, 0.275, 0.12, row.w / 2, 0.18, 0.34, 16, 10);
-  ellipsoid(coat, -0.064, 0.245, -0.035, 0.066, 0.14, 0.13, 11, 7);
-  ellipsoid(coat, 0.064, 0.245, -0.035, 0.066, 0.14, 0.13, 11, 7);
   ellipsoid(coat, 0, 0.31, 0.355, 0.105, 0.145, 0.16, 12, 8);
   tapered(coat, [0, 0.335, 0.39], [0, 0.435, 0.51], 0.084, 0.075, 11, 3);
-  ellipsoid(coat, 0, 0.452, 0.535, 0.094, 0.096, 0.108, 13, 8);
-  ellipsoid(coat, 0, 0.425, 0.647, 0.053, 0.039, 0.049, 11, 6);
-  ellipsoid(dark, 0, 0.427, row.d / 2 - 0.005, 0.013, 0.011, 0.005, 9, 5);
+  ellipsoid(coat, 0, 0.452, 0.535, 0.094, 0.096, 0.108, 12, 8);
+  ellipsoid(coat, 0, 0.425, 0.647, 0.053, 0.039, 0.049, 12, 6);
+  ellipsoid(dark, 0, 0.427, row.d / 2 - 0.005, 0.013, 0.011, 0.005, 12, 6);
   ellipsoid(rose, 0, 0.398, 0.687, 0.018, 0.007, 0.012, 9, 5);
   eyePair({ white: ivory, pupil: eye, glint, x: 0.066, y: 0.466, z: 0.603, scale: 0.74 });
 
@@ -170,7 +161,7 @@ function fox(row) {
   for (const side of [-1, 1]) {
     tapered(coat, [side * 0.052, 0.493, 0.50], [side * 0.071, row.h, 0.49], 0.036, 0, 9, 3);
     ellipsoid(rose, side * 0.062, 0.531, 0.522, 0.014, 0.036, 0.006, 9, 5);
-    ellipsoid(coat, side * 0.07, 0.412, 0.58, 0.035, 0.052, 0.058, 10, 6);
+    ellipsoid(coat, side * 0.065, 0.412, 0.575, 0.026, 0.04, 0.045, 10, 6);
   }
 
   // The long rear brush remains russet with the source's pale terminal tip.
@@ -181,11 +172,10 @@ function fox(row) {
   // Short legs and softly rounded paws stay clearly below the belly.
   for (const side of [-1, 1]) for (const front of [false, true]) {
     const x = side * 0.079, z = front ? 0.345 : -0.055, pawZ = z + (front ? 0.018 : -0.008);
-    ellipsoid(coat, x, 0.205, z, 0.037, 0.087, 0.047, 9, 6);
-    tapered(coat, [x, 0.205, z], [x * 1.04, 0.055, pawZ], 0.025, 0.017, 8, 3);
+    tapered(coat, [x, 0.22, z], [x * 1.04, 0.055, pawZ], 0.025, 0.017, 8, 3);
     ellipsoid(coat, x * 1.04, 0.032, pawZ, 0.038, 0.032, 0.057, 9, 5);
   }
-  return { materials, textures: [] };
+  return { materials, textures: [], bake: { strength: 0.18, far: Math.max(0.12, row.h * 0.18) } };
 }
 
 function rabbit(row) {
@@ -197,13 +187,13 @@ function rabbit(row) {
     { name: 'original warm eye glints', color: SOURCE.glint },
   ];
 
-  ellipsoid(ivory, 0, 0.18, -0.025, row.w / 2, 0.14, 0.19, 15, 9);
-  ellipsoid(ivory, -0.076, 0.17, -0.09, 0.078, 0.125, 0.10, 12, 8);
-  ellipsoid(ivory, 0.076, 0.17, -0.09, 0.078, 0.125, 0.10, 12, 8);
+  ellipsoid(ivory, 0, 0.18, -0.025, row.w / 2, 0.14, 0.19, 16, 10);
+  ellipsoid(ivory, -0.068, 0.17, -0.09, 0.068, 0.105, 0.085, 12, 8);
+  ellipsoid(ivory, 0.068, 0.17, -0.09, 0.068, 0.105, 0.085, 12, 8);
   ellipsoid(ivory, 0, 0.305, 0.135, 0.086, 0.082, 0.09, 13, 8);
   ellipsoid(ivory, -0.027, 0.286, 0.205, 0.037, 0.027, 0.029, 10, 6);
   ellipsoid(ivory, 0.027, 0.286, 0.205, 0.037, 0.027, 0.029, 10, 6);
-  ellipsoid(rose, 0, 0.304, row.d / 2 - 0.0075, 0.012, 0.009, 0.0075, 9, 5);
+  ellipsoid(rose, 0, 0.304, row.d / 2 - 0.0075, 0.012, 0.009, 0.0075, 12, 6);
   tapered(rose, [0, 0.297, 0.222], [0, 0.282, 0.238], 0.003, 0.002, 7, 2);
   tapered(rose, [0, 0.282, 0.238], [-0.012, 0.275, 0.24], 0.002, 0, 7, 2);
   tapered(rose, [0, 0.282, 0.238], [0.012, 0.275, 0.24], 0.002, 0, 7, 2);
@@ -213,8 +203,8 @@ function rabbit(row) {
     ellipsoid(dark, side * 0.052, 0.327, 0.207, 0.014, 0.02, 0.014, 10, 6);
     ellipsoid(glint, side * 0.048, 0.334, 0.219, 0.004, 0.005, 0.003, 8, 4);
     const earX = side * 0.037;
-    ellipsoid(ivory, earX, 0.379, 0.115, 0.03, 0.0502, 0.024, 11, 7);
-    ellipsoid(rose, earX, 0.379, 0.137, 0.015, 0.035, 0.006, 9, 6);
+    ellipsoid(ivory, earX, 0.375, 0.115, 0.026, 0.0542, 0.022, 12, 8);
+    ellipsoid(rose, earX, 0.375, 0.136, 0.014, 0.038, 0.006, 12, 8);
   }
 
   // Four tucked legs and soft paws meet the floor; the rear puff reaches the original back boundary.
@@ -223,11 +213,11 @@ function rabbit(row) {
     ellipsoid(ivory, x, 0.087, z, 0.035, 0.075, 0.039, 9, 6);
     ellipsoid(ivory, x, 0.032, z + (front ? 0.016 : -0.005), 0.044, 0.032, 0.058, 9, 5);
   }
-  ellipsoid(ivory, 0, 0.19, -row.d / 2 + 0.0225, 0.026, 0.028, 0.0225, 10, 6);
+  ellipsoid(ivory, 0, 0.19, -row.d / 2 + 0.0225, 0.026, 0.028, 0.0225, 12, 6);
   // Tiny cheek-fur lobes soften the head-to-body transition without altering its outline.
   ellipsoid(ivory, -0.071, 0.285, 0.16, 0.023, 0.036, 0.04, 9, 5);
   ellipsoid(ivory, 0.071, 0.285, 0.16, 0.023, 0.036, 0.04, 9, 5);
-  return { materials, textures: [] };
+  return { materials, textures: [], bake: { strength: 0.18, far: Math.max(0.12, row.h * 0.18) } };
 }
 
 export default async function make(row) {

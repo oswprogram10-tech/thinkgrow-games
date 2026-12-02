@@ -20,7 +20,7 @@ const materials = [
 ];
 
 const rbox = (mat, x, y, z, w, h, d, r = 0.04, res = 0.18) =>
-  roundedBox(mat, x, y, z, w, h, d, r, { seg: 2, res });
+  roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: Math.max(res, 0.26) });
 const disk = (mat, x, y, z, radius, depth = 0.018) =>
   cylinder(mat, x, y, z, radius, depth, { axis: 'z', seg: 8, bevel: 0.004, res: 0.1 });
 const leg = (mat, x, z, yTop, width, height, depth = width) =>
@@ -37,20 +37,20 @@ function cow(row) {
   for (const s of [-1, 1]) {
     rbox(3, s * 0.345, 1.07, -0.32, 0.022, 0.25, 0.39, 0.01, 0.12);
     rbox(3, s * 0.34, 1.08, 0.08, 0.02, 0.20, 0.24, 0.01, 0.10);
-    rbox(0, s * 0.325, 1.66, 0.72, 0.15, 0.11, 0.24, 0.045, 0.1);
+    rbox(0, s * 0.33475, 1.66, 0.72, 0.15, 0.11, 0.24, 0.045, 0.1);
     disk(12, s * 0.155, 1.59, 0.974, 0.034, 0.018);
     disk(2, s * 0.148, 1.601, 0.987, 0.010, 0.008);
     // Two rounded horn segments create a gentle outward sweep.
     const horn = rbox(0, s * 0.195, 1.755, 0.675, 0.085, 0.15, 0.085, 0.038, 0.1);
     transform(horn, { rotZ: -s * 16, about: [s * 0.195, 1.755, 0.675] });
-    const tip = rbox(0, s * 0.235, 1.84, 0.66, 0.062, 0.12, 0.065, 0.028, 0.09);
+    const tip = rbox(0, s * 0.235, 1.8443, 0.66, 0.062, 0.12, 0.065, 0.028, 0.09);
     transform(tip, { rotZ: -s * 22, about: [s * 0.235, 1.84, 0.66] });
   }
   rbox(3, 0, 1.294, -0.28, 0.26, 0.022, 0.34, 0.01, 0.12);
   // Broad muzzle, two dark nostrils and a small lower lip.
   rbox(0, 0, 1.405, 1.057, 0.34, 0.25, 0.28, 0.105, 0.12);
-  disk(1, -0.083, 1.425, 1.196, 0.021, 0.013);
-  disk(1, 0.083, 1.425, 1.196, 0.021, 0.013);
+  disk(1, -0.083, 1.425, 1.1964, 0.021, 0.013);
+  disk(1, 0.083, 1.425, 1.1964, 0.021, 0.013);
   rbox(2, 0, 1.327, 1.16, 0.17, 0.035, 0.055, 0.015, 0.08);
   // Four sturdy lower legs, neat dark cloven hooves and subtle ankle cuffs.
   for (const x of [-0.23, 0.23]) for (const z of [-0.61, 0.36]) {
