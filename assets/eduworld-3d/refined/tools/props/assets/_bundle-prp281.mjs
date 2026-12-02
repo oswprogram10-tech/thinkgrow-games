@@ -1,13 +1,14 @@
 import { allParts, roundedBox, box, cylinder, decal } from '../../kit.mjs';
 import { PALETTE, drawing } from '../../style.mjs';
 
-const MAT = { BODY: 0, IVORY: 1, NAVY: 2, MIST: 3, STEEL: 4, WATER: 5, HONEY: 6, LABEL: 7 };
+const MAT = { BODY: 0, IVORY: 1, NAVY: 2, MIST: 3, STEEL: 4, WATER: 5, HONEY: 6, LABEL: 7, PORCELAIN: 8 };
 const SOURCE = {
   green: [55, 121, 80], blue: [23, 88, 161], teal: [42, 154, 159],
   ivory: [231, 220, 194], mist: [188, 208, 208], navy: [9, 18, 32],
   steel: [85, 104, 121], water: [42, 154, 159], honey: [255, 239, 188],
 };
 const metal = SOURCE.steel.map(v => v * (1 - 0.48));
+const porcelain = SOURCE.ivory.map(v => v * 0.86);
 const color = rgb => [...rgb.map(v => v / 255), 1];
 const opts = { seg: 2, res: 0.24, uv: 0.24 };
 const fine = { seg: 1, res: 0.16, uv: 0.18 };
@@ -89,6 +90,7 @@ const materials = [
   { name: 'Original turquoise water details', color: color(SOURCE.water) },
   { name: 'Original warm indicator detail', color: color(SOURCE.honey) },
   { name: 'Korean water-use plate', texture: 0 },
+  { name: 'Porcelain calibrated to the source finish', color: color(porcelain) },
 ];
 
 function makeDouble(row) {
@@ -101,9 +103,9 @@ function makeDouble(row) {
     { x: 0.35, top: 0.760 },
   ];
   for (const { x, top } of bowls) {
-    const sign = Math.sign(x), z = 0.03, r = 0.15, low = top - 0.088;
+    const sign = Math.sign(x), z = 0.0302, r = 0.15, low = top - 0.088;
     rounded(MAT.BODY, sign * 0.148, low + 0.019, z, 0.155, 0.039, 0.082, 0.012, fine);
-    basin(MAT.IVORY, x, z, r, low, top, { segments: 24, floor: MAT.MIST });
+    basin(MAT.PORCELAIN, x, z, r, low, top, { segments: 24, floor: MAT.MIST });
     // Slender, source-width metal riser, bent spout and a short top lever.
     tap(x, top, -0.103, { height: 0.138, toward: 0.105, lever: 0.076 });
     for (const dx of [-0.116, 0.116]) {
@@ -128,7 +130,7 @@ function makeRefill(row) {
   // Canopy seams and inset fasteners remain confined to the cream cap.
   rounded(MAT.MIST, 0, 1.391, 0.092, 0.29, 0.007, 0.004, 0.002, trim);
   for (const x of [-0.158, 0.158]) for (const z of [-0.278, 0.045]) {
-    cylinder(MAT.STEEL, x, 1.449, z, 0.0055, 0.002, { seg: 8, res: 1 });
+    cylinder(MAT.STEEL, x, 1.448, z, 0.0055, 0.004, { seg: 8, res: 1 });
   }
   // Recessed front refill window: dark gasket, ivory instruction panel, two steel rails.
   rounded(MAT.NAVY, 0, 1.088, 0.340, 0.198, 0.385, 0.016, 0.012, fine);
@@ -145,8 +147,8 @@ function makeRefill(row) {
   for (const z of [-0.025, 0.045, 0.115]) rounded(MAT.NAVY, 0.156, 0.682, z, 0.08, 0.003, 0.008, 0.001, trim);
   rounded(MAT.STEEL, 0.109, 0.643, 0.065, 0.022, 0.054, 0.025, 0.006, fine);
   // Low front pet bowl, with a pale blue enamel well and a tiny turquoise water bead.
-  basin(MAT.IVORY, 0, 0.22, 0.1649, 0.100, 0.206, { segments: 24, floor: MAT.MIST });
-  rounded(MAT.MIST, 0, 0.149, 0.345, 0.24, 0.006, 0.008, 0.002, trim);
+  rounded(MAT.MIST, 0, 0.144, 0.216, 0.26, 0.010, 0.26, 0.003, fine);
+  basin(MAT.PORCELAIN, -0.057, 0.22, 0.1649, 0.100, 0.206, { segments: 24, floor: MAT.MIST });
   // Label sits on the lower blue front, separate from the inset refill surround.
   decal(MAT.LABEL, 0, 0.525, 0.333, 0.15, 0.054, '+z');
   for (const x of [-0.172, 0.172]) for (const z of [-0.30, 0.30]) {
@@ -165,7 +167,7 @@ function makeRound(row) {
   // Octagonal dark plinth, full-diameter turquoise column and generous open porcelain basin.
   cylinder(MAT.NAVY, 0, 0.05, 0, W / 2, 0.10, { seg: 8, bevel: 0.014, res: 1 });
   cylinder(MAT.BODY, 0, 0.6085, 0, 0.178, 1.069, { seg: 20, bevel: 0.008, res: 0.16 });
-  basin(MAT.IVORY, 0, 0, 0.2633, 1.069, 1.269, { segments: 32, floor: MAT.MIST });
+  basin(MAT.PORCELAIN, 0, 0, 0.2633, 1.069, 1.269, { segments: 32, floor: MAT.MIST });
   annularLip(MAT.MIST, 0, 0, 0.257, 0.222, 1.264, 1.269, 32);
   // Four-sided faucet and control sit on their original offset sides of the bowl.
   cylinder(MAT.STEEL, 0.132, 1.347, 0, 0.016, 0.186, { seg: 12, res: 1 });
@@ -173,8 +175,8 @@ function makeRound(row) {
   cylinder(MAT.STEEL, 0.060, 1.416, 0, 0.010, 0.044, { seg: 10, res: 1 });
   rounded(MAT.STEEL, 0.132, 1.443, -0.012, 0.024, 0.014, 0.038, 0.005, trim);
   cylinder(MAT.WATER, -0.204, 1.267, 0, 0.023, 0.018, { seg: 12, bevel: 0.004, res: 1 });
-  // Five narrow ivory inlays follow the column's cylindrical contour without changing its profile.
-  for (const x of [-0.12, -0.06, 0, 0.06, 0.12]) {
+  // Three narrow front inlays and two rear inlays keep the original sparse striped column.
+  for (const x of [-0.12, 0, 0.12]) {
     const z = Math.sqrt(0.178 * 0.178 - x * x);
     rounded(MAT.IVORY, x, 0.565, z - 0.001, 0.009, 0.67, 0.005, 0.002, trim);
   }
@@ -198,7 +200,7 @@ export default async function make(row) {
   else if (row.short.endsWith('001')) result = makeRound(row);
   else throw new Error(`Unsupported fountain asset: ${row.short}`);
   const label = row.short.endsWith('003') ? '반려동물 물' : row.short.endsWith('001') ? '공원 식수' : '식수대';
-  const body = row.short.endsWith('003') ? SOURCE.blue : row.short.endsWith('001') ? SOURCE.teal : SOURCE.green;
+  const body = row.short.endsWith('003') ? [26, 100, 184] : row.short.endsWith('001') ? [63, 173, 178] : SOURCE.green;
   const modelMaterials = result.materials.map(m => ({ ...m }));
   modelMaterials[MAT.BODY] = { ...modelMaterials[MAT.BODY], color: color(body) };
   return { materials: modelMaterials, textures: [await labelTexture(label)], bake: { strength: 0.12 } };

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-prop-street-mailbox-001": {
+  "file": "ew3d-prop-street-mailbox-001-v1.glb",
+  "refines": "dc77c40154ed72bbb9a79eaddd68d91efe3ef94e6e095e0536a9520c2116b05c",
+  "role": "prop",
+  "path": "assets/library/street-furniture/ew3d-prop-street-mailbox-001-v1.glb"
+ }
+}

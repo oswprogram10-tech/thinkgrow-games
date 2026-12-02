@@ -7,7 +7,6 @@ import { source, bounds } from './_bundle-prp276-source.mjs';
 const CHEAP = { seg: 1, res: 100, uv: 0.2 };
 const srgb = v => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055));
 const hex = color => '#' + color.slice(0, 3).map(v => srgb(v).toString(16).padStart(2, '0')).join('');
-const rgba = rgb => [...rgb.map(v => v / 255), 1];
 
 function mesh(material, positions, normals, uvs, indices, extra = {}) {
   const p = { material, positions, normals, uvs, indices, box: bounds(positions), ...extra };
@@ -119,10 +118,10 @@ export default async function make(row) {
     part.material = mat(`${part.name} · original ${hex(part.color)}`, part.color, lens ? undefined : 0, part.physical);
     const [x, y, z] = part.center, [w, h, d] = part.size;
     if (part.kind === 'round') {
-      roundedBox(part.material, x, y, z, w, h, d, Math.min(0.008, Math.min(w, h, d) * 0.22), CHEAP);
+      roundedBox(part.material, x, y, z, w, h, d, Math.min(0.008, Math.min(w, h, d) * 0.22), { ...CHEAP, seg: part.name === 'housing' ? 2 : 1 });
     } else if (/Hood$|^hood$/.test(part.kind)) {
       const angle = { hood: 0, sideHood: 90, backHood: 180, leftHood: -90 }[part.kind];
-      hood(part.material, x, part.min[1], z, Math.abs(angle) === 90 ? d : w, h, Math.abs(angle) === 90 ? w : d, angle, heritage ? 6 : 8);
+      hood(part.material, x, part.min[1], z, Math.abs(angle) === 90 ? d : w, h, Math.abs(angle) === 90 ? w : d, angle);
     } else {
       mesh(part.material, part.positions.slice(), part.normals.slice(), Array.from({ length: part.positions.length / 3 }, (_, i) => [part.positions[i * 3] / 0.2, part.positions[i * 3 + 1] / 0.2]).flat(), part.indices.slice());
     }
@@ -135,7 +134,7 @@ export default async function make(row) {
 
   // Preserve the original disc diameters and centres; add a gasket and optical
   // microprism face, without replacing a coloured lens with another symbol.
-  for (const part of Object.values(p).filter(part => /(?:Red|Amber|Green)$|^(red|amber|green)$/.test(part.name))) {
+  for (const part of Object.values(p).filter(part => !/hood/i.test(part.name) && /(?:Red|Amber|Green)$|^(red|amber|green)$/.test(part.name))) {
     const side = part.name.startsWith('side') || part.name.startsWith('right') || part.name.startsWith('left');
     const back = part.name.startsWith('back'), axis = side ? 0 : 2, sign = back || part.name.startsWith('left') ? -1 : 1;
     const face = side ? (sign === 1 ? '+x' : '-x') : (sign === 1 ? '+z' : '-z');
@@ -143,7 +142,6 @@ export default async function make(row) {
     const diameter = part.size[1];
     annulus(ink, center, diameter / 2 + 0.006, 0.005, face);
     const optical = mat(part.name + ' prismatic face', part.color, 1, part.physical);
-    const disc = decal(optical, ...center, diameter * 0.91, diameter * 0.91, face);
     // Clip the printed square to a 12-sided disc, using its UVs as a lens map.
     const P = [], N = [], U = [], I = [], normal = [axis === 0 ? sign : 0, 0, axis === 2 ? sign : 0];
     P.push(...center); N.push(...normal); U.push(0.5, 0.5);
@@ -152,10 +150,10 @@ export default async function make(row) {
       c[axis === 0 ? 2 : 0] += (axis === 0 ? -sign : sign) * x * r; c[1] += y * r;
       P.push(...c); N.push(...normal); U.push(0.5 + x * 0.5, 0.5 - y * 0.5); if (i < 12) I.push(0, i + 1, i + 2);
     }
-    allParts().pop(); mesh(optical, P, N, U, I, { decal: true });
+    mesh(optical, P, N, U, I, { decal: true });
   }
 
-  const [mx, , mz] = p.mast.center, baseTop = p.base.max[1];
+  const [mx, , mz] = p.mast.center;
   // Four original-footprint anchors, a raised service cover with its gasket,
   // hinge knuckles, key slot and an electrical inspection label.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -217,9 +215,17 @@ export default async function make(row) {
       atlas(print, 7, 0, 1.752, 0.2407, 0.15, 0.032);
     }
     // Rear cable glands and protective short conduits stay close to the mast.
-    const y = p.backboard.min[1] + 0.075, rearZ = p.backboard.min[2] - 0.009;
+    const cablePanel = p.lowerBackboard || p.backboard;
+    const y = cablePanel.min[1] + 0.075, rearZ = cablePanel.min[2] - 0.009;
     cylinder(dark, mx, y, rearZ, 0.013, 0.018, { axis: 'z', seg: 8, res: 100 });
     roundedBox(ink, mx, y - 0.09, rearZ - 0.008, 0.013, 0.17, 0.013, 0.005, CHEAP);
+    // Measured stand-offs attach the entire conduit to the shaft, including
+    // the cantilever model whose main signal is offset from the mast.
+    const cableFront = rearZ - 0.0015, poleFront = p.mast.max[2] - 0.004;
+    for (const cy of [y - 0.055, y - 0.15]) {
+      box(dark, mx, cy, (poleFront + cableFront) / 2, 0.026, 0.012, cableFront - poleFront);
+    }
+    box(dark, mx, y, (poleFront + rearZ) / 2, 0.026, 0.024, rearZ - poleFront);
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
       const q = p.housing;
       bolt(q.center[0] + sx * q.size[0] * 0.41, q.center[1] + sy * q.size[1] * 0.43, q.max[2] + 0.001, 'z', silver, 0.0045);
@@ -246,10 +252,13 @@ export default async function make(row) {
   // widths, height steps and end identities remain those of this original.
   const move = [-original.center[0], -original.min[1], -original.center[2]];
   for (const part of allParts()) transform(part, { move });
-  const actual = bounds(allParts().filter(p => !p.decal).flatMap(p => p.positions));
+  const actual = bounds(allParts().flatMap(p => p.positions));
   const expected = [row.w, row.h, row.d];
-  for (let k = 0; k < 3; k++) if (Math.abs(actual.size[k] - expected[k]) > 0.00005) {
+  for (let k = 0; k < 3; k++) if (Math.abs(actual.size[k] - expected[k]) > 0.000001) {
     throw new Error(`${row.short}: detail exceeded source ${['width', 'height', 'depth'][k]}: ${actual.size[k]} versus ${expected[k]}`);
   }
-  return { materials, textures: await sharedTextures(), bake: { strength: 0.12 } };
+  if (Math.abs(actual.min[1]) > 0.000001 || Math.abs(actual.center[0]) > 0.000001 || Math.abs(actual.center[2]) > 0.000001) throw new Error('Traffic prop is not grounded and centred');
+  const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
+  if (points > 6000) throw new Error(`${row.short}: ${points} points exceeds the 6000-point bundle limit`);
+  return { materials, textures: await sharedTextures(), bake: { strength: 0.055 } };
 }
