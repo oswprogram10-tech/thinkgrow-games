@@ -47,7 +47,8 @@ async function labelAtlas() {
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="${paper}"/>`;
   labels.forEach(([a, b], i) => {
     const x = i % 4 * 128, y = Math.floor(i / 4) * 128;
-    svg += `<g transform="translate(${x},${y})"><rect x="5" y="5" width="118" height="118" rx="8" fill="${paper}" stroke="${border}" stroke-width="3"/><path d="M16 79H112" stroke="${border}" stroke-width="2"/><g text-anchor="middle" font-family="Noto Sans CJK KR,WenQuanYi Zen Hei,sans-serif" fill="${ink}"><text x="64" y="60" font-size="${i >= 4 && i <= 7 ? 43 : 22}" font-weight="600">${a}</text><text x="64" y="102" font-size="12">${b}</text></g></g>`;
+    // Precompensate the square atlas cell for a long, low physical label pocket.
+    svg += `<g transform="translate(${x},${y}) scale(0.5,1.454545)"><rect x="6" y="5" width="244" height="78" rx="8" fill="${paper}" stroke="${border}" stroke-width="3"/><path d="M18 48H238" stroke="${border}" stroke-width="2"/><g text-anchor="middle" font-family="Noto Sans CJK KR,WenQuanYi Zen Hei,sans-serif" fill="${ink}"><text x="128" y="37" font-size="${i >= 4 && i <= 7 ? 36 : 28}" font-weight="600">${a}</text><text x="128" y="71" font-size="17">${b}</text></g></g>`;
   });
   // Four shared detail tiles: book spine, page block, fastener, cabinet maker's card.
   svg += `<g transform="translate(0,384)"><rect width="128" height="128" fill="${rgb(PALETTE.ivory)}"/><path d="M8 12H120M8 20H120M8 108H120M8 116H120" stroke="${rgb(PALETTE.brass)}" stroke-width="4"/><text x="64" y="57" text-anchor="middle" font-size="20" font-family="Noto Sans CJK KR,WenQuanYi Zen Hei,sans-serif" fill="${ink}">우리</text><text x="64" y="86" text-anchor="middle" font-size="20" font-family="Noto Sans CJK KR,WenQuanYi Zen Hei,sans-serif" fill="${ink}">이야기</text></g>`;
@@ -88,7 +89,15 @@ export default async function make(row) {
   const FRONT = mat('Original front colour', doors[0].colour, code === '004' ? 0 : 1);
   const options = { ...SMALL };
   const rb = (m, x, y, z, w, h, d, r = 0.004, soft = false) => roundedBox(m, x, y, z, w, h, d, r, soft ? SOFT : options);
-  const panel = (m, p, r = 0.006, soft = false) => rb(m, ...p.centre, ...p.size, r, soft);
+  function verticalGrain(part) {
+    for (let i = 0; i < part.uvs.length; i += 2) [part.uvs[i], part.uvs[i + 1]] = [part.uvs[i + 1], part.uvs[i]];
+    return part;
+  }
+  const panel = (m, p, r = 0.006, soft = false) => {
+    const part = rb(m, ...p.centre, ...p.size, r, soft);
+    if (m === WOOD || code === '004' && m === FRONT) verticalGrain(part);
+    return part;
+  };
   const screw = (x, y, z, size = 0.009, facing = '+z') => tile(LABEL, 14, x, y, z, size, size, facing);
 
   panels.forEach((p, i) => {
@@ -99,7 +108,7 @@ export default async function make(row) {
     } else if (i === 5) {
       // Recess the back by 2 mm to leave room for fasteners inside the exact catalog envelope.
       const min = [...p.min]; min[2] += 0.002;
-      rb(WOOD, p.centre[0], p.centre[1], (min[2] + p.max[2]) / 2, p.size[0], p.size[1], p.max[2] - min[2], 0.003);
+      verticalGrain(rb(WOOD, p.centre[0], p.centre[1], (min[2] + p.max[2]) / 2, p.size[0], p.size[1], p.max[2] - min[2], 0.003));
     } else {
       panel(i >= doorStart ? FRONT : i >= 2 && i <= 4 ? IVORY : WOOD, p, i >= doorStart ? 0.007 : 0.005, i < 2 || i >= doorStart);
     }
@@ -112,18 +121,19 @@ export default async function make(row) {
     if (h > w) {
       for (const s of [-1, 1]) rb(STEEL, x, y + s * (h / 2 - 0.009), (z0 + front - 0.007) / 2, w, 0.018, front - 0.007 - z0, 0.003);
       rb(STEEL, x, y, front - 0.006, w, h, 0.012, 0.005);
-      for (const s of [-1, 1]) screw(x, y + s * (h / 2 - 0.011), front + 0.00005, 0.006);
+      for (const s of [-1, 1]) screw(x, y + s * (h / 2 - 0.0045), front, 0.006);
     } else {
       for (const s of [-1, 1]) rb(STEEL, x + s * (w / 2 - 0.012), y, (z0 + front - 0.007) / 2, 0.024, h, front - 0.007 - z0, 0.004);
       rb(STEEL, x, y, front - 0.006, w, h, 0.012, 0.005);
-      for (const s of [-1, 1]) screw(x + s * (w / 2 - 0.012), y, front + 0.00005, 0.006);
+      for (const s of [-1, 1]) screw(x + s * (w / 2 - 0.0045), y, front, 0.006);
     }
   }
 
   function plate(p, index, y, width = 0.14) {
     const x = p.centre[0], z = p.max[2];
-    rb(STEEL, x, y, z + 0.002, width + 0.008, 0.051, 0.004, 0.003);
-    tile(LABEL, index, x, y, z + 0.0041, width, 0.043);
+    const height = code === '003' ? 0.047 : 0.063;
+    rb(STEEL, x, y, z + 0.002, width + 0.008, height, 0.004, 0.003);
+    tile(LABEL, index, x, y, z + 0.0041, width, height - 0.008);
   }
 
   function keylock(x, y, z) {
@@ -205,7 +215,7 @@ export default async function make(row) {
     book(-0.362, topFloor, 0.055, 0.06, 0.31, 0.21, 'sage');
     book(0.018, bottomFloor, 0.025, 0.25, 0.045, 0.25, 'peach', true);
     book(0.005, bottomFloor + 0.045, 0.025, 0.23, 0.035, 0.235, 'sky', true);
-    const basket = mat('Small woven storage tray', linear(PALETTE.sand), 0);
+    const basket = mat('Small woven storage tray', linear(PALETTE.sand), 4);
     const x = 0.4, y = topFloor, z = 0.02, w = 0.285, d = 0.29, h = 0.18, t = 0.012;
     rb(basket, x, y + t / 2, z, w, t, d, 0.004);
     for (const s of [-1, 1]) {
@@ -232,11 +242,12 @@ export default async function make(row) {
   }
 
   const textures = [
-    await woodTexture({ base: WHITE, grain: WOODS.oak.grain }, { size: 128, marks: false, seed: 263 }),
+    await woodTexture({ base: WHITE, grain: WOODS.oak.grain * 0.6 }, { size: 128, marks: false, seed: 263 }),
     await paintTexture(WHITE, { size: 128, chips: 1, seed: 263 }),
     await metalTexture(WHITE, { size: 64, seed: 263 }),
     await labelAtlas(),
   ];
+  if (code === '004') textures.push(await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><defs><pattern id="weave" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff"/><path d="M0 4H16M4 0V16" stroke="#e3e3e3" stroke-width="2"/><path d="M8 12H16M12 8V16" stroke="#efefef" stroke-width="2"/></pattern></defs><rect width="128" height="128" fill="url(#weave)"/></svg>`, 128, 128));
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 6000) throw Error(`${row.short}: ${points} points exceeds the 6000-point bundle budget`);
   console.log(`  bundle-prp263: ${points} points, ${textures.length} textures; original part colours retained`);

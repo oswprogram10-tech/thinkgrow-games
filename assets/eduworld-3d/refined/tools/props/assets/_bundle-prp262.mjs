@@ -53,7 +53,7 @@ function careTag(x, y, z, w = 0.23, h = 0.082) {
 
 function softPillow(x, y, z, w, h, d, material = M.ivory, tilt = 0) {
   const center = [x, y, z];
-  const pad = rb(material, x, y, z, w, h, d, Math.min(w, h, d) * 0.22, { seg: 2, res: 0.2, uv: 0.35 });
+  const pad = rb(material, x, y, z, w, h, d, Math.min(w, h, d) * 0.22, { seg: 2, res: 0.8, uv: 0.35 });
   if (tilt) transform(pad, { rotX: tilt, about: center });
   // A quiet inset seam and four small tack stitches make the cushion read as sewn fabric.
   const faceZ = z + d / 2 - 0.004;
@@ -105,7 +105,7 @@ function sofaAndDaybed(row) {
   const armW = Math.min(0.17, W * 0.105);
   const armX = W / 2 - armW / 2;
   // A low timber plinth, exposed corner legs, and rounded apron faces.
-  rb(M.wood, 0, 0.275, 0, W - 0.10, 0.31, D - 0.09, 0.018, { seg: 1, res: 0.3, uv: 0.8 });
+  rb(M.wood, 0, 0.275, 0, W - 0.10, 0.31, D - 0.09, 0.018, { seg: 1, res: 0.8, uv: 0.8 });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     rb(M.wood, sx * (W / 2 - 0.026), 0.105, sz * (D / 2 - 0.026), 0.052, 0.21, 0.052, 0.009);
     rb(M.rubber, sx * (W / 2 - 0.026), 0.012, sz * (D / 2 - 0.026), 0.055, 0.024, 0.055, 0.008);
@@ -116,21 +116,21 @@ function sofaAndDaybed(row) {
   // The original tall upholstered back remains behind the sitter (+z is the open/front side).
   const backD = 0.19;
   const backY = (0.405 + H) / 2;
-  rb(M.cover, 0, backY, -D / 2 + backD / 2, W - 0.105, H - 0.405, backD, 0.035, { seg: 2, res: 0.32, uv: 0.45 });
+  rb(M.cover, 0, backY, -D / 2 + backD / 2, W - 0.105, H - 0.405, backD, 0.035, { seg: 2, res: 0.8, uv: 0.45 });
   // Two distinct seat pads and the original ivory arm blocks.
   const seatW = (W - 2 * armW - 0.075) / 2;
   const seatD = D - 0.205;
   for (const sx of [-1, 1]) {
     const x = sx * (seatW / 2 + 0.0375);
     const seatY = 0.494;
-    rb(M.cover, x, seatY, 0.045, seatW, 0.17, seatD, 0.035, { seg: 2, res: 0.32, uv: 0.4 });
+    rb(M.cover, x, seatY, 0.045, seatW, 0.17, seatD, 0.035, { seg: 2, res: 0.8, uv: 0.4 });
     upholsterDetails(x, seatY + 0.085, 0.045, seatW, seatD, false);
     const backFace = -D / 2 + backD + 0.002;
     line(M.stitch, [x - seatW * 0.43, 0.72, backFace], [x + seatW * 0.43, 0.72, backFace], 0.0018);
     for (const dx of [-0.23, 0.23]) cyl(M.stitch, x + seatW * dx, 0.73, backFace, 0.006, 0.002, 'z', 7);
   }
   for (const sx of [-1, 1]) {
-    rb(M.ivory, sx * armX, 0.58, 0, armW, 0.38, D - 0.02, 0.028, { seg: 2, res: 0.32, uv: 0.5 });
+    rb(M.ivory, sx * armX, 0.58, 0, armW, 0.38, D - 0.02, 0.028, { seg: 2, res: 0.8, uv: 0.5 });
     for (const sz of [-1, 1]) faceBolt(sx * (W / 2 - 0.012), 0.47, sz * (D / 2 - 0.10), 0.0045);
     // Fine timber pin stripes stay within the original warm-wood apron.
     for (const yy of [0.20, 0.37]) line(M.inlay, [sx * (W / 2 - 0.13), yy, D / 2 - 0.009], [-sx * (W / 2 - 0.13), yy, D / 2 - 0.009], 0.0015);
@@ -139,7 +139,7 @@ function sofaAndDaybed(row) {
   const pillowX = -W * 0.22;
   softPillow(pillowX, 0.66, -D / 2 + backD + 0.075, 0.24, 0.19, 0.105, M.ivory, -5);
   // A folded throw and a narrow woven fold at the open end.
-  rb(M.ivory, W * 0.20, 0.593, D / 2 - 0.21, Math.min(0.38, W * 0.27), 0.035, 0.22, 0.014, { seg: 1, res: 0.4, uv: 0.3 });
+  rb(M.ivory, W * 0.20, 0.593, D / 2 - 0.21, Math.min(0.38, W * 0.27), 0.035, 0.22, 0.014, { seg: 1, res: 0.8, uv: 0.3 });
   line(M.stitch, [W * 0.20 - 0.12, 0.612, D / 2 - 0.28], [W * 0.20 + 0.12, 0.612, D / 2 - 0.28], 0.0015);
   // Card, fixing screws, and paired seam marks on the front apron.
   careTag(0, 0.294, D / 2 - 0.004, 0.25, 0.078);
@@ -154,23 +154,23 @@ function sectionalBench(row) {
   const { w: W, d: D, h: H } = row;
   const backD = 0.20;
   // The broad wood foundation and four short block feet match the original low L bench.
-  rb(M.wood, 0, 0.265, 0, W - 0.10, 0.37, D - 0.085, 0.02, { seg: 1, res: 0.3, uv: 0.8 });
+  rb(M.wood, 0, 0.265, 0, W - 0.10, 0.37, D - 0.085, 0.02, { seg: 1, res: 0.8, uv: 0.8 });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     rb(M.wood, sx * (W / 2 - 0.028), 0.072, sz * (D / 2 - 0.028), 0.056, 0.144, 0.056, 0.008);
     rb(M.rubber, sx * (W / 2 - 0.028), 0.01, sz * (D / 2 - 0.028), 0.058, 0.02, 0.058, 0.006);
   }
   // Main run: two seat cushions beneath one long back. The short return makes the original right-hand L.
   for (const x of [-0.49, 0.49]) {
-    rb(M.cover, x, 0.50, 0.035, 0.91, 0.17, D - 0.17, 0.034, { seg: 2, res: 0.30, uv: 0.42 });
+    rb(M.cover, x, 0.50, 0.035, 0.91, 0.17, D - 0.17, 0.034, { seg: 2, res: 0.8, uv: 0.42 });
     upholsterDetails(x - 0.08, 0.585, 0.035, 0.84, D - 0.17, true);
   }
-  rb(M.cover, W / 2 - 0.12, 0.50, -0.13, 0.24, 0.17, 0.93, 0.032, { seg: 2, res: 0.28, uv: 0.4 });
+  rb(M.cover, W / 2 - 0.12, 0.50, -0.13, 0.24, 0.17, 0.93, 0.032, { seg: 2, res: 0.8, uv: 0.4 });
   upholsterDetails(W / 2 - 0.12, 0.585, -0.13, 0.24, 0.93, false);
-  rb(M.cover, 0, (0.405 + H) / 2, -D / 2 + backD / 2, W - 0.04, H - 0.405, backD, 0.035, { seg: 2, res: 0.32, uv: 0.42 });
+  rb(M.cover, 0, (0.405 + H) / 2, -D / 2 + backD / 2, W - 0.04, H - 0.405, backD, 0.035, { seg: 2, res: 0.8, uv: 0.42 });
   // Padded return on the right and the original cream end blocks at the exposed ends.
-  rb(M.cover, W / 2 - 0.11, (0.405 + H) / 2, -0.13, 0.22, H - 0.405, 0.94, 0.034, { seg: 2, res: 0.32, uv: 0.42 });
-  rb(M.ivory, -W / 2 + 0.09, 0.58, -0.25, 0.18, 0.38, 0.39, 0.025, { seg: 2, res: 0.3, uv: 0.5 });
-  rb(M.ivory, 0.51, 0.58, -0.36, 0.18, 0.38, 0.40, 0.025, { seg: 2, res: 0.3, uv: 0.5 });
+  rb(M.cover, W / 2 - 0.11, (0.405 + H) / 2, -0.13, 0.22, H - 0.405, 0.94, 0.034, { seg: 2, res: 0.8, uv: 0.42 });
+  rb(M.ivory, -W / 2 + 0.09, 0.58, -0.25, 0.18, 0.38, 0.39, 0.025, { seg: 2, res: 0.8, uv: 0.5 });
+  rb(M.ivory, 0.51, 0.58, -0.36, 0.18, 0.38, 0.40, 0.025, { seg: 2, res: 0.8, uv: 0.5 });
   // Seat piping, a small pillow, corner bolts, and a shared Korean care badge.
   line(M.stitch, [-0.90, 0.587, D / 2 - 0.12], [0.28, 0.587, D / 2 - 0.12], 0.0017);
   line(M.stitch, [-W / 2 + 0.12, 0.59, -D / 2 + 0.23], [W / 2 - 0.22, 0.59, -D / 2 + 0.23], 0.0016);
@@ -187,14 +187,14 @@ function chaise(row) {
     rb(M.wood, sx * (W / 2 - 0.065), 0.13, z, 0.072, 0.26, 0.075, 0.01);
     rb(M.rubber, sx * (W / 2 - 0.065), 0.012, z, 0.075, 0.024, 0.078, 0.007);
   }
-  rb(M.wood, 0, 0.31, 0.14, W - 0.07, 0.17, 1.20, 0.018, { seg: 1, res: 0.28, uv: 0.7 });
+  rb(M.wood, 0, 0.31, 0.14, W - 0.07, 0.17, 1.20, 0.018, { seg: 1, res: 0.8, uv: 0.7 });
   for (const sx of [-1, 1]) rb(M.wood, sx * (W / 2 - 0.035), 0.29, 0.10, 0.07, 0.22, 1.32, 0.012);
   // Flat calf/seat area at the front and a reclined back section that rises toward -z.
-  rb(M.cover, 0, 0.426, 0.296, W, 0.13, 1.046, 0.032, { seg: 2, res: 0.24, uv: 0.42 });
+  rb(M.cover, 0, 0.426, 0.296, W, 0.13, 1.046, 0.032, { seg: 2, res: 0.8, uv: 0.42 });
   const slopeCenter = [0, 0.65, -0.52];
-  const backPad = rb(M.cover, ...slopeCenter, W, 0.70, 0.18, 0.034, { seg: 2, res: 0.24, uv: 0.42 });
+  const backPad = rb(M.cover, ...slopeCenter, W, 0.70, 0.18, 0.034, { seg: 2, res: 0.8, uv: 0.42 });
   transform(backPad, { rotX: -40, about: slopeCenter });
-  const woodBack = rb(M.wood, 0, 0.59, -0.56, W - 0.08, 0.50, 0.10, 0.012, { seg: 1, res: 0.22, uv: 0.6 });
+  const woodBack = rb(M.wood, 0, 0.59, -0.56, W - 0.08, 0.50, 0.10, 0.012, { seg: 1, res: 0.8, uv: 0.6 });
   transform(woodBack, { rotX: -40, about: [0, 0.59, -0.56] });
   // Hinge plates and release pivots read clearly at both outer sides.
   for (const sx of [-1, 1]) {
@@ -226,13 +226,13 @@ function bed(row, care) {
     rb(M.wood, sx * legX, 0.20, sz * endZ, 0.075, 0.40, 0.085, 0.012);
     rb(M.rubber, sx * legX, 0.014, sz * endZ, 0.078, 0.028, 0.088, 0.008);
   }
-  for (const sx of [-1, 1]) rb(M.wood, sx * (W / 2 - 0.044), 0.414, 0, 0.088, 0.14, D - 0.20, 0.014, { seg: 1, res: 0.24, uv: 0.7 });
+  for (const sx of [-1, 1]) rb(M.wood, sx * (W / 2 - 0.044), 0.414, 0, 0.088, 0.14, D - 0.20, 0.014, { seg: 1, res: 0.8, uv: 0.7 });
   for (const z of [-0.61, -0.31, 0, 0.31, 0.61]) rb(M.wood, 0, 0.446, z, W - 0.13, 0.034, 0.075, 0.008);
-  rb(M.wood, 0, 0.708, -D / 2 + 0.052, W, 0.534, 0.095, 0.018, { seg: 2, res: 0.2, uv: 0.65 });
-  rb(M.wood, 0, 0.247, D / 2 - 0.052, W - 0.025, 0.34, 0.095, 0.016, { seg: 2, res: 0.2, uv: 0.65 });
+  rb(M.wood, 0, 0.708, -D / 2 + 0.052, W, 0.534, 0.095, 0.018, { seg: 2, res: 0.8, uv: 0.65 });
+  rb(M.wood, 0, 0.247, D / 2 - 0.052, W - 0.025, 0.34, 0.095, 0.016, { seg: 2, res: 0.8, uv: 0.65 });
   // Original warm-ivory mattress, cool-blue pillow (single bed), and a folded ivory coverlet.
-  rb(M.ivory, 0, 0.54, 0, W - 0.06, 0.13, D - 0.10, 0.045, { seg: 2, res: 0.2, uv: 0.42 });
-  rb(M.accent, 0, 0.64, -0.68, 0.60, 0.12, 0.35, 0.045, { seg: 2, res: 0.16, uv: 0.3 });
+  rb(M.ivory, 0, 0.54, 0, W - 0.06, 0.13, D - 0.10, 0.045, { seg: 2, res: 0.8, uv: 0.42 });
+  rb(M.accent, 0, 0.64, -0.68, 0.60, 0.12, 0.35, 0.045, { seg: 2, res: 0.8, uv: 0.3 });
   // Piped mattress edge and two quilted channels stay inside its top face.
   const topY = 0.607;
   for (const x of [-W / 2 + 0.055, W / 2 - 0.055]) line(M.paper, [x, topY, -D / 2 + 0.12], [x, topY, D / 2 - 0.12], 0.0016);
@@ -240,7 +240,7 @@ function bed(row, care) {
   for (const x of [-0.16, 0.16]) line(M.paper, [x, topY + 0.001, -0.38], [x, topY + 0.001, 0.30], 0.0014);
   line(M.stitch, [-0.23, 0.704, -0.68], [0.23, 0.704, -0.68], 0.0015);
   for (const dx of [-1, 1]) for (const dz of [-1, 1]) cyl(M.stitch, dx * 0.24, 0.70, -0.68 + dz * 0.13, 0.003, 0.0015, 'y', 6);
-  rb(M.ivory, 0, 0.621, 0.59, W - 0.13, 0.025, 0.34, 0.01, { seg: 1, res: 0.25, uv: 0.35 });
+  rb(M.ivory, 0, 0.621, 0.59, W - 0.13, 0.025, 0.34, 0.01, { seg: 1, res: 0.8, uv: 0.35 });
   for (const x of [-0.22, 0, 0.22]) line(M.paper, [x, 0.635, 0.45], [x, 0.635, 0.73], 0.0014);
   // Headboard inset bands, front-end name card, and matching side fasteners.
   for (const y of [0.65, 0.73]) line(M.inlay, [-W / 2 + 0.08, y, -D / 2 + 0.103], [W / 2 - 0.08, y, -D / 2 + 0.103], 0.0017);
