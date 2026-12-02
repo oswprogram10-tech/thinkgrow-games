@@ -149,9 +149,9 @@ async function makeTwinBin({ w: W, d: D, h: H }) {
 async function makeWoodBarrel({ w: W, d: D, h: H }) {
   const WOOD = 0, IRON = 1, GOLD = 2, DARK = 3, WHITE = 4, LABEL = 5;
   const woodTexture = await texture(128, (u, v) => {
-    const grain = Math.sin((v * 17 + noise(u, v, 9, 302) * 0.12) * Math.PI * 2);
+    const grain = Math.sin((u * 18 + noise(v, u, 9, 302) * 0.08) * Math.PI * 2);
     const fleck = (noise(u, v, 52, 318) - 0.5) * 4;
-    const k = 0.97 + grain * 0.025 + fleck / 180;
+    const k = 0.97 + grain * 0.02 + fleck / 180;
     return [255 * k, 255 * k, 255 * k];
   }, { quality: 86 });
   // Dark inner liner remains visible between separate warm-brown vertical slats.

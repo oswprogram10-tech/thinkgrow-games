@@ -98,8 +98,8 @@ function darkIronFence(row, ornate = false) {
     if (ornate) {
       // Repeated square loop crests are the defining bowtop detail.
       const half = 0.027, low = 0.868, high = 1.028;
-      for (const sx of [-1, 1]) rod(iron, [x + sx * half, low, 0], [x + sx * half, high, 0], 0.008, 6);
-      rod(iron, [x - half, high, 0], [x + half, high, 0], 0.008, 6);
+      for (const sx of [-1, 1]) rod(iron, [x + sx * half, low, 0], [x + sx * half, high, 0], 0.011, 6);
+      rod(iron, [x - half, high, 0], [x + half, high, 0], 0.011, 6);
       if (i % 2 === 0) disk(iron, x, 0.815, 0, 0.019, 0.014, 'y', 6);
     } else {
       pyramid(brass, x, 1.04, 0, 0.052, 0.11, 0.052);
@@ -141,7 +141,7 @@ function cableFence(row) {
   rb(wood, 0, 1.07, 0, 2.36, 0.06, 0.12, 0.012, 0.3);
   // Five tensioned silver runs; sleeves at the three uprights make each cable connection legible.
   for (const y of [0.24, 0.43, 0.62, 0.81, 1.00]) {
-    rod(cable, [-1.176, y, 0], [1.176, y, 0], 0.014, 10);
+    rod(cable, [-1.176, y, 0], [1.176, y, 0], 0.019, 10);
     for (const x of posts) disk(cable, x, y, 0, 0.022, 0.036, 'x', 10);
   }
   // Compact post caps finish at the catalogue top; the orange board remains the continuous top rail.
@@ -150,7 +150,6 @@ function cableFence(row) {
     pyramid(steel, x, 1.10, 0, 0.10, 0.05, 0.10);
     for (const z of [-0.043, 0.043]) boltZ(cable, x, 1.071, z, 0.008);
   }
-  rb(steel, 0, 1.116, 0, 0.085, 0.028, 0.092, 0.008, 0.15);
   for (const x of [-0.88, 0.88]) boltZ(cable, x, 1.07, 0.064, 0.008);
   // Tension adjusters on the outside faces are small and stay within the post depth.
   for (const x of [-1.145, 1.145]) for (const y of [0.32, 0.70, 0.90]) {
@@ -169,14 +168,14 @@ function whitePicketFence(row) {
   for (const x of centers(13, 2.04)) {
     rb(white, x, 0.635, 0, 0.028, 0.80, 0.042, 0.006, 0.24);
     pyramid(white, x, 1.035, 0, 0.046, 0.075, 0.048);
-    // Small raised rail collars are white like the original painted timber.
-    for (const y of [0.30, 0.58, 0.86]) rb(white, x, y, 0.024, 0.042, 0.022, 0.012, 0.004, 0.12);
+    // Small raised nail heads on the three cross rails stay in the original white finish.
+    for (const y of [0.30, 0.58, 0.86]) boltZ(white, x, y, 0.034, 0.007);
   }
   for (const x of postX) {
-    rb(white, x, 1.08, 0, 0.13, 0.025, 0.105, 0.006, 0.15);
+    rb(white, x, 1.08, 0, 0.11, 0.025, 0.105, 0.006, 0.15);
     pyramid(white, x, 1.09, 0, 0.10, 0.06, 0.09);
     for (const y of [0.30, 0.58, 0.86]) {
-      rb(white, x, y, 0.047, 0.13, 0.065, 0.014, 0.006, 0.12);
+      rb(white, x, y, 0.047, 0.11, 0.065, 0.014, 0.006, 0.12);
       boltZ(white, x, y, 0.058, 0.008);
     }
   }

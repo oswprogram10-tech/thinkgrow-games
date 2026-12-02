@@ -220,7 +220,8 @@ async function draftingDesk(row) {
     transform(pin, { rotX: slab.angle, about: slab.center });
   }
   onBoard(DRAFT, 0, slab.height / 2 + 0.006, -slab.depth / 2 + 0.028, 0.72, 0.012, 0.012, 0.003);
-  frontPlaque(0, lip.center[1], lip.max[2] + 0.0003, 0.27, 0.027, '+z');
+  const nameSticker = decal(LABEL, cx + 0.35, cy + slab.height / 2 + 0.0003, cz - 0.245, 0.20, 0.035, 'up');
+  transform(nameSticker, { rotX: slab.angle, about: slab.center });
   for (let i = 0; i <= 12; i++) {
     onBoard(DRAFT, -0.29 + i * 0.035, slab.height / 2 + 0.0003, -0.245, 0.002, 0.0006, i % 3 ? 0.014 : 0.024, 0.0002);
   }
@@ -331,5 +332,11 @@ export default async function make(row) {
   const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
   if (points > 6000) throw new Error(`${row.short}: ${points} POSITION points exceeds the 6000-point limit`);
   if (result.textures.length > 6) throw new Error(`${row.short}: texture budget exceeded`);
+  // Include decals in this check: the kit's size check covers solid parts only.
+  const bounds = allParts().map(part => part.box);
+  const min = [0, 1, 2].map(axis => Math.min(...bounds.map(box => box.min[axis])));
+  const max = [0, 1, 2].map(axis => Math.max(...bounds.map(box => box.max[axis])));
+  const dimensions = [row.w, row.h, row.d];
+  if (dimensions.some((v, axis) => Math.abs(max[axis] - min[axis] - v) > 1e-6)) throw new Error(`${row.short}: geometry or decal exceeds the exact catalog size`);
   return result;
 }

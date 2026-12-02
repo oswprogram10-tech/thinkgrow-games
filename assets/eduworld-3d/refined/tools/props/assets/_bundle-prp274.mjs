@@ -39,7 +39,7 @@ function original(row) {
     for (const group of groups.values()) {
       const min = [0, 1, 2].map(k => Math.min(...group.map(i => positions[i][k])));
       const max = [0, 1, 2].map(k => Math.max(...group.map(i => positions[i][k])));
-      components.push({ pi, start: group[0], color: rgba(colors[group[0]]), group,
+      components.push({ pi, start: group[0], color: rgba(colors[group[0]]), emissive: gltf.materials[p.material]?.emissiveFactor, group,
         c: min.map((v, k) => (v + max[k]) / 2), s: min.map((v, k) => max[k] - v),
         positions, normals, indices, min, max });
     }
@@ -91,6 +91,39 @@ function tube(material, points, radius = 0.009, sides = 6) {
   allParts().push({ material, positions: P, normals: N, uvs: U, indices: I, box: { min, max } });
 }
 
+function sedum(material, cx, cy, cz, rx, ry, rz) {
+  const P = [], N = [], U = [], I = [], sides = 8, rings = 3;
+  for (let j = 0; j < rings; j++) {
+    const a = j / (rings - 1) * Math.PI / 2;
+    for (let i = 0; i < sides; i++) {
+      const b = i / sides * Math.PI * 2, x = Math.cos(a) * Math.cos(b), y = Math.sin(a), z = Math.cos(a) * Math.sin(b);
+      P.push(cx + x * rx, cy + y * ry, cz + z * rz);
+      const norm = [x / rx, y / ry, z / rz], length = Math.hypot(...norm);
+      N.push(...norm.map(v => v / length)); U.push(i / sides, j / (rings - 1));
+    }
+  }
+  for (let j = 0; j < rings - 1; j++) for (let i = 0; i < sides; i++) {
+    const a = j * sides + i, b = j * sides + (i + 1) % sides, c = b + sides, d = a + sides;
+    I.push(a, c, b, a, d, c);
+  }
+  allParts().push({ material, positions: P, normals: N, uvs: U, indices: I,
+    box: { min: [cx - rx, cy, cz - rz], max: [cx + rx, cy + ry, cz + rz] } });
+}
+
+// kit.mjs maps this array into GLTF material definitions. Preserve the source's
+// optional emissiveFactor at that boundary, locally, without modifying the kit.
+// Its base colours and the occlusion bake remain completely independent.
+function keepEmission(materials) {
+  Object.defineProperty(materials, 'map', { value(callback, thisArg) {
+    const mapped = Array.prototype.map.call(this, callback, thisArg);
+    for (let i = 0; i < mapped.length; i++) {
+      if (this[i].emissive && mapped[i]?.pbrMetallicRoughness) mapped[i].emissiveFactor = [...this[i].emissive];
+    }
+    return mapped;
+  } });
+  return materials;
+}
+
 export default async function make(row) {
   const src = original(row), n = row.short.slice(-3), materials = [], cache = new Map();
   const mat = (name, color, kind = 'paint') => {
@@ -112,6 +145,7 @@ export default async function make(row) {
 
   for (const p of src.components) {
     const material = mat(`${n} source ${p.pi}:${p.start}`, p.color, surface(n, p));
+    if (p.emissive) materials[material].emissive = p.emissive;
     const sculpted = n === '001' && p.pi === 0 && [348, 366].includes(p.start) ||
       n === '003' && (p.pi === 0 && p.start === 372 || p.pi === 2 && p.start !== 0);
     if (sculpted) { rawComponent(p, material); continue; }
@@ -120,7 +154,21 @@ export default async function make(row) {
       cylinder(material, x, y, z, w / 2, h, { seg: p.start === 0 || p.start === 120 ? 12 : 8, bevel: 0.003, res: 100 });
     } else {
       const r = Math.min(0.018, w * 0.12, h * 0.18, d * 0.12);
-      roundedBox(material, x, y, z, w, h, d, Math.max(0.0003, r), { ...detail, uv: surface(n, p) === 'brick' ? 0.75 : 0.8 });
+      const greenLayer = n === '002' && p.pi === 1 && p.start === 144;
+      const made = roundedBox(material, x, greenLayer ? y - 0.005 : y, z, w, greenLayer ? h - 0.01 : h, d,
+        Math.max(0.0003, r), { ...detail, uv: surface(n, p) === 'brick' ? 0.75 : 0.8 });
+      if (surface(n, p) === 'wood' && h > w * 3) {
+        made.uvs = made.uvs.map((v, i, uv) => uv[i % 2 ? i - 1 : i + 1]);
+      }
+      if (surface(n, p) === 'glass') {
+        made.uvs = [];
+        for (let i = 0; i < made.positions.length; i += 3) {
+          const pos = made.positions.slice(i, i + 3), normal = made.normals.slice(i, i + 3);
+          const a = Math.abs(normal[2]) > 0.5 ? 0 : Math.abs(normal[0]) > 0.5 ? 2 : 0;
+          const b = Math.abs(normal[1]) > 0.5 ? 2 : 1;
+          made.uvs.push((pos[a] - p.min[a]) / p.s[a], 1 - (pos[b] - p.min[b]) / p.s[b]);
+        }
+      }
     }
   }
 
@@ -198,10 +246,11 @@ export default async function make(row) {
     for (const x of [-0.68, 0.68]) for (const z of [-0.38, -0.26, -0.14]) screw(x, 0.491, z, 'up', color(0, 528), 0.017);
     atlas('timber', -1.25, 1.65, 0.542, 0.1, 0.07);
     atlas('seat', 0.12, 0.472, -0.093, 0.24, 0.03);
-    // Original green growing layer, with shallow sedum leaves below its top edge.
+    // Sedum sits in the original 10cm growing layer, never above its old top.
     for (let i = 0; i < 14; i++) {
       const x = -1.37 + (i % 7) * 0.45, z = i < 7 ? -0.52 : 0.48;
-      atlas('leaf', x, 2.600, z, 0.21, 0.18, 'up', color(1, 144));
+      sedum(green, x, 2.588, z, 0.075 + (i % 3) * 0.012, 0.012, 0.055);
+      atlas('leaf', x, 2.600, z, 0.075, 0.06, 'up', color(1, 144));
     }
     rb(fascia, 0, 2.471, 0.734, 3.08, 0.024, 0.024, 0.004);
     rb(fascia, 0, 2.471, -0.734, 3.08, 0.024, 0.024, 0.004);
@@ -211,8 +260,6 @@ export default async function make(row) {
       const brace = rb(wood, x, 2.185, 0.315, 0.06, 0.06, 0.39, 0.008);
       transform(brace, { rotX: -40, about: [x, 2.185, 0.315] });
     }
-    // The centre of the roof is still a continuous, saturated original green.
-    void green;
   }
 
   if (n === '003') {
@@ -254,5 +301,5 @@ export default async function make(row) {
     p.positions = p.positions.map((v, i) => (v - origin[i % 3]) * scale[i % 3]);
     p.box = { min: p.box.min.map((v, k) => (v - origin[k]) * scale[k]), max: p.box.max.map((v, k) => (v - origin[k]) * scale[k]) };
   }
-  return { materials, textures: await bundleTextures(), bake: { strength: 0.12 } };
+  return { materials: keepEmission(materials), textures: await bundleTextures(), bake: { strength: 0.06 } };
 }

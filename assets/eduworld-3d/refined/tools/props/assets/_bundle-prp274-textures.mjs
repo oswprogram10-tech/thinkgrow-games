@@ -66,7 +66,7 @@ export async function bundleTextures() {
   return [
     await paintTexture([255, 255, 255], { size: 128, seed: 274, chips: 1 }),
     await woodTexture({ ...WOODS.oak, base: [255, 255, 255], grain: 0.065 }, { size: 256, seed: 274, marks: false }),
-    await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#f9f9f9"/><path d="M-32 128L48 0H63L-17 128ZM24 128L104 0H109L29 128Z" fill="#fff"/><path d="M85 128L128 59V70L92 128Z" fill="#f2f2f2"/></svg>', 128, 128),
+    await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#fdfdfd"/><path d="M-36 128L49 0H66L-19 128ZM-8 128L77 0H81L-4 128Z" fill="#fff"/></svg>', 128, 128),
     await atlas(),
     await brickTexture([255, 255, 255], { size: 128, rows: 9, mortar: PALETTE.steel, seed: 274 }),
     await roofTexture([255, 255, 255], { size: 128, rows: 10, seed: 274 }),
