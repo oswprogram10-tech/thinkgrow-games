@@ -1,12 +1,13 @@
 import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
 import { PALETTE, labelTexture, paintTexture } from '../../style.mjs';
 import { bounds, readSource } from './_bundle-prp315-source.mjs';
+import sharp from 'sharp';
 
 const colorKey = p => `${p.sourceMaterial}:${p.rgb.join(',')}`;
 const unit = v => { const length = Math.hypot(...v) || 1; return v.map(x => x / length); };
 const linear = value => { const c = value / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 
-function originalParts(source, materials) {
+function originalParts(source, materials, finishMean) {
   const mapping = new Map();
   for (const component of source.components) {
     const key = colorKey(component);
@@ -18,7 +19,7 @@ function originalParts(source, materials) {
       mapping.set(key, materials.length);
       materials.push({ name: `${definition.name} original ${component.rgb.join('-')}`,
         // Compensate the neutral finish texture so the source hue and value are retained.
-        color: [...component.rgb.map((v, k) => v / 255 * factor[k] * darken / linear(PALETTE.white[k])), 1], texture: 1 });
+        color: [...component.rgb.map((v, k) => v / 255 * factor[k] * darken / finishMean[k]), 1], texture: 1 });
     }
     component.material = mapping.get(key);
     const { center: c, size: s } = component.box;
@@ -190,14 +191,19 @@ function details(row, source, materials) {
 
 export default async function make(row) {
   const source = readSource(row), materials = [];
-  originalParts(source, materials);
+  const finish = await paintTexture(PALETTE.white, { seed: 3153, size: 128, chips: 1 });
+  const { data, info } = await sharp(finish.data).raw().toBuffer({ resolveWithObject: true });
+  const finishMean = [0, 0, 0];
+  for (let i = 0; i < data.length; i += info.channels) for (let k = 0; k < 3; k++) {
+    finishMean[k] += linear(data[i + k]) / (info.width * info.height);
+  }
+  originalParts(source, materials, finishMean);
   details(row, source, materials);
   const hex = rgb => `#${rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
   const label = await labelTexture([
     { text: '인체 골격', size: 44, color: hex(PALETTE.charcoal) },
     { text: '과학실 · 교육용 모형', size: 25, color: hex(PALETTE.navy) },
   ], { width: 420, height: 140, paper: hex(PALETTE.cream), border: hex(PALETTE.brass), radius: 12, out: [256, 96] });
-  const finish = await paintTexture(PALETTE.white, { seed: 3153, size: 128, chips: 1 });
   const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
   if (points > 6000) throw new Error(`Skeleton point budget exceeded: ${points}`);
   return { materials, textures: [label, finish], bake: { strength: 0.04 } };
