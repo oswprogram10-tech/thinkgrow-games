@@ -68,7 +68,7 @@ function buildTable(W, D) {
   }
 
   // Small inset maker's plaque and discreet fastening heads on the customer-facing (+z) rim.
-  decal(TAG, 0, edgeY, D / 2 + 0.001, 0.31, 0.039, '+z');
+  decal(TAG, 0, edgeY, D / 2, 0.31, 0.039, '+z');
   for (const x of [-0.495, 0.495]) {
     cylinder(FRAME, x, edgeY, D / 2 - 0.0015, 0.006, 0.003, { axis: 'z', seg: 8 });
   }

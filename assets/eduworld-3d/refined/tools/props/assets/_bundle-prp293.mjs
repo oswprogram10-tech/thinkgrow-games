@@ -5,6 +5,7 @@ import { drawing } from '../../style.mjs';
 
 const rgba = (rgb) => [...rgb.map((v) => v / 255), 1];
 const metalRgb = (rgb) => rgb.map((v) => v * (1 - 0.48));
+const paintRgb = (rgb) => rgb.map((v) => v * 0.86);
 
 function boundsOf(positions) {
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
@@ -118,13 +119,13 @@ function makeMaterials(variant) {
       { name: 'Original slate metal, adjusted for metallic 0.48', color: rgba(metalRgb([85, 104, 121])) },
       { name: 'Original brass hardware, adjusted for metallic 0.48', color: rgba(metalRgb([179, 119, 38])) },
       { name: 'Original red learning detail', color: rgba([204, 39, 30]) },
-      { name: 'Original saturated teal gear paint', color: rgba([42, 154, 159]) },
-      { name: 'Original saturated mustard gear paint', color: rgba([229, 149, 28]) },
-      { name: 'Original saturated green gear paint', color: rgba([55, 121, 80]) },
-      { name: 'Original saturated blue gear paint', color: rgba([23, 88, 161]) },
+      { name: 'Original teal gear paint, render-matched', color: rgba(paintRgb([42, 154, 159])) },
+      { name: 'Original mustard gear paint, render-matched', color: rgba(paintRgb([229, 149, 28])) },
+      { name: 'Original green gear paint, render-matched', color: rgba(paintRgb([55, 121, 80])) },
+      { name: 'Original blue gear paint, render-matched', color: rgba(paintRgb([23, 88, 161])) },
       { name: 'Korean science labels', texture: 0, color: [1, 1, 1, 1] },
       { name: 'Original dark axle detail', color: rgba([16, 23, 33]) },
-      { name: 'Original saturated brick-red gear paint', color: rgba([204, 39, 30]) },
+      { name: 'Original brick-red gear paint, render-matched', color: rgba(paintRgb([204, 39, 30])) },
     ],
   };
 }
