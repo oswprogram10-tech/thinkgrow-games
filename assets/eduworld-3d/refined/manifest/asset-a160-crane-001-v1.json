@@ -1,0 +1,8 @@
+{
+ "model:ew3d-a160-crane-001-v1": {
+  "file": "ew3d-a160-crane-001-v1.glb",
+  "refines": "a58abd2a05e85af0ce336c095bee72c8f69ab9ab1fbeeb04cc9517183111cdd7",
+  "role": "prop",
+  "path": "assets/library/animals/expansion-160/084-crane/ew3d-a160-crane-001-v1.glb"
+ }
+}

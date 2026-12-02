@@ -33,6 +33,9 @@ should share one script with different colours / details per variant.
   straps and clothing details must not change the silhouette. Method: load the original GLB in your build script, read
   each body part's bounding box (head, hair, torso, arms, legs, feet, carried item) and build each refined part with the
   same centre and size (within ~3%). Keep each figure's original carried item.
+- Animals: keep smooth, rounded organic forms like the original (body, head, neck, legs, tail). Never replace a body
+  part with a box. Keep the defining features (horns, long ears, beaks, patches, tails, shells), and every part must
+  touch the body (no gaps). Match each part's bounding box from the original GLB.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
   These are HARD limits: a model over any of them fails and the whole bundle is redone. Check all three for every model.
 

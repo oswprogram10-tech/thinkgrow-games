@@ -1,4 +1,5 @@
 import { allParts } from '../../kit.mjs';
+import { originalParts, softenPart, bounds } from './_bundle-prp236-source.mjs';
 
 const SOURCE = {
   deerCoat: [0.545724452, 0.407240212, 0.262250662, 1],
@@ -85,31 +86,85 @@ function eyePair({ white, pupil, glint, x, y, z, scale = 1 }) {
   }
 }
 
+function sourcePart(source, id, material, subdivisions = 0, relaxation = 0.12) {
+  const original = source.parts[id];
+  if (!original) throw new Error(`Missing original animal part ${id}`);
+  const mesh = softenPart(original, subdivisions, relaxation);
+  const part = pushMesh(material, mesh.positions, mesh.normals, mesh.uvs, mesh.indices);
+  part.sourcePart = id;
+  return part;
+}
+
+function originalColour(source, id) { return [...source.parts[id].palette[0].color, 1]; }
+
+// Project small sculpted fur details onto the actual surface, so details touch
+// their host part and never replace its source silhouette with an approximation.
+function onSurface(part, axis, side, uv, lift = 0) {
+  const plane = [0, 1, 2].filter((k) => k !== axis), P = part.positions, I = part.indices;
+  let hit = null;
+  for (let i = 0; i < I.length; i += 3) {
+    const ids = I.slice(i, i + 3), tri = ids.map((id) => P.slice(id * 3, id * 3 + 3));
+    const a = tri[0], b = tri[1], c = tri[2], [u, v] = plane;
+    const det = (b[v] - c[v]) * (a[u] - c[u]) + (c[u] - b[u]) * (a[v] - c[v]);
+    if (Math.abs(det) < 1e-14) continue;
+    const w0 = ((b[v] - c[v]) * (uv[0] - c[u]) + (c[u] - b[u]) * (uv[1] - c[v])) / det;
+    const w1 = ((c[v] - a[v]) * (uv[0] - c[u]) + (a[u] - c[u]) * (uv[1] - c[v])) / det, w2 = 1 - w0 - w1;
+    if (Math.min(w0, w1, w2) < -1e-7) continue;
+    const weights = [w0, w1, w2], point = [0, 1, 2].map((k) => tri.reduce((sum, p, j) => sum + p[k] * weights[j], 0));
+    const normal = unit([0, 1, 2].map((k) => ids.reduce((sum, id, j) => sum + part.normals[id * 3 + k] * weights[j], 0)));
+    if (!hit || point[axis] * side > hit.point[axis] * side) hit = { point, normal };
+  }
+  return hit && hit.point.map((v, k) => v + hit.normal[k] * lift);
+}
+
+function furStroke(material, part, axis, side, path, radius) {
+  const points = path.map((uv) => onSurface(part, axis, side, uv, radius * 0.35));
+  if (points.some((p) => !p)) throw new Error('Fur detail misses its source surface');
+  for (let i = 1; i < points.length; i++) {
+    const detail = tapered(material, points[i - 1], points[i], radius * (i === 1 ? 0.7 : 1), radius * (i === points.length - 1 ? 0.05 : 1), 6, 1);
+    detail.surfaceDetail = true;
+  }
+}
+
+function catalogFit(row) {
+  const parts = allParts(), box = bounds(parts.filter((p) => !p.surfaceDetail).flatMap((p) => p.positions));
+  const target = [row.w, row.h, row.d], origin = [-row.w / 2, 0, -row.d / 2];
+  for (const part of parts) {
+    for (let i = 0; i < part.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+      const position = part.surfaceDetail ? Math.max(box.min[k], Math.min(box.max[k], part.positions[i + k])) : part.positions[i + k];
+      part.positions[i + k] = origin[k] + (position - box.min[k]) * target[k] / box.size[k];
+      part.normals[i + k] *= box.size[k] / target[k];
+    }
+    for (let i = 0; i < part.normals.length; i += 3) {
+      const length = Math.hypot(...part.normals.slice(i, i + 3)) || 1;
+      for (let k = 0; k < 3; k++) part.normals[i + k] /= length;
+    }
+    const b = bounds(part.positions); part.box = { min: b.min, max: b.max };
+  }
+}
+
 function deer(row) {
   const coat = 0, ivory = 1, hoof = 2, rose = 3, dark = 4, glint = 5;
+  const source = originalParts(row.short);
   const materials = [
-    { name: 'original deer coat', color: SOURCE.deerCoat },
-    { name: 'original ivory antler and eye accents', color: SOURCE.ivory },
-    { name: 'original dark hoof details', color: SOURCE.detail },
-    { name: 'original rose facial detail', color: SOURCE.rose },
-    { name: 'original dark eyes', color: SOURCE.eye },
-    { name: 'original warm eye glints', color: SOURCE.glint },
+    { name: 'original deer coat', color: originalColour(source, 0) },
+    { name: 'original ivory antlers', color: originalColour(source, 29) },
+    { name: 'original dark hoof details', color: originalColour(source, 3) },
+    { name: 'original rose inner ears', color: originalColour(source, 25) },
+    { name: 'original dark eyes', color: originalColour(source, 37) },
+    { name: 'original warm eye glints', color: originalColour(source, 38) },
   ];
 
-  // Long, deep torso, rounded haunches, and a raised shoulder preserve the stag's original silhouette.
-  ellipsoid(coat, 0, 0.91, -0.075, 0.22, 0.29, 0.51, 16, 10);
-  tapered(coat, [0, 1.00, 0.30], [0, 1.48, 0.59], 0.145, 0.105, 12, 4);
-  ellipsoid(coat, 0, 1.49, 0.635, 0.135, 0.15, 0.16, 16, 10);
-  ellipsoid(coat, 0, 1.365, 0.815, 0.084, 0.068, 0.085, 12, 8);
-  ellipsoid(hoof, 0, 1.37, row.d / 2 - 0.012, 0.018, 0.014, 0.012, 12, 6);
-  ellipsoid(rose, 0, 1.315, 0.885, 0.018, 0.009, 0.025, 10, 5);
-  eyePair({ white: ivory, pupil: dark, glint, x: 0.102, y: 1.51, z: 0.741, scale: 0.8 });
-
-  // Broad ears with inset rose inner surfaces.
-  for (const side of [-1, 1]) {
-    tapered(coat, [side * 0.095, 1.56, 0.59], [side * 0.165, 1.72, 0.575], 0.048, 0.012, 9, 3);
-    ellipsoid(rose, side * 0.14, 1.635, 0.608, 0.019, 0.061, 0.009, 10, 6);
-  }
+  // Source-measured level body, moderate neck and broad, boxy head/snout.
+  const body = sourcePart(source, 0, coat, 1, 0.15);
+  sourcePart(source, 17, coat, 1, 0.15);
+  const head = sourcePart(source, 18, coat, 1, 0.1);
+  const muzzle = sourcePart(source, 19, coat, 1, 0.1);
+  for (const id of [20, 21, 22, 23]) sourcePart(source, id, hoof, 1, 0.1);
+  for (const id of [24, 26]) sourcePart(source, id, coat, 1, 0.1);
+  const earInserts = [25, 27].map((id) => sourcePart(source, id, rose, 2, 0.18));
+  for (const id of [37, 39]) sourcePart(source, id, dark, 0, 0.08);
+  for (const id of [38, 40]) sourcePart(source, id, glint, 0, 0.08);
 
   // Forked, tapering antlers: ivory remains confined to the antlers as on the source animal.
   for (const side of [-1, 1]) {
@@ -132,8 +187,25 @@ function deer(row) {
     ellipsoid(coat, xSide * 0.155, 0.033, z + (front ? -0.02 : 0.035) + 0.046, 0.003, 0.021, 0.015, 8, 4);
   }
 
-  // A compact tail and small coat tufts add finish without changing the body outline.
-  tapered(coat, [0, 0.96, -0.48], [0, 0.99, -row.d / 2], 0.052, 0, 9, 4);
+  // Restore the original downturned tail instead of an upward-pointing spike.
+  sourcePart(source, 28, coat, 1, 0.1);
+
+  // Fine coat relief, eyelid folds, muzzle creases and ear cartilage stay on
+  // their original-colour surfaces; they add animal detail without accessories.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const y = 0.96 - i * 0.045, z = 0.21 - i * 0.075;
+      furStroke(coat, body, 0, side, [[y, z], [y - 0.012, z - 0.018], [y - 0.018, z - 0.04]], 0.0018);
+    }
+    furStroke(coat, head, 2, 1, [[side * 0.092, 1.474], [side * 0.108, 1.480], [side * 0.124, 1.471]], 0.0023);
+    furStroke(coat, head, 2, 1, [[side * 0.094, 1.383], [side * 0.11, 1.373], [side * 0.118, 1.358]], 0.0017);
+    furStroke(hoof, muzzle, 2, 1, [[side * 0.035, 1.283], [side * 0.047, 1.280], [side * 0.061, 1.282]], 0.0014);
+  }
+  for (const inset of earInserts) {
+    const x = (inset.box.min[0] + inset.box.max[0]) / 2;
+    furStroke(rose, inset, 2, 1, [[x, 1.571], [x, 1.594], [x, 1.622]], 0.0013);
+  }
+  catalogFit(row);
   return { materials, textures: [], bake: { strength: 0.06, far: Math.max(0.16, row.h * 0.08) } };
 }
 
@@ -180,44 +252,48 @@ function fox(row) {
 }
 
 function rabbit(row) {
-  const ivory = 0, dark = 1, rose = 2, glint = 3;
+  const ivory = 0, dark = 1, rose = 2, glint = 3, nose = 4;
+  const source = originalParts(row.short);
   const materials = [
-    { name: 'original ivory rabbit coat', color: SOURCE.ivory },
-    { name: 'original dark eyes', color: SOURCE.eye },
-    { name: 'original rose nose and ear detail', color: SOURCE.rose },
-    { name: 'original warm eye glints', color: SOURCE.glint },
+    { name: 'original ivory rabbit coat', color: originalColour(source, 0) },
+    { name: 'original dark eyes', color: originalColour(source, 26) },
+    { name: 'original rose inner ears', color: originalColour(source, 22) },
+    { name: 'original warm eye glints', color: originalColour(source, 27) },
+    { name: 'original charcoal nose and mouth', color: originalColour(source, 18) },
   ];
 
-  ellipsoid(ivory, 0, 0.18, -0.025, row.w / 2, 0.14, 0.19, 16, 10);
-  ellipsoid(ivory, -0.068, 0.17, -0.09, 0.068, 0.105, 0.085, 12, 8);
-  ellipsoid(ivory, 0.068, 0.17, -0.09, 0.068, 0.105, 0.085, 12, 8);
-  ellipsoid(ivory, 0, 0.305, 0.135, 0.086, 0.082, 0.09, 13, 8);
-  ellipsoid(ivory, -0.027, 0.286, 0.205, 0.037, 0.027, 0.029, 10, 6);
-  ellipsoid(ivory, 0.027, 0.286, 0.205, 0.037, 0.027, 0.029, 10, 6);
-  ellipsoid(rose, 0, 0.304, row.d / 2 - 0.0075, 0.012, 0.009, 0.0075, 12, 6);
-  tapered(rose, [0, 0.297, 0.222], [0, 0.282, 0.238], 0.003, 0.002, 7, 2);
-  tapered(rose, [0, 0.282, 0.238], [-0.012, 0.275, 0.24], 0.002, 0, 7, 2);
-  tapered(rose, [0, 0.282, 0.238], [0.012, 0.275, 0.24], 0.002, 0, 7, 2);
-
-  // Large glossy eyes, upright ears and pink inset panels retain the rabbit's recognizable face.
+  // Each haunch, tucked limb, paw, head, upright ear and round puff keeps its
+  // original centre and size. The thin triangular ears remain tall and splayed.
+  const meshes = new Map();
+  for (const original of source.parts) {
+    const id = original.id;
+    const material = [18, 19, 20].includes(id) ? nose : [22, 24].includes(id) ? rose : [26, 28].includes(id) ? dark : [27, 29].includes(id) ? glint : ivory;
+    const ears = [21, 22, 23, 24].includes(id);
+    const subdivision = ears ? 2 : [0, 4, 11, 15, 16, 17, 25].includes(id) ? 1 : 0;
+    // Keep the ear's thin front plane coplanar with its inset: rounding that
+    // plane buries the pink triangle and produces a jagged border at its tip.
+    meshes.set(id, sourcePart(source, id, material, subdivision, ears ? 0 : 0.15));
+  }
   for (const side of [-1, 1]) {
-    ellipsoid(dark, side * 0.052, 0.327, 0.207, 0.014, 0.02, 0.014, 10, 6);
-    ellipsoid(glint, side * 0.048, 0.334, 0.219, 0.004, 0.005, 0.003, 8, 4);
-    const earX = side * 0.046;
-    ellipsoid(ivory, earX, 0.375, 0.14, 0.023, 0.0542, 0.021, 12, 8);
-    ellipsoid(rose, earX, 0.375, 0.159, 0.013, 0.038, 0.006, 12, 8);
+    // Cheek follicles and a split lip, using the source's own muzzle colour.
+    for (const [x, y] of [[0.032, 0.291], [0.045, 0.284], [0.030, 0.279]]) {
+      const p = onSurface(meshes.get(17), 2, 1, [side * x, y], 0.00015);
+      if (!p) throw new Error('Rabbit whisker follicle misses its cheek');
+      ellipsoid(nose, ...p, 0.00085, 0.00065, 0.0005, 6, 4).surfaceDetail = true;
+    }
+    furStroke(ivory, meshes.get(16), 2, 1, [[side * 0.012, 0.335], [side * 0.018, 0.329], [side * 0.022, 0.322]], 0.00075);
+    const haunch = meshes.get(side < 0 ? 4 : 11);
+    furStroke(ivory, haunch, 0, side, [[0.155, -0.16], [0.147, -0.17], [0.135, -0.172]], 0.0008);
+    furStroke(ivory, meshes.get(25), 2, -1, [[side * 0.012, 0.222], [side * 0.019, 0.212], [side * 0.021, 0.201]], 0.00085);
   }
-
-  // Four tucked legs and soft paws meet the floor; the rear puff reaches the original back boundary.
-  for (const side of [-1, 1]) for (const front of [false, true]) {
-    const x = side * (front ? 0.082 : 0.105), z = front ? 0.10 : -0.145;
-    ellipsoid(ivory, x, 0.087, z, 0.035, 0.075, 0.039, 9, 6);
-    ellipsoid(ivory, x, 0.032, z + (front ? 0.016 : -0.005), 0.044, 0.032, 0.058, 9, 5);
+  furStroke(nose, meshes.get(17), 2, 1, [[0, 0.284], [0, 0.276], [-0.007, 0.272]], 0.0007);
+  furStroke(nose, meshes.get(17), 2, 1, [[0, 0.276], [0.007, 0.272]], 0.0007);
+  // Shallow toe seams are coat-coloured relief rather than black claws.
+  for (const id of [3, 7, 10, 14]) {
+    const paw = meshes.get(id), b = bounds(paw.positions);
+    for (const offset of [-0.009, 0.009]) furStroke(ivory, paw, 1, 1, [[b.center[0] + offset, b.max[2] - 0.029], [b.center[0] + offset, b.max[2] - 0.012]], 0.0006);
   }
-  ellipsoid(ivory, 0, 0.19, -row.d / 2 + 0.0225, 0.026, 0.028, 0.0225, 12, 6);
-  // Tiny cheek-fur lobes soften the head-to-body transition without altering its outline.
-  ellipsoid(ivory, -0.071, 0.285, 0.16, 0.023, 0.036, 0.04, 9, 5);
-  ellipsoid(ivory, 0.071, 0.285, 0.16, 0.023, 0.036, 0.04, 9, 5);
+  catalogFit(row);
   return { materials, textures: [], bake: { strength: 0.06, far: Math.max(0.12, row.h * 0.18) } };
 }
 
