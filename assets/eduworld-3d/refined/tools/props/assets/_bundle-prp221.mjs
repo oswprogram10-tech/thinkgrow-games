@@ -3,6 +3,7 @@
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE, fabricTexture, paintTexture, metalTexture, woodTexture, drawing } from '../../style.mjs';
 import { readOriginal, rgbKey, sourcePart, surfaceZ } from './_bundle-prp221-source.mjs';
+import sharp from 'sharp';
 
 const ROLES = ['도시 구조', '상황 지휘', '산불 진화'];
 const ink = 'rgb(85,109,118)', ivory = 'rgb(218,204,175)';
@@ -34,7 +35,7 @@ async function atlas() {
       bg = 'rgb(255,255,255)';
       art = `<rect x="8" y="8" width="112" height="112" rx="9" fill="rgb(246,246,246)" stroke="rgb(198,198,198)" stroke-width="3"/>` + path('M11 30H117M14 35H114M18 43V109H110', 'rgb(215,215,215)', 2) + `<circle cx="64" cy="22" r="4" fill="rgb(190,190,190)"/>` + path('M96 47V93M104 47V93', 'rgb(190,190,190)', 3);
     } else if (i >= 9 && i <= 11) {
-      art = `<rect x="4" y="4" width="120" height="120" rx="8" fill="none" stroke="${ink}" stroke-width="3"/>` + text(ROLES[i - 9], 64, 43, 24) + text('119', 64, 90, 39) + path('M23 105H105');
+      art = `<rect x="4" y="4" width="120" height="120" rx="8" fill="none" stroke="${ink}" stroke-width="3"/>` + text(['구조', '지휘', '산불'][i - 9], 64, 70, 49) + text('119', 64, 105, 24);
     } else if (i === 12) {
       bg = 'rgb(25,38,50)';
       art = path('M29 8V120M99 8V120', 'rgb(66,81,90)', 3) + path('M40 26 88 44 40 62 88 80 40 98M88 26 40 44 88 62 40 80 88 98', 'rgb(85,109,118)', 6) + path('M35 115H93', 'rgb(85,109,118)', 3);
@@ -48,12 +49,23 @@ async function atlas() {
     }
     cells.push(`<g transform="translate(${i % 4 * 128},${Math.floor(i / 4) * 128})"><rect width="128" height="128" fill="${bg}"/>${art}</g>`);
   }
-  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${cells.join('')}</svg>`, 512, 512);
+  const image = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${cells.join('')}</svg>`, 512, 512);
+  // Vertex colours/factors in these originals are linear. Texture images are
+  // decoded as sRGB by the game, so encode our source-derived atlas accordingly.
+  const { data, info } = await sharp(image.data).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let i = 0; i < data.length; i++) {
+    const v = data[i] / 255;
+    data[i] = Math.round(255 * (v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055));
+  }
+  return { mime: 'image/png', data: await sharp(data, { raw: { width: info.width, height: info.height, channels: 3 } }).png({ palette: true, colours: 64 }).toBuffer() };
 }
 
-function stamp(m, tile, x, y, z, w, h, facing = '+z') {
+function stamp(m, tile, x, y, z, w, h, facing = '+z', crop = [0, 0, 1, 1]) {
   const p = decal(m, x, y, z, w, h, facing), tx = tile % 4, ty = Math.floor(tile / 4);
-  p.uvs = p.uvs.map((v, i) => ((i % 2 ? ty : tx) + .006 + .988 * v) / 4);
+  p.uvs = p.uvs.map((v, i) => {
+    const axis = i % 2;
+    return ((axis ? ty : tx) + .006 + .988 * (crop[axis] + (crop[axis + 2] - crop[axis]) * v)) / 4;
+  });
   return p;
 }
 
@@ -116,7 +128,7 @@ function uniform(c, m, role) {
   }
   if (role !== 2) {
     const py = y + .025, z = surfaceZ(torso, x, py, true) - .001;
-    stamp(m.atlas, 9 + role, x, py, z, .192, .095, '-z');
+    stamp(m.atlas, 9 + role, x, py, z, .205, .107, '-z');
     decal(m.seam, x, y - .11, surfaceZ(torso, x, y - .11, true) - .001, .003, .11, '-z');
   }
   // Shoulder seams and a small stitched cuff follow the source sleeve surfaces.
@@ -144,7 +156,7 @@ function bootLaces(foot, material) {
   const positions = [], normals = [], uvs = [], indices = [];
   for (let j = 0; j <= 2; j++) for (let i = 0; i <= 2; i++) {
     const x = foot.center[0] + (i / 2 - .5) * .052;
-    const z = foot.center[2] + (j / 2 - .5) * .076;
+    const z = foot.center[2] + .035 + (j / 2 - .5) * .076;
     positions.push(x, topSurface(foot, x, z) + .0005, z);
     normals.push(0, 1, 0);
     uvs.push((.006 + i / 2 * .988) / 4, (3 + .006 + (1 - j / 2) * .988) / 4);
@@ -170,6 +182,11 @@ function helmetAndBoots(c, m) {
     bootLaces(foot, m.atlas);
     decal(m.bootSeam, foot.center[0], .025, surfaceZ(foot, foot.center[0], .025) + .0004, foot.size[0] * .70, .004, '+z');
   }
+  // Double stitching around each knee is kept within the original slim legs.
+  for (const knee of [c[3], c[9]]) for (const dy of [-.022, -.016]) {
+    const y = knee.center[1] + dy;
+    decal(m.bootSeam, knee.center[0], y, surfaceZ(knee, knee.center[0], y) + .0006, .056, .0018, '+z');
+  }
 }
 
 function pouch(c, m) {
@@ -192,7 +209,7 @@ function radio(c, m) {
 function clipboard(c, m, active) {
   const board = c.find(p => rgbKey(p.color) === '218/204/175' && p.size[0] > .3 && p.size[1] > .25 && p.center[2] > .15);
   const [x, y] = board.center, z = board.max[2] + .002;
-  stamp(m.atlas, 1, x, board.max[1] - .047, z, .165, .035);
+  stamp(m.atlas, 1, x, board.max[1] - .047, z, .165, .035, '+z', [.05, .42, .95, .70]);
   stamp(m.atlas, 5, x + .078, board.min[1] + .068, z, .105, .075);
   // Pencil checkboxes and ruled entries sit below the original broad rules.
   for (let i = 0; i < 3; i++) {
@@ -226,13 +243,13 @@ function backpackAndTool(c, m) {
     const dy = Math.cos(t) * .102, dz = -Math.sin(t) * .048, len = Math.hypot(dy, dz);
     for (let j = 0; j <= 6; j++) {
       const a = j / 6 * Math.PI * 2, ny = -dz / len * Math.sin(a), nz = dy / len * Math.sin(a);
-      positions.push(pack.max[0] + .005 + Math.cos(a) * .005, cy + ny * .005, cz + nz * .005);
+      positions.push(pack.min[0] - .005 + Math.cos(a) * .005, cy + ny * .005, cz + nz * .005);
       normals.push(Math.cos(a), ny, nz); uvs.push(j / 6, i / 12);
-      if (i < 12 && j < 6) { const k = i * 7 + j; indices.push(k, k + 1, k + 8, k, k + 8, k + 7); }
+      if (i < 12 && j < 6) { const k = i * 7 + j; indices.push(k, k + 8, k + 1, k, k + 7, k + 8); }
     }
   }
-  allParts().push({ material: m.trim, positions, normals, uvs, indices, box: { min: [pack.max[0], pack.min[1], pack.min[2]], max: [pack.max[0] + .010, pack.max[1], pack.max[2]] } });
-  disk(m.trim, pack.max[0] + .005, pack.center[1] + .055, pack.center[2] + .037, .014, .015, 'x');
+  allParts().push({ material: m.trim, positions, normals, uvs, indices, box: { min: [pack.min[0] - .010, pack.min[1], pack.min[2]], max: [pack.min[0], pack.max[1], pack.max[2]] } });
+  disk(m.trim, pack.min[0] - .005, pack.center[1] + .055, pack.center[2] + .037, .014, .015, 'x');
   stamp(m.atlas, 14, pack.center[0] - .084, pack.max[1] - .041, pack.min[2] - .001, .037, .037, '-z');
   for (const strap of c.filter(p => rgbKey(p.color) === '85/109/118' && p.size[1] > .4)) {
     const y = pack.center[1] - .035, x = strap.center[0], z = surfaceZ(strap, x, y) + .001;
@@ -255,7 +272,7 @@ export default async function make(row) {
   const role = row.short.includes('urban-search') ? 0 : row.short.includes('incident') ? 1 : 2;
   const { components: c } = readOriginal(row.short);
   const materials = [], index = new Map();
-  const neutral = PALETTE.white.map(v => v / 255);
+  const neutral = PALETTE.white.map(v => (v / 255) <= .04045 ? v / 255 / 12.92 : ((v / 255 + .055) / 1.055) ** 2.4);
   const material = (name, color, texture) => {
     const key = `${rgbKey(color)}|${texture ?? 'plain'}|${name}`;
     if (!index.has(key)) {

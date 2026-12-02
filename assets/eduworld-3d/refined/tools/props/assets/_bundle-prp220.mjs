@@ -25,17 +25,40 @@ const SPEC = [
   ['축구', '10', 'PLAYER'], ['축구', '09', 'TEAM'],
   ['구단', 'SPORTS', '함께 뛰어요'], ['축구', 'BALL', 'PLAY'], ['육상', 'TEAM', '힘차게']
 ];
+const linearHex = color => `#${color.map(value => {
+  const c = Math.max(0, Math.min(1, value));
+  const s = c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
+  return Math.round(s * 255).toString(16).padStart(2, '0');
+}).join('')}`;
+const PRINT_IVORY = linearHex([218 / 255, 204 / 255, 175 / 255]);
+const PRINT_INK = linearHex([25 / 255, 38 / 255, 50 / 255]);
 let atlasPromise;
+const backAtlases = new Map();
 
 function labelAtlas() {
   atlasPromise ??= drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="384">
-    <rect width="512" height="384" fill="#daccaf"/>
+    <rect width="512" height="384" fill="${PRINT_IVORY}"/>
     ${SPEC.map(([ko, number, sub], i) => {
       const x = (i % 3) * 170, y = Math.floor(i / 3) * 128;
-      return `<g transform="translate(${x} ${y})"><rect x="5" y="5" width="160" height="118" rx="16" fill="#daccaf" stroke="#192632" stroke-width="4"/><path d="M17 19h136M17 105h136" stroke="#192632" stroke-width="2"/><text x="85" y="51" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${ko.length > 3 ? 22 : 26}" font-weight="bold" fill="#192632">${ko}</text><text x="85" y="84" text-anchor="middle" font-family="sans-serif" font-size="${number.length > 4 ? 21 : 30}" font-weight="bold" fill="#192632">${number}</text><text x="85" y="101" text-anchor="middle" font-family="sans-serif" font-size="11" letter-spacing="2" fill="#192632">${sub}</text></g>`;
+      return `<g transform="translate(${x} ${y})"><rect x="5" y="5" width="160" height="118" rx="16" fill="${PRINT_IVORY}" stroke="${PRINT_INK}" stroke-width="4"/><path d="M17 19h136M17 105h136" stroke="${PRINT_INK}" stroke-width="2"/><text x="85" y="51" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${ko.length > 3 ? 22 : 26}" font-weight="bold" fill="${PRINT_INK}">${ko}</text><text x="85" y="84" text-anchor="middle" font-family="sans-serif" font-size="${number.length > 4 ? 21 : 30}" font-weight="bold" fill="${PRINT_INK}">${number}</text><text x="85" y="101" text-anchor="middle" font-family="sans-serif" font-size="11" letter-spacing="2" fill="${PRINT_INK}">${sub}</text></g>`;
     }).join('')}
   </svg>`, 512, 384);
   return atlasPromise;
+}
+
+function backNumberAtlas(jersey) {
+  const key = rgbKey(jersey);
+  if (!backAtlases.has(key)) {
+    const bg = linearHex(jersey);
+    backAtlases.set(key, drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="384">
+      <rect width="512" height="384" fill="${bg}"/>
+      ${SPEC.slice(0, 6).map(([ko, number], i) => {
+        const x = (i % 3) * 170, y = Math.floor(i / 3) * 128;
+        return `<g transform="translate(${x} ${y})"><path d="M17 19h136M17 109h136" stroke="${PRINT_IVORY}" stroke-width="2.5"/><text x="85" y="82" text-anchor="middle" font-family="sans-serif" font-size="62" font-weight="bold" fill="${PRINT_IVORY}" stroke="${PRINT_INK}" stroke-width="1.5" paint-order="stroke">${number}</text><text x="85" y="104" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="${PRINT_IVORY}">${ko}</text></g>`;
+      }).join('')}
+    </svg>`, 512, 384));
+  }
+  return backAtlases.get(key);
 }
 
 const boxOf = positions => ({
@@ -142,8 +165,8 @@ function trackDetails(components, jersey, ivory) {
   // Fine side seams on the original running shorts and reflective hem piping.
   for (const leg of components.filter(c => rgbKey(c.color) === rgbKey(jersey) && c.center[1] > 0.48 && c.center[1] < 0.94 && c.size[1] > 0.10 && c.size[1] < 0.22)) {
     const x = leg.center[0], y = leg.center[1];
-    surfaceLine(ivory, leg, [[x - leg.size[0] * 0.30, y - leg.size[1] * 0.32], [x, y - leg.size[1] * 0.36], [x + leg.size[0] * 0.30, y - leg.size[1] * 0.32]], 0.0022);
-    surfaceLine(ivory, leg, [[x + Math.sign(x || 1) * leg.size[0] * 0.34, y - leg.size[1] * 0.25], [x + Math.sign(x || 1) * leg.size[0] * 0.34, y + leg.size[1] * 0.23]], 0.0018);
+    surfaceLine(ivory, leg, [[x - leg.size[0] * 0.30, y - leg.size[1] * 0.32], [x, y - leg.size[1] * 0.36], [x + leg.size[0] * 0.30, y - leg.size[1] * 0.32]], 0.0035);
+    surfaceLine(ivory, leg, [[x + Math.sign(x || 1) * leg.size[0] * 0.34, y - leg.size[1] * 0.25], [x + Math.sign(x || 1) * leg.size[0] * 0.34, y + leg.size[1] * 0.23]], 0.0028);
   }
   // Running baton grip bands follow the original tan shaft where present.
   for (const shaft of components.filter(c => c.size[1] > 0.28 && c.size[0] < 0.06 && c.center[1] > 0.75 && c.center[1] < 1.4)) {
@@ -158,7 +181,7 @@ function ballMark(components, atlasMaterial, navy) {
   const ball = components.filter(c => rgbKey(c.color) === '218/204/175' && c.size[0] > 0.23 && c.size[1] > 0.23 && c.size[2] > 0.23 && c.center[1] < 1.15)
     .sort((a, b) => b.size[0] - a.size[0])[0];
   if (!ball) return;
-  partSurface(atlasMaterial, ball, ball.center[0], ball.center[1], ball.size[0] * 0.34, ball.size[1] * 0.21,
+  partSurface(atlasMaterial, ball, ball.center[0], ball.center[1], ball.size[0] * 0.50, ball.size[1] * 0.34,
     { tile: 7, cols: 3, rows: 3, offset: 0.0006 });
   surfaceLine(navy, ball, [[ball.center[0] - ball.size[0] * 0.16, ball.center[1] - ball.size[1] * 0.28],
     [ball.center[0], ball.center[1] - ball.size[1] * 0.31], [ball.center[0] + ball.size[0] * 0.16, ball.center[1] - ball.size[1] * 0.28]], 0.0018);
@@ -195,14 +218,17 @@ export default async function make(row) {
   // Tailored seams, back number, front fasteners and panel stitching. These are
   // paper-thin decals on the source shell and do not expand or recolour it.
   const [x, y] = shirtPart.center, [w, h] = shirtPart.size;
-  const stitch = Math.max(0.0016, Math.min(0.0025, w * 0.005));
+  const stitch = Math.max(0.0025, Math.min(0.0036, w * 0.008));
   for (const back of [false, true]) {
     surfaceLine(ivoryMaterial, shirtPart, [[x - w * 0.31, y + h * 0.29], [x - w * 0.17, y + h * 0.34], [x, y + h * 0.36], [x + w * 0.17, y + h * 0.34], [x + w * 0.31, y + h * 0.29]], stitch, { back });
     surfaceLine(ivoryMaterial, shirtPart, [[x - w * 0.34, y - h * 0.34], [x, y - h * 0.36], [x + w * 0.34, y - h * 0.34]], stitch, { back });
     surfaceLine(inkMaterial, shirtPart, [[x, y - h * 0.20], [x, y + h * 0.18]], Math.max(0.0014, stitch * 0.72), { back });
+    for (const side of [-1, 1]) surfaceLine(ivoryMaterial, shirtPart,
+      [[x + side * w * 0.37, y - h * 0.27], [x + side * w * 0.38, y - h * 0.04], [x + side * w * 0.36, y + h * 0.20]], stitch * 0.88, { back });
   }
-  const badgeW = Math.min(w * 0.31, 0.105), badgeH = Math.min(h * 0.25, 0.12), badgeY = y + h * 0.04;
-  partSurface(atlasMaterial, shirtPart, x, badgeY, badgeW, badgeH, { back: true,
+  const badgeW = Math.min(w * 0.48, 0.20), badgeH = Math.min(h * 0.46, 0.21), badgeY = y + h * 0.03;
+  const backMaterial = uniqueMaterial(materials, materialMap, [1, 1, 1], 1);
+  partSurface(backMaterial, shirtPart, x, badgeY, badgeW, badgeH, { back: true,
     tile: row.short.includes('baseball') ? row.short.endsWith('001-v1') ? 0 : 1 : row.short.includes('athletics') ? row.short.endsWith('001-v1') ? 2 : 3 : row.short.endsWith('001-v1') ? 4 : 5,
     cols: 3, rows: 3, offset: 0.00045 });
   for (let i = 0; i < 3; i++) surfaceLine(ivoryMaterial, shirtPart,
@@ -244,7 +270,7 @@ export default async function make(row) {
   }
   const points = allParts().reduce((sum, p) => sum + p.positions.length / 3, 0);
   if (points > 6000) throw new Error(`${row.short}: ${points} POSITION points exceeds 6000`);
-  const textures = [await labelAtlas()];
+  const textures = [await labelAtlas(), await backNumberAtlas(jersey)];
   if (textures.length > 6) throw new Error(`${row.short}: texture budget exceeded`);
   console.log(`${row.short}: ${components.length} original components unchanged; ${points} POSITION points; ${textures.length} shared texture`);
   return { materials, textures, bake: { rays: 32, far: row.h * 0.035, strength: 0.20 } };
