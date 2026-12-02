@@ -2,12 +2,26 @@
 // refined from welded source surfaces, with an exact bounding box per body part.
 import { readFileSync } from 'node:fs';
 import { allParts } from '../../kit.mjs';
+import { drawing } from '../../style.mjs';
 
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
 const sub = (a, b) => a.map((v, k) => v - b[k]);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
 const mean = (a, b) => a.map((v, k) => (v + b[k]) / 2);
+let furTexture;
+function sharedFurTexture() {
+  // Neutral micro-shadows multiply the measured coat color; no hue or pale wash.
+  if (!furTexture) {
+    let strokes = '';
+    for (let i = 0; i < 240; i++) {
+      const x = (i * 47.37) % 128, y = (i * 31.73) % 128, length = 2.2 + i % 4;
+      strokes += `<path d="M${x.toFixed(2)},${y.toFixed(2)}q-0.5,${(length * .5).toFixed(2)} 0.2,${length.toFixed(2)}"/>`;
+    }
+    furTexture = drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="white"/><g fill="none" stroke="black" stroke-opacity="0.018" stroke-width="0.55">${strokes}</g></svg>`, 128, 128);
+  }
+  return furTexture;
+}
 
 export function readAnimalGlb(file) {
   const bytes = readFileSync(file);
@@ -137,14 +151,23 @@ function registerMesh(material, mesh, label) {
 
 // A closed, gently convex blade with rounded sides and a tall pointed tip.
 // Its height, thickness, spread and root location come from the original ear.
-function earBlade(box) {
+function earBlade(source) {
+  const box = source.box;
+  const base = source.vertices.filter((p) => p[1] < box.min[1] + box.size[1] * .2);
+  const tip = source.vertices.filter((p) => p[1] > box.max[1] - box.size[1] * .2);
+  const baseZ = base.reduce((sum, p) => sum + p[2], 0) / base.length;
+  const tipZ = tip.reduce((sum, p) => sum + p[2], 0) / tip.length;
   const sides = 12, rings = 12, vertices = [], faces = [];
   for (let j = 0; j <= rings; j++) {
     const t = j / rings;
-    const profile = Math.max(.008, (1 - t) ** .72 * (.90 + .24 * Math.sin(Math.PI * t)));
+    const profile = Math.max(.008, (1 - t) ** .88);
     for (let i = 0; i < sides; i++) {
       const a = 2 * Math.PI * i / sides;
-      vertices.push([box.center[0] + box.size[0] / 2 * profile * Math.cos(a), box.min[1] + t * box.size[1], box.center[2] + box.size[2] / 2 * Math.sqrt(profile) * Math.sin(a)]);
+      const c = Math.cos(a), s = Math.sin(a);
+      const z = baseZ + (tipZ - baseZ) * t;
+      // Nearly flat front faces retain the original pink insert's surface;
+      // rounded cross sections soften the outline without burying the insert.
+      vertices.push([box.center[0] + box.size[0] / 2 * profile * Math.sign(c) * Math.abs(c) ** .72, box.min[1] + t * box.size[1], z + (box.size[2] - Math.abs(tipZ - baseZ)) / 2 * Math.sign(s) * Math.abs(s) ** .25]);
     }
   }
   for (let j = 0; j < rings; j++) for (let i = 0; i < sides; i++) {
@@ -152,7 +175,7 @@ function earBlade(box) {
     faces.push([a, c, b], [a, d, c]);
   }
   for (const j of [0, rings]) {
-    const id = vertices.length; vertices.push([box.center[0], box.min[1] + j / rings * box.size[1], box.center[2]]);
+    const id = vertices.length; vertices.push([box.center[0], box.min[1] + j / rings * box.size[1], j ? tipZ : baseZ]);
     for (let i = 0; i < sides; i++) {
       const a = j * sides + i, b = j * sides + (i + 1) % sides;
       faces.push(j === 0 ? [id, a, b] : [id, b, a]);
@@ -182,6 +205,7 @@ export default async function makeMeasuredAnimal(row, geometry) {
     return colorMaterials.get(key);
   };
   const coat = materialFor(bodyParts[0].color, `${row.name} original coat`);
+  materials[coat].texture = 0;
   const nosePart = bodyParts[feature.nose];
   const dark = materialFor(nosePart.color, 'Original charcoal nose and mouth');
   const eyeParts = source.parts.filter((p) => p.primitive === 2);
@@ -192,14 +216,14 @@ export default async function makeMeasuredAnimal(row, geometry) {
     const p = source.parts[i], bodyIndex = p.primitive === 0 ? bodyParts.indexOf(p) : -1;
     let mesh = { vertices: p.vertices.map((v) => [...v]), faces: p.faces };
     const isEar = feature.ears.includes(bodyIndex), isInner = feature.inner?.includes(bodyIndex);
-    if ((kind === 'rabbit' || kind === 'cat') && (isEar || isInner)) mesh = earBlade(p.box);
+    if ((kind === 'rabbit' || kind === 'cat') && (isEar || isInner)) mesh = earBlade(p);
     else if (p.primitive === 0 && [0, feature.neck, feature.head, feature.muzzle, feature.tail, ...feature.ears, ...(feature.haunches || [])].includes(bodyIndex)) mesh = refit(subdivide(mesh), p.box);
     const part = registerMesh(materialFor(p.color), mesh, `${p.primitive}:${bodyIndex >= 0 ? bodyIndex : i}`);
     measured.push({ source: p.box, refined: bounds(mesh.vertices), label: part.anatomy });
   }
 
   const firstDetail = allParts().length;
-  const muzzle = bodyParts[feature.muzzle].box, head = bodyParts[feature.head].box, nose = nosePart.box;
+  const muzzle = bodyParts[feature.muzzle].box, nose = nosePart.box;
   // Six small-detail families: nostrils, philtrum, lip line, whisker follicles,
   // whiskers, toe creases/claws, ear folds, and tiny eye catchlights.
   for (const side of [-1, 1]) {
@@ -247,6 +271,5 @@ export default async function makeMeasuredAnimal(row, geometry) {
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 6000) throw new Error(`${row.short}: ${points} exceeds 6000 points`);
   console.log(`  measured ${measured.length} original parts; exact per-part bounds; ${points} points`);
-  void head;
-  return { materials, textures: [], bake: { rays: 24, far: Math.max(.008, row.h * .065), strength: .12 } };
+  return { materials, textures: [await sharedFurTexture()], bake: { rays: 24, far: Math.max(.008, row.h * .065), strength: .12 } };
 }

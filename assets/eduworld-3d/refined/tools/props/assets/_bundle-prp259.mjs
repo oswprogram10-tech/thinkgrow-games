@@ -110,6 +110,57 @@ function makePart(material, triangles, quantum) {
   return part;
 }
 
+function tubeLine(material, points, radius, sides = 5) {
+  const positions = [], normals = [], uvs = [], indices = [];
+  for (let station = 0; station < points.length; station++) {
+    const before = points[Math.max(0, station - 1)], after = points[Math.min(points.length - 1, station + 1)];
+    const tangent = unit(subtract(after, before));
+    const reference = Math.abs(tangent[1]) < 0.96 ? [0, 1, 0] : [1, 0, 0];
+    const across = unit(cross(tangent, reference)), up = unit(cross(tangent, across));
+    for (let side = 0; side < sides; side++) {
+      const angle = side / sides * Math.PI * 2;
+      const normal = across.map((value, axis) => value * Math.cos(angle) + up[axis] * Math.sin(angle));
+      positions.push(...points[station].map((value, axis) => value + normal[axis] * radius));
+      normals.push(...normal); uvs.push(side / sides, station / Math.max(1, points.length - 1));
+    }
+  }
+  for (let station = 0; station < points.length - 1; station++) for (let side = 0; side < sides; side++) {
+    const next = (side + 1) % sides, a = station * sides + side, b = station * sides + next;
+    indices.push(a, b, b + sides, a, b + sides, a + sides);
+  }
+  const min = [0, 1, 2].map(axis => Math.min(...positions.filter((_, i) => i % 3 === axis)));
+  const max = [0, 1, 2].map(axis => Math.max(...positions.filter((_, i) => i % 3 === axis)));
+  allParts().push({ material, positions, normals, uvs, indices, box: { min, max } });
+}
+
+function shellScutes(row, materials) {
+  const shellMaterial = materials.findIndex(material => colorKey(material.color.slice(0, 3)) === '151,161,107');
+  if (shellMaterial < 0) return;
+  const shellParts = allParts().filter(part => part.material === shellMaterial);
+  const min = [0, 1, 2].map(axis => Math.min(...shellParts.map(part => part.box.min[axis])));
+  const max = [0, 1, 2].map(axis => Math.max(...shellParts.map(part => part.box.max[axis])));
+  const centerX = (min[0] + max[0]) / 2, centerZ = (min[2] + max[2]) / 2;
+  const rx = (max[0] - min[0]) / 2, rz = (max[2] - min[2]) / 2;
+  const darkShell = materials.length;
+  materials.push({ name: 'Subtle carved shell scute seams', color: [0.44, 0.48, 0.31, 1] });
+  const point = (xRatio, zRatio) => {
+    const radial = Math.max(0.08, 1 - xRatio * xRatio - zRatio * zRatio);
+    return [centerX + xRatio * rx, min[1] + (max[1] - min[1]) * Math.sqrt(radial), centerZ + zRatio * rz];
+  };
+  const radius = Math.max(0.00045, Math.min(row.w, row.d) * 0.0014);
+  // Fine, curved boundaries suggest the central and paired side scutes while
+  // staying well inside the source shell's outline.
+  for (const xRatio of [-0.34, 0, 0.34]) {
+    const points = Array.from({ length: 21 }, (_, i) => point(xRatio, -0.73 + 1.46 * i / 20));
+    tubeLine(darkShell, points, radius);
+  }
+  for (const zRatio of [-0.48, 0, 0.48]) {
+    const halfWidth = 0.72 * Math.sqrt(1 - zRatio * zRatio);
+    const points = Array.from({ length: 17 }, (_, i) => point(-halfWidth + 2 * halfWidth * i / 16, zRatio));
+    tubeLine(darkShell, points, radius);
+  }
+}
+
 function exactCatalogFit(row) {
   const parts = allParts();
   const min = [0, 1, 2].map(axis => Math.min(...parts.map(part => part.box.min[axis])));
@@ -142,6 +193,10 @@ export default async function make(row) {
     makePart(materialByColor.get(key), group.triangles, 0.00045);
   }
   exactCatalogFit(row);
+  if (row.short.includes('turtle') || row.short.includes('tortoise')) {
+    shellScutes(row, materials);
+    exactCatalogFit(row);
+  }
   const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
   if (points > 6000) throw new Error(`${row.short}: ${points} POSITION points exceeds the 6000-point bundle limit`);
   return { materials, textures: [], bake: { rays: 40, far: Math.max(0.025, row.h * 0.16), strength: 0.24 } };
