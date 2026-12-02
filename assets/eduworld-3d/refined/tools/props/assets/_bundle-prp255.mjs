@@ -198,10 +198,13 @@ function peacockFeather(material, region) {
   const rootX = positive ? b.min[0] : b.max[0], tipX = positive ? b.max[0] : b.min[0];
   const rootY = b.min[1], tipY = b.max[1], rootZ = b.max[2], tipZ = b.min[2];
   const positions = [], normals = [], indices = [], stations = 8;
+  const axis = [tipX - rootX, tipY - rootY, tipZ - rootZ];
+  const across = [-axis[1], axis[0], 0];
+  const frontNormal = normalize(cross(axis, across)), backNormal = frontNormal.map((v) => -v);
   for (let i = 0; i <= stations; i++) {
     const t = i / stations, centerX = rootX + (tipX - rootX) * t, centerY = rootY + (tipY - rootY) * t;
     const centerZ = rootZ + (tipZ - rootZ) * t;
-    const width = Math.sin(Math.PI * t) * Math.min(0.009, (b.max[0] - b.min[0]) * 0.045, (b.max[1] - b.min[1]) * 0.018);
+    const width = Math.sin(Math.PI * t) * Math.min(0.018, (b.max[0] - b.min[0]) * 0.08, (b.max[1] - b.min[1]) * 0.035);
     const dx = tipX - rootX, dy = tipY - rootY, length = Math.hypot(dx, dy) || 1;
     const ox = -dy / length * width, oy = dx / length * width;
     const loX = Math.max(b.min[0], Math.min(b.max[0], centerX - ox)), hiX = Math.max(b.min[0], Math.min(b.max[0], centerX + ox));
@@ -209,7 +212,7 @@ function peacockFeather(material, region) {
     const thickness = Math.min(0.0015, (b.max[2] - b.min[2]) * 0.02) * Math.sin(Math.PI * t);
     const lowZ = Math.max(b.min[2], centerZ - thickness), highZ = Math.min(b.max[2], centerZ + thickness);
     positions.push(loX, loY, lowZ, hiX, hiY, lowZ, loX, loY, highZ, hiX, hiY, highZ);
-    normals.push(0, 0, -1, 0, 0, -1, 0, 0, 1, 0, 0, 1);
+    normals.push(...backNormal, ...backNormal, ...frontNormal, ...frontNormal);
     if (i < stations) {
       const a = i * 4, c = a + 4;
       indices.push(a, a + 1, c + 1, a, c + 1, c, a + 2, c + 2, c + 3, a + 2, c + 3, a + 3,
@@ -224,11 +227,11 @@ function addWingFeathers(source, wings, mainColor) {
   for (const wing of wings) {
     const b = wing, width = b.max[0] - b.min[0], height = b.max[1] - b.min[1], depth = b.max[2] - b.min[2];
     const featherDepth = depth * 0.24;
-    for (const t of [0.29, 0.50, 0.71]) {
+    for (const t of [0.22, 0.36, 0.50, 0.64, 0.78]) {
       const cy = b.min[1] + height * t, cx = (b.min[0] + b.max[0]) / 2 + (t - 0.5) * width * 0.22;
       const cz = b.max[2] - featherDepth / 2 - depth * 0.012;
-      const w = Math.max(0.007, width * 0.58), h = Math.max(0.008, height * 0.12), d = Math.max(0.006, featherDepth);
-      const detail = ellipsoid(mat, { min: [cx - w / 2, cy - h / 2, cz - d / 2], max: [cx + w / 2, cy + h / 2, cz + d / 2] }, 8, 4);
+      const w = Math.max(0.007, width * 0.52), h = Math.max(0.008, height * 0.085), d = Math.max(0.006, featherDepth * 0.72);
+      ellipsoid(mat, { min: [cx - w / 2, cy - h / 2, cz - d / 2], max: [cx + w / 2, cy + h / 2, cz + d / 2] }, 8, 4);
     }
   }
 }
