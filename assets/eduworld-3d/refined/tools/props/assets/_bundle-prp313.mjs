@@ -112,11 +112,16 @@ function faceBolts(material, xEdges, yLevels, zFront) {
   }
 }
 
+function plateLabel(materialPlate, materialInk, x, y, zFront) {
+  roundedBox(materialPlate, x, y, zFront + 0.004, 0.17, 0.054, 0.008, 0.004, { seg: 1, res: 1 });
+  decal(materialInk, x, y, zFront + 0.0081, 0.155, 0.047, '+z');
+}
+
 export default async function make(row) {
   const W = row.w, D = row.d, H = row.h;
   const id = row.short.slice(-3);
   const railColor = id === '001' ? C.cyan : id === '002' ? [0.216, 0.474, 0.314, 1] : [0.089, 0.347, 0.631, 1];
-  const MAT = { rail: 0, ivory: 1, dark: 2, brown: 3, red: 4, green: 5, cyan: 6, orange: 7, yellow: 8, tan: 9, blue: 10, mountain: 11, label: 12 };
+  const MAT = { rail: 0, ivory: 1, dark: 2, brown: 3, red: 4, green: 5, cyan: 6, orange: 7, yellow: 8, tan: 9, blue: 10, mountain: 11, label: 12, plateLabel: 13 };
   const materials = [
     { name: 'Original colored table rim', color: railColor },
     { name: 'Original warm ivory', color: C.ivory },
@@ -136,6 +141,8 @@ export default async function make(row) {
     { text: '판 구조 모형', size: 36, color: '#493a2d' },
     { text: '움직임 관찰', size: 25, color: '#a35140' },
   ], { paper: '#fff3c4', border: '#c86b56', width: 360, height: 120, out: [256, 96] });
+  const plateTag = await labelTexture([{ text: '지각판', size: 54, color: '#493a2d' }], { paper: '#fff3c4', border: '#c86b56', width: 300, height: 120, out: [192, 80] });
+  materials.push({ name: 'Korean plate identification', texture: 1 });
   base(MAT.rail, MAT.ivory, MAT.dark, W, D, MAT.label);
 
   if (id === '001') {
@@ -145,6 +152,8 @@ export default async function make(row) {
     roundedBox(MAT.tan, -0.3265, (bottom + top) / 2, centerZ, plateW, top - bottom, plateD, 0.009, { seg: 2, res: 0.16 });
     roundedBox(MAT.brown, 0.3265, (bottom + top) / 2, centerZ, plateW, top - bottom, plateD, 0.009, { seg: 2, res: 0.16 });
     faceBolts(MAT.dark, [-0.58, -0.073, 0.073, 0.58], [0.382, 0.586], 0.251);
+    plateLabel(MAT.ivory, MAT.plateLabel, -0.3265, 0.43, 0.251);
+    plateLabel(MAT.ivory, MAT.plateLabel, 0.3265, 0.43, 0.251);
     const ridge = roundedBox(MAT.blue, 0.1635, 0.452, 0.268, 0.60, 0.022, 0.076, 0.008, { seg: 1, res: 1 });
     transform(ridge, { rotZ: -20, about: [0.1635, 0.452, 0.268] });
     pyramid(MAT.mountain, 0.21, 0.613, -0.0435, 0.342, 0.333, H);
@@ -160,6 +169,8 @@ export default async function make(row) {
     }
     roundedBox(MAT.orange, 0, 0.42, 0, 0.104, 0.152, 0.584, 0.006, { seg: 1, res: 0.2 });
     faceBolts(MAT.dark, [-0.57, -0.04, 0.04, 0.57], [0.38, 0.54], 0.292);
+    plateLabel(MAT.ivory, MAT.plateLabel, -0.3035, 0.41, 0.292);
+    plateLabel(MAT.ivory, MAT.plateLabel, 0.3035, 0.41, 0.292);
     roundArrow(MAT.red, 'x', [-0.30365, 0.6475, 0.1626, 0.0136, 0.3027], [-0.4317, -0.5075, 0.0392]);
     roundArrow(MAT.red, 'x', [0.30365, 0.6475, 0.1633, 0.0136, 0.3027], [0.4317, 0.5075, 0.0392]);
   } else {
@@ -171,10 +182,13 @@ export default async function make(row) {
     roundedBox(MAT.green, -0.315, (top + 0.5772) / 2, -0.07, w, 0.5772 - top, d, 0.005, { seg: 1, res: 0.2 });
     roundedBox(MAT.cyan, 0.315, (top + 0.5772) / 2, 0.07, w, 0.5772 - top, d, 0.005, { seg: 1, res: 0.2 });
     roundedBox(MAT.yellow, -0.017, 0.572, 0, 0.018, 0.018, 0.654, 0.004, { seg: 1, res: 1 });
-    faceBolts(MAT.dark, [-0.56, -0.07, 0.07, 0.56], [0.378, 0.521], 0.35);
+    faceBolts(MAT.dark, [-0.56, -0.07], [0.378, 0.521], 0.21);
+    faceBolts(MAT.dark, [0.07, 0.56], [0.378, 0.521], 0.35);
+    plateLabel(MAT.ivory, MAT.plateLabel, -0.315, 0.405, 0.21);
+    plateLabel(MAT.ivory, MAT.plateLabel, 0.315, 0.405, 0.35);
     roundArrow(MAT.red, 'z', [-0.315, 0.6125, 0.02625, 0.0136, 0.3209], [-0.1108, -0.1867, 0.0392]);
     roundArrow(MAT.red, 'z', [0.315, 0.6125, -0.02625, 0.0136, 0.3209], [0.1108, 0.1867, 0.0392]);
   }
 
-  return { materials, textures: [label], bake: { strength: 0.12 } };
+  return { materials, textures: [label, plateTag], bake: { strength: 0.12 } };
 }
