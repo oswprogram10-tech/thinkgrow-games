@@ -6,7 +6,7 @@ import { loadOriginal } from './_bundle-prp303-source.mjs';
 // particular, the table frame is deliberately different on each of its three models.
 const C = {
   ink: [10, 14, 17], frame001: [42, 154, 159], frame003: [23, 88, 161], frame002: [55, 121, 80],
-  cream: [255, 239, 188], wood: [149, 80, 32],
+  cream: [255, 239, 188], wood: [134, 72, 29],
   // Source EduMetal is 0.48 metallic. Since the refined kit writes non-metallic
   // materials, retain the original visible hue with its base colour scaled by .52.
   steel: [44, 54, 63], red: [106, 20, 16], orange: [110, 50, 18], ochreMetal: [119, 77, 15],
@@ -149,6 +149,11 @@ async function makeVibratingPlate() {
   cylinder(M.ink, 0.33, 0.485, 0.216, 0.0045, 0.002, { axis: 'z', seg: 10, res: 1 });
   // Original small central dark instrument housing at the column's right side is retained.
   block(M.ink, 0.155, 0.4575, 0.051, 0.22, 0.053, 0.116, 0.004, PANEL);
+  // Fine graduated slider marks and one red status jewel make the dark actuator
+  // face read as a fitted science control rather than an unmarked slab.
+  for (const x of [0.095, 0.112, 0.129, 0.146, 0.163, 0.18])
+    block(M.steel, x, 0.462, 0.1098, 0.0025, 0.009, 0.0012, 0.0005, SMALL);
+  cylinder(M.red, 0.218, 0.462, 0.110, 0.004, 0.0015, { axis: 'z', seg: 8, res: 1 });
   // Label and accessible adjusting buttons on the green control's lower front edge.
   decal(M.label, 0.33, 0.428, 0.186, 0.09, 0.018, '+z');
   for (const x of [0.285, 0.375]) cylinder(M.steel, x, 0.432, 0.188, 0.004, 0.002, { axis: 'z', seg: 8, res: 1 });

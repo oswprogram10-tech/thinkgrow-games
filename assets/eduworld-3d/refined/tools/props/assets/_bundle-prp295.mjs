@@ -1,10 +1,8 @@
 // Source-measured waterwheel experiments. All three keep their own colours,
 // individual paddles, original pulley train and one dark flume support.
-import { box, cylinder, decal, allParts } from '../../kit.mjs';
+import { cylinder, decal, allParts } from '../../kit.mjs';
 import { PALETTE, WOODS, woodTexture, paintTexture, drawing } from '../../style.mjs';
 import { source, roundedSource, softBox, copySource, ring, fit } from './_bundle-prp295-source.mjs';
-
-const rgba = (color) => [...color.map((v) => v / 255), 1];
 
 export default async function make(row) {
   const { groups } = source(row), [body, metal, learning] = groups;
@@ -71,6 +69,20 @@ export default async function make(row) {
   const rimFront = body[2];
   sticker(plate, [0.30, rimFront.center[1], rimFront.max[2] + 0.0004], [0.24, 0.052]);
 
+  // Separate flush fasteners on each paddle, never a continuous outer band.
+  for (const first of wheels) for (let i = first + 2; i < first + 25; i += 2) {
+    const paddle = body[i];
+    for (const front of [true, false]) {
+      sticker(screw, [paddle.center[0], paddle.center[1], front ? paddle.max[2] + 0.00025 : paddle.min[2] - 0.00025], [0.0065, 0.0065], front ? '+z' : '-z');
+    }
+  }
+
+  // Bearing sleeves meet the existing axle and the original A-frame tips.
+  for (const side of [1, 3]) {
+    const support = metal[side];
+    cylinder(steel, metal[0].center[0], metal[0].center[1], support.center[2], 0.027, support.size[2] + 0.004, { axis: 'z', seg: 16, res: 1 });
+  }
+
   // Generator: a small voltmeter, vent slots, captive screws and access seams.
   const [mx, my] = motor.center, front = motor.max[2];
   const panelY = my - motor.size[1] * 0.18;
@@ -79,12 +91,15 @@ export default async function make(row) {
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
     sticker(screw, [mx + sx * motor.size[0] * 0.40, my + sy * motor.size[1] * 0.40, front + 0.0005], [0.009, 0.009]);
   }
-  for (let i = 0; i < 4; i++) {
-    softBox(dark, [motor.max[0] + 0.0003, my - 0.037 + i * 0.018, motor.center[2]], [0.002, 0.004, 0.087], 0.0007);
-  }
-  // A narrow side cover outline and brass lamp socket threads.
+  // A raised service cover, visible vent slots and brass lamp socket threads.
   const casing = paint(motor, 'Original generator casing colour');
-  softBox(casing, [motor.max[0] + 0.0008, my, motor.center[2]], [0.002, motor.size[1] * 0.75, motor.size[2] * 0.80], 0.002);
+  softBox(casing, [motor.max[0] + 0.0005, my, motor.center[2]], [0.0015, motor.size[1] * 0.75, motor.size[2] * 0.80], 0.0006);
+  for (let i = 0; i < 4; i++) {
+    softBox(dark, [motor.max[0] + 0.0013, my - 0.037 + i * 0.018, motor.center[2]], [0.001, 0.004, 0.087], 0.0004);
+  }
+  for (const sy of [-1, 1]) {
+    sticker(screw, [motor.max[0] + 0.0015, my + sy * motor.size[1] * 0.31, motor.center[2]], [0.008, 0.008], '+x');
+  }
   for (let i = 0; i < 3; i++) {
     cylinder(brass, motor.center[0], metal[13].center[1] - 0.012 + i * 0.009, motor.center[2], metal[13].size[0] * 0.505, 0.0025, { seg: 12, res: 1 });
   }
@@ -95,7 +110,16 @@ export default async function make(row) {
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
     sticker(screw, [cheek.center[0] + sx * cheek.size[0] * 0.42, cheek.center[1] + sy * cheek.size[1] * 0.27, cheek.max[2] + 0.0004], [0.009, 0.009]);
   }
+  const feedLabel = [0, double ? 440 : row.short.endsWith('002') ? 320 : 380, 512, 48];
+  sticker(feedLabel, [cheek.center[0], cheek.center[1], cheek.max[2] + 0.0004], [0.104, 0.020]);
   sticker(levels, [body[4].min[0] - 0.0004, learning[0].center[1] + 0.025, 0.10], [0.025, 0.053], '-x');
+
+  // Short highlights sit directly on the existing water surface.
+  const ripple = materials.length;
+  materials.push({ name: 'Water ripple highlights', color: [...learning[0].color.slice(0, 3).map((v) => v * 1.12), 1] });
+  for (const [x, z] of [[-0.39, 0.14], [0.30, -0.13]]) for (let i = 0; i < 3; i++) {
+    decal(ripple, x, learning[0].max[1] + 0.00025, z + i * 0.014, i === 1 ? 0.07 : 0.042, 0.0015, 'up');
+  }
 
   // Retained source geometry is compacted above; assert budgets before baking.
   const points = allParts().reduce((sum, p) => sum + p.positions.length / 3, 0);
@@ -121,6 +145,11 @@ export default async function make(row) {
       <path d="M306 190l28-28" stroke="#404e53" stroke-width="7"/>
       <rect x="384" y="128" width="64" height="160" fill="#e9e5cf"/>
       <path d="M400 142v132m0-122h28m-28 24h18m-18 24h28m-28 24h18m-18 24h28" fill="none" stroke="#48797d" stroke-width="4"/>
+      <g font-family="WenQuanYi Zen Hei" font-size="38" text-anchor="middle" fill="#344e59">
+        <text x="256" y="358">하부 급수 →</text>
+        <text x="256" y="418">상부 급수 →</text>
+        <text x="256" y="478">이중 수차 →</text>
+      </g>
     </svg>`, 512, 512),
   ];
   return { materials, textures, bake: { strength: 0.10 } };

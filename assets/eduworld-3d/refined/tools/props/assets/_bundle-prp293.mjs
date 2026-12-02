@@ -188,7 +188,7 @@ function gantry(row, topY, c, gearY, gearMinX, gearMaxX) {
 function gearAssembly(c, spec, rackRailZ = -0.115) {
   const gearZ = 0.04, thickness = 0.05;
   for (const g of spec.gears) {
-    c.extraParts.push(cog(g.material, g.x, g.y, gearZ, g.r * 0.91, g.r, g.teeth, thickness));
+    c.extraParts.push(cog(g.material, g.x, g.y, gearZ, g.root, g.r, g.teeth, thickness));
 
     // A substantial brass boss, front washer, dark pin, and four small fixing screws.
     cyl(c.brass, g.x, g.y, gearZ, 0.045, 0.093, 'z', 14);
@@ -229,7 +229,7 @@ function rackAndPinion(row, c, tableInfo) {
     box(c.dark, x, 0.577, rackZ + 0.024, 0.0025, 0.007, 0.002);
   }
 
-  c.extraParts.push(cog(c.red, 0, centerY, 0.04, 0.164, 0.1804, 14, 0.05));
+  c.extraParts.push(cog(c.red, 0, centerY, 0.04, 0.152, 0.1804, 12, 0.05));
   cyl(c.brass, 0, centerY, 0.04, 0.041, 0.093, 'z', 14);
   cyl(c.steel, 0, centerY, 0.0915, 0.029, 0.010, 'z', 12);
   cyl(c.axle, 0, centerY, 0.101, 0.011, 0.012, 'z', 10);
@@ -259,18 +259,18 @@ export default async function make(row) {
 
   if (variant === 0) {
     const gears = [
-      { x: -0.24, y: 0.745, r: 0.2003, teeth: 14, material: c.teal },
-      { x: 0.08, y: 0.745, r: 0.142, teeth: 12, material: c.orange },
-      { x: 0.34, y: 0.745, r: 0.139, teeth: 12, material: c.red },
+      { x: -0.24, y: 0.745, r: 0.2003, root: 0.172, teeth: 12, material: c.teal },
+      { x: 0.08, y: 0.745, r: 0.142, root: 0.112, teeth: 8, material: c.orange },
+      { x: 0.34, y: 0.745, r: 0.1393, root: 0.112, teeth: 8, material: c.red },
     ];
     gantry(row, topY, c, 0.745, gears[0].x - gears[0].r, gears.at(-1).x + gears.at(-1).r);
     gearAssembly(c, { gears });
     crank(c, 0.34, 0.745, 0.091, 0.165);
   } else if (variant === 1) {
     const gears = [
-      { x: -0.295, y: 0.7273, r: 0.136, teeth: 12, material: c.green },
-      { x: -0.0417, y: 0.7273, r: 0.138, teeth: 12, material: c.orange },
-      { x: 0.2985, y: 0.7273, r: 0.2265, teeth: 16, material: c.blue },
+      { x: -0.296, y: 0.7273, r: 0.1386, root: 0.1093, teeth: 8, material: c.green },
+      { x: -0.0417, y: 0.7273, r: 0.1386, root: 0.1093, teeth: 8, material: c.orange },
+      { x: 0.3, y: 0.7273, r: 0.2265, root: 0.1972, teeth: 14, material: c.blue },
     ];
     gantry(row, topY, c, 0.7273, gears[0].x - gears[0].r, gears.at(-1).x + gears.at(-1).r);
     gearAssembly(c, { gears });
