@@ -157,8 +157,8 @@ function modernSolar() {
   round(iron, 0, 3.69, 0.1325, 0.275, 0.06, 0.355, 0.012);
   round(solar, 0, 3.695, 0.1325, 0.258, 0.05, 0.342, 0.008);
   // Subtle cell lines are silver, the same trim color found on the original head.
-  for (const x of [-0.086, -0.043, 0, 0.043, 0.086]) round(silver, x, 3.719, 0.1325, 0.0025, 0.002, 0.32, 0.0008);
-  for (const z of [0.075, 0.19]) round(silver, 0, 3.719, z, 0.245, 0.002, 0.0025, 0.0008);
+  for (const x of [-0.086, -0.043, 0, 0.043, 0.086]) round(silver, x, 3.7185, 0.1325, 0.0025, 0.003, 0.32, 0.0008);
+  for (const z of [0.075, 0.19]) round(silver, 0, 3.7185, z, 0.245, 0.003, 0.0025, 0.0008);
   bolt(silver, -0.12, 3.53, 0.336, 0.004);
   bolt(silver, 0.12, 3.53, 0.336, 0.004);
   addLabel(sign, 0, 0.53, 0.061);

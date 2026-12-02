@@ -11,6 +11,12 @@ const M = {
 };
 const rgba = (c) => [...c.map((v) => v / 255), 1];
 const treeZ = -0.17;
+// The originals store COLOR_0 as linear values; procedural textures are sRGB.
+// Encode without changing hue so the rendered wood/concrete matches the source.
+const textureRgb = (c) => c.map((v) => {
+  const x = v / 255;
+  return Math.round((x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055) * 255);
+});
 
 function b(mat, x, y, z, w, h, d, r = 0.009, res = 1.8) {
   return roundedBox(mat, x, y, z, w, h, d, Math.min(r, w * 0.22, h * 0.22, d * 0.22), {
@@ -163,8 +169,8 @@ function pergolaGardenBench() {
     b(M.darkWood, x, 0.12, 0, 0.16, 0.24, 0.36, 0.012);
     // Low rounded greenery and the original red flower cluster touch at y=.32.
     b(M.leaf, x, 0.28, 0, 0.14, 0.08, 0.32, 0.025);
-    for (const [dx, dz, w, d] of [[-0.02, -0.035, 0.035, 0.05], [0.02, 0.02, 0.04, 0.06], [0, 0.07, 0.035, 0.05]]) {
-      b(M.flower, x + dx, 0.35, dz, w, 0.06, d, 0.009);
+    for (const dx of [-0.02, 0.02]) for (const dz of [-0.04, 0, 0.04]) {
+      b(M.flower, x + dx, 0.35, dz, 0.04, 0.06, 0.08, 0.009);
     }
   }
 
@@ -238,11 +244,11 @@ export default async function make(row) {
       { name: 'Small Korean garden labels', texture: 5 },
     ],
     textures: [
-      await woodTexture({ base: [147, 57, 14], grain: 0.035 }, { size: 128, seed: 2721, marks: true }),
-      await woodTexture({ base: [69, 19, 4], grain: 0.045 }, { size: 128, seed: 2722, marks: true }),
-      await woodTexture({ base: [181, 78, 23], grain: 0.035 }, { size: 128, seed: 2723, marks: true }),
-      await concreteTexture([175, 190, 202], { size: 128, seed: 2724 }),
-      await concreteTexture([67, 78, 90], { size: 128, seed: 2725 }),
+      await woodTexture({ base: textureRgb([147, 57, 14]), grain: 0.035 }, { size: 128, seed: 2721, marks: true }),
+      await woodTexture({ base: textureRgb([69, 19, 4]), grain: 0.045 }, { size: 128, seed: 2722, marks: true }),
+      await woodTexture({ base: textureRgb([181, 78, 23]), grain: 0.035 }, { size: 128, seed: 2723, marks: true }),
+      await concreteTexture(textureRgb([175, 190, 202]), { size: 128, seed: 2724 }),
+      await concreteTexture(textureRgb([67, 78, 90]), { size: 128, seed: 2725 }),
       print,
     ],
   };
