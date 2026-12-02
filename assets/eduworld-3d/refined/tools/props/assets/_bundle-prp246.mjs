@@ -143,7 +143,20 @@ function bodyStripe(material, center, radii, u0, halfZ) {
   }
   for (let i = 0; i < around; i++) {
     const a = i, b = i + 1, c = around + 2 + i, d = around + 1 + i;
-    I.push(a, b, c, a, c, d);
+    I.push(a, c, b, a, d, c);
+  }
+  record(material, P, N, I);
+}
+
+function limbBand(material, centerX, centerZ, y, radius, halfHeight) {
+  const P = [], N = [], I = [], around = 16;
+  for (const yy of [y - halfHeight, y + halfHeight]) for (let i = 0; i <= around; i++) {
+    const a = i / around * Math.PI * 2, n = [Math.cos(a), 0, Math.sin(a)];
+    P.push(centerX + n[0] * radius, yy, centerZ + n[2] * radius); N.push(...n);
+  }
+  for (let i = 0; i < around; i++) {
+    const a = i, b = i + 1, c = around + 2 + i, d = around + 1 + i;
+    I.push(a, c, b, a, d, c);
   }
   record(material, P, N, I);
 }
@@ -171,7 +184,7 @@ function makeLeopard(row, source, mat) {
   const a = source.anchors, bodyCenter = [0, .316, .363], bodyRadii = [.19204, .1295, .492];
   // Low oval torso, compact shoulder and forward head follow the original bounds.
   ellipsoid(mat.coat, bodyCenter, bodyRadii, 20, 12);
-  ellipsoid(mat.coat, [0, .495, .765], [.092, .101, .185], 16, 10); // connecting throat
+  ellipsoid(mat.coat, [0, .495, .765], [.101, .119, .198], 16, 10); // connecting throat
   ellipsoid(mat.coat, [0, .640, .938], [.117, .085, .189], 18, 12);
   ellipsoid(mat.coat, [0, .635, 1.089], [.090, .0615, .097], 16, 10); // soft muzzle
 
@@ -226,7 +239,7 @@ function makeTiger(row, source, mat) {
   const bodyCenter = [0, a['body-centre'][1], a['body-centre'][2]], bodyRadii = [row.w * .5, row.h * .20, row.d * .17];
   // Long, striped barrel; the chest and raised head overlap naturally at the shoulder.
   ellipsoid(mat.coat, bodyCenter, bodyRadii, 20, 12);
-  ellipsoid(mat.coat, [0, .690, 1.025], [.165, .176, .215], 18, 12);
+  ellipsoid(mat.coat, [0, .690, 1.025], [.175, .192, .250], 18, 12);
   ellipsoid(mat.coat, [0, .891, 1.320], [.1386, .181, .2455], 18, 12);
   ellipsoid(mat.under, [0, .828, 1.532], [.1155, .080, .1365], 16, 10); // source warm-ivory muzzle
 
@@ -246,11 +259,11 @@ function makeTiger(row, source, mat) {
   // Distinctive dark stripes form a curved, body-hugging pattern across the back and flanks.
   for (let i = 0; i < 9; i++) {
     const u = -.82 + i * .205;
-    bodyStripe(mat.marking, bodyCenter, bodyRadii, u, row.d * .0095);
+    bodyStripe(mat.marking, bodyCenter, bodyRadii, u, row.d * .013);
   }
-  // Two small coat rings on each leg echo the tiger's banding without changing its outline.
-  for (const side of [-1, 1]) for (const z of [.126, .929]) for (const y of [.205, .315]) {
-    ellipsoid(mat.marking, [side * .165, y, z], [.041, .009, .042], 10, 6);
+  // Slim wraparound leg bars echo the flank stripes while staying flush to each limb.
+  for (const side of [-1, 1]) for (const z of [.126, .929]) for (const [y, r] of [[.205, .035], [.315, .043]]) {
+    limbBand(mat.marking, side * .165, z, y, r, .0065);
   }
 
   // Source-sized ears, cheek pads, eyes and the rounded charcoal nose.
@@ -284,5 +297,5 @@ export default async function make(row) {
   fitCatalog(row);
   const points = allParts().reduce((n, part) => n + part.positions.length / 3, 0);
   if (points > 6000) throw new Error(`${row.short}: POSITION point budget exceeded (${points})`);
-  return { materials, textures: [], bake: { strength: .27, far: .18, rays: 32 } };
+  return { materials, textures: [], bake: { strength: .18, far: .16, rays: 32 } };
 }

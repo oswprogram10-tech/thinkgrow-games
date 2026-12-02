@@ -1,0 +1,8 @@
+{
+ "model:ew3d-a160-llama-001-v1": {
+  "file": "ew3d-a160-llama-001-v1.glb",
+  "refines": "b7e2e347cdf90cb2c719676310031ab13e8fac2b5c623bd962942c11c6c706d9",
+  "role": "prop",
+  "path": "assets/library/animals/expansion-160/008-llama/ew3d-a160-llama-001-v1.glb"
+ }
+}

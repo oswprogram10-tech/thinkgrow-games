@@ -1,0 +1,134 @@
+import { allParts } from '../../kit.mjs';
+import { bounds } from './_bundle-prp247-source.mjs';
+
+export const add = (a, b) => a.map((v, k) => v + b[k]);
+export const sub = (a, b) => a.map((v, k) => v - b[k]);
+export const mul = (a, n) => a.map((v) => v * n);
+export const dot = (a, b) => a.reduce((n, v, k) => n + v * b[k], 0);
+export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const unit = (v) => mul(v, 1 / (Math.hypot(...v) || 1));
+
+export function normals(positions, indices) {
+  const result = positions.map(() => 0);
+  for (let i = 0; i < indices.length; i += 3) {
+    const [a, b, c] = indices.slice(i, i + 3).map((id) => positions.slice(id * 3, id * 3 + 3));
+    const n = cross(sub(b, a), sub(c, a));
+    for (const id of indices.slice(i, i + 3)) for (let k = 0; k < 3; k++) result[id * 3 + k] += n[k];
+  }
+  for (let i = 0; i < result.length; i += 3) {
+    const n = unit(result.slice(i, i + 3));
+    result[i] = n[0]; result[i + 1] = n[1]; result[i + 2] = n[2];
+  }
+  return result;
+}
+
+export function mesh(material, positions, indices, suppliedNormals) {
+  const box = bounds(positions), N = suppliedNormals || normals(positions, indices), uvs = [];
+  for (let i = 0; i < positions.length; i += 3) {
+    const n = N.slice(i, i + 3).map(Math.abs), axis = n.indexOf(Math.max(...n));
+    uvs.push(positions[i + (axis === 0 ? 2 : 0)] / 0.14, positions[i + (axis === 1 ? 2 : 1)] / 0.14);
+  }
+  const part = { material, positions, normals: N, uvs, indices, box };
+  allParts().push(part);
+  return part;
+}
+
+// One Loop pass softens the source's broad polygon facets, then the result is
+// fitted to that source component's own exact box so ears, limbs and features
+// retain their original centres and dimensions.
+export function refineComponent(component, material, passes = 0, smoothing = 1) {
+  let P = component.positions.slice(), I = component.indices.slice();
+  for (let pass = 0; pass < passes; pass++) {
+    const vertices = Array.from({ length: P.length / 3 }, (_, i) => P.slice(i * 3, i * 3 + 3));
+    const edges = new Map(), adjacent = vertices.map(() => new Set());
+    const edgeKey = (a, b) => a < b ? `${a},${b}` : `${b},${a}`;
+    for (let i = 0; i < I.length; i += 3) {
+      const tri = I.slice(i, i + 3);
+      for (let j = 0; j < 3; j++) {
+        const a = tri[j], b = tri[(j + 1) % 3], opposite = tri[(j + 2) % 3], key = edgeKey(a, b);
+        adjacent[a].add(b); adjacent[b].add(a);
+        if (!edges.has(key)) edges.set(key, { a, b, opposite: [] });
+        edges.get(key).opposite.push(opposite);
+      }
+    }
+    const boundary = vertices.map(() => []);
+    for (const edge of edges.values()) if (edge.opposite.length === 1) {
+      boundary[edge.a].push(edge.b); boundary[edge.b].push(edge.a);
+    }
+    const next = vertices.map((point, i) => {
+      if (boundary[i].length === 2) return add(mul(point, 1 - 0.25 * smoothing),
+        mul(add(vertices[boundary[i][0]], vertices[boundary[i][1]]), 0.125 * smoothing));
+      const n = adjacent[i].size, beta = n === 3 ? 3 / 16 : 3 / (8 * n);
+      return add(mul(point, 1 - n * beta * smoothing),
+        mul([...adjacent[i]].reduce((sum, id) => add(sum, vertices[id]), [0, 0, 0]), beta * smoothing));
+    });
+    for (const edge of edges.values()) {
+      const ends = add(vertices[edge.a], vertices[edge.b]);
+      const point = edge.opposite.length === 2
+        ? add(mul(ends, 0.5 - 0.125 * smoothing), mul(add(vertices[edge.opposite[0]], vertices[edge.opposite[1]]), 0.125 * smoothing))
+        : mul(ends, 0.5);
+      edge.id = next.length; next.push(point);
+    }
+    const nextIndices = [];
+    for (let i = 0; i < I.length; i += 3) {
+      const [a, b, c] = I.slice(i, i + 3);
+      const ab = edges.get(edgeKey(a, b)).id, bc = edges.get(edgeKey(b, c)).id, ca = edges.get(edgeKey(c, a)).id;
+      nextIndices.push(a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca);
+    }
+    P = next.flat(); I = nextIndices;
+  }
+  const fitted = bounds(P), original = component.box;
+  P = P.map((v, i) => { const k = i % 3; return original.min[k] + (v - fitted.min[k]) * original.size[k] / fitted.size[k]; });
+  const part = mesh(material, P, I);
+  part.sourceIndex = component.index;
+  return part;
+}
+
+export function stroke(material, path, radius, sides = 4) {
+  if (path.length < 2) return null;
+  const P = [], N = [], I = [];
+  for (let j = 0; j < path.length; j++) {
+    const axis = unit(sub(path[Math.min(j + 1, path.length - 1)], path[Math.max(0, j - 1)]));
+    const u = unit(cross(axis, Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), v = cross(axis, u);
+    for (let i = 0; i < sides; i++) {
+      const angle = Math.PI * 2 * i / sides, n = add(mul(u, Math.cos(angle)), mul(v, Math.sin(angle)));
+      P.push(...add(path[j], mul(n, radius))); N.push(...n);
+    }
+  }
+  for (let j = 0; j < path.length - 1; j++) for (let i = 0; i < sides; i++) {
+    const a = j * sides + i, b = j * sides + (i + 1) % sides, c = a + sides, d = b + sides;
+    I.push(a, b, d, a, d, c);
+  }
+  return mesh(material, P, I, N);
+}
+
+export function surface(part, origin, direction, lift = 0) {
+  let best = Infinity, normal, point;
+  const ray = unit(direction), P = part.positions;
+  for (let i = 0; i < part.indices.length; i += 3) {
+    const ids = part.indices.slice(i, i + 3), [a, b, c] = ids.map((id) => P.slice(id * 3, id * 3 + 3));
+    const e1 = sub(b, a), e2 = sub(c, a), h = cross(ray, e2), determinant = dot(e1, h);
+    if (Math.abs(determinant) < 1e-10) continue;
+    const f = 1 / determinant, s = sub(origin, a), u = f * dot(s, h), q = cross(s, e1), v = f * dot(ray, q), t = f * dot(e2, q);
+    if (u < -1e-6 || v < -1e-6 || u + v > 1.000001 || t < 0 || t >= best) continue;
+    best = t;
+    normal = unit(ids.reduce((n, id, j) => add(n,
+      mul(part.normals.slice(id * 3, id * 3 + 3), [1 - u - v, u, v][j])), [0, 0, 0]));
+    point = add(add(origin, mul(ray, t)), mul(normal, lift));
+  }
+  return point ? { point, normal } : null;
+}
+
+export function fitCatalog(row) {
+  const parts = allParts(), box = bounds(parts.flatMap((part) => part.positions));
+  const size = [row.w, row.h, row.d], scale = size.map((value, axis) => value / box.size[axis]);
+  for (const part of parts) {
+    part.positions = part.positions.map((v, i) => { const k = i % 3; return (v - (k === 1 ? box.min[k] : box.center[k])) * scale[k]; });
+    for (let i = 0; i < part.normals.length; i += 3) {
+      const n = unit(part.normals.slice(i, i + 3).map((v, k) => v / scale[k]));
+      part.normals[i] = n[0]; part.normals[i + 1] = n[1]; part.normals[i + 2] = n[2];
+    }
+    part.box = bounds(part.positions);
+  }
+  return scale;
+}

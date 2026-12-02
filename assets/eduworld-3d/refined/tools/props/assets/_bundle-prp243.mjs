@@ -1,7 +1,7 @@
 // Six large mammals: original anatomy and original linear coat colours, with
 // smooth tangent patches and small, embedded species-specific surface details.
 import { drawing } from '../../style.mjs';
-import { loadOriginal, emitComponent, colourKey, curve, tube, surface, fitCatalog, add, sub, mul, unit, cross } from './_bundle-prp243-geometry.mjs';
+import { loadOriginal, emitComponent, colourKey, curve, tube, fitCatalog, add, mul, unit, cross } from './_bundle-prp243-geometry.mjs';
 
 const ANIMALS = {
   giraffe: { head: 18, muzzle: 19, ears: [24, 26], inner: [25, 27], feet: [3, 7, 11, 15], neck: 17, tail: 29, horns: [30, 31] },
@@ -22,7 +22,7 @@ async function coatTexture(elephant) {
       ? `<path d="M${x - 6} ${y} q6 -2 13 0"/>`
       : `<path d="M${x} ${y} q-1 3 ${i % 2 ? 1 : -1} 7"/>`;
   }
-  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#fff"/><g fill="none" stroke="#747474" stroke-opacity=".055" stroke-width=".65" stroke-linecap="round">${marks}</g></svg>`, 256, 256);
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#fff"/><g fill="none" stroke="#747474" stroke-opacity=".075" stroke-width=".65" stroke-linecap="round">${marks}</g></svg>`, 256, 256);
 }
 
 export default async function make(row) {
@@ -41,7 +41,7 @@ export default async function make(row) {
   const coat = material(bodyColour, true, 'coat');
   const crease = material(mul(bodyColour, 0.84), false, 'soft-crease');
   const raised = material(mul(bodyColour, 1.025), true, 'raised-fur');
-  const hoof = material(darkColour, false, 'feet');
+  material(darkColour, false, 'feet');
   const hoofLine = material(mul(darkColour, animal === 'elephant' ? 0.83 : 1.23), false, 'foot-ridge');
   const r = Math.min(row.w * 0.006, row.h * 0.0021);
   const subdivided = new Set([0, look.neck, look.head, look.bridge, look.muzzle, look.fan, look.trunk, look.tail, look.mane, look.shoulder, look.forelock, ...(look.skirts || []), ...(look.humps || []), ...(look.horns || []), ...look.ears, ...(look.inner || [])]);
@@ -114,9 +114,11 @@ export default async function make(row) {
     }
   }
   if (look.humps) {
-    for (const index of look.humps) for (const sign of [-1, 1]) for (let i = 0; i < 7; i++) {
-      const z = 0.23 + i * 0.085;
-      curve(crease, parts[index], 0, sign, [[0.77, z], [0.69, z - 0.028], [0.62, z + 0.015]], r * 0.7, 6);
+    for (const index of look.humps) for (const sign of [-1, 1]) for (let i = 0; i < 10; i++) {
+      const z = 0.16 + i * 0.073, y = 0.76 + Math.sin(i * 2.4) * 0.055;
+      const end = y - 0.11 - i % 4 * 0.024;
+      curve(crease, parts[index], 0, sign, [[y, z], [y - 0.055, z - 0.025], [end, z + 0.018]], r * 0.68, 6);
+      if (i % 3 === 1) curve(raised, parts[index], 0, sign, [[y - 0.04, z + 0.035], [y - 0.07, z + 0.018], [end + 0.025, z + 0.018]], r * 0.6, 4);
     }
     for (const sign of [-1, 1]) for (let i = 0; i < 4; i++) {
       const h = 0.2 + i * 0.15;
@@ -127,15 +129,17 @@ export default async function make(row) {
     for (const index of look.skirts) {
       const side = Math.sign(parts[index].box.centre[0]);
       for (let i = 0; i < 16; i++) {
-        const z = 0.1 + i * 0.053;
-        curve(i % 3 ? crease : raised, parts[index], 0, side, [[0.79, z], [0.44, z - 0.026], [0.15 + i % 3 * 0.04, z + 0.015]], r * 1.05, 7);
+        const z = 0.1 + i * 0.053 + Math.sin(i * 2.1) * 0.009, top = 0.75 + i % 4 * 0.025;
+        const end = 0.13 + (i * 7) % 5 * 0.045;
+        curve(i % 3 ? crease : raised, parts[index], 0, side, [[top, z], [0.44, z - 0.026], [end, z + 0.015]], r * 1.05, 7);
+        if (i % 5 === 2) curve(raised, parts[index], 0, side, [[end + 0.14, z + 0.035], [end + 0.06, z + 0.025], [end, z + 0.015]], r * 0.7, 4);
       }
     }
     for (const index of look.horns) for (const sign of [-1, 1]) {
       const horn = parts[index], hornShade = material(mul(horn.colours[0], 0.84));
       for (let i = 0; i < 4; i++) curve(hornShade, horn, 2, sign, [[0.18 + i * 0.16, 0.35], [0.2 + i * 0.16, 0.48], [0.22 + i * 0.16, 0.62]], r * 0.5, 5);
     }
-    for (const sign of [-1, 1]) for (let i = 0; i < 6; i++) curve(crease, parts[look.forelock], 2, sign, [[0.18 + i * 0.12, 0.71], [0.2 + i * 0.12, 0.49], [0.22 + i * 0.12, 0.28]], r * 0.6, 7);
+    for (const sign of [-1, 1]) for (let i = 0; i < 6; i++) curve(crease, parts[look.forelock], 2, sign, [[0.18 + i * 0.12, 0.71], [0.2 + i * 0.12, 0.49], [0.22 + i * 0.12, 0.28]], r * 0.6, 5);
   }
   if (animal === 'zebra') {
     const mane = parts[look.mane], maneShade = material(mul(mane.colours[0], 1.2));
@@ -159,6 +163,10 @@ export default async function make(row) {
         const y = 0.45 + i * 0.055;
         curve(crease, head, 0, sign, [[y, 0.62], [y - 0.025, 0.7], [y - 0.03, 0.76]], r * 0.65, 8);
       }
+      const outline = sign < 0 ? [[0.3, 0.84], [0.09, 0.76], [0.055, 0.48], [0.19, 0.22]] : [[0.7, 0.84], [0.91, 0.76], [0.945, 0.48], [0.81, 0.22]];
+      curve(crease, fan, 2, 1, outline, r * 0.65, 12);
+      curve(crease, fan, 2, -1, outline, r * 0.55, 12);
+      for (let i = 0; i < 3; i++) curve(crease, parts[0], 0, sign, [[0.4 + i * 0.055, 0.78], [0.36 + i * 0.055, 0.83], [0.34 + i * 0.055, 0.87]], r * 0.65, 7);
     }
     for (const index of look.tusks) {
       const tusk = parts[index], shade = material(mul(tusk.colours[0], 0.94));
