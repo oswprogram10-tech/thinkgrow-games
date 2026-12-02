@@ -33,14 +33,18 @@ export default async function make(row) {
     for (let i = 0; i < part.uvs.length; i += 2) { part.uvs[i] = (x + part.uvs[i] * w) / 512; part.uvs[i + 1] = (y + part.uvs[i + 1] * h) / 512; }
     return part;
   }
-  function restOnTerrain(part, x, z) {
-    const ground = height(x, z);
-    for (let i = 0; i < part.positions.length; i += 3) part.positions[i + 1] += height(part.positions[i], part.positions[i + 2]) - ground;
+  function restOnTerrain(part, x, z, w = part.box.max[0] - part.box.min[0], d = part.box.max[2] - part.box.min[2]) {
+    const ground = height(x, z), dx = (height(x + .004, z) - height(x - .004, z)) / .008, dz = (height(x, z + .004) - height(x, z - .004)) / .008;
+    let lift = 0;
+    for (const a of [-w / 2, 0, w / 2]) for (const b of [-d / 2, 0, d / 2]) lift = Math.max(lift, height(x + a, z + b) - ground - dx * a - dz * b);
+    // Keep the plaque and its print on the same plane. Independently draping
+    // their different tessellations caused the ink to intersect the backing.
+    for (let i = 0; i < part.positions.length; i += 3) part.positions[i + 1] += dx * (part.positions[i] - x) + dz * (part.positions[i + 2] - z) + lift + .0001;
     part.box = bounds(part.positions); return part;
   }
   function chip(col, r, x, z, w = .15, d = .040, y = height(x, z)) {
-    restOnTerrain(roundedBox(cream, x, y + .003, z, w, .009, d, .004, { seg: 1, res: 1 }), x, z);
-    restOnTerrain(atlas(decal(label, x, y + .0077, z, w - .004, d - .002), [col * 128 + 3, r * 64 + 3, 122, 58]), x, z);
+    restOnTerrain(roundedBox(cream, x, y + .003, z, w, .009, d, .004, { seg: 1, res: 1 }), x, z, w, d);
+    restOnTerrain(atlas(decal(label, x, y + .0079, z, w - .004, d - .002), [col * 128 + 3, r * 64 + 3, 122, 58]), x, z, w, d);
   }
   // Recessed front plate fits inside the catalog footprint; all added furniture
   // hardware sits in the coloured plinth, below the original landscape strata.

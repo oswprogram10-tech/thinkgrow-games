@@ -1,6 +1,6 @@
 // Three related classroom gear demonstrations. The table, coloured fascia, gear
 // order, rack and pinion, and front-facing cranks follow each original model.
-import { roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { drawing } from '../../style.mjs';
 
 const rgba = (rgb) => [...rgb.map((v) => v / 255), 1];
@@ -21,7 +21,7 @@ function rounded(material, x, y, z, w, h, d, r = 0.004) {
 
 function cyl(material, x, y, z, radius, length, axis = 'y', seg = 10) {
   return cylinder(material, x, y, z, radius, length, {
-    axis, seg, bevel: Math.min(0.0025, length * 0.12), caps: true, res: 0.24, uv: 0.8,
+    axis, seg: Math.min(seg, 8), bevel: Math.min(0.0025, length * 0.12), caps: true, res: 0.24, uv: 0.8,
   });
 }
 
@@ -55,24 +55,24 @@ function cog(material, cx, cy, cz, rootRadius, tipRadius, teeth, thickness) {
   };
   const frontZ = cz + thickness / 2, backZ = cz - thickness / 2;
   const frontCentre = put(cx, cy, frontZ, 0, 0, 1);
-  const front = profile.map(([x, y]) => put(x, y, frontZ, 0, 0, 1, (x - cx) / (tipRadius * 2) + 0.5, (y - cy) / (tipRadius * 2) + 0.5));
+  const front = profile.map(([x, y]) => {
+    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
+    return put(x, y, frontZ, dx / d * 0.25, dy / d * 0.25, Math.sqrt(1 - 0.25 ** 2),
+      (x - cx) / (tipRadius * 2) + 0.5, (y - cy) / (tipRadius * 2) + 0.5);
+  });
   for (let i = 0; i < front.length; i++) I.push(frontCentre, front[i], front[(i + 1) % front.length]);
 
   const backCentre = put(cx, cy, backZ, 0, 0, -1);
-  const back = profile.map(([x, y]) => put(x, y, backZ, 0, 0, -1, (x - cx) / (tipRadius * 2) + 0.5, (y - cy) / (tipRadius * 2) + 0.5));
+  const back = profile.map(([x, y]) => {
+    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
+    return put(x, y, backZ, dx / d * 0.25, dy / d * 0.25, -Math.sqrt(1 - 0.25 ** 2),
+      (x - cx) / (tipRadius * 2) + 0.5, (y - cy) / (tipRadius * 2) + 0.5);
+  });
   for (let i = 0; i < back.length; i++) I.push(backCentre, back[(i + 1) % back.length], back[i]);
 
   for (let i = 0; i < profile.length; i++) {
     const j = (i + 1) % profile.length;
-    const x = (profile[i][0] + profile[j][0]) / 2 - cx;
-    const y = (profile[i][1] + profile[j][1]) / 2 - cy;
-    const len = Math.hypot(x, y) || 1, nx = x / len, ny = y / len;
-    const k = P.length / 3;
-    put(profile[i][0], profile[i][1], backZ, nx, ny, 0);
-    put(profile[j][0], profile[j][1], backZ, nx, ny, 0);
-    put(profile[j][0], profile[j][1], frontZ, nx, ny, 0);
-    put(profile[i][0], profile[i][1], frontZ, nx, ny, 0);
-    I.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    I.push(back[i], back[j], front[j], back[i], front[j], front[i]);
   }
   return { material, positions: P, normals: N, uvs: U, indices: I, box: boundsOf(P) };
 }
@@ -156,7 +156,7 @@ function table(row, topY, c, atlas, variant) {
   rounded(c.ivory, 0, fasciaY, row.d / 2 - plaqueD / 2, plaqueW, plaqueH, plaqueD, 0.005);
   const print = decal(c.print, 0, fasciaY, row.d / 2 + 0.0004, plaqueW - 0.04, plaqueH - 0.009, '+z');
   setAtlasCell(print, variant);
-  for (const x of [-1, 1]) cyl(c.brass, x * (plaqueW / 2 - 0.012), fasciaY, row.d / 2 - 0.0015, 0.0035, 0.004, 'z', 8);
+  for (const x of [-1, 1]) cyl(c.brass, x * (plaqueW / 2 - 0.012), fasciaY, row.d / 2 - 0.002, 0.0035, 0.004, 'z', 8);
   return { fasciaY, fasciaBottom, topY };
 }
 
@@ -168,7 +168,7 @@ function gantry(row, topY, c, gearY, gearMinX, gearMaxX) {
   }
   // The uprights rise above the top beam as in the original height step.
   rounded(c.dark, 0, row.h - 0.086, postZ, 2 * postX + 0.046, 0.044, 0.046, 0.006);
-  const railW = Math.max(0.60, gearMaxX - gearMinX + 0.10);
+  const railW = Math.min(row.w - 0.12, Math.max(0.60, gearMaxX - gearMinX + 0.10));
   rounded(c.steel, (gearMinX + gearMaxX) / 2, gearY, postZ + 0.028,
     railW, 0.043, 0.024, 0.005);
 }
@@ -176,7 +176,7 @@ function gantry(row, topY, c, gearY, gearMinX, gearMaxX) {
 function gearAssembly(c, spec, rackRailZ = -0.115) {
   const gearZ = 0.04, thickness = 0.05;
   for (const g of spec.gears) {
-    cog(g.material, g.x, g.y, gearZ, g.r * 0.91, g.r, g.teeth, thickness);
+    c.extraParts.push(cog(g.material, g.x, g.y, gearZ, g.r * 0.91, g.r, g.teeth, thickness));
 
     // A substantial brass boss, front washer, dark pin, and four small fixing screws.
     cyl(c.brass, g.x, g.y, gearZ, 0.045, 0.093, 'z', 14);
@@ -210,14 +210,14 @@ function rackAndPinion(row, c, tableInfo) {
   const toothCount = 23, spacing = 0.034;
   for (let i = 0; i < toothCount; i++) {
     const x = (i - (toothCount - 1) / 2) * spacing;
-    rounded(c.brass, x, 0.592, rackZ, 0.021, 0.024, 0.039, 0.0025);
+    box(c.brass, x, 0.592, rackZ, 0.021, 0.024, 0.039);
   }
   for (let i = 0; i < 9; i++) {
     const x = (i - 4) * 0.082;
     rounded(c.dark, x, 0.577, rackZ + 0.024, 0.0025, 0.007, 0.002, 0.001);
   }
 
-  cog(c.red, 0, centerY, 0.04, 0.164, 0.1804, 14, 0.05);
+  c.extraParts.push(cog(c.red, 0, centerY, 0.04, 0.164, 0.1804, 14, 0.05));
   cyl(c.brass, 0, centerY, 0.04, 0.041, 0.093, 'z', 14);
   cyl(c.steel, 0, centerY, 0.0915, 0.029, 0.010, 'z', 12);
   cyl(c.axle, 0, centerY, 0.101, 0.011, 0.012, 'z', 10);
@@ -269,7 +269,6 @@ export default async function make(row) {
     rackAndPinion(row, c, tableInfo);
   }
 
-  const { allParts } = await import('../../kit.mjs');
   allParts().push(...c.extraParts);
   return { materials, textures: [atlas], bake: { strength: 0.12 } };
 }

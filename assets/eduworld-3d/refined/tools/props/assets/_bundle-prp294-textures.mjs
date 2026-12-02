@@ -1,7 +1,7 @@
 import { PALETTE, woodTexture, paintTexture, drawing } from '../../style.mjs';
 
 export async function makeTextures() {
-  const text = (x, y, value, size = 25, fill = '#475c4c') => `<text x="${x}" y="${y}" text-anchor="middle" font-family="WenQuanYi Zen Hei, sans-serif" font-size="${size}" fill="${fill}">${value}</text>`;
+  const text = (x, y, value, size = 25, fill = '#475c4c') => `<text x="${x}" y="${y}" text-anchor="middle" font-family="WenQuanYi Zen Hei, sans-serif" font-size="${size}" font-weight="600" fill="${fill}">${value}</text>`;
   const panel = (x, y, w, h) => `<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" rx="7" fill="#f8f4e8" stroke="#c3bc9f" stroke-width="1.5"/>`;
   let labels = '<rect width="512" height="512" fill="#f8f4e8"/>';
   for (const [i, title, subtitle] of [

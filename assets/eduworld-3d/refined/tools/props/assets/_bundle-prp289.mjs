@@ -168,7 +168,7 @@ export default async function make(row) {
     const metallic = original.json.materials?.[part.material]?.pbrMetallicRoughness?.metallicFactor || 0;
     // The source metallic highlights disappear in the matte refined materials;
     // a square-root correction retains the original brass/steel value in the room render.
-    const factor = metal && metallic > 0.3 ? Math.sqrt(1 - metallic) : 1;
+    const factor = metal && metallic > 0.3 ? 1 - metallic : 1;
     const color = part.color.slice(0, 3).map((v) => v * factor);
     const key = color.map((v) => Math.round(v * 10000)).join(',');
     if (!materialByColor.has(key)) {
@@ -183,7 +183,7 @@ export default async function make(row) {
     if (!materialByColor.has(key)) { materialByColor.set(key, materials.length); materials.push({ name, color: [...color, 1] }); }
     return materialByColor.get(key);
   };
-  const matFrame = (p) => materialOf(p, 'Original painted frame color');
+  const matFrame = (p) => materialOf(p, 'Original painted frame color', true);
   const matDark = (p) => materialOf(p, 'Original deep navy hardware');
   const matMetal = (p) => materialOf(p, 'Original darkened metal', true);
 
@@ -277,26 +277,28 @@ export default async function make(row) {
     const leftLoad = loads.reduce((a, b) => a.center[0] < b.center[0] ? a : b), handle = handles[0];
     const leftX = wheel.center[0] - radius, rightX = wheel.center[0] + radius;
     const curve = arc(wheel.center[0], wheel.center[1], radius, Math.PI, 0, 12, cordZ);
-    ropePath(cordMaterial, [[leftX, leftLoad.max[1] + cordRadius * 0.3, cordZ], ...curve, [rightX, wheel.center[1], cordZ]], cordRadius);
-    ropePath(cordMaterial, [[rightX, wheel.center[1], cordZ], [rightX, (handle?.max[1] ?? 0.8) + cordRadius * 0.3, cordZ]], cordRadius);
+    ropePath(cordMaterial, [[leftX, leftLoad.max[1], cordZ], ...curve, [rightX, wheel.center[1], cordZ]], cordRadius);
+    ropePath(cordMaterial, [[rightX, wheel.center[1], cordZ], [rightX, handle?.max[1] ?? 0.8, cordZ]], cordRadius);
   } else if (row.short.endsWith('002')) {
     const high = sortedWheels[0], low = sortedWheels[sortedWheels.length - 1], highR = high.size[0] / 2, lowR = low.size[0] / 2;
     const handle = handles[0], anchorX = low.center[0] - lowR, anchorY = rope.max[1] - cordRadius;
     const lowerArc = arc(low.center[0], low.center[1], lowR, Math.PI, Math.PI * 2, 8, cordZ);
     const upperArc = arc(high.center[0], high.center[1], highR, Math.PI, 0, 8, cordZ);
-     const handleY = (handle?.max[1] ?? rope.min[1]) + cordRadius * 0.3;
+     const handleY = handle?.max[1] ?? rope.min[1];
     ropePath(cordMaterial, [[anchorX, anchorY, cordZ], [anchorX, low.center[1], cordZ], ...lowerArc,
       [high.center[0] - highR, high.center[1], cordZ], ...upperArc,
       [high.center[0] + highR, high.center[1], cordZ], [high.center[0] + highR, handleY, cordZ]], cordRadius);
   } else {
-    const left = sortedWheels[sortedWheels.length - 1], right = sortedWheels[0], r = left.size[0] / 2;
+    // Both wheels sit at the same height, so pick left/right by x (not by the height sort) so each cord drops onto its weight.
+    const byX = [...wheelBodies].sort((a, b) => a.center[0] - b.center[0]);
+    const left = byX[0], right = byX[byX.length - 1], r = left.size[0] / 2;
     const leftLoad = loads.reduce((a, b) => a.center[0] < b.center[0] ? a : b), rightLoad = loads.reduce((a, b) => a.center[0] > b.center[0] ? a : b);
     const leftX = left.center[0] - r, rightX = right.center[0] + r, topY = left.center[1] + r;
     const leftArc = arc(left.center[0], left.center[1], r, Math.PI, Math.PI / 2, 6, cordZ);
     const rightArc = arc(right.center[0], right.center[1], r, Math.PI / 2, 0, 6, cordZ);
-    ropePath(cordMaterial, [[leftX, leftLoad.max[1] + cordRadius * 0.3, cordZ], ...leftArc,
+    ropePath(cordMaterial, [[leftX, leftLoad.max[1], cordZ], ...leftArc,
       [right.center[0], topY, cordZ], ...rightArc,
-      [rightX, right.center[1], cordZ], [rightX, rightLoad.max[1] + cordRadius * 0.3, cordZ]], cordRadius);
+      [rightX, right.center[1], cordZ], [rightX, rightLoad.max[1], cordZ]], cordRadius);
   }
 
   fitCatalog(row);
