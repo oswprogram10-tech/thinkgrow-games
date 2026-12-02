@@ -198,11 +198,11 @@ function makeGoral(row, source, mat) {
   // Compact cheek tufts and a low shoulder ridge give the coat a groomed, softly layered surface.
   for (const side of [-1, 1]) {
     ellipsoid(coat, side * 0.065, 0.885, 0.566, 0.029, 0.045, 0.050, 10, 7);
-    ellipsoid(coat, side * 0.108, 0.744, 0.242, 0.044, 0.065, 0.090, 10, 7);
+    ellipsoid(coat, side * 0.078, 0.720, 0.222, 0.027, 0.047, 0.055, 10, 7);
   }
   for (const [x, y, z, sx, sy, sz] of [
-    [-0.09, 0.818, 0.00, 0.030, 0.019, 0.076], [-0.03, 0.829, 0.045, 0.026, 0.016, 0.072],
-    [0.04, 0.827, 0.09, 0.026, 0.016, 0.070], [0.10, 0.808, 0.13, 0.024, 0.017, 0.062],
+    [-0.09, 0.817, 0.00, 0.027, 0.010, 0.070], [-0.03, 0.821, 0.045, 0.024, 0.009, 0.064],
+    [0.04, 0.820, 0.09, 0.024, 0.009, 0.062], [0.10, 0.807, 0.13, 0.022, 0.010, 0.054],
   ]) ellipsoid(coat, x, y, z, sx, sy, sz, 9, 6);
 
   // The source's rose inner ears, charcoal eyes and nose marks, and warm eye catches stay on the face.
@@ -235,6 +235,9 @@ function makeReindeer(row, source) {
   ellipsoid(coat, 0, 0.905, -0.092, 0.276, 0.310, 0.688, 18, 12);
   ellipsoid(coat, 0, 0.865, 0.285, 0.215, 0.260, 0.272, 16, 11); // rounded shoulder into neck
   ellipsoid(coat, 0, 1.4385, 0.712, 0.168, 0.230, 0.264, 16, 11); // sloped source neck envelope
+  tubePath(coat,
+    [[0, 0.94, 0.390], [0, 1.095, 0.500], [0, 1.275, 0.625], [0, 1.435, 0.735]],
+    [0.145, 0.150, 0.128, 0.102], 10, 4); // continuous throat bridges the barrel and head
   ellipsoid(coat, 0, 1.351, 0.9235, 0.129, 0.110, 0.1355, 16, 10); // head source envelope
   ellipsoid(coat, 0, 1.374, 0.999, 0.074, 0.061, 0.060, 13, 8); // rounded muzzle
 
@@ -262,7 +265,7 @@ function makeReindeer(row, source) {
   for (const side of [-1, 1]) {
     ellipsoid(coat, side * 0.145, 1.635, 0.701, 0.066, 0.080, 0.022, 12, 8);
     ellipsoid(ear, side * 0.174, 1.638, 0.718, 0.030, 0.045, 0.008, 10, 7);
-    ellipsoid(coat, side * 0.102, 1.300, 0.872, 0.030, 0.040, 0.036, 10, 7); // cheek volume
+    ellipsoid(coat, side * 0.078, 1.332, 0.910, 0.026, 0.034, 0.029, 10, 7); // integrated cheek volume
     ellipsoid(eye, side * 0.136, 1.471, 0.872, 0.015, 0.017, 0.018, 9, 6);
     ellipsoid(glint, side * 0.134, 1.476, 0.887, 0.0042, 0.0050, 0.0030, 7, 5);
     ellipsoid(dark, side * 0.039, 1.378, 1.048, 0.011, 0.008, 0.010, 8, 5);
@@ -283,6 +286,8 @@ function makeReindeer(row, source) {
       [side * 0.105, 1.620, 0.642], [side * 0.125, 1.830, 0.653], [side * 0.185, 2.065, 0.658],
       [side * 0.260, 2.265, 0.660], [side * 0.300, 2.370, 0.660],
     ];
+    ellipsoid(antler, side * 0.205, 2.055, 0.655, 0.080, 0.205, 0.045, 12, 8);
+    ellipsoid(antler, side * 0.344, 2.285, 0.665, 0.103, 0.160, 0.040, 12, 8);
     tubePath(antler, beam, [0.031, 0.027, 0.023, 0.017, 0.004], 7, 3);
     tubePath(antler,
       [[side * 0.116, 1.690, 0.637], [side * 0.126, 1.910, 0.641], [side * 0.139, 2.205, 0.645], [side * 0.142, 2.498, 0.645]],

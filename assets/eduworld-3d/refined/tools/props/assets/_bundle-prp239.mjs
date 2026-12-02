@@ -1,6 +1,7 @@
 import { ellipsoid, tubePath, membrane, fitToCatalog } from './_bundle-prp239-geometry.mjs';
 import { sourcePalette, sourceMaterial } from './_bundle-prp239-materials.mjs';
 import { allParts } from '../../kit.mjs';
+import { sourceAnatomy, roundedSource } from './_bundle-prp239-source.mjs';
 
 const E = ellipsoid;
 const T = tubePath;
@@ -52,33 +53,15 @@ function anteater(row, p) {
   T(0, [[-.108, .29, -.02], [-.11, .275, .15], [-.105, .29, .31]], .003, 6);
 }
 
-function sloth(row, p) {
-  const fur = p.body[1], pawColor = p.body[0], eye = p.eyes[0], glint = p.eyes[1];
-  // Face hangs below the compact chest; four long limbs reach up and curl around a branch.
-  E(0, 0, .448, -.012, .125, .285, .125, 9, 14);
-  E(0, 0, .142, .226, .132, .142, .132, 8, 12);
-  E(0, 0, .285, .125, .083, .14, .15, 8, 11);
-  E(2, 0, .426, .119, .075, .14, .03, 7, 10);
-  eyePair(3, 4, [[-.057, .186, .348], [.057, .186, .348]], .014);
-  E(2, 0, .136, .36, .022, .016, .009, 6, 8);
-  T(2, [[-.027, .108, .354], [0, .097, .363], [.027, .108, .354]], [.003, .003, .003], 6);
-  // Clinging limbs make the original hanging pose unmistakable, with a short curved claw on each paw.
-  const arms = [
-    [[-.078, .62, .04], [-.14, .70, .12], [-.255, .775, .20], [-.316, .81, .28], [-.286, .77, .337]],
-    [[.078, .62, .04], [.14, .70, .12], [.255, .775, .20], [.316, .81, .28], [.286, .77, .337]],
-    [[-.08, .60, -.05], [-.145, .69, -.14], [-.26, .77, -.23], [-.316, .81, -.31], [-.282, .76, -.34]],
-    [[.08, .60, -.05], [.145, .69, -.14], [.26, .77, -.23], [.316, .81, -.31], [.282, .76, -.34]],
-  ];
-  for (const path of arms) {
-    T(0, path, [.036, .032, .029, .026, .022], 8);
-    E(0, ...path[4], .031, .029, .031, 6, 9);
-    const sign = Math.sign(path[4][0]);
-    T(1, [path[4], [path[4][0] - sign * .018, path[4][1] - .025, path[4][2] + Math.sign(path[4][2]) * .018], [path[4][0] - sign * .032, path[4][1] - .046, path[4][2] + Math.sign(path[4][2]) * .030]], [.012, .008, .002], 7);
-  }
-  // Fine fur ridges follow the torso and the little rounded feet touch the low edge of the source silhouette.
-  for (const z of [-.072, -.034, .004, .042]) {
-    T(2, [[-.075, .44, z], [-.09, .45, z + .018], [-.075, .46, z + .035]], [.0025, .0025, .0025], 6);
-  }
+function sloth(row, p, anatomy) {
+  // The source's substantial 0.4 x 0.6 x 0.56 torso stays below its closely raised grips.
+  // Component IDs come from the original GLB, including four limbs and all twelve claws.
+  const claws = new Set([5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 19]);
+  anatomy.body.forEach((source, i) => roundedSource(claws.has(i) ? 1 : 0, source, {
+    iterations: claws.has(i) ? 0 : 1,
+    name: i === 0 ? 'sloth torso' : i === 1 ? 'sloth head' : source.name,
+  }));
+  anatomy.eyes.forEach((source, i) => roundedSource(i % 2 ? 4 : 3, source, { iterations: 0 }));
 }
 
 function bat(row, p) {
@@ -177,41 +160,15 @@ function monkey(row, p) {
   }
 }
 
-function kangaroo(row, p) {
-  const coat = p.body[0], pink = p.body[1], shade = p.body[0].map(v => v * .84), eye = p.eyes[0], glint = p.eyes[1];
-  // Upright torso, long ears, forearms, powerful bent hind legs, and the grounded tapering tail.
-  E(0, 0, .782, .005, .195, .348, .172, 9, 14);
-  E(0, 0, 1.055, .104, .13, .19, .12, 8, 12);
-  E(0, 0, 1.183, .456, .117, .131, .119, 8, 12);
-  for (const side of [-1, 1]) {
-    const ear = [[side * .064, 1.27, .444], [side * .086, 1.355, .444], [side * .108, 1.445, .438], [side * .126, 1.522, .43]];
-    T(0, ear, [.047, .040, .029, .009], 8);
-    const ix = side * .094;
-    membrane(1, [[ix - side * .020, 1.292, .450], [ix + side * .018, 1.30, .450], [side * .127, 1.415, .449], [side * .119, 1.471, .447]], [ix, 1.37, .450], 1);
-    const arm = [[side * .13, .99, .13], [side * .17, .88, .22], [side * .14, .77, .265], [side * .105, .712, .285]];
-    T(0, arm, [.046, .035, .027, .021], 8);
-    paw(0, ...arm[3], .027, .023, .034, 2, 2);
-    const thigh = [[side * .18, .55, -.035], [side * .24, .42, .12], [side * .235, .25, .30], [side * .195, .10, .48]];
-    T(0, thigh, [.078, .078, .061, .035], 9);
-    E(0, side * .245, .39, .13, .092, .15, .105, 7, 10);
-    E(0, side * .195, .047, .535, .072, .033, .112, 7, 10);
-    for (let toe = -1; toe <= 1; toe++) {
-      T(2, [[side * .195 + toe * .038, .052, .60], [side * .195 + toe * .04, .041, .657], [side * .195 + toe * .04, .035, .674]], [.014, .009, .003], 6);
-    }
-  }
-  eyePair(3, 4, [[-.061, 1.189, .574], [.053, 1.189, .577]], .014);
-  E(3, 0, 1.16, .574, .018, .013, .012, 5, 8);
-  // Distinct pouch rim, fine seam, and a joey peeking over the opening.
-  E(0, 0, .692, .157, .125, .102, .027, 7, 10);
-  T(2, [[-.112, .735, .177], [-.08, .775, .18], [0, .786, .181], [.08, .775, .18], [.112, .735, .177]], [.004, .004, .004, .004, .004], 7);
-  E(0, 0, .77, .196, .050, .055, .029, 7, 9);
-  eyePair(3, 4, [[-.018, .78, .222], [.018, .78, .222]], .006);
-  T(2, [[0, .49, -.08], [0, .36, -.28], [0, .23, -.49], [0, .085, -.669]], [.092, .075, .049, .010], 9);
-  // Soft shoulder and belly creases break up the broad coat while retaining its original camel tone.
-  for (const side of [-1, 1]) {
-    T(2, [[side * .155, .91, .12], [side * .17, .88, .18], [side * .15, .85, .23]], [.003, .003, .003], 6);
-    T(2, [[side * .08, .56, .16], [side * .10, .54, .17], [side * .12, .56, .16]], [.003, .003, .003], 6);
-  }
+function kangaroo(row, p, anatomy) {
+  // Reconstruct the original connected, seated pose part by part: upright pear torso,
+  // head immediately above it, small forearms, bent hind legs, flat feet and support tail.
+  const innerEars = new Set([3, 9]), ears = new Set([2, 3, 8, 9]);
+  anatomy.body.forEach((source, i) => roundedSource(innerEars.has(i) ? 1 : 0, source, {
+    iterations: ears.has(i) ? 2 : 1,
+    name: i === 0 ? 'kangaroo torso' : i === 1 ? 'kangaroo head' : source.name,
+  }));
+  anatomy.eyes.forEach((source, i) => roundedSource(i % 2 ? 4 : 3, source, { iterations: 0 }));
 }
 
 function buildMaterials(name, source) {
@@ -249,12 +206,13 @@ function buildMaterials(name, source) {
 export default async function make(row) {
   const source = await sourcePalette(row);
   const materials = buildMaterials(row.short, source);
+  const anatomy = /sloth|kangaroo/.test(row.short) ? await sourceAnatomy(row) : null;
   if (row.short.includes('anteater')) anteater(row, source);
-  else if (row.short.includes('sloth')) sloth(row, source);
+  else if (row.short.includes('sloth')) sloth(row, source, anatomy);
   else if (row.short.includes('bat')) bat(row, source);
   else if (row.short.includes('armadillo')) armadillo(row, source);
   else if (row.short.includes('monkey')) monkey(row, source);
-  else if (row.short.includes('kangaroo')) kangaroo(row, source);
+  else if (row.short.includes('kangaroo')) kangaroo(row, source, anatomy);
   else throw new Error(`Unknown prp239 animal ${row.short}`);
   fitToCatalog(row);
   const points = allParts().reduce((total, part) => total + part.positions.length / 3, 0);
