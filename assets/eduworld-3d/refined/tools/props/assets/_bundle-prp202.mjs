@@ -118,7 +118,7 @@ export default async function make(row) {
     const x = torso.center[0] + side * torso.size[0] * 0.16;
     const y = torso.max[1] - torso.size[1] * 0.06;
     const z = surfaceZ(torso, x, y) + 0.006;
-    const collar = tiny(ivory, x, y, z, 0.070, 0.027, 0.009, 0.004);
+    const collar = box(ivory, x, y, z, 0.070, 0.027, 0.009);
     transform(collar, { rotZ: -side * 22, about: [x, y, z] });
   }
 
@@ -196,7 +196,6 @@ export default async function make(row) {
       const x = cap.center[0] + s * cap.size[0] * 0.24;
       box(shirtThread, x, cap.center[1], surfaceZ(cap, x, cap.center[1]) + 0.001, 0.0018, cap.size[1] * 0.45, 0.0015);
     }
-    tiny(metal, cap.center[0], cap.min[1] + 0.006, cap.max[2] - 0.006, 0.024, 0.004, 0.003, 0.001);
   }
 
   // Reflective uniform bands are original ivory pieces. Add fine seam ticks to
@@ -223,9 +222,7 @@ export default async function make(row) {
     const shaft = components.find(c => colorKey(c.color) === '154/108/62' && c.size[1] > 0.82 && c.size[0] < 0.06);
     const head = components.find(c => colorKey(c.color) === '154/108/62' && c.size[0] > 0.15 && c.size[1] > 0.09 && c.size[1] < 0.18 && c.center[1] < 0.38);
     if (shaft) {
-      for (const y of [shaft.min[1] + shaft.size[1] * 0.14, shaft.min[1] + shaft.size[1] * 0.25]) {
-        cylinder(metal, shaft.center[0], y, shaft.center[2], 0.017, 0.009, { axis: 'y', seg: 8, res: 1 });
-      }
+      cylinder(metal, shaft.center[0], shaft.min[1] + shaft.size[1] * 0.14, shaft.center[2], 0.017, 0.009, { axis: 'y', seg: 8, res: 1 });
       tiny(dark, shaft.center[0], shaft.max[1] - 0.055, shaft.center[2], 0.026, 0.045, 0.026, 0.004);
       for (let j = 0; j < 3; j++) box(metal, shaft.center[0], shaft.max[1] - 0.041 + j * 0.012, shaft.max[2] + 0.014, 0.018, 0.002, 0.002);
     }

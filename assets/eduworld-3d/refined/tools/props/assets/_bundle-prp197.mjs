@@ -119,7 +119,7 @@ export default async function make(row) {
       const y = itemY + itemH * (0.18 - i * 0.12);
       flat(TRIM, 0, y, itemFront - D * 0.004, itemW * 0.61, H * 0.0045, D * 0.002);
     }
-    decal(LABEL, itemW * 0.21, itemY - itemH * 0.27, itemFront + 0.00015, itemW * 0.42, itemH * 0.25, '+z');
+    decal(LABEL, itemW * 0.21, itemY - itemH * 0.27, itemFront + 0.000001, itemW * 0.42, itemH * 0.25, '+z');
     // Three exposed paper edges and a small corner tab.
     for (let i = 0; i < 2; i++) flat(IVORY, itemW * 0.31, itemY - itemH * (0.48 + i * 0.018), itemZ, itemW * 0.19, H * 0.0035, itemD * 0.82);
     flat(TRIM, itemW * 0.405, itemY + itemH * 0.40, itemFront - D * 0.015, itemW * 0.055, itemH * 0.075, D * 0.012);

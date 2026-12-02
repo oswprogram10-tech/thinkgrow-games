@@ -94,7 +94,16 @@ async function pairViews(file, selected) {
   console.log(`Comparison: ${file} (${selected.length} pairs, front and back; measured cell height ${cellH})`);
 }
 
-if (process.argv[2] === 'render') {
+if (process.argv[2] === 'inspect') {
+  const file = `${RUN}cmp.png`, image = readFileSync(file), metadata = await sharp(image).metadata();
+  const rowHeight = metadata.height / 12, indices = (process.argv[3] || '0,2,4').split(',').map(Number), parts = [];
+  for (const [i, index] of indices.entries()) {
+    const input = await sharp(image).extract({ left: 0, top: index * 2 * rowHeight, width: metadata.width, height: rowHeight }).png().toBuffer();
+    parts.push({ input, left: 0, top: i * rowHeight });
+  }
+  writeFileSync(file, await sharp({ create: { width: metadata.width, height: indices.length * rowHeight, channels: 3, background: '#e6e5d9' } }).composite(parts).png().toBuffer());
+  console.log('Focused front comparison:', indices.map(i => rows()[i].short).join(', '));
+} else if (process.argv[2] === 'render') {
   const selected = process.argv[3] === undefined ? rows() : [rows()[+process.argv[3]]];
   await pairViews(render(selected), selected);
 } else if (process.argv[2] === 'build') {

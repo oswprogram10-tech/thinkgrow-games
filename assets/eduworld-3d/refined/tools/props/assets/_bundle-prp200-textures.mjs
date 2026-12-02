@@ -13,21 +13,21 @@ export const TILES = {
 
 async function atlas(ivory) {
   const paper = hexLinear(ivory), ink = hexLinear(linear(PALETTE.navy));
-  const edge = hexLinear(linear(PALETTE.teal)), white = `rgb(${PALETTE.white.join(',')})`;
+  const edge = hexLinear(linear(PALETTE.teal)), screen = hexLinear(linear(PALETTE.sky)), white = `rgb(${PALETTE.white.join(',')})`;
   const tile = (x, y, w, h, content, bg = paper) => `<g transform="translate(${x} ${y})"><rect width="${w}" height="${h}" fill="${bg}"/>${content}</g>`;
-  const badge = (title, number) => `<rect x="6" y="6" width="116" height="84" rx="9" fill="none" stroke="${edge}" stroke-width="3"/><path d="M17 18h21v21H17z" fill="${edge}"/><path d="m21 28 5 5 9-11" stroke="${paper}" stroke-width="3" fill="none"/><text x="80" y="32" text-anchor="middle" font-size="14" fill="${ink}">안전팀 ${number}</text><text x="64" y="66" text-anchor="middle" font-size="31" font-weight="bold" fill="${ink}">${title}</text><path d="M20 78h88" stroke="${edge}" stroke-width="2"/>`;
+  const badge = (title, number) => `<rect x="6" y="6" width="116" height="84" rx="9" fill="none" stroke="${edge}" stroke-width="3"/><path d="M17 16h17v17H17z" fill="${edge}"/><path d="m20 24 4 5 8-10" stroke="${paper}" stroke-width="3" fill="none"/><text x="80" y="29" text-anchor="middle" font-size="14" fill="${ink}">안전팀 ${number}</text><text x="64" y="72" text-anchor="middle" font-size="44" font-weight="bold" fill="${ink}">${title}</text><path d="M20 81h88" stroke="${edge}" stroke-width="2"/>`;
   const back = title => `<rect x="5" y="5" width="246" height="54" rx="8" fill="none" stroke="${edge}" stroke-width="3"/><text x="128" y="44" text-anchor="middle" font-size="38" font-weight="bold" fill="${ink}">${title}</text>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><g font-family="WenQuanYi Zen Hei">
-    ${tile(0, 0, 128, 96, badge('시설 경비', '01'))}
-    ${tile(128, 0, 128, 96, badge('철도 안전', '02'))}
-    ${tile(256, 0, 128, 96, badge('학교 안전', '03'))}
+    ${tile(0, 0, 128, 96, badge('경비', '01'))}
+    ${tile(128, 0, 128, 96, badge('철도', '02'))}
+    ${tile(256, 0, 128, 96, badge('학교', '03'))}
     ${tile(384, 0, 128, 96, `<path d="M64 10 97 21v25c-2 17-18 28-33 36-15-8-31-19-33-36V21z" fill="none" stroke="${edge}" stroke-width="5"/><path d="m46 44 12 13 25-29" fill="none" stroke="${ink}" stroke-width="6" stroke-linecap="round"/>`)}
     ${tile(0, 96, 256, 64, back('시설 경비'))}
     ${tile(256, 96, 256, 64, back('철도 안전'))}
     ${tile(0, 160, 256, 64, back('학교 안전'))}
     ${tile(256, 160, 256, 64, `<path d="m17 31 10 10 19-23" stroke="#777777" fill="none" stroke-width="6"/><text x="151" y="44" font-size="38" text-anchor="middle" fill="#777777" font-weight="bold">안전 확인</text>`, white)}
     ${tile(0, 224, 256, 64, `<text x="128" y="46" font-size="45" text-anchor="middle" fill="${ink}" font-weight="bold">천천히</text>`)}
-    ${tile(256, 224, 128, 96, `<rect x="5" y="7" width="118" height="82" rx="7" fill="none" stroke="${edge}" stroke-width="3"/><path d="M86 23v8m9-15v15m9-22v22" stroke="${ink}" stroke-width="5"/><text x="49" y="55" text-anchor="middle" font-size="43" font-weight="bold" fill="${ink}">02</text><text x="64" y="78" text-anchor="middle" font-size="16" fill="${ink}">안전 통신</text>`)}
+    ${tile(256, 224, 128, 96, `<rect x="5" y="7" width="118" height="82" rx="7" fill="none" stroke="${ink}" stroke-width="3"/><path d="M86 23v8m9-15v15m9-22v22" stroke="${ink}" stroke-width="5"/><rect x="15" y="16" width="27" height="10" rx="2" stroke="${ink}" stroke-width="2" fill="none"/><path d="M18 19h18" stroke="${ink}" stroke-width="3"/><text x="49" y="62" text-anchor="middle" font-size="47" font-weight="bold" fill="${ink}">02</text><text x="64" y="80" text-anchor="middle" font-size="13" fill="${ink}">안전 통신</text><path d="M53 10 78 10 44 85 25 85z" fill="${paper}" opacity=".16"/>`, screen)}
     ${tile(384, 224, 128, 96, `<path d="m20 28 10 10 20-24" stroke="${edge}" fill="none" stroke-width="6"/><text x="64" y="72" text-anchor="middle" font-size="31" fill="${ink}">점검 완료</text>`)}
     ${tile(0, 288, 128, 160, `<rect x="6" y="6" width="116" height="148" rx="9" stroke="${edge}" stroke-width="3" fill="none"/><rect x="19" y="17" width="90" height="28" rx="5" fill="${edge}"/><text x="64" y="37" font-size="17" text-anchor="middle" fill="${paper}">안전 도우미</text><circle cx="64" cy="70" r="15" fill="${edge}"/><path d="M40 106a24 23 0 0 1 48 0" fill="${edge}"/><text x="64" y="134" font-size="24" text-anchor="middle" fill="${ink}">학교 안전</text>`)}
     ${tile(128, 320, 128, 64, `<rect x="7" y="7" width="114" height="50" rx="5" stroke="#9a9a9a" stroke-width="2" fill="none"/><text x="64" y="44" font-size="33" text-anchor="middle" fill="#777777">안전</text>`, white)}

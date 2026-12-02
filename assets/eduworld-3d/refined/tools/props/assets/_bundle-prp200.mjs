@@ -12,7 +12,7 @@ const shade = (c, k) => c.map(v => v * k);
 export default async function make(row) {
   const source = readOriginal(row.short), cs = source.components;
   const role = row.short.includes('facility-security') ? 'guard' : row.short.includes('railway') ? 'rail' : 'school';
-  const active = row.short.includes('-002-'), S = row.h / 1.77;
+  const S = row.h / 1.77;
   const torso = cs[13], [X, Y] = torso.center, [TW, TH] = torso.size;
   const uniformC = torso.color, navyC = cs[0].color;
   const head = cs.find(c => c.size[0] > .25 && c.size[1] > .30 && c.center[1] > row.h * .8 && c.center[1] < row.h * .93);
@@ -116,6 +116,8 @@ export default async function make(row) {
   // Shoulder epaulettes and cuffs follow this source's relaxed or raised arm.
   const shoulders = cs.filter(c => same(c.color, uniformC) && c.size[0] > .13 && c.size[0] < .16 && c.size[1] > .13 && c.size[1] < .16 && c.center[1] > row.h * .72);
   for (const c of shoulders) {
+    const shoulderY = surface(c, c.center[0], c.center[2], 1, true);
+    soft(uniform, c.center[0], shoulderY + .001 * S, c.center[2], .068 * S, .008 * S, .027 * S, .0025);
     seam(thread, c, [[c.center[0] - .032 * S, c.center[2]], [c.center[0], c.center[2]], [c.center[0] + .032 * S, c.center[2]]], .006 * S, 1, true);
     stud(slate, c.center[0], c.center[1] + c.size[1] * .18, surface(c, c.center[0], c.center[1] + c.size[1] * .18) + .0015, .0032 * S);
   }
@@ -166,6 +168,9 @@ export default async function make(row) {
   const shaft = cs.find(c => same(c.color, tanC) && c.size[1] > .30 && c.size[0] < .04);
   if (role !== 'rail') {
     // Warm tan waist pouch: folded flap, stitches, snap, rivets and a small deboss.
+    for (const s of [-1, 1]) {
+      soft(tan, pouch.center[0] + s * pouch.size[0] * .29, pouch.max[1] + .007 * S, pouch.min[2] + .010 * S, .016 * S, .039 * S, .009 * S, .003);
+    }
     soft(tan, pouch.center[0], pouch.max[1] - .022 * S, pouch.max[2] + .002 * S, pouch.size[0] * .88, .035 * S, .008 * S, .004);
     outline(tanThread, pouch, pouch.center[0], pouch.center[1] - .008 * S, pouch.size[0] * .83, pouch.size[1] * .81, 1, .0017 * S);
     for (const s of [-1, 1]) stud(slate, pouch.center[0] + s * pouch.size[0] * .32, pouch.max[1] - .020 * S, pouch.max[2] + .007 * S, .0033 * S);
@@ -219,10 +224,12 @@ export default async function make(row) {
     patch(print, stripe, stripe.center[0], stripe.center[1], stripe.size[0] * .95, stripe.size[1] * .89, { tile: TILES.sign });
     patch(clothPrint, sign, sign.center[0], sign.center[1], .095 * S, .035 * S, { tile: TILES.sleeve, side: -1 });
     for (const s of [-1, 1]) stud(slate, sign.center[0], sign.center[1] + s * .092 * S, surface(sign, sign.center[0], sign.center[1] + s * .092 * S) + .001, .0035 * S);
-    for (const s of [-1, 1]) stud(slate, sign.center[0] + s * .061 * S, sign.center[1] - .063 * S, surface(sign, sign.center[0] + s * .061 * S, sign.center[1] - .063 * S, -1) - .001, .0032 * S, -1);
+    soft(uniform, sign.center[0], sign.center[1] - .077 * S, sign.min[2] - .002 * S, .075 * S, .038 * S, .008 * S, .004);
+    for (const s of [-1, 1]) stud(slate, sign.center[0] + s * .026 * S, sign.center[1] - .077 * S, sign.min[2] - .0065 * S, .0032 * S, -1);
     for (const dy of [-.038, -.010, .018]) seam(woodLine, shaft, [[shaft.center[0] - .008 * S, shaft.center[1] + dy * S], [shaft.center[0] + .008 * S, shaft.center[1] + dy * S]], .0022 * S);
     const card = cs.find(c => same(c.color, ivoryC) && c.uniquePositions === 8 && c.size[0] > .10 && c.size[0] < .12 && c.size[1] > .10 && c.size[1] < .13);
     patch(print, card, card.center[0], card.center[1], card.size[0] * .92, card.size[1] * .93, { tile: TILES.schoolCard });
+    outline(ivoryThread, card, card.center[0], card.center[1], card.size[0] * .95, card.size[1] * .95, 1, .0014 * S);
     soft(slate, card.center[0], card.max[1] + .001 * S, card.max[2] + .001, .019 * S, .010 * S, .004 * S, .002);
   }
 

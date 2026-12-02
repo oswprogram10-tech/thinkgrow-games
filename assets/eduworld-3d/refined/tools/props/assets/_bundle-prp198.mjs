@@ -2,35 +2,36 @@
 // The white GLB material factors are only a carrier: these are the original linear vertex colours.
 import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE, fabricTexture, paintTexture, metalTexture, drawing } from '../../style.mjs';
+import makeMeasuredBody from './_bundle-prp198-body.mjs';
 
 const ORIGINAL = {
   'c132-middle-school-learner-001-v1': {
-    skin: [0.491, 0.262, 0.165], shirt: [0.462, 0.597, 0.651], hair: [0.165, 0.150, 0.127],
+    skin: [0.491021, 0.262251, 0.165132], shirt: [0.462077, 0.597202, 0.651406], hair: [0.165132, 0.149960, 0.127438],
     pupil: [0.098, 0.150, 0.195], trouser: [0.098, 0.150, 0.195], ivory: [0.855, 0.799, 0.687], frame: [0.332, 0.429, 0.462], girl: false, helper: false,
   },
   'c132-middle-school-learner-002-v1': {
-    skin: [0.584, 0.301, 0.171], shirt: [0.672, 0.491, 0.578], hair: [0.258, 0.144, 0.080],
+    skin: [0.584078, 0.300544, 0.171441], shirt: [0.672443, 0.491021, 0.577580], hair: [0.258183, 0.144128, 0.080220],
     pupil: [0.098, 0.150, 0.195], trouser: [0.098, 0.150, 0.195], ivory: [0.855, 0.799, 0.687], frame: [0.332, 0.429, 0.462], girl: true, helper: true,
   },
   'c132-upper-primary-learner-001-v1': {
-    skin: [0.831, 0.610, 0.434], shirt: [0.462, 0.597, 0.651], hair: [0.376, 0.258, 0.162],
+    skin: [0.830770, 0.610496, 0.434154], shirt: [0.462077, 0.597202, 0.651406], hair: [0.376262, 0.258183, 0.162029],
     pupil: [0.098, 0.150, 0.195], trouser: [0.098, 0.150, 0.195], ivory: [0.855, 0.799, 0.687], frame: [0.332, 0.429, 0.462], girl: false, helper: false,
   },
   'c132-upper-primary-learner-002-v1': {
-    skin: [0.799, 0.503, 0.319], shirt: [0.672, 0.491, 0.578], hair: [0.120, 0.087, 0.072],
+    skin: [0.799103, 0.502886, 0.318547], shirt: [0.672443, 0.491021, 0.577580], hair: [0.119538, 0.086500, 0.072272],
     pupil: [0.098, 0.150, 0.195], trouser: [0.098, 0.150, 0.195], ivory: [0.855, 0.799, 0.687], frame: [0.332, 0.429, 0.462], girl: true, helper: true,
   },
   'c132-early-primary-learner-001-v1': {
-    skin: [0.397, 0.188, 0.109], shirt: [0.462, 0.597, 0.651], hair: [0.076, 0.070, 0.065],
+    skin: [0.396755, 0.187821, 0.109462], shirt: [0.462077, 0.597202, 0.651406], hair: [0.076185, 0.070360, 0.064803],
     pupil: [0.098, 0.150, 0.195], trouser: [0.098, 0.150, 0.195], ivory: [0.855, 0.799, 0.687], frame: [0.332, 0.429, 0.462], girl: false, helper: false,
   },
   'c132-early-primary-learner-002-v1': {
-    skin: [0.687, 0.413, 0.262], shirt: [0.672, 0.491, 0.578], hair: [0.165, 0.150, 0.127],
+    skin: [0.686685, 0.412543, 0.262251], shirt: [0.672443, 0.491021, 0.577580], hair: [0.165132, 0.149960, 0.127438],
     pupil: [0.098, 0.150, 0.195], trouser: [0.098, 0.150, 0.195], ivory: [0.855, 0.799, 0.687], frame: [0.332, 0.429, 0.462], girl: true, helper: true,
   },
 };
 
-const M = { SKIN: 0, SHIRT: 1, TROUSER: 2, HAIR: 3, IVORY: 4, FRAME: 5, PUPIL: 6, PRINT: 7 };
+const M = { SKIN: 0, SHIRT: 1, TROUSER: 2, HAIR: 3, IVORY: 4, FRAME: 5, PUPIL: 6, PRINT: 7, TASKSAGE: 8, TASKPINK: 9 };
 const color = (rgb) => [...rgb, 1];
 const rb = (mat, x, y, z, w, h, d, r) => roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: 2, uv: 0.25 });
 const bx = (mat, x, y, z, w, h, d) => box(mat, x, y, z, w, h, d, { uv: 0.25 });
@@ -226,6 +227,8 @@ export default async function make(row) {
     { name: 'Original blue-gray straps and shoes', color: color(look.frame), texture: 2 },
     { name: 'Original dark eyes', color: color(look.pupil) },
     { name: 'Korean student labels', texture: 3 },
+    { name: 'Original early-primary sage task square', color: [0.533276, 0.603827, 0.396755, 1], texture: 1 },
+    { name: 'Original early-primary pink task square', color: [0.672443, 0.491021, 0.577580, 1], texture: 1 },
   ];
   const textures = [
     await fabricTexture(PALETTE.white, { seed: 198, size: 128 }),
@@ -233,6 +236,6 @@ export default async function make(row) {
     await metalTexture(PALETTE.white, { seed: 198, size: 128 }),
     await printAtlas(look),
   ];
-  makeBody(row, look);
+  makeMeasuredBody(row, look, M, sticker, link);
   return { materials, textures, bake: { strength: 0.26, far: 0.20, rays: 32 } };
 }
