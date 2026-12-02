@@ -183,17 +183,17 @@ function boxTruck(row, c, atlas) {
     sideLabel(c, atlas, side, 0.566, 0.96, -0.39, 0.43, 0.13);
   }
 
-  // Paired ivory rear doors with dark seams, steel locking bars, hinges, and catches.
-  const doorZ = rear - 0.012;
+  // Paired original steel-grey rear doors, with the two narrow dark centre locking rods.
+  const doorZ = rear - 0.0105;
   for (const x of [-0.275, 0.275]) {
-    rounded(c.cargo, x, 1.17, doorZ, 0.535, 0.92, 0.018, 0.006, 0.7);
-    plain(c.dark, x, 1.17, doorZ - 0.011, 0.009, 0.79, 0.006);
+    plain(c.steel, x, 1.167, doorZ, 0.498, 0.955, 0.021);
     for (const y of [0.76, 1.53]) {
-      plain(c.steel, x + Math.sign(x) * 0.23, y, doorZ - 0.021, 0.055, 0.07, 0.026);
-      tube(c.dark, x + Math.sign(x) * 0.23, y, doorZ - 0.038, 0.008, 0.008, 'z', 8);
+      plain(c.steel, x + Math.sign(x) * 0.23, y, doorZ - 0.0165, 0.055, 0.07, 0.012);
     }
-    rounded(c.dark, x, 1.13, doorZ - 0.018, 0.026, 0.21, 0.018, 0.004, 0.5);
-    plain(c.steel, x, 1.13, doorZ - 0.031, 0.009, 0.16, 0.006);
+  }
+  for (const x of [-0.08, 0.08]) {
+    plain(c.dark, x, 1.145, doorZ - 0.021, 0.027, 0.371, 0.021);
+    plain(c.steel, x, 1.145, doorZ - 0.028, 0.012, 0.19, 0.006);
   }
   for (const side of [-1, 1]) for (const z of [rear + 0.16, front - 0.14]) {
     rounded(c.steel, side * 0.556, 1.55, z, 0.018, 0.045, 0.044, 0.004, 0.5);
