@@ -36,8 +36,8 @@ export function mesh(material, positions, indices, suppliedNormals) {
 // One Loop pass softens the source's broad polygon facets, then the result is
 // fitted to that source component's own exact box so ears, limbs and features
 // retain their original centres and dimensions.
-export function refineComponent(component, material, passes = 0, smoothing = 1) {
-  let P = component.positions.slice(), I = component.indices.slice();
+export function refineComponent(component, material, passes = 0, smoothing = 1, materialForColor = null) {
+  let P = component.positions.slice(), I = component.indices.slice(), C = component.colors.map((color) => color.slice());
   for (let pass = 0; pass < passes; pass++) {
     const vertices = Array.from({ length: P.length / 3 }, (_, i) => P.slice(i * 3, i * 3 + 3));
     const edges = new Map(), adjacent = vertices.map(() => new Set());
@@ -55,6 +55,7 @@ export function refineComponent(component, material, passes = 0, smoothing = 1) 
     for (const edge of edges.values()) if (edge.opposite.length === 1) {
       boundary[edge.a].push(edge.b); boundary[edge.b].push(edge.a);
     }
+    const blend = (a, wa, b, wb, c, wc) => a.map((v, k) => v * wa + b[k] * wb + c[k] * wc);
     const next = vertices.map((point, i) => {
       if (boundary[i].length === 2) return add(mul(point, 1 - 0.25 * smoothing),
         mul(add(vertices[boundary[i][0]], vertices[boundary[i][1]]), 0.125 * smoothing));
@@ -62,12 +63,23 @@ export function refineComponent(component, material, passes = 0, smoothing = 1) 
       return add(mul(point, 1 - n * beta * smoothing),
         mul([...adjacent[i]].reduce((sum, id) => add(sum, vertices[id]), [0, 0, 0]), beta * smoothing));
     });
+    const nextColors = vertices.map((color, i) => {
+      if (boundary[i].length === 2) return color.map((v, k) => v * (1 - 0.25 * smoothing) +
+        (C[boundary[i][0]][k] + C[boundary[i][1]][k]) * 0.125 * smoothing);
+      const n = adjacent[i].size, beta = n === 3 ? 3 / 16 : 3 / (8 * n);
+      return color.map((v, k) => v * (1 - n * beta * smoothing) +
+        [...adjacent[i]].reduce((sum, id) => sum + C[id][k], 0) * beta * smoothing);
+    });
     for (const edge of edges.values()) {
       const ends = add(vertices[edge.a], vertices[edge.b]);
       const point = edge.opposite.length === 2
         ? add(mul(ends, 0.5 - 0.125 * smoothing), mul(add(vertices[edge.opposite[0]], vertices[edge.opposite[1]]), 0.125 * smoothing))
         : mul(ends, 0.5);
       edge.id = next.length; next.push(point);
+      nextColors.push(C[edge.a].map((v, k) => edge.opposite.length === 2
+        ? v * (0.5 - 0.125 * smoothing) + C[edge.b][k] * (0.5 - 0.125 * smoothing) +
+          (C[edge.opposite[0]][k] + C[edge.opposite[1]][k]) * 0.125 * smoothing
+        : (v + C[edge.b][k]) * 0.5));
     }
     const nextIndices = [];
     for (let i = 0; i < I.length; i += 3) {
@@ -75,13 +87,34 @@ export function refineComponent(component, material, passes = 0, smoothing = 1) 
       const ab = edges.get(edgeKey(a, b)).id, bc = edges.get(edgeKey(b, c)).id, ca = edges.get(edgeKey(c, a)).id;
       nextIndices.push(a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca);
     }
-    P = next.flat(); I = nextIndices;
+    P = next.flat(); C = nextColors; I = nextIndices;
   }
   const fitted = bounds(P), original = component.box;
   P = P.map((v, i) => { const k = i % 3; return original.min[k] + (v - fitted.min[k]) * original.size[k] / fitted.size[k]; });
-  const part = mesh(material, P, I);
-  part.sourceIndex = component.index;
-  return part;
+  if (component.palette.length < 2 || !materialForColor) {
+    const part = mesh(material, P, I);
+    part.sourceIndex = component.index;
+    return part;
+  }
+  const groups = component.palette.map(() => []);
+  for (let i = 0; i < I.length; i += 3) {
+    const tri = I.slice(i, i + 3), avg = [0, 1, 2].map((k) => tri.reduce((sum, id) => sum + C[id][k], 0) / 3);
+    let best = Infinity, selected = 0;
+    for (let j = 0; j < component.palette.length; j++) {
+      const dist = component.palette[j].reduce((sum, v, k) => sum + (v - avg[k]) ** 2, 0);
+      if (dist < best) { best = dist; selected = j; }
+    }
+    groups[selected].push(...tri);
+  }
+  return groups.flatMap((indices, group) => {
+    if (!indices.length) return [];
+    const used = [...new Set(indices)], remap = new Map(used.map((id, i) => [id, i]));
+    const localPositions = used.flatMap((id) => P.slice(id * 3, id * 3 + 3));
+    const localIndices = indices.map((id) => remap.get(id));
+    const part = mesh(materialForColor(component.palette[group]), localPositions, localIndices);
+    part.sourceIndex = component.index;
+    return [part];
+  });
 }
 
 export function stroke(material, path, radius, sides = 4) {

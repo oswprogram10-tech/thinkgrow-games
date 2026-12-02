@@ -125,7 +125,7 @@ function rosette(material, center, radii, u0, theta0, halfZ, halfAngle) {
   const P = [], N = [], I = [], around = 12;
   for (const scale of [1, .48]) for (let i = 0; i < around; i++) {
     const a = 2 * Math.PI * i / around, u = u0 + Math.cos(a) * halfZ * scale / radii[2];
-    const q = bodyPoint(center, radii, u, theta0 + Math.sin(a) * halfAngle * scale, .00025);
+    const q = bodyPoint(center, radii, u, theta0 + Math.sin(a) * halfAngle * scale, .0005);
     P.push(...q.p); N.push(...q.n);
   }
   for (let i = 0; i < around; i++) {
@@ -138,7 +138,7 @@ function rosette(material, center, radii, u0, theta0, halfZ, halfAngle) {
 function bodyStripe(material, center, radii, u0, halfZ) {
   const P = [], N = [], I = [], around = 24;
   for (const u of [u0 - halfZ / radii[2], u0 + halfZ / radii[2]]) for (let i = 0; i <= around; i++) {
-    const q = bodyPoint(center, radii, u, i / around * Math.PI * 2, .00018);
+    const q = bodyPoint(center, radii, u, i / around * Math.PI * 2, .0012);
     P.push(...q.p); N.push(...q.n);
   }
   for (let i = 0; i < around; i++) {
@@ -183,7 +183,7 @@ function fitCatalog(row) {
 function makeLeopard(row, source, mat) {
   const a = source.anchors, bodyCenter = [0, .316, .363], bodyRadii = [.19204, .1295, .492];
   // Low oval torso, compact shoulder and forward head follow the original bounds.
-  ellipsoid(mat.coat, bodyCenter, bodyRadii, 20, 12);
+  ellipsoid(mat.coat, bodyCenter, bodyRadii, 24, 16);
   ellipsoid(mat.coat, [0, .495, .765], [.101, .119, .198], 16, 10); // connecting throat
   ellipsoid(mat.coat, [0, .640, .938], [.117, .085, .189], 18, 12);
   ellipsoid(mat.coat, [0, .635, 1.089], [.090, .0615, .097], 16, 10); // soft muzzle
@@ -238,7 +238,7 @@ function makeTiger(row, source, mat) {
   const a = source.anchors;
   const bodyCenter = [0, a['body-centre'][1], a['body-centre'][2]], bodyRadii = [row.w * .5, row.h * .20, row.d * .17];
   // Long, striped barrel; the chest and raised head overlap naturally at the shoulder.
-  ellipsoid(mat.coat, bodyCenter, bodyRadii, 20, 12);
+  ellipsoid(mat.coat, bodyCenter, bodyRadii, 24, 16);
   ellipsoid(mat.coat, [0, .690, 1.025], [.175, .192, .250], 18, 12);
   ellipsoid(mat.coat, [0, .891, 1.320], [.1386, .181, .2455], 18, 12);
   ellipsoid(mat.under, [0, .828, 1.532], [.1155, .080, .1365], 16, 10); // source warm-ivory muzzle
@@ -297,5 +297,5 @@ export default async function make(row) {
   fitCatalog(row);
   const points = allParts().reduce((n, part) => n + part.positions.length / 3, 0);
   if (points > 6000) throw new Error(`${row.short}: POSITION point budget exceeded (${points})`);
-  return { materials, textures: [], bake: { strength: .18, far: .16, rays: 32 } };
+  return { materials, textures: [], bake: { strength: .14, far: .14, rays: 32 } };
 }

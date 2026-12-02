@@ -166,8 +166,13 @@ export default async function make(row) {
   const smooth = new Set([0, ...ids.face]);
   if (ids.tail !== undefined) smooth.add(ids.tail);
   if (ids.mane !== undefined) smooth.add(ids.mane);
+  const componentParts = [];
   for (const component of source.components) {
-    parts.push(refineComponent(component, materialFor(component), smooth.has(component.index) ? 1 : 0));
+    const refined = refineComponent(component, materialFor(component), smooth.has(component.index) ? 1 : 0,
+      1, (color) => materialFor({ base: color }, 1, 'original coat marking'));
+    const group = Array.isArray(refined) ? refined : [refined];
+    componentParts[component.index] = group;
+    parts[component.index] = group[0];
   }
 
   const unitScale = Math.min(row.w, row.d, row.h);
@@ -180,7 +185,7 @@ export default async function make(row) {
   const scale = fitCatalog(row);
   if (scale.some((v) => Math.abs(v - 1) > 0.003)) throw Error(`Added detail changed ${row.short} silhouette: ${scale.join(',')}`);
   for (let i = 0; i < source.components.length; i++) {
-    const actual = bounds(parts[i].positions), expected = source.components[i].box;
+    const actual = bounds(componentParts[i].flatMap((part) => part.positions)), expected = source.components[i].box;
     if (actual.size.some((v, k) => Math.abs(actual.size[k] / expected.size[k] - 1) > 0.003)) {
       throw Error(`Source component ${i} changed bounds in ${row.short}`);
     }

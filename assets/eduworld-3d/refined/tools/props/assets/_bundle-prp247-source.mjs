@@ -69,7 +69,9 @@ export function readOriginal(short) {
         }
         const base = [...histogram].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number);
         components.push({ index: components.length, material: primitive.material, positions: P, colors: C,
-          indices: faces.flatMap((tri) => tri.map((id) => map.get(id))), base, box: bounds(P), colorCount: histogram.size });
+          indices: faces.flatMap((tri) => tri.map((id) => map.get(id))), base,
+          palette: [...histogram.keys()].map((key) => key.split(',').map(Number)),
+          box: bounds(P), colorCount: histogram.size });
       }
     }
   }
