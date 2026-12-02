@@ -149,6 +149,8 @@ function atlasOnBack(material, components, palette, torso, role) {
   if (trim) {
     for (const side of [-1, 1]) surfaceQuad(palette.trimMat, bag, bag.center[0] + side * bag.size[0] * 0.36, bag.center[1], 0.004, bag.size[1] * 0.66, true);
     surfaceQuad(palette.trimMat, bag, bag.center[0], bag.min[1] + bag.size[1] * 0.13, bag.size[0] * 0.32, 0.004, true);
+    surfaceQuad(palette.trimMat, bag, bag.center[0], bag.center[1] - bag.size[1] * 0.18, bag.size[0] * 0.38, 0.003, true);
+    for (const side of [-1, 1]) surfaceQuad(palette.ivoryMat, bag, bag.center[0] + side * bag.size[0] * 0.30, bag.min[1] + bag.size[1] * 0.12, 0.008, 0.008, true);
   }
 }
 
@@ -233,6 +235,15 @@ function addGearDetails(row, components, palette, labelMaterial, torso) {
   }
 
   if (role === 'gardener') {
+    const apron = byColor(components, palette.ivory).filter(c => c.size[0] > 0.28 && c.size[1] > 0.34 && c.center[1] > 0.76 && c.center[1] < 1.22 && c.center[2] > torso.center[2] + 0.08).sort((a, b) => b.size[0] * b.size[1] - a.size[0] * a.size[1])[0];
+    if (apron) {
+      surfaceQuad(labelMaterial, apron, apron.center[0] - apron.size[0] * 0.22, apron.max[1] - apron.size[1] * 0.18, Math.min(0.13, apron.size[0] * 0.40), 0.062, false, 4, 3, 2);
+      const pocketX = apron.center[0] + apron.size[0] * 0.20, pocketY = apron.min[1] + apron.size[1] * 0.27;
+      surfaceQuad(palette.uniformMat, apron, pocketX, pocketY, apron.size[0] * 0.31, apron.size[1] * 0.20);
+      surfaceQuad(palette.trimMat, apron, pocketX, pocketY + apron.size[1] * 0.08, apron.size[0] * 0.30, 0.003);
+      for (const side of [-1, 1]) surfaceQuad(palette.trimMat, apron, pocketX + side * apron.size[0] * 0.16, pocketY, 0.0025, apron.size[1] * 0.18);
+      surfaceQuad(palette.ivoryMat, apron, pocketX, pocketY - apron.size[1] * 0.09, apron.size[0] * 0.19, 0.002);
+    }
     const shaft = byColor(components, [154, 108, 62]).filter(c => c.size[1] > 0.72 && c.size[0] < 0.06).sort((a, b) => b.size[1] - a.size[1])[0];
     if (shaft) {
       for (const f of [0.34, 0.38, 0.42]) {
