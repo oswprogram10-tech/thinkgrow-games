@@ -218,10 +218,10 @@ export default async function make(row) {
       const target = [side * w * 0.34, h * (0.57 + (i % 2) * 0.035), d * zFactor];
       const face = closestFace(faces, target, { color: wingColor, normal: [side, 0, 0], minY: h * 0.36, maxY: h * 0.78, minZ: -d * 0.22, maxZ: d * 0.26 });
       if (!face) continue;
-      const center = face.center.map((value, axis) => value + face.normal[axis] * w * 0.0035);
-      if (insertInsideSource(surfacePart(material(wingColor), center, face.normal, [0, 0.18, 1], d * 0.052, h * 0.022, w * 0.013), bounds)) details['wing feathers']++;
-      const shaftCenter = face.center.map((value, axis) => value + face.normal[axis] * w * 0.002);
-      if (insertInsideSource(surfacePart(material(wingColor), shaftCenter, face.normal, [0, 0.05, 1], d * 0.041, h * 0.0035, w * 0.0035), bounds)) details['feather shafts']++;
+      const center = face.center.map((value, axis) => value + face.normal[axis] * w * 0.0025);
+      if (insertInsideSource(surfacePart(material(wingColor), center, face.normal, [0, -0.22, 1], d * 0.052, h * 0.014, w * 0.007), bounds)) details['wing feathers']++;
+      const shaftCenter = face.center.map((value, axis) => value + face.normal[axis] * w * 0.0015);
+      if (insertInsideSource(surfacePart(material(wingColor), shaftCenter, face.normal, [0, -0.08, 1], d * 0.041, h * 0.002, w * 0.0025), bounds)) details['feather shafts']++;
     }
   }
 
@@ -233,7 +233,7 @@ export default async function make(row) {
     });
     if (!face) continue;
     const center = face.center.map((value, axis) => value + face.normal[axis] * d * 0.002);
-    if (insertInsideSource(surfacePart(material(mainColor), center, face.normal, [1, 0, 0], w * 0.020, h * 0.012, d * 0.005), bounds)) details['face coverts']++;
+    if (insertInsideSource(surfacePart(material(mainColor), center, face.normal, [1, 0, 0], w * 0.014, h * 0.009, d * 0.003), bounds)) details['face coverts']++;
   }
 
   // The starling's pale wing spots are part of its own source paint; add a few
@@ -263,8 +263,8 @@ export default async function make(row) {
       color: mainColor, normal: [0, 0, 1], minY: h * 0.34, maxY: h * 0.59, minX: -w * 0.14, maxX: w * 0.14,
     });
     if (!face) continue;
-    const center = face.center.map((value, axis) => value + face.normal[axis] * d * 0.003);
-    if (insertInsideSource(surfacePart(material(mainColor), center, face.normal, [1, 0, 0], w * 0.024, h * 0.017, d * 0.009), bounds)) details['breast plumes']++;
+    const center = face.center.map((value, axis) => value + face.normal[axis] * d * 0.002);
+    if (insertInsideSource(surfacePart(material(mainColor), center, face.normal, [1, 0, 0], w * 0.020, h * 0.014, d * 0.006), bounds)) details['breast plumes']++;
   }
 
   // Same-color ankle joints add a tiny articulation cue without changing the
