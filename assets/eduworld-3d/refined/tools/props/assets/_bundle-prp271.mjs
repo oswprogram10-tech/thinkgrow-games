@@ -81,6 +81,10 @@ function sourceMaterials(short) {
     base = body; gasket = fallbackDark; brass = take(1, () => true, body);
     steel = brass; white = paper;
   }
+  // The kit renders every material non-metallic, so the original's metallic grey steel (0.45) would read white;
+  // darken it to the grey the original shows.
+  if (steel && steel !== body && steel[0] > 0.5 && steel[2] > 0.5) steel = [steel[0] * 0.5, steel[1] * 0.5, steel[2] * 0.5, steel[3] ?? 1];
+  if (short.endsWith('004')) brass = steel;
   return { body, second, base, steel, brass, gasket, white, paper };
 }
 
@@ -163,9 +167,15 @@ function screw(x, y, z, material = M.steel, size = 0.006, direction = 1) {
 
 function badge(x, y, z, width = 0.104, height = 0.048) {
   mat(M.paper, x, y, z, width, height, 0.006, 0.005);
-  decal(M.label, x, y, z + 0.0033, width - 0.009, height - 0.008, '+z');
+  const print = decal(M.label, x, y, z + 0.0033, width - 0.009, height - 0.008, '+z');
+  print.uvs = print.uvs.map((v, i) => i % 2 ? v * 0.5 : v);
   for (const sx of [-1, 1]) for (const sy of [-1, 1])
     screw(x + sx * (width / 2 - 0.008), y + sy * (height / 2 - 0.008), z + 0.004, M.brass, 0.0028);
+}
+
+function serviceSticker(x, y, z, width, height) {
+  const print = decal(M.label, x, y, z, width, height, '-z');
+  print.uvs = print.uvs.map((v, i) => i % 2 ? 0.5 + v * 0.5 : v);
 }
 
 function baseDetails(radius, y, steel = false) {
@@ -205,9 +215,10 @@ function highPressure(short) {
   lathe(M.second, 0, 0, [[0.683, 0.128], [0.708, 0.157], [0.735, 0.162], [0.798, 0.124], [0.847, 0.087]], 20);
   cyl(M.brass, 0, 0.858, 0, 0.045, 0.022, 'y', 8);
   mat(M.brass, 0, 0.891, 0, 0.073, 0.058, 0.073, 0.008);
-  sideOutlets({ half: 0.290, y: 0.579, z: 0.153, radius: 0.041, endRadius: 0.060, sourceMaterial: M.body, collarMaterial: M.steel, endMaterial: M.steel, brassFace: true });
+  sideOutlets({ half: 0.290, y: 0.579, z: 0, radius: 0.041, endRadius: 0.060, sourceMaterial: M.body, collarMaterial: M.steel, endMaterial: M.steel, brassFace: true });
   // Raised inventory plate, four fasteners, body seams and a service-drain cover on the rear.
-  badge(0, 0.354, 0.143, 0.103, 0.049);
+  badge(0, 0.354, 0.143, 0.124, 0.058);
+  serviceSticker(0, 0.365, -0.148, 0.092, 0.044);
   baseDetails(0.185, 0.169);
   annulus('y', M.steel, 0, 0.221, 0, 0.151, 0.137, 0.009, 18);
   cyl(M.steel, 0, 0.323, -0.147, 0.027, 0.009, 'z', 10);
@@ -225,7 +236,8 @@ function lowProfile(short) {
   // Side couplings plus the prominent front-facing main outlet from the original.
   sideOutlets({ half: 0.280, y: 0.490, z: 0.025, radius: 0.035, endRadius: 0.049, sourceMaterial: M.body, collarMaterial: M.steel, endMaterial: M.steel, brassFace: false });
   frontOutlet({ x: -0.028, y: 0.451, z: 0.108, radius: 0.064, reach: 0.092, collarMaterial: M.steel, centerMaterial: M.white, boltMaterial: M.steel });
-  badge(0.060, 0.326, 0.109, 0.082, 0.043);
+  badge(0.060, 0.326, 0.109, 0.101, 0.052);
+  serviceSticker(0, 0.500, -0.123, 0.081, 0.041);
   baseDetails(0.155, 0.127, true);
   for (const x of [-0.078, 0, 0.078]) mat(M.gasket, x, 0.052, 0.169, 0.009, 0.015, 0.002, 0.001);
   cyl(M.steel, 0, 0.199, -0.117, 0.021, 0.008, 'z', 10);
@@ -243,7 +255,8 @@ function municipalHydrant(short) {
   mat(M.brass, 0, 0.883, 0, 0.070, 0.034, 0.070, 0.007);
   sideOutlets({ half: 0.320, y: 0.635, z: 0.012, radius: 0.041, endRadius: 0.055, sourceMaterial: M.body, collarMaterial: M.steel, endMaterial: M.steel, brassFace: true });
   frontOutlet({ x: 0, y: 0.575, z: 0.124, radius: 0.066, reach: 0.094, collarMaterial: M.steel, centerMaterial: M.gasket, boltMaterial: M.brass });
-  badge(0, 0.335, 0.138, 0.104, 0.048);
+  badge(0, 0.335, 0.138, 0.124, 0.058);
+  serviceSticker(0, 0.535, -0.142, 0.091, 0.044);
   baseDetails(0.174, 0.173);
   for (const x of [-0.083, 0.083]) {
     cyl(M.brass, x, 0.517, 0.133, 0.008, 0.003, 'z', 8);
@@ -256,18 +269,20 @@ function municipalHydrant(short) {
 function classicStandpipe(short) {
   // A taller crimson pillar with a bell-shaped foot, traditional cap and two brass-ended arms.
   lathe(M.body, 0, 0, [[0, 0.115], [0.018, 0.136], [0.050, 0.161], [0.102, 0.174], [0.148, 0.163], [0.190, 0.143], [0.222, 0.121], [0.242, 0.116],
-    [0.276, 0.116], [0.710, 0.116], [0.758, 0.124], [0.798, 0.094], [0.852, 0.076], [0.883, 0.057]], 20);
+    [0.276, 0.138], [0.420, 0.138], [0.440, 0.128], [0.710, 0.128], [0.758, 0.140], [0.798, 0.110], [0.852, 0.084], [0.883, 0.060]], 20);
   annulus('y', M.brass, 0, 0.231, 0, 0.160, 0.140, 0.016, 20);
   annulus('y', M.brass, 0, 0.736, 0, 0.127, 0.108, 0.018, 18);
   lathe(M.brass, 0, 0, [[0.867, 0.055], [0.879, 0.076], [0.900, 0.082], [0.914, 0.064]], 16);
-  cyl(M.brass, 0, 0.930, 0, 0.056, 0.040, 'y', 8);
+  cyl(M.brass, 0, 0.918, 0, 0.030, 0.030, 'y', 8);
+  cyl(M.brass, 0, 0.938, 0, 0.112, 0.024, 'y', 16); // wide operating wheel on top, as in the original
   // The brass ends and stop collars remain on the original cross-arm positions.
   sideOutlets({ half: 0.275, y: 0.615, z: 0, radius: 0.032, endRadius: 0.043, sourceMaterial: M.body, collarMaterial: M.body, endMaterial: M.brass, brassFace: true });
   for (const s of [-1, 1]) {
     annulus('x', M.brass, s * 0.215, 0.615, 0, 0.046, 0.033, 0.012, 12);
     hex(M.brass, s * 0.272, 0.615, 0, 0.010, 0.004, 'x');
   }
-  badge(0, 0.421, 0.114, 0.090, 0.043);
+  badge(0, 0.421, 0.114, 0.108, 0.051);
+  serviceSticker(0, 0.535, -0.118, 0.083, 0.041);
   for (const s of [-1, 1]) {
     cyl(M.brass, s * 0.094, 0.281, 0.091, 0.007, 0.004, 'z', 8);
     mat(M.gasket, s * 0.094, 0.281, 0.094, 0.005, 0.001, 0.0007, 0.0003);
@@ -299,7 +314,7 @@ function fitCatalog(row) {
 
 export default async function make(row) {
   const colors = sourceMaterials(row.short), paper = colors.white || linear(PALETTE.ivory), textures = [await drawing(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="120" viewBox="0 0 320 120"><rect width="320" height="120" rx="16" fill="#fffaf0"/><rect x="5" y="5" width="310" height="110" rx="12" fill="none" stroke="#c7463a" stroke-width="7"/><circle cx="47" cy="60" r="26" fill="#c7463a"/><text x="47" y="69" font-family="sans-serif" font-size="25" font-weight="bold" fill="#fffaf0" text-anchor="middle">119</text><text x="195" y="74" font-family="WenQuanYi Zen Hei,sans-serif" font-size="44" font-weight="bold" fill="#533d35" text-anchor="middle">소화전</text></svg>', 256, 96,
+    '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><rect width="320" height="240" fill="#fffaf0"/><rect x="5" y="5" width="310" height="110" rx="12" fill="#fffaf0" stroke="#c7463a" stroke-width="7"/><path d="M17 19v82" stroke="#c7463a" stroke-width="5"/><circle cx="53" cy="60" r="28" fill="#c7463a"/><text x="53" y="69" font-family="sans-serif" font-size="25" font-weight="bold" fill="#fffaf0" text-anchor="middle">119</text><text x="201" y="63" font-family="WenQuanYi Zen Hei,sans-serif" font-size="42" font-weight="bold" fill="#533d35" text-anchor="middle">소화전</text><text x="201" y="91" font-family="WenQuanYi Zen Hei,sans-serif" font-size="16" fill="#5c708c" text-anchor="middle">소방시설 · 안전점검</text><rect x="5" y="125" width="310" height="110" rx="12" fill="#fffaf0" stroke="#5c708c" stroke-width="5"/><rect x="17" y="139" width="48" height="82" rx="7" fill="#c7463a"/><path d="M29 179h24m-12-12v24" stroke="#fffaf0" stroke-width="5" stroke-linecap="round"/><text x="194" y="177" font-family="WenQuanYi Zen Hei,sans-serif" font-size="31" font-weight="bold" fill="#533d35" text-anchor="middle">정기 점검</text><text x="194" y="205" font-family="WenQuanYi Zen Hei,sans-serif" font-size="16" fill="#5c708c" text-anchor="middle">배수구 · 개폐 확인</text></svg>', 256, 192,
   )];
   const materials = [
     { name: 'Original hydrant enamel', color: colors.body },

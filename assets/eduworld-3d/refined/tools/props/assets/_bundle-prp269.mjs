@@ -1,186 +1,187 @@
-// Street waste fixtures. The original paint colours are kept on the same shells,
-// doors, trim and wood; the shared helpers add restrained hardware and labels.
-import { allParts, roundedBox, cylinder, decal, transform, texture, noise } from '../../kit.mjs';
-import { labelTexture } from '../../style.mjs';
+// Four street bins, measured from their individual originals. Shared neutral
+// finishes modulate the original paint; no colour is borrowed from another bin.
+import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { PALETTE, WOODS, paintTexture, metalTexture, woodTexture, drawing } from '../../style.mjs';
+import { originalOf, copyOriginal, centerAtCatalog } from './_bundle-prp269-originals.mjs';
 
-const rgb = (r, g, b) => [r / 255, g / 255, b / 255, 1];
-const M = {
-  yellow: rgb(233, 142, 5), blue: rgb(5, 48, 122), green: rgb(10, 82, 33),
-  white: rgb(255, 255, 255), ivory: rgb(231, 235, 239), teal: rgb(3, 37, 48),
-  steel: rgb(175, 190, 202), black: rgb(3, 6, 14), iron: rgb(3, 9, 7),
-  dark: rgb(5, 8, 9), charcoal: rgb(11, 15, 19), gold: rgb(194, 111, 10),
-  wood: rgb(97, 35, 8), chute: rgb(2, 2, 3), ledGreen: rgb(3, 190, 43),
-  ledAmber: rgb(255, 108, 0), ledRed: rgb(255, 5, 5),
-};
-const simple = (name, color) => ({ name, color });
-const rb = (m, x, y, z, w, h, d, r = 0.006) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 1 });
-const tiny = { seg: 1, res: 1 };
-const bolt = (m, x, y, z, axis = 'z', radius = 0.005) => cylinder(m, x, y, z, radius, 0.004, { axis, seg: 8, res: 1 });
+const small = { seg: 1, res: 1 };
+const rb = (m, x, y, z, w, h, d, r = 0.003) => roundedBox(m, x, y, z, w, h, d, r, small);
+const bolt = (m, x, y, z, axis = 'z', radius = 0.0035) => cylinder(m, x, y, z, radius, 0.0025, { axis, seg: 6, res: 1 });
 
-function taperedCanopy(material, cx, cz, y0, y1, rx0, rz0, rx1, rz1, segments = 12) {
+let sharedTextures;
+function texturesOfBundle() {
+  sharedTextures ??= (async () => {
+    const neutralPaint = Array(3).fill(PALETTE.white[0]);
+    const neutralSteel = Array(3).fill(PALETTE.steel.reduce((a, b) => a + b) / 3);
+    const labels = [['캔', '깨끗하게'], ['플라스틱', '비우고 넣어요'], ['종이', '차곡차곡'], ['스마트 압축', '태양광으로 쾌적하게'],
+      ['재활용', '분리배출'], ['일반', '쓰레기'], ['공원', '함께 깨끗하게'], ['안전 사용', '손을 넣지 마세요'],
+      ['정상 · 확인 · 점검', '상태 표시'], ['태양광', 'SOLAR'], ['관리 01', '정기 점검'], ['발로 살짝', '발판']];
+    const ink = `rgb(${PALETTE.charcoal.join(',')})`, paper = `rgb(${PALETTE.ivory.join(',')})`;
+    const tiles = labels.map(([title, subtitle], i) => {
+      const x = i % 4 * 128, y = Math.floor(i / 4) * 64;
+      return `<g transform="translate(${x},${y})"><rect width="128" height="64" fill="${paper}"/><rect x="3" y="3" width="122" height="58" rx="5" fill="none" stroke="${ink}" stroke-width="1"/><text x="64" y="30" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${title.length > 8 ? 13 : title.length > 5 ? 18 : 24}" fill="${ink}">${title}</text><text x="64" y="49" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="11" fill="${ink}">${subtitle}</text></g>`;
+    }).join('');
+    return [await paintTexture(neutralPaint, { size: 128, chips: 1, seed: 269 }),
+      await metalTexture(neutralSteel, { size: 128, seed: 269 }),
+      await woodTexture({ ...WOODS.oak, base: neutralPaint, grain: 0.055 }, { size: 128, seed: 269, marks: false }),
+      await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="192">${tiles}</svg>`, 512, 192)];
+  })();
+  return sharedTextures;
+}
+
+function materialsOf() {
+  const materials = [], cache = new Map();
+  const material = (color, finish = 'paint', name = 'Original paint') => {
+    const key = `${color.join(',')}|${finish}`;
+    if (!cache.has(key)) {
+      cache.set(key, materials.length);
+      materials.push({ name, color, ...(finish === 'plain' ? {} : { texture: { paint: 0, metal: 1, wood: 2, label: 3 }[finish] }) });
+    }
+    return cache.get(key);
+  };
+  const label = material([1, 1, 1, 1], 'label', 'Shared Korean waste and maintenance labels');
+  return { materials, material, label };
+}
+
+function sticker(material, tile, x, y, z, w, h, facing = '+z') {
+  const part = decal(material, x, y, z, w, h, facing), u = tile % 4, v = Math.floor(tile / 4);
+  part.uvs = part.uvs.map((value, i) => i % 2 ? (v + value) / 3 : (u + value) / 4);
+  return part;
+}
+
+function measuredBox(mat, part, radius = 0.003) {
+  return rb(mat, ...part.center, ...part.size, radius);
+}
+
+// A real hollow hoop: the liner and ground remain visible through its opening.
+function hoop(material, radius, y0, y1, thickness, segments = 12) {
+  const profile = [[radius, y0], [radius, y1], [radius - thickness, y1], [radius - thickness, y0], [radius, y0]];
   const P = [], N = [], U = [], I = [];
-  const pushVertex = (p, n, u, v) => { P.push(...p); N.push(...n); U.push(u, v); };
-  for (let i = 0; i < segments; i++) {
-    const a0 = (i / segments) * Math.PI * 2, a1 = ((i + 1) / segments) * Math.PI * 2;
-    const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
-    const p0 = [cx + c0 * rx0, y0, cz + s0 * rz0], p1 = [cx + c1 * rx0, y0, cz + s1 * rz0];
-    const p2 = [cx + c1 * rx1, y1, cz + s1 * rz1], p3 = [cx + c0 * rx1, y1, cz + s0 * rz1];
-    const mid = (a0 + a1) / 2, normal = [Math.cos(mid), (rx0 - rx1) / (y1 - y0), Math.sin(mid)];
-    const nl = Math.hypot(...normal); for (let k = 0; k < 3; k++) normal[k] /= nl;
-    const base = P.length / 3;
-    [p0, p1, p2, p3].forEach((p, k) => pushVertex(p, normal, i / segments + (k === 1 || k === 2 ? 1 / segments : 0), k >= 2 ? 1 : 0));
+  for (let j = 0; j < profile.length - 1; j++) for (let i = 0; i < segments; i++) {
+    const a = i * Math.PI * 2 / segments, b = (i + 1) * Math.PI * 2 / segments, mid = (a + b) / 2;
+    const [r0, y0p] = profile[j], [r1, y1p] = profile[j + 1], dr = r1 - r0, dy = y1p - y0p, length = Math.hypot(dr, dy);
+    const normal = [Math.cos(mid) * dy / length, -dr / length, Math.sin(mid) * dy / length], base = P.length / 3;
+    for (const [angle, r, y] of [[a, r0, y0p], [b, r0, y0p], [b, r1, y1p], [a, r1, y1p]]) {
+      P.push(Math.cos(angle) * r, y, Math.sin(angle) * r); N.push(...normal); U.push(angle / (Math.PI * 2), y * 3);
+    }
     I.push(base, base + 2, base + 1, base, base + 3, base + 2);
   }
-  // Close the top with a small flat polygon. The underside stays open, like the originals.
-  const center = P.length / 3; pushVertex([cx, y1, cz], [0, 1, 0], 0.5, 0.5);
-  for (let i = 0; i <= segments; i++) {
-    const a = (i % segments / segments) * Math.PI * 2;
-    pushVertex([cx + Math.cos(a) * rx1, y1, cz + Math.sin(a) * rz1], [0, 1, 0], 0.5 + Math.cos(a) * 0.5, 0.5 + Math.sin(a) * 0.5);
-    if (i) I.push(center, center + i + 1, center + i);
-  }
   const part = { material, positions: P, normals: N, uvs: U, indices: I,
-    box: { min: [cx - rx0, y0, cz - rz0], max: [cx + rx0, y1, cz + rz0] } };
-  allParts().push(part); return part;
+    box: { min: [-radius, y0, -radius], max: [radius, y1, radius] } };
+  allParts().push(part);
+  return part;
 }
 
-async function makeThreeStream({ w: W, d: D, h: H }) {
-  const Y = 0, BLUE = 1, GREEN = 2, WHITE = 3, BLACK = 4, STEEL = 5, CHUTE = 6, LABEL_A = 7, LABEL_B = 8;
-  // Octagonal yellow shell and its narrow dark frame.
-  cylinder(Y, 0, 0.45, 0, 0.232, 0.64, { seg: 12, bevel: 0.012, res: 0.12 });
-  rb(BLACK, 0, 0.022, 0, 0.39, 0.044, 0.39, 0.012);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    rb(BLACK, sx * 0.16, 0.415, sz * 0.16, 0.018, 0.75, 0.018, 0.007);
-    rb(BLACK, sx * 0.222, 0.023, sz * 0.222, 0.055, 0.046, 0.055, 0.008);
+function squareBand(material, y, width = 0.51, height = 0.03, thickness = 0.015) {
+  for (const sign of [-1, 1]) {
+    rb(material, 0, y, sign * (width - thickness) / 2, width, height, thickness, 0.002);
+    rb(material, sign * (width - thickness) / 2, y, 0, thickness, height, width - thickness * 2, 0.002);
   }
-  // Keep the original three coloured sorting doors and white pictogram panels.
-  for (const [x, mat, label] of [[-0.15, GREEN, LABEL_A], [0.15, BLUE, LABEL_B]]) {
-    rb(mat, x, 0.47, 0.238, 0.14, 0.30, 0.045, 0.018);
-    rb(WHITE, x, 0.43, 0.258, 0.055, 0.075, 0.008, 0.006);
-    decal(label, x, 0.555, 0.264, 0.105, 0.045, '+z');
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) bolt(STEEL, x + sx * 0.057, 0.47 + sy * 0.126, 0.26, 'z', 0.0035);
-  }
-  // Silver sloped hood, rolled rim, dark intake and small stainless hinge detail.
-  roundedBox(STEEL, 0, 0.805, 0, W, 0.055, D, 0.025, { seg: 2, res: 1 });
-  taperedCanopy(STEEL, 0, 0, 0.83, H, 0.245, 0.25, 0.026, 0.028, 12);
-  rb(CHUTE, -0.065, 0.895, 0.251, 0.10, 0.028, 0.009, 0.006);
-  rb(BLACK, 0, 0.79, 0, 0.41, 0.018, 0.41, 0.006);
-  for (const x of [-0.11, 0.11]) bolt(STEEL, x, 0.804, 0.262, 'z', 0.006);
-  return {
-    materials: [simple('Golden yellow painted bin shell', M.yellow), simple('Blue recycling door', M.blue), simple('Green recycling door', M.green), simple('Ivory-white icons', M.white), simple('Black powder-coated frame', M.dark), simple('Original light steel hood', M.steel), simple('Intake shadow', M.chute), { name: '캔 분리 label', texture: 0 }, { name: '플라스틱 label', texture: 1 }],
-    textures: [
-      await labelTexture([{ text: '캔', size: 78, color: '#174a2b' }], { paper: '#ffffff', border: '#d5e3d8', out: [128, 72] }),
-      await labelTexture([{ text: '플라스틱', size: 48, color: '#163d79' }], { paper: '#ffffff', border: '#d4ddeb', out: [160, 72] }),
-    ], bake: { strength: 0.12 },
-  };
 }
 
-async function makeCompactor({ w: W, d: D, h: H }) {
-  const IVORY = 0, TEAL = 1, STEEL = 2, BLACK = 3, DARK = 4, LED_G = 5, LED_A = 6, LED_R = 7, WHITE = 8, LABEL = 9;
-  // Squared ivory housing with a separate, original dark-teal front skin.
-  roundedBox(IVORY, 0, 0.53, 0, 0.46, 0.90, 0.46, 0.028, { seg: 2, res: 0.14 });
-  rb(TEAL, 0, 0.53, 0.234, 0.414, 0.85, 0.025, 0.018);
-  rb(BLACK, 0, 0.036, 0, 0.47, 0.052, D, 0.009);
-  for (const x of [-0.205, 0.205]) {
-    rb(BLACK, x, 0.0225, 0, 0.055, 0.045, 0.055, 0.009);
-    rb(STEEL, x, 0.11, 0.234, 0.018, 0.052, 0.012, 0.004);
+function makeThreeStream(row, source, bank) {
+  const [shell, metal, mouths] = source, { material: mat, label } = bank;
+  const yellow = mat(shell[0].color), blue = mat(shell[1].color), white = mat(shell[2].color, 'plain');
+  const green = mat(shell[3].color), black = mat(metal[4].color), foot = mat(metal[0].color);
+  const steel = mat(metal[8].color, 'metal', 'Original silver-grey metal hood and hardware');
+  const dark = mat(mouths[0].color, 'plain');
+  copyOriginal(shell[0], () => yellow);
+  for (let i = 0; i < 4; i++) measuredBox(foot, metal[i], 0.003);
+  // Continuous black base ring; the small feet sit under it, never out on stalks.
+  cylinder(black, 0, 0.08, 0, 0.24, 0.08, { seg: 8, bevel: 0.002, res: 1 });
+  for (let i = 5; i <= 7; i++) measuredBox(black, metal[i], 0.003);
+  for (const [index, color, tile, facing] of [[1, blue, 1, '+z'], [3, green, 0, '+z'], [5, yellow, 2, '-z']]) {
+    const p = shell[index], sign = facing === '+z' ? 1 : -1, x = p.center[0];
+    measuredBox(color, p, 0.006); measuredBox(white, shell[index + 1], 0.002);
+    sticker(label, tile, x, 0.579, sign * 0.247, 0.107, 0.044, facing);
+    for (const y of [0.354, 0.592]) rb(steel, x - 0.061, y, sign * 0.244, 0.014, 0.027, 0.009, 0.002);
+    for (const dx of [-0.055, 0.055]) bolt(steel, x + dx, 0.333, sign * 0.247, 'z', 0.003);
+    rb(dark, x + 0.051, 0.469, sign * 0.246, 0.009, 0.016, 0.004, 0.002);
   }
-  // Original wide steel-edged waste slot and the three unmistakable signal lamps.
-  rb(STEEL, 0, 0.59, 0.251, 0.29, 0.092, 0.018, 0.011);
-  rb(BLACK, 0, 0.59, 0.263, 0.245, 0.036, 0.009, 0.008);
-  rb(DARK, 0, 0.815, 0.251, 0.17, 0.073, 0.018, 0.009);
-  for (const [x, mat] of [[-0.047, LED_G], [0, LED_A], [0.047, LED_R]]) {
-    cylinder(mat, x, 0.815, 0.263, 0.012, 0.006, { axis: 'z', seg: 10, res: 1 });
-    rb(WHITE, x, 0.785, 0.263, 0.025, 0.007, 0.004, 0.002);
-  }
-  // Two quiet side seams and original dark solar lid on a thin metallic lip.
-  rb(STEEL, 0, 0.97, 0, W, 0.022, D, 0.008);
-  rb(BLACK, 0, H - 0.0225, 0, W, 0.045, D, 0.012);
-  for (const x of [-0.15, 0.15]) rb(DARK, x, H - 0.004, 0, 0.13, 0.003, 0.31, 0.004);
-  rb(STEEL, 0, 0.34, -0.232, 0.35, 0.008, 0.008, 0.003);
-  rb(WHITE, 0, 0.705, 0.251, 0.13, 0.048, 0.006, 0.004);
-  decal(LABEL, 0, 0.705, 0.255, 0.12, 0.042, '+z');
-  // Front foot-operated pedal, outside the body as on the original.
-  rb(STEEL, 0, 0.064, 0.235, 0.12, 0.022, 0.065, 0.006);
-  for (const x of [-0.044, 0.044]) rb(DARK, x, 0.046, 0.21, 0.012, 0.035, 0.012, 0.003);
-  return {
-    materials: [simple('Ivory smart-bin body', M.ivory), simple('Original deep teal front panel', M.teal), simple('Light steel slot and pedal', M.steel), simple('Near-black frame', M.charcoal), simple('Dark display and solar cells', M.black), simple('Green status LED', M.ledGreen), simple('Amber status LED', M.ledAmber), simple('Red status LED', M.ledRed), simple('White trim', M.white), { name: '스마트 압축 label', texture: 0 }],
-    textures: [await labelTexture([{ text: '스마트', size: 52 }, { text: '압축 쓰레기통', size: 30, color: '#31545b' }], { paper: '#ffffff', border: '#d7e1e2', out: [192, 96] })],
-    bake: { strength: 0.12 },
-  };
+  // The measured twelve-sided silver hood has no square or flared white brim.
+  copyOriginal(metal[8], () => steel);
+  for (const mouth of mouths) copyOriginal(mouth, () => dark);
+  for (const x of [-0.095, 0.095]) bolt(steel, x, 0.801, 0.241, 'z', 0.0035);
 }
 
-async function makeTwinBin({ w: W, d: D, h: H }) {
-  const BLUE = 0, GREEN = 1, WHITE = 2, BLACK = 3, STEEL = 4, DARK = 5, LABEL_B = 6, LABEL_G = 7;
-  // Original side-by-side blue and green receptacles, visibly separated at the centre.
-  rb(BLUE, -0.126, 0.44, 0, 0.225, 0.64, 0.46, 0.018);
-  rb(GREEN, 0.126, 0.44, 0, 0.225, 0.64, 0.46, 0.018);
-  rb(BLACK, 0, 0.44, 0, 0.018, 0.64, 0.47, 0.004);
-  rb(BLACK, 0, 0.025, 0, 0.45, 0.05, 0.45, 0.008);
-  // Silver retaining rails wrap the bodies, with end rails set into the same levels.
-  for (const y of [0.22, 0.75]) {
-    rb(STEEL, 0, y, 0.239, W, 0.026, 0.018, 0.006);
-    rb(STEEL, 0, y, -0.239, W, 0.026, 0.018, 0.006);
-    for (const x of [-0.266, 0.266]) rb(STEEL, x, y, 0, 0.018, 0.026, 0.46, 0.006);
+function makeCompactor(row, source, bank) {
+  const [housing, metal, lamps] = source, { material: mat, label } = bank;
+  const ivory = mat(housing[0].color), teal = mat(housing[1].color);
+  const frame = mat(metal[0].color), steel = mat(metal[1].color, 'metal'), dark = mat(metal[3].color, 'plain');
+  const solar = mat(metal[6].color), lampsMat = lamps.map((p) => mat(p.color, 'plain'));
+  measuredBox(ivory, housing[0], 0.012); measuredBox(teal, housing[1], 0.004);
+  measuredBox(frame, metal[0], 0.004); measuredBox(steel, metal[1], 0.003);
+  measuredBox(steel, metal[2], 0.006); measuredBox(dark, metal[3], 0.003);
+  measuredBox(dark, metal[4], 0.002); measuredBox(frame, metal[5], 0.004); measuredBox(solar, metal[6], 0.004);
+  lamps.forEach((p, i) => measuredBox(lampsMat[i], p, 0.001));
+  // Flush service hinges, a keyway and a narrow gasket retain the original door.
+  for (const y of [0.22, 0.61]) {
+    rb(steel, -0.202, y, 0.247, 0.012, 0.05, 0.006, 0.002);
+    bolt(steel, -0.202, y, 0.251, 'z', 0.0025);
   }
-  // Two ivory grip latches and small Korean waste labels on the original coloured doors.
-  for (const [x, label, tex] of [[-0.126, LABEL_B, 'blue'], [0.126, LABEL_G, 'green']]) {
-    rb(WHITE, x, 0.49, 0.238, 0.054, 0.088, 0.012, 0.009);
-    rb(STEEL, x, 0.50, 0.247, 0.019, 0.054, 0.008, 0.006);
-    rb(WHITE, x, 0.35, 0.238, 0.108, 0.042, 0.009, 0.005);
-    decal(label, x, 0.35, 0.244, 0.096, 0.034, '+z');
-    for (const sx of [-1, 1]) bolt(STEEL, x + sx * 0.075, 0.49, 0.248, 'z', 0.004);
-  }
-  // Airy posts keep the open neck; a broad shallow pyramid reproduces the black canopy.
-  for (const x of [-0.226, 0.226]) for (const z of [-0.203, 0.203]) rb(BLACK, x, 0.836, z, 0.025, 0.17, 0.025, 0.006);
-  rb(BLACK, 0, 0.925, 0, W, 0.04, D, 0.013);
-  taperedCanopy(DARK, 0, 0, 0.945, 1.015, W / 2, D / 2, 0.145, 0.15, 8);
-  rb(STEEL, 0, 1.035, 0, 0.17, 0.03, 0.17, 0.012);
-  // Small screw heads and end caps finish the exposed rails.
-  for (const y of [0.22, 0.75]) for (const x of [-0.245, 0.245]) bolt(STEEL, x, y, 0.251, 'z', 0.005);
-  return {
-    materials: [simple('Original deep blue bin', M.blue), simple('Original green bin', M.green), simple('Ivory-white handles', M.white), simple('Dark frame and supports', M.charcoal), simple('Original light steel bands', M.steel), simple('Dark canopy', M.iron), { name: '재활용 label', texture: 0 }, { name: '일반쓰레기 label', texture: 1 }],
-    textures: [
-      await labelTexture([{ text: '재활용', size: 48, color: '#123d77' }], { paper: '#ffffff', border: '#d6dfec', out: [160, 72] }),
-      await labelTexture([{ text: '일반', size: 58, color: '#145c32' }], { paper: '#ffffff', border: '#d8e6d9', out: [128, 72] }),
-    ], bake: { strength: 0.12 },
-  };
+  rb(dark, 0.176, 0.48, 0.247, 0.014, 0.029, 0.005, 0.002);
+  bolt(steel, 0.176, 0.487, 0.251, 'z', 0.004);
+  sticker(label, 3, 0, 0.62, 0.246, 0.15, 0.075);
+  sticker(label, 8, 0, 0.902, 0.253, 0.114, 0.024);
+  sticker(label, 11, 0, 0.0508, 0.263, 0.12, 0.025, 'up');
+  // Separate solar tiles and fine bus lines stay navy, on the original top panel.
+  for (const x of [-0.145, 0, 0.145]) rb(dark, x, 1.058, 0, 0.002, 0.001, 0.414, 0.0003);
+  for (const z of [-0.14, 0, 0.14]) rb(frame, 0, 1.058, z, 0.414, 0.001, 0.0018, 0.0003);
+  for (const z of [-0.165, -0.11, -0.055]) rb(frame, 0.2305, 0.9, z, 0.0015, 0.007, 0.028, 0.0005);
+  sticker(label, 10, 0, 0.18, -0.231, 0.075, 0.037, '-z');
+  rb(frame, 0, 0.1, -0.2305, 0.34, 0.002, 0.001, 0.0003);
 }
 
-async function makeWoodBarrel({ w: W, d: D, h: H }) {
-  const WOOD = 0, IRON = 1, GOLD = 2, DARK = 3, WHITE = 4, LABEL = 5;
-  const woodTexture = await texture(128, (u, v) => {
-    const grain = Math.sin((u * 18 + noise(v, u, 9, 302) * 0.08) * Math.PI * 2);
-    const fleck = (noise(u, v, 52, 318) - 0.5) * 4;
-    const k = 0.97 + grain * 0.02 + fleck / 180;
-    return [255 * k, 255 * k, 255 * k];
-  }, { quality: 86 });
-  // Dark inner liner remains visible between separate warm-brown vertical slats.
-  cylinder(DARK, 0, 0.43, 0, 0.19, 0.62, { seg: 12, res: 0.16 });
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2, angle = (i / 12) * 360;
-    const part = roundedBox(WOOD, 0, 0.43, 0.198, 0.103, 0.62, 0.052, 0.008, { seg: 1, res: 1, uv: 0.4 });
-    transform(part, { rotY: angle });
+function makeTwinBin(row, source, bank) {
+  const [shell, metal, throat] = source, { material: mat, label } = bank;
+  const blue = mat(shell[0].color), green = mat(shell[1].color), white = mat(shell[2].color, 'plain');
+  const foot = mat(metal[0].color), black = mat(metal[4].color), steel = mat(metal[6].color, 'metal');
+  const post = mat(metal[8].color), dark = mat(throat[0].color, 'plain');
+  measuredBox(blue, shell[0], 0.006); measuredBox(green, shell[1], 0.006);
+  for (let i = 2; i < shell.length; i++) copyOriginal(shell[i], () => white);
+  for (let i = 0; i < 4; i++) measuredBox(foot, metal[i], 0.002);
+  measuredBox(black, metal[4], 0.004); measuredBox(foot, metal[5], 0.002);
+  squareBand(steel, 0.195); squareBand(steel, 0.715);
+  // The 4 cm square posts and square pyramid canopy retain their source sizes.
+  for (let i = 8; i < 12; i++) measuredBox(post, metal[i], 0.003);
+  copyOriginal(metal[12], (color) => mat(color, color[0] > 0.5 ? 'metal' : 'paint'));
+  copyOriginal(throat[0], () => dark);
+  for (const [x, tile] of [[-0.12, 4], [0.12, 5]]) for (const sign of [-1, 1]) {
+    sticker(label, tile, x, 0.323, sign * 0.241, 0.116, 0.055, sign > 0 ? '+z' : '-z');
+    for (const y of [0.28, 0.64]) rb(steel, x - 0.084, y, sign * 0.241, 0.011, 0.032, 0.006, 0.002);
+    bolt(steel, x + 0.083, 0.44, sign * 0.243, 'z', 0.003);
   }
-  // Original almost-black green hoops, collar and four projecting feet.
-  for (const y of [0.28, 0.50]) cylinder(IRON, 0, y, 0, 0.235, 0.022, { seg: 12, res: 1 });
-  cylinder(IRON, 0, 0.765, 0, 0.245, 0.05, { seg: 12, res: 1 });
-  rb(IRON, 0, 0.052, 0, 0.38, 0.045, 0.38, 0.012);
-  for (const [x, z] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
-    rb(IRON, x * 0.205, 0.0275, z * 0.205, 0.085, 0.055, 0.085, 0.012);
-    rb(IRON, x * 0.205, 0.815, z * 0.205, 0.028, 0.09, 0.028, 0.006);
+  for (const y of [0.195, 0.715]) for (const x of [-0.223, 0.223]) for (const sign of [-1, 1]) bolt(steel, x, y, sign * 0.255, 'z', 0.0035);
+}
+
+function makeWoodBarrel(row, source, bank) {
+  const [slats, ironParts, brassParts] = source, { material: mat, label } = bank;
+  const wood = mat(slats[0].color, 'wood', 'Original warm brown wood with fine grain');
+  const iron = mat(ironParts[0].color), brass = mat(ironParts[7].color, 'paint'), liner = mat(brassParts[0].color, 'plain');
+  // Each slat keeps the original unrotated 6 x 6 cm section and 62 cm height.
+  for (const slat of slats) {
+    const part = measuredBox(wood, slat, 0.0035);
+    part.uvs = part.uvs.map((value, i) => i % 2 ? value : value * 1.8);
   }
-  // Faceted overhanging rain hood, brass finial and the original gold foot pedal.
-  taperedCanopy(IRON, 0, 0, 0.825, 0.975, 0.25, 0.265, 0.052, 0.055, 12);
-  cylinder(GOLD, 0, 0.99, 0, 0.023, 0.06, { seg: 8, bevel: 0.006, res: 1 });
-  rb(GOLD, 0, 0.055, 0.22, 0.12, 0.025, 0.09, 0.009);
-  rb(IRON, 0, 0.095, 0.22, 0.025, 0.075, 0.025, 0.006);
-  for (let i = 0; i < 4; i++) bolt(GOLD, (i - 1.5) * 0.05, 0.792, 0.241, 'z', 0.004);
-  decal(LABEL, 0, 0.665, 0.244, 0.13, 0.05, '+z');
-  return {
-    materials: [{ name: 'Warm dark-brown original wood slats', texture: 0, color: M.wood }, simple('Original near-black green iron', M.iron), simple('Original brass pedal and finial', M.gold), simple('Dark barrel interior and bandwork', M.dark), simple('Ivory label', M.white), { name: '공원 쓰레기통 label', texture: 1 }],
-    textures: [woodTexture, await labelTexture([{ text: '공원', size: 56 }, { text: '쓰레기통', size: 38 }], { paper: '#ffffff', border: '#d8d3c9', out: [160, 80] })],
-    bake: { strength: 0.12 },
-  };
+  for (let i = 0; i < 4; i++) measuredBox(iron, ironParts[i], 0.003);
+  hoop(iron, 0.22, 0.05, 0.12, 0.045);
+  for (const part of [ironParts[5], ironParts[6], ironParts[8]]) hoop(iron, part.size[0] / 2, part.min[1], part.max[1], 0.016);
+  measuredBox(brass, ironParts[7], 0.004);
+  for (let i = 9; i < 13; i++) measuredBox(iron, ironParts[i], 0.003);
+  // Annular source top, OPEN at its 24 cm centre. There is no cap or dome.
+  copyOriginal(ironParts[13], () => iron);
+  // Two narrow cross arms support the source hexagonal finial over that opening.
+  for (const turn of [0, 90]) transform(rb(iron, 0, 0.988, 0, 0.244, 0.006, 0.011, 0.001), { rotY: turn });
+  copyOriginal(brassParts[1], () => brass);
+  copyOriginal(brassParts[0], () => liner);
+  cylinder(liner, 0, 0.123, 0, 0.19, 0.004, { seg: 12, res: 1 });
+  // Small fasteners, pedal grip and restrained park plaque leave the wood clear.
+  for (const y of [0.366, 0.735]) for (const [x, z, axis] of [[0, 0.236, 'z'], [0, -0.236, 'z'], [0.236, 0, 'x'], [-0.236, 0, 'x']]) bolt(brass, x, y, z, axis, 0.003);
+  for (const x of [-0.035, 0, 0.035]) rb(iron, x, 0.0605, 0.246, 0.003, 0.001, 0.05, 0.0003);
+  rb(iron, 0, 0.639, 0.241, 0.114, 0.052, 0.004, 0.002);
+  sticker(label, 6, 0, 0.639, 0.244, 0.106, 0.046);
+  rb(iron, -0.028, 0.195, 0.239, 0.009, 0.075, 0.005, 0.002);
+  rb(iron, -0.028, 0.665, 0.239, 0.009, 0.075, 0.005, 0.002);
 }
 
 const makers = {
@@ -191,7 +192,10 @@ const makers = {
 };
 
 export default async function make(row) {
-  const fn = makers[row.short];
-  if (!fn) throw new Error(`No prp269 builder for ${row.short}`);
-  return fn(row);
+  const maker = makers[row.short];
+  if (!maker) throw Error(`No prp269 builder for ${row.short}`);
+  const source = await originalOf(row), bank = materialsOf();
+  maker(row, source, bank);
+  centerAtCatalog(row);
+  return { materials: bank.materials, textures: await texturesOfBundle(), bake: { strength: 0.10 } };
 }
