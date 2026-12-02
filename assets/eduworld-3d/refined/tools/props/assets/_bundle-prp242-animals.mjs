@@ -350,14 +350,14 @@ function makeGoral(row, source) {
   regionShape(source, short, GORAL.muzzle, [12, 7]);
   regionTube(source, short, GORAL.beard,
     [[0, 0.850, 0.592], [0, 0.815, 0.594], [0, 0.755, 0.594], [0, 0.716, 0.592]],
-    [0.022, 0.021, 0.013, 0.001], 7, 3);
+    [0.014, 0.012, 0.009, 0.003], 7, 3);
   for (const bounds of GORAL.ears) regionShape(source, short, bounds, [10, 6]);
   for (const bounds of GORAL.innerEars) regionShape(source, short, bounds, [9, 5]);
   for (const bounds of GORAL.horns) {
     const side = (bounds[0][0] + bounds[1][0]) / 2 < 0 ? -1 : 1;
     regionTube(source, short, bounds,
       [[side * 0.050, 1.110, 0.438], [side * 0.058, 1.172, 0.407], [side * 0.069, 1.245, 0.342], [side * 0.080, 1.334, 0.245]],
-      [0.018, 0.014, 0.008, 0.0008], 7, 4);
+      [0.022, 0.019, 0.014, 0.006], 7, 4);
     ridgeRing(horn, [side * 0.061, 1.180, 0.400], [side * 0.010, 0.070, -0.065], 0.0115, 0.0012, 8, 3);
   }
   for (const bounds of GORAL.nostrils) regionShape(source, short, bounds, [8, 5]);
@@ -440,17 +440,9 @@ function makeReindeer(row, source) {
   regionTube(source, short, REINDEER.lowerNeck,
     [[0, 0.97, 0.390], [0, 1.10, 0.490], [0, 1.26, 0.625], [0, 1.43, 0.740]],
     [0.105, 0.132, 0.122, 0.072], 9, 3);
-  regionTube(source, short, REINDEER.upperNeck,
-    [[0, 1.22, 0.475], [0, 1.34, 0.590], [0, 1.49, 0.790], [0, 1.65, 0.950]],
-    [0.100, 0.145, 0.132, 0.064], 9, 3);
+  regionShape(source, short, REINDEER.upperNeck, [14, 9]);
 
-  const head = region(source, short, REINDEER.head), coat = source.materialByColor.get(head.color);
-  const headCenterY = (head.min[1] + head.max[1]) / 2, headCenterZ = (head.min[2] + head.max[2]) / 2;
-  // A longer skull flows into a broad, forward boxy muzzle; both remain rounded and inside the source head envelope.
-  ellipsoid(coat, { min: [head.min[0], head.min[1], head.min[2]], max: [head.max[0], head.max[1], headCenterZ + 0.030] }, 14, 8);
-  const muzzleBounds = { min: [-0.078, headCenterY - 0.053, headCenterZ - 0.005], max: [0.078, headCenterY + 0.053, head.max[2]] };
-  // A tapered, softly rounded muzzle overlaps the skull enough to read as one continuous head.
-  ellipsoid(coat, muzzleBounds, 12, 8);
+  regionShape(source, short, REINDEER.head, [14, 8]);
   for (const bounds of REINDEER.ears) regionShape(source, short, bounds, [10, 6]);
   for (const bounds of REINDEER.innerEars) regionShape(source, short, bounds, [9, 5]);
   for (const bounds of REINDEER.nostrils) regionShape(source, short, bounds, [8, 5]);

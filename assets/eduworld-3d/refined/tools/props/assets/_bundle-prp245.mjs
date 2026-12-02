@@ -235,7 +235,7 @@ function addFurGrooves(body, material, scale, count = 3) {
       const p = hit(body, [side * (b.max[0] + .15), y, z], [-side, 0, 0], .0002);
       if (p) path.push(p.point);
     }
-     if (path.length > 2) stroke(material, path, scale * .011, 4);
+     if (path.length > 2) stroke(material, path, scale * .016, 4);
   }
 }
 
@@ -253,7 +253,7 @@ function faceFinishing(sourceParts, materials, palette, kind) {
       const q = hit(head, [x, y, head.box.max[2] + .15], [0, 0, -1], .00025);
       if (q) path.push(q.point);
     }
-     if (path.length > 2) stroke(palette.coatLine, path, Math.max(faceUnit * .014, .0009), 5);
+     if (path.length > 2) stroke(palette.coatLine, path, Math.max(faceUnit * .026, .0012), 5);
     // A subtle cheek crease, rooted just outside the eye and following the head.
     const cheek = [];
     for (let i = 0; i < 4; i++) {
@@ -261,7 +261,7 @@ function faceFinishing(sourceParts, materials, palette, kind) {
       const q = hit(head, [x, y, head.box.max[2] + .14], [0, 0, -1], .00015);
       if (q) cheek.push(q.point);
     }
-     if (cheek.length > 2) stroke(palette.coatLine, cheek, Math.max(faceUnit * .009, .00065), 4);
+     if (cheek.length > 2) stroke(palette.coatLine, cheek, Math.max(faceUnit * .016, .0008), 4);
   }
 
   const mouth = [];
@@ -271,14 +271,14 @@ function faceFinishing(sourceParts, materials, palette, kind) {
     const q = hit(muzzle, [x, y, muzzle.box.max[2] + .15], [0, 0, -1], .00025);
     if (q) mouth.push(q.point);
   }
-   if (mouth.length > 3) stroke(palette.muzzleLine, mouth, Math.max(faceUnit * .022, .001), 5);
+   if (mouth.length > 3) stroke(palette.muzzleLine, mouth, Math.max(faceUnit * .033, .0013), 5);
 
   // Whisker follicles are tiny flush dots on each muzzle pad.
   for (const side of [-1, 1]) for (let j = 0; j < 3; j++) {
     const x = muzzle.box.center[0] + side * muzzle.box.size[0] * (.20 + (j % 2) * .11);
     const y = muzzle.box.center[1] - muzzle.box.size[1] * (.05 + j * .12);
     const q = hit(muzzle, [x, y, muzzle.box.max[2] + .15], [0, 0, -1], .0008);
-     if (q) ellipsoid(palette.muzzleLine, q.point, [faceUnit * .026, faceUnit * .026, faceUnit * .014], 7, 5);
+     if (q) ellipsoid(palette.muzzleLine, q.point, [faceUnit * .036, faceUnit * .036, faceUnit * .020], 7, 5);
   }
 
   // Paw pads remain source-coloured; fine crescent creases pick out the toes.
@@ -292,7 +292,7 @@ function faceFinishing(sourceParts, materials, palette, kind) {
       const q = hit(toe, [x, y, toe.box.max[2] + .10], [0, 0, -1], .00025);
       if (q) path.push(q.point);
     }
-     if (path.length > 2) stroke(palette.claw, path, Math.max(toe.box.size[0] * .030, .00045), 4);
+     if (path.length > 2) stroke(palette.claw, path, Math.max(toe.box.size[0] * .042, .00055), 4);
   }
 
   if (kind === 'lion') {
@@ -306,7 +306,7 @@ function faceFinishing(sourceParts, materials, palette, kind) {
         const q = hit(mane, [x, y, z + .12], [0, 0, -1], .0002);
         if (q) path.push(q.point);
       }
-       if (path.length > 2) stroke(palette.maneLine, path, Math.max(Math.min(b.size[0], b.size[1]) * .025, .0018), 4);
+       if (path.length > 2) stroke(palette.maneLine, path, Math.max(Math.min(b.size[0], b.size[1]) * .034, .0022), 4);
     }
   }
 }
@@ -338,17 +338,17 @@ export default async function make(row) {
   }
 
   const shade = (rgb, ratio, label) => materialFor(rgb.map((v) => v * ratio), label);
-   const coatLine = shade(bodyBase, .73, 'subtle coat strand');
+   const coatLine = shade(bodyBase, .61, 'subtle coat strand');
   const muzzleBase = source.components[27]?.base || bodyBase;
-   const muzzleLine = shade(muzzleBase, .62, 'muzzle crease');
+   const muzzleLine = shade(muzzleBase, .54, 'muzzle crease');
   const maneBase = row.short.includes('lion') ? source.components[34].base : bodyBase;
-   const maneLine = shade(maneBase, .80, 'mane groove');
+   const maneLine = shade(maneBase, .72, 'mane groove');
   const darkestCoat = source.components.filter((c) => c.material === 0).map((c) => c.base).sort((a, b) => luminance(a) - luminance(b))[0];
   const claw = shade(darkestCoat, .84, 'soft claw crease');
   const scale = Math.min(row.w, row.h, row.d);
   const palette = { coatLine, muzzleLine, maneLine, claw };
 
-   addFurGrooves(perPart[0], coatLine, scale, 5);
+   addFurGrooves(perPart[0], coatLine, scale, 6);
    addFurGrooves(perPart[25], coatLine, scale, 3);
   faceFinishing(perPart, materials, palette, row.short.includes('lion') ? 'lion' : 'other');
 

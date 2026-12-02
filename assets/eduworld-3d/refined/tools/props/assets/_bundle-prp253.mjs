@@ -11,32 +11,32 @@ const SHAPES = {
   dog: {
     body: [.46, .24, .26], hip: [.34, .16, .14], shoulder: [.34, .16, .14],
     head: [.34, .145, .105], neck: [.31, .15, .13], ear: [.11, .055, .035],
-    leg: .105, paw: .105, eye: [.033, .037, .024], muzzle: [.22, .065, .075],
+    leg: .125, paw: .105, eye: [.030, .035, .032], muzzle: [.22, .065, .075],
   },
   cat: {
     body: [.44, .25, .25], hip: [.34, .16, .15], shoulder: [.33, .15, .14],
     head: [.40, .13, .10], neck: [.31, .13, .12], ear: [.145, .105, .042],
-    leg: .10, paw: .105, eye: [.055, .06, .027], muzzle: [.17, .048, .055],
+    leg: .12, paw: .105, eye: [.045, .05, .04], muzzle: [.17, .048, .055],
   },
   'guinea-pig': {
     body: [.44, .33, .32], hip: [.33, .24, .20], shoulder: [.31, .21, .18],
     head: [.30, .25, .20], neck: [.26, .18, .12], ear: [.105, .10, .05],
-    leg: .085, paw: .105, eye: [.035, .045, .035], muzzle: [.11, .06, .08],
+    leg: .10, paw: .105, eye: [.040, .045, .036], muzzle: [.11, .06, .08],
   },
   'house-mouse': {
     body: [.43, .28, .25], hip: [.30, .18, .16], shoulder: [.29, .17, .15],
     head: [.32, .27, .12], neck: [.25, .16, .10], ear: [.15, .15, .065],
-    leg: .075, paw: .095, eye: [.045, .052, .032], muzzle: [.10, .06, .07],
+    leg: .09, paw: .095, eye: [.050, .06, .04], muzzle: [.10, .06, .07],
   },
   chinchilla: {
     body: [.43, .31, .27], hip: [.39, .25, .22], shoulder: [.30, .18, .16],
     head: [.31, .18, .11], neck: [.27, .16, .13], ear: [.12, .12, .065],
-    leg: .09, paw: .105, eye: [.035, .04, .035], muzzle: [.12, .055, .07],
+    leg: .105, paw: .105, eye: [.035, .04, .034], muzzle: [.12, .055, .07],
   },
   rabbit: {
     body: [.45, .30, .31], hip: [.45, .28, .21], shoulder: [.30, .19, .15],
     head: [.32, .18, .17], neck: [.28, .15, .13], ear: [.10, .31, .075],
-    leg: .105, paw: .105, eye: [.043, .046, .03], muzzle: [.16, .075, .08],
+    leg: .115, paw: .105, eye: [.045, .048, .04], muzzle: [.16, .075, .08],
   },
 };
 
@@ -237,7 +237,8 @@ function addLegs(row, source, shape) {
 }
 
 function addEyes(row, source, shape, catLike) {
-  const eyeR = scaleVec(row, shape.eye);
+  // The source eye meshes are tiny relative to the heads; all three axes follow the model's width.
+  const eyeR = shape.eye.map((v) => row.w * v);
   for (const side of [-1, 1]) {
     const id = side < 0 ? 'eye.left' : 'eye.right';
     const center = source.nodes[id];
@@ -252,17 +253,16 @@ function addEyes(row, source, shape, catLike) {
 function addEars(row, source, shape, kind, head) {
   const halfTop = row.h - row.h * .006;
   const rx = row.w * shape.ear[0], ry = row.h * shape.ear[1], rz = row.d * shape.ear[2];
-  const z = kind === 'rabbit' ? head[2] - row.d * .018 : head[2] - row.d * .025;
+  const headZ = row.d * shape.head[2];
+  const z = head[2] + headZ * (kind === 'rabbit' ? .30 : .40);
   for (const side of [-1, 1]) {
     let centerY = halfTop - ry;
-    let centerX = side * rx * (kind === 'rabbit' ? .88 : .78);
-    if (kind === 'dog') { centerY -= row.h * .035; centerX = side * rx * 1.05; }
-    if (kind === 'guinea-pig') { centerY -= row.h * .015; centerX = side * rx * .90; }
-    if (kind === 'house-mouse') { centerY -= row.h * .006; centerX = side * rx * .74; }
-    if (kind === 'chinchilla') { centerY -= row.h * .01; centerX = side * rx * .80; }
+    const spread = { dog: .29, cat: .29, 'guinea-pig': .22, 'house-mouse': .22, chinchilla: .24, rabbit: .115 }[kind];
+    const centerX = side * row.w * spread;
     const tilt = kind === 'rabbit' ? side * -8 : kind === 'cat' ? side * -13 : side * -5;
     const rotation = { rotZ: tilt };
-    ellipsoid(M.coat, [centerX, centerY, z], [rx, ry, rz], rotation, 12, 8);
+    if (kind === 'cat') taperedEar(M.coat, [centerX, centerY, z], rx, ry, rz, rotation);
+    else ellipsoid(M.coat, [centerX, centerY, z], [rx, ry, rz], rotation, 12, 8);
     if (source.colors.rose && source.colors.rose !== PALETTE.blush) {
       ellipsoid(M.rose, [centerX, centerY - ry * .04, z + rz * .76], [rx * .57, ry * .68, Math.max(.0012, rz * .15)], rotation, 10, 7);
     }
@@ -270,10 +270,11 @@ function addEars(row, source, shape, kind, head) {
 }
 
 function addWhiskers(row, head, muzzle, kind) {
-  if (kind === 'dog' || kind === 'chinchilla') return;
-  const reach = Math.min(row.w * (kind === 'house-mouse' ? .22 : .25), row.d * .08);
-  const radius = Math.max(.00065, Math.min(row.w * .007, .0022));
-  for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+  const reachFactor = kind === 'dog' || kind === 'chinchilla' ? .12 : kind === 'house-mouse' ? .22 : .25;
+  const reach = Math.min(row.w * reachFactor, row.d * .08);
+  const count = kind === 'dog' || kind === 'chinchilla' ? 2 : 3;
+  const radius = Math.max(.00055, Math.min(row.w * .006, .0018));
+  for (const side of [-1, 1]) for (let i = 0; i < count; i++) {
     const y = muzzle[1] + (i - 1) * row.h * .025;
     tube(M.dark, [
       [side * row.w * .075, y, muzzle[2] + row.d * .006],
@@ -306,17 +307,18 @@ function animal(row, kind) {
   const bodyR = [bodyX, bodyY, bodyZ];
   const headR = [headX, headY, headZ];
 
-  // A continuous oval torso, with overlapping shoulder and haunch volumes rather than angular body pieces.
+  // A broad continuous torso carries the silhouette; only the rabbit keeps its characteristic paired haunches.
   ellipsoid(M.coat, body, bodyR, { rotX: kind === 'dog' ? -3 : kind === 'rabbit' ? 2 : 0 }, 16, 10);
-  const hip = [body[0], body[1] - bodyY * .10, body[2] - bodyZ * .43];
-  ellipsoid(M.coat, hip, [row.w * shape.hip[0], bodyY * .83, bodyZ * .53], {}, 14, 9);
-  const shoulder = [body[0], body[1] + bodyY * .04, body[2] + bodyZ * .47];
-  ellipsoid(M.coat, shoulder, [row.w * shape.shoulder[0], bodyY * .91, bodyZ * .45], {}, 14, 9);
-
-  const neck = [0, body[1] + (head[1] - body[1]) * .68, body[2] + (head[2] - body[2]) * .69];
-  ellipsoid(M.coat, neck, [row.w * shape.neck[0], row.h * shape.neck[1], row.d * shape.neck[2]], {
-    rotX: -Math.atan2(head[1] - body[1], Math.max(.001, head[2] - body[2])) * 18,
-  }, 14, 9);
+  if (kind === 'rabbit') for (const side of [-1, 1]) {
+    ellipsoid(M.coat, [body[0] + side * row.w * .17, body[1] - bodyY * .08, body[2] - bodyZ * .30],
+      [row.w * .25, bodyY * .72, bodyZ * .29], {}, 14, 9);
+  }
+  if (kind === 'dog' || kind === 'cat') {
+    const neck = [0, body[1] + (head[1] - body[1]) * .69, body[2] + (head[2] - body[2]) * .68];
+    ellipsoid(M.coat, neck, [row.w * .25, row.h * .105, row.d * .11], {
+      rotX: -Math.atan2(head[1] - body[1], Math.max(.001, head[2] - body[2])) * 18,
+    }, 14, 9);
+  }
   ellipsoid(M.coat, head, headR, { rotX: kind === 'dog' ? -5 : 0 }, 16, 10);
 
   addLegs(row, source, shape);
