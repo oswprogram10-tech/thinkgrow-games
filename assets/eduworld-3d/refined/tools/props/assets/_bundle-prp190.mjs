@@ -7,34 +7,34 @@ const ORIGINAL = {
   'c132-caregiver-with-infant-001-v1': {
     kind: 'caregiver', skin: [.5841, .3005, .1714], cloth: [.5333, .5089, .7011],
     hair: [.1651, .1500, .1274], dark: [.0976, .1500, .1946], pale: [.8550, .7991, .6867],
-    metal: [.3325, .4287, .4621],
+    metal: [.3325, .4287, .4621], head: [0, 1.59367, -.02569],
   },
   'c132-caregiver-with-infant-002-v1': {
     kind: 'caregiver', skin: [.4910, .2623, .1651], cloth: [.4397, .6038, .5457],
     hair: [.2582, .1441, .0802], dark: [.0976, .1500, .1946], pale: [.8550, .7991, .6867],
-    metal: [.3325, .4287, .4621], pony: true,
+    metal: [.3325, .4287, .4621], pony: true, head: [0, 1.62492, -.04012],
   },
   'c132-shopping-resident-001-v1': {
     kind: 'shopper', skin: [.3968, .1878, .1095], cloth: [.5333, .5089, .7011],
     hair: [.1195, .0865, .0723], dark: [.0976, .1500, .1946], pale: [.8550, .7991, .6867],
     metal: [.3325, .4287, .4621], bag: [.4621, .5972, .6514], produce: [.5333, .6038, .3968],
-    pose: 'bag',
+     pose: 'bag', head: [-.03268, 1.52810, -.04186],
   },
   'c132-shopping-resident-002-v1': {
     kind: 'shopper', skin: [.6867, .4125, .2623], cloth: [.4397, .6038, .5457],
     hair: [.0762, .0704, .0648], dark: [.0976, .1500, .1946], pale: [.8550, .7991, .6867],
     metal: [.3325, .4287, .4621], bag: [.4621, .5972, .6514], produce: [.5333, .6038, .3968],
-    produce2: [.6724, .4910, .5776], pose: 'guide', pony: true,
+     produce2: [.6724, .4910, .5776], pose: 'guide', pony: true, head: [.02097, 1.55929, -.04028],
   },
   'c132-teen-neighbourhood-visitor-001-v1': {
     kind: 'teen', skin: [.6867, .4125, .2623], cloth: [.5333, .5089, .7011],
     hair: [.3763, .2582, .1620], dark: [.0976, .1500, .1946], pale: [.8550, .7991, .6867],
-    metal: [.3325, .4287, .4621], pose: 'bag',
+    metal: [.3325, .4287, .4621], pose: 'bag', head: [-.03506, 1.42065, .02003],
   },
   'c132-teen-neighbourhood-visitor-002-v1': {
     kind: 'teen', skin: [.3968, .1878, .1095], cloth: [.4397, .6038, .5457],
     hair: [.1195, .0865, .0723], dark: [.0976, .1500, .1946], pale: [.8550, .7991, .6867],
-    metal: [.3325, .4287, .4621], pose: 'guide', pony: true,
+    metal: [.3325, .4287, .4621], pose: 'guide', pony: true, head: [.01504, 1.45676, .02116],
   },
 };
 
@@ -190,10 +190,14 @@ function torsoAndLegs(row, c, teen) {
   // The head is deliberately wider and taller than the first pass.  A short
   // neck overlaps the shoulder line and the face, making the figure read as a
   // continuous body rather than three floating blocks.
-  const headY = h - .18, headH = teen ? .270 : .290, headW = teen ? .220 : .245, headD = teen ? .190 : .220;
-  rb(M.SKIN, 0, h - .295, 0, .112, .150, .112, .024, .18);
-  face(c, 0, headY, .003, headW, headH, headD);
-  hair(c, 0, headY, .003, headW, headH, headD);
+  // Position the head at its source GLB head-node origin for each original;
+  // this also preserves the slight pose-specific offsets of the shoppers and
+  // visitors rather than centring every face on a generic mannequin.
+  const [headX, headY, headZ] = c.head;
+  const headH = teen ? .270 : .290, headW = teen ? .220 : .245, headD = teen ? .190 : .220;
+  rb(M.SKIN, headX, headY - .115, headZ, .112, .150, .112, .024, .18);
+  face(c, headX, headY, headZ, headW, headH, headD);
+  hair(c, headX, headY, headZ, headW, headH, headD);
   return { h, top, bottom, bodyY, bodyH, headY, headH, headW, headD };
 }
 

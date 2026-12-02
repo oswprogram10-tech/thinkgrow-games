@@ -64,8 +64,8 @@ export default async function make(row) {
   }
   soft(PANTS, 0, hipY, bodyZ, W * 0.39, H * (child ? 0.105 : 0.075), D * 0.265, 0.025, 0.17);
   // Belt / waist seam is deliberately small, so the original dark trouser colour remains dominant.
-  soft(TRIM, 0, hipY + H * 0.045, bodyZ + D * 0.137, W * 0.36, H * 0.012, D * 0.025, 0.003, 0.5);
-  soft(IVORY, 0, hipY + H * 0.045, bodyZ + D * 0.153, W * 0.042, H * 0.028, D * 0.009, 0.004, 0.5);
+  flat(TRIM, 0, hipY + H * 0.045, bodyZ + D * 0.137, W * 0.36, H * 0.012, D * 0.025);
+  flat(IVORY, 0, hipY + H * 0.045, bodyZ + D * 0.153, W * 0.042, H * 0.028, D * 0.009);
 
   // Shirt / top: rounded torso, short collar, fine front placket, sleeve seams and a tiny name badge.
   const torsoY = child ? H * 0.575 : H * 0.68;
@@ -79,12 +79,12 @@ export default async function make(row) {
   flat(TRIM, 0, torsoY + torsoH * 0.18, torsoFront + 0.004, W * 0.018, torsoH * 0.48, 0.003);
   for (const dy of [-0.055, 0, 0.055]) {
     const by = torsoY + torsoH * (0.08 + dy);
-    soft(IVORY, 0, by, torsoFront + D * 0.01, W * 0.018, H * 0.012, D * 0.009, 0.003, 0.6);
+    flat(IVORY, 0, by, torsoFront + D * 0.01, W * 0.018, H * 0.012, D * 0.009);
   }
   // Two shallow chest pockets, topstitch marks and tiny pocket corners.
   for (const s of [-1, 1]) {
     const px = s * torsoW * 0.29, py = torsoY + torsoH * 0.20;
-    soft(CLOTH, px, py, torsoFront + 0.003, torsoW * 0.19, torsoH * 0.17, D * 0.018, 0.006, 0.4);
+    flat(CLOTH, px, py, torsoFront + 0.003, torsoW * 0.19, torsoH * 0.17, D * 0.018);
     flat(TRIM, px, py + torsoH * 0.075, torsoFront + D * 0.015, torsoW * 0.15, H * 0.003, D * 0.002);
   }
   // Short shoulder-to-wrist sleeves, cuffs, folded forearms and hands supporting the portable item.
@@ -95,7 +95,7 @@ export default async function make(row) {
   for (const s of [-1, 1]) {
     soft(CLOTH, s * W * 0.32, shoulderY - H * 0.02, bodyZ + D * 0.015, W * 0.28, H * 0.085, sleeveD, 0.018, 0.16);
     soft(CLOTH, s * W * 0.40, (shoulderY + handY) * 0.5, D * 0.12, W * 0.20, Math.abs(shoulderY - handY) + H * 0.045, D * 0.12, 0.018, 0.17);
-    soft(TRIM, s * W * 0.442, handY + H * 0.024, D * 0.245, W * 0.095, H * 0.024, D * 0.08, 0.006, 0.35);
+    flat(TRIM, s * W * 0.442, handY + H * 0.024, D * 0.245, W * 0.095, H * 0.024, D * 0.08);
     const hx = s * (W / 2 - handW / 2);
     soft(SKIN, hx, handY, itemFront - D * 0.045, handW, H * (child ? 0.054 : 0.048), D * 0.075, 0.012, 0.24);
     // A thumb lies over the near edge; two fine finger creases make the grip readable.
@@ -115,7 +115,7 @@ export default async function make(row) {
     decal(LABEL, itemW * 0.21, itemY - itemH * 0.27, itemFront + 0.0003, itemW * 0.42, itemH * 0.25, '+z');
     // Three exposed paper edges and a small corner tab.
     for (let i = 0; i < 2; i++) flat(IVORY, itemW * 0.31, itemY - itemH * (0.48 + i * 0.018), itemZ, itemW * 0.19, H * 0.0035, itemD * 0.82);
-    soft(TRIM, itemW * 0.405, itemY + itemH * 0.40, itemFront - D * 0.015, itemW * 0.055, itemH * 0.075, D * 0.012, 0.004, 0.4);
+    flat(TRIM, itemW * 0.405, itemY + itemH * 0.40, itemFront - D * 0.015, itemW * 0.055, itemH * 0.075, D * 0.012);
   } else {
     const deviceD = D * 0.075;
     soft(TRIM, 0, itemY, itemZ, itemW, itemH, deviceD, 0.016, 0.13);
@@ -124,10 +124,10 @@ export default async function make(row) {
     // Opaque screen glint, lower control strip, front camera and side power key.
     const glint = soft(IVORY, -itemW * 0.26, itemY + itemH * 0.12, deviceFront - D * 0.007, itemW * 0.028, itemH * 0.52, D * 0.003, 0.004, 0.5);
     transform(glint, { rotZ: 17, about: [-itemW * 0.26, itemY + itemH * 0.12, deviceFront - D * 0.007] });
-    soft(PANTS, 0, itemY - itemH * 0.405, deviceFront - D * 0.005, itemW * 0.88, itemH * 0.085, D * 0.008, 0.003, 0.3);
-    soft(IVORY, 0, itemY - itemH * 0.405, deviceFront - D * 0.004, itemW * 0.09, itemH * 0.024, D * 0.004, 0.004, 0.5);
+    flat(PANTS, 0, itemY - itemH * 0.405, deviceFront - D * 0.005, itemW * 0.88, itemH * 0.085, D * 0.008);
+    flat(IVORY, 0, itemY - itemH * 0.405, deviceFront - D * 0.004, itemW * 0.09, itemH * 0.024, D * 0.004);
     soft(DARK, itemW * 0.475, itemY + itemH * 0.19, itemZ, D * 0.018, itemH * 0.065, D * 0.025, 0.004, 0.5);
-    soft(IVORY, itemW * 0.36, itemY + itemH * 0.42, deviceFront - D * 0.005, itemW * 0.17, itemH * 0.06, D * 0.004, 0.003, 0.4);
+    flat(IVORY, itemW * 0.36, itemY + itemH * 0.42, deviceFront - D * 0.005, itemW * 0.17, itemH * 0.06, D * 0.004);
   }
 
   // Neck and head. Rounded facial planes, ears and deliberately small features preserve the source's friendly scale.
@@ -143,7 +143,7 @@ export default async function make(row) {
     soft(HAIR, eyeX, eyeY + headH * 0.09, faceZ + D * 0.004, headW * 0.20, headH * 0.035, D * 0.009, 0.003, 0.5);
   }
   soft(SKIN, 0, headY - headH * 0.045, faceZ + D * 0.015, headW * 0.12, headH * 0.105, D * 0.026, 0.008, 0.3);
-  soft(HAIR, 0, headY - headH * 0.22, faceZ + D * 0.012, headW * 0.14, headH * 0.023, D * 0.009, 0.003, 0.5);
+  flat(HAIR, 0, headY - headH * 0.22, faceZ + D * 0.012, headW * 0.14, headH * 0.023, D * 0.009);
 
   // Hair crown, layered side locks and a discreet nape lock; children's hats retain their own shirt-colourway.
   const crownH = child ? H * 0.018 : H * 0.052;
@@ -173,12 +173,12 @@ export default async function make(row) {
     const frameY = headY + headH * 0.05, frameZ = faceZ + D * 0.023;
     for (const s of [-1, 1]) {
       const ex = s * headW * 0.23, ew = headW * 0.24, eh = headH * 0.145, t = Math.max(0.003, W * 0.008);
-      soft(TRIM, ex, frameY + eh / 2, frameZ, ew, t, D * 0.009, t * 0.4, 0.5);
-      soft(TRIM, ex, frameY - eh / 2, frameZ, ew, t, D * 0.009, t * 0.4, 0.5);
-      for (const dx of [-1, 1]) soft(TRIM, ex + dx * ew / 2, frameY, frameZ, t, eh, D * 0.009, t * 0.4, 0.5);
+      flat(TRIM, ex, frameY + eh / 2, frameZ, ew, t, D * 0.009);
+      flat(TRIM, ex, frameY - eh / 2, frameZ, ew, t, D * 0.009);
+      for (const dx of [-1, 1]) flat(TRIM, ex + dx * ew / 2, frameY, frameZ, t, eh, D * 0.009);
     }
-    soft(TRIM, 0, frameY, frameZ + D * 0.003, headW * 0.12, W * 0.008, D * 0.01, 0.003, 0.5);
-    for (const s of [-1, 1]) soft(TRIM, s * headW * 0.50, frameY + headH * 0.012, frameZ - D * 0.025, headW * 0.14, W * 0.008, D * 0.055, 0.003, 0.5);
+    flat(TRIM, 0, frameY, frameZ + D * 0.003, headW * 0.12, W * 0.008, D * 0.01);
+    for (const s of [-1, 1]) flat(TRIM, s * headW * 0.50, frameY + headH * 0.012, frameZ - D * 0.025, headW * 0.14, W * 0.008, D * 0.055);
   }
 
   // Small Korean school / learner ID badge and a shirt-side seam.
@@ -193,12 +193,12 @@ export default async function make(row) {
     const bagZ = -D / 2 + bagD / 2;
     soft(IVORY, 0, bagY, bagZ, bagW, bagH, bagD, 0.025, 0.12);
     for (const s of [-1, 1]) {
-      soft(CLOTH, s * bagW * 0.35, bagY + bagH * 0.17, bagZ + bagD * 0.51, bagW * 0.12, bagH * 0.72, D * 0.018, 0.009, 0.18);
-      soft(TRIM, s * bagW * 0.35, bagY - bagH * 0.34, bagZ + bagD * 0.62, bagW * 0.13, H * 0.014, D * 0.014, 0.004, 0.35);
+      flat(CLOTH, s * bagW * 0.35, bagY + bagH * 0.17, bagZ + bagD * 0.51, bagW * 0.12, bagH * 0.72, D * 0.018);
+      flat(TRIM, s * bagW * 0.35, bagY - bagH * 0.34, bagZ + bagD * 0.62, bagW * 0.13, H * 0.014, D * 0.014);
     }
     soft(IVORY, 0, bagY + bagH * 0.22, bagZ + bagD * 0.55, bagW * 0.58, bagH * 0.30, D * 0.018, 0.01, 0.2);
-    soft(TRIM, 0, bagY + bagH * 0.22, bagZ + bagD * 0.67, bagW * 0.08, bagH * 0.10, D * 0.012, 0.004, 0.4);
-    for (const s of [-1, 1]) soft(IVORY, s * bagW * 0.32, bagY + bagH * 0.43, bagZ + bagD * 0.59, W * 0.025, H * 0.012, D * 0.009, 0.003, 0.5);
+    flat(TRIM, 0, bagY + bagH * 0.22, bagZ + bagD * 0.67, bagW * 0.08, bagH * 0.10, D * 0.012);
+    for (const s of [-1, 1]) flat(IVORY, s * bagW * 0.32, bagY + bagH * 0.43, bagZ + bagD * 0.59, W * 0.025, H * 0.012, D * 0.009);
   }
 
   // Bounds are intentional: shoe soles touch y=0, crown/cap reaches H, hands reach +/-W/2,
