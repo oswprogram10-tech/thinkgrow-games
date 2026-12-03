@@ -211,25 +211,150 @@ function tallExhibit() {
   flatArrow(0.135, 0.156, 0.070, 0);
 }
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { allParts, decal, ellipsoid, roundedBox, svgTexture } from '../../kit.mjs';
+
+const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
+const FACE_COLOR = [1, 0.93869, 0.73791];
+const FASTENER_COLOR = [0.03955, 0.05448, 0.06848];
+
+function parseGlb(file) {
+  const bytes = readFileSync(file);
+  let offset = 12, json, binary;
+  while (offset < bytes.length) {
+    const length = bytes.readUInt32LE(offset), type = bytes.readUInt32LE(offset + 4);
+    offset += 8;
+    if (type === 0x4e4f534a) json = JSON.parse(bytes.toString('utf8', offset, offset + length));
+    if (type === 0x004e4942) binary = bytes.subarray(offset, offset + length);
+    offset += length;
+  }
+  return { json, binary };
+}
+
+function accessorValues(json, binary, accessorIndex) {
+  const accessor = json.accessors[accessorIndex], view = json.bufferViews[accessor.bufferView];
+  const components = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[accessor.type];
+  const bytesPerValue = accessor.componentType === 5121 ? 1 : accessor.componentType === 5123 ? 2 : 4;
+  const stride = view.byteStride || components * bytesPerValue;
+  const start = (view.byteOffset || 0) + (accessor.byteOffset || 0);
+  const read = accessor.componentType === 5126 ? (at) => binary.readFloatLE(at)
+    : accessor.componentType === 5123 ? (at) => binary.readUInt16LE(at)
+      : accessor.componentType === 5121 ? (at) => binary.readUInt8(at)
+        : (at) => binary.readUInt32LE(at);
+  return Array.from({ length: accessor.count }, (_, i) => Array.from({ length: components }, (_, k) => read(start + i * stride + k * bytesPerValue)));
+}
+
+function addSourceGeometry({ json, binary }, materials, materialIndices) {
+  const parts = allParts();
+  for (const mesh of json.meshes) for (const primitive of mesh.primitives) {
+    const positions = accessorValues(json, binary, primitive.attributes.POSITION);
+    const normals = accessorValues(json, binary, primitive.attributes.NORMAL);
+    const uvs = accessorValues(json, binary, primitive.attributes.TEXCOORD_0);
+    const colors = primitive.attributes.COLOR_0 === undefined
+      ? positions.map(() => json.materials[primitive.material]?.pbrMetallicRoughness?.baseColorFactor?.slice(0, 3) || [1, 1, 1])
+      : accessorValues(json, binary, primitive.attributes.COLOR_0).map((color) => color.slice(0, 3));
+    const indexAccessor = primitive.indices;
+    const indices = indexAccessor === undefined
+      ? positions.map((_, i) => i)
+      : accessorValues(json, binary, indexAccessor).map(([value]) => value);
+    const groups = new Map();
+    for (let t = 0; t < indices.length; t += 3) {
+      const triangle = indices.slice(t, t + 3), color = [0, 1, 2].map((axis) => triangle.reduce((sum, i) => sum + colors[i][axis], 0) / 3);
+      const key = color.map((value) => value.toFixed(5)).join(',');
+      if (!groups.has(key)) groups.set(key, { color, positions: [], normals: [], uvs: [], indices: [], remap: new Map() });
+      const group = groups.get(key);
+      for (const sourceIndex of triangle) {
+        let targetIndex = group.remap.get(sourceIndex);
+        if (targetIndex === undefined) {
+          targetIndex = group.positions.length / 3;
+          group.remap.set(sourceIndex, targetIndex);
+          group.positions.push(...positions[sourceIndex]);
+          group.normals.push(...normals[sourceIndex]);
+          group.uvs.push(...uvs[sourceIndex]);
+        }
+        group.indices.push(targetIndex);
+      }
+    }
+    for (const group of groups.values()) {
+      const key = group.color.map((value) => value.toFixed(5)).join(',');
+      let material = materialIndices.get(key);
+      if (material === undefined) {
+        material = materials.length;
+        materialIndices.set(key, material);
+        materials.push({ name: `Source colour ${key}`, color: [...group.color, 1] });
+      }
+      const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < group.positions.length; i += 3) for (let axis = 0; axis < 3; axis++) {
+        const value = group.positions[i + axis]; min[axis] = Math.min(min[axis], value); max[axis] = Math.max(max[axis], value);
+      }
+      parts.push({ material, positions: group.positions, normals: group.normals, uvs: group.uvs, indices: group.indices, box: { min, max } });
+    }
+  }
+}
+
+function labelSvg(text, accent = '#b37a27', width = 256, height = 80) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect x="2" y="2" width="252" height="76" rx="13" fill="#fff0cc"/><rect x="4" y="4" width="248" height="72" rx="11" fill="none" stroke="#2b6040" stroke-width="4"/><circle cx="25" cy="40" r="8" fill="${accent}"/><text x="145" y="54" text-anchor="middle" font-family="sans-serif" font-size="32" font-weight="bold" fill="#28583d">${text}</text></svg>`;
+}
+
+async function labels() {
+  return [
+    await svgTexture(labelSvg('곤충 한살이'), 256, 80),
+    await svgTexture(labelSvg('알', '#c39445'), 128, 40),
+    await svgTexture(labelSvg('애벌레', '#43865b'), 128, 40),
+    await svgTexture(labelSvg('번데기', '#d4773c'), 128, 40),
+    await svgTexture(labelSvg('나비', '#d4773c'), 128, 40),
+    await svgTexture(labelSvg('약충', '#43865b'), 128, 40),
+  ];
+}
+
+function detailMaterial(materials, materialIndices, color, name) {
+  const key = color.map((value) => value.toFixed(5)).join(',');
+  let index = materialIndices.get(key);
+  if (index === undefined) { index = materials.length; materialIndices.set(key, index); materials.push({ name, color: [...color, 1] }); }
+  return index;
+}
+
+function stagePlaque(x, y, faceZ, labelMat, plaqueMat, fastenerMat) {
+  const width = 0.126, height = 0.031, plateZ = faceZ + 0.0018;
+  roundedBox(plaqueMat, x, y, plateZ, width, height, 0.004, 0.004, { seg: 1, res: 1 });
+  decal(labelMat, x, y, faceZ + 0.0042, width - 0.008, height - 0.006, '+z');
+  for (const side of [-1, 1]) ellipsoid(fastenerMat, x + side * 0.054, y, faceZ + 0.0042, 0.006, 0.006, 0.003, 4, 8);
+}
+
+function enrichDisplay(isTall, materials, materialIndices, textures) {
+  const plaque = detailMaterial(materials, materialIndices, FACE_COLOR, 'Warm ivory enamel plaques');
+  const fastener = detailMaterial(materials, materialIndices, FASTENER_COLOR, 'Dark original-colour fasteners');
+  const labelMats = textures.map((_, i) => {
+    const index = materials.length;
+    materials.push({ name: `Korean exhibit label ${i + 1}`, texture: i });
+    return index;
+  });
+  const screwY = 0.366;
+  for (const x of [-0.505, 0.505]) for (const z of [-0.305, 0.305]) {
+    ellipsoid(fastener, x, screwY, z, 0.009, 0.003, 0.009, 4, 8);
+  }
+  roundedBox(plaque, 0, 0.301, 0.3525, 0.318, 0.046, 0.006, 0.006, { seg: 1, res: 1 });
+  decal(labelMats[0], 0, 0.301, 0.356, 0.292, 0.035, '+z');
+  for (const x of [-0.145, 0.145]) ellipsoid(fastener, x, 0.301, 0.356, 0.006, 0.006, 0.003, 4, 8);
+
+  if (isTall) {
+    stagePlaque(-0.32, 0.4185, 0.0965, labelMats[1], plaque, fastener);
+    stagePlaque(-0.02, 0.4545, 0.0965, labelMats[5], plaque, fastener);
+    stagePlaque(0.29, 0.4915, 0.104, labelMats[1], plaque, fastener);
+  } else {
+    stagePlaque(-0.275, 0.4005, -0.0585, labelMats[1], plaque, fastener);
+    stagePlaque(0.275, 0.4005, -0.0585, labelMats[2], plaque, fastener);
+    stagePlaque(-0.275, 0.4005, 0.2515, labelMats[4], plaque, fastener);
+    stagePlaque(0.275, 0.4005, 0.2515, labelMats[3], plaque, fastener);
+  }
+}
+
 export default async function make(row) {
   const isTall = row.short.endsWith('-003');
-  const materials = [
-    { name: 'Original warm ivory exhibit surface', color: IVORY },
-    { name: 'Original mint display and table edge', color: MINT },
-    { name: 'Original darkened metallic blue supports', color: NAVY },
-    { name: 'Original charcoal feet', color: CHARCOAL },
-    { name: 'Original orange pupa and butterfly', color: ORANGE },
-    { name: 'Original deep green caterpillar and insect', color: DEEP_GREEN },
-    { name: 'Original golden lifecycle arrows', color: AMBER },
-    { name: 'Original blue tall-variant display blocks', color: BLUE },
-    { name: 'Korean egg stage label', texture: 1 },
-    { name: 'Korean caterpillar stage label', texture: 2 },
-    { name: 'Korean pupa stage label', texture: 3 },
-    { name: 'Korean butterfly stage label', texture: 4 },
-    { name: 'Korean exhibit title', texture: 0 },
-  ];
-
-  buildTable(isTall ? 7 : 1);
-  if (isTall) tallExhibit(); else insectExhibit();
-  return { materials, textures: await makeTextures(), bake: { strength: 0.12 } };
+  const materials = [], materialIndices = new Map(), textures = await labels();
+  const original = parseGlb(join(ORIGINALS, `${row.short}.glb`));
+  addSourceGeometry(original, materials, materialIndices);
+  enrichDisplay(isTall, materials, materialIndices, textures);
+  return { materials, textures, bake: { strength: 0.12 } };
 }

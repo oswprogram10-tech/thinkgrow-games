@@ -1,236 +1,261 @@
-import { roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
-import { labelTexture } from '../../style.mjs';
+import { allParts, roundedBox, box, cylinder, decal } from '../../kit.mjs';
+import { drawing, PALETTE } from '../../style.mjs';
+import { readOriginal } from './_bundle-prp348-source.mjs';
 
-const matColor = (rgb, alpha = 1) => [...rgb, alpha];
-const NAVY = [0.034, 0.070, 0.125];
-const NAVY_M = 1;
-const FRAME_DARK = [0.040, 0.054, 0.068];
-const METAL = [0.173, 0.212, 0.246]; // source steel darkened for its original 0.48 metallic factor
-const BRASS = [0.526, 0.351, 0.112]; // warm source brass, adjusted to remain legibly gold in the non-metallic output
-const TEAL = [0.165, 0.604, 0.624];
+const dot = (a, b) => a.reduce((sum, x, k) => sum + x * b[k], 0);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = a => a.map(x => x / Math.hypot(...a));
+const opts = { seg: 1, res: 2 };
+// GLB factors are linear; PNG texels are sRGB and the game decodes them.
+const rgb = a => `rgb(${a.slice(0, 3).map(x => Math.round((x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - 0.055) * 255)).join(',')})`;
+const hex = a => '#' + a.map(x => x.toString(16).padStart(2, '0')).join('');
 
-const rb = (m, x, y, z, w, h, d, r = 0.006, res = 0.14) =>
-  r < 0.003 ? box(m, x, y, z, w, h, d) : roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: Math.max(1, res) });
-
-function pin(m, x, y, z, r = 0.009, length = 0.008, axis = 'z', sides = 10) {
-  return cylinder(m, x, y, z, r, length, { axis, seg: Math.min(sides, 6), bevel: 0, res: 0.5 });
-}
-
-function brace(m, a, b, r, sides = 8) {
-  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
-  const len = Math.hypot(dx, dy, dz), ux = dx / len, uy = dy / len, uz = dz / len;
-  const part = cylinder(m, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, r, len,
-    { axis: 'y', seg: Math.min(sides, 6), bevel: Math.min(r * 0.18, len * 0.025), res: 0.3 });
-  transform(part, {
-    rotX: Math.asin(Math.max(-1, Math.min(1, uz))) * 180 / Math.PI,
-    rotZ: Math.atan2(-ux, uy) * 180 / Math.PI,
-    about: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
-  });
+function bounds(part) {
+  part.box = {
+    min: [0, 1, 2].map(k => Math.min(...part.positions.filter((_, i) => i % 3 === k))),
+    max: [0, 1, 2].map(k => Math.max(...part.positions.filter((_, i) => i % 3 === k))),
+  };
   return part;
 }
 
-function frameRing(BODY, y, xpost, zpost, bar, top = false) {
-  const height = top ? bar : bar * 0.9;
-  rb(BODY, 0, y, zpost, 2 * xpost, height, bar, bar * 0.23, 0.16);
-  rb(BODY, 0, y, -zpost, 2 * xpost, height, bar, bar * 0.23, 0.16);
-  rb(BODY, -xpost, y, 0, bar, height, 2 * zpost, bar * 0.23, 0.16);
-  rb(BODY, xpost, y, 0, bar, height, 2 * zpost, bar * 0.23, 0.16);
-}
-
-function addBase({ W, D, baseH, body, dark, metal, teal, screen }) {
-  rb(body, 0, baseH / 2, 0, W, baseH, D, 0.018, 0.18);
-  // Front control bezel and flush Korean status display.
-  const panelY = baseH * 0.53, panelW = Math.min(0.22, W * 0.34);
-  rb(dark, -W * 0.075, panelY, D / 2 - 0.009, panelW, 0.064, 0.014, 0.005, 0.08);
-  rb(teal, -W * 0.075, panelY, D / 2 - 0.0015, panelW * 0.61, 0.044, 0.003, 0.003, 0.08);
-  decal(screen, -W * 0.075, panelY, D / 2 + 0.0002, panelW * 0.61, 0.044, '+z');
-  for (let i = 0; i < 3; i++) {
-    const x = W * 0.075 + i * 0.031;
-    pin(i === 0 ? teal : metal, x, panelY, D / 2 - 0.002, 0.008, 0.003, 'z', 8);
+// Round each source cuboid in its own axes, including the triangular top's
+// diagonal beams. This retains the source towers' substantial 43/47 mm widths.
+function softenSource(piece, material) {
+  if (piece.positions.length !== 108 || piece.alpha === 'BLEND') {
+    const part = { material, positions: [...piece.positions], normals: [...piece.normals], uvs: [...piece.uvs], indices: [...piece.indices], box: piece.box };
+    allParts().push(part);
+    return part;
   }
-  // Four inset rubber contact pads and exposed rounded fasteners at the base corners.
-  const px = W * 0.39, pz = D * 0.39;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    rb(dark, sx * px, 0.006, sz * pz, 0.064, 0.012, 0.064, 0.008, 0.04);
-    pin(metal, sx * px, baseH - 0.011, sz * pz, 0.009, 0.003, 'y', 8);
+  const axes = [];
+  for (let i = 0; i < piece.normals.length; i += 3) {
+    let n = unit(piece.normals.slice(i, i + 3));
+    const first = n.find(x => Math.abs(x) > 1e-5);
+    if (first < 0) n = n.map(x => -x);
+    if (!axes.some(a => Math.abs(dot(a, n)) > 0.9999)) axes.push(n);
   }
-}
-
-function buildDelta({ W, D, H, materials, screen }) {
-  const [BODY, FRAME, ACCENT, METAL_M, BRASS_M, DARK, TEAL_M] = [0, 1, 2, 3, 4, 5, 6];
-  const baseH = 0.142, xpost = W * 0.42, zpost = D * 0.39, post = 0.044;
-  addBase({ W, D, baseH, body: BODY, dark: DARK, metal: METAL_M, teal: TEAL_M, screen });
-
-  // A dark removable plate and its fine raised perimeter, matching the open delta-printer platform.
-  const deckY = baseH + 0.018;
-  rb(DARK, 0, deckY, 0, W * 0.75, 0.034, D * 0.72, 0.009, 0.12);
-  rb(METAL_M, 0, deckY + 0.018, 0, W * 0.70, 0.006, D * 0.67, 0.002, 0.12);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    pin(BRASS_M, sx * W * 0.29, deckY + 0.027, sz * D * 0.25, 0.012, 0.014, 'y', 6);
+  if (axes.length !== 3) throw new Error('Unexpected source cuboid: ' + piece.index);
+  const yAxis = axes.reduce((a, b) => Math.abs(a[1]) > Math.abs(b[1]) ? a : b);
+  const xAxis = axes.filter(a => a !== yAxis).reduce((a, b) => Math.abs(a[0]) > Math.abs(b[0]) ? a : b);
+  const zAxis = unit(cross(xAxis, yAxis));
+  const basis = [xAxis, yAxis, zAxis], local = basis.map(() => []);
+  for (let i = 0; i < piece.positions.length; i += 3) {
+    const p = piece.positions.slice(i, i + 3).map((x, k) => x - piece.center[k]);
+    basis.forEach((axis, k) => local[k].push(dot(p, axis)));
   }
-
-  const topY = 0.986;
-  // Three substantial tower columns and a blue square top beam, open on every side.
-  const towers = [[-xpost, zpost], [xpost, zpost], [0, -zpost]];
-  for (const [x, z] of towers) {
-    rb(FRAME, x, (baseH + topY) / 2, z, post, topY - baseH, post, 0.009, 0.14);
-  }
-  frameRing(BODY, topY, xpost, zpost, 0.038, true);
-  rb(BODY, 0, topY + 0.008, 0, W * 0.86, 0.014, D * 0.78, 0.006, 0.16);
-  // The three red sliding carriages and paired polished delta arms stay visible against the dark towers.
-  const sliders = [
-    { x: -xpost, z: zpost, y: 0.68 },
-    { x: xpost, z: zpost, y: 0.72 },
-    { x: 0, z: -zpost, y: 0.65 },
-  ];
-  const headY = 0.468;
-  for (const s of sliders) {
-    rb(ACCENT, s.x, s.y, s.z, 0.074, 0.104, 0.072, 0.012, 0.12);
-    pin(BRASS_M, s.x, s.y, s.z + 0.038, 0.009, 0.006, 'z', 8);
-  }
-  for (const s of sliders) {
-    const a1 = [s.x - 0.018, s.y - 0.012, s.z + (s.z > 0 ? -0.012 : 0.012)];
-    const a2 = [s.x + 0.018, s.y - 0.012, s.z + (s.z > 0 ? -0.012 : 0.012)];
-    const hx = s.x < -0.001 ? -0.042 : s.x > 0.001 ? 0.042 : 0;
-    const hz = s.z > 0 ? 0.022 : -0.014;
-    brace(METAL_M, a1, [hx - 0.022, headY + 0.045, hz], 0.009, 8);
-    brace(METAL_M, a2, [hx + 0.022, headY + 0.045, hz], 0.009, 8);
-  }
-
-  // Central effector, layered coral hot end, and the compact sample printed on the plate.
-  rb(ACCENT, 0, headY + 0.055, 0.016, 0.115, 0.075, 0.095, 0.015, 0.1);
-  rb(DARK, 0, headY + 0.011, 0.016, 0.073, 0.018, 0.068, 0.006, 0.08);
-  cylinder(ACCENT, 0, headY - 0.018, 0.016, 0.035, 0.058, { axis: 'y', seg: 8, bevel: 0.006, res: 0.12 });
-  cylinder(BRASS_M, 0, headY - 0.054, 0.016, 0.012, 0.022, { axis: 'y', seg: 6, bevel: 0.003, res: 0.12 });
-  const sampleY = deckY + 0.038;
-  cylinder(ACCENT, 0, sampleY + 0.039, 0.012, 0.062, 0.078, { axis: 'y', seg: 8, bevel: 0.008, res: 0.12 });
-  cylinder(ACCENT, 0, sampleY + 0.091, 0.012, 0.041, 0.026, { axis: 'y', seg: 8, bevel: 0.006, res: 0.1 });
-  // Discrete layer bands along the front of the print and a filament path from the reel to the hot end.
-  for (let i = 0; i < 4; i++) rb(ACCENT, 0, sampleY + 0.016 + i * 0.018, 0.075, 0.074 - i * 0.007, 0.0022, 0.002, 0.0006, 0.08);
-
-  // Top-mounted filament reel: coral spool edge, dark blue face, steel hub and secure axle.
-  const reelY = H - 0.13, reelZ = 0.005;
-  pin(METAL_M, 0, reelY, reelZ, 0.023, 0.18, 'z', 12);
-  cylinder(ACCENT, 0, reelY, reelZ, 0.132, 0.116, { axis: 'z', seg: 18, bevel: 0.008, res: 0.12 });
-  for (const side of [-1, 1]) {
-    cylinder(NAVY_M, 0, reelY, reelZ + side * 0.061, 0.119, 0.012, { axis: 'z', seg: 18, bevel: 0.004, res: 0.12 });
-    cylinder(METAL_M, 0, reelY, reelZ + side * 0.071, 0.024, 0.008, { axis: 'z', seg: 10, bevel: 0.002, res: 0.1 });
-  }
-  brace(BRASS_M, [0.038, reelY - 0.058, reelZ + 0.034], [0.018, headY + 0.01, 0.028], 0.0035, 6);
-
-  // Visible machine finishing: belt-side ventilation, frame collars, cable clips and warm metal screw heads.
-  for (const [x, z] of towers) {
-    rb(DARK, x, baseH + 0.018, z, post + 0.012, 0.024, post + 0.012, 0.006, 0.08);
-  }
-  for (let i = 0; i < 5; i++) {
-    rb(FRAME, W / 2 - 0.007, 0.043 + i * 0.013, -0.105, 0.003, 0.005, 0.052, 0.0015, 0.04);
-  }
-  return { materials, textures: [] };
-}
-
-function buildEnclosed({ W, D, H, materials, screen }) {
-  const [BODY, FRAME, ACCENT, METAL_M, BRASS_M, DARK, TEAL_M, GLASS, IVORY] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-  const baseH = 0.192, xpost = W * 0.42, zpost = D * 0.39, post = 0.042;
-  addBase({ W, D, baseH, body: BODY, dark: DARK, metal: METAL_M, teal: TEAL_M, screen });
-
-  // Platform and four equal uprights leave the original transparent, open-front enclosure silhouette intact.
-  const deckY = baseH + 0.024, topY = 0.920;
-  rb(DARK, 0, deckY, 0, W * 0.76, 0.034, D * 0.72, 0.009, 0.12);
-  rb(METAL_M, 0, deckY + 0.018, 0, W * 0.71, 0.006, D * 0.67, 0.002, 0.12);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    pin(BRASS_M, sx * W * 0.30, deckY + 0.027, sz * D * 0.27, 0.012, 0.014, 'y', 6);
-  }
-
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    rb(FRAME, sx * xpost, (baseH + topY) / 2, sz * zpost, post, topY - baseH, post, 0.008, 0.13);
-    // Bright mint corner collars reinforce the frame joins without changing its proportions.
-    rb(BODY, sx * xpost, topY - 0.028, sz * zpost, post + 0.012, 0.046, post + 0.012, 0.007, 0.11);
-  }
-  frameRing(BODY, topY, xpost, zpost, 0.038, true);
-
-  // Two clear, pale acrylic side panes, copied to the original side locations and height range.
-  for (const sx of [-1, 1]) {
-    rb(GLASS, sx * 0.29475, 0.5579, -0.0116, 0.0063, 0.6632, 0.4526, 0.0025, 0.12);
-    for (const z of [-0.225, 0.203]) {
-      rb(BODY, sx * 0.292, 0.25, z, 0.012, 0.04, 0.018, 0.003, 0.08);
-      rb(BODY, sx * 0.292, 0.865, z, 0.012, 0.035, 0.018, 0.003, 0.08);
+  const size = local.map(a => Math.max(...a) - Math.min(...a));
+  const radius = Math.min(piece.index === 0 ? 0.012 : 0.005, Math.min(...size) * 0.16);
+  const part = roundedBox(material, 0, 0, 0, ...size, radius, opts);
+  for (let i = 0; i < part.positions.length; i += 3) {
+    const p = part.positions.slice(i, i + 3), n = part.normals.slice(i, i + 3);
+    for (let k = 0; k < 3; k++) {
+      part.positions[i + k] = piece.center[k] + basis.reduce((sum, axis, j) => sum + axis[k] * p[j], 0);
+      part.normals[i + k] = basis.reduce((sum, axis, j) => sum + axis[k] * n[j], 0);
     }
   }
-  // The original warm-ivory opaque rear wall remains separate from the clear side panes.
-  rb(IVORY, 0, 0.5475, -0.279, 0.548, 0.695, 0.016, 0.004, 0.16);
+  return bounds(part);
+}
 
-  // Stainless X-axis rails, a substantial moving carriage, and the warm yellow hot end.
-  brace(METAL_M, [-W * 0.36, 0.738, 0.015], [W * 0.36, 0.738, 0.015], 0.012, 10);
-  brace(METAL_M, [-W * 0.36, 0.686, 0.015], [W * 0.36, 0.686, 0.015], 0.009, 10);
-  rb(DARK, -0.012, 0.716, 0.022, 0.18, 0.084, 0.11, 0.012, 0.1);
-  rb(METAL_M, -0.012, 0.716, 0.083, 0.12, 0.058, 0.014, 0.006, 0.08);
-  pin(BRASS_M, -0.012, 0.716, 0.093, 0.012, 0.006, 'z', 8);
-  cylinder(ACCENT, -0.012, 0.643, 0.024, 0.042, 0.084, { axis: 'y', seg: 8, bevel: 0.007, res: 0.12 });
-  rb(DARK, -0.012, 0.594, 0.024, 0.074, 0.018, 0.064, 0.005, 0.08);
-  cylinder(BRASS_M, -0.012, 0.575, 0.024, 0.012, 0.026, { axis: 'y', seg: 6, bevel: 0.003, res: 0.1 });
+function round(material, center, size, radius = 0.002) {
+  return roundedBox(material, ...center, ...size, radius, opts);
+}
 
-  // A small tiered golden test print and the filament guide connect the lesson to the working nozzle.
-  const sampleY = deckY + 0.036;
-  cylinder(ACCENT, -0.012, sampleY + 0.042, 0.012, 0.060, 0.084, { axis: 'y', seg: 8, bevel: 0.008, res: 0.12 });
-  cylinder(ACCENT, -0.012, sampleY + 0.098, 0.012, 0.038, 0.028, { axis: 'y', seg: 8, bevel: 0.005, res: 0.1 });
-  for (let i = 0; i < 4; i++) rb(ACCENT, -0.012, sampleY + 0.018 + i * 0.02, 0.072, 0.07 - i * 0.007, 0.0022, 0.002, 0.0006, 0.08);
+function pin(material, x, y, z, radius = 0.005, length = 0.003, axis = 'z') {
+  return cylinder(material, x, y, z, radius, length, { axis, seg: 6, res: 2 });
+}
 
-  // The golden-edged spool is mounted just above the rear upper rail, with a dark circular face toward the front.
-  const reelX = 0.13, reelY = H - 0.128, reelZ = -0.005;
-  pin(METAL_M, reelX, reelY, reelZ, 0.022, 0.17, 'z', 12);
-  cylinder(BRASS_M, reelX, reelY, reelZ, 0.13, 0.112, { axis: 'z', seg: 18, bevel: 0.008, res: 0.12 });
-  for (const side of [-1, 1]) {
-    cylinder(NAVY_M, reelX, reelY, reelZ + side * 0.059, 0.117, 0.012, { axis: 'z', seg: 18, bevel: 0.004, res: 0.12 });
-    cylinder(METAL_M, reelX, reelY, reelZ + side * 0.069, 0.022, 0.008, { axis: 'z', seg: 10, bevel: 0.002, res: 0.1 });
+function ring(material, center, radius, width, axis = 'y', segments = 12) {
+  const P = [], N = [], U = [], I = [];
+  const place = (x, y, z) => axis === 'y' ? [x, y, z] : [x, z, y];
+  // A flat annular surface is enough for print layers and hub washers.
+  for (let s = 0; s <= segments; s++) for (const r of [radius - width, radius]) {
+    const a = s / segments * Math.PI * 2, at = place(Math.cos(a) * r, 0, Math.sin(a) * r);
+    P.push(...at.map((v, k) => v + center[k])); N.push(...place(0, 1, 0)); U.push(0, 0);
   }
-  brace(BRASS_M, [reelX - 0.044, reelY - 0.067, reelZ + 0.03], [-0.025, 0.76, 0.055], 0.0035, 6);
+  for (let s = 0; s < segments; s++) { const i = s * 2; I.push(i, i + 2, i + 1, i + 1, i + 2, i + 3); }
+  const part = bounds({ material, positions: P, normals: N, uvs: U, indices: I, decal: true });
+  allParts().push(part);
+  return part;
+}
 
-  // Frame hardware, vent slots, and neat cable anchors.
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    pin(METAL_M, sx * xpost, topY - 0.027, sz * zpost + (sz > 0 ? 0.023 : -0.023), 0.008, 0.004, 'z', 8);
+const TILES = {
+  screen: [0, 0, 256, 80], spool: [256, 0, 256, 80],
+  title: [0, 80, 256, 80], caution: [256, 80, 256, 80],
+  plate: [0, 160, 256, 256], fan: [256, 160, 128, 128],
+  service: [384, 160, 128, 128], scale: [256, 288, 256, 48],
+};
+
+async function detailAtlas(colors) {
+  const dark = rgb(colors.frame), steel = rgb(colors.steel), teal = rgb(colors.teal);
+  const paper = hex(PALETTE.ivory), ink = hex(PALETTE.charcoal), cream = hex(PALETTE.cream);
+  let grid = '';
+  for (let i = 1; i < 10; i++) {
+    const t = 12 + i * 23.2;
+    grid += `<path d="M${t} 174V402M14 ${160 + t}H242"/>`;
   }
-  for (let i = 0; i < 5; i++) {
-    rb(FRAME, W / 2 - 0.007, 0.052 + i * 0.014, -0.11, 0.003, 0.005, 0.056, 0.0015, 0.04);
+  let fan = '';
+  for (let i = 0; i < 7; i++) fan += `<path d="M320 221Q349 187 355 219Q351 239 322 226" transform="rotate(${i * 360 / 7} 320 224)" fill="${steel}"/>`;
+  let ruler = '';
+  for (let i = 0; i < 26; i++) ruler += `<path d="M${261 + i * 9.6} 296v${i % 5 === 0 ? 23 : 11}"/>`;
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
+    <g font-family="WenQuanYi Zen Hei, sans-serif">
+      <rect width="256" height="80" fill="${teal}"/>
+      <text x="13" y="28" fill="${paper}" font-size="21">인쇄 중 · PLA</text>
+      <text x="14" y="57" fill="${paper}" font-size="17">노즐 200°  ·  베드 60°</text>
+      <rect x="14" y="66" width="223" height="5" rx="2" fill="${dark}"/>
+      <rect x="14" y="66" width="152" height="5" rx="2" fill="${cream}"/>
+      <rect x="256" width="256" height="80" rx="10" fill="${paper}"/>
+      <text x="384" y="37" text-anchor="middle" font-size="32" fill="${ink}">PLA</text>
+      <text x="384" y="63" text-anchor="middle" font-size="20" fill="${ink}">1.75 mm · 교실용</text>
+      <rect y="80" width="256" height="80" rx="8" fill="${paper}"/>
+      <text x="128" y="113" text-anchor="middle" font-size="25" fill="${ink}">메이커 교실</text>
+      <text x="128" y="144" text-anchor="middle" font-size="20" fill="${ink}">3D 프린터</text>
+      <rect x="256" y="80" width="256" height="80" rx="8" fill="${cream}"/>
+      <path d="M276 130L297 92L318 130Z" fill="none" stroke="${ink}" stroke-width="3"/>
+      <text x="297" y="121" text-anchor="middle" font-size="24" fill="${ink}">!</text>
+      <text x="405" y="112" text-anchor="middle" font-size="23" fill="${ink}">뜨거워요</text>
+      <text x="405" y="143" text-anchor="middle" font-size="16" fill="${ink}">노즐에 손대지 않아요</text>
+      <rect y="160" width="256" height="256" fill="${steel}"/>
+      <g fill="none" stroke="${rgb(colors.steel.map(x => Math.min(1, x * 1.3)))}" stroke-width="0.75">${grid}<rect x="12" y="172" width="232" height="232" rx="3"/></g>
+      <g fill="${cream}"><path d="M20 184h20v3H23v16h-3ZM216 184h20v19h-3v-16h-17ZM20 372h3v17h17v3H20ZM233 372h3v20h-20v-3h17Z"/></g>
+      <rect x="256" y="160" width="128" height="128" fill="${dark}"/>
+      <circle cx="320" cy="224" r="53" fill="none" stroke="${steel}" stroke-width="4"/>
+      ${fan}<circle cx="320" cy="224" r="13" fill="${dark}"/>
+      <g fill="${steel}"><circle cx="266" cy="170" r="4"/><circle cx="374" cy="170" r="4"/><circle cx="266" cy="278" r="4"/><circle cx="374" cy="278" r="4"/></g>
+      <rect x="384" y="160" width="128" height="128" rx="5" fill="${paper}"/>
+      <g fill="${ink}" text-anchor="middle"><text x="448" y="188" font-size="17">메이커 교실</text><text x="448" y="214" font-size="16">DC 24V</text><text x="448" y="237" font-size="15">사용 후 전원 끄기</text><text x="448" y="263" font-size="12">3D · PLA · 1.75</text></g>
+      <rect x="256" y="288" width="256" height="48" fill="${steel}"/>
+      <g stroke="${cream}" stroke-width="1.2">${ruler}</g>
+    </g></svg>`, 512, 512);
+}
+
+function sticker(material, tile, center, w, h, facing = '+z') {
+  const p = decal(material, ...center, w, h, facing), [x, y, tw, th] = TILES[tile];
+  p.uvs = p.uvs.map((v, i) => i % 2 === 0 ? (x + 1 + v * (tw - 2)) / 512 : (y + 1 + v * (th - 2)) / 512);
+  return p;
+}
+
+function finishEnvelope(row) {
+  const parts = allParts();
+  parts.forEach(bounds); // Quads' helper bounds include padding; fit actual vertices.
+  const min = [0, 1, 2].map(k => Math.min(...parts.map(p => p.box.min[k])));
+  const max = [0, 1, 2].map(k => Math.max(...parts.map(p => p.box.max[k])));
+  const target = [row.w, row.h, row.d], scale = target.map((x, k) => x / (max[k] - min[k]));
+  // Only microscopic catalog rounding and decal offsets are corrected here.
+  if (scale.some(x => Math.abs(1 - x) > 0.003)) throw new Error('Detail exceeds source envelope');
+  const origin = [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2];
+  for (const part of parts) {
+    for (let i = 0; i < part.positions.length; i += 3) {
+      const n = part.normals.slice(i, i + 3).map((x, k) => x / scale[k]);
+      const norm = Math.hypot(...n) || 1;
+      for (let k = 0; k < 3; k++) {
+        part.positions[i + k] = (part.positions[i + k] - origin[k]) * scale[k];
+        part.normals[i + k] = n[k] / norm;
+      }
+    }
+    bounds(part);
   }
-  rb(BODY, 0.205, 0.305, -D * 0.20, 0.07, 0.11, 0.055, 0.009, 0.08);
-  rb(DARK, 0.205, 0.305, -D * 0.20 + 0.029, 0.047, 0.071, 0.004, 0.003, 0.06);
-  return { materials, textures: [] };
 }
 
 export default async function make(row) {
-  const delta = row.name.includes('델타');
-  const body = delta ? [0.089, 0.347, 0.631] : [0.216, 0.474, 0.314];
-  const accent = delta ? [0.799, 0.153, 0.117] : [0.896, 0.584, 0.109];
-  const ivory = [0.905, 0.863, 0.761];
-  const clear = [0.738, 0.815, 0.815, 0.13];
-  const display = await labelTexture([
-    { text: '3D 프린터', size: 34, color: '#eaf8f2' },
-    { text: '인쇄 준비', size: 28, color: '#a9e8d8' },
-  ], { width: 320, height: 140, paper: '#236c72', border: '#a1decf', radius: 12, out: [192, 84] });
-  const materials = [
-    { name: delta ? 'Original blue housing' : 'Original mint housing', color: matColor(body) },
-    { name: 'Original dark frame', color: matColor(NAVY) },
-    { name: delta ? 'Original coral filament and carriages' : 'Original yellow filament and print', color: matColor(accent) },
-    { name: 'Original steel, metallic darkened', color: matColor(METAL) },
-    { name: 'Original brass, metallic darkened', color: matColor(BRASS) },
-    { name: 'Original graphite and rubber', color: matColor(FRAME_DARK) },
-    { name: 'Original teal controls', color: matColor(TEAL) },
-    ...(delta ? [] : [
-      { name: 'Original ivory enamel', color: matColor(ivory) },
-      { name: 'Original clear acrylic sides', color: clear, alpha: 'blend' },
-    ]),
-    { name: 'Korean printer status', texture: 0 },
-  ];
-  const glassMaterialIndex = delta ? 7 : 8;
-  // Normalize the pane index to the shared builder's material-slot number (BODY/FRAME/.../GLASS).
-  if (!delta) {
-    const glass = materials.splice(glassMaterialIndex, 1)[0];
-    materials.splice(7, 0, glass);
+  const delta = row.short.endsWith('-003'), source = readOriginal(row.short);
+  const materials = [], materialMap = new Map(), mapped = [];
+  function sourceMaterial(piece) {
+    const key = piece.sourceMaterial + '/' + piece.color.join(',');
+    if (materialMap.has(key)) return materialMap.get(key);
+    const color = piece.color.map((x, k) => k < 3 && piece.metallic > 0.3 ? x * (1 - piece.metallic) : x);
+    const index = materials.length;
+    materials.push({ name: piece.sourceMaterial + ' · original ' + index, color, ...(piece.alpha === 'BLEND' ? { alpha: 'blend' } : {}) });
+    materialMap.set(key, index);
+    return index;
   }
-  const screenMaterial = materials.length - 1;
-  const args = { W: row.w, D: row.d, H: row.h, materials, screen: screenMaterial };
-  const out = delta ? buildDelta(args) : buildEnclosed(args);
-  out.textures = [display];
-  out.bake = { strength: 0.12 };
-  return out;
+  for (const piece of source) {
+    const index = sourceMaterial(piece); mapped.push(index);
+    softenSource(piece, index);
+  }
+  const s = index => source[index], m = index => mapped[index];
+  const BODY = m(0), RUBBER = m(1), FRAME = m(12), STEEL = m(15), ACCENT = m(delta ? 27 : 26);
+  const BRASS = m(delta ? 25 : 22), TEAL = m(delta ? 30 : 29);
+  const frameColor = materials[FRAME].color, steelColor = materials[STEEL].color;
+  const atlas = materials.length;
+  materials.push({ name: 'Shared Korean controls, bed grid and service markings', texture: 0 });
+
+  const base = s(0), bezel = s(14), screen = s(delta ? 30 : 29), bed = s(15);
+  // Keep the original control panel on the RIGHT side of the +z front.
+  sticker(atlas, 'screen', [screen.center[0], screen.center[1], screen.box.max[2] + 0.00025], screen.size[0] * 0.96, screen.size[1] * 0.91);
+  const knobX = bezel.box.max[0] - bezel.size[0] * 0.13;
+  pin(STEEL, knobX, bezel.center[1], bezel.box.max[2] + 0.001, 0.012, 0.006);
+  pin(FRAME, knobX, bezel.center[1], bezel.box.max[2] + 0.0042, 0.006, 0.001);
+  sticker(atlas, 'title', [-row.w * 0.26, base.center[1] + 0.012, base.box.max[2] + 0.0007], 0.142, 0.044);
+  sticker(atlas, 'caution', [-row.w * 0.245, base.box.max[1] + 0.0008, base.center[2] + 0.22], 0.152, 0.047, 'up');
+
+  // Original grey steel plate, with a fine alignment grid and four corner clips.
+  sticker(atlas, 'plate', [bed.center[0], bed.box.max[1] + 0.0004, bed.center[2]], bed.size[0] * 0.96, bed.size[2] * 0.96, 'up');
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const x = bed.center[0] + sx * bed.size[0] * 0.45, z = bed.center[2] + sz * bed.size[2] * 0.45;
+    round(FRAME, [x, bed.box.max[1] + 0.003, z], [0.026, 0.006, 0.016], 0.0018);
+    pin(STEEL, x, bed.box.max[1] + 0.007, z, 0.0035, 0.002, 'y');
+  }
+
+  // Small ventilation slots and a removable rear electronics cover.
+  const sideX = base.box.max[0] + 0.0002;
+  for (let i = 0; i < 6; i++) box(RUBBER, sideX, base.center[1], -0.145 + i * 0.021, 0.001, 0.038, 0.006);
+  round(FRAME, [-0.03, base.center[1], base.box.min[2] + 0.0005], [0.24, base.size[1] * 0.66, 0.002], 0.0008);
+  sticker(atlas, 'service', [-0.03, base.center[1], base.box.min[2] - 0.00075], 0.067, 0.067, '-z');
+  for (const x of [-0.133, 0.073]) pin(STEEL, x, base.center[1], base.box.min[2] - 0.0007, 0.004, 0.001);
+
+  // FDM first-layer brim touches the original sample; all its tiers are retained.
+  const sample = s(delta ? 27 : 26), sampleRadius = sample.size[0] / 2;
+  cylinder(ACCENT, sample.center[0], (sample.box.min[1] + bed.box.max[1]) / 2, sample.center[2], sampleRadius * 1.02,
+    sample.box.min[1] - bed.box.max[1] + 0.0006, { seg: 12, res: 2 });
+  // Fine raised concentric layer edges add the characteristic printed finish.
+  for (let i = 1; i <= 4; i++) ring(ACCENT, [sample.center[0], sample.box.min[1] + i * 0.017, sample.center[2]], sampleRadius * 1.002, 0.0012);
+
+  // Each reel retains its own source colour, diameter, axis and mount location.
+  const reelFront = s(13), reelBack = s(12);
+  for (const [reel, facing, side] of [[reelFront, '+z', 1], [reelBack, '-z', -1]]) {
+    const z = side > 0 ? reel.box.max[2] + 0.0006 : reel.box.min[2] - 0.0006;
+    sticker(atlas, 'spool', [reel.center[0], reel.center[1] + 0.052, z], 0.077, 0.024, facing);
+  }
+  const filament = s(delta ? 28 : 27), winding = materials.length;
+  materials.push({ name: 'Fine filament winding, original filament hue', color: materials[ACCENT].color.map((v, k) => k < 3 ? v * 0.91 : v) });
+  for (let i = 1; i <= 4; i++) cylinder(winding, filament.center[0], filament.center[1], filament.box.min[2] + filament.size[2] * i / 5,
+    filament.size[0] / 2 + 0.0004, 0.0018, { axis: 'z', seg: 20, caps: false, res: 2 });
+  // Recessed end screws on the substantial original tower columns.
+  const towers = delta ? [16, 19, 22] : [16, 17, 18, 19];
+  for (const index of towers) {
+    const post = s(index);
+    for (const y of [post.box.min[1] + 0.035, post.box.max[1] - 0.027]) {
+      pin(STEEL, post.center[0], y, post.box.max[2] + 0.001, 0.0045, 0.003);
+    }
+  }
+  if (delta) {
+    for (const i of [6, 7, 8]) {
+      const carriage = s(i);
+      for (const x of [-0.021, 0.021]) pin(STEEL, carriage.center[0] + x, carriage.center[1], carriage.box.max[2] + 0.001, 0.004, 0.003);
+    }
+    // Source brass effector remains the same diameter, with two cooling fins.
+    const nozzle = s(25);
+    for (const y of [nozzle.center[1] + 0.006, nozzle.center[1] + 0.019]) ring(BRASS, [nozzle.center[0], y, nozzle.center[2]], nozzle.size[0] * 0.51, 0.003);
+  } else {
+    // The rails are at their original equal height and original z separation.
+    const head = s(10);
+    sticker(atlas, 'fan', [head.center[0], head.center[1] + 0.006, head.box.max[2] + 0.0008], 0.091, 0.091);
+    const glass = [s(30), s(31)];
+    for (const pane of glass) {
+      const side = Math.sign(pane.center[0]);
+      for (const z of [pane.box.min[2] + 0.023, pane.box.max[2] - 0.023]) {
+        round(FRAME, [pane.center[0] + side * 0.004, pane.box.min[1] + 0.031, z], [0.012, 0.024, 0.019], 0.002);
+      }
+    }
+    // Keep the original small brass side handle exactly on the right pane.
+    const handle = s(23);
+    for (const y of [handle.box.min[1] + 0.008, handle.box.max[1] - 0.008]) pin(STEEL, handle.center[0], y, handle.box.max[2] + 0.001, 0.004, 0.003);
+  }
+
+  finishEnvelope(row);
+  return {
+    materials,
+    textures: [await detailAtlas({ frame: frameColor, steel: steelColor, teal: materials[TEAL].color })],
+    bake: { strength: 0.06 },
+  };
 }
