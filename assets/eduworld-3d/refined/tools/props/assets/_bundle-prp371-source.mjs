@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 
 export const ORIGINAL = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld/prop-edu-microscope-001.glb';
 
@@ -73,7 +74,7 @@ export function readGlb(file = ORIGINAL) {
     for (const child of node.children || []) visit(child, world);
   }
   for (const root of json.scenes[json.scene || 0].nodes) visit(root, identity());
-  return { json, pieces, bytes: bytes.length, bounds: boundsOf(pieces.flatMap(p => p.positions)) };
+  return { json, pieces, binary, bytes: bytes.length, bounds: boundsOf(pieces.flatMap(p => p.positions)) };
 }
 
 export function splitComponents(piece) {
@@ -98,13 +99,45 @@ export function splitComponents(piece) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const glb = readGlb(process.argv[2] === '--geometry' ? undefined : process.argv[2]);
+  const glb = readGlb(process.argv[2] === '--geometry' ? undefined : process.argv[2] === '--summary' ? process.argv[3] : process.argv[2]);
   const round = (values) => values.map(v => +v.toFixed(6));
+  if (process.argv[2] === '--summary') {
+    const points = glb.json.meshes.reduce((n, mesh) => n + mesh.primitives.reduce((s, p) => s + glb.json.accessors[p.attributes.POSITION].count, 0), 0);
+    const textures = (glb.json.textures || []).length;
+    const dimensions = glb.bounds.size, expected = [0.65, 0.9, 0.55];
+    const textureSizes = await Promise.all((glb.json.images || []).map(async image => {
+      const view = glb.json.bufferViews[image.bufferView], data = glb.binary.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength);
+      const metadata = await sharp(data).metadata();
+      return { mime: image.mimeType, bytes: data.length, width: metadata.width, height: metadata.height, hasAlpha: metadata.hasAlpha };
+    }));
+    const original = readGlb(), requiredColors = new Map();
+    for (const piece of original.pieces) {
+      const pbr = original.json.materials[piece.material].pbrMetallicRoughness;
+      const correction = pbr.metallicFactor > 0.3 ? 1 - pbr.metallicFactor : 1;
+      for (let i = 0; i < piece.colors.length; i += 3) {
+        const color = piece.colors.slice(i, i + 3).map((v, k) => v * (pbr.baseColorFactor?.[k] ?? 1) * correction);
+        requiredColors.set(color.join(','), color);
+      }
+    }
+    const palettePreserved = [...requiredColors.values()].every(color => glb.json.materials.some(material => color.every((v, k) => Math.abs(v - material.pbrMetallicRoughness.baseColorFactor[k]) < 1e-7)));
+    const valid = points <= 6000 && glb.bytes <= 300 * 1024 && textures <= 6 && dimensions.every((v, k) => Math.abs(v - expected[k]) < 0.000002)
+      && Math.abs(glb.bounds.min[1]) < 0.000002 && Math.abs(glb.bounds.center[0]) < 0.000002 && Math.abs(glb.bounds.center[2]) < 0.000002
+      && textureSizes.every(image => image.width <= 512 && image.height <= 512) && palettePreserved;
+    console.log(JSON.stringify({ file: process.argv[3], KB: +(glb.bytes / 1024).toFixed(2), bytes: glb.bytes, points, textures, textureSizes,
+      originalColorsPreserved: palettePreserved, originalColorCount: requiredColors.size, bounds: glb.bounds, passed: valid }, null, 2));
+    process.exit(valid ? 0 : 1);
+  }
   if (process.argv[2] === '--geometry') {
     const pieces = glb.pieces.flatMap(p => splitComponents(p));
     for (const index of process.argv.slice(3).map(Number)) {
       const piece = pieces[index], unique = (values) => [...new Set(Array.from({ length: values.length / 3 }, (_, i) => round(values.slice(i * 3, i * 3 + 3)).join(',')))];
-      console.log(JSON.stringify({ index, vertices: unique(piece.positions), normals: unique(piece.normals) }, null, 2));
+      const colorGroups = new Map();
+      for (let i = 0; i < piece.positions.length; i += 3) {
+        const key = piece.colors.slice(i, i + 3).join(',');
+        if (!colorGroups.has(key)) colorGroups.set(key, []);
+        colorGroups.get(key).push(...piece.positions.slice(i, i + 3));
+      }
+      console.log(JSON.stringify({ index, colorBounds: [...colorGroups].map(([color, positions]) => ({ color, ...boundsOf(positions) })), vertices: unique(piece.positions), normals: unique(piece.normals) }, null, 2));
     }
     process.exit(0);
   }
