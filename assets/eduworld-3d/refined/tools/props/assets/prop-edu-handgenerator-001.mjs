@@ -19,13 +19,14 @@ function readAccessor(json, binary, index, width) {
   return new Float32Array(binary.buffer, start, accessor.count * width);
 }
 
-function weld(part) {
+function weld(part, textured) {
   const vertices = new Map(), positions = [], normals = [], uvs = [], indices = [];
   for (const oldIndex of part.indices) {
     const p = part.positions.slice(oldIndex * 3, oldIndex * 3 + 3);
     const n = part.normals.slice(oldIndex * 3, oldIndex * 3 + 3);
-    const uv = part.uvs.slice(oldIndex * 2, oldIndex * 2 + 2);
-    const key = [...p, ...n, ...uv].map((v) => v.toFixed(7)).join(',');
+    // UV seams are unnecessary on untextured parts; sharing those vertices leaves detail budget.
+    const uv = textured ? part.uvs.slice(oldIndex * 2, oldIndex * 2 + 2) : [0, 0];
+    const key = [...p, ...n, ...uv].map((v) => +v.toFixed(7)).join(',');
     if (!vertices.has(key)) {
       vertices.set(key, positions.length / 3);
       positions.push(...p); normals.push(...n); uvs.push(...uv);
@@ -119,6 +120,10 @@ async function copyOriginal(materials) {
         roundedBox(material, ...center, ...size, Math.min(0.005, Math.min(...size) * 0.12), { seg: 1, res: 2 });
       } else {
         // Preserve every winding, wire route and the actual N/S letter geometry, not a redrawn lesson.
+        if (isGrip) for (let i = 0; i < part.positions.length / 3; i++) {
+          part.uvs[i * 2] = (part.positions[i * 3] - boxBounds.min[0]) / size[0];
+          part.uvs[i * 2 + 1] = Math.atan2(part.positions[i * 3 + 2] - center[2], part.positions[i * 3 + 1] - center[1]) / (2 * Math.PI);
+        }
         if (group.material === 2 && rgb[0] === 1 && rgb[1] < 0.9) {
           // Smooth the existing bulb without changing any of its vertex positions or bounds.
           for (let i = 0; i < part.positions.length; i += 3) {
@@ -151,6 +156,8 @@ export default async function make(row) {
   materials.push({ name: 'Korean experiment identification', texture: 0 });
   const INSTRUCTIONS = materials.length;
   materials.push({ name: 'Korean hand crank instructions', texture: 1 });
+  const BULB_LABEL = materials.length;
+  materials.push({ name: 'Bulb identification', texture: 3 });
 
   const screw = (x, y, z, radius = 0.009) => {
     cylinder(STEEL, x, y, z, radius, 0.004, { axis: 'y', seg: 8, res: 1 });
@@ -164,6 +171,20 @@ export default async function make(row) {
   for (const x of [-0.485, -0.079]) cylinder(STEEL, x, 1.054, 0, 0.029, 0.01, { axis: 'x', seg: 12, res: 1 });
   for (const x of [0.307, 0.432]) cylinder(BRASS, x, 1.260667, 0, 0.0315, 0.007, { axis: 'x', seg: 12, res: 1 });
 
+  // Paired bearing-cap screws and the crank's attachment screw sit against the source parts.
+  for (const x of [-0.611, 0.1977]) for (const sign of [-1, 1]) {
+    const y = 1.054 + sign * 0.033, z = sign * 0.033;
+    cylinder(STEEL, x, y, z, 0.007, 0.004, { axis: 'x', seg: 8, res: 1 });
+    box(DARK, x + (x < 0 ? -0.0024 : 0.0024), y, z, 0.001, 0.009, 0.0015);
+  }
+  cylinder(STEEL, 0.309, 1.071, 0, 0.01, 0.004, { axis: 'x', seg: 8, res: 1 });
+  box(DARK, 0.3114, 1.071, 0, 0.001, 0.012, 0.002);
+
+  // Insulating sleeves touch the existing carbon brush blocks and their matching original leads.
+  for (const [x, insulation] of [[0.025833, RED], [0.093, BLUE]]) {
+    cylinder(insulation, x, 1.124, 0, 0.0085, 0.014, { axis: 'y', seg: 8, res: 1 });
+  }
+
   // The source red and blue leads still end at their original brass terminals.
   for (const [x, insulation] of [[0.470167, RED], [0.625167, BLUE]]) {
     cylinder(insulation, x, 0.576, 0.237667, 0.017, 0.009, { axis: 'y', seg: 10, res: 1 });
@@ -175,11 +196,12 @@ export default async function make(row) {
   for (const y of [0.678, 0.703]) cylinder(IVORY, 0.547667, y, 0.237667, 0.0458, 0.004, { axis: 'y', seg: 12, res: 1 });
 
   // Printed plates stay inside the catalog footprint, clear of the existing circuit paths.
-  decal(LABEL, -0.206667, 0.548, 0.348, 0.39, 0.033, '+z');
+  decal(LABEL, -0.206667, 0.548, 0.348, 0.45, 0.040, '+z');
   decal(INSTRUCTIONS, 0.527, 0.524, -0.20, 0.29, 0.12, 'up');
+  decal(BULB_LABEL, 0.547667, 0.524, 0.393, 0.090, 0.032, 'up');
   const label = await drawing(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="768" height="80"><rect width="768" height="80" rx="10" fill="#fff4d0"/><rect x="4" y="4" width="760" height="72" rx="8" fill="none" stroke="#bca86b" stroke-width="3"/><text x="384" y="56" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="49" font-weight="bold" fill="#3d5852">수동 발전기 · 전구 실험</text></svg>',
-    384,
+    '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="80"><rect width="640" height="80" rx="10" fill="#fff4d0"/><rect x="4" y="4" width="632" height="72" rx="8" fill="none" stroke="#bca86b" stroke-width="3"/><text x="320" y="59" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="58" font-weight="bold" fill="#3d5852">수동 발전기</text></svg>',
+    320,
     40,
   );
   const instructions = await drawing(
@@ -188,13 +210,20 @@ export default async function make(row) {
     120,
   );
   const grain = await woodTexture({ base: [255, 255, 255], grain: 0.025 }, { size: 128, marks: false, seed: 364 });
+  const bulbLabel = await drawing(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="64"><rect width="180" height="64" rx="8" fill="#fff4d0"/><rect x="3" y="3" width="174" height="58" rx="6" fill="none" stroke="#6eaaa4" stroke-width="3"/><text x="90" y="47" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="44" font-weight="bold" fill="#3d5852">전구</text></svg>',
+    180,
+    64,
+  );
 
   // The catalog is rounded to 0.1 mm. Apply that tiny correction uniformly to all source parts and details.
   const scale = [row.w / 1.5499999523162842, row.h / 1.2940804958343506, row.d / 0.8886666893959045];
   for (const part of allParts()) {
     for (let i = 0; i < part.positions.length; i++) part.positions[i] *= scale[i % 3];
     part.box = bounds(part.positions);
-    weld(part);
+    weld(part, materials[part.material].texture !== undefined);
   }
-  return { materials, textures: [label, instructions, grain], bake: { strength: 0.08 } };
+  const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
+  if (points > 6000) throw new Error(`Hand-generator point budget exceeded: ${points}`);
+  return { materials, textures: [label, instructions, grain, bulbLabel], bake: { strength: 0.08 } };
 }
