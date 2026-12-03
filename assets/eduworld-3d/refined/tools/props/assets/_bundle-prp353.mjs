@@ -116,7 +116,7 @@ async function pedestal(row) {
   addSphere(CLOUD, 0.27195, 0.8769, 0.0333, 0.05275, 0.0444, 0.0402, 7, 10);
 
   for (const x of [-0.34, 0.34]) for (const z of [-0.29, 0.29]) bolt(METAL, x, baseH + 0.0015, z, 0.008, 0.003);
-  decal(LABEL, 0, 0.041, 0.3615, 0.18, 0.032, '+z');
+  decal(LABEL, 0, 0.041, 0.3615, 0.18, 0.044, '+z');
   return {
     materials: [
       { name: 'Deep green pedestal', color: rgb(55, 121, 80) },
@@ -166,7 +166,7 @@ async function tabletop(row) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) bolt(4, sx * (W / 2 - 0.06), topY + topH / 2 + 0.0015, sz * (D / 2 - 0.06), 0.007, 0.003);
   decal(LABEL, 0, apronY, D / 2 + 0.001, 0.23, 0.028, '+z');
   // Small names sit in the clear rear edge of each sample board, away from the cloud diagrams.
-  for (let i = 0; i < 3; i++) decal(7 + i, xs[i], ys[i] + 0.008, -0.082, 0.14, 0.026, 'up');
+  for (let i = 0; i < 3; i++) decal(7 + i, xs[i], ys[i] + 0.008, -0.075, 0.11, 0.045, 'up');
 
   return {
     materials: [

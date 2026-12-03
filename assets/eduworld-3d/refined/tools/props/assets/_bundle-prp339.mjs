@@ -4,9 +4,6 @@ import { box, decal, allParts } from '../../kit.mjs';
 import { labelTexture } from '../../style.mjs';
 
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
-const EXTRA = { body: 3, dark: 4, steel: 5, ivory: 6, glass: 7, plateText: 8 };
-
-const clamp = (n) => Math.max(0, Math.min(1, n));
 const rgb = (c) => [...c.slice(0, 3).map((v) => v / 255), 1];
 
 function readGlb(short) {
@@ -95,6 +92,19 @@ function boundsOf(positions) {
 // Preserve the original mesh's separate shells while joining duplicate vertices at normal seams.
 // This keeps its exact per-vertex paint and gives the shade baker tight, useful bounds per part.
 function appendOriginalMesh(primitives, gltf) {
+  const sourceMaterials = [], sourceIds = new Map();
+  const getSourceMaterial = (material, color) => {
+    const metal = gltf.materials[material]?.pbrMetallicRoughness?.metallicFactor || 0;
+    const factor = metal > 0.3 ? 1 - metal : 1;
+    const original = color.slice(0, 3).map((v) => Math.round(v * 255));
+    const key = `${material}:${original.join(',')}`;
+    if (!sourceIds.has(key)) {
+      const adjusted = original.map((v) => v * factor);
+      sourceIds.set(key, sourceMaterials.length);
+      sourceMaterials.push({ name: `Source ${gltf.materials[material]?.name || material} ${original.join('-')}`, color: rgb(adjusted) });
+    }
+    return sourceIds.get(key);
+  };
   for (const primitive of primitives) {
     const { positions, normals, colors, indices, material } = primitive;
     const parent = Array.from({ length: positions.length }, (_, i) => i);
@@ -114,13 +124,15 @@ function appendOriginalMesh(primitives, gltf) {
     const triangles = new Map();
     for (let i = 0; i < indices.length; i += 3) {
       const key = root(indices[i]);
-      if (!triangles.has(key)) triangles.set(key, []);
-      triangles.get(key).push(indices[i], indices[i + 1], indices[i + 2]);
+      if (!triangles.has(key)) triangles.set(key, new Map());
+      const faceColor = colors[indices[i]];
+      const colorKey = faceColor.slice(0, 3).map((v) => Math.round(v * 255)).join(',');
+      if (!triangles.get(key).has(colorKey)) triangles.get(key).set(colorKey, []);
+      triangles.get(key).get(colorKey).push(indices[i], indices[i + 1], indices[i + 2]);
     }
-    const metallic = gltf.materials[material]?.pbrMetallicRoughness?.metallicFactor || 0;
-    const metalScale = metallic > 0.3 ? 1 - metallic : 1;
-    for (const triangleIndices of triangles.values()) {
-      const part = { material, positions: [], normals: [], uvs: [], colors: [], indices: [] }, local = new Map();
+    for (const colorGroups of triangles.values()) for (const [colorKey, triangleIndices] of colorGroups) {
+      const color = colorKey.split(',').map((v) => Number(v) / 255);
+      const part = { material: getSourceMaterial(material, color), positions: [], normals: [], uvs: [], indices: [] }, local = new Map();
       for (const sourceIndex of triangleIndices) {
         let target = local.get(sourceIndex);
         if (target === undefined) {
@@ -129,8 +141,6 @@ function appendOriginalMesh(primitives, gltf) {
           part.positions.push(...positions[sourceIndex]);
           part.normals.push(...normals[sourceIndex]);
           part.uvs.push(0, 0);
-          const color = colors[sourceIndex];
-          part.colors.push(clamp(color[0] * metalScale), clamp(color[1] * metalScale), clamp(color[2] * metalScale));
         }
         part.indices.push(target);
       }
@@ -138,13 +148,14 @@ function appendOriginalMesh(primitives, gltf) {
       allParts().push(part);
     }
   }
+  return sourceMaterials;
 }
 
 function addBox(material, x, y, z, w, h, d) {
   return box(material, x, y, z, w, h, d);
 }
 
-function addWheelnuts({ width, wheels, boltColor }) {
+function addWheelnuts({ wheels, boltColor }) {
   for (const side of [-1, 1]) for (const wheel of wheels) {
     const x = side * (wheel.x + wheel.width / 2 + 0.031);
     // Four compact lug heads sit on the original hub faces; the source tire and rim bounds are untouched.
@@ -202,7 +213,15 @@ export default async function make(row) {
   const metalScale = metalFactor > 0.3 ? 1 - metalFactor : 1;
   const steel = source.steel.map((v) => v * metalScale);
 
-  appendOriginalMesh(primitives, gltf);
+  const sourceMaterials = appendOriginalMesh(primitives, gltf);
+  const EXTRA = {
+    body: sourceMaterials.length,
+    dark: sourceMaterials.length + 1,
+    steel: sourceMaterials.length + 2,
+    ivory: sourceMaterials.length + 3,
+    glass: sourceMaterials.length + 4,
+    plateText: sourceMaterials.length + 5,
+  };
 
   const fit = {
     'vehicle-car-001': { bodyFace: 0.495, wheelX: 0.4945, wheelY: 0.2555, wheelZ: [-0.6815, 0.6995], radius: 0.2555, tireWidth: 0.153 },
@@ -218,10 +237,7 @@ export default async function make(row) {
     }),
   ]);
 
-  const materials = [
-    { name: 'Original paint and tire vertex colours', color: [1, 1, 1, 1] },
-    { name: 'Original metallic trim, metallic-adjusted vertex colours', color: [1, 1, 1, 1] },
-    { name: 'Original glass, lights and ivory vertex colours', color: [1, 1, 1, 1] },
+  const materials = [...sourceMaterials,
     { name: 'Original body paint details', color: rgb(source.body) },
     { name: 'Original deep blue-black trim', color: rgb(source.dark) },
     { name: 'Original steel, metallic-adjusted', color: rgb(steel) },
@@ -229,11 +245,11 @@ export default async function make(row) {
     { name: 'Original pale blue glazing', color: rgb(source.glass) },
     { name: 'Korean registration print', color: [1, 1, 1, 1], texture: 0 },
   ];
-  addWheelnuts({ width: W, wheels, boltColor: EXTRA.steel });
+  addWheelnuts({ wheels, boltColor: EXTRA.steel });
   addSideDetails({ bodyFace: fit.bodyFace, width: W, depth: D, wheels, material: {
     body: EXTRA.body, dark: EXTRA.dark, steel: EXTRA.steel, glass: EXTRA.glass,
   } });
   addPlates({ depth: D, ivory: EXTRA.ivory, textMaterial: EXTRA.plateText });
 
-  return { materials, textures: [plateTexture], bake: { rays: 32, far: 0.22, strength: 0.12 } };
+  return { materials, textures: [plateTexture], bake: { rays: 32, far: 0.22, strength: 0.04 } };
 }
