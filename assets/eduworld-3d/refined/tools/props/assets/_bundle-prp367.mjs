@@ -52,8 +52,8 @@ function addBin(cx, index, binMat) {
   softBox(binMat, cx, 0.48, 0.006, 0.410, 0.760, 0.646, 0.022, 0.14);
 
   // Slightly tilted, charcoal intake hoods recall the original raised black chute flaps.
-  const hood = softBox(M.dark, cx, 0.965, -0.130, 0.350, 0.026, 0.330, 0.008, 0.13);
-  transform(hood, { rotX: 50, about: [cx, 0.965, -0.130] });
+  const hood = softBox(M.dark, cx, 0.969, -0.130, 0.350, 0.026, 0.330, 0.008, 0.13);
+  transform(hood, { rotX: 50, about: [cx, 0.969, -0.130] });
   flatBox(M.rubber, cx, 0.890, 0.105, 0.205, 0.012, 0.205);
 
   // Recessed black feed mouth, bright retaining rim, and a short brushed-metal pull.

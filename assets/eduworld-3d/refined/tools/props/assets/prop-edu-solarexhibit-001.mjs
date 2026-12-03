@@ -67,15 +67,15 @@ export default async function make({ w: W, d: D, h: H }) {
   // Material hues follow this model's own vertex colours: near-black navy steel,
   // deep blue cells, blue-grey supports, and the original amber/red/green controls.
   const materials = [
-    { name: 'Original charcoal frame and case', color: rgba(16, 23, 32) },
+    { name: 'Original charcoal frame and case', color: rgba(7, 11, 15) },
     { name: 'Metal support, darkened for original metal finish', color: rgba(110, 119, 128) },
-    { name: 'Blue-grey collector backing', color: rgba(112, 128, 149) },
-    { name: 'Deep navy photovoltaic face', color: rgba(8, 17, 48) },
-    { name: 'Cool silver cell dividers and fasteners', color: rgba(171, 188, 207) },
-    { name: 'Original amber controls and rotor', color: rgba(239, 116, 4) },
-    { name: 'Original red indicator', color: rgba(171, 7, 4) },
+    { name: 'Blue-grey collector backing', color: rgba(73, 83, 92) },
+    { name: 'Deep navy photovoltaic face', color: rgba(4, 9, 28) },
+    { name: 'Cool silver cell dividers and fasteners', color: rgba(128, 139, 150) },
+    { name: 'Original amber controls and rotor', color: rgba(220, 110, 3) },
+    { name: 'Original red indicator', color: rgba(154, 6, 4) },
     { name: 'Original green indicators', color: rgba(8, 161, 23) },
-    { name: 'Original cool ivory meter face', color: rgba(235, 239, 244) },
+    { name: 'Original cool ivory meter face', color: rgba(212, 215, 220) },
     { name: 'Korean instruction tag', texture: 0 },
     { name: 'Inset charcoal trim', color: rgba(5, 8, 13) },
   ];
@@ -113,7 +113,8 @@ export default async function make({ w: W, d: D, h: H }) {
   // Sloped collector: an inset navy front on its blue-grey backing. Its exact 2-column,
   // 3-row division is retained; each thin front rail is slightly proud of the glass face.
   tiltedBox(MAT.back, CX, CY, CZ, 0.76, 0.018, 0.916, 0.008, soft);
-  tiltedBox(MAT.panel, CX, CY, CZ, 0.72, 0.008, 0.916, 0.003, soft);
+  const panelFront = pointOnPanel(0, 0.016, 0);
+  tiltedBox(MAT.panel, panelFront[0], panelFront[1], panelFront[2], 0.72, 0.008, 0.916, 0.003, soft);
   const gridY = 0.028, gridZ = 0.916 / 6;
   // These thin rails sit a few millimetres above the dark face to avoid coplanar shimmer.
   const centerLine = roundedBox(MAT.grid, 0, gridY, 0, 0.008, 0.009, 0.88, 0.003, soft);
@@ -129,14 +130,15 @@ export default async function make({ w: W, d: D, h: H }) {
   roundedBox(MAT.dark, 0.415, 0.43, 0.325, 0.49, 0.02, 0.23, 0.009, soft);
   // Ivory analog meter and its green needle; the original warm/green button positions stay on the top.
   cylinder(MAT.ivory, 0.30, 0.457, 0.33, 0.075, 0.010, { seg: 20, res: 1 });
-  const needle = roundedBox(MAT.green, 0.31, 0.466, 0.33, 0.008, 0.004, 0.052, 0.002, soft);
-  transform(needle, { rotY: -28 });
+  const needle = roundedBox(MAT.green, 0, 0, 0, 0.008, 0.004, 0.052, 0.002, soft);
+  transform(needle, { rotY: -28, move: [0.31, 0.466, 0.33] });
+  cylinder(MAT.green, 0.31, 0.469, 0.33, 0.009, 0.005, { seg: 10, res: 1 });
   cylinder(MAT.gold, 0.44, 0.47, 0.275, 0.015, 0.03, { seg: 12, res: 1 });
   roundedBox(MAT.gold, 0.54, 0.468, 0.26, 0.08, 0.014, 0.076, 0.008, soft);
   for (let i = 0; i < 5; i++) {
     roundedBox(MAT.green, 0.42 + i * 0.045, 0.46, 0.355, 0.032, 0.010, 0.025, 0.004, soft);
   }
-  roundedBox(MAT.red, 0.31, 0.465, 0.305, 0.03, 0.014, 0.054, 0.006, soft);
+  roundedBox(MAT.red, 0.12, 0.39, 0.30, 0.086, 0.04, 0.024, 0.004, soft);
 
   // Small front label, four case screws, side cooling slots and a red lead with a connector.
   roundedBox(MAT.steel, 0.465, 0.285, 0.453, 0.28, 0.116, 0.008, 0.006, soft);
