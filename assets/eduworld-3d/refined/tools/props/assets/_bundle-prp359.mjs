@@ -16,7 +16,8 @@ function sphere(material, cx, cy, cz, radius, latitudes = 12, longitudes = 16) {
   }
   for (let lat = 0; lat < latitudes; lat++) for (let lon = 0; lon < longitudes; lon++) {
     const a = lat * (longitudes + 1) + lon, b = a + longitudes + 1;
-    indices.push(a, b, a + 1, b, b + 1, a + 1);
+    // Outward-facing winding keeps the smooth metal balls full and round in the game's renderer.
+    indices.push(a, a + 1, b, b, a + 1, b + 1);
   }
   const part = { material, positions, normals, uvs, indices,
     box: { min: [cx - radius, cy - radius, cz - radius], max: [cx + radius, cy + radius, cz + radius] } };
@@ -43,7 +44,7 @@ export default async function make(row) {
   const wood = [0.584, 0.314, 0.125];
   const blue = [0.089, 0.347, 0.631];
   const steel = [0.332 * 0.52, 0.407 * 0.52, 0.474 * 0.52];
-  const brass = [0.701 * 0.52, 0.468 * 0.52, 0.15 * 0.52];
+  const brass = [0.701 * 0.78, 0.468 * 0.78, 0.15 * 0.78];
   const rope = [0.034, 0.07, 0.125];
   const mats = brassVariant
     ? { base: 0, steel: 1, ball: 2, cord: 3, label: 4 }
@@ -103,7 +104,7 @@ export default async function make(row) {
   const ropeAnchorZ = brassVariant ? 0.155 : 0.168;
   const cordTop = topY - 0.016;
   const balls = brassVariant
-    ? [-0.216, -0.16, -0.104, -0.048].map((x) => ({ x, y: equilibriumY }))
+    ? [-0.216, -0.136, -0.056, 0.024].map((x) => ({ x, y: equilibriumY }))
     : [-0.24, -0.16, -0.08, 0, 0.08, 0.16, 0.24].map((x) => ({ x, y: equilibriumY }));
   for (const ball of balls) {
     sphere(mats.ball, ball.x, ball.y, 0, radius);

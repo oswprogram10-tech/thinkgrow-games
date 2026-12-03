@@ -1,0 +1,8 @@
+{
+ "model:ew3d-prop-edu-telescope-001": {
+  "file": "ew3d-prop-edu-telescope-001-v1.glb",
+  "refines": "30951d68d2a2f26301496580c5095a11652a9e9e90e4e9ad0ed1c60d8f7d7b78",
+  "role": "prop",
+  "path": "assets/library/educational-props/ew3d-prop-edu-telescope-001-v1.glb"
+ }
+}

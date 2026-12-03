@@ -116,9 +116,9 @@ function buildSupport(row, c, blueVariant) {
   const coilLow = blueVariant ? 0.367 : 0.342, coilHigh = blueVariant ? 0.456 : 0.424;
   for (const xs of [-1, 1]) for (const zs of [-1, 1]) {
     const x = xs * springX, z = zs * springZ;
-    rounded(c.navy, x, coilLow + 0.005, z, 0.062 * sw, 0.010, 0.062 * sd, 0.006);
+    cyl(c.steel, x, coilLow - 0.002, z, 0.026 * sw, 0.004, 'y', 10);
     coil(c.steel, x, (coilLow + coilHigh) / 2, z, 0.024 * sw, 0.0032, coilHigh - coilLow, 4, 24);
-    rounded(c.navy, x, coilHigh - 0.004, z, 0.062 * sw, 0.010, 0.062 * sd, 0.006);
+    cyl(c.steel, x, coilHigh + 0.002, z, 0.026 * sw, 0.004, 'y', 10);
   }
   roundBoard(c.stage, 0, (stageBottom + stageTop) / 2, 0,
     row.w * 0.89, stageTop - stageBottom, row.d * 0.786, 0.012);
@@ -179,8 +179,18 @@ function buildFrame(cx, cz, width, depth, baseY, topY, levels, c, options = {}) 
     rounded(postMat, cx + x, (postBottom + postTop) / 2, cz + z,
       post, postTop - postBottom, post, 0.004);
   }
-  ys.forEach((y, i) => ring(railMats[i], cx, y, cz, width, railH, depth, post));
+  ys.forEach((y, i) => {
+    if (!(options.skipTopRail && i === ys.length - 1)) ring(railMats[i], cx, y, cz, width, railH, depth, post);
+  });
   return { ys, xoff, zoff, width, depth, cx, cz };
+}
+
+function addFrameBadge(frame, mat, c) {
+  const { ys, xoff, zoff, cx, cz } = frame;
+  const x = cx - xoff, y = (ys[0] + ys[1]) / 2;
+  const faceZ = cz + zoff;
+  rounded(c.ivory, x, y, faceZ + 0.0025, 0.034, 0.032, 0.004, 0.002);
+  decal(mat, x, y, faceZ + 0.0047, 0.029, 0.027, '+z');
 }
 
 function addTowerBracing(frame, c) {
@@ -212,6 +222,8 @@ export default async function make(row) {
     { name: 'Original slate springs and steel fasteners, adjusted for metallic 0.48', color: rgba(shadeMetal([85, 104, 121])) },
     { name: 'Original red gauge needle', color: rgba([204, 39, 30]) },
     { name: 'Korean experiment label', texture: 0, color: [1, 1, 1, 1] },
+    { name: 'Red-frame A identifier', texture: 1, color: [1, 1, 1, 1] },
+    { name: 'Teal-frame B identifier', texture: 2, color: [1, 1, 1, 1] },
   ];
   const c = { charcoal: 0, navy: 1, stage: 2, ivory: 3, red: 4, teal: 5,
     yellow: 6, brass: 7, steel: 8, needle: 9 };
@@ -219,6 +231,10 @@ export default async function make(row) {
     { text: '내진 실험', size: 42, color: '#29323a' },
     { text: blueVariant ? '면진 받침 비교' : '구조 흔들림', size: 23, color: '#56483b' },
   ], { width: 320, height: 112, paper: '#fff3d5', border: blueVariant ? '#1758a1' : '#377950', radius: 12, out: [256, 90] });
+  const tagA = await labelTexture([{ text: 'A', size: 68, color: '#29323a' }],
+    { width: 128, height: 128, paper: '#fff3d5', border: '#cc271e', radius: 14, out: [64, 64] });
+  const tagB = await labelTexture([{ text: 'B', size: 68, color: '#29323a' }],
+    { width: 128, height: 128, paper: '#fff3d5', border: '#2a9a9f', radius: 14, out: [64, 64] });
 
   const info = buildSupport(row, c, blueVariant);
   buildControls(row, c, info, blueVariant, 10);
@@ -228,27 +244,34 @@ export default async function make(row) {
   const frameW = 0.276 * sx, frameD = 0.267 * sz;
   const deckTop = info.stageTop;
   if (!blueVariant) {
-    buildFrame(leftX, frameZ, frameW, frameD, 0.4785, 0.8855, 3, c,
+    const low = buildFrame(leftX, frameZ, frameW, frameD, deckTop + 0.0125, 0.8855, 3, c,
       { railMats: [c.ivory, c.ivory, c.red] });
+    addFrameBadge(low, 11, c);
     // The yellow roof is a separate original colour layer above the red rim.
-    rounded(c.yellow, leftX, 0.9125, frameZ, frameW + 0.032 * sx, 0.025, frameD + 0.025 * sz, 0.005);
+    roundBoard(c.yellow, leftX, 0.9125, frameZ, frameW + 0.032 * sx, 0.025, frameD + 0.025 * sz, 0.005);
 
-    const towerLow = deckTop + 0.0155, towerTop = row.h - 0.0395;
+    const towerLow = deckTop + 0.0125, towerTop = row.h - 0.0395;
     const tower = buildFrame(rightX, frameZ, frameW, frameD, towerLow, towerTop, 4, c,
       { postMat: c.teal, railMats: [c.ivory, c.ivory, c.ivory, c.teal] });
     addTowerBracing(tower, c);
-    rounded(c.yellow, rightX, row.h - 0.0125, frameZ,
+    addFrameBadge(tower, 12, c);
+    roundBoard(c.yellow, rightX, row.h - 0.0125, frameZ,
       frameW + 0.034 * sx, 0.025, frameD + 0.024 * sz, 0.005);
   } else {
-    const lowBase = deckTop + 0.0165;
+    const lowBase = deckTop + 0.0125;
     const lowTop = 1.0155;
-    buildFrame(leftX, frameZ, frameW, frameD, lowBase, lowTop, 4, c,
-      { railMats: [c.ivory, c.ivory, c.ivory, c.red] });
+    const low = buildFrame(leftX, frameZ, frameW, frameD, lowBase, lowTop, 4, c,
+      { railMats: [c.ivory, c.ivory, c.ivory, c.red], skipTopRail: true });
+    addFrameBadge(low, 11, c);
+    roundBoard(c.red, leftX, lowTop, frameZ, frameW, 0.027, frameD, 0.004);
 
-    const towerBase = deckTop + 0.0165, towerTop = row.h - 0.0125;
+    const towerBase = deckTop + 0.0125, towerTop = row.h - 0.0135;
     const tower = buildFrame(rightX, frameZ, frameW, frameD,
-      towerBase, towerTop, 4, c, { postMat: c.teal, railMats: [c.ivory, c.ivory, c.ivory, c.teal] });
+      towerBase, towerTop, 4, c, { postMat: c.teal, railMats: [c.ivory, c.ivory, c.ivory, c.teal], skipTopRail: true });
     addTowerBracing(tower, c);
+    addFrameBadge(tower, 12, c);
+    roundBoard(c.teal, rightX, towerTop, frameZ,
+      frameW + 0.003 * sx, 0.027, frameD + 0.003 * sz, 0.004);
 
     // Original dark isolation pads are visible beneath the blue test frames.
     for (const x of [leftX, rightX]) for (const z of [frameZ - frameD * 0.42, frameZ + frameD * 0.42]) {
@@ -256,5 +279,5 @@ export default async function make(row) {
     }
   }
 
-  return { materials, textures: [labelTexture0], bake: { strength: 0.12 } };
+  return { materials, textures: [labelTexture0, tagA, tagB], bake: { strength: 0.12 } };
 }

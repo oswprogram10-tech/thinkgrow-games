@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { allParts, cylinder, decal, roundedBox } from '../../kit.mjs';
-import { labelTexture } from '../../style.mjs';
+import { allParts, decal } from '../../kit.mjs';
+import { drawing } from '../../style.mjs';
 
 const SOURCE = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld/prop-edu-globe-001.glb';
 
@@ -26,28 +26,9 @@ function indexReader(buffer, json, binStart, accessorIndex) {
   return Array.from({ length: accessor.count }, (_, i) => buffer[read](offset + i * bytes));
 }
 
-function torus(material, radius, tube, y, segments = 16, sides = 4) {
-  const positions = [], normals = [], uvs = [], indices = [];
-  for (let i = 0; i <= segments; i++) {
-    const a = (i / segments) * Math.PI * 2;
-    for (let j = 0; j <= sides; j++) {
-      const b = (j / sides) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
-      positions.push((radius + tube * cb) * ca, y + tube * sb, (radius + tube * cb) * sa);
-      normals.push(cb * ca, sb, cb * sa);
-      uvs.push(i / segments, j / sides);
-    }
-  }
-  for (let i = 0; i < segments; i++) for (let j = 0; j < sides; j++) {
-    const p = i * (sides + 1) + j, q = p + sides + 1;
-    indices.push(p, p + 1, q + sides + 2, p, q + sides + 2, q + 1);
-  }
-  allParts().push({ material, positions, normals, uvs, indices,
-    box: { min: [-radius - tube, y - tube, -radius - tube], max: [radius + tube, y + tube, radius + tube] } });
-}
-
 export default async function make() {
   const source = readFileSync(SOURCE), { json, binStart } = glbJson(source);
-  const primitiveColors = new Map(), colorMats = new Map(), materials = [];
+  const colorMats = new Map(), materials = [];
   const keyOf = (color) => color.slice(0, 3).map((v) => v.toFixed(3)).join(',');
 
   for (const primitive of json.meshes[0].primitives) {
@@ -92,27 +73,16 @@ export default async function make() {
     }
   }
 
-  const sourceWood = colorMats.get('0:0.054,0.016,0.006');
-  const sourceBrass = colorMats.get('1:0.791,0.479,0.037');
-  const plateMaterial = materials.length;
-  materials.push({ name: 'Warm paper nameplate', color: [0.87, 0.79, 0.61, 1] });
   const labelMaterial = materials.length;
   materials.push({ name: 'Korean globe label', texture: 0 });
 
-  // A small fitted cartouche on the front of the original wooden foot.
-  roundedBox(plateMaterial, 0, 0.088, 0.264, 0.158, 0.058, 0.012, 0.008, { seg: 1, res: 0.12 });
-  const label = await labelTexture([
-    { text: '지구본', size: 46, color: '#51341e' },
-    { text: '세계와 위도·경도', size: 23, color: '#765b3b' },
-  ], { width: 320, height: 130, paper: '#f3e8ce', border: '#b99752', radius: 13, out: [256, 104] });
-  decal(labelMaterial, 0, 0.088, 0.271, 0.137, 0.045, '+z');
-
-  // Little brass fixing heads and two turned lines on the foot keep the stand feeling made, not printed.
-  for (const x of [-0.066, 0.066]) cylinder(sourceBrass, x, 0.088, 0.273, 0.0055, 0.003, { axis: 'z', seg: 8, bevel: 0.001, res: 0.02 });
-  if (sourceWood !== undefined) {
-    torus(sourceWood, 0.247, 0.0022, 0.035);
-    torus(sourceWood, 0.247, 0.0022, 0.126);
-  }
+  // A small printed cartouche sits on the +z face of the original wooden foot; its corner dots read as fasteners.
+  const label = await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="130">' +
+    '<rect x="3" y="3" width="314" height="124" rx="14" fill="#f3e8ce" stroke="#b99752" stroke-width="5"/>' +
+    '<g fill="#9b773d"><circle cx="17" cy="17" r="4"/><circle cx="303" cy="17" r="4"/><circle cx="17" cy="113" r="4"/><circle cx="303" cy="113" r="4"/></g>' +
+    '<text x="160" y="54" font-family="WenQuanYi Zen Hei" font-size="46" fill="#51341e" text-anchor="middle">지구본</text>' +
+    '<text x="160" y="96" font-family="WenQuanYi Zen Hei" font-size="23" fill="#765b3b" text-anchor="middle">세계와 위도·경도</text></svg>', 256, 104);
+  decal(labelMaterial, 0, 0.088, 0.268, 0.12, 0.045, '+z');
 
   return { materials, textures: [label], bake: { strength: 0.12 } };
 }

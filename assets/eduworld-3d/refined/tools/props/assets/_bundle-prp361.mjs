@@ -1,11 +1,28 @@
-import { box, roundedBox, cylinder, transform } from '../../kit.mjs';
+import { allParts, box, roundedBox, cylinder, transform } from '../../kit.mjs';
 
 const pivot = [0, 1.021, 0];
 const pitch = 26.565;
+const cPitch = Math.cos(pitch * Math.PI / 180);
+const sPitch = Math.sin(pitch * Math.PI / 180);
 
 function topSurface(part) {
   transform(part, { rotX: pitch, about: pivot });
   return part;
+}
+
+function reversePage(material, cx, width, depth) {
+  const local = [
+    [cx - width / 2, pivot[1] + 0.018, -depth / 2],
+    [cx + width / 2, pivot[1] + 0.018, -depth / 2],
+    [cx + width / 2, pivot[1] + 0.018, depth / 2],
+    [cx - width / 2, pivot[1] + 0.018, depth / 2],
+  ];
+  const positions = local.flatMap(([x, y, z]) => [x, pivot[1] + (y - pivot[1]) * cPitch - z * sPitch, (y - pivot[1]) * sPitch + z * cPitch]);
+  const normal = [0, -cPitch, -sPitch];
+  const ys = positions.filter((_, i) => i % 3 === 1), zs = positions.filter((_, i) => i % 3 === 2);
+  const part = { material, positions, normals: [...normal, ...normal, ...normal, ...normal], uvs: [0, 0, 1, 0, 1, 1, 0, 1],
+    indices: [0, 1, 2, 0, 2, 3], box: { min: [cx - width / 2, Math.min(...ys), Math.min(...zs)], max: [cx + width / 2, Math.max(...ys), Math.max(...zs)] } };
+  allParts().push(part);
 }
 
 function cone(material, cx, baseY, cz, radius, height, seg = 12) {
@@ -29,8 +46,7 @@ function cone(material, cx, baseY, cz, radius, height, seg = 12) {
   for (let i = 0; i < seg; i++) indices.push(cap, i + 1, i);
   const part = { material, positions, normals, uvs, indices,
     box: { min: [cx - radius, baseY, cz - radius], max: [cx + radius, baseY + height, cz + radius] } };
-  // build.mjs bakes shade and serializes the shared kit parts; register this small custom mesh there.
-  const { allParts } = await import('../../kit.mjs');
+  // Register this small custom mesh with the shared kit so it receives the same bake and export.
   allParts().push(part);
 }
 
@@ -39,7 +55,7 @@ export default async function make(row) {
   const materials = [
     { name: 'original oak', color: [0.147, 0.058, 0.019, 1] },
     // The source brass material was 45% metallic; reduce its base colour for the non-metallic output.
-    { name: 'warm brass', color: [0.435, 0.264, 0.020, 1] },
+    { name: 'warm brass', color: [0.550, 0.330, 0.026, 1] },
     { name: 'ivory pages', color: [0.922, 0.880, 0.761, 1] },
     { name: 'oxblood binding', color: [0.332, 0.009, 0.010, 1] },
     { name: 'deep blue ink', color: [0.019, 0.042, 0.089, 1] },
@@ -70,36 +86,37 @@ export default async function make(row) {
   cylinder(brass, 0, 0.706, 0.087, 0.025, 0.018, { axis: 'z', seg: 12, bevel: 0.003, res: 0.04 });
   cylinder(wood, 0, 0.706, 0.098, 0.008, 0.004, { axis: 'z', seg: 10, res: 0.04 });
 
-  // Tilted oak reading board. The pages sit on the original incline; the front stop is brass.
+  // Tilted oak reading board. Its printed reading surface remains oak; the ivory leaves are on the reverse.
   topSurface(rbox(wood, 0, pivot[1], 0, 0.80, 0.03, 0.40, 0.012, { res: 0.28 }));
   topSurface(rbox(wood, 0, pivot[1] - 0.014, -0.172, 0.80, 0.022, 0.026, 0.008, { res: 0.24 }));
   topSurface(rbox(brass, 0, pivot[1] + 0.020, 0.20, 0.78, 0.06, 0.032, 0.01, { res: 0.24 }));
 
   // The open book keeps its warm ivory leaves, separate halves, red centre binding, and exact five-rule lesson mark.
   for (const x of [-0.19, 0.19]) {
-    topSurface(rbox(page, x, pivot[1] + 0.024, 0, 0.34, 0.014, 0.36, 0.006, { res: 0.28 }));
-    // Fine layered page edges are visible along the near edge without obscuring the printed face.
-    topSurface(box(page, x, pivot[1] + 0.011, 0.145, 0.325, 0.003, 0.008));
-    topSurface(box(page, x, pivot[1] + 0.007, 0.145, 0.316, 0.002, 0.006));
+    reversePage(page, x, 0.34, 0.36);
+    // Fine ivory page edges remain distinct at the near leaf edge.
+    topSurface(box(page, x, pivot[1] - 0.021, 0.145, 0.325, 0.0012, 0.008));
+    topSurface(box(page, x, pivot[1] - 0.023, 0.145, 0.316, 0.0012, 0.006));
   }
-  topSurface(rbox(spine, 0, pivot[1] + 0.024, 0, 0.04, 0.018, 0.385, 0.006, { res: 0.20 }));
+  topSurface(rbox(spine, 0, pivot[1] + 0.023, 0, 0.04, 0.014, 0.385, 0.005, { res: 0.20 }));
   for (const z of [-0.12, -0.06, 0, 0.06, 0.12]) {
-    const rule = rbox(ink, 0.195, pivot[1] + 0.024, z, 0.25, 0.012, 0.006, 0.002, { res: 0.16 });
+    const rule = rbox(ink, 0.195, pivot[1] + 0.023, z, 0.25, 0.012, 0.006, 0.002, { res: 0.16 });
     topSurface(rule);
   }
 
   // Original small blue-and-brass reading emblem, kept on the left page.
-  topSurface(cylinder(brass, -0.19, pivot[1] + 0.025, 0, 0.045, 0.008, { seg: 20, bevel: 0.002, res: 0.04 }));
-  topSurface(cylinder(blue, -0.19, pivot[1] + 0.030, 0, 0.031, 0.006, { seg: 20, bevel: 0.002, res: 0.04 }));
-  topSurface(cylinder(brass, -0.19, pivot[1] + 0.034, 0, 0.009, 0.004, { seg: 12, res: 0.04 }));
+  topSurface(cylinder(blue, -0.19, pivot[1] + 0.019, 0, 0.09, 0.004, { seg: 24, bevel: 0.002, res: 0.04 }));
+  topSurface(cylinder(brass, -0.19, pivot[1] + 0.023, 0, 0.045, 0.008, { seg: 20, bevel: 0.002, res: 0.04 }));
+  topSurface(cylinder(blue, -0.19, pivot[1] + 0.028, 0, 0.031, 0.006, { seg: 20, bevel: 0.002, res: 0.04 }));
+  topSurface(cylinder(brass, -0.19, pivot[1] + 0.032, 0, 0.009, 0.004, { seg: 12, res: 0.04 }));
 
   // Rounded brass stop fasteners, slightly proud of the front rail to avoid z-fighting.
   for (const x of [-0.345, 0.345])
     topSurface(cylinder(brass, x, pivot[1] + 0.050, 0.199, 0.012, 0.006, { seg: 12, bevel: 0.002, res: 0.03 }));
 
   // The upright pencil/bookstop at the back keeps the original 1.25 m top point and wood/gold colours.
-  cylinder(wood, 0, 1.133, -0.207, 0.027, 0.154, { seg: 14, bevel: 0.004, res: 0.05 });
-  await cone(brass, 0, 1.21, -0.207, 0.027, 0.04, 14);
+  cone(wood, 0, 1.06, -0.207, 0.052, 0.15, 14);
+  cone(brass, 0, 1.21, -0.207, 0.027, 0.04, 14);
 
   // Restore the catalog footprint from the exact original shoe bounds if values are ever adjusted.
   // Dimensions are intentionally expressed in catalog metres; these outer shoes set x=±0.45, z=±0.325, y=0.
