@@ -127,7 +127,7 @@ function frameFace(frame, mesh, side, label, seam, cell) {
   const radius = 0.005, left = frame.min[0] + radius, right = frame.max[0] - radius;
   const bottom = frame.min[1] + radius, top = frame.max[1] - radius;
   const z = side > 0 ? frame.max[2] : frame.min[2], facing = side > 0 ? '+z' : '-z';
-  const labelW = side > 0 ? 0.29 : 0.31, labelH = side > 0 ? 0.035 : 0.031;
+  const labelW = side > 0 ? 0.34 : 0.35, labelH = side > 0 ? 0.036 : 0.031;
   const y = centre(frame)[1] - 0.002, seamY = frame.max[1] - 0.008;
   const panel = (mat, x0, y0, x1, y1) => {
     if (x1 > x0 && y1 > y0) decal(mat, (x0 + x1) / 2, (y0 + y1) / 2, z, x1 - x0, y1 - y0, facing);
@@ -184,7 +184,7 @@ async function labelAtlas(ink, paper) {
     <g fill="none" stroke="${hex(multiply(ink, 1.5))}" stroke-width="1.5">
       <rect x="5" y="5" width="502" height="54" rx="8"/><rect x="5" y="69" width="502" height="54" rx="8"/>
     </g>
-    ${text(256, 41, '입체도형 · 전개도', 31)}${text(256, 105, '입체도형 · 모서리', 31)}
+    ${text(256, 43, '입체도형 · 전개도', 36)}${text(256, 107, '입체도형 · 모서리', 36)}
     ${text(85, 169, '정육면체', 23)}${text(256, 169, '정사면체', 23)}${text(427, 169, '정팔면체', 23)}
     ${text(256, 232, '수학 교구   |   사용 후 제자리에', 24)}
   </svg>`, 512, 256);
@@ -211,11 +211,13 @@ export default async function make(row) {
     p.material = material(p.color, `${p.originalMaterial}-${colorMaterials.size}`);
     if ((p.sourceMaterial === 0 || p.sourceMaterial === 1) && p.positions.length === 36) {
       const [x, y, z] = centre(p), [w, h, d] = size(p);
-      const radius = p === frame ? 0.005 : p === top ? 0.002 : p.sourceMaterial === 1 ? 0.0025 : 0.004;
-      p.mesh = roundedBox(p.material, x, y, z, w, h, d, radius, { seg: 1, res: 2 });
+      const radius = p === frame ? 0.005 : p === top ? 0.002 : p.sourceMaterial === 1 ? 0.0025 : 0.006;
+      const segments = p.sourceMaterial === 0 ? 2 : 1;
+      p.mesh = roundedBox(p.material, x, y, z, w, h, d, radius, { seg: segments, res: 2 });
     } else retain(p, p.material);
   }
   const rubber = material(feet[0].color, 'Original charcoal rubber');
+  const sole = material(multiply(feet[0].color, 0.65), 'Rubber sole joints');
   const ink = material(multiply(feet[0].color, 1.5), 'Fine recessed hardware lines');
   const seam = material(multiply(frame.color, 0.86), 'Frame edge seam');
   const hardware = materials.length;
@@ -231,6 +233,9 @@ export default async function make(row) {
     const front = z > 0 ? 1 : -1, boltY = leg.max[1] - 0.028;
     cylinder(hardware, x, boltY, z + front * (d / 2 + 0.0008), 0.0045, 0.0016, { axis: 'z', seg: 8, res: 2 });
     box(ink, x, boltY, z + front * (d / 2 + 0.0017), 0.005, 0.0009, 0.0003);
+    for (const side of [-1, 1]) {
+      box(sole, x, foot.min[1] + 0.012, z + side * (size(foot)[2] / 2 + 0.0002), size(foot)[0] * 0.68, 0.0015, 0.0008);
+    }
   }
   // Flush laminate screws sit away from the lesson pieces, one at each corner.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -256,7 +261,7 @@ export default async function make(row) {
   } else {
     const plinths = parts.filter(p => p.sourceMaterial === 0 && p.positions.length !== 36).sort((a, b) => centre(a)[0] - centre(b)[0]);
     for (let i = 0; i < plinths.length; i++) {
-      const p = plinths[i], [x, y] = centre(p);
+      const p = plinths[i], [x] = centre(p);
       plinthLabel(p, label, [i / 3, 0.5, (i + 1) / 3, 0.75]);
       const radius = size(p)[0] / 2;
       cylinder(seam, x, p.min[1] + 0.008, 0, radius + 0.00025, 0.002, { seg: 12, caps: false, res: 2 });
