@@ -124,8 +124,43 @@ export function report(path) {
       components: components(p).map((c, j) => ({ j, points: c.positions.length / 3, center: round(c.center), size: round(c.size), color: round(c.colors.slice(0, 3)) })) })) };
 }
 
+export function verify(path) {
+  const original = readGlb(ORIGINAL), final = readGlb(path), summary = report(path);
+  delete summary.parts; delete summary.materials;
+  const target = [1.4007, 1.78, 0.8701];
+  const min = [0, 1, 2].map(k => Math.min(...original.parts.map(p => p.box.min[k])));
+  const max = [0, 1, 2].map(k => Math.max(...original.parts.map(p => p.box.max[k])));
+  const scale = target.map((v, k) => v / (max[k] - min[k]));
+  const vertices = final.parts.flatMap(p => Array.from({ length: p.positions.length / 3 }, (_, i) => p.positions.slice(i * 3, i * 3 + 3)));
+  const details = components(original.parts[2]);
+  let checked = 0, missing = 0, worstError = 0;
+  for (const [ci, part] of details.entries()) {
+    if (!((ci >= 2 && ci <= 18) || ci === 20)) continue;
+    for (let i = 0; i < part.positions.length; i += 3) {
+      const expected = part.positions.slice(i, i + 3).map((v, k) => (v - (k === 1 ? min[k] : (min[k] + max[k]) / 2)) * scale[k]);
+      let distance = Infinity;
+      for (const vertex of vertices) {
+        const d = Math.hypot(...vertex.map((v, k) => v - expected[k]));
+        if (d < distance) distance = d;
+        if (distance < 1e-8) break;
+      }
+      checked++; worstError = Math.max(worstError, distance); if (distance > 0.000003) missing++;
+    }
+  }
+  const exactSize = summary.size.every((v, k) => Math.abs(v - target[k]) < 0.000001);
+  const centered = Math.abs(summary.min[0] + summary.max[0]) < 0.000001 && Math.abs(summary.min[2] + summary.max[2]) < 0.000001;
+  const grounded = Math.abs(summary.min[1]) < 0.000001;
+  const budget = summary.points <= 6000 && summary.bytes <= 300000 && summary.textures <= 6;
+  const ok = exactSize && centered && grounded && budget && missing === 0;
+  return { ...summary, exactSize, centered, grounded, budget, lesson: { checkedSourceVertices: checked, missing, maximumPositionError: worstError }, ok };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  if (process.argv[2] === '--compact') {
+  if (process.argv[2] === '--verify') {
+    const result = verify(process.argv[3]);
+    console.log(JSON.stringify(result, null, 2));
+    if (!result.ok) process.exitCode = 1;
+  } else if (process.argv[2] === '--compact') {
     console.log(JSON.stringify(readGlb(ORIGINAL).parts.map(p => components(p).map((c, i) => ({ i, points: c.positions.length / 3, compact: compactPart(c).positions.length / 3, smooth: compactPart(c, true).positions.length / 3 }))), null, 2));
   } else {
     const result = report(process.argv[2] || ORIGINAL);
