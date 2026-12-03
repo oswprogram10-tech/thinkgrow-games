@@ -82,8 +82,9 @@ export function preservePart(component, material, scale, sphere = false) {
 }
 
 // A turned fitting with tiny eased edges; profile entries are [radius, height].
+// An array of materials assigns the original face colours to individual bands.
 export function lathe(material, profile, segments = 32, cx = 0, cz = 0) {
-  const positions = [], normals = [], uvs = [], indices = [];
+  const positions = [], normals = [], uvs = [], indices = [], groups = new Map();
   for (let j = 0; j < profile.length; j++) {
     const [r, y] = profile[j], before = profile[Math.max(0, j - 1)], after = profile[Math.min(profile.length - 1, j + 1)];
     const [nr, ny] = unit([after[1] - before[1], before[0] - after[0]]);
@@ -94,7 +95,28 @@ export function lathe(material, profile, segments = 32, cx = 0, cz = 0) {
   }
   for (let j = 0; j < profile.length - 1; j++) for (let i = 0; i < segments; i++) {
     const a = j * (segments + 1) + i, b = a + segments + 1;
-    indices.push(a, b, a + 1, a + 1, b, b + 1);
+    const triangles = [a, b, a + 1, a + 1, b, b + 1];
+    if (Array.isArray(material)) {
+      const m = material[j];
+      if (!groups.has(m)) groups.set(m, []);
+      groups.get(m).push(...triangles);
+    } else indices.push(...triangles);
+  }
+  if (Array.isArray(material)) {
+    return [...groups].map(([m, sourceIndices]) => {
+      const remap = new Map(), p = [], n = [], u = [], idx = [];
+      for (const old of sourceIndices) {
+        if (!remap.has(old)) {
+          remap.set(old, p.length / 3); p.push(...positions.slice(old * 3, old * 3 + 3));
+          n.push(...normals.slice(old * 3, old * 3 + 3)); u.push(...uvs.slice(old * 2, old * 2 + 2));
+        }
+        idx.push(remap.get(old));
+      }
+      const min = [0, 1, 2].map(a => Math.min(...p.filter((_, i) => i % 3 === a)));
+      const max = [0, 1, 2].map(a => Math.max(...p.filter((_, i) => i % 3 === a)));
+      const part = { material: m, positions: p, normals: n, uvs: u, indices: idx, box: { min, max } };
+      allParts().push(part); return part;
+    });
   }
   const min = [0, 1, 2].map(a => Math.min(...positions.filter((_, i) => i % 3 === a)));
   const max = [0, 1, 2].map(a => Math.max(...positions.filter((_, i) => i % 3 === a)));

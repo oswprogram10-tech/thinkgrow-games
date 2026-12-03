@@ -10,9 +10,12 @@ export default async function make(row) {
   const sourceMin = [0, 1, 2].map(a => Math.min(...components.map(c => c.min[a])));
   const sourceMax = [0, 1, 2].map(a => Math.max(...components.map(c => c.max[a])));
   const scale = [row.w, row.h, row.d].map((v, a) => v / (sourceMax[a] - sourceMin[a]));
-  const baseColor = sourceColor(components.find(c => c.material === 0));
+  const sourceBase = components.find(c => c.material === 0);
+  const baseColor = sourceColor(sourceBase);
+  const darkestCap = sourceBase.colors.reduce((a, b) => a[0] < b[0] ? a : b);
+  const baseCapColor = darkestCap.map((v, i) => i === 3 ? v : v * (1 - sourceBase.sourceMaterial.pbrMetallicRoughness.metallicFactor));
   const brassColor = sourceColor(orbitals[0]);
-  const BLACK = 0, BRASS = 1, RED = 2, BLUE = 3, GREEN = 4, INK = 5, TRIM = 6, TITLE = 7, LEGEND = 8, INVENTORY = 9;
+  const BLACK = 0, BRASS = 1, RED = 2, BLUE = 3, GREEN = 4, INK = 5, TRIM = 6, TITLE = 7, LEGEND = 8, INVENTORY = 9, CAPS = 10;
   const materials = [
     { name: 'Original charcoal enamel', color: baseColor },
     { name: 'Original brass, metallic compensation 0.28', color: brassColor },
@@ -24,6 +27,7 @@ export default async function make(row) {
     { name: 'Korean title plaque', texture: 0 },
     { name: 'Carbon-12 particle key', texture: 1 },
     { name: 'Museum inventory', texture: 2 },
+    { name: 'Original darker plinth end faces', color: baseCapColor },
   ];
 
   // Preserve the three source paths, cross-sections, inclinations and thicknesses.
@@ -31,8 +35,9 @@ export default async function make(row) {
   particles.forEach((c, i) => preservePart(c, i < 6 ? RED : i < 12 ? BLUE : GREEN, scale, true));
 
   // Same two-tier plinth, same 0.70 / 0.56 m diameters and 0.06 / 0.08 m heights.
-  lathe(BLACK, [[0, 0], [0.342, 0], [0.348, 0.002], [0.35, 0.006], [0.35, 0.054], [0.348, 0.058], [0.342, 0.06], [0, 0.06]], 32);
-  lathe(BLACK, [[0, 0.06], [0.273, 0.06], [0.278, 0.062], [0.28, 0.067], [0.28, 0.133], [0.278, 0.138], [0.273, 0.14], [0, 0.14]], 32);
+  const plinthBands = [CAPS, BLACK, BLACK, BLACK, BLACK, CAPS, CAPS];
+  lathe(plinthBands, [[0, 0], [0.342, 0], [0.348, 0.002], [0.35, 0.006], [0.35, 0.054], [0.348, 0.058], [0.342, 0.06], [0, 0.06]], 32);
+  lathe(plinthBands, [[0, 0.06], [0.273, 0.06], [0.278, 0.062], [0.28, 0.067], [0.28, 0.133], [0.278, 0.138], [0.273, 0.14], [0, 0.14]], 32);
   // Discreet lower molding seam and rubber contact band, within the original footprint.
   lathe(INK, [[0.349, 0.007], [0.3501, 0.009], [0.3501, 0.012], [0.349, 0.014]], 32);
   lathe(INK, [[0.279, 0.065], [0.2802, 0.067], [0.2802, 0.07], [0.279, 0.072]], 32);
@@ -73,5 +78,5 @@ export default async function make(row) {
         text(88 + i * 168, 102, ['6 p⁺', '6 n⁰', '6 e⁻'][i], 48, c)).join('')), 512, 128),
     await drawing(svg(384, 96, text(192, 39, '과학 교구  C–12', 29, gold) + text(192, 76, 'EDU · 006', 25)), 384, 96),
   ];
-  return { materials, textures, bake: { strength: 0.04 } };
+  return { materials, textures, bake: { strength: 0.01 } };
 }
