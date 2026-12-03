@@ -3,12 +3,12 @@ import { labelTexture } from '../../style.mjs';
 
 // Preserve the original's navy barrel, dark walnut legs, warm brass mount and cyan optical marking.
 const M = { navy: 0, blueBlack: 1, brass: 2, walnut: 3, cyan: 4, lens: 5, shadow: 6, brightBrass: 7, label: 8 };
-const vOpts = { seg: 2, res: 0.15, uv: 0.4 };
-const small = { seg: 1, res: 0.3, uv: 0.2 };
+const vOpts = { seg: 2, res: 0.8, uv: 0.4 };
+const small = { seg: 1, res: 0.8, uv: 0.2 };
 const ANGLE = 49;
 
 function cylinderAlong(material, p, radius, length, angle = ANGLE, options = {}) {
-  const part = cylinder(material, p[0], p[1], p[2], radius, length, { axis: 'y', seg: 16, bevel: 0.003, ...options });
+  const part = cylinder(material, p[0], p[1], p[2], radius, length, { axis: 'y', seg: 12, bevel: 0.003, res: 0.24, ...options });
   transform(part, { rotX: angle, about: p });
   return part;
 }
@@ -49,36 +49,35 @@ function trianglePlate(material) {
 
 export default async function make({ w: W, d: D, h: H }) {
   // Main inclined barrel and objective hood: their stepped silhouette follows the original.
-  rod(M.navy, [0, 1.015, -0.22], [0, 1.39, 0.245], 0.164, 0.164, 0.018);
-  cylinderAlong(M.blueBlack, [0, 1.41, 0.29], 0.094, 0.34, ANGLE, { seg: 20, bevel: 0.008, res: 0.08 });
-  cylinderAlong(M.navy, [0, 1.36, 0.23], 0.082, 0.43, ANGLE, { seg: 20, bevel: 0.006, res: 0.08 });
+  cylinderAlong(M.blueBlack, [0, 1.41, 0.2985], 0.094, 0.25, ANGLE, { seg: 14, bevel: 0.008, res: 0.24 });
+  cylinderAlong(M.navy, [0, 1.20, 0.022], 0.082, 0.59, ANGLE, { seg: 14, bevel: 0.006, res: 0.24 });
 
   // The original's broad cyan optic section, retained on the forward portion of the tube.
-  cylinderAlong(M.cyan, [0, 1.405, 0.255], 0.078, 0.17, ANGLE, { seg: 20, bevel: 0.004, res: 0.06 });
-  cylinderAlong(M.navy, [0, 1.345, 0.18], 0.083, 0.015, ANGLE, { seg: 20, bevel: 0.002, res: 0.04 });
-  cylinderAlong(M.navy, [0, 1.465, 0.33], 0.091, 0.014, ANGLE, { seg: 20, bevel: 0.002, res: 0.04 });
+  cylinderAlong(M.cyan, [0, 1.405, 0.2635], 0.078, 0.17, ANGLE, { seg: 14, bevel: 0.004, res: 0.22 });
+  cylinderAlong(M.navy, [0, 1.345, 0.18], 0.083, 0.015, ANGLE, { seg: 12, bevel: 0.002, res: 0.22 });
+  cylinderAlong(M.navy, [0, 1.465, 0.3385], 0.091, 0.014, ANGLE, { seg: 12, bevel: 0.002, res: 0.22 });
 
   // Objective rim and its four dark index marks echo the geometric pattern on the original cap.
-  const objective = [0, 1.52, 0.368];
-  cylinderAlong(M.brightBrass, objective, 0.095, 0.024, ANGLE, { seg: 20, bevel: 0.006, res: 0.06 });
+  const objective = [0, 1.5246871233, 0.3823060126];
+  cylinderAlong(M.brightBrass, objective, 0.095, 0.024, ANGLE, { seg: 14, bevel: 0.006, res: 0.22 });
   const capFront = [0, objective[1] + Math.cos(ANGLE * Math.PI / 180) * 0.014, objective[2] + Math.sin(ANGLE * Math.PI / 180) * 0.014];
-  cylinderAlong(M.brass, capFront, 0.072, 0.004, ANGLE, { seg: 20, bevel: 0, res: 0.04 });
-  const marks = [0, 45, 90, 135];
-  for (const turn of marks) {
-    const mark = roundedBox(M.navy, 0, 1.535, 0.379, 0.006, 0.046, 0.002, 0.001, small);
-    transform(mark, { rotY: turn, rotX: ANGLE, about: [0, 1.535, 0.379], move: [0, 0.004, 0.006] });
-  }
-  cylinderAlong(M.brightBrass, [0, 1.546, 0.395], 0.008, 0.004, ANGLE, { seg: 12, bevel: 0, res: 0.04 });
+  cylinderAlong(M.brass, capFront, 0.072, 0.004, ANGLE, { seg: 14, bevel: 0, res: 0.22 });
+  const frontMark = [0, capFront[1] + Math.cos(ANGLE * Math.PI / 180) * 0.005, capFront[2] + Math.sin(ANGLE * Math.PI / 180) * 0.005];
+  const markX = roundedBox(M.navy, 0, frontMark[1], frontMark[2], 0.07, 0.003, 0.01, 0.001, small);
+  const markZ = roundedBox(M.navy, 0, frontMark[1], frontMark[2], 0.01, 0.003, 0.07, 0.001, small);
+  transform(markX, { rotX: ANGLE, about: frontMark });
+  transform(markZ, { rotX: ANGLE, about: frontMark });
+  cylinderAlong(M.brightBrass, frontMark, 0.006, 0.003, ANGLE, { seg: 10, bevel: 0, res: 0.22 });
 
   // Rear eyepiece, matching the pale lens and dark ring at the original's lower end.
-  cylinderAlong(M.shadow, [0, 1.007, -0.255], 0.041, 0.06, ANGLE, { seg: 16, bevel: 0.004, res: 0.04 });
-  cylinderAlong(M.lens, [0, 1.014, -0.274], 0.021, 0.006, ANGLE, { seg: 16, bevel: 0, res: 0.04 });
-  cylinderAlong(M.brightBrass, [0, 1.025, -0.235], 0.045, 0.018, ANGLE, { seg: 16, bevel: 0.003, res: 0.04 });
+  cylinderAlong(M.shadow, [0, 1.014, -0.259], 0.041, 0.06, ANGLE, { seg: 12, bevel: 0.004, res: 0.22 });
+  cylinderAlong(M.lens, [0, 1.014, -0.259], 0.021, 0.006, ANGLE, { seg: 12, bevel: 0, res: 0.22 });
+  cylinderAlong(M.brightBrass, [0, 1.025, -0.235], 0.045, 0.018, ANGLE, { seg: 12, bevel: 0.003, res: 0.22 });
 
   // Fine barrel seams and brass adjustment bands, each wrapped around the existing tube.
-  for (const t of [0.17, 0.56, 0.78]) {
+  for (const t of [0.17, 0.56]) {
     const y = 1.015 + t * 0.505, z = -0.22 + t * 0.685;
-    cylinderAlong(M.brightBrass, [0, y, z], 0.084, 0.009, ANGLE, { seg: 16, bevel: 0.002, res: 0.04 });
+    cylinderAlong(M.brightBrass, [0, y, z], 0.084, 0.009, ANGLE, { seg: 10, bevel: 0.002, res: 0.22 });
   }
 
   // Three original dark wooden legs, with the same broad footprint and visible square-section thickness.
@@ -102,37 +101,34 @@ export default async function make({ w: W, d: D, h: H }) {
   allParts().push(plate);
   const corners = [[-0.245, 0.378, 0.122], [0.245, 0.378, 0.122], [0, 0.378, -0.247]];
   for (let i = 0; i < 3; i++) rod(M.brightBrass, corners[i], corners[(i + 1) % 3], 0.014, 0.014, 0.004);
-  for (const [x, z] of [[-0.21, 0.1], [0.21, 0.1], [0, -0.2]]) {
-    cylinder(M.brass, x, 0.388, z, 0.008, 0.006, { seg: 10, bevel: 0, res: 0.04 });
-  }
 
   // Brass central collar and the paired elevation yoke retain the telescope's original pitch axis.
-  cylinder(M.brightBrass, 0, 1.02, 0, 0.082, 0.08, { seg: 20, bevel: 0.008, res: 0.04 });
-  cylinder(M.brass, 0, 1.067, 0, 0.068, 0.018, { seg: 20, bevel: 0.003, res: 0.04 });
+  cylinder(M.brightBrass, 0, 1.02, 0, 0.082, 0.08, { seg: 14, bevel: 0.008, res: 0.22 });
+  cylinder(M.brass, 0, 1.067, 0, 0.068, 0.018, { seg: 14, bevel: 0.003, res: 0.22 });
   for (const side of [-1, 1]) {
     roundedBox(M.brass, side * 0.10, 1.135, 0, 0.04, 0.15, 0.08, 0.012, vOpts);
-    cylinder(M.brightBrass, side * 0.14, 1.18, 0, 0.038, 0.03, { axis: 'x', seg: 16, bevel: 0.004, res: 0.04 });
-    cylinder(M.brass, side * 0.158, 1.18, 0, 0.012, 0.004, { axis: 'x', seg: 12, bevel: 0, res: 0.04 });
+    cylinder(M.brightBrass, side * 0.14, 1.18, 0, 0.038, 0.03, { axis: 'x', seg: 12, bevel: 0.004, res: 0.22 });
+    cylinder(M.brass, side * 0.158, 1.18, 0, 0.012, 0.004, { axis: 'x', seg: 10, bevel: 0, res: 0.22 });
     for (const y of [1.105, 1.165]) {
-      cylinder(M.brightBrass, side * 0.122, y, 0.043, 0.006, 0.006, { axis: 'z', seg: 10, bevel: 0, res: 0.04 });
+      cylinder(M.brightBrass, side * 0.122, y, 0.043, 0.006, 0.006, { axis: 'z', seg: 8, bevel: 0, res: 0.22 });
     }
   }
   // Small original-color gold saddle beneath the barrel and a front-facing instrument badge.
   roundedBox(M.brightBrass, 0, 1.215, 0.035, 0.09, 0.025, 0.12, 0.012, small);
   roundedBox(M.brass, 0, 1.09, 0.087, 0.092, 0.041, 0.008, 0.004, small);
   decal(M.label, 0, 1.09, 0.092, 0.078, 0.029, '+z');
-  for (const x of [-0.035, 0.035]) cylinder(M.navy, x, 1.09, 0.098, 0.0035, 0.003, { axis: 'z', seg: 8, bevel: 0, res: 0.04 });
+  for (const x of [-0.035, 0.035]) cylinder(M.navy, x, 1.09, 0.098, 0.0035, 0.003, { axis: 'z', seg: 8, bevel: 0, res: 0.22 });
 
   return {
     materials: [
       { name: 'Midnight navy enamel', color: [0.012, 0.035, 0.105, 1] },
       { name: 'Deep blue-black barrel', color: [0.009, 0.018, 0.055, 1] },
-      { name: 'Aged brass', color: [0.63, 0.31, 0.018, 1] },
+      { name: 'Aged brass', color: [0.78, 0.47, 0.035, 1] },
       { name: 'Original dark walnut', color: [0.12, 0.043, 0.014, 1] },
       { name: 'Original cyan optical enamel', color: [0.035, 0.49, 0.69, 1] },
       { name: 'Pale blue glass', color: [0.48, 0.62, 0.73, 1] },
       { name: 'Optical shadow', color: [0.018, 0.02, 0.025, 1] },
-      { name: 'Warm brass highlights', color: [0.82, 0.47, 0.035, 1] },
+      { name: 'Warm brass highlights', color: [0.95, 0.58, 0.035, 1] },
       { name: 'Telescope badge', texture: 0 },
     ],
     textures: [await labelTexture([{ text: '별 관측', size: 45 }, { text: '70 mm', size: 34, color: '#705022' }], { width: 320, height: 128, paper: '#f2dfad', border: '#bf8732', radius: 12, out: [128, 64] })],
