@@ -131,8 +131,8 @@ function frontEnd(row, cfg) {
   }
   rounded(M.ivory, 0, 0.475, faceZ + 0.012, 0.27, 0.052, 0.012, 0.007);
   decal(M.label, 0, 0.475, faceZ + 0.019, 0.22, 0.040, '+z');
-  rounded(M.steel, 0, 0.125, D / 2 - 0.030, W * 0.75, 0.075, 0.060, 0.014);
-  rounded(M.ivory, 0, 0.126, D / 2 - 0.012, W * 0.52, 0.014, 0.006, 0.003);
+  rounded(M.steel, 0, cfg.base - 0.0375, D / 2 - 0.034, W * 0.75, 0.075, 0.068, 0.014);
+  rounded(M.ivory, 0, cfg.base - 0.037, D / 2 - 0.010, W * 0.52, 0.014, 0.006, 0.003);
 
   // Short, body-mounted mirrors; stems bridge directly to the side wall.
   for (const side of [-1, 1]) {
@@ -151,16 +151,15 @@ function sideDetails(cfg, labelIndex) {
     for (const z of [-0.354, -0.196]) rounded(M.orange, side * (b + 0.019), 0.973, z, 0.008, 0.218, 0.045, 0.004);
 
     // Sliding-door seams, sturdy pull and small hinge plates.
-    rounded(M.steel, side * (b + 0.011), 0.730, 0.145, 0.012, 0.018, 0.095, 0.004);
-    rounded(M.ivory, side * (b + 0.019), 0.730, 0.145, 0.006, 0.007, 0.050, 0.002);
+    rounded(M.steel, side * (b + 0.006), 0.730, 0.145, 0.012, 0.018, 0.095, 0.004);
+    rounded(M.ivory, side * (b + 0.013), 0.730, 0.145, 0.006, 0.007, 0.050, 0.002);
     for (const y of [0.66, 0.89, 1.11]) rounded(M.steel, side * (b + 0.010), y, -0.91, 0.014, 0.064, 0.032, 0.005);
-    rounded(M.steel, side * (b + 0.006), 0.54, -0.15, 0.008, 0.025, 1.12, 0.003);
 
     // Small Korean fleet label and four flush fasteners add practical finish.
     rounded(M.ivory, side * (b + 0.012), 1.164, -1.035, 0.014, 0.092, 0.280, 0.006);
     decal(labelIndex, side * (b + 0.021), 1.164, -1.035, 0.23, 0.062, side > 0 ? '+x' : '-x');
     for (const [y, z] of [[0.58, -0.51], [0.58, -0.03], [1.30, -0.51], [1.30, -0.03]]) {
-      cylinder(M.steel, side * (b + 0.013), y, z, 0.006, 0.006, { axis: 'x', seg: 6, res: 0.18 });
+      cylinder(M.steel, side * (b + 0.003), y, z, 0.006, 0.006, { axis: 'x', seg: 6, res: 0.18 });
     }
   }
 }
@@ -182,8 +181,8 @@ function rearEnd(row, cfg, labelIndex) {
   decal(labelIndex, 0, 0.483, back - 0.036, 0.205, 0.038, '-z');
 
   // Thin bumpers end at the catalog depth; there is no heavy skirt under the body.
-  rounded(M.steel, 0, 0.125, -D / 2 + 0.030, W * 0.75, 0.075, 0.060, 0.014);
-  rounded(M.ivory, 0, 0.126, -D / 2 + 0.012, W * 0.52, 0.014, 0.006, 0.003);
+  rounded(M.steel, 0, cfg.base - 0.0375, -D / 2 + 0.048, W * 0.75, 0.075, 0.096, 0.014);
+  rounded(M.ivory, 0, cfg.base - 0.037, -D / 2 + 0.010, W * 0.52, 0.014, 0.006, 0.003);
 }
 
 function roofRack(row, cfg) {
