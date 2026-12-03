@@ -1,0 +1,8 @@
+{
+ "model:ew3d-prop-edu-seismograph-sol-high-review": {
+  "file": "seismograph-sol-high-reviewed.glb",
+  "refines": "15c7d0877272f2e90f7d8e4c713fe02c6f710eca725d032cf786a90908972e5b",
+  "role": "prop",
+  "path": "assets/library/educational-props/comparisons/seismograph/seismograph-sol-high-reviewed.glb"
+ }
+}

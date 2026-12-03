@@ -93,6 +93,8 @@ export default async function make() {
   materials.push({ name: 'Bulb socket trim', color: [0.17, 0.6, 0.62, 1] });
   const LABEL = materials.length;
   materials.push({ name: 'Front apron label', texture: 0 });
+  const CONTROL_LABEL = materials.length;
+  materials.push({ name: 'Control pad legend', texture: 1 });
 
   // Flush slotted fixings anchor the small experiment board to the existing tabletop.
   for (const x of [-0.68, 0.68]) for (const z of [-0.36, 0.36]) {
@@ -105,12 +107,14 @@ export default async function make() {
   for (const x of [0.32, 0.405]) cylinder(BRASS, x, 1.261, 0, 0.032, 0.009, { axis: 'x', seg: 8, res: 0.1 });
 
   // Small insulated clips on the two faces of the original front/back experiment panel.
-  roundedBox(TERMINAL, -0.047, 1.025, 0.319, 0.032, 0.019, 0.006, 0.003, { seg: 1, res: 1 });
-  roundedBox(REVERSE, -0.047, 1.025, -0.319, 0.032, 0.019, 0.006, 0.003, { seg: 1, res: 1 });
+  roundedBox(TERMINAL, -0.047, 1.022, 0.319, 0.036, 0.024, 0.008, 0.004, { seg: 1, res: 1 });
+  roundedBox(REVERSE, -0.047, 1.022, -0.319, 0.036, 0.024, 0.008, 0.004, { seg: 1, res: 1 });
 
-  // A compact tabletop on/off switch sits clear of the lesson wires and bulb holder.
-  roundedBox(SWITCH_BASE, 0.38, 0.531, -0.335, 0.065, 0.018, 0.052, 0.007, { seg: 1, res: 1 });
-  cylinder(SWITCH, 0.38, 0.552, -0.335, 0.009, 0.026, { axis: 'y', seg: 8, res: 0.1 });
+  // A visible, color-coded control pad lives on the free front corner of the ivory bench.
+  roundedBox(SWITCH_BASE, 0.52, 0.531, 0.35, 0.16, 0.018, 0.10, 0.008, { seg: 1, res: 1 });
+  cylinder(SWITCH, 0.485, 0.551, 0.365, 0.012, 0.022, { axis: 'y', seg: 8, res: 0.1 });
+  cylinder(REVERSE, 0.555, 0.551, 0.365, 0.012, 0.022, { axis: 'y', seg: 8, res: 0.1 });
+  decal(CONTROL_LABEL, 0.52, 0.541, 0.323, 0.12, 0.024, 'up');
 
   // A narrow teal retaining ring finishes the existing lamp socket without covering its bulb.
   cylinder(SOCKET_RING, 0.548, 0.731, 0.238, 0.043, 0.008, { axis: 'y', seg: 10, res: 0.1 });
@@ -121,5 +125,10 @@ export default async function make() {
     320,
     48,
   );
-  return { materials, textures: [label], bake: { strength: 0.12 } };
+  const controlLegend = await drawing(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="96"><rect width="480" height="96" rx="12" fill="#f6eccd"/><text x="240" y="65" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="48" font-weight="bold" fill="#45635b">전원</text></svg>',
+    240,
+    48,
+  );
+  return { materials, textures: [label, controlLegend], bake: { strength: 0.12 } };
 }

@@ -97,6 +97,19 @@ export function components(part) {
   });
 }
 
+export function compactPart(part) {
+  const lookup = new Map(), positions = [], normals = [], uvs = [], colors = [], remap = [];
+  for (let i = 0; i < part.positions.length / 3; i++) {
+    const p = part.positions.slice(i * 3, i * 3 + 3), n = part.normals.slice(i * 3, i * 3 + 3), uv = part.uvs.slice(i * 2, i * 2 + 2);
+    const c = part.colors.slice(i * 3, i * 3 + 3), key = [...p, ...n, ...uv, ...c].map(v => Math.round(v * 1e6)).join(',');
+    if (!lookup.has(key)) {
+      lookup.set(key, positions.length / 3); positions.push(...p); normals.push(...n); uvs.push(...uv); colors.push(...c);
+    }
+    remap.push(lookup.get(key));
+  }
+  return { ...part, positions, normals, uvs, colors, indices: part.indices.map(i => remap[i]) };
+}
+
 export function report(path) {
   const { json, parts, bytes } = readGlb(path);
   const min = [0, 1, 2].map(k => Math.min(...parts.map(p => p.box.min[k])));
@@ -110,4 +123,12 @@ export function report(path) {
       components: components(p).map((c, j) => ({ j, points: c.positions.length / 3, center: round(c.center), size: round(c.size), color: round(c.colors.slice(0, 3)) })) })) };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(JSON.stringify(report(process.argv[2] || ORIGINAL), null, 2));
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv[2] === '--compact') {
+    console.log(JSON.stringify(readGlb(ORIGINAL).parts.map(p => components(p).map((c, i) => ({ i, points: c.positions.length / 3, compact: compactPart(c).positions.length / 3 }))), null, 2));
+  } else {
+    const result = report(process.argv[2] || ORIGINAL);
+    if (process.argv[3] === '--brief') { delete result.materials; delete result.parts; }
+    console.log(JSON.stringify(result, null, 2));
+  }
+}
