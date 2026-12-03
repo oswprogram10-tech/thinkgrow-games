@@ -97,16 +97,17 @@ export function components(part) {
   });
 }
 
-export function compactPart(part) {
+export function compactPart(part, smooth = false) {
   const lookup = new Map(), positions = [], normals = [], uvs = [], colors = [], remap = [];
   for (let i = 0; i < part.positions.length / 3; i++) {
     const p = part.positions.slice(i * 3, i * 3 + 3), n = part.normals.slice(i * 3, i * 3 + 3), uv = part.uvs.slice(i * 2, i * 2 + 2);
-    const c = part.colors.slice(i * 3, i * 3 + 3), key = [...p, ...n, ...uv, ...c].map(v => Math.round(v * 1e6)).join(',');
+    const c = part.colors.slice(i * 3, i * 3 + 3), key = (smooth ? [...p, ...c] : [...p, ...n, ...uv, ...c]).map(v => Math.round(v * 1e6)).join(',');
     if (!lookup.has(key)) {
       lookup.set(key, positions.length / 3); positions.push(...p); normals.push(...n); uvs.push(...uv); colors.push(...c);
-    }
+    } else if (smooth) { const j = lookup.get(key) * 3; for (let k = 0; k < 3; k++) normals[j + k] += n[k]; }
     remap.push(lookup.get(key));
   }
+  if (smooth) for (let i = 0; i < normals.length; i += 3) { const length = Math.hypot(...normals.slice(i, i + 3)) || 1; for (let k = 0; k < 3; k++) normals[i + k] /= length; }
   return { ...part, positions, normals, uvs, colors, indices: part.indices.map(i => remap[i]) };
 }
 
@@ -125,7 +126,7 @@ export function report(path) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === '--compact') {
-    console.log(JSON.stringify(readGlb(ORIGINAL).parts.map(p => components(p).map((c, i) => ({ i, points: c.positions.length / 3, compact: compactPart(c).positions.length / 3 }))), null, 2));
+    console.log(JSON.stringify(readGlb(ORIGINAL).parts.map(p => components(p).map((c, i) => ({ i, points: c.positions.length / 3, compact: compactPart(c).positions.length / 3, smooth: compactPart(c, true).positions.length / 3 }))), null, 2));
   } else {
     const result = report(process.argv[2] || ORIGINAL);
     if (process.argv[3] === '--brief') { delete result.materials; delete result.parts; }

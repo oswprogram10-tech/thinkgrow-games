@@ -7,9 +7,6 @@ import { ORIGINAL, readGlb, components, compactPart } from './_bundle-prp368-sou
 export default async function make(row) {
   const original = readGlb(ORIGINAL);
   const groups = original.parts.map(components);
-  const min = [0, 1, 2].map(k => Math.min(...original.parts.map(p => p.box.min[k])));
-  const max = [0, 1, 2].map(k => Math.max(...original.parts.map(p => p.box.max[k])));
-  const scale = [row.w / (max[0] - min[0]), row.h / (max[1] - min[1]), row.d / (max[2] - min[2])];
   const materials = [], textures = [], lookup = new Map();
   function material(name, color, metallic = 0) {
     const rgb = color.map(v => v * (metallic > 0.3 ? 1 - metallic : 1));
@@ -29,7 +26,8 @@ export default async function make(row) {
   const steel = sourceMaterial(groups[1][6], 'Original grey metal, metallic compensated');
   const ivory = sourceMaterial(groups[2][0], 'Original warm ivory');
   const ink = sourceMaterial(groups[2][18], 'Original recording red');
-  const woodColor = groups[0][12].colors.slice(0, 3).map(v => v * 255);
+  const toSrgb = v => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+  const woodColor = groups[0][12].colors.slice(0, 3).map(toSrgb);
   textures.push(await woodTexture({ base: woodColor, grain: WOODS.oak.grain * 0.28 }, { size: 128, marks: false }));
   const wood = materials.length; materials.push({ name: 'Orange beam, fine original-tone grain', texture: 0 });
 
@@ -40,7 +38,8 @@ export default async function make(row) {
     const shouldRound = (gi === 0 && [0, 1, 2, 3, 4, 7, 8, 10, 11, 12].includes(ci)) || (gi === 1 && [0, 1, 2, 3, 5, 7, 11].includes(ci)) || (gi === 2 && ci === 0);
     if (shouldRound) replaceBox(part, gi === 0 && ci === 12 ? wood : mat, Math.min(...part.size) * 0.12);
     else {
-      const copy = compactPart(part);
+      const smooth = (gi === 1 && ci === 12) || (gi === 2 && ci >= 12 && ci <= 18);
+      const copy = compactPart(part, smooth);
       delete copy.colors;
       allParts().push({ ...copy, material: mat });
     }
@@ -48,10 +47,10 @@ export default async function make(row) {
 
   // Mounting hardware sits on its actual support surface; nothing is detached.
   function screw(x, y, z, r = 0.008, axis = 'y') {
-    cylinder(steel, x, y, z, r, 0.004, { axis, seg: 8, res: 1 });
-    if (axis === 'y') box(rubber, x, y + 0.0022, z, r * 1.25, 0.0009, 0.0015);
-    else if (axis === 'x') box(rubber, x + 0.0022, y, z, 0.0009, 0.0015, r * 1.25);
-    else box(rubber, x, y, z + 0.0022, r * 1.25, 0.0015, 0.0009);
+    cylinder(steel, x, y, z, r, 0.004, { axis, seg: 6, res: 1 });
+    if (axis === 'y') decal(rubber, x, y + 0.0028, z, r * 1.25, 0.0015, 'up');
+    else if (axis === 'x') decal(rubber, x + 0.0028, y, z, r * 1.25, 0.0015, '+x');
+    else decal(rubber, x, y, z + 0.0028, r * 1.25, 0.0015, '+z');
   }
   for (const ci of [7, 8, 10, 11]) {
     const p = groups[0][ci], y = p.box.max[1] + 0.0015;
@@ -94,9 +93,12 @@ export default async function make(row) {
   }
 
   // Match the exact catalog rather than relying on the build's tolerance.
+  const actualMin = [0, 1, 2].map(k => Math.min(...allParts().flatMap(p => p.positions.filter((_, i) => i % 3 === k))));
+  const actualMax = [0, 1, 2].map(k => Math.max(...allParts().flatMap(p => p.positions.filter((_, i) => i % 3 === k))));
+  const scale = [row.w / (actualMax[0] - actualMin[0]), row.h / (actualMax[1] - actualMin[1]), row.d / (actualMax[2] - actualMin[2])];
   for (const part of allParts()) {
-    for (let i = 0; i < part.positions.length; i += 3) for (let k = 0; k < 3; k++) part.positions[i + k] = (part.positions[i + k] - (k === 1 ? min[k] : (min[k] + max[k]) / 2)) * scale[k];
+    for (let i = 0; i < part.positions.length; i += 3) for (let k = 0; k < 3; k++) part.positions[i + k] = (part.positions[i + k] - (k === 1 ? actualMin[k] : (actualMin[k] + actualMax[k]) / 2)) * scale[k];
     part.box = { min: [0, 1, 2].map(k => Math.min(...part.positions.filter((_, i) => i % 3 === k))), max: [0, 1, 2].map(k => Math.max(...part.positions.filter((_, i) => i % 3 === k))) };
   }
-  return { materials, textures, bake: { strength: 0.12 } };
+  return { materials, textures, bake: { strength: 0.08 } };
 }

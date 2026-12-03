@@ -66,11 +66,12 @@ export default async function make(row) {
   const svg = (w, h, content, bg = ink) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" rx="6" fill="${bg}"/>${content}</svg>`;
   const text = (x, y, value, size, color = paper) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="WenQuanYi Zen Hei, sans-serif" font-size="${size}" fill="${color}">${value}</text>`;
   const textures = [
-    await drawing(svg(512, 104, text(256, 43, '탄소 원자 모형', 33, gold) + text(256, 80, 'CARBON–12  ·  ¹²C', 25)), 512, 104),
-    await drawing(svg(512, 180,
-      text(256, 33, '탄소–12  ·  입자 살펴보기', 25, gold) +
-      ['#f74731', '#3b7ded', '#33e49a'].map((c, i) => `<circle cx="${88 + i * 168}" cy="77" r="12" fill="${c}"/>` + text(88 + i * 168, 120, ['양성자 6', '중성자 6', '전자 6'][i], 24) + text(88 + i * 168, 155, ['p⁺', 'n⁰', 'e⁻'][i], 24)).join('')), 512, 180),
+    await drawing(svg(512, 104, text(256, 72, '탄소 원자 · ¹²C', 58, gold)), 512, 104),
+    await drawing(svg(512, 128,
+      ['#f74731', '#3b7ded', '#33e49a'].map((c, i) =>
+        text(88 + i * 168, 40, ['양성자', '중성자', '전자'][i], 32) +
+        text(88 + i * 168, 102, ['6 p⁺', '6 n⁰', '6 e⁻'][i], 48, c)).join('')), 512, 128),
     await drawing(svg(384, 96, text(192, 39, '과학 교구  C–12', 29, gold) + text(192, 76, 'EDU · 006', 25)), 384, 96),
   ];
-  return { materials, textures, bake: { strength: 0.12 } };
+  return { materials, textures, bake: { strength: 0.04 } };
 }
