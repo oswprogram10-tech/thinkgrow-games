@@ -162,7 +162,8 @@ export default async function make(row) {
   function sourceMaterial(piece) {
     const key = piece.sourceMaterial + '/' + piece.color.join(',');
     if (materialMap.has(key)) return materialMap.get(key);
-    const color = piece.color.map((x, k) => k < 3 && piece.metallic > 0.3 ? x * (1 - piece.metallic) : x);
+    const compensation = (1 - piece.metallic) * (Math.max(...piece.color.slice(0, 3)) > 0.3 ? 1.1154 : 1);
+    const color = piece.color.map((x, k) => k < 3 && piece.metallic > 0.3 ? x * compensation : x);
     const index = materials.length;
     materials.push({ name: piece.sourceMaterial + ' · original ' + index, color, ...(piece.alpha === 'BLEND' ? { alpha: 'blend' } : {}) });
     materialMap.set(key, index);
@@ -219,7 +220,7 @@ export default async function make(row) {
   const filament = s(delta ? 28 : 27), winding = materials.length;
   materials.push({ name: 'Fine filament winding, original filament hue', color: materials[ACCENT].color.map((v, k) => k < 3 ? v * 0.91 : v) });
   for (let i = 1; i <= 4; i++) cylinder(winding, filament.center[0], filament.center[1], filament.box.min[2] + filament.size[2] * i / 5,
-    filament.size[0] / 2 + 0.0004, 0.0018, { axis: 'z', seg: 20, caps: false, res: 2 });
+    filament.size[0] / 2 + 0.0004, 0.0018, { axis: 'z', seg: 18, caps: false, res: 2 });
   // Recessed end screws on the substantial original tower columns.
   const towers = delta ? [16, 19, 22] : [16, 17, 18, 19];
   for (const index of towers) {
@@ -229,6 +230,10 @@ export default async function make(row) {
     }
   }
   if (delta) {
+    for (const i of towers) {
+      const post = s(i);
+      box(RUBBER, post.center[0], post.center[1], post.box.max[2] + 0.0006, 0.006, post.size[1] - 0.07, 0.0015);
+    }
     for (const i of [6, 7, 8]) {
       const carriage = s(i);
       for (const x of [-0.021, 0.021]) pin(STEEL, carriage.center[0] + x, carriage.center[1], carriage.box.max[2] + 0.001, 0.004, 0.003);
@@ -240,11 +245,17 @@ export default async function make(row) {
     // The rails are at their original equal height and original z separation.
     const head = s(10);
     sticker(atlas, 'fan', [head.center[0], head.center[1] + 0.006, head.box.max[2] + 0.0008], 0.091, 0.091);
+    for (const i of [20, 21]) {
+      const rail = s(i);
+      for (const side of [-1, 1]) cylinder(STEEL, side * (rail.size[0] / 2 - 0.012), rail.center[1], rail.center[2],
+        0.017, 0.024, { axis: 'x', seg: 8, caps: false, res: 2 });
+    }
     const glass = [s(30), s(31)];
     for (const pane of glass) {
       const side = Math.sign(pane.center[0]);
-      for (const z of [pane.box.min[2] + 0.023, pane.box.max[2] - 0.023]) {
-        round(FRAME, [pane.center[0] + side * 0.004, pane.box.min[1] + 0.031, z], [0.012, 0.024, 0.019], 0.002);
+      for (const z of [pane.box.min[2] + 0.003, pane.box.max[2] - 0.003]) {
+        round(FRAME, [pane.center[0] + side * 0.004, pane.box.min[1] + 0.031, z], [0.012, 0.024, 0.022], 0.002);
+        box(FRAME, pane.center[0] + side * 0.004, pane.box.max[1] - 0.008, z, 0.012, 0.035, 0.022);
       }
     }
     // Keep the original small brass side handle exactly on the right pane.

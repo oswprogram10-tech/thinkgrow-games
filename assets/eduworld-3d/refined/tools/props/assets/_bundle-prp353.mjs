@@ -78,7 +78,7 @@ function beamXZ(material, a, b, thick) {
 }
 
 function bolt(material, x, y, z, r = 0.006, height = 0.003) {
-  cylinder(material, x, y, z, r, height, { seg: 10, bevel: 0.0007, res: 1 });
+  cylinder(material, x, y, z, r, height, { seg: 8, bevel: 0.0007, res: 1 });
 }
 
 async function pedestal(row) {
