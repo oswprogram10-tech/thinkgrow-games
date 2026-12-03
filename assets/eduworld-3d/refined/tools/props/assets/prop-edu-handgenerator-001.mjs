@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { box, cylinder, decal, roundedBox, allParts } from '../../kit.mjs';
-import { drawing } from '../../style.mjs';
+import { drawing, woodTexture } from '../../style.mjs';
 
 const SOURCE = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld/prop-edu-handgenerator-001.glb';
 
@@ -19,7 +19,52 @@ function readAccessor(json, binary, index, width) {
   return new Float32Array(binary.buffer, start, accessor.count * width);
 }
 
-async function copyOriginal(colors, originalMaterials) {
+function weld(part) {
+  const vertices = new Map(), positions = [], normals = [], uvs = [], indices = [];
+  for (const oldIndex of part.indices) {
+    const p = part.positions.slice(oldIndex * 3, oldIndex * 3 + 3);
+    const n = part.normals.slice(oldIndex * 3, oldIndex * 3 + 3);
+    const uv = part.uvs.slice(oldIndex * 2, oldIndex * 2 + 2);
+    const key = [...p, ...n, ...uv].map((v) => v.toFixed(7)).join(',');
+    if (!vertices.has(key)) {
+      vertices.set(key, positions.length / 3);
+      positions.push(...p); normals.push(...n); uvs.push(...uv);
+    }
+    indices.push(vertices.get(key));
+  }
+  Object.assign(part, { positions, normals, uvs, indices });
+}
+
+function components(group) {
+  const triangleCount = group.indices.length / 3;
+  const parent = Array.from({ length: triangleCount }, (_, i) => i), shared = new Map();
+  const root = (i) => {
+    while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; }
+    return i;
+  };
+  for (let t = 0; t < triangleCount; t++) for (let k = 0; k < 3; k++) {
+    const index = group.indices[t * 3 + k];
+    const key = group.positions.slice(index * 3, index * 3 + 3).map((v) => v.toFixed(7)).join(',');
+    if (shared.has(key)) parent[root(t)] = root(shared.get(key));
+    else shared.set(key, t);
+  }
+  const parts = new Map();
+  for (let t = 0; t < triangleCount; t++) {
+    const key = root(t);
+    if (!parts.has(key)) parts.set(key, { positions: [], normals: [], uvs: [], indices: [] });
+    const part = parts.get(key);
+    for (let k = 0; k < 3; k++) {
+      const index = group.indices[t * 3 + k];
+      part.indices.push(part.positions.length / 3);
+      part.positions.push(...group.positions.slice(index * 3, index * 3 + 3));
+      part.normals.push(...group.normals.slice(index * 3, index * 3 + 3));
+      part.uvs.push(0, 0);
+    }
+  }
+  return [...parts.values()];
+}
+
+async function copyOriginal(materials) {
   const glb = await readFile(SOURCE);
   const jsonLength = glb.readUInt32LE(12);
   const json = JSON.parse(glb.subarray(20, 20 + jsonLength).toString());
@@ -52,83 +97,104 @@ async function copyOriginal(colors, originalMaterials) {
     }
   }
 
+  const swatches = [];
   for (const group of groups.values()) {
-    const materialInfo = originalMaterials[group.material];
+    const materialInfo = json.materials[group.material];
     const metallic = materialInfo.pbrMetallicRoughness?.metallicFactor || 0;
     const rgb = group.color.slice();
-    // Preserve the metallic source's warm painted pieces, but account for the renderer's
-    // removed metal response on its actual blue-grey steel spindle.
-    const isSteel = group.material === 1 && Math.max(...rgb) - Math.min(...rgb) < 0.18;
-    if (isSteel && metallic > 0.3) for (let k = 0; k < 3; k++) rgb[k] *= 1 - metallic;
-    const material = colors.length;
-    colors.push({ name: `${materialInfo.name} ${group.color.map((v) => Math.round(v * 255)).join('-')}`, color: [...rgb, 1] });
-    allParts().push({ ...group, material, box: bounds(group.positions) });
+    // The runner removes metallic shading, so preserve the source metal's apparent darkness.
+    if (metallic > 0.3) for (let k = 0; k < 3; k++) rgb[k] *= 1 - metallic;
+    const material = materials.length;
+    const isGrip = group.material === 0 && rgb[0] > 0.5 && rgb[0] < 0.6;
+    materials.push({ name: `${materialInfo.name} ${group.color.map((v) => Math.round(v * 255)).join('-')}`, color: [...rgb, 1], ...(isGrip ? { texture: 2 } : {}) });
+    swatches.push({ source: group.material, color: group.color, material });
+    for (const part of components(group)) {
+      const boxBounds = bounds(part.positions);
+      const size = boxBounds.min.map((v, k) => boxBounds.max[k] - v);
+      const center = boxBounds.min.map((v, k) => (boxBounds.max[k] + v) / 2);
+      const axisAlignedBox = part.indices.length === 36 && part.positions.every((v, i) =>
+        Math.min(Math.abs(v - boxBounds.min[i % 3]), Math.abs(v - boxBounds.max[i % 3])) < 1e-6);
+      if (axisAlignedBox) {
+        // Read each box's own bounds: posts, feet and the two coloured poles retain their full thickness.
+        roundedBox(material, ...center, ...size, Math.min(0.005, Math.min(...size) * 0.12), { seg: 1, res: 2 });
+      } else {
+        // Preserve every winding, wire route and the actual N/S letter geometry, not a redrawn lesson.
+        if (group.material === 2 && rgb[0] === 1 && rgb[1] < 0.9) {
+          // Smooth the existing bulb without changing any of its vertex positions or bounds.
+          for (let i = 0; i < part.positions.length; i += 3) {
+            const n = [0, 1, 2].map((k) => (part.positions[i + k] - center[k]) / (size[k] * size[k]));
+            const length = Math.hypot(...n);
+            part.normals.splice(i, 3, ...n.map((v) => v / length));
+          }
+        }
+        allParts().push({ ...part, material, box: boxBounds });
+      }
+    }
   }
+  return (source, test) => {
+    const swatch = swatches.find((s) => s.source === source && test(s.color));
+    if (!swatch) throw new Error('Original hand-generator colour not found.');
+    return swatch.material;
+  };
 }
 
-export default async function make() {
-  const glb = await readFile(SOURCE);
-  const jsonLength = glb.readUInt32LE(12);
-  const json = JSON.parse(glb.subarray(20, 20 + jsonLength).toString());
+export default async function make(row) {
   const materials = [];
-  await copyOriginal(materials, json.materials);
-
-  const BOLT = materials.length;
-  materials.push({ name: 'Soft graphite mounting screws', color: [0.24, 0.29, 0.31, 1] });
-  const SLOT = materials.length;
-  materials.push({ name: 'Screw slots', color: [0.12, 0.16, 0.18, 1] });
-  const COLLAR = materials.length;
-  materials.push({ name: 'Generator spindle bands', color: [0.23, 0.28, 0.3, 1] });
-  const BRASS = materials.length;
-  materials.push({ name: 'Crank grip ferrules', color: [0.62, 0.38, 0.14, 1] });
-  const TERMINAL = materials.length;
-  materials.push({ name: 'Red lead terminal', color: [0.8, 0.15, 0.12, 1] });
-  const REVERSE = materials.length;
-  materials.push({ name: 'Blue reverse terminal', color: [0.09, 0.35, 0.63, 1] });
-  const SWITCH_BASE = materials.length;
-  materials.push({ name: 'Ivory switch plinth', color: [1, 0.94, 0.74, 1] });
-  const SWITCH = materials.length;
-  materials.push({ name: 'Switch lever', color: [0.8, 0.15, 0.12, 1] });
-  const SOCKET_RING = materials.length;
-  materials.push({ name: 'Bulb socket trim', color: [0.17, 0.6, 0.62, 1] });
+  const swatch = await copyOriginal(materials);
+  const STEEL = swatch(1, (c) => c[0] > 0.3 && c[0] < 0.4);
+  const BRASS = swatch(1, (c) => c[0] > 0.68);
+  const IVORY = swatch(0, (c) => c[0] === 1);
+  const DARK = swatch(0, (c) => c[0] < 0.05);
+  const RED = swatch(0, (c) => c[0] > 0.7 && c[1] < 0.2);
+  const BLUE = swatch(0, (c) => c[0] < 0.1 && c[2] > 0.6);
   const LABEL = materials.length;
-  materials.push({ name: 'Front apron label', texture: 0 });
-  const CONTROL_LABEL = materials.length;
-  materials.push({ name: 'Control pad legend', texture: 1 });
+  materials.push({ name: 'Korean experiment identification', texture: 0 });
+  const INSTRUCTIONS = materials.length;
+  materials.push({ name: 'Korean hand crank instructions', texture: 1 });
 
-  // Flush slotted fixings anchor the small experiment board to the existing tabletop.
-  for (const x of [-0.68, 0.68]) for (const z of [-0.36, 0.36]) {
-    cylinder(BOLT, x, 0.525, z, 0.009, 0.006, { axis: 'y', seg: 8, res: 0.1 });
-    box(SLOT, x, 0.5285, z, 0.009, 0.001, 0.0018);
+  const screw = (x, y, z, radius = 0.009) => {
+    cylinder(STEEL, x, y, z, radius, 0.004, { axis: 'y', seg: 8, res: 1 });
+    box(DARK, x, y + 0.0024, z, radius * 1.3, 0.001, 0.002);
+  };
+  // Fixings sit on the actual raised demonstration plinth and bearing feet.
+  for (const x of [-0.622, 0.208]) for (const z of [-0.338, 0.307]) screw(x, 0.575, z);
+  for (const x of [-0.568333, 0.155]) for (const z of [-0.076, 0.076]) screw(x, 0.5957, z, 0.008);
+
+  // Lock rings follow the original spindle and wood grip, with no change to the crank silhouette.
+  for (const x of [-0.485, -0.079]) cylinder(STEEL, x, 1.054, 0, 0.029, 0.01, { axis: 'x', seg: 12, res: 1 });
+  for (const x of [0.307, 0.432]) cylinder(BRASS, x, 1.260667, 0, 0.0315, 0.007, { axis: 'x', seg: 12, res: 1 });
+
+  // The source red and blue leads still end at their original brass terminals.
+  for (const [x, insulation] of [[0.470167, RED], [0.625167, BLUE]]) {
+    cylinder(insulation, x, 0.576, 0.237667, 0.017, 0.009, { axis: 'y', seg: 10, res: 1 });
+    screw(x, 0.6005, 0.237667, 0.01);
   }
 
-  // Fine collars on the existing grey hand-generator shaft and warm wooden crank grip.
-  for (const x of [-0.46, -0.08]) cylinder(COLLAR, x, 1.054, 0, 0.029, 0.012, { axis: 'x', seg: 8, res: 0.1 });
-  for (const x of [0.32, 0.405]) cylinder(BRASS, x, 1.261, 0, 0.032, 0.009, { axis: 'x', seg: 8, res: 0.1 });
+  // Fine screw threads and ceramic ribs refine the original bulb holder, in its own colours.
+  for (const y of [0.592, 0.616, 0.640]) cylinder(BRASS, 0.547667, y, 0.237667, 0.0553, 0.004, { axis: 'y', seg: 12, res: 1 });
+  for (const y of [0.678, 0.703]) cylinder(IVORY, 0.547667, y, 0.237667, 0.0458, 0.004, { axis: 'y', seg: 12, res: 1 });
 
-  // Small insulated clips on the two faces of the original front/back experiment panel.
-  roundedBox(TERMINAL, -0.047, 1.022, 0.319, 0.036, 0.024, 0.008, 0.004, { seg: 1, res: 1 });
-  roundedBox(REVERSE, -0.047, 1.022, -0.319, 0.036, 0.024, 0.008, 0.004, { seg: 1, res: 1 });
-
-  // A visible, color-coded control pad lives on the free front corner of the ivory bench.
-  roundedBox(SWITCH_BASE, 0.52, 0.531, 0.35, 0.16, 0.018, 0.10, 0.008, { seg: 1, res: 1 });
-  cylinder(SWITCH, 0.485, 0.551, 0.365, 0.012, 0.022, { axis: 'y', seg: 8, res: 0.1 });
-  cylinder(REVERSE, 0.555, 0.551, 0.365, 0.012, 0.022, { axis: 'y', seg: 8, res: 0.1 });
-  decal(CONTROL_LABEL, 0.52, 0.541, 0.323, 0.12, 0.024, 'up');
-
-  // A narrow teal retaining ring finishes the existing lamp socket without covering its bulb.
-  cylinder(SOCKET_RING, 0.548, 0.731, 0.238, 0.043, 0.008, { axis: 'y', seg: 10, res: 0.1 });
-
-  decal(LABEL, 0.43, 0.477, 0.446, 0.34, 0.042, '+z');
+  // Printed plates stay inside the catalog footprint, clear of the existing circuit paths.
+  decal(LABEL, -0.206667, 0.548, 0.348, 0.39, 0.033, '+z');
+  decal(INSTRUCTIONS, 0.527, 0.524, -0.20, 0.29, 0.12, 'up');
   const label = await drawing(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="96"><rect width="640" height="96" rx="18" fill="#fff4d0"/><text x="320" y="66" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="49" font-weight="bold" fill="#3d5852">손발전기 · 전구 실험</text></svg>',
-    320,
-    48,
+    '<svg xmlns="http://www.w3.org/2000/svg" width="768" height="80"><rect width="768" height="80" rx="10" fill="#fff4d0"/><rect x="4" y="4" width="760" height="72" rx="8" fill="none" stroke="#bca86b" stroke-width="3"/><text x="384" y="56" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="49" font-weight="bold" fill="#3d5852">수동 발전기 · 전구 실험</text></svg>',
+    384,
+    40,
   );
-  const controlLegend = await drawing(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="96"><rect width="480" height="96" rx="12" fill="#f6eccd"/><text x="240" y="65" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="48" font-weight="bold" fill="#45635b">전원</text></svg>',
-    240,
-    48,
+  const instructions = await drawing(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="200"><rect width="480" height="200" rx="12" fill="#fff4d0"/><rect x="6" y="6" width="468" height="188" rx="9" fill="none" stroke="#6eaaa4" stroke-width="4"/><text x="240" y="86" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="43" font-weight="bold" fill="#3d5852">손잡이를 돌려요</text><text x="240" y="151" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="34" fill="#3d5852">전구가 켜져요</text></svg>',
+    288,
+    120,
   );
-  return { materials, textures: [label, controlLegend], bake: { strength: 0.12 } };
+  const grain = await woodTexture({ base: [255, 255, 255], grain: 0.025 }, { size: 128, marks: false, seed: 364 });
+
+  // The catalog is rounded to 0.1 mm. Apply that tiny correction uniformly to all source parts and details.
+  const scale = [row.w / 1.5499999523162842, row.h / 1.2940804958343506, row.d / 0.8886666893959045];
+  for (const part of allParts()) {
+    for (let i = 0; i < part.positions.length; i++) part.positions[i] *= scale[i % 3];
+    part.box = bounds(part.positions);
+    weld(part);
+  }
+  return { materials, textures: [label, instructions, grain], bake: { strength: 0.08 } };
 }

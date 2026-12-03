@@ -61,7 +61,12 @@ export function readGlb(file = ORIGINAL) {
           normals.push(...n.map(v => v / length));
         }
       }
+      const colorAccessor = primitive.attributes.COLOR_0;
+      const rawColors = colorAccessor !== undefined ? accessor(colorAccessor) : null;
+      const colorWidth = colorAccessor !== undefined && json.accessors[colorAccessor].type === 'VEC4' ? 4 : 3;
+      const colors = raw.map((_, i) => rawColors ? rawColors[Math.floor(i / 3) * colorWidth + i % 3] : 1);
       pieces.push({ name: node.name || json.meshes[node.mesh].name || `node-${index}`, node: index, primitive: primitiveIndex, material: primitive.material ?? 0,
+        colors,
         positions, normals, uvs: primitive.attributes.TEXCOORD_0 !== undefined ? accessor(primitive.attributes.TEXCOORD_0) : Array(raw.length / 3 * 2).fill(0),
         indices: primitive.indices !== undefined ? accessor(primitive.indices) : Array.from({ length: raw.length / 3 }, (_, i) => i), box: boundsOf(positions) });
     });
@@ -71,12 +76,43 @@ export function readGlb(file = ORIGINAL) {
   return { json, pieces, bytes: bytes.length, bounds: boundsOf(pieces.flatMap(p => p.positions)) };
 }
 
+export function splitComponents(piece) {
+  const parent = Array.from({ length: piece.positions.length / 3 }, (_, i) => i);
+  function root(i) { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; }
+  function join(a, b) { parent[root(a)] = root(b); }
+  const positions = new Map();
+  for (let i = 0; i < parent.length; i++) {
+    const key = piece.positions.slice(i * 3, i * 3 + 3).map(v => v.toFixed(6)).join(',');
+    if (positions.has(key)) join(i, positions.get(key)); else positions.set(key, i);
+  }
+  for (let i = 0; i < piece.indices.length; i += 3) { join(piece.indices[i], piece.indices[i + 1]); join(piece.indices[i], piece.indices[i + 2]); }
+  const groups = new Map();
+  for (let i = 0; i < parent.length; i++) { const id = root(i); if (!groups.has(id)) groups.set(id, []); groups.get(id).push(i); }
+  return [...groups.values()].map(vertices => {
+    const remap = new Map(vertices.map((v, i) => [v, i])), indices = [];
+    for (let i = 0; i < piece.indices.length; i += 3) if (remap.has(piece.indices[i])) indices.push(...piece.indices.slice(i, i + 3).map(v => remap.get(v)));
+    const take = (values, width) => vertices.flatMap(v => values.slice(v * width, v * width + width));
+    const positions = take(piece.positions, 3);
+    return { material: piece.material, positions, normals: take(piece.normals, 3), uvs: take(piece.uvs, 2), colors: take(piece.colors, 3), indices, box: boundsOf(positions) };
+  });
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const glb = readGlb(process.argv[2]);
+  const glb = readGlb(process.argv[2] === '--geometry' ? undefined : process.argv[2]);
   const round = (values) => values.map(v => +v.toFixed(6));
+  if (process.argv[2] === '--geometry') {
+    const pieces = glb.pieces.flatMap(p => splitComponents(p));
+    for (const index of process.argv.slice(3).map(Number)) {
+      const piece = pieces[index], unique = (values) => [...new Set(Array.from({ length: values.length / 3 }, (_, i) => round(values.slice(i * 3, i * 3 + 3)).join(',')))];
+      console.log(JSON.stringify({ index, vertices: unique(piece.positions), normals: unique(piece.normals) }, null, 2));
+    }
+    process.exit(0);
+  }
   console.log(JSON.stringify({ bytes: glb.bytes, KB: +(glb.bytes / 1024).toFixed(2),
     points: glb.json.meshes.reduce((n, mesh) => n + mesh.primitives.reduce((s, p) => s + glb.json.accessors[p.attributes.POSITION].count, 0), 0),
     textures: (glb.json.textures || []).length, bounds: glb.bounds,
     materials: glb.json.materials.map((m, index) => ({ index, name: m.name, ...m.pbrMetallicRoughness, alphaMode: m.alphaMode })),
-    parts: glb.pieces.map((p, index) => ({ index, name: p.name, material: p.material, points: p.positions.length / 3, center: round(p.box.center), size: round(p.box.size), min: round(p.box.min), max: round(p.box.max) })) }, null, 2));
+    parts: glb.pieces.flatMap(p => splitComponents(p)).map((p, index) => ({ index, material: p.material, points: p.positions.length / 3,
+      colors: [...new Set(Array.from({ length: p.colors.length / 3 }, (_, i) => p.colors.slice(i * 3, i * 3 + 3).map(v => +v.toFixed(5)).join(',')))],
+      center: round(p.box.center), size: round(p.box.size), min: round(p.box.min), max: round(p.box.max) })) }, null, 2));
 }
