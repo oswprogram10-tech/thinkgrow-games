@@ -3,7 +3,7 @@
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { labelTexture } from '../../style.mjs';
 
-const MAT = { table: 0, teal: 1, steel: 2, dark: 3, ochre: 4, red: 5, paper: 6, badge: 7, gold: 8 };
+const MAT = { table: 0, teal: 1, steel: 2, dark: 3, ochre: 4, red: 5, paper: 6, badge: 7, gold: 8, fastener: 9, drum: 10 };
 const C = {
   table: [1.0, 0.939, 0.738, 1],          // original warm ivory tabletop
   drum: [0.905, 0.863, 0.761, 1],         // original ivory drum body
@@ -92,12 +92,6 @@ function curvedChart(material, cx, cy, cz, radius, x0, x1, y0, y1, columns = 12)
   allParts().push(part); return part;
 }
 
-function rodAlongX(material, cx, cy, cz, length, thickness, depth, angleY = 0) {
-  const p = roundedBox(material, cx, cy, cz, length, thickness, depth, Math.min(thickness, depth) * 0.42, { seg: 1, res: 1 });
-  if (angleY) transform(p, { rotY: angleY, about: [cx, cy, cz] });
-  return p;
-}
-
 export default async function make(row) {
   const W = row.w, D = row.d, H = row.h;
   const tableTop = 0.485, tableUnderside = 0.397;
@@ -108,14 +102,14 @@ export default async function make(row) {
   const bandH = tableTop - tableUnderside;
   for (const sx of [-1, 1]) roundedBox(MAT.teal, sx * (W / 2 - 0.016), tableUnderside + bandH / 2, 0,
     0.032, bandH, D, 0.008, detail);
-  for (const sz of [-1, 1]) roundedBox(MAT.teal, 0, tableUnderside + bandH / 2, sz * (D / 2 - 0.016),
-    W - 0.032, bandH, 0.032, 0.008, detail);
+  for (const sz of [-1, 1]) roundedBox(MAT.teal, 0, tableUnderside + bandH / 2, sz * (D / 2 - 0.018),
+    W - 0.032, bandH, 0.028, 0.008, detail);
 
   // Four original dark-blue legs, with the broad little floor shoes still visible.
-  const lx = W / 2 - 0.102, lz = D / 2 - 0.102, legW = 0.044, footH = 0.037;
+  const lx = W / 2 - 0.102, lz = D / 2 - 0.102, legW = 0.055, footH = 0.037;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    roundedBox(MAT.dark, sx * lx, (tableUnderside + footH) / 2, sz * lz,
-      legW, tableUnderside - footH, legW, 0.008, detail);
+    box(MAT.dark, sx * lx, (tableUnderside + footH) / 2, sz * lz,
+      legW, tableUnderside - footH, legW);
     roundedBox(MAT.dark, sx * lx, footH / 2, sz * lz, 0.074, footH, 0.068, 0.012, detail);
   }
 
@@ -140,22 +134,24 @@ export default async function make(row) {
   const drumX = -0.138, drumY = 0.9855, drumZ = -0.037, drumR = 0.249, drumH = 0.869;
   cylinder(MAT.drum, drumX, drumY, drumZ, drumR, drumH, { seg: 28, bevel: 0.014, res: 0.18 });
   cylinder(MAT.teal, drumX, 0.566, drumZ, 0.273, 0.034, { seg: 28, bevel: 0.008, res: 0.1 });
+  cylinder(MAT.teal, drumX, 0.517, drumZ, 0.12, 0.064, { seg: 20, bevel: 0.008, res: 0.1 });
   cylinder(MAT.teal, drumX, 1.403, drumZ, 0.273, 0.034, { seg: 28, bevel: 0.008, res: 0.1 });
   cylinder(MAT.table, drumX, 1.417, drumZ, 0.249, 0.008, { seg: 28, res: 0.1 });
   // Radial registration marks and the central drive cap on the original drum top.
   for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4, mid = 0.132;
-    const p = rodAlongX(MAT.teal, drumX + Math.cos(a) * mid, 1.423, drumZ + Math.sin(a) * mid,
-      0.174, 0.009, 0.009, -a * 180 / Math.PI);
+    const cx = drumX + Math.cos(a) * mid, cz = drumZ + Math.sin(a) * mid;
+    const p = box(MAT.teal, cx, 1.423, cz, 0.174, 0.009, 0.009);
+    transform(p, { rotY: -a * 180 / Math.PI, about: [cx, 1.423, cz] });
   }
   cylinder(MAT.ochre, drumX, 1.439, drumZ, 0.027, 0.028, { seg: 12, bevel: 0.004, res: 0.1 });
 
   // Original front chart: the quiet pale strip and its distinctive red oscillation.
   curvedChart(MAT.paper, drumX, drumY, drumZ, drumR, -0.254, -0.021, 0.718, 1.274, 14);
-  const steps = 46, lowY = 0.649, highY = 1.334, centerX = -0.0725, amplitude = 0.1795;
+  const steps = 36, lowY = 0.649, highY = 1.334, centerX = -0.15, amplitude = 0.10;
   const chartPoint = (t) => {
     const y = highY - (highY - lowY) * t;
-    const x = centerX + amplitude * Math.sin(t * Math.PI * 2 * 5.5 + Math.PI / 2);
+    const x = centerX + amplitude * Math.sin(t * Math.PI * 2 * 5.5 - Math.PI / 2);
     const dx = clamp01((x - drumX) / drumR) * drumR;
     const z = drumZ + Math.sqrt(Math.max(0.001, drumR * drumR - dx * dx)) + 0.012;
     return [x, y, z];
@@ -172,13 +168,12 @@ export default async function make(row) {
 
   // Small, functional finish details: apron fasteners and a Korean identification badge.
   for (const x of [-0.63, 0.63]) for (const y of [0.414, 0.455]) {
-    cylinder(MAT.fastener, x, y, D / 2 + 0.002, 0.008, 0.004, { axis: 'z', seg: 8, res: 1 });
-    box(MAT.dark, x, y, D / 2 + 0.0045, 0.008, 0.0015, 0.0015);
+    cylinder(MAT.fastener, x, y, D / 2 - 0.002, 0.008, 0.004, { axis: 'z', seg: 8, res: 1 });
   }
   const badgeTexture = await labelTexture([{ text: '지진 기록계', size: 34, color: '#665644' }], {
     width: 320, height: 88, paper: '#f5ead0', border: '#d69b69', radius: 12, out: [256, 72],
   });
-  decal(MAT.badge, 0.0, 0.433, D / 2 + 0.004, 0.29, 0.053, '+z');
+  decal(MAT.badge, 0.0, 0.433, D / 2, 0.29, 0.053, '+z');
 
   return {
     materials: [
@@ -191,6 +186,8 @@ export default async function make(row) {
       { name: 'Recording chart', color: C.paper },
       { name: 'Korean label', texture: 0 },
       { name: 'Suspension brass', color: C.gold },
+      { name: 'Fastener heads', color: C.fastener },
+      { name: 'Ivory enamel drum', color: C.drum },
     ],
     textures: [badgeTexture],
     bake: { strength: 0.12 },
