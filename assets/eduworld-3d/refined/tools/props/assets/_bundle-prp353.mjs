@@ -136,7 +136,9 @@ async function tabletop(row) {
   const frame = rgb(9, 18, 32), panel = rgb(23, 88, 161), cream = rgb(255, 239, 188);
   const turquoise = rgb(42, 154, 159), steel = rgb(44, 54, 63), cloud = rgb(231, 220, 194);
   const apronY = 0.25, apronH = 0.065, topY = 0.289, topH = 0.012;
-  roundedBox(BLUE, 0, apronY, 0, W, apronH, D, 0.014, { seg: 2, res: 0.24 });
+  roundedBox(BLUE, 0, apronY, 0, W, apronH, D - 0.002, 0.014, { seg: 2, res: 0.24 });
+  // Tiny end returns preserve the exact catalog depth and finish the apron corners.
+  for (const sx of [-1, 1]) roundedBox(BLUE, sx * (W / 2 - 0.006), apronY, 0, 0.012, apronH, D, 0.0004, { seg: 1, res: 0.2 });
   roundedBox(TOP, 0, topY, 0, W - 0.025, topH, D - 0.025, 0.008, { seg: 2, res: 0.24 });
 
   const legX = W / 2 - 0.055, legZ = D / 2 - 0.055;
@@ -164,7 +166,7 @@ async function tabletop(row) {
   for (let i = 0; i < 3; i++) wave(CLOUD, 0.33, 0.8292 + i * 0.025, 0.0006 + i * 0.035, 0.1029, 0.0100, 0.0095, 0.0105);
 
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) bolt(4, sx * (W / 2 - 0.06), topY + topH / 2 + 0.0015, sz * (D / 2 - 0.06), 0.007, 0.003);
-  decal(LABEL, 0, apronY, D / 2 + 0.001, 0.23, 0.028, '+z');
+  decal(LABEL, 0, apronY, D / 2, 0.23, 0.028, '+z');
   // Small names sit in the clear rear edge of each sample board, away from the cloud diagrams.
   for (let i = 0; i < 3; i++) decal(7 + i, xs[i], ys[i] + 0.008, -0.075, 0.11, 0.045, 'up');
 
