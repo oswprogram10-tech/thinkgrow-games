@@ -64,11 +64,40 @@ export function originalParts(short) {
 function rounded(v) { return Array.isArray(v) ? v.map(rounded) : +v.toFixed(5); }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv[2] === '--audit') {
+    const refined = '/home/user/thinkgrow-games/assets/eduworld-3d/refined';
+    for (const short of SHORTS) {
+      const glb = readGlb(`${refined}/ew3d-${short}-v1.glb`);
+      const primitives = glb.json.meshes.flatMap(m => m.primitives);
+      const positions = primitives.flatMap(p => glb.accessor(p.attributes.POSITION));
+      const keys = new Set(positions.map(p => p.map(v => v.toFixed(6)).join(',')));
+      const min = [0, 1, 2].map(k => Math.min(...positions.map(p => p[k])));
+      const max = [0, 1, 2].map(k => Math.max(...positions.map(p => p[k])));
+      const educational = originalParts(short).filter(p => p.material === 'EduLearningDetails' &&
+        !(Math.abs(p.size[0] - 0.012) < 1e-5 && Math.abs(p.size[1] - 0.065) < 1e-5));
+      const missing = educational.flatMap(p => p.vertices.map(i => p.P[i]))
+        .filter(p => !keys.has(p.map(v => v.toFixed(6)).join(','))).length;
+      const materials = glb.json.materials.filter(m => m.name.includes(' source '));
+      const colourErrors = materials.filter(m => {
+        const original = originalParts(short).find(p => m.name === `${p.material} source ${p.color.map(v => v.toFixed(6)).join(',')}`);
+        if (!original) return true;
+        const factor = original.metal > 0.3 ? 1 - original.metal : 1;
+        return original.color.some((v, i) => Math.abs(m.pbrMetallicRoughness.baseColorFactor[i] - v * (i < 3 ? factor : 1)) > 1e-7);
+      }).length;
+      const textures = glb.json.textures?.length || 0;
+      const report = { short, bytes: glb.bytes, KB: +(glb.bytes / 1024).toFixed(1), points: positions.length,
+        textures, size: rounded([max[0] - min[0], max[2] - min[2], max[1] - min[1]]),
+        min: rounded(min), max: rounded(max), missingLessonVertices: missing, colourErrors };
+      console.log(JSON.stringify(report));
+      if (glb.bytes > 300000 || positions.length > 6000 || textures > 6 || missing || colourErrors) process.exitCode = 1;
+    }
+  } else {
   for (const short of SHORTS) {
     const parts = originalParts(short);
     console.log(short);
     for (const [index, p] of parts.entries()) console.log(JSON.stringify({ index, material: p.material, metal: p.metal,
       color: rounded(p.color), size: rounded(p.size), center: rounded(p.center), triangles: p.indices.length / 3,
       uniquePositions: new Set(p.vertices.map(i => p.P[i].map(v => v.toFixed(6)).join(','))).size }));
+  }
   }
 }
