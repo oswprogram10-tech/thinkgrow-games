@@ -1,4 +1,4 @@
-import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { labelTexture } from '../../style.mjs';
 
 const rgb = (r, g, b) => [r / 255, g / 255, b / 255, 1];
@@ -138,7 +138,7 @@ async function tabletop(row) {
   const apronY = 0.25, apronH = 0.065, topY = 0.289, topH = 0.012;
   roundedBox(BLUE, 0, apronY, 0, W, apronH, D - 0.002, 0.014, { seg: 2, res: 0.24 });
   // Tiny end returns preserve the exact catalog depth and finish the apron corners.
-  for (const sx of [-1, 1]) roundedBox(BLUE, sx * (W / 2 - 0.006), apronY, 0, 0.012, apronH, D, 0.0004, { seg: 1, res: 0.2 });
+  for (const sx of [-1, 1]) box(BLUE, sx * (W / 2 - 0.006), apronY, 0, 0.012, apronH, D);
   roundedBox(TOP, 0, topY, 0, W - 0.025, topH, D - 0.025, 0.008, { seg: 2, res: 0.24 });
 
   const legX = W / 2 - 0.055, legZ = D / 2 - 0.055;

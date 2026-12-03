@@ -71,7 +71,7 @@ function standFrame({ W, D, top, base, post, foot, bolt, label }) {
     cylinder(bolt, x, y, faceZ - 0.0025, 0.009, 0.005, { axis: 'z', seg: 8, bevel: 0.0008, res: 0.1 });
   }
   // A low, wide face plate reads as a real instrument label on the narrow rail.
-  decal(label, 0, 1.476925, postZ + 0.023075 + 0.0005, Math.min(0.42, W * 0.46), 0.036, '+z');
+  decal(label, 0, 1.476925, postZ + 0.023075 + 0.0005, Math.min(0.42, W * 0.46), 0.040, '+z');
 }
 
 function makeDouble(row, mats) {
@@ -115,8 +115,8 @@ export default async function make(row) {
   const darkMetal = rgb(0.034 * 0.52, 0.070 * 0.52, 0.125 * 0.52);
   const footColour = rgb(0.040, 0.054, 0.068);
   const label = triple
-    ? await labelTexture([{ text: '길이 비교 · 진자', size: 60, color: '#594333' }], { width: 800, height: 96, paper: '#fff8df', border: '#bd8650', radius: 12, out: [512, 48] })
-    : await labelTexture([{ text: '관절 이중 진자', size: 60, color: '#594333' }], { width: 800, height: 96, paper: '#fff8df', border: '#bd8650', radius: 12, out: [512, 48] });
+    ? await labelTexture([{ text: '길이 비교 · 진자', size: 74, color: '#4e3929' }], { width: 800, height: 108, paper: '#fff4d3', border: '#ad7040', radius: 12, out: [512, 48] })
+    : await labelTexture([{ text: '관절 이중 진자', size: 74, color: '#4e3929' }], { width: 800, height: 108, paper: '#fff4d3', border: '#ad7040', radius: 12, out: [512, 48] });
   if (triple) {
     const mats = {
       foot: 0, teal: 1, brown: 2, post: 3, string: 4, red: 5, orange: 6, yellow: 7, label: 8,

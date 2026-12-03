@@ -6,6 +6,7 @@ const OUTPUT = new URL('../../../', import.meta.url);
 const catalog = [[1.1, 0.7, 0.49], [1.1, 0.7, 0.7213]];
 const vertexKey = (p) => p.map((v) => v.toFixed(7)).join(',');
 const triangleKey = (points) => points.map(vertexKey).sort().join('|');
+const colorKey = (color) => color.map((v) => v.toFixed(6)).join(',');
 const atlasHashes = [];
 
 for (const [model, short] of SHORTS.entries()) {
@@ -19,26 +20,29 @@ for (const [model, short] of SHORTS.entries()) {
   const triangleSet = new Map();
   for (const primitive of primitives) {
     const P = accessorValues(output, primitive.attributes.POSITION);
+    const N = accessorValues(output, primitive.attributes.NORMAL);
     const I = accessorValues(output, primitive.indices).flat();
+    const material = json.materials[primitive.material].pbrMetallicRoughness.baseColorFactor;
     for (let i = 0; i < I.length; i += 3) {
-      const key = triangleKey(I.slice(i, i + 3).map((j) => P[j]));
+      const key = `${triangleKey(I.slice(i, i + 3).map((j) => P[j]))}#${colorKey(material)}`;
       triangleSet.set(key, (triangleSet.get(key) || 0) + 1);
     }
     for (const i of I) assert(i < P.length, `${short}: invalid geometry index`);
+    for (const normal of N) assert(Math.abs(Math.hypot(...normal) - 1) < 0.001, `${short}: invalid surface normal`);
   }
   let sourceLessonTriangles = 0;
   for (const part of sourceParts(original)) {
-    if (part.material === 0 || (part.material === 1 && part.max[1] < 0.26)) continue;
-    for (let i = 0; i < part.indices.length; i += 3) {
-      const key = triangleKey(part.indices.slice(i, i + 3).map((j) => part.positions[j]));
-      assert(triangleSet.get(key) > 0, `${short}: missing original lesson triangle`);
-      triangleSet.set(key, triangleSet.get(key) - 1);
-      sourceLessonTriangles++;
-    }
     const metallic = part.sourceMaterial.pbrMetallicRoughness?.metallicFactor || 0;
     const factor = metallic > 0.3 ? 1 - metallic : 1;
     const expected = part.color.map((v, k) => k < 3 ? v * factor : v);
-    assert(json.materials.some((m) => m.pbrMetallicRoughness.baseColorFactor.every((v, k) => Math.abs(v - expected[k]) < 1e-6)), `${short}: missing original lesson colour`);
+    assert(json.materials.some((m) => m.pbrMetallicRoughness.baseColorFactor.every((v, k) => Math.abs(v - expected[k]) < 1e-6)), `${short}: missing original part colour`);
+    if (part.material === 0 || (part.material === 1 && part.max[1] < 0.26)) continue;
+    for (let i = 0; i < part.indices.length; i += 3) {
+      const key = `${triangleKey(part.indices.slice(i, i + 3).map((j) => part.positions[j]))}#${colorKey(expected)}`;
+      assert(triangleSet.get(key) > 0, `${short}: original lesson triangle or its face colour changed`);
+      triangleSet.set(key, triangleSet.get(key) - 1);
+      sourceLessonTriangles++;
+    }
   }
   assert(points <= 6000, `${short}: ${points} points > 6000`);
   assert(output.bytes <= 300000, `${short}: ${output.bytes} bytes > 300000`);
@@ -50,7 +54,9 @@ for (const [model, short] of SHORTS.entries()) {
   assert(Math.abs(box.center[0]) < 1e-7 && Math.abs(box.center[2]) < 1e-7, `${short}: not centered`);
   for (const image of json.images || []) {
     const view = json.bufferViews[image.bufferView];
-    atlasHashes.push(createHash('sha256').update(output.binary.subarray(view.byteOffset, view.byteOffset + view.byteLength)).digest('hex'));
+    const bytes = output.binary.subarray(view.byteOffset, view.byteOffset + view.byteLength);
+    assert(image.mimeType === 'image/png' && bytes.readUInt32BE(16) <= 512 && bytes.readUInt32BE(20) <= 512, `${short}: oversize texture`);
+    atlasHashes.push(createHash('sha256').update(bytes).digest('hex'));
   }
   console.log(JSON.stringify({ short, bytes: output.bytes, KB: +(output.bytes / 1024).toFixed(2), points,
     textures: json.textures?.length || 0, size: size.map((v) => +v.toFixed(7)), floor: box.min[1],

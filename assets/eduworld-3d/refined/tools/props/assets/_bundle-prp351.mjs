@@ -1,4 +1,4 @@
-import { allParts, box, cylinder, decal, roundedBox } from '../../kit.mjs';
+import { allParts, box, cylinder, decal, roundedBox, transform } from '../../kit.mjs';
 import { drawing, PALETTE } from '../../style.mjs';
 import { ORIGINALS, readGlb, sourceParts } from './_bundle-prp351-source.mjs';
 
@@ -68,6 +68,26 @@ function copyLessonPart(part, material) {
     box: { min: [...part.min], max: [...part.max] } });
 }
 
+function smoothOrganicNormals(part) {
+  // Angle-weighted normals soften the original low-poly insect surfaces.
+  // Positions, triangles, silhouettes and each part's measured bounds stay exact.
+  const accumulated = new Map(), key = (p) => p.map((v) => v.toFixed(7)).join(',');
+  const unit = (v) => { const length = Math.hypot(...v) || 1; return v.map((n) => n / length); };
+  const sub = (a, b) => a.map((v, k) => v - b[k]);
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  for (let t = 0; t < part.indices.length; t += 3) {
+    const P = part.indices.slice(t, t + 3).map((i) => part.positions[i]);
+    const normal = unit(cross(sub(P[1], P[0]), sub(P[2], P[0])));
+    for (let i = 0; i < 3; i++) {
+      const a = unit(sub(P[(i + 1) % 3], P[i])), b = unit(sub(P[(i + 2) % 3], P[i]));
+      const angle = Math.acos(Math.max(-1, Math.min(1, a.reduce((sum, v, k) => sum + v * b[k], 0))));
+      const id = key(P[i]), sum = accumulated.get(id) || [0, 0, 0];
+      accumulated.set(id, sum.map((v, k) => v + normal[k] * angle));
+    }
+  }
+  return { ...part, normals: part.positions.map((p) => unit(accumulated.get(key(p)))) };
+}
+
 function furniturePart(part, material) {
   const [x, y, z] = part.center, [w, h, d] = part.size;
   const isFoot = part.max[1] < 0.06, isLeg = part.material === 1;
@@ -112,9 +132,14 @@ function smallDetails(parts, { frame, ivory, metal, atlas, groove }) {
   roundedBox(ivory, 0, 0.3258, 0.313, 0.40, 0.0016, 0.035, 0.0005, { seg: 1, res: 1 });
   atlasDecal(atlas, 0, -0.06, 0.3268, 0.313, 0.26, 0.031, 'up');
   atlasDecal(atlas, 7, 0.138, 0.3268, 0.313, 0.112, 0.028, 'up');
+  // The same short title is readable from the reverse of the exhibit.
+  roundedBox(ivory, 0, 0.3258, -0.313, 0.25, 0.0016, 0.029, 0.0005, { seg: 1, res: 1 });
+  const rearTitle = atlasDecal(atlas, 0, 0, 0.3268, -0.313, 0.24, 0.026, 'up');
+  transform(rearTitle, { rotY: 180, about: [0, 0.3268, -0.313] });
 
   // Flush top fixings, compact leg sockets, and the feet's molded sole seam.
   for (const x of [-0.493, 0.493]) for (const side of [-1, 1]) {
+    cylinder(metal, x, 0.32525, side * 0.302, 0.0047, 0.0005, { seg: 8, res: 1 });
     screw(metal, x, 0.3257, side * 0.302, 0.003, 'up', groove);
     for (const z of [-0.295, 0.295]) {
       box(metal, x, 0.012, z + side * 0.0421, 0.066, 0.0015, 0.0014);
@@ -144,7 +169,7 @@ function smallDetails(parts, { frame, ivory, metal, atlas, groove }) {
     stem(frame, p.center[0], p.center[2], stand.max[1], p.min[1] + 0.001);
   }
   if (tall) {
-    for (const x of [0.30, 0.38]) stem(frame, x, 0, 0.595, 0.641, 0.003);
+    stem(metal, 0.35, 0, 0.595, 0.641, 0.004);
   } else {
     stem(metal, -0.28, 0.17, 0.365, 0.405, 0.003);
     stem(frame, 0.24, 0.17, 0.365, 0.374, 0.003);
@@ -173,7 +198,11 @@ export default async function make(row) {
     // Only the fourteen/thirteen original furniture boxes are softened.
     // Dark nymph appendages (also metal) remain part of the exact source lesson.
     if (part.material === 0 || (part.material === 1 && part.max[1] < 0.26)) furniturePart(part, mat);
-    else copyLessonPart(part, mat);
+    else {
+      const isGoldArrow = part.color[0] > 0.65 && part.color[1] > 0.4 && part.color[2] < 0.2;
+      const organic = part.material === 2 && part.size[1] > 0.01 && !isGoldArrow;
+      copyLessonPart(organic ? smoothOrganicNormals(part) : part, mat);
+    }
   }
   const getPartMat = (predicate, name) => {
     const p = parts.find(predicate);
