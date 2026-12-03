@@ -136,9 +136,9 @@ function frontEnd(row, cfg) {
 
   // Short, body-mounted mirrors; stems bridge directly to the side wall.
   for (const side of [-1, 1]) {
-    rounded(M.steel, side * (b + 0.020), 0.948, cfg.frontZ - 0.115, 0.045, 0.016, 0.018, 0.005);
-    rounded(M.body, side * (b + 0.044), 0.981, cfg.frontZ - 0.115, 0.048, 0.082, 0.105, 0.012);
-    rounded(M.glass, side * (b + 0.070), 0.982, cfg.frontZ - 0.115, 0.006, 0.050, 0.073, 0.006);
+    rounded(M.steel, side * (b + 0.012), 0.950, cfg.frontZ - 0.115, 0.030, 0.028, 0.024, 0.006);
+    rounded(M.body, side * (b + 0.039), 0.981, cfg.frontZ - 0.115, 0.048, 0.082, 0.105, 0.012);
+    rounded(M.glass, side * (b + 0.064), 0.982, cfg.frontZ - 0.115, 0.006, 0.050, 0.073, 0.006);
   }
 }
 
@@ -158,9 +158,6 @@ function sideDetails(cfg, labelIndex) {
     // Small Korean fleet label and four flush fasteners add practical finish.
     rounded(M.ivory, side * (b + 0.012), 1.164, -1.035, 0.014, 0.092, 0.280, 0.006);
     decal(labelIndex, side * (b + 0.021), 1.164, -1.035, 0.23, 0.062, side > 0 ? '+x' : '-x');
-    for (const [y, z] of [[0.58, -0.51], [0.58, -0.03], [1.30, -0.51], [1.30, -0.03]]) {
-      cylinder(M.steel, side * (b + 0.003), y, z, 0.006, 0.006, { axis: 'x', seg: 6, res: 0.18 });
-    }
   }
 }
 

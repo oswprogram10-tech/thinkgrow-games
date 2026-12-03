@@ -46,7 +46,7 @@ function ellipsoid(material, center, radii, rings = 4, sides = 8) {
 
 // Original GLBs duplicate each triangle's vertices. Weld only within one physical
 // part; smoothing ellipsoids changes normals while retaining every source position.
-function copyPart(source, material, smooth = false, ceramic = false) {
+function copyPart(source, material, smooth = false, ceramic = false, mapping = null) {
   const P = [], N = [], U = [], I = [], vertices = new Map();
   for (const i of source.indices) {
     const position = source.P[i];
@@ -60,8 +60,10 @@ function copyPart(source, material, smooth = false, ceramic = false) {
     if (!vertices.has(key)) {
       vertices.set(key, P.length / 3);
       P.push(...position); N.push(...normal);
-      U.push(ceramic ? Math.atan2(position[2] - source.center[2], position[0] - source.center[0]) / (Math.PI * 2) + 0.5 : 0,
-        ceramic ? (position[1] - source.min[1]) / source.size[1] : 0);
+      U.push(mapping ? (position[0] - source.min[0]) / source.size[0]
+        : ceramic ? Math.atan2(position[2] - source.center[2], position[0] - source.center[0]) / (Math.PI * 2) + 0.5 : 0,
+        mapping ? (position[2] - source.min[2]) / source.size[2]
+          : ceramic ? (position[1] - source.min[1]) / source.size[1] : 0);
     }
     I.push(vertices.get(key));
   }
@@ -86,6 +88,47 @@ function atlasDecal(material, x, y, z, width, height, tile, facing = 'up') {
   return part;
 }
 
+function topSurface(source, x, z) {
+  let height = -Infinity;
+  for (let i = 0; i < source.indices.length; i += 3) {
+    const [a, b, c] = source.indices.slice(i, i + 3).map(index => source.P[index]);
+    const denominator = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+    if (Math.abs(denominator) < 1e-10) continue;
+    const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / denominator;
+    const v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / denominator;
+    if (u >= -1e-5 && v >= -1e-5 && u + v <= 1.00001) height = Math.max(height, u * a[1] + v * b[1] + (1 - u - v) * c[1]);
+  }
+  return height;
+}
+
+function fittedLeafVeins(source, material) {
+  const P = [], N = [], U = [], I = [];
+  const unique = new Map(source.vertices.map(i => [source.P[i].join(','), source.P[i]]));
+  const points = [...unique.values()].sort((a, b) => a[1] - b[1]);
+  const root = points[0], tip = points[3], edges = points.slice(1, 3);
+  const mix = (a, b, t) => a.map((v, i) => v + t * (b[i] - v));
+  // Original leaves already have a raised midrib. Add only the finer branching
+  // veins, projected directly onto the original four-vertex leaf surfaces.
+  for (const edge of edges) for (const t of [0.30, 0.59]) {
+    const a = mix(root, tip, t), b = t < 0.5 ? mix(mix(root, tip, 0.52), edge, 0.7) : mix(mix(edge, tip, 0.55), mix(root, tip, 0.8), 0.2);
+    const length = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    const dx = -(b[2] - a[2]) / length * 0.0006, dz = (b[0] - a[0]) / length * 0.0006;
+    const base = P.length / 3;
+    for (const [at, sign] of [[a, -1], [a, 1], [b, -1], [b, 1]]) {
+      const x = at[0] + sign * dx, z = at[2] + sign * dz, y = topSurface(source, x, z);
+      if (!Number.isFinite(y)) throw Error('Cannot attach vein to original leaf surface');
+      P.push(x, y + 0.001, z); N.push(0, 1, 0); U.push(0, 0);
+    }
+    I.push(base, base + 3, base + 1, base, base + 2, base + 3);
+  }
+  // The two leaf sides have opposite x/z orientation; enforce upward winding.
+  for (let i = 0; i < I.length; i += 3) {
+    const [a, b, c] = I.slice(i, i + 3).map(index => P.slice(index * 3, index * 3 + 3));
+    if ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) < 0) [I[i + 1], I[i + 2]] = [I[i + 2], I[i + 1]];
+  }
+  const part = mesh(material, P, N, U, I); part.decal = true;
+}
+
 async function sharedTextures() {
   const paper = hex(PALETTE.ivory), ink = hex(PALETTE.navy), border = hex(PALETTE.sand);
   const text = (x, y, size, value) => `<text x="${x}" y="${y}" font-family="Noto Sans CJK KR, WenQuanYi Zen Hei" font-size="${size}" text-anchor="middle" fill="${ink}">${value}</text>`;
@@ -96,7 +139,17 @@ async function sharedTextures() {
     <path d="M8 126H504 M256 132V248" stroke="${border}" stroke-width="2"/>
     ${text(128, 184, 30, '관찰 꽃')}${text(128, 222, 20, 'SCIENCE')}
     ${text(384, 184, 30, '관찰 모형')}${text(384, 222, 20, 'SCIENCE')}
-  </svg>`, 512, 256), await paintTexture([255, 255, 255], { size: 128, seed: 357, chips: 1 })];
+  </svg>`, 512, 256), await paintTexture([255, 255, 255], { size: 128, seed: 357, chips: 1 }),
+  await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128">
+    <rect width="256" height="128" fill="white"/>
+    <g fill="none" stroke="#efefef" stroke-width="1.4" opacity="0.68">
+      <path d="M12 64 Q128 55 244 64 M28 57 Q130 29 224 37 M28 71 Q130 99 224 91"/>
+    </g></svg>`, 256, 128),
+  await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128">
+    <rect width="128" height="128" fill="white"/>
+    <g fill="none" stroke="#dedede" stroke-width="1.6" opacity="0.55">
+      <path d="M20 65 Q58 35 108 54 M20 65 Q64 67 108 54 M20 65 Q62 91 101 83 M49 49 L57 66 L63 84 M78 44 L83 61 L86 87"/>
+    </g></svg>`, 128, 128)];
 }
 
 export default async function make(row) {
@@ -128,6 +181,7 @@ export default async function make(row) {
   const petal = first(p => near(p.size[0], 0.18));
   const mIvory = materialOf(ivory), mTerra = materialOf(terra), mLeaf = materialOf(leaf), mStem = materialOf(stem);
   const mPollen = materialOf(pollen), mSoil = materialOf(soil), mDark = materialOf(dark), mPetal = materialOf(petal);
+  materials[mPetal].texture = 2;
 
   for (const part of source) {
     const material = materialOf(part);
@@ -145,7 +199,9 @@ export default async function make(row) {
       roundedBox(material, ...part.center, ...part.size, radius, { seg: 1, res: 2 });
     } else {
       const organic = part.material === 'EduLearningDetails' && (part.indices.length / 3 === 120 || part.indices.length / 3 === 48 || part.indices.length / 3 === 36);
-      copyPart(part, material, organic, part.material === 'EduPaintWood');
+      const wing = near(part.color[0], 0.73791) && near(part.size[1], 0.02);
+      if (wing) materials[material].texture = 3;
+      copyPart(part, material, organic, part.material === 'EduPaintWood', (material === mPetal || wing) ? 'top' : null);
     }
   }
 
@@ -177,12 +233,9 @@ export default async function make(row) {
     rod(mStem, [x + 0.015, 0.671, z], [x, 0.717, z], 0.0065, 7);
   }
 
-  // Raised midribs follow, rather than replace, all of the source leaves.
-  for (const p of source.filter(p => p.material === 'EduLearningDetails' && p.size[0] > 0.08 && p.size[0] < 0.11 && near(p.color[0], leaf.color[0]))) {
-    const outward = p.center[0] < (beeVariant ? Math.round(p.center[0] / 0.25) * 0.25 : 0) ? -1 : 1;
-    const a = [p.center[0] - outward * p.size[0] * 0.35, p.center[1] + 0.004, p.center[2] + 0.007];
-    const b = [p.center[0] + outward * p.size[0] * 0.35, p.center[1] + 0.014, p.center[2] + 0.002];
-    rod(mStem, a, b, 0.001, 5);
+  // Fine veins are fitted to the original leaves around their existing midribs.
+  for (const p of source.filter(p => p.material === 'EduLearningDetails' && p.indices.length === 12 && p.size[0] > 0.08)) {
+    fittedLeafVeins(p, mLeaf);
   }
 
   // Anthers retain the original six positions per flower. Tiny pollen dimples are
