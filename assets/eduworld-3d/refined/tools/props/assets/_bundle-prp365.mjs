@@ -216,7 +216,7 @@ export default async function make(row) {
   // Small, practical surface details: labels, screws, cap grip and printed scale.
   label(LABEL, LABELS.rack, .33, .270, .1225, .21, .016);
   label(LABEL, LABELS.rack, .5418, .185, 0, .185, .046, '+x');
-  label(LABEL, LABELS.tray, .315, .048, .3515, .22, .022);
+  label(LABEL, LABELS.tray, .315, .0335, .290, .22, .032, 'up');
   vesselLabel(LABEL, LABELS.bottle, .04, .110, .22, .050, .059, () => .044);
   vesselLabel(LABEL, LABELS.bulb, -.14, .221, .18, .064, .044, y => Math.sqrt(.11 ** 2 - (y - .18) ** 2));
   vesselLabel(LABEL, LABELS.cylinder, -.44, .131, .18, .048, .039, () => .042);

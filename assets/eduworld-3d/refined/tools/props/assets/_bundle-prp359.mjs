@@ -68,9 +68,7 @@ export default async function make(row) {
   // The second original has an offset, narrower blue plinth; the overall cradle stays centred by its long rails.
   const baseX = brassVariant ? -0.02994 : 0;
   const baseW = brassVariant ? 0.84012 : W;
-  // Recess the +z face by the plaque offset so its printed surface stays flush with the catalog depth.
-  roundedBox(mats.base, baseX, baseH / 2, -0.00075, baseW, baseH, D - 0.0015, 0.012,
-    { seg: 2, res: 0.12 });
+  roundedBox(mats.base, baseX, baseH / 2, 0, baseW, baseH, D, 0.012, { seg: 2, res: 0.12 });
 
   const railRadius = brassVariant ? 0.0205 : 0.022;
   const topY = H - railRadius;
@@ -153,7 +151,7 @@ export default async function make(row) {
       { text: '뉴턴의 요람', size: 39 },
       { text: '목재 7구 · 운동 실험', size: 30, color: '#77503b' },
     ], { width: 440, height: 140, paper: '#fff5e3', border: '#986a49', radius: 16, out: [256, 82] });
-  decal(mats.label, baseX, baseH * 0.52, D / 2, 0.245, 0.055, '+z');
+  decal(mats.label, baseX, baseH * 0.52, D / 2 + 0.0015, 0.245, 0.055, '+z');
 
   return { materials, textures: [plaque], bake: { strength: 0.12 } };
 }
