@@ -92,7 +92,7 @@ async function sharedTextures() {
   return [await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
     <rect width="512" height="256" fill="${paper}"/>
     <rect x="4" y="4" width="504" height="104" rx="12" fill="none" stroke="${border}" stroke-width="3"/>
-    ${text(256, 53, 38, '꽃가루받이')}${text(256, 86, 19, '꽃의 구조를 관찰해요')}
+    ${text(256, 73, 48, '꽃가루받이')}
     <path d="M8 126H504 M256 132V248" stroke="${border}" stroke-width="2"/>
     ${text(128, 184, 30, '관찰 꽃')}${text(128, 222, 20, 'SCIENCE')}
     ${text(384, 184, 30, '관찰 모형')}${text(384, 222, 20, 'SCIENCE')}
@@ -134,7 +134,13 @@ export default async function make(row) {
     const boxPart = part.material === 'EduPaintWood' && (near(part.size[1], 0.055) || near(part.size[1], 0.065) || near(part.size[1], 0.012));
     const leg = part.material === 'EduMetal' && near(part.size[1], 0.18);
     const stripe = part.material === 'EduLearningDetails' && near(part.size[0], 0.012) && near(part.size[1], 0.065);
-    if (boxPart || leg || stripe) {
+    if (boxPart && near(part.size[1], 0.065)) {
+      // The source apron gains a shallow inset for its identification plate. Its
+      // outer x/z extents and original frame colour remain exactly unchanged.
+      roundedBox(material, 0, part.center[1], -0.002, part.size[0], part.size[1], part.size[2] - 0.004, 0.004, { seg: 1, res: 2 });
+      for (const side of [-1, 1]) box(material, side * 0.345, 0.25, 0.348, 0.31, 0.065, 0.004);
+      for (const y of [0.2225, 0.2775]) box(material, 0, y, 0.348, 0.38, 0.010, 0.004);
+    } else if (boxPart || leg || stripe) {
       const radius = leg ? 0.003 : stripe ? 0.0035 : near(part.size[1], 0.012) ? 0.003 : 0.004;
       roundedBox(material, ...part.center, ...part.size, radius, { seg: 1, res: 2 });
     } else {
@@ -144,7 +150,8 @@ export default async function make(row) {
   }
 
   const label = materials.push({ name: 'Shared Korean science labels', texture: 0 }) - 1;
-  atlasDecal(label, 0, 0.2965, 0.265, 0.285, 0.062, [0, 0, 1, 112 / 256]);
+  box(mIvory, 0, 0.25, 0.347, 0.35, 0.040, 0.0015);
+  atlasDecal(label, 0, 0.25, 0.3485, 0.35, 0.040, [0, 0, 1, 112 / 256], '+z');
 
   // Flush corner fasteners and moulded rubber sleeves stay inside the source bounds.
   const screws = [[-0.46, -0.31], [-0.46, 0.31], [0.46, -0.31], [0.46, 0.31]];
@@ -161,7 +168,8 @@ export default async function make(row) {
     const [x, , z] = planter.center;
     // Turned clay foot ring and lip line, without changing the pot's source outline.
     cylinder(mTerra, x, 0.310, z, 0.055, 0.005, { seg: 10, res: 1 });
-    atlasDecal(label, x, 0.358, z + 0.0665, 0.062, 0.030, [0, 0.5, 0.5, 0.5], '+z');
+    roundedBox(mTerra, x, 0.358, z + 0.0715, 0.066, 0.034, 0.013, 0.002, { seg: 1, res: 1 });
+    atlasDecal(label, x, 0.358, z + 0.079, 0.062, 0.030, [0, 0.5, 0.5, 0.5], '+z');
     for (const [dx, dz, radius] of [[-0.031, 0.024, 0.006], [0.034, 0.017, 0.005], [-0.013, -0.041, 0.0045], [0.017, -0.025, 0.005]]) {
       ellipsoid(mSoil, [x + dx, 0.434, z + dz], [radius, radius * 0.45, radius * 0.8], 3, 6);
     }
