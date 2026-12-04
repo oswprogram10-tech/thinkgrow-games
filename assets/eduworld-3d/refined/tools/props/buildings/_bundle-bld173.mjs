@@ -1,6 +1,6 @@
 // 사진박물관: retain A's hip and colonnade, and B's parapet, offset hip pavilion,
 // and unusually long, narrow gabled entrance roof. All measurements are metres.
-import { allParts, box, cylinder, decal, prism, transform } from '../../kit.mjs';
+import { allParts, box, cylinder, decal, roundedBox, prism, transform } from '../../kit.mjs';
 import { PALETTE, drawing, roofTexture, woodTexture } from '../../style.mjs';
 
 const rgb = (c, k = 1) => [...c.map(v => v / 255 * k), 1];
@@ -213,7 +213,7 @@ export default async function make(row) {
 
   function door(facing, u, n, service = false) {
     const dh = service ? 1.8 : 1.94, dw = service ? 0.78 : 0.72, yy = 0.18 + dh / 2;
-    wallBox(DARK, u, yy, n + 0.047, dw + 0.13, dh + 0.13, 0.06, facing);
+    wallBox(DARK, u, yy, n + 0.016, dw + 0.13, dh + 0.13, 0.122, facing);
     wallBox(DOOR, u, yy, n + 0.091, dw, dh, 0.04, facing);
     for (const s of [-1, 1]) wallBox(CREAM, u + s * (dw / 2 + 0.0375), yy, n + 0.095, 0.055, dh + 0.13, 0.065, facing);
     wallBox(CREAM, u, yy + dh / 2 + 0.0375, n + 0.095, dw, 0.055, 0.065, facing);
@@ -221,7 +221,7 @@ export default async function make(row) {
     wallBox(STONE, u, 0.15, n + 0.075, dw + 0.10, 0.06, 0.15, facing);
     if (!service) {
       for (const s of [-1, 1]) wallBox(BRASS, u + s * 0.23, yy, n + 0.119, 0.018, dh - 0.20, 0.012, facing);
-      wallBox(BRASS, u + 0.23, 1.05, n + 0.144, 0.034, 0.23, 0.035, facing);
+      wallBox(BRASS, u + 0.23, 1.05, n + 0.1425, 0.034, 0.23, 0.038, facing);
       wallBox(GLASS, u - 0.03, 1.57, n + 0.117, 0.29, 0.59, 0.008, facing);
       wallBox(BRASS, u - 0.03, 1.27, n + 0.128, 0.34, 0.018, 0.012, facing);
     } else {
@@ -234,20 +234,20 @@ export default async function make(row) {
   door('+z', X, front + 0.045);
   door('-z', 0, -back);
 
-  wallBox(DOOR, X, 2.51, front + 0.084, 1.72, 0.56, 0.10);
+  wallBox(DOOR, X, 2.51, front + 0.067, 1.72, 0.56, 0.134);
   wallDecal(SIGN, X, 2.51, front + 0.141, 1.64, 0.50, '+z', [0, 0, 512, 176]);
-  wallBox(DARK, 0.63, 2.23, front + 0.055, 0.11, 0.21, 0.10);
+  wallBox(DARK, 0.63, 2.23, front + 0.055, 0.11, 0.21, 0.11);
   wallBox(BRASS, 0.63, 2.24, front + 0.145, 0.14, 0.045, 0.16);
   wallBox(CREAM, 0.63, 2.18, front + 0.15, 0.10, 0.08, 0.09);
-  wallBox(DOOR, -0.64, 1.94, front + 0.04, 0.38, 0.20, 0.06);
+  wallBox(DOOR, -0.64, 1.94, front + 0.035, 0.38, 0.20, 0.07);
   wallDecal(SIGN, -0.64, 1.94, front + 0.075, 0.35, 0.175, '+z', [0, 208, 96, 48]);
-  wallBox(CREAM, 0.72, 1.49, front + 0.047, 0.42, 0.26, 0.06);
+  wallBox(CREAM, 0.72, 1.49, front + 0.0385, 0.42, 0.26, 0.077);
   wallDecal(SIGN, 0.72, 1.49, front + 0.083, 0.38, 0.205, '+z', [96, 208, 128, 48]);
 
   function window(facing, u, y, n, ww = 0.93, hh = 1.28, display = false, picture = 0) {
     const iw = ww - 0.13, ih = hh - 0.13;
     if (display) {
-      wallBox(CREAM, u, y, n + 0.028, ww, hh, 0.045, facing);
+      wallBox(CREAM, u, y, n + 0.02525, ww, hh, 0.0505, facing);
       wallDecal(PHOTO, u, y, n + 0.056, iw, ih, facing, [picture * 128, 0, 128, 256, 256, 256]);
       wallDecal(CLEAR, u, y, n + 0.075, iw, ih, facing);
     } else {
@@ -255,8 +255,8 @@ export default async function make(row) {
       wallBox(MINT, u - iw * 0.38, y, n + 0.06, iw * 0.10, ih, 0.008, facing);
     }
     for (const s of [-1, 1]) {
-      wallBox(CREAM, u + s * (ww / 2 - 0.0325), y, n + 0.067, 0.065, hh, 0.075, facing);
-      wallBox(CREAM, u, y + s * (hh / 2 - 0.0325), n + 0.067, iw, 0.065, 0.075, facing);
+      wallBox(CREAM, u + s * (ww / 2 - 0.0325), y, n + 0.05225, 0.065, hh, 0.1045, facing);
+      wallBox(CREAM, u, y + s * (hh / 2 - 0.0325), n + 0.05225, iw, 0.065, 0.1045, facing);
     }
     if (!display) {
       wallBox(CREAM, u, y, n + 0.092, 0.035, ih, 0.025, facing);
@@ -270,6 +270,38 @@ export default async function make(row) {
   for (const s of [-1, 1]) window('+z', s * w * 0.405, 1.43, front, 0.80, 1.43, true, s < 0 ? 0 : 1);
   const sideU = -cz;
   for (const s of [-1, 1]) window('+x', sideU + s * 1.35, 1.62, w / 2, 1.22, 1.35, true, expanded ? (s < 0 ? 1 : 0) : (s < 0 ? 0 : 1));
+
+  // A real shallow vitrine on the previously blank side: the cameras and
+  // photographs sit behind a complete green glass pane, inside the frame.
+  const gu = cz + 0.20, gn = w / 2, gy = 1.72, gw = 2.12, gh = 1.32;
+  wallBox(CREAM, gu, gy, gn + 0.0215, gw, gh, 0.043, '-x');
+  for (const s of [-1, 1]) {
+    wallDecal(PHOTO, gu + s * 0.48, gy + 0.07, gn + 0.048, 0.72, 1.05, '-x',
+      [s < 0 ? 0 : 128, 0, 128, 256, 256, 256]);
+    const cu = gu + s * 0.48, cy = gy - 0.375;
+    const camera = roundedBox(DARK, cu, cy, gn + 0.103, 0.34, 0.23, 0.09, 0.02, { seg: 1, res: 1 });
+    transform(camera, { rotY: -90 });
+    wallBox(METAL, cu, cy + 0.11, gn + 0.104, 0.34, 0.035, 0.085, '-x');
+    wallBox(DARK, cu - 0.07, cy + 0.145, gn + 0.105, 0.09, 0.045, 0.06, '-x');
+    const lens = cylinder(BRASS, cu + 0.025, cy, gn + 0.166, 0.078, 0.040, { axis: 'z', seg: 12, res: 1 });
+    transform(lens, { rotY: -90 });
+    const lensGlass = cylinder(GLASS, cu + 0.025, cy, gn + 0.190, 0.054, 0.006, { axis: 'z', seg: 12, res: 1 });
+    transform(lensGlass, { rotY: -90 });
+  }
+  wallBox(WOOD, gu, gy - gh / 2 + 0.15, gn + 0.13, gw - 0.13, 0.045, 0.20, '-x');
+  wallDecal(CLEAR, gu, gy, gn + 0.205, gw - 0.13, gh - 0.13, '-x');
+  for (const s of [-1, 1]) {
+    wallBox(CREAM, gu + s * (gw / 2 - 0.0325), gy, gn + 0.205, 0.065, gh, 0.06, '-x');
+    wallBox(CREAM, gu, gy + s * (gh / 2 - 0.0325), gn + 0.205, gw - 0.13, 0.065, 0.06, '-x');
+  }
+  wallBox(CREAM, gu, gy, gn + 0.215, 0.035, gh - 0.13, 0.035, '-x');
+  wallBox(STONE, gu, gy - gh / 2 - 0.025, gn + 0.14, gw + 0.09, 0.07, 0.22, '-x');
+  wallBox(DOOR, gu, 2.63, gn + 0.0425, 1.27, 0.27, 0.085, '-x');
+  wallDecal(SIGN, gu, 2.63, gn + 0.091, 1.18, 0.22, '-x', [368, 208, 144, 48]);
+  for (const s of [-1, 1]) {
+    wallBox(DARK, gu + s * 0.71, 2.48, gn + 0.06, 0.07, 0.075, 0.12, '-x');
+    wallBox(BRASS, gu + s * 0.71, 2.45, gn + 0.14, 0.16, 0.035, 0.16, '-x');
+  }
 
   // A shallow striped sun hood, attached to the right-hand gallery display.
   for (let i = 0; i < 8; i++) {
@@ -299,36 +331,46 @@ export default async function make(row) {
   for (let i = 0; i < 3; i++) box(WOOD, bx, 0.47, bz - 0.11 + i * 0.11, bw, 0.045, 0.085, { uv: 0.7 });
   for (const y of [0.68, 0.84]) box(WOOD, bx, y, bz - 0.12, bw, 0.11, 0.035, { uv: 0.7 });
 
+  // Two compact inverted-U bicycle hoops beside the entry, within the portico.
+  for (const c of [w * 0.2 - 0.27, w * 0.2 + 0.27]) {
+    for (const s of [-1, 1]) {
+      cylinder(METAL, c + s * 0.13, 0.28, front + 0.55, 0.019, 0.56, { seg: 8, res: 1 });
+      box(STONE, c + s * 0.13, 0.016, front + 0.55, 0.08, 0.032, 0.08);
+    }
+    cylinder(METAL, c, 0.56, front + 0.55, 0.019, 0.26, { axis: 'x', seg: 8, res: 1 });
+  }
+
   // Rear AC: the casing, fan and brackets all meet, with room inside the eaves.
   const acU = -1.25, acN = -back;
   wallBox(METAL, acU, 2.43, acN + 0.095, 0.74, 0.46, 0.13, '-z');
-  const fan = cylinder(DARK, acU - 0.13, 2.43, acN + 0.169, 0.165, 0.016, { axis: 'z', seg: 12, res: 1 });
+  const fan = cylinder(DARK, acU - 0.13, 2.43, acN + 0.168, 0.165, 0.018, { axis: 'z', seg: 12, res: 1 });
   transform(fan, { rotY: 180 });
   for (let i = 0; i < 5; i++) wallBox(METAL, acU - 0.26 + i * 0.065, 2.43, acN + 0.182, 0.014, 0.30, 0.008, '-z');
   for (let i = 0; i < 4; i++) wallBox(DARK, acU + 0.235, 2.32 + i * 0.073, acN + 0.168, 0.16, 0.018, 0.01, '-z');
   for (const s of [-1, 1]) {
+    wallBox(METAL, acU - 0.13, 2.43 + s * 0.155, acN + 0.171, 0.34, 0.026, 0.03, '-z');
     wallBox(DARK, acU + s * 0.25, 2.15, acN + 0.075, 0.04, 0.10, 0.15, '-z');
-    wallBox(DARK, acU + s * 0.25, 2.23, acN + 0.025, 0.04, 0.22, 0.04, '-z');
+    wallBox(DARK, acU + s * 0.25, 2.23, acN + 0.0225, 0.04, 0.22, 0.045, '-z');
   }
-  wallBox(CREAM, acU + 0.48, 1.45, acN + 0.05, 0.035, 1.92, 0.045, '-z');
+  wallBox(CREAM, acU + 0.48, 1.45, acN + 0.0225, 0.035, 1.92, 0.045, '-z');
   wallBox(CREAM, acU + 0.40, 2.40, acN + 0.045, 0.18, 0.035, 0.045, '-z');
 
   for (const s of [-1, 1]) {
     const px = s * (w / 2 - 0.14), py = expanded ? 3.68 : 3.32;
     cylinder(ROOF, px, (py + 0.12) / 2, back - 0.11, 0.035, py - 0.12, { seg: 8, res: 5 });
     box(ROOF, px, py - 0.035, back - 0.15, 0.085, 0.07, 0.16);
-    for (const yy of [0.65, 2.35]) box(METAL, px, yy, back - 0.07, 0.11, 0.035, 0.09);
+    for (const yy of [0.65, 2.35]) box(METAL, px, yy, back - 0.0575, 0.11, 0.035, 0.115);
   }
   for (let i = 0; i < 2; i++) {
     wallBox(i ? MINT : ACCENT, 0.92 + i * 0.36, 0.23, -back + 0.105, 0.28, 0.46, 0.20, '-z');
     wallBox(DARK, 0.92 + i * 0.36, 0.475, -back + 0.105, 0.30, 0.03, 0.22, '-z');
-    wallBox(CREAM, 0.92 + i * 0.36, 0.30, -back + 0.211, 0.11, 0.08, 0.006, '-z');
+    wallBox(CREAM, 0.92 + i * 0.36, 0.30, -back + 0.207, 0.11, 0.08, 0.006, '-z');
   }
 
   // An exhibition plaque and a small wall mailbox beside the main approach.
-  wallBox(DOOR, w * 0.2, 1.63, front + 0.035, 0.79, 0.34, 0.06);
+  wallBox(DOOR, w * 0.2, 1.63, front + 0.0325, 0.79, 0.34, 0.065);
   wallDecal(SIGN, w * 0.2, 1.63, front + 0.072, 0.73, 0.245, '+z', [368, 208, 144, 48]);
-  wallBox(ACCENT, w * 0.2, 0.94, front + 0.065, 0.30, 0.36, 0.12);
+  wallBox(ACCENT, w * 0.2, 0.94, front + 0.0625, 0.30, 0.36, 0.125);
   wallBox(DARK, w * 0.2, 1.045, front + 0.131, 0.22, 0.023, 0.012);
   wallBox(BRASS, w * 0.2, 0.91, front + 0.132, 0.07, 0.035, 0.012);
 

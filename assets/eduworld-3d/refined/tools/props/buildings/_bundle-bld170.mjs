@@ -2,16 +2,16 @@
 // entrance canopies and the textile museum's round entrance drum.
 import { allParts, box, cylinder, decal, transform } from '../../kit.mjs';
 import { drawing, roofTexture } from '../../style.mjs';
-import { ORIGINALS, readGlb, pieces, center, dimensions, bounds } from './_bundle-bld110-source.mjs';
+import { ORIGINALS, readGlb, pieces, center, dimensions, bounds } from './_bundle-bld170-source.mjs';
 
 const close = (a, b) => Math.abs(a - b) < 0.0002;
 const tube = { seg: 8, res: 0.5 };
 
 const schemes = {
-  printA: { wall: [226, 207, 145], roof: [77, 105, 114], door: [37, 91, 79], sign: [31, 80, 73], trim: [247, 231, 190], base: [166, 132, 91], wood: [159, 108, 65], metal: [80, 99, 105], brass: [190, 137, 61], pot: [191, 111, 79], leaf: [97, 153, 91], flower: [242, 190, 110], water: [72, 116, 126] },
-  printB: { wall: [219, 164, 133], roof: [60, 78, 111], door: [102, 45, 61], sign: [68, 52, 82], trim: [247, 225, 195], base: [157, 111, 83], wood: [135, 89, 68], metal: [83, 91, 105], brass: [198, 148, 67], pot: [186, 104, 86], leaf: [96, 147, 94], flower: [236, 197, 120], water: [67, 96, 135] },
-  textileA: { wall: [164, 207, 185], roof: [67, 105, 94], door: [48, 76, 119], sign: [41, 75, 101], trim: [237, 235, 203], base: [151, 131, 96], wood: [139, 101, 69], metal: [77, 103, 103], brass: [189, 146, 71], pot: [193, 122, 82], leaf: [91, 148, 97], flower: [229, 175, 161], water: [67, 115, 105] },
-  textileB: { wall: [158, 183, 215], roof: [49, 94, 112], door: [89, 43, 78], sign: [45, 76, 91], trim: [239, 228, 200], base: [147, 125, 102], wood: [138, 93, 74], metal: [72, 97, 108], brass: [195, 145, 73], pot: [173, 104, 108], leaf: [92, 148, 104], flower: [240, 192, 137], water: [57, 112, 123] },
+  printA: { wall: [234, 218, 177], roof: [105, 126, 132], door: [37, 91, 79], sign: [31, 80, 73], trim: [247, 231, 190], base: [166, 132, 91], wood: [159, 108, 65], metal: [80, 99, 105], brass: [190, 137, 61], pot: [191, 111, 79], leaf: [97, 153, 91], flower: [242, 190, 110], water: [72, 116, 126] },
+  printB: { wall: [235, 185, 155], roof: [88, 104, 137], door: [102, 45, 61], sign: [68, 52, 82], trim: [247, 225, 195], base: [157, 111, 83], wood: [135, 89, 68], metal: [83, 91, 105], brass: [198, 148, 67], pot: [186, 104, 86], leaf: [96, 147, 94], flower: [236, 197, 120], water: [67, 96, 135] },
+  textileA: { wall: [160, 218, 190], roof: [91, 124, 114], door: [48, 76, 119], sign: [41, 75, 101], trim: [237, 235, 203], base: [151, 131, 96], wood: [139, 101, 69], metal: [77, 103, 103], brass: [189, 146, 71], pot: [193, 122, 82], leaf: [91, 148, 97], flower: [229, 175, 161], water: [67, 115, 105] },
+  textileB: { wall: [178, 207, 232], roof: [80, 117, 139], door: [89, 43, 78], sign: [45, 76, 91], trim: [239, 228, 200], base: [147, 125, 102], wood: [138, 93, 74], metal: [72, 97, 108], brass: [195, 145, 73], pot: [173, 104, 108], leaf: [92, 148, 104], flower: [240, 192, 137], water: [57, 112, 123] },
 };
 
 const linear = c => [...c.map(v => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }), 1];
@@ -165,6 +165,11 @@ function windowDetails(m, windows) {
     const p = windows[index], b = p.box, x = (b.min[0] + b.max[0]) / 2;
     const y = (b.min[1] + b.max[1]) / 2, paneZ = (b.min[2] + b.max[2]) / 2, bottom = b.min[1];
     const nz = Math.sign(p.normals.filter((_, i) => i % 3 === 2).reduce((sum, value) => sum + value, 0)) || -1;
+    const faceZ = nz > 0 ? b.max[2] : b.min[2], frameZ = faceZ + nz * 0.045;
+    const width = b.max[0] - b.min[0], height = b.max[1] - b.min[1];
+    // Raised sash frame and muntins are stepped away from the clean glass pane.
+    for (const dx of [-width / 2 - 0.025, width / 2 + 0.025]) box(m.trim, x + dx, y, frameZ, 0.055, height + 0.10, 0.045);
+    for (const dy of [-height / 2 - 0.025, height / 2 + 0.025, 0]) box(m.trim, x, y + dy, frameZ, width + 0.10, dy === 0 ? 0.045 : 0.055, 0.045);
     // Display objects sit several centimetres behind the original pane, clear of its glass surface.
     const shelfZ = paneZ - nz * 0.065;
     box(m.wood, x, bottom + 0.36, shelfZ, 0.58, 0.035, 0.025);

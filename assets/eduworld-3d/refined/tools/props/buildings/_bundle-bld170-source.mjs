@@ -1,0 +1,77 @@
+// Read and split the four untouched catalogue museum meshes by their vertex colours.
+import { readFileSync } from 'node:fs';
+
+export const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
+
+export function readGlb(path) {
+  const bytes = readFileSync(path), length = bytes.readUInt32LE(12);
+  return { json: JSON.parse(bytes.subarray(20, 20 + length)), bin: bytes.subarray(28 + length) };
+}
+
+function accessor(data, index) {
+  const a = data.json.accessors[index], view = data.json.bufferViews[a.bufferView];
+  const channels = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type];
+  const size = { 5121: 1, 5123: 2, 5125: 4, 5126: 4 }[a.componentType];
+  const read = { 5121: 'readUInt8', 5123: 'readUInt16LE', 5125: 'readUInt32LE', 5126: 'readFloatLE' }[a.componentType];
+  const divisor = a.normalized ? { 5121: 255, 5123: 65535, 5125: 4294967295 }[a.componentType] || 1 : 1;
+  return Array.from({ length: a.count * channels }, (_, i) => data.bin[read](
+    (view.byteOffset || 0) + (a.byteOffset || 0) + Math.floor(i / channels) * (view.byteStride || channels * size) + i % channels * size,
+  ) / divisor);
+}
+
+export function bounds(positions) {
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < positions.length; i++) {
+    min[i % 3] = Math.min(min[i % 3], positions[i]);
+    max[i % 3] = Math.max(max[i % 3], positions[i]);
+  }
+  return { min, max };
+}
+export const center = p => p.box.min.map((v, k) => (v + p.box.max[k]) / 2);
+export const dimensions = p => p.box.max.map((v, k) => v - p.box.min[k]);
+
+export function pieces(data) {
+  for (const node of data.json.nodes) {
+    if (node.rotation || node.scale || node.matrix || node.translation?.some(v => v !== 0)) throw Error('Unexpected source transform');
+  }
+  const out = [];
+  for (const mesh of data.json.meshes) for (const primitive of mesh.primitives) {
+    const positions = accessor(data, primitive.attributes.POSITION);
+    const normals = accessor(data, primitive.attributes.NORMAL);
+    const colors = accessor(data, primitive.attributes.COLOR_0);
+    const channels = colors.length / (positions.length / 3);
+    const indices = primitive.indices === undefined ? Array.from({ length: positions.length / 3 }, (_, i) => i) : accessor(data, primitive.indices);
+    const parent = Array.from({ length: indices.length / 3 }, (_, i) => i), seen = new Map();
+    const root = i => {
+      while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; }
+      return i;
+    };
+    for (let t = 0; t < parent.length; t++) for (let k = 0; k < 3; k++) {
+      const i = indices[t * 3 + k];
+      const key = [...positions.slice(i * 3, i * 3 + 3), ...colors.slice(i * channels, i * channels + channels)].map(v => v.toFixed(6)).join(',');
+      if (seen.has(key)) parent[root(t)] = root(seen.get(key)); else seen.set(key, t);
+    }
+    const groups = new Map();
+    for (let t = 0; t < parent.length; t++) {
+      const r = root(t);
+      if (!groups.has(r)) groups.set(r, []);
+      groups.get(r).push(...indices.slice(t * 3, t * 3 + 3));
+    }
+    for (const group of groups.values()) {
+      const p = { material: primitive.material, sourceColor: colors.slice(group[0] * channels, group[0] * channels + channels), positions: [], normals: [], uvs: [], indices: [] };
+      const vertices = new Map();
+      for (const i of group) {
+        const pos = positions.slice(i * 3, i * 3 + 3), n = normals.slice(i * 3, i * 3 + 3);
+        const key = [...pos, ...n].map(v => v.toFixed(6)).join(',');
+        if (!vertices.has(key)) {
+          vertices.set(key, p.positions.length / 3);
+          p.positions.push(...pos); p.normals.push(...n); p.uvs.push(0, 0);
+        }
+        p.indices.push(vertices.get(key));
+      }
+      p.box = bounds(p.positions);
+      out.push(p);
+    }
+  }
+  return out;
+}
