@@ -43,22 +43,22 @@ async function sharedTextures(s) {
 
 function palette(s) {
   const materials = [], m = {};
-  const add = (key, color) => { m[key] = materials.push({ name: key, color: linear(color) }) - 1; };
-  add('warm coloured render', s.wall);
-  add('soft ivory architectural trim', s.trim);
-  add('ochre stone plinth', s.base);
-  add('dark saturated entrance doors', s.door);
-  add('museum sign enamel', s.sign);
-  add('painted timber', s.wood);
-  add('dark bronze steelwork', s.metal);
-  add('aged brass details', s.brass);
-  add('terracotta planters', s.pot);
-  add('garden foliage', s.leaf);
-  add('flower accents', s.flower);
+  const add = (key, color, name = key) => { m[key] = materials.push({ name, color: linear(color) }) - 1; };
+  add('wall', s.wall, 'warm coloured render');
+  add('trim', s.trim, 'soft ivory architectural trim');
+  add('base', s.base, 'ochre stone plinth');
+  add('door', s.door, 'dark saturated entrance doors');
+  add('sign', s.sign, 'museum sign enamel');
+  add('wood', s.wood, 'painted timber');
+  add('metal', s.metal, 'dark bronze steelwork');
+  add('brass', s.brass, 'aged brass details');
+  add('pot', s.pot, 'terracotta planters');
+  add('leaf', s.leaf, 'garden foliage');
+  add('flower', s.flower, 'flower accents');
   add('warm entrance lamps', [255, 218, 139]);
   add('window display goods', [197, 123, 76]);
   add('deep window display goods', [75, 111, 133]);
-  add('water tank enamel', s.water);
+  add('water', s.water, 'water tank enamel');
   m.roof = materials.push({ name: 'slate roof tiles', texture: 0 }) - 1;
   m.glass = materials.push({ name: 'original clean jade glazing', color: [0.3467040658, 0.6239603758, 0.5583403707, 1] }) - 1;
   m.nameSign = materials.push({ name: 'Korean museum lettering', texture: 1 }) - 1;
@@ -163,14 +163,17 @@ function drainPipe(m, body) {
 function windowDetails(m, windows) {
   for (let index = 0; index < windows.length; index++) {
     const p = windows[index], b = p.box, x = (b.min[0] + b.max[0]) / 2;
-    const y = (b.min[1] + b.max[1]) / 2, outer = b.min[2], bottom = b.min[1];
-    // Little exhibit silhouettes sit just off the outside face of the original flat jade pane.
-    const shelfZ = outer - 0.025;
+    const y = (b.min[1] + b.max[1]) / 2, paneZ = (b.min[2] + b.max[2]) / 2, bottom = b.min[1];
+    const nz = Math.sign(p.normals.filter((_, i) => i % 3 === 2).reduce((sum, value) => sum + value, 0)) || -1;
+    // Display objects sit several centimetres behind the original pane, clear of its glass surface.
+    const shelfZ = paneZ - nz * 0.065;
     box(m.wood, x, bottom + 0.36, shelfZ, 0.58, 0.035, 0.025);
     for (let item = 0; item < 3; item++) {
       const h = 0.20 + ((index + item) % 2) * 0.08;
-      box((index + item) % 2 ? m['window display goods'] : m['deep window display goods'], x - 0.18 + item * 0.17, bottom + 0.38 + h / 2, outer - 0.05, 0.105, h, 0.035);
+      box((index + item) % 2 ? m['window display goods'] : m['deep window display goods'], x - 0.18 + item * 0.17, bottom + 0.38 + h / 2, shelfZ, 0.105, h, 0.035);
     }
+    // The trough remains outside, below the glazing, like the original projecting sill.
+    const outer = b.min[2];
     const troughZ = outer - (rowMargin(p, 0.12) ? 0.062 : 0.07);
     box(m.wood, x, bottom - 0.12, troughZ, Math.min(1.05, b.max[0] - b.min[0] + 0.18), 0.16, 0.09);
     box(m.base, x, bottom - 0.035, troughZ - 0.01, Math.min(1.10, b.max[0] - b.min[0] + 0.22), 0.035, 0.11);
@@ -188,13 +191,13 @@ function rowMargin(p, delta) {
   return Math.abs(p.box.min[2]) > 3.8 && delta < 0.13;
 }
 
-function bench(m, x, z) {
+function bench(m, x, z, scale = 1) {
   for (const dx of [-0.40, 0.40]) {
-    box(m.metal, x + dx, 0.23, z, 0.065, 0.46, 0.32);
-    box(m.metal, x + dx, 0.59, z - 0.14, 0.05, 0.40, 0.05);
+    box(m.metal, x + dx * scale, 0.23 * scale, z, 0.065 * scale, 0.46 * scale, 0.32 * scale);
+    box(m.metal, x + dx * scale, 0.59 * scale, z - 0.14 * scale, 0.05 * scale, 0.40 * scale, 0.05 * scale);
   }
-  for (const dz of [-0.105, 0, 0.105]) box(m.wood, x, 0.46, z + dz, 1.16, 0.055, 0.09);
-  for (const y of [0.61, 0.75]) box(m.wood, x, y, z - 0.15, 1.12, 0.10, 0.045);
+  for (const dz of [-0.105, 0, 0.105]) box(m.wood, x, 0.46 * scale, z + dz * scale, 1.16 * scale, 0.055 * scale, 0.09 * scale);
+  for (const y of [0.61, 0.75]) box(m.wood, x, y * scale, z - 0.15 * scale, 1.12 * scale, 0.10 * scale, 0.045 * scale);
 }
 
 function planter(m, x, z, scale = 1) {
@@ -278,19 +281,23 @@ async function make(row, family) {
   }
   frontLamp(m, lampX, model.round ? 1.90 : 1.95, lampZ);
 
-  // The original front canopy, posts and steps remain untouched; street furniture sits just beyond the facade.
-  const nearFront = front + 0.55;
-  const spread = Math.min(bodyWidth * 0.39, row.w * 0.40);
-  planter(m, -spread, nearFront, 0.95);
-  bench(m, spread * 0.94, nearFront + 0.04);
-  recyclingBin(m, -spread * 0.91, nearFront + 0.51);
-  bicycleRack(m, spread * 0.93, nearFront - 0.49);
+  // Street furniture stays beside the doorway, clear of the facade and inside the original footprint.
+  const nearFront = Math.min(front + 0.35, row.d / 2 - 0.55);
+  const farFront = row.d / 2 - 0.20;
+  const sideX = Math.min(bodyWidth / 2 - 0.25, row.w / 2 - 0.35);
+  const benchX = Math.min(bodyWidth / 2 - 0.72, row.w / 2 - 1.0);
+  planter(m, -sideX, nearFront, 0.95);
+  bench(m, benchX, nearFront + 0.05, 0.8);
+  recyclingBin(m, sideX, farFront);
 
   for (const x of [-bodyWidth / 2 + 0.20, bodyWidth / 2 - 0.20]) {
     box(m.trim, x, Math.min(1.62, (b.max[1] - 0.3) / 2), front + 0.018, 0.07, Math.min(2.55, b.max[1] - 0.55), 0.035);
   }
   roofDetails(m, model, row, expanded);
-  return { materials, textures };
+  // These compact original shells use broad nested slabs; the default bake makes the
+  // pastel render read markedly darker than the catalogue buildings. Keep the extra
+  // detail readable with a lighter bake, as required for this family.
+  return { materials, textures, bake: { strength: 0.15 } };
 }
 
 export const makePrinting = row => make(row, 'print');

@@ -49,8 +49,8 @@ async function createMaterials(airport, expanded) {
     ? (expanded ? [44, 77, 111] : [52, 100, 112])
     : (expanded ? [43, 81, 103] : [39, 91, 79]);
   const shutter = airport
-    ? (expanded ? [97, 157, 187] : [98, 164, 161])
-    : (expanded ? [90, 160, 151] : [99, 170, 148]);
+    ? (expanded ? [73, 105, 120] : [78, 105, 116])
+    : (expanded ? [70, 101, 115] : [76, 103, 114]);
   const signPaper = airport
     ? (expanded ? '#315b7b' : '#356c78')
     : (expanded ? '#315b63' : '#356c62');
@@ -97,7 +97,7 @@ function profileY(s, x) {
 }
 
 function roofY(s, x, z) {
-  return s.expanded ? profileY(s, x) : s.eave;
+  return s.expanded ? profileY(s, x) : s.h - s.rise * Math.abs(z) / (s.d / 2);
 }
 
 function makeRoof(M, s) {
@@ -109,9 +109,22 @@ function makeRoof(M, s) {
       quads.push([[x0, profileY(s, x0), roofZ1], [x1, profileY(s, x1), roofZ1], [x1, profileY(s, x1), roofZ0], [x0, profileY(s, x0), roofZ0]]);
     }
   } else {
-    box(M.roof, 0, 3.58, roofCenterZ, s.w, 0.12, roofDepth);
-    for (const x of [-s.w * 0.27, 0, s.w * 0.27]) {
-      box(M.roofRib, x, 3.651, roofCenterZ, 0.035, 0.022, roofDepth - 0.26);
+    const run = s.d / 2;
+    // Low gable roof: the ridge runs left to right, parallel to the front wall.
+    addMesh(M.roof, [
+      [[-s.w / 2, s.eave, run], [s.w / 2, s.eave, run], [s.w / 2, s.h, 0], [-s.w / 2, s.h, 0]],
+      [[-s.w / 2, s.eave, -run], [-s.w / 2, s.h, 0], [s.w / 2, s.h, 0], [s.w / 2, s.eave, -run]],
+    ]);
+    box(M.primary, 0, s.h - 0.035, 0, s.w, 0.07, 0.09);
+    for (const side of [-1, 1]) box(M.primary, 0, s.eave - 0.035, side * (run - 0.025), s.w, 0.07, 0.05);
+    for (const side of [-1, 1]) for (const t of [0.34, 0.68]) {
+      const z0 = side * run * t - 0.009, z1 = side * run * t + 0.009;
+      addMesh(M.roofRib, [[
+        [-s.w / 2, roofY(s, 0, z0) + 0.003, z0],
+        [s.w / 2, roofY(s, 0, z0) + 0.003, z0],
+        [s.w / 2, roofY(s, 0, z1) + 0.003, z1],
+        [-s.w / 2, roofY(s, 0, z1) + 0.003, z1],
+      ]]);
     }
   }
   if (s.expanded) addMesh(M.roof, quads);
@@ -134,10 +147,6 @@ function makeRoof(M, s) {
     for (const side of [-1, 1]) {
       box(M.roofRib, side * (s.w / 2 - 0.04), s.eave - 0.06, roofCenterZ, 0.08, 0.12, roofDepth - 0.12);
     }
-  } else {
-    box(M.primary, 0, 3.565, roofZ1 - 0.035, s.w, 0.15, 0.07);
-    box(M.primary, 0, 3.565, roofZ0 + 0.035, s.w, 0.15, 0.07);
-    for (const side of [-1, 1]) box(M.primary, side * (s.w / 2 - 0.035), 3.565, roofCenterZ, 0.07, 0.15, roofDepth);
   }
 }
 
@@ -182,8 +191,8 @@ function frontWalls(M, s, windowXs, windowY, windowW, windowH) {
   }
   for (let i = 0; i < edges.length - 1; i++) {
     const x0 = edges[i], x1 = edges[i + 1], x = (x0 + x1) / 2;
-    const roofLine = s.expanded ? profileY(s, x) : s.eave;
-    const top = Math.max(2.60, roofLine - (s.expanded ? 0.15 : 0.01));
+    const roofLine = s.expanded ? profileY(s, x) : roofY(s, 0, s.front);
+    const top = Math.max(2.60, roofLine - 0.15);
     const inWindow = windowXs.some(wx => Math.abs(x - wx) < windowW / 2 - 0.002);
     if (inWindow) {
       wallBox(M, x0, x1, 2.59, windowY - windowH / 2, zc, wallD);
@@ -205,13 +214,42 @@ function backAndSides(M, s, windowYs = []) {
     }
     addMesh(M.wall, quads);
   } else {
-    box(M.wall, 0, (s.eave - 0.15 + 0.20) / 2, zBack + 0.07, s.w - 0.14, s.eave - 0.35, 0.14);
+    const top = roofY(s, 0, zBack) - 0.15;
+    box(M.wall, 0, (top + 0.20) / 2, zBack + 0.07, s.w - 0.14, top - 0.20, 0.14);
   }
-  for (const side of [-1, 1]) {
-    const top = s.eave - 0.12;
-    box(M.wall, side * (s.w / 2 - 0.07), (top + 0.20) / 2, (zBack + zFront) / 2, 0.14, top - 0.20, depth);
-    // End-wall plinth bands echo the clear, warm source colour without a surrounding base.
-    box(M.primary, side * (s.w / 2 - 0.032), 0.30, (zBack + zFront) / 2, 0.064, 0.20, depth - 0.12);
+  if (!s.expanded) {
+    const low = 0.20, outline = [
+      [low, zBack], [low, zFront], [roofY(s, 0, zFront) - 0.15, zFront],
+      [s.h - 0.15, 0], [roofY(s, 0, zBack) - 0.15, zBack],
+    ];
+    const triangles = [[0, 1, 2], [0, 2, 3], [0, 3, 4]];
+    for (const side of [-1, 1]) {
+      const xOuter = side * s.w / 2, xInner = side * (s.w / 2 - 0.14);
+      const at = (x, i) => [x, outline[i][0], outline[i][1]];
+      const quads = [];
+      for (const tri of triangles) {
+        const outer = tri.map(i => at(xOuter, i));
+        if (side > 0) outer.reverse();
+        quads.push([...outer, outer[0]]);
+        const inner = tri.map(i => at(xInner, i));
+        if (side < 0) inner.reverse();
+        quads.push([...inner, inner[0]]);
+      }
+      for (let i = 0; i < outline.length; i++) {
+        const j = (i + 1) % outline.length;
+        quads.push([at(xOuter, i), at(xOuter, j), at(xInner, j), at(xInner, i)]);
+      }
+      addMesh(M.wall, quads);
+      // Side-wall plinths keep the original warm contrast without a plaza base.
+      box(M.primary, side * (s.w / 2 - 0.032), 0.30, (zBack + zFront) / 2, 0.064, 0.20, depth - 0.12);
+    }
+  } else {
+    for (const side of [-1, 1]) {
+      const top = s.eave - 0.12;
+      box(M.wall, side * (s.w / 2 - 0.07), (top + 0.20) / 2, (zBack + zFront) / 2, 0.14, top - 0.20, depth);
+      // End-wall plinth bands echo the clear, warm source colour without a surrounding base.
+      box(M.primary, side * (s.w / 2 - 0.032), 0.30, (zBack + zFront) / 2, 0.064, 0.20, depth - 0.12);
+    }
   }
 }
 
@@ -315,29 +353,42 @@ function loadingBays(M, s, bayW, bayX, airport, expanded) {
   }
 }
 
-function roofVent(M, s, side, z) {
-  if (!s.expanded) {
-    const x = side * (s.w / 2 - 0.70), w = 0.42, depth = 0.56;
-    const y = (s.eave + s.h) / 2, height = s.h - s.eave;
-    box(M.trim, x, y, z, w, height, depth);
-    box(M.primary, x, s.h - 0.025, z, w + 0.08, 0.05, depth + 0.08);
-    for (let i = 0; i < 4; i++) box(M.roofRib, x, s.eave + 0.12 + i * 0.12, z + depth / 2 + 0.009, w * 0.67, 0.025, 0.018);
-    return;
-  }
-  const x = side * s.w * 0.40, y0 = roofY(s, x, z);
-  let angle;
+function rooftopAC(M, s, side) {
+  const x = s.expanded ? side * (s.w / 2 - 0.55) : side * s.w * 0.32;
+  const z = s.expanded ? -1.45 : -3.00;
+  const contactY = roofY(s, x, z), width = 0.72, depth = 0.60;
+  let rotX = 0, rotZ = 0, slope = 0;
   if (s.expanded) {
-    const slope = -(s.h - s.eave) * x / ((s.w / 2) ** 2 * Math.max(0.12, Math.sqrt(1 - (x / (s.w / 2)) ** 2)));
-    angle = Math.atan(slope);
-  } else angle = -side * Math.atan(s.rise / (s.w / 2 - s.ridgeX));
-  const width = 0.42, height = 0.20, depth = 0.38;
-  const centerY = y0 + height * Math.cos(angle) / 2 + 0.012;
-  const body = box(M.trim, x, centerY, z, width, height, depth);
-  transform(body, { rotZ: angle * 180 / Math.PI, about: [x, centerY, z] });
-  const topY = centerY + height * Math.cos(angle) / 2;
-  const top = box(M.primary, x, topY - 0.008, z, width + 0.07, 0.025, depth + 0.06);
-  transform(top, { rotZ: angle * 180 / Math.PI, about: [x, topY - 0.008, z] });
-  for (let i = 0; i < 3; i++) box(M.roofRib, x, centerY - 0.035 + i * 0.065, z + depth / 2 + 0.009, width * 0.65, 0.018, 0.016);
+    slope = -(s.h - s.eave) * x / ((s.w / 2) ** 2 * Math.max(0.12, Math.sqrt(1 - (x / (s.w / 2)) ** 2)));
+    rotZ = Math.atan(slope) * 180 / Math.PI;
+  } else {
+    slope = -s.rise * Math.sign(z) / (s.d / 2);
+    rotX = Math.atan(-slope) * 180 / Math.PI;
+  }
+  const angle = (s.expanded ? rotZ : rotX) * Math.PI / 180;
+  const origin = [x, contactY, z];
+  const place = part => transform(part, { rotX, rotZ, about: origin });
+  const partBox = (material, lx, ly, lz, w, h, d, rounded = false) => {
+    const part = rounded
+      ? roundedBox(material, x + lx, contactY + ly, z + lz, w, h, d, 0.035, soft)
+      : box(material, x + lx, contactY + ly, z + lz, w, h, d);
+    place(part);
+  };
+
+  // The barrel roof curves away from a flat plinth. Short feet close the small
+  // tangent gaps at its corners, keeping each cream unit planted on the roof.
+  if (s.expanded) {
+    for (const dx of [-0.28, 0.28]) for (const dz of [-0.22, 0.22]) {
+      const wx = x + dx * Math.cos(angle), wy = contactY + dx * Math.sin(angle), wz = z + dz;
+      const roofAtFoot = roofY(s, wx, wz), gap = Math.max(0, wy - roofAtFoot);
+      if (gap > 0.006) box(M.metal, wx, roofAtFoot + gap / 2, wz, 0.055, gap + 0.01, 0.055);
+    }
+  }
+
+  partBox(M.metal, 0, 0.025, 0, width * 0.88, 0.05, depth * 0.88);
+  partBox(M.trim, 0, 0.19, 0, width, 0.28, depth, true);
+  partBox(M.trim, 0, 0.35, 0, width + 0.07, 0.04, depth + 0.06);
+  for (let i = 0; i < 4; i++) partBox(M.roofRib, 0, 0.115 + i * 0.045, depth / 2 + 0.012, width * 0.66, 0.018, 0.018);
 }
 
 function sideUnit(M, s, airport, side) {
@@ -437,9 +488,9 @@ export default async function make(row) {
   const s = {
     w: row.w, d: row.d, h: row.h, airport, expanded, entrance,
     front: entrance.z, back: -row.d / 2 + 0.08,
-    roofBack: -row.d / 2, roofFront: entrance.z - 0.013,
-    eave: expanded ? row.h - 1.10 : 3.64,
-    rise: 0,
+    roofBack: -row.d / 2, roofFront: expanded ? entrance.z - 0.013 : row.d / 2,
+    eave: expanded ? row.h - 1.10 : row.h - 0.62,
+    rise: expanded ? 0 : 0.62,
     ridgeX: row.w / 2 - 0.80, ridgeZ: row.d / 2 - 0.90,
   };
 
@@ -463,8 +514,8 @@ export default async function make(row) {
   identityBadge(M, s, airport);
 
   for (const side of [-1, 1]) sideUnit(M, s, airport, side);
-  roofVent(M, s, -1, -1.45);
-  roofVent(M, s, 1, -1.45);
+  rooftopAC(M, s, -1);
+  rooftopAC(M, s, 1);
   streetDetails(M, s, airport, expanded);
 
   return { materials, textures, bake: { strength: 0.15 } };
