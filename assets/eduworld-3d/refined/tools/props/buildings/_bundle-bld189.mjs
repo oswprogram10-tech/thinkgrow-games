@@ -1,6 +1,6 @@
 // Harbour maintenance and quarantine buildings. Original loading bays, gable /
 // barrel roofs, roof plant, thresholds and off-centre entrances are retained.
-import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, box, roundedBox, cylinder, decal } from '../../kit.mjs';
 import { PALETTE } from '../../style.mjs';
 import { sourceParts } from './_bundle-bld189-source.mjs';
 import { bundleTextures } from './_bundle-bld189-art.mjs';
@@ -96,15 +96,25 @@ export default async function make(row) {
     else if (near(p.color[0], 0.138)) m = M.door;
     else if (p.color[0] < 0.13) m = M.roof;
     const positions = [...p.positions];
+    // The three original roof strips overlap by 15 cm on the same slopes.
+    // Meet at their centre lines instead, preserving the ridge and outer eaves.
+    const trimRoof = !expanded && p.color[0] < 0.13 && p.center[1] > 3.4 && p.size[0] > row.w * 0.30 && p.size[0] < row.w * 0.40;
+    const seam = shell.size[0] / 6;
     // The shallow personnel doorway is extended to its exact catalog entrance.
     const entry = Math.abs(p.center[0] - dx) < 0.42 && p.max[1] < 2 && p.center[2] > front;
     const shiftZ = entry ? row.entrance.z - (front + 0.175) : 0;
     for (let i = 0; i < positions.length; i += 3) {
+      if (trimRoof) {
+        const lo = p.center[0] < -1 ? -row.w / 2 : p.center[0] > 1 ? seam : -seam;
+        const hi = p.center[0] > 1 ? row.w / 2 : p.center[0] < -1 ? -seam : seam;
+        positions[i] = Math.max(lo, Math.min(hi, positions[i]));
+      }
       positions[i + 2] += shiftZ;
       // Separate the original fine roof seams from their supporting slope.
       if (p.positions.length === 12 && p.center[1] > 3) for (let k = 0; k < 3; k++) positions[i + k] += p.normals[i + k] * 0.004;
     }
-    const min = [...p.min], max = [...p.max]; min[2] += shiftZ; max[2] += shiftZ;
+    const min = [0, 1, 2].map(k => Math.min(...positions.filter((_, i) => i % 3 === k)));
+    const max = [0, 1, 2].map(k => Math.max(...positions.filter((_, i) => i % 3 === k)));
     const part = { material: m, positions, normals: [...p.normals], indices: [...p.indices], uvs: [], box: { min, max } };
     for (let i = 0; i < positions.length; i += 3) part.uvs.push(positions[i], positions[i + 1]);
     allParts().push(part);
@@ -243,10 +253,40 @@ export default async function make(row) {
   }
   for (let i = 0; i < 3; i++) B(M.wood, benchX, 0.47, benchZ - 0.12 + i * 0.12, 0.79, 0.055, 0.105);
   for (let i = 0; i < 2; i++) B(M.wood, benchX, 0.72 + i * 0.12, benchZ - 0.18, 0.79, 0.095, 0.04);
-  const binX = (bays[0].center[0] + bays[1].center[0]) / 2;
+  const gap = bays[1].center[0] - bays[0].center[0] - 1.65;
+  const gapX = (bays[0].center[0] + bays[1].center[0]) / 2;
+  const binX = gapX + gap * 0.27;
   soft(M.accent, binX, 0.29, front + 0.36, 0.34, 0.58, 0.34);
   soft(M.roof, binX, 0.60, front + 0.36, 0.37, 0.045, 0.37, 0.008);
   B(M.trim, binX, 0.36, front + 0.535, 0.13, 0.14, 0.012);
+  // A small service trolley in the other half of the same bay gap. Its wheels
+  // touch y=0 and its cabinet sits on the chassis, clear of the loading docks.
+  const cartX = gapX - gap * 0.24, cartZ = front + 0.42;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) C(M.dark, cartX + sx * 0.18, 0.055, cartZ + sz * 0.12, 0.055, 0.035, 'x');
+  B(M.navy, cartX, 0.112, cartZ, 0.43, 0.055, 0.33);
+  soft(M.accent, cartX, 0.33, cartZ, 0.42, 0.38, 0.30, 0.014);
+  B(M.steel, cartX, 0.537, cartZ, 0.46, 0.035, 0.34);
+  if (quarantine) {
+    art(cartX, 0.34, cartZ + 0.157, 0.24, 0.25, 2);
+    for (const s of [-1, 1]) {
+      C(M.trim, cartX + s * 0.105, 0.60, cartZ, 0.033, 0.09);
+      C(M.second, cartX + s * 0.105, 0.654, cartZ, 0.036, 0.018);
+    }
+    if (expanded) B(M.navy, cartX, 0.61, cartZ - 0.09, 0.10, 0.11, 0.07);
+  } else {
+    for (const y of [0.27, 0.41]) {
+      B(M.navy, cartX, y - 0.05, cartZ + 0.157, 0.34, 0.014, 0.012);
+      B(M.brass, cartX, y, cartZ + 0.172, 0.13, 0.018, 0.025);
+    }
+    if (expanded) {
+      C(M.second, cartX, 0.65, cartZ, 0.09, 0.27, 'x');
+      B(M.navy, cartX, 0.565, cartZ, 0.20, 0.025, 0.12);
+      C(M.brass, cartX + 0.15, 0.65, cartZ, 0.033, 0.05, 'x');
+    } else {
+      B(M.second, cartX - 0.05, 0.575, cartZ, 0.23, 0.045, 0.13);
+      B(M.brass, cartX + 0.12, 0.565, cartZ, 0.035, 0.02, 0.21);
+    }
+  }
   function pot(x, z, bottom = 0, scale = 1) {
     C(M.clay, x, bottom + 0.14 * scale, z, 0.16 * scale, 0.28 * scale);
     C(M.stone, x, bottom + 0.285 * scale, z, 0.14 * scale, 0.02 * scale);
@@ -260,5 +300,9 @@ export default async function make(row) {
   const built = allParts().filter(p => !p.decal);
   const min = [0, 1, 2].map(k => Math.min(...built.map(p => p.box.min[k]))), max = [0, 1, 2].map(k => Math.max(...built.map(p => p.box.max[k])));
   for (const [k, size] of [[0, row.w], [1, row.h], [2, row.d]]) if (Math.abs(max[k] - min[k] - size) > 0.001) throw Error(`Bundle envelope axis ${k}: ${max[k] - min[k]} != ${size}`);
+  if (Math.abs(min[1]) > 0.001 || Math.abs(min[0] + max[0]) > 0.001 || Math.abs(min[2] + max[2]) > 0.001) throw Error('Building must be centred and grounded');
+  const entryLeaf = built.find(p => p.material === M.door && near(p.box.max[0] - p.box.min[0], 0.65));
+  if (!entryLeaf || Math.abs((entryLeaf.box.min[0] + entryLeaf.box.max[0]) / 2 - dx) > 0.001 || Math.abs(entryLeaf.box.max[2] - row.entrance.z) > 0.001 || row.entrance.nx !== 0 || row.entrance.nz !== 1) throw Error('Catalog entrance mismatch');
+  if (allParts().reduce((sum, p) => sum + p.positions.length / 3, 0) > 10000) throw Error('Bundle point budget exceeded');
   return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };
 }

@@ -177,7 +177,7 @@ function tower(m, row, variant) {
   const outerW = w + 0.20, outerD = d + 0.20, rail = 0.12, railY = row.h - 0.14;
   for (const sz of [-1, 1]) B(m.trim, cx, railY, cz + sz * (outerD / 2 - rail / 2), outerW, 0.28, rail);
   for (const sx of [-1, 1]) B(m.trim, cx + sx * (outerW / 2 - rail / 2), railY, cz, rail, 0.28, outerD - 2 * rail);
-  B(m.dark, cx, row.h - 0.30, cz, w - 0.06, 0.025, d - 0.06);
+  box(m.roof, cx, row.h - 0.2675, cz, w - 0.06, 0.025, d - 0.06, { uv: 1.5, res: 0 });
   B(m.vent, cx + 0.55, row.h - 0.21, cz - 0.36, 1.15, 0.16, 0.55);
   for (let i = 0; i < 5; i++) B(m.dark, cx + 0.18 + i * 0.18, row.h - 0.12, cz - 0.075, 0.025, 0.035, 0.32);
   // Subtle paired pilaster lines and a small theatre badge enrich the original tower face.
@@ -247,6 +247,18 @@ function utilitiesAndStreet(m, row, variant) {
       B(m.leaf, px + dx, 0.31 + h, pz + dz, 0.14, 0.12, 0.12);
     }
   }
+  // A compact slatted waiting bench, waste bin and slot stay beside the lobby.
+  const bx = row.w / 2 - 1.05, bz = row.entrance.z - 0.68;
+  for (const dx of [-0.48, 0.48]) {
+    B(m.metal, bx + dx, 0.23, bz, 0.05, 0.46, 0.28);
+    B(m.metal, bx + dx, 0.55, bz - 0.12, 0.045, 0.52, 0.05);
+  }
+  for (const dz of [-0.09, 0, 0.09]) B(m.bench, bx, 0.45, bz + dz, 1.14, 0.055, 0.075);
+  for (const y of [0.48, 0.63, 0.78]) B(m.bench, bx, y, bz - 0.15, 1.14, 0.07, 0.035);
+  const binX = row.w / 2 - 0.30, binZ = bz + 0.12;
+  B(m.vent, binX, 0.31, binZ, 0.34, 0.54, 0.30);
+  B(m.trim, binX, 0.59, binZ, 0.36, 0.05, 0.32);
+  B(m.dark, binX, 0.51, binZ + 0.154, 0.18, 0.07, 0.018);
 }
 
 export async function makeAuditorium(row) {
@@ -275,6 +287,7 @@ export async function makeAuditorium(row) {
   add('dark', 'Dark roof inset and grille slots', [48, 56, 58]);
   add('vent', 'Matte rooftop ventilation equipment', variant ? [102, 133, 144] : [111, 128, 132]);
   add('metal', 'Rainwater goods and AC brackets', [137, 151, 151]);
+  add('bench', variant ? 'Honey oak lobby bench' : 'Birch lobby bench', variant ? [185, 140, 83] : [220, 191, 137]);
   add('light', 'Warm entrance lanterns', [255, 218, 132]);
   add('pot', 'Terracotta plant pots', variant ? [181, 105, 77] : [196, 119, 82]);
   add('soil', 'Planter soil', [93, 69, 49]);
@@ -290,8 +303,6 @@ export async function makeAuditorium(row) {
   // Small edge rails coincide with the original outer eaves/canopy edges.
   if (variant) {
     B(m.trim, -row.w / 2 + 0.015, 3.94, -0.78, 0.03, 0.08, 7.30);
-  } else {
-    B(m.trim, row.w / 2 - 0.015, 2.38, -0.61, 0.03, 0.06, 2.25);
   }
   return { materials, textures, bake: { strength: 0.15 } };
 }

@@ -1,338 +1,349 @@
-// Shared indoor multipurpose auditorium family. The A variant keeps the shallow
-// left-to-right gable; the wider B variant keeps its front-to-back barrel roof.
-import { allParts, box, cylinder, decal, prism, transform } from '../../kit.mjs';
-import { brickTexture, labelTexture, roofTexture } from '../../style.mjs';
+// Indoor multi-purpose hall (L06 12), built by the reviewer on the reviewed bld175 shell. The four L06 town theatres share a compact shell, porch and sign atlas. A
+// keeps the original low gable roof; B keeps the taller barrel-vault roof.
+import { box, cylinder, roundedBox, decal, transform, allParts } from '../../kit.mjs';
+import { PALETTE as P, drawing } from '../../style.mjs';
 
-const linear = (rgb, a = 1) => [...rgb.map((v) => {
-  const s = v / 255;
-  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-}), a];
-const close = (a, b) => Math.abs(a - b) < 1e-5;
-const tube = { seg: 8, res: 10 };
-const shared = {};
+const M = { wall: 0, trim: 1, roof: 2, tower: 3, glass: 4, door: 5, canopy: 6, post: 7, dark: 8, brass: 9, sign: 10, stone: 11, accent: 12, vent: 13, leaf: 14 };
+const RGB = c => [...c.map(v => v / 255), 1];
+const SIGNS = [
+  { name: '실내 다목적 공연장', sub: '공연 · 행사 · 강연', english: 'MULTI-PURPOSE HALL', color: '#3f6f8a', code: '공' },
+  { name: '실내 다목적 공연장', sub: '오늘의 공연 · 주민 행사', english: 'COMMUNITY STAGE', color: '#9a5a4a', code: '다' },
+  { name: '인형극장', sub: '어린이 인형극', english: 'PUPPET THEATRE', color: '#7a5a96', code: '인' },
+  { name: '인형극장', sub: '줄인형 · 그림자극', english: 'PUPPET  ·  SHADOW', color: '#3f7f6a', code: '극' },
+];
+const SIGN_ATLAS = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${SIGNS.map((s, i) => {
+  const y = i * 64;
+  return `<g transform="translate(0 ${y})"><rect width="512" height="64" fill="${s.color}"/><rect x="5" y="5" width="502" height="54" rx="5" fill="none" stroke="#f8f4e8" stroke-width="2"/><circle cx="38" cy="32" r="23" fill="#f0dea0"/><text x="38" y="41" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="23" fill="${s.color}">${s.code}</text><text x="280" y="31" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="27" fill="#fffaf0">${s.name}</text><text x="280" y="50" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="13" fill="#f0dea0">${s.sub}  ·  ${s.english}</text></g>`;
+}).join('')}</svg>`;
 
-async function textures() {
-  if (!shared.value) shared.value = Promise.all([
-    roofTexture([76, 95, 103], { rows: 8, seed: 179, size: 256 }),
-    brickTexture([165, 77, 57], { rows: 14, mortar: [197, 132, 109], seed: 179, size: 256 }),
-    labelTexture([
-      { text: '다목적 공연장', size: 58, color: '#fff6dc' },
-    ], { width: 512, height: 96, paper: '#285448', border: '#f0dca8', radius: 10, out: [512, 96] }),
-    labelTexture([{ text: '12-3', size: 48, color: '#36525b' }], {
-      width: 160, height: 88, paper: '#f5e8c8', border: '#b97855', radius: 12, out: [160, 88],
-    }),
-  ]);
-  return shared.value;
-}
-
-const material = (materials, name, color, extra = {}) => {
-  materials.push({ name, color: Array.isArray(color) && color.length === 3 ? linear(color) : color, ...extra });
-  return materials.length - 1;
+const COLORS = {
+  hall: {
+    A: { wall: [246, 226, 168], trim: [235, 222, 189], roof: [70, 91, 97], tower: [180, 106, 80], glass: [111, 187, 177], door: [48, 96, 93], canopy: [112, 152, 72], accent: [99, 142, 129] },
+    B: { wall: [196, 222, 176], trim: [236, 228, 196], roof: [60, 79, 96], tower: [170, 94, 76], glass: [105, 193, 194], door: [65, 65, 111], canopy: [64, 132, 120], accent: [134, 94, 126] },
+  },
+  puppet: {
+    A: { wall: [240, 214, 150], trim: [240, 224, 174], roof: [73, 94, 104], tower: [184, 112, 82], glass: [105, 184, 184], door: [45, 91, 85], canopy: [84, 146, 96], accent: [181, 121, 91] },
+    B: { wall: [236, 196, 184], trim: [236, 224, 196], roof: [55, 75, 95], tower: [164, 98, 84], glass: [99, 183, 194], door: [77, 62, 113], canopy: [60, 120, 138], accent: [171, 113, 121] },
+  },
 };
 
-function addMesh(materialIndex, positions, normals, uvs, indices) {
-  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < positions.length; i += 3) for (let k = 0; k < 3; k++) {
-    min[k] = Math.min(min[k], positions[i + k]); max[k] = Math.max(max[k], positions[i + k]);
+function bounds(Ps) {
+  return { min: [0, 1, 2].map(k => Math.min(...Ps.filter((_, i) => i % 3 === k))), max: [0, 1, 2].map(k => Math.max(...Ps.filter((_, i) => i % 3 === k))) };
+}
+function face(material, points, wanted) {
+  let p = points.map(v => [...v]);
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const sub = (a, b) => a.map((v, i) => v - b[i]);
+  let n = cross(sub(p[1], p[0]), sub(p[2], p[0]));
+  if (n.reduce((s, v, i) => s + v * wanted[i], 0) < 0) { p = [p[0], p[3], p[2], p[1]]; n = cross(sub(p[1], p[0]), sub(p[2], p[0])); }
+  const len = Math.hypot(...n) || 1; n = n.map(v => v / len);
+  const positions = p.flat(), normals = p.flatMap(() => n), uvs = [0, 1, 1, 1, 1, 0, 0, 0];
+  const part = { material, positions, normals, uvs, indices: [0, 1, 2, 0, 2, 3], box: bounds(positions) };
+  allParts().push(part); return part;
+}
+const B = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d);
+function roofGable(row, c, zBack, zFront, zRidge, eave, peak) {
+  const x0 = -row.w / 2, x1 = row.w / 2, t = .13;
+  const slopes = [
+    [[x0, eave, zBack], [x0, peak, zRidge], [x1, peak, zRidge], [x1, eave, zBack]],
+    [[x0, peak, zRidge], [x0, eave, zFront], [x1, eave, zFront], [x1, peak, zRidge]],
+  ];
+  const directions = [[0, 1, 0], [0, 1, 0]];
+  for (let i = 0; i < slopes.length; i++) {
+    const top = slopes[i], bottom = top.map(([x, y, z]) => [x, y - t, z]);
+    face(M.roof, top, directions[i]); face(M.roof, bottom, [0, -1, 0]);
+    for (const k of [0, 1]) face(M.roof, [top[k], top[k + 1], bottom[k + 1], bottom[k]], [0, 0, k ? 1 : -1]);
   }
-  allParts().push({ material: materialIndex, positions, normals, uvs, indices, box: { min, max } });
+  for (const s of [-1, 1]) {
+    const x = s < 0 ? x0 : x1;
+    face(M.roof, [[x, eave, zBack], [x, peak, zRidge], [x, peak - t, zRidge], [x, eave - t, zBack]], [s, 0, 0]);
+    face(M.roof, [[x, peak, zRidge], [x, eave, zFront], [x, eave - t, zFront], [x, peak - t, zRidge]], [s, 0, 0]);
+  }
+  // A simple raised ridge and clipped gutters keep the source roof profile legible.
+  B(M.roof, 0, peak - .035, zRidge, row.w, .07, .10);
+  B(M.trim, 0, eave - .025, zBack + .03, row.w, .07, .06);
+  B(M.trim, 0, eave - .025, zFront - .03, row.w, .07, .06);
 }
-
-function archY(x, half, eave, rise) {
-  return eave + rise * Math.sqrt(Math.max(0, 1 - (x / half) ** 2));
-}
-
-// Shallow elliptical roof shell, closed at the eaves, with its ends exactly
-// flush to the two solid arched auditorium end walls.
-function barrelRoof(mat, row, eave, rise) {
-  const half = row.w / 2, nx = 40, nz = 2, thickness = 0.105;
-  const positions = [], normals = [], uvs = [], indices = [];
-  const xs = Array.from({ length: nx + 1 }, (_, i) => -half + (2 * half * i) / nx);
-  const zs = [-row.d / 2, row.d / 2];
-  for (const lower of [false, true]) {
-    for (const z of zs) for (const x of xs) {
-      const y = archY(x, half, eave, rise) - (lower ? thickness : 0);
-      const root = Math.sqrt(Math.max(0.025, 1 - (x / half) ** 2));
-      const dy = -rise * x / (half * half * root);
-      const n = [-dy, 1, 0], len = Math.hypot(...n), sign = lower ? -1 : 1;
-      positions.push(x, y, z); normals.push(sign * n[0] / len, sign * n[1] / len, 0);
-      uvs.push(x / 0.8, z / 0.8);
+function roofBarrel(row, zBack, zFront, eave, rise) {
+  const n = 16, t = .15, half = row.w / 2;
+  const pt = i => {
+    const x = -half + row.w * i / n;
+    return [x, eave + rise * Math.sqrt(Math.max(0, 1 - (x / half) ** 2))];
+  };
+  for (let i = 0; i < n; i++) {
+    const [x0, y0] = pt(i), [x1, y1] = pt(i + 1);
+    const top = [[x0, y0, zBack], [x0, y0, zFront], [x1, y1, zFront], [x1, y1, zBack]];
+    const bottom = top.map(([x, y, z]) => [x, y - t, z]);
+    face(M.roof, top, [0, 1, 0]); face(M.roof, bottom, [0, -1, 0]);
+    face(M.roof, [top[0], top[3], bottom[3], bottom[0]], [0, 0, -1]);
+    face(M.roof, [top[1], top[2], bottom[2], bottom[1]], [0, 0, 1]);
+  }
+  for (const z of [zBack, zFront]) {
+    for (let i = 0; i < n; i++) {
+      const [x0, y0] = pt(i), [x1, y1] = pt(i + 1);
+      face(M.roof, [[x0, y0, z], [x1, y1, z], [x1, y1 - t, z], [x0, y0 - t, z]], [0, 0, z === zFront ? 1 : -1]);
     }
   }
-  const surfaceSize = (nx + 1) * 2;
-  for (let layer = 0; layer < 2; layer++) {
-    const base = layer * surfaceSize;
-    for (let i = 0; i < nx; i++) {
-      const a = base + i, b = base + i + 1, c = base + nx + 1 + i + 1, d = base + nx + 1 + i;
-      indices.push(...(layer === 0 ? [a, d, c, a, c, b] : [a, b, c, a, c, d]));
-    }
+}
+function barrelEndWall(row, z, eave, rise, thickness, normalZ) {
+  const n = 16, half = row.w / 2;
+  const yAt = x => eave + rise * Math.sqrt(Math.max(0, 1 - (x / half) ** 2)) - thickness;
+  for (let i = 0; i < n; i++) {
+    const x0 = -half + row.w * i / n, x1 = -half + row.w * (i + 1) / n;
+    // The barrel roof is an enclosed auditorium shell. Fill the complete arched
+    // end rather than drawing only a narrow rim beneath the roof.
+    face(M.wall, [[x0, .17, z], [x0, yAt(x0), z], [x1, yAt(x1), z], [x1, .17, z]], [0, 0, normalZ]);
   }
-  // Fascia along the two long eaves gives the shell its original shallow depth.
-  for (const side of [-1, 1]) {
-    const x = side * half, y = eave - thickness / 2, z0 = -row.d / 2, z1 = row.d / 2;
-    const base = positions.length / 3, normal = [side, 0, 0];
-    positions.push(x, eave, z0, x, eave, z1, x, eave - thickness, z1, x, eave - thickness, z0);
-    for (let i = 0; i < 4; i++) normals.push(...normal);
-    uvs.push(z0, eave, z1, eave, z1, y, z0, y);
-    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+}
+function sign(cell, x, y, z, w, h, facing = '+z') {
+  const p = decal(M.sign, x, y, z, w, h, facing);
+  for (let i = 1; i < p.uvs.length; i += 2) p.uvs[i] = (cell + p.uvs[i]) / 4;
+  return p;
+}
+function frontWindow(x, y, z, w, h, m) {
+  B(M.trim, x, y, z + .034, w + .14, h + .14, .075);
+  B(M.glass, x, y, z + .082, w, h, .018);
+  B(M.post, x - w / 2 - .015, y, z + .102, .045, h + .02, .035);
+  B(M.post, x + w / 2 + .015, y, z + .102, .045, h + .02, .035);
+  B(M.post, x, y - h / 2 - .015, z + .102, w + .08, .045, .035);
+  B(M.post, x, y + h / 2 + .015, z + .102, w + .08, .045, .035);
+  B(M.post, x, y, z + .114, .035, h, .03);
+  B(M.post, x, y + .04, z + .114, w, .03, .03);
+  B(M.trim, x, y - h / 2 - .11, z + .13, w + .24, .08, .22);
+  // A shallow interior curtain edge and sill planter sit just behind the clean pane.
+  B(M.accent, x - w * .39, y, z + .069, w * .10, h * .82, .009);
+  B(M.accent, x + w * .39, y, z + .069, w * .10, h * .82, .009);
+  B(m, x, y - h * .32, z + .068, w * .36, .035, .01);
+}
+function sideWindow(x, y, z, w, h, outward) {
+  // x is the outside plane of the notched wall; separate rails leave a clean
+  // inset for the flat green pane, while every part stays inside the bounds.
+  const frameX = x - outward * .02;
+  B(M.trim, frameX, y, z - w / 2 - .035, .04, h + .12, .055);
+  B(M.trim, frameX, y, z + w / 2 + .035, .04, h + .12, .055);
+  B(M.trim, frameX, y - h / 2 - .035, z, .04, .055, w + .12);
+  B(M.trim, frameX, y + h / 2 + .035, z, .04, .055, w + .12);
+  B(M.glass, x - outward * .002, y, z, .003, h, w);
+  B(M.post, x - outward * .003, y, z, .006, h, .035);
+  B(M.trim, x - outward * .04, y - h / 2 - .07, z, .08, .06, w + .20);
+  B(M.accent, x - outward * .005, y, z - w * .37, .002, h * .8, w * .11);
+}
+function plant(x, z, ground = 0) {
+  cylinder(M.accent, x, ground + .13, z, .15, .26, { seg: 8, res: 2 });
+  cylinder(M.trim, x, ground + .267, z, .155, .025, { seg: 8, res: 2 });
+  cylinder(M.leaf, x, ground + .48, z, .022, .42, { seg: 8, res: 2 });
+  for (let i = 0; i < 4; i++) {
+    const y = ground + .40 + (i % 2) * .13;
+    const leaf = box(i % 2 ? M.canopy : M.leaf, x + (i % 2 ? .07 : -.04), y, z, .23, .045, .11);
+    transform(leaf, { rotZ: i % 2 ? -28 : 28, about: [x + (i % 2 ? .07 : -.04), y, z] });
   }
-  addMesh(mat, positions, normals, uvs, indices);
 }
-
-function archedEndWall(mat, row, z, facing, eave, rise, baseY = 0.02, entryCut = null) {
-  const half = row.w / 2, slices = 40, positions = [], normals = [], uvs = [], indices = [];
-  // Stop at the final valid interval; an extra loop created an out-of-bounds
-  // end wall and widened the B variant beyond its catalog footprint.
-  for (let i = 0; i < slices; i++) {
-    const x0 = -half + (2 * half * i) / slices, x1 = -half + (2 * half * (i + 1)) / slices;
-    const y0 = archY(x0, half, eave, rise), y1 = archY(x1, half, eave, rise);
-    const low0 = entryCut && x1 > entryCut.minX && x0 < entryCut.maxX ? Math.min(y0, entryCut.top) : baseY;
-    const low1 = entryCut && x1 > entryCut.minX && x0 < entryCut.maxX ? Math.min(y1, entryCut.top) : baseY;
-    const base = positions.length / 3;
-    positions.push(x0, low0, z, x1, low1, z, x1, y1, z, x0, y0, z);
-    for (let n = 0; n < 4; n++) normals.push(0, 0, facing);
-    uvs.push(x0, baseY, x1, baseY, x1, y1, x0, y0);
-    indices.push(...(facing > 0 ? [base, base + 1, base + 2, base, base + 2, base + 3] : [base, base + 2, base + 1, base, base + 3, base + 2]));
-  }
-  addMesh(mat, positions, normals, uvs, indices);
-}
-
-function directedBox(mat, facing, u, y, plane, w, h, depth, outward = 0) {
-  if (facing === '+z') box(mat, u, y, plane + outward + depth / 2, w, h, depth);
-  else if (facing === '-z') box(mat, u, y, plane - outward - depth / 2, w, h, depth);
-  else if (facing === '+x') box(mat, plane + outward + depth / 2, y, u, depth, h, w);
-  else box(mat, plane - outward - depth / 2, y, u, depth, h, w);
-}
-
-function windowUnit(m, facing, u, y, plane, w, h, variant = false) {
-  // The single clean pane sits just outside the wall; the cream frame is a
-  // separate, slightly more forward plane, so the two never share a surface.
-  directedBox(m.glass, facing, u, y, plane, w - 0.13, h - 0.13, 0.024, 0.008);
-  const fw = variant ? 0.075 : 0.065;
-  for (const du of [-w / 2 + fw / 2, w / 2 - fw / 2])
-    directedBox(m.trim, facing, u + du, y, plane, fw, h, 0.065, 0.025);
-  for (const dy of [-h / 2 + fw / 2, h / 2 - fw / 2])
-    directedBox(m.trim, facing, u, y + dy, plane, w - fw * 2, fw, 0.065, 0.025);
-  directedBox(m.trim, facing, u, y, plane, variant ? 0.045 : 0.035, h - 0.10, 0.045, 0.038);
-  directedBox(m.trim, facing, u, y - 0.08, plane, w - 0.12, 0.035, 0.035, 0.041);
-  directedBox(m.stone, facing, u, y - h / 2 - 0.085, plane, w + 0.14, 0.075, 0.15, 0.02);
-}
-
-function signFace(m, materialIndex, x, y, z, w, h, backColor) {
-  box(backColor, x, y, z - 0.02, w + 0.08, h + 0.08, 0.07);
-  decal(materialIndex, x, y, z + 0.02, w, h, '+z');
-}
-
-function entrance(m, row, variant, mats) {
-  const { x, z } = row.entrance, canopyW = variant ? 5.777 : 4.12;
-  const entryW = canopyW + 0.18, front = z - 0.03, back = z - 0.91;
-  const entryD = front - back, entryZ = (front + back) / 2;
-  box(m.wall, x, 1.34, entryZ, entryW, 2.68, entryD);
-  // Shallow flat roof and the cream parapet of the projecting entrance block.
-  box(m.trim, x, 2.76, entryZ - 0.015, entryW + 0.12, 0.14, entryD + 0.12);
-  for (const side of [-1, 1]) box(m.trim, x + side * (entryW / 2 + 0.015), 2.89, entryZ - 0.02, 0.09, 0.18, entryD + 0.13);
-  box(m.trim, x, 2.89, back - 0.04, entryW, 0.18, 0.09);
-
-  // Keep the original full-width green canopy and its shallow projection.
-  box(m.canopy, x, 2.115, z + 0.10, canopyW, 0.13, 0.70);
-  box(m.canopyDark, x, 2.105, z + 0.425, canopyW, 0.15, 0.045);
-  for (let i = -3; i <= 3; i++) {
-    if (Math.abs(i) * canopyW / 8 > canopyW / 2 - 0.12) continue;
-    box(m.canopyStripe, x + i * canopyW / 8, 2.116, z + 0.103, 0.025, 0.137, 0.66);
-  }
-
-  // The main signboard is on the front face above the canopy.
-  const signW = variant ? 3.35 : 2.85, faceZ = front + 0.01;
-  // The Korean name sits on the canopy's forward fascia, clear of the main
-  // roof eave and parapet cap, so the lettering stays visible from the street.
-  const fasciaY = 2.17, fasciaZ = row.d / 2 - 0.035;
-  box(m.signBack, x, fasciaY, fasciaZ, signW + 0.08, 0.26, 0.052);
-  decal(mats.sign, x, fasciaY, row.d / 2 + 0.002, signW, 0.22, '+z');
-
-  // Double-leaf dark, saturated doors at the catalog entrance coordinate.
-  const doorY = 1.08, doorH = 1.88, doorW = 0.98, doorFace = front + 0.035;
-  directedBox(m.trim, '+z', x, doorY, faceZ, doorW + 0.17, doorH + 0.13, 0.075, 0.045);
-  for (const side of [-1, 1]) {
-    const leafX = x + side * (doorW * 0.245);
-    directedBox(m.door, '+z', leafX, doorY, faceZ, doorW * 0.48, doorH, 0.06, 0.06);
-    directedBox(m.glass, '+z', leafX, 1.61, faceZ, doorW * 0.35, 0.40, 0.026, 0.101);
-    directedBox(m.brass, '+z', x + side * 0.055, 1.11, faceZ, 0.028, 0.24, 0.035, 0.11);
-    directedBox(m.brass, '+z', leafX, 0.73, faceZ, doorW * 0.38, 0.035, 0.035, 0.105);
-  }
-  // Two framed panes flank the double doors on the projecting block.
-  const offset = variant ? 2.03 : 1.34, paneW = variant ? 1.16 : 0.91, paneH = variant ? 1.17 : 1.12;
-  for (const side of [-1, 1]) windowUnit(m, '+z', x + side * offset, 1.48, faceZ, paneW, paneH, variant);
-  // A small number plaque and warm entrance sconces touch the block face.
-  signFace(m, mats.number, x + entryW / 2 - 0.23, 1.75, faceZ + 0.05, 0.24, 0.16, m.trim);
-  for (const side of [-1, 1]) {
-    const lx = x + side * (entryW / 2 - 0.16);
-    directedBox(m.trim, '+z', lx, 1.91, faceZ, 0.12, 0.20, 0.08, 0.04);
-    directedBox(m.light, '+z', lx, 1.91, faceZ, 0.075, 0.14, 0.045, 0.085);
-  }
-
-  // Door sill and two shallow steps; both remain inside the original footprint.
-  box(m.stone, x, 0.07, z + 0.015, 1.35, 0.14, 0.32);
-  box(m.trim, x, 0.035, z + 0.22, 1.68, 0.07, 0.22);
-}
-
-function tower(m, row, variant) {
-  const x = variant ? -0.02 : -0.06, z = variant ? -2.53 : -2.44;
-  const tw = row.w * (variant ? 0.628 : 0.63), td = row.d * (variant ? 0.30 : 0.31);
-  const base = variant ? 4.05 : 3.60, top = row.h - 0.28;
-  box(m.brick, x, (base + top) / 2, z, tw, top - base, td);
-  // Cream parapet cap and the inset flat slate top stay the fly tower's landmark.
-  const capW = tw + 0.20, capD = td + 0.20, capY = row.h - 0.14;
-  box(m.trim, x, capY, z, capW, 0.28, capD);
-  box(m.roof, x, row.h - 0.105, z, capW - 0.26, 0.07, capD - 0.26);
-  // Fine cream coping lines on the outside rim.
-  for (const sx of [-1, 1]) box(m.ivory, x + sx * (capW / 2 - 0.05), row.h - 0.055, z, 0.025, 0.035, capD - 0.16);
-}
-
-function roofVents(m, row, variant) {
-  if (!variant) {
-    const eave = 2.30, rise = 1.30, run = row.d / 2, angle = Math.atan2(rise, run) * 180 / Math.PI;
-    for (const x of [-row.w * 0.34, row.w * 0.34]) {
-      const z = 1.05, y = eave + rise * (1 - z / run);
-      const vent = box(m.vent, x, y + 0.075, z, 0.62, 0.15, 0.34);
-      transform(vent, { rotX: angle, about: [x, y + 0.075, z] });
-      box(m.ventDark, x, y + 0.12, z + 0.015, 0.42, 0.035, 0.06);
-    }
+function numberPlate(x, y, z, side = false) {
+  if (!side) {
+    B(M.trim, x, y, z, .43, .25, .045);
+    B(M.dark, x, y, z + .027, .35, .17, .012);
+    for (const dx of [-.11, 0, .11]) B(M.brass, x + dx, y, z + .037, .018, .10, .006);
   } else {
-    for (const x of [-2.15, 2.15]) {
-      const y = archY(x, row.w / 2, 2.30, 1.75);
-      box(m.vent, x, y + 0.075, 2.65, 0.65, 0.15, 0.42);
-      box(m.ventDark, x, y + 0.12, 2.67, 0.44, 0.035, 0.06);
+    B(M.trim, x, y, z, .045, .24, .4);
+    B(M.dark, x + .027, y, z, .012, .16, .32);
+    for (const dz of [-.1, 0, .1]) B(M.brass, x + .037, y, z + dz, .006, .09, .016);
+  }
+}
+function porch(row, cfg, kind, isB, zWall, dHalf, cell) {
+  const ex = row.entrance.x, ez = row.entrance.z;
+  // The catalog has two entrance-block proportions. B widens and deepens the
+  // same lobby, while the door remains at the recorded entrance point.
+  // The source entrance block scales with the building width (about 0.436 w on A, 0.5775 w on B).
+  const blockW = row.w * (isB ? .5775 : .436);
+  const blockD = isB ? 1.50 : .95;
+  const blockFront = ez - .20, blockBack = blockFront - blockD;
+  const roofW = blockW + .40, roofBack = blockBack - .20, roofFront = blockFront + .20;
+  const xL = ex - blockW / 2, xR = ex + blockW / 2;
+  const parapetW = roofW + .10;
+
+  // Solid projecting lobby body, its low roof, and the cream parapet rails
+  // visible around the roof edge in the original.
+  B(M.wall, ex, (0.18 + 2.28) / 2, (blockBack + blockFront) / 2, blockW, 2.10, blockD);
+  B(M.stone, ex, .10, (blockBack + blockFront) / 2, blockW + .15, .20, blockD + .15);
+  B(M.roof, ex, 2.345, (roofBack + roofFront) / 2, roofW, .13, roofFront - roofBack);
+  const railH = .28, railY = 2.42, rail = .10;
+  for (const x of [ex - parapetW / 2 + rail / 2, ex + parapetW / 2 - rail / 2]) B(M.trim, x, railY, (blockBack + blockFront) / 2, rail, railH, blockD + .40);
+  for (const z of [roofBack - .05, roofFront + .05]) B(M.trim, ex, railY, z, parapetW, railH, rail);
+
+  // A shallow green canopy projects from the lobby's front, with its own
+  // cream edge. Its front edge stays inside the catalog entrance footprint.
+  const canopyBack = blockFront - .05, canopyFront = dHalf, canopyW = blockW + .25;
+  B(M.canopy, ex, 2.115, (canopyBack + canopyFront) / 2, canopyW, .15, canopyFront - canopyBack);
+  B(M.trim, ex, 2.205, canopyFront - .055, canopyW + .06, .08, .11);
+
+  // Two framed rehearsal windows and a dark, saturated double door sit on the
+  // lobby face, with every pane offset in front of its frame.
+  const frontZ = blockFront, windowY = 1.165;
+  const windowW = blockW * .23;
+  const windowOffset = blockW * .30;
+  frontWindow(ex - windowOffset, windowY, frontZ, windowW, 1.10, M.accent);
+  frontWindow(ex + windowOffset, windowY, frontZ, windowW, 1.10, M.accent);
+
+  const doorW = .96, doorZ = ez - .095;
+  B(M.trim, ex, 1.15, doorZ, 1.12, 2.18, .12);
+  for (const s of [-1, 1]) {
+    B(M.door, ex + s * .235, 1.12, doorZ + .07, .43, 1.96, .05);
+    B(M.glass, ex + s * .235, 1.69, doorZ + .101, .28, .40, .016);
+    B(M.brass, ex + s * .235, 1.08, doorZ + .112, .025, .44, .018);
+    B(M.brass, ex + s * .335, 1.06, doorZ + .118, .025, .09, .023);
+  }
+  B(M.trim, ex, .17, frontZ + .03, 1.22, .12, .32);
+  B(M.stone, ex, .08, ez + .25, 1.40, .16, .40);
+  B(M.trim, ex, .17, ez + .25, 1.25, .035, .34);
+
+  // Fascia-mounted Korean venue board sits slightly ahead of the canopy edge.
+  const signZ = ez - .12, signW = Math.min(blockW - .45, 3.80);
+  B(M.trim, ex, 2.695, signZ, signW + .12, .75, .10);
+  sign(cell, ex, 2.695, signZ + .056, signW, .63);
+
+  // Door lamp, showtimes plaque, number plate, program easel, recycling bin,
+  // and planters make the lobby read as a lived-in neighbourhood venue.
+  B(M.dark, ex - .63, 2.05, frontZ + .02, .19, .23, .10);
+  B(M.brass, ex - .63, 2.05, frontZ + .078, .13, .15, .018);
+  numberPlate(ex + blockW / 2 - .30, 1.99, frontZ + .02);
+  B(M.trim, ex - blockW / 2 + .28, 1.52, frontZ + .045, .36, .48, .035);
+  B(M.accent, ex - blockW / 2 + .28, 1.52, frontZ + .066, .28, .38, .012);
+  B(M.trim, ex - blockW / 2 + .28, 1.52, frontZ + .078, .02, .25, .008);
+  const boardX = isB ? xR + .55 : xL - .44;
+  B(M.dark, boardX, .68, ez + .20, .48, .67, .08);
+  B(M.trim, boardX, 1.04, ez + .20, .51, .07, .10);
+  B(M.accent, boardX, .71, ez + .247, .36, .40, .018);
+  for (const s of [-1, 1]) B(M.brass, boardX + s * .18, .30, ez + .27, .035, .48, .035);
+  const binX = isB ? xR + 1.18 : xR + .44;
+  B(M.accent, binX, .37, ez + .13, .34, .55, .34);
+  B(M.trim, binX, .67, ez + .13, .36, .045, .36);
+  B(M.dark, binX, .61, ez + .306, .19, .065, .018);
+  plant(isB ? xR + 1.78 : xL - .98, ez + .10); plant(isB ? xR + 2.23 : xR + .98, ez + .10);
+}
+function mainShell(row, cfg, isB) {
+  const W = row.w, D = row.d, e = row.entrance, zBack = -D / 2 + .12, zFront = e.z - .88;
+  const wallTop = isB ? 3.98 : 3.53, midZ = (zBack + zFront) / 2, bodyDepth = zFront - zBack;
+  // The close-fitting floor slab and three original perimeter walls leave the broad front porch open.
+  B(M.stone, 0, .10, (zBack + zFront) / 2, W, .20, bodyDepth);
+  B(M.wall, 0, (.17 + wallTop) / 2, zBack + .09, W, wallTop - .17, .18);
+  const sideWindowZs = [midZ - 2.0, midZ, midZ + 2.0], openingHalf = .58, openingBottom = 1.84, openingTop = 2.96;
+  for (const s of [-1, 1]) {
+    const sideX = s * (W / 2 - .09);
+    if (s < 0) {
+      B(M.wall, sideX, (.17 + wallTop) / 2, midZ, .18, wallTop - .17, bodyDepth);
+      continue;
     }
-  }
-}
-
-function streetDetails(m, row, variant) {
-  const { x, z } = row.entrance;
-  // Terracotta pots and modest green plant crowns at either end of the entrance.
-  for (const side of [-1, 1]) {
-    const px = side * (row.w / 2 - 0.29), pz = z + 0.17;
-    cylinder(m.pot, px, 0.15, pz, 0.16, 0.30, tube);
-    cylinder(m.soil, px, 0.302, pz, 0.125, 0.018, tube);
-    for (const [dx, dz, hh] of [[-0.055, 0, 0.34], [0.035, 0.035, 0.42], [0.07, -0.045, 0.30]]) {
-      cylinder(m.leafStem, px + dx, 0.31 + hh / 2, pz + dz, 0.018, hh, tube);
-      box(m.leaf, px + dx, 0.31 + hh, pz + dz, 0.15, 0.12, 0.13);
+    // Leave three correctly sized apertures instead of burying flat window
+    // inserts behind a continuous wall. Four jamb strips preserve the facade.
+    B(M.wall, sideX, (.17 + openingBottom) / 2, midZ, .18, openingBottom - .17, bodyDepth);
+    B(M.wall, sideX, (openingTop + wallTop) / 2, midZ, .18, wallTop - openingTop, bodyDepth);
+    let cursor = zBack;
+    for (const z of sideWindowZs) {
+      const start = z - openingHalf, end = z + openingHalf;
+      B(M.wall, sideX, (.17 + wallTop) / 2, (cursor + start) / 2, .18, wallTop - .17, start - cursor);
+      cursor = end;
     }
+    B(M.wall, sideX, (.17 + wallTop) / 2, (cursor + zFront) / 2, .18, wallTop - .17, zFront - cursor);
   }
-  // A compact timber bench on the right-hand side of the entrance.
-  const bx = row.w / 2 - 1.05, bz = z + 0.11;
-  for (const dx of [-0.48, 0.48]) {
-    box(m.metal, bx + dx, 0.22, bz, 0.055, 0.42, 0.32);
-    box(m.metal, bx + dx, 0.52, bz - 0.12, 0.045, 0.48, 0.05);
+  const gap = .57, xLeft = -W / 2, xRight = W / 2, ex = e.x;
+  // The source has a continuous rear wall behind the projecting lobby. The
+  // lobby covers its lower centre, leaving the upper wall and side returns
+  // visible around the entrance landmark.
+  B(M.wall, 0, (.17 + wallTop) / 2, zFront - .09, W, wallTop - .17, .18);
+  // Continuous warm base course and inner pale reveal at the front opening.
+  B(M.trim, 0, .28, zFront + .012, W - .08, .20, .055);
+  B(M.accent, 0, .48, zBack + .20, W - .38, .045, .025);
+  // Main roof has its original low gable profile; B changes only to the source barrel vault.
+  const roofBack = zBack - .12, roofFront = zFront + .12, roofCenter = (roofBack + roofFront) / 2;
+  if (isB) {
+    roofBarrel(row, roofBack, roofFront, 3.98, 1.47);
+    // The original vault has curved end walls rising from the same high side eaves.
+    barrelEndWall(row, zFront + .005, 3.98, 1.47, .16, 1);
+    barrelEndWall(row, zBack - .005, 3.98, 1.47, .16, -1);
   }
-  for (const dz of [-0.105, 0, 0.105]) box(m.wood, bx, 0.44, bz + dz, 1.18, 0.055, 0.09);
-  for (const dy of [0.44, 0.59, 0.74]) box(m.wood, bx, dy, bz - 0.15, 1.18, 0.075, 0.04);
+  else roofGable(row, cfg, roofBack, roofFront, roofCenter, 3.55, 4.28);
+  // The source has a row of three high windows on the right flank and a plain rear wall.
+  for (const z of sideWindowZs) sideWindow(W / 2, 2.40, z, .88, .68, 1);
+  // Back and side corners retain the original solid silhouette, with attached drain leaders.
+  for (const s of [-1, 1]) {
+    const x = s * (W / 2 - .075), z = zBack + .30;
+    cylinder(M.trim, s * (W / 2 - .04), wallTop / 2, z + .035, .038, wallTop - .20, { seg: 8, res: 5 });
+    B(M.trim, x, .42, z + .12, .12, .045, .15);
+    B(M.trim, x, wallTop - .24, z + .12, .12, .045, .15);
+  }
+  // Side-mounted condenser, bracket and visible louvre face stay within the catalog footprint.
+  B(M.trim, W / 2 - .16, .91, midZ + .58, .21, .48, .94);
+  B(M.dark, W / 2 - .045, .91, midZ + .58, .018, .34, .73);
+  for (let i = 0; i < 5; i++) B(M.trim, W / 2 - .03, .77 + i * .069, midZ + .58, .018, .018, .70);
+  for (const z of [midZ + .24, midZ + .92]) B(M.brass, W / 2 - .13, .63, z, .18, .07, .08);
+  B(M.trim, W / 2 - .09, .48, midZ + .58, .14, .12, 1.02);
+  return { zBack, zFront, roofBack, roofFront, roofCenter, wallTop, midZ, bodyDepth };
+}
+function rooftop(row, cfg, isB, geom) {
+  const W = row.w, H = row.h, towerW = isB ? 6.50 : 6.02, towerD = isB ? 3.05 : 3.10;
+  const cx = -.06, cz = isB ? -2.49 : -2.385, bottom = isB ? 4.05 : 3.60, capH = .17, topBody = H - capH;
+  // Keep the existing broad raised rectangular roof monitor and its cream parapet rim.
+  B(M.tower, cx, (bottom + topBody) / 2, cz, towerW, topBody - bottom, towerD);
+  // Four separate parapet rails leave the source's dark inset roof visible.
+  const outerW = towerW + .20, outerD = towerD + .20, rail = .16;
+  for (const s of [-1, 1]) {
+    B(M.trim, cx, H - capH / 2, cz + s * (outerD / 2 - rail / 2), outerW, capH, rail);
+    B(M.trim, cx + s * (outerW / 2 - rail / 2), H - capH / 2, cz, rail, capH, outerD - 2 * rail);
+  }
+  B(M.roof, cx, H - .085, cz, towerW - .08, .018, towerD - .08);
+  const faceZ = cz + towerD / 2 + .012;
+  // Three discreet vertical reliefs and a small venue medallion animate the original blank tower face.
+  for (const x of [cx - 1.63, cx - 1.42, cx + 1.42, cx + 1.63]) B(M.accent, x, (bottom + topBody) / 2, faceZ, .035, topBody - bottom - .26, .025);
+  B(M.trim, cx, bottom + .49, faceZ + .012, .54, .32, .04);
+  B(M.canopy, cx, bottom + .49, faceZ + .039, .40, .20, .012);
+  B(M.brass, cx, bottom + .49, faceZ + .049, .055, .16, .01);
+  for (const x of [cx - .16, cx + .16]) B(M.brass, x, bottom + .49, faceZ + .049, .018, .16, .01);
+  // Low wide extractors sit on the main roof alongside the monitor, never replacing its silhouette.
+  for (const s of [-1, 1]) {
+    const x = s * (W * (isB ? .405 : .405)), z = geom.roofFront - 1.03;
+    const y = isB ? 3.98 + 1.47 * Math.sqrt(Math.max(0, 1 - (x / (W / 2)) ** 2)) : 3.55 + .73 * (1 - Math.abs(z - geom.roofCenter) / Math.max(geom.roofFront - geom.roofCenter, geom.roofCenter - geom.roofBack));
+    B(M.trim, x, y + .13, z, .62, .24, .74);
+    B(M.vent, x, y + .265, z, .70, .045, .80);
+    for (let i = 0; i < 4; i++) B(M.dark, x, y + .292, z - .22 + i * .14, .42, .012, .025);
+  }
+}
+function sideLife(row, cfg, isB, geom, cell) {
+  const W = row.w, ex = row.entrance.x, ez = row.entrance.z;
+  // A side-facing venue plaque and a wood-slat waiting bench are tucked beside the entrance.
+  B(M.trim, W / 2 - .065, 1.53, geom.midZ + 2.44, .10, .61, 1.18);
+  sign(cell, W / 2 - .005, 1.53, geom.midZ + 2.44, .49, .37, '+x');
+  const bx = W / 2 - .78, bz = ez - .76;
+  for (const z of [bz - .42, bz + .42]) for (const x of [bx - .26, bx + .26]) B(M.dark, x, .24, z, .045, .42, .045);
+  for (const y of [.46, .51]) B(M.trim, bx, y, bz, .58, .045, .94);
+  for (const z of [bz - .42, bz + .42]) B(M.dark, bx, .70, z, .045, .50, .045);
+  B(M.trim, bx, .80, bz, .58, .075, .94);
+  // A small welcome lantern under the side eave, fixed flush to the wall.
+  B(M.dark, W / 2 - .10, 3.04, geom.midZ + 1.45, .16, .23, .22);
+  B(M.brass, W / 2 - .025, 3.04, geom.midZ + 1.45, .025, .14, .13);
 }
 
-function rainAndCooling(m, row) {
-  const rear = -row.d / 2 + 0.06, sideFace = row.w / 2 - 0.08;
-  // Downpipes stay tucked under the roof edge; the air conditioner is a real box on the rear wall.
-  for (const x of [-row.w / 2 + 0.42, row.w / 2 - 0.42]) {
-    cylinder(m.metal, x, 1.13, rear + 0.04, 0.027, 2.25, tube);
-    for (const y of [0.40, 1.30, 2.18]) box(m.trim, x, y, rear + 0.04, 0.10, 0.035, 0.06);
-  }
-  box(m.trim, -1.25, 1.67, rear + 0.07, 0.82, 0.47, 0.12);
-  box(m.dark, -1.25, 1.67, rear + 0.14, 0.34, 0.29, 0.025);
-  cylinder(m.metal, -1.25, 1.67, rear + 0.16, 0.12, 0.025, { ...tube, axis: 'z', seg: 10 });
-  for (const y of [1.53, 1.60, 1.67, 1.74, 1.81]) box(m.metal, -0.93, y, rear + 0.155, 0.20, 0.018, 0.018);
-  // Small wall-mounted nameplate on the right side, under the roof eave.
-  box(m.signBack, sideFace - 0.02, 1.90, -0.65, 0.045, 0.34, 0.80);
-  box(m.brass, sideFace + 0.003, 1.90, -0.65, 0.025, 0.22, 0.56);
+export async function makeTheatre(row, kind) {
+  const isB = row.short.includes('-b-v1'), cfg = COLORS[kind]?.[isB ? 'B' : 'A'];
+  if (!cfg) throw new Error(`Unknown L06 theatre kind: ${kind}`);
+  const cell = kind === 'hall' ? (isB ? 1 : 0) : (isB ? 3 : 2);
+  const materials = [
+    { name: 'Flat warm theatre plaster', color: RGB(cfg.wall) }, { name: 'Cream architectural trim', color: RGB(cfg.trim) },
+    { name: 'Original dark slate roof', color: [.1221, .1779, .2016, 1] }, { name: 'Roof monitor enamel', color: RGB(cfg.tower) },
+    { name: 'Clean flat original green glazing', color: [.3467, .6240, .5583, 1] }, { name: 'Saturated entrance door', color: RGB(cfg.door).map((v, i) => i < 3 ? v * .55 : v) },
+    { name: 'Portico and theatre fascia', color: RGB(cfg.canopy) }, { name: 'Painted frames and mullions', color: RGB(cfg.trim) },
+    { name: 'Dark hardware and vent slots', color: RGB(P.charcoal) }, { name: 'Warm brass hardware', color: RGB(P.brass) },
+    { name: 'Korean venue sign atlas', texture: 0 }, { name: 'Warm stone steps and sill', color: RGB(P.sand) },
+    { name: 'Theatre accent enamel', color: RGB(cfg.accent) }, { name: 'Low rooftop ventilation metal', color: RGB(P.steel) },
+    { name: 'Neighbourhood planting', color: RGB(P.sage) },
+  ];
+  const geom = mainShell(row, cfg, isB);
+  porch(row, cfg, kind, isB, geom.zFront, row.d / 2, cell);
+  rooftop(row, cfg, isB, geom);
+  sideLife(row, cfg, isB, geom, cell);
+  // The source render is bright and clear; the many attached lobby parts would
+  // otherwise over-darken the pastel walls under the default bake.
+  return { materials, textures: [await drawing(SIGN_ATLAS, 512, 256)], bake: { strength: 0.15 } };
 }
 
-function mainBody(m, row, variant) {
-  const eave = 2.30, back = -row.d / 2 + 0.11, front = row.entrance.z - 0.84;
-  const wallTop = eave, wallH = wallTop;
-  // Four clean, flat wall planes and a narrow foundation course (no plaza base).
-  for (const side of [-1, 1]) {
-    const wallX = side * (row.w / 2 - 0.18), wallThickness = 0.22;
-    box(m.wall, wallX, wallH / 2, (back + front) / 2, wallThickness, wallH, front - back);
-    box(m.base, wallX, 0.13, (back + front) / 2, wallThickness + 0.02, 0.26, front - back);
-  }
-  box(m.wall, 0, wallH / 2, front, row.w - 0.38, wallH, 0.22);
-  box(m.wall, 0, wallH / 2, back, row.w - 0.38, wallH, 0.22);
-  box(m.base, 0, 0.13, front, row.w - 0.34, 0.26, 0.30);
-  // Keep the rear foundation within the catalog depth.
-  box(m.base, 0, 0.13, back, row.w - 0.34, 0.26, 0.22);
-
-  if (!variant) {
-    // Ridge runs left-right parallel to the front; the gable triangles remain on both sides.
-    // The sloped slab projects slightly past its centreline; inset the run so
-    // the finished roof remains exactly inside the catalog depth.
-    prism(m.roof, m.wall, 0, eave, 0, row.w - 0.002, row.d - 0.034, 1.30, { ridge: 'x', slab: 0.12, uv: 1.3, res: 1.4 });
-  } else {
-    // The B end walls fill the original arch at both ends, while the barrel stays flush.
-    const entryWidth = (variant ? 5.777 : 4.12) + 0.18;
-    archedEndWall(m.wall, row, row.d / 2, 1, eave, 1.75, 0.02, {
-      minX: row.entrance.x - entryWidth / 2, maxX: row.entrance.x + entryWidth / 2, top: 3.05,
-    });
-    archedEndWall(m.wall, row, -row.d / 2, -1, eave, 1.75);
-    barrelRoof(m.roof, row, eave, 1.75);
-  }
-
-  // Three framed jade windows continue along the visible right-hand elevation.
-  // directedBox treats plane as the inner edge of its extrusion. The window
-  // sill is 0.15 m deep, so place that edge far enough inboard for its outer
-  // face to finish at the catalog side plane.
-  const sideWindowPlane = row.w / 2 - 0.17;
-  const sidePlantPlane = row.w / 2 - 0.15;
-  for (const [i, z] of [2.12, -0.25, -2.58].entries()) {
-    windowUnit(m, '+x', z, 1.42, sideWindowPlane, variant ? 1.02 : 0.92, variant ? 0.94 : 1.00, variant);
-    if (i === 0) {
-      // One small flower trough adds colour without changing the auditorium massing.
-      directedBox(m.pot, '+x', z, 0.82, sidePlantPlane, 0.82, 0.14, 0.13, 0.015);
-      for (const dz of [-0.25, 0, 0.25]) directedBox(m.leaf, '+x', z + dz, 0.96, sidePlantPlane, 0.18, 0.17, 0.13, 0.02);
-    }
-  }
-
-  // A and B use different low roof vent layouts, kept well below the fly tower.
-  roofVents(m, row, variant);
-}
-
-export async function makeAuditorium(row) {
-  const variant = /-b-v1$/.test(row.short);
-  if (!row.entrance || !close(row.entrance.nx, 0) || !close(row.entrance.nz, 1))
-    throw new Error(`Unexpected auditorium entrance: ${JSON.stringify(row.entrance)}`);
-
-  const texturesData = await textures(), materials = [];
-  const m = {};
-  const add = (key, name, color, extra = {}) => { m[key] = material(materials, name, color, extra); };
-  const roofTint = variant ? [0.92, 0.78, 1.02, 1] : [0.98, 1.03, 1.08, 1];
-  add('wall', variant ? 'Clear sage auditorium render' : 'Warm butter-cream auditorium render', variant ? [222, 232, 194] : [242, 222, 181]);
-  add('base', variant ? 'Mint stone foundation course' : 'Sandstone foundation course', variant ? [179, 198, 159] : [211, 188, 143]);
-  add('trim', variant ? 'Ivory architectural trim' : 'Warm ivory architectural trim', [248, 241, 216]);
-  add('ivory', 'Fly tower coping', [255, 246, 220]);
-  m.roof = materials.push({ name: variant ? 'Blue-violet slate barrel roof' : 'Blue-grey slate gable roof', texture: 0, color: roofTint }) - 1;
-  m.brick = materials.push({ name: 'Clear brick-red fly tower', texture: 1 }) - 1;
-  add('canopy', variant ? 'Deep teal entrance canopy' : 'Leaf-green entrance canopy', variant ? [57, 126, 127] : [115, 151, 82]);
-  add('canopyDark', variant ? 'Teal canopy fascia' : 'Green canopy fascia', variant ? [40, 96, 101] : [82, 119, 62]);
-  add('canopyStripe', variant ? 'Pale canopy pinstripes' : 'Ivory canopy pinstripes', [238, 231, 201]);
-  add('glass', 'Clean original jade glazing', [0.346704, 0.623960, 0.558340, 1]);
-  add('door', variant ? 'Saturated indigo double doors' : 'Saturated deep-jade double doors', variant ? [47, 65, 118] : [22, 82, 67]);
-  add('stone', 'Light sandstone sills and steps', [225, 211, 177]);
-  add('brass', 'Warm brass door hardware', [201, 160, 84]);
-  add('light', 'Warm entrance lamps', [255, 222, 139]);
-  add('signBack', variant ? 'Indigo signboard edging' : 'Deep-green signboard edging', variant ? [43, 66, 104] : [37, 77, 61]);
-  m.sign = materials.push({ name: 'Korean auditorium sign', texture: 2 }) - 1;
-  m.number = materials.push({ name: 'Korean neighbourhood number plate', texture: 3 }) - 1;
-  add('vent', variant ? 'Blue-green roof ventilation boxes' : 'Slate roof ventilation boxes', variant ? [96, 132, 144] : [109, 126, 130]);
-  add('ventDark', 'Ventilation slots', [48, 60, 65]);
-  add('metal', 'Matte steel and rainwater goods', [143, 157, 158]);
-  add('dark', 'AC fan recess', [49, 59, 61]);
-  add('pot', 'Terracotta planters', variant ? [182, 116, 89] : [200, 126, 91]);
-  add('soil', 'Planter soil', [97, 73, 53]);
-  add('leafStem', 'Plant stems', [85, 119, 69]);
-  add('leaf', 'Sage leaves', variant ? [119, 159, 92] : [126, 168, 90]);
-  add('wood', variant ? 'Honey oak visitor bench' : 'Birch visitor bench', variant ? [189, 143, 87] : [226, 198, 142]);
-
-  mainBody(m, row, variant);
-  entrance(m, row, variant, { sign: m.sign, number: m.number });
-  tower(m, row, variant);
-  rainAndCooling(m, row);
-  streetDetails(m, row, variant);
-  return { materials, textures: texturesData, bake: { strength: 0.15 } };
-}
+export default makeTheatre;
+export const makeAuditorium = row => makeTheatre(row, 'hall');
