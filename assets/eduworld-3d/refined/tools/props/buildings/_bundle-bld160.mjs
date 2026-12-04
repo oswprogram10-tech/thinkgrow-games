@@ -105,7 +105,7 @@ function barrelRoof(m, g) {
     for (const [z, reverse] of [[zb, true], [zf, false]]) {
       const a = at(i, z, 0.075), b = at(i + 1, z, 0.075);
       const face = [[a[0], 4.14, z], [b[0], 4.14, z], b, a];
-      ends.push(reverse ? face.reverse() : face);
+      ends.push(reverse ? face : face.reverse());
     }
   }
   mesh(m.roof, roof);
@@ -380,6 +380,7 @@ function streetDetails(m, g) {
       box(m.dark, xx + 0.14, yy + 0.02, lz - 0.079, 0.08, 0.035, 0.018);
     }
     box(m.accent, lx, 1.72, lz, 1.80, 0.09, 0.15);
+    box(m.accent, lx, 1.94, g.back - 0.031, 0.58, 0.31, 0.06);
     cell(m.labels, lx, 1.94, lz - 0.012, 0.52, 0.26, '-z', 11);
     // An outdoor AC with proper wall brackets and a clean circular grille.
     const acx = g.right - 0.48;
@@ -433,5 +434,5 @@ export async function makeWarehouse(row, cold) {
   rearDoor(m, g);
   drainpipes(m, g);
   streetDetails(m, g);
-  return { materials, textures: await textures() };
+  return { materials, textures: await textures(), bake: { strength: 0.15 } };
 }
