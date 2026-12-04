@@ -1,6 +1,7 @@
 // Bundle-local GLB inspection and final budget verification; never modifies assets.
 import { readFileSync, statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { createHash } from 'node:crypto';
 
 export function readGlb(file) {
   const data = readFileSync(file);
@@ -76,6 +77,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const detailed = process.argv.includes('--components');
   const compact = process.argv.includes('--compact');
   const budget = process.argv.includes('--budget');
+  let sharedImages;
   for (const file of process.argv.slice(2).filter(a => !a.startsWith('--'))) {
     const g = readGlb(file), parts = originalParts(g);
     if(budget) {
@@ -86,9 +88,20 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         const v=g.json.bufferViews[i.bufferView],m=await sharp(g.binary.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength)).metadata();
         return [m.width,m.height];
       }));
+      const hashes=(g.json.images||[]).map(i=>{const v=g.json.bufferViews[i.bufferView];return createHash('sha256').update(g.binary.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength)).digest('hex');});
+      const reused=!sharedImages||JSON.stringify(sharedImages)===JSON.stringify(hashes);sharedImages??=hashes;
+      const {buildingRow}=await import('../../build.mjs');
+      const short=g.json.nodes[0].name,row=buildingRow('model:ew3d-'+short);
+      const actual=[max[0]-min[0],max[2]-min[2],max[1]-min[1]],expected=[row.w,row.d,row.h];
+      const exact=actual.every((v,k)=>Math.abs(v-expected[k])<.00001)&&Math.abs(min[1])<.00001&&Math.abs(min[0]+max[0])<.00001&&Math.abs(min[2]+max[2])<.00001;
+      const geometry=g.json.meshes.flatMap(m=>m.primitives).every(p=>{
+        const n=g.json.accessors[p.attributes.POSITION].count;
+        return Object.values(p.attributes).every(a=>g.json.accessors[a].count===n)&&accessorData(g,p.indices).every(([i])=>i>=0&&i<n)&&accessorData(g,p.attributes.POSITION).flat().every(Number.isFinite);
+      });
+      const ok=points<=10000&&g.bytes<=450*1024&&(g.json.textures?.length||0)<=6&&exact&&geometry&&reused;
       console.log(JSON.stringify({file,kb:g.bytes/1024,points,textures:g.json.textures?.length||0,images,min,max,
-        size:[max[0]-min[0],max[2]-min[2],max[1]-min[1]],center:[(min[0]+max[0])/2,(min[2]+max[2])/2],
-        ok:points<=10000&&g.bytes<=450*1024&&(g.json.textures?.length||0)<=6}));
+        size:actual,center:[(min[0]+max[0])/2,(min[2]+max[2])/2],exactCatalog:exact,validGeometry:geometry,sharedTextures:reused,ok}));
+      if(!ok) process.exitCode=1;
       continue;
     }
     if (compact) {

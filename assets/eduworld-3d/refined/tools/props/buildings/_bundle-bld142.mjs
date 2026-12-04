@@ -91,7 +91,10 @@ function dome(x,y,z,r,h) {
       strip.push([x+Math.cos(a)*(r+.006)*Math.cos(e),y+(h+.006)*Math.sin(e),z+Math.sin(a)*(r+.006)*Math.cos(e)]);
     }
     const faces=[];
-    for(let j=0;j<rings;j++) faces.push([2*j,2*j+2,2*j+1],[2*j+1,2*j+2,2*j+3]);
+    for(let j=0;j<rings;j++) {
+      faces.push([2*j,2*j+2,2*j+1]);
+      if(j<rings-1) faces.push([2*j+1,2*j+2,2*j+3]);
+    }
     mesh(M.brass,strip,faces);
   }
 }
