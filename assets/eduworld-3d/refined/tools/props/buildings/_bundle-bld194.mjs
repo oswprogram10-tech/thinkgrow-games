@@ -196,24 +196,42 @@ function roofVent(x, z, roofY, slope) {
   for (let i = 0; i < 3; i++) box(M.dark, x, t + .025 + i * .032, z + d / 2 + .004, .25, .012, .008);
 }
 
+function displayBowl(x, y, z) {
+  const profile = [[0, 0, 0, -1], [.075, 0, .8, -.6], [.108, .08, .9, -.3],
+    [.095, .08, -.9, .3], [.065, .018, -.8, .6], [0, .018, 0, 1]];
+  const positions = [], normals = [], uvs = [], indices = [], seg = 10;
+  for (const [radius, yy, nr, ny] of profile) for (let i = 0; i <= seg; i++) {
+    const a = i / seg * Math.PI * 2;
+    positions.push(x + Math.cos(a) * radius, y + yy, z + Math.sin(a) * radius);
+    normals.push(Math.cos(a) * nr, ny, Math.sin(a) * nr);
+    uvs.push(i / seg, yy / .08);
+  }
+  for (let j = 0; j < profile.length - 1; j++) for (let i = 0; i < seg; i++) {
+    const a = j * (seg + 1) + i, b = a + seg + 1;
+    indices.push(a, b + 1, a + 1, a, b, b + 1);
+  }
+  allParts().push({ material: M.trim, positions, normals, uvs, indices,
+    box: { min: [x - .108, y, z - .108], max: [x + .108, y + .08, z + .108] } });
+}
+
 function merchandise(x, z, bath, big) {
   for (const sx of [-.22, .22]) for (const sz of [-.105, .105])
     box(M.wood, x + sx, .20, z + sz, .035, .40, .035);
   roundedBox(M.wood, x, .42, z, .56, .055, .30, .008, soft);
   box(M.wood, x, .12, z, .48, .035, .25);
+  box(M.door, x, .33, z + .135, .30, .14, .025);
   if (bath) {
     for (let i = 0; i < 3; i++) roundedBox(i === 1 ? M.accent : M.trim,
-      x - .12, .475 + i * .043, z, .25, .043, .24, .012, soft);
+      x - .12, .469 + i * .043, z, .25, .043, .24, .012, soft);
     cylinder(M.accent, x + .15, .535, z + .025, .06, .18, cyl);
     box(M.brass, x + .15, .635, z + .025, .026, .035, .025);
     box(M.brass, x + .175, .655, z + .025, .075, .016, .022);
-    label(9, x, .33, z + .133, .26, .12);
+    label(9, x, .33, z + .150, .26, .12);
   } else {
-    cylinder(M.trim, x - .12, .49, z, .102, .08, { ...cyl, inner: .08 });
-    cylinder(M.brass, x - .12, .535, z, .098, .025, { ...cyl, inner: .078 });
+    displayBowl(x - .12, .4475, z);
     cylinder(M.accent, x + .14, .535, z, .061, .17, cyl);
     cylinder(M.brass, x + .14, .625, z, .065, .025, cyl);
-    label(12, x, .33, z + .133, .26, .12);
+    label(12, x, .33, z + .150, .26, .12);
   }
   if (big) {
     box(M.accent, x, .205, z, .25, .12, .20);

@@ -67,10 +67,10 @@ function hipRoof(material, edgeMaterial, cx, cz, w, d, eaveY, peakY) {
     addPolygon(material, [A, D, R2, R1]);
   }
   const fasciaY = eaveY - 0.045;
-  box(edgeMaterial, cx, fasciaY, cz + hz - 0.025, w, 0.09, 0.07);
-  box(edgeMaterial, cx, fasciaY, cz - hz + 0.025, w, 0.09, 0.07);
-  box(edgeMaterial, cx + hx - 0.025, fasciaY, cz, 0.07, 0.09, d);
-  box(edgeMaterial, cx - hx + 0.025, fasciaY, cz, 0.07, 0.09, d);
+  box(edgeMaterial, cx, fasciaY, cz + hz - 0.035, w, 0.09, 0.07);
+  box(edgeMaterial, cx, fasciaY, cz - hz + 0.035, w, 0.09, 0.07);
+  box(edgeMaterial, cx + hx - 0.035, fasciaY, cz, 0.07, 0.09, d);
+  box(edgeMaterial, cx - hx + 0.035, fasciaY, cz, 0.07, 0.09, d);
 }
 
 function materialsFor(scheme) {
@@ -124,15 +124,15 @@ function sideWindow(M, xFace, y, z, w, h, sign = 1) {
   box(M.trim, frameX, y + h / 2, z, 0.07, 0.075, w + 0.08);
   box(M.trim, frameX, y - h / 2, z, 0.07, 0.075, w + 0.08);
   box(M.trim, frameX + sign * 0.008, y, z, 0.04, h, 0.04);
-  box(M.base, xFace + sign * 0.075, y - h / 2 - 0.085, z, 0.14, 0.07, w + 0.18);
+  box(M.base, xFace + sign * 0.045, y - h / 2 - 0.085, z, 0.08, 0.07, w + 0.18);
 }
 
 function frontDoor(M, ex, ez, wallZ, gap, rowD, expanded) {
   const doorW = 0.88, doorH = 1.98, frameZ = wallZ + 0.055;
   const returnDepth = Math.max(0.1, ez - wallZ + 0.09);
   for (const side of [-1, 1]) {
-    box(M.wall, ex + side * (doorW / 2 + 0.052), 1.055, (wallZ + ez) / 2, 0.105, 2.13, returnDepth);
-    box(M.trim, ex + side * (doorW / 2 + 0.045), 1.075, frameZ, 0.09, 2.16, 0.10);
+    box(M.wall, ex + side * (doorW / 2 + 0.052), 1.075, (wallZ + ez) / 2, 0.105, 2.05, returnDepth);
+    box(M.trim, ex + side * (doorW / 2 + 0.045), 1.075, frameZ, 0.09, 2.05, 0.10);
   }
   box(M.trim, ex, 2.13, frameZ, doorW + 0.18, 0.12, 0.1);
   box(M.door, ex, doorH / 2 + 0.015, ez + 0.025, doorW, doorH, 0.075);
@@ -142,8 +142,9 @@ function frontDoor(M, ex, ez, wallZ, gap, rowD, expanded) {
   box(M.metal, ex + 0.27, 1.02, ez + 0.092, 0.034, 0.23, 0.035);
   box(M.metal, ex + 0.27, 1.15, ez + 0.1, 0.055, 0.04, 0.06);
   box(M.metal, ex, 0.38, ez + 0.083, doorW - 0.08, 0.16, 0.025);
-  const stepDepth = Math.min(0.38, gap + 0.02);
-  box(M.base, ex, 0.065, ez + stepDepth / 2 - 0.02, 1.14, 0.13, stepDepth);
+  const frontSpace = rowD / 2 - ez;
+  const stepDepth = Math.max(0.10, Math.min(0.36, frontSpace - 0.025));
+  box(M.base, ex, 0.065, ez + stepDepth / 2 + 0.015, 1.14, 0.13, stepDepth);
   box(M.trim, ex, 0.145, ez + 0.025, 1.05, 0.05, 0.18);
 
   const plaqueX = ex - 0.64, plaqueY = 1.67, plaqueZ = wallZ + 0.047;
@@ -183,7 +184,7 @@ function bins(M, x, z) {
 }
 
 function drainpipes(M, wallLeft, wallRight, wallBack, wallTop) {
-  for (const x of [wallLeft + 0.045, wallRight - 0.045]) {
+  for (const x of [wallLeft - 0.035, wallRight + 0.035]) {
     const z = wallBack + 0.035, length = wallTop - 0.08;
     cylinder(M.roofEdge, x, length / 2 + 0.035, z, 0.028, length, { seg: 8, res: 0.3 });
     for (const y of [0.4, wallTop * 0.52, wallTop - 0.45]) box(M.metal, x, y, z + 0.02, 0.08, 0.035, 0.035);
@@ -191,8 +192,8 @@ function drainpipes(M, wallLeft, wallRight, wallBack, wallTop) {
   box(M.roofEdge, (wallLeft + wallRight) / 2, wallTop - 0.06, wallBack - 0.035, wallRight - wallLeft - 0.08, 0.1, 0.07);
 }
 
-function acUnit(M, wallRight, wallBack, expanded) {
-  const x = Math.min(wallRight + 0.10, wallRight + (expanded ? 0.12 : 0.025) + 0.02);
+function acUnit(M, wallRight, wallBack, expanded, width) {
+  const x = Math.min(width / 2 - 0.18, wallRight + 0.02);
   const z = wallBack + 1.05, y = expanded ? 3.15 : 1.95;
   box(M.trim, x - 0.04, y, z, 0.32, 0.45, 0.78);
   box(M.metal, x + 0.124, y, z, 0.025, 0.35, 0.65);
@@ -207,7 +208,8 @@ function backDoor(M, x, wallBack, expanded) {
   box(M.door, x, h / 2 + 0.025, wallBack - 0.065, w, h, 0.07);
   box(M.wood, x, 1.38, wallBack - 0.105, w - 0.14, 0.78, 0.018);
   box(M.metal, x + 0.27, 1.0, wallBack - 0.112, 0.035, 0.23, 0.035);
-  box(M.base, x, 0.065, wallBack - 0.095, 1.12, 0.13, 0.16);
+  const stepDepth = 0.16;
+  box(M.base, x, 0.065, wallBack - stepDepth / 2 + 0.04, 1.12, 0.13, stepDepth);
   box(M.metal, x + 0.61, 2.04, wallBack - 0.035, 0.12, 0.18, 0.08);
   box(M.lamp, x + 0.61, 2.04, wallBack - 0.09, 0.075, 0.11, 0.02);
 }
@@ -215,7 +217,7 @@ function backDoor(M, x, wallBack, expanded) {
 function signAndCanopy(M, row, ex, wallZ, canopyY, expanded, name, sub, scheme) {
   const canopyDepth = row.d / 2 - wallZ, canopyZ = wallZ + canopyDepth / 2;
   box(M.awning, 0, canopyY, canopyZ, row.w, 0.18, canopyDepth);
-  box(M.awningEdge, 0, canopyY - 0.045, row.d / 2 - 0.022, row.w, 0.09, 0.045);
+  box(M.awningEdge, 0, canopyY - 0.045, row.d / 2 - 0.023, row.w, 0.09, 0.045);
   if (expanded) {
     for (const side of [-1, 1]) {
       const px = side * (row.w / 2 - 0.12), h = canopyY - 0.09;
@@ -235,15 +237,15 @@ function signAndCanopy(M, row, ex, wallZ, canopyY, expanded, name, sub, scheme) 
   }
 }
 
-function storefront(row, kind) {
+async function storefront(row, kind) {
   const schemePair = schemes[kind];
   const expanded = /-b-v1$/.test(row.short || row.id || '') || row.h > 4;
   const scheme = expanded ? schemePair.b : schemePair.a;
   const { materials, M } = materialsFor(scheme);
   const textures = [];
-  const sign = awaitableLabel(schemePair.name, schemePair.sub, scheme.sign);
-  const display = drawing(displayArt(kind, expanded), 256, 176);
-  const plate = labelTexture([{ text: '12-3', size: 54, color: '#364b4d' }], {
+  const sign = await awaitableLabel(schemePair.name, schemePair.sub, scheme.sign);
+  const display = await drawing(displayArt(kind, expanded), 256, 176);
+  const plate = await labelTexture([{ text: '12-3', size: 54, color: '#364b4d' }], {
     paper: '#f4e8c8', border: '#bd9660', radius: 7, width: 180, height: 82, out: [128, 64],
   });
   textures.push(sign, display, plate);
@@ -253,14 +255,14 @@ function storefront(row, kind) {
 
   const { w, d, h } = row, ex = row.entrance?.x ?? 0, ez = row.entrance?.z ?? d / 2 - 0.23;
   if (row.entrance && (row.entrance.nx !== 0 || row.entrance.nz !== 1)) throw new Error('Expected a +z shop entrance');
-  const wallW = w - (expanded ? 0.275 : 0.23);
+  const wallW = w - (expanded ? 0.47 : 0.35);
   const wallX = expanded ? ex : 0.06;
   const wallLeft = wallX - wallW / 2, wallRight = wallX + wallW / 2;
   const wallFront = d / 2 - (expanded ? 0.855 : 0.41);
-  const wallBack = -d / 2 + (expanded ? 0.023 : 0.17);
+  const wallBack = -d / 2 + (expanded ? 0.12 : 0.17);
   const wallD = wallFront - wallBack, wallZ = (wallFront + wallBack) / 2;
   const wallTop = expanded ? 4.40 : 2.63;
-  const canopyY = expanded ? 2.48 : 2.12;
+  const canopyY = expanded ? 2.48 : 2.35;
 
   // Solid plaster shop shell, with a restrained plinth and matching end walls.
   box(M.wall, wallX, wallTop / 2, wallZ, wallW, wallTop, wallD);
@@ -302,7 +304,7 @@ function storefront(row, kind) {
   const lowerOffset = expanded ? 1.63 : 1.3;
   for (const side of [-1, 1]) frontWindow(M, ex + side * lowerOffset, lowerY, displayW, 1.06, wallFront, true);
   if (expanded) {
-    const upperY = 3.47, upperW = 1.05;
+    const upperY = 3.62, upperW = 1.05;
     for (const u of [-2.25, 0, 2.25]) frontWindow(M, ex + u, upperY, upperW, 1.0, wallFront, false, true);
   }
   for (const side of [-1, 1]) {
@@ -316,13 +318,13 @@ function storefront(row, kind) {
   signAndCanopy(M, row, ex, wallFront, canopyY, expanded, schemePair.name, schemePair.sub, scheme);
   backDoor(M, ex + 0.48, wallBack, expanded);
   drainpipes(M, wallLeft, wallRight, wallBack, wallTop);
-  acUnit(M, wallRight, wallBack, expanded);
+  acUnit(M, wallRight, wallBack, expanded, w);
 
   // Small street furniture stays within the shop's original roof and canopy outline.
   const gap = d / 2 - wallFront, streetZ = wallFront + gap * 0.69;
   bench(M, ex - Math.min(1.38, w * 0.25), wallFront + gap * 0.43);
-  plant(M, ex + Math.min(1.48, w * 0.28), streetZ, 0.88);
-  bins(M, ex - Math.min(2.22, w * 0.37), wallFront + gap * 0.70);
+  plant(M, ex + Math.min(1.48, w * 0.28), streetZ - 0.03, 0.88);
+  bins(M, ex - Math.min(2.22, w * 0.37), wallFront + gap * 0.57);
   if (expanded) {
     plant(M, ex + Math.min(2.35, w * 0.34), wallFront + gap * 0.42, 0.78);
   }
