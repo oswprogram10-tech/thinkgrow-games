@@ -158,7 +158,20 @@ function ac(M, f, u, y, w = .65, h = .4, depth = .2) {
 
 function downpipe(M, x, z, top, bottom = .12) {
   C(M.accent, x, (top + bottom) / 2, z, .031, top - bottom);
-  for (const y of [.38, top * .5, top - .2]) B(M.steel, x, y, z + .006, .09, .045, .065);
+  for (const y of [.38, top * .5, top - .2]) B(M.steel, x, y, z + .035, .09, .045, .12);
+}
+
+function rescueRing(M, f, u, y) {
+  f.box(M.accent, u, y + .13, .015, .11, .22, .03);
+  // A real hollow rescue ring: twelve arc sections, with four simple tube
+  // facets and alternating painted bands. Its rear touches the mounting clip.
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 4; j++) {
+    const point = (a, b) => f.point(u + (.17 + .035 * Math.cos(b)) * Math.cos(a), y + (.17 + .035 * Math.cos(b)) * Math.sin(a), .055 + .035 * Math.sin(b));
+    const a0 = i * Math.PI / 6, a1 = (i + 1) * Math.PI / 6, b0 = j * Math.PI / 2, b1 = (j + 1) * Math.PI / 2;
+    const a = (a0 + a1) / 2, b = (b0 + b1) / 2;
+    const origin = f.point(0, 0, 0), normal = f.point(Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b)).map((v, k) => v - origin[k]);
+    surface(Math.floor(i / 3) % 2 ? M.trim : M.clay, [point(a0, b0), point(a1, b0), point(a1, b1), point(a0, b1)], normal);
+  }
 }
 
 function gable(M, W, back, front, eave, ridge, zc, H) {
@@ -265,6 +278,7 @@ function boathouse(row, M, expanded) {
     B(M.gold, cx + s, eave - .19, front + .12, .045, .1, .22);
     if (expanded) B(M.gold, cx + s * 1.255, 3.855, 3.4092, .04, .69, .008);
   }
+  rescueRing(M, face(cx + W / 6, front), 0, expanded ? 1.8 : 1.6);
   // Rear service door, true frame and threshold, tucked under the same roof.
   door(M, face(cx + W * .3, back - .02, '-z'), .7, 1.8, .18, true);
   downpipe(M, cx - W / 2 + .06, back - .09, eave - .02);
@@ -345,6 +359,7 @@ function operations(row, M, expanded) {
   }
   for (const x of [-hw / 2, hw / 2]) window(M, face(x, back, '-z'), 0, 1.22, .6, .65, life++);
   door(M, face(row.entrance.x, row.entrance.z), .72, 1.4);
+  rescueRing(M, face(-.69, front), 0, 1.57);
   sign(M, face(.67, front), 0, 1.72, .33, .22, 5, .025);
   sign(M, face(0, front), 0, 2.405, 1.8, .42, expanded ? 3 : 2, .071);
   const canopyW = expanded ? 3.37344 : 3.012, canopyFront = row.d / 2, canopyBack = canopyFront - 1;
