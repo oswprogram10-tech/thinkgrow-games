@@ -241,7 +241,9 @@ function plant(M, x, z, scale = 1) {
   cylinder(M.sand, x, 0.255 * scale, z, 0.143 * scale, 0.04 * scale, { seg: 8, res: 1 });
   box(M.leaf, x, 0.43 * scale, z, 0.035 * scale, 0.34 * scale, 0.035 * scale);
   for (const [dx, dy, dz, angle] of [[-0.075, 0.43, 0, -28], [0.065, 0.53, 0.015, 27], [0, 0.65, -0.025, 5]]) {
-    transform(box(M.leaf, x + dx * scale, dy * scale, z + dz * scale, 0.15 * scale, 0.22 * scale, 0.10 * scale), { rotZ: angle, about: [x + dx * scale, dy * scale, z] });
+    transform(roundedBox(M.leaf, x + dx * scale, dy * scale, z + dz * scale,
+      0.15 * scale, 0.22 * scale, 0.10 * scale, 0.042 * scale, { seg: 1, res: 2 }),
+    { rotZ: angle, about: [x + dx * scale, dy * scale, z] });
   }
 }
 
@@ -270,6 +272,16 @@ function bins(M, rear, x) {
     box(M.edge, x + dx, 0.53, rear - 0.067, 0.29, 0.04, 0.136);
     cell(M.label, x + dx, 0.34, rear - 0.135, 0.19, 0.20, label, 4, 4, '-z');
   }
+}
+
+function dispatchBox(M, x, z, rail, expanded) {
+  const y = rail ? 1.43 : 1.30, h = rail ? 0.47 : 0.65;
+  roundedBox(expanded ? M.trim : M.shutter, x, y, z + 0.085, 0.47, h, 0.17, 0.025, { seg: 1, res: 2 });
+  box(M.dark, x, y + h * 0.26, z + 0.177, 0.34, 0.045, 0.014);
+  box(M.cream, x, y - h * 0.10, z + 0.177, 0.34, h * 0.45, 0.014);
+  cell(M.label, x, y - h * 0.10, z + 0.188, 0.30, h * 0.38, rail ? 6 : 5);
+  box(M.brass, x + 0.145, y - h * 0.32, z + 0.19, 0.045, 0.018, 0.025);
+  box(M.edge, x, y + h / 2 + 0.015, z + 0.10, 0.53, 0.04, 0.20);
 }
 
 export default async function make(row) {
@@ -301,8 +313,8 @@ export default async function make(row) {
     for (let x = -W / 2 + 0.75; x < W / 2 - 0.25; x += 0.95) {
       for (const [a, b] of [[rz0 + 0.08, middle - 0.03], [middle + 0.03, rz1 - 0.08]]) {
         const angle = Math.atan2(roofY(b) - roofY(a), b - a) * 180 / Math.PI;
-        const p = box(M.edge, x, (roofY(a) + roofY(b)) / 2 + 0.008, (a + b) / 2, 0.018, 0.014, Math.hypot(b - a, roofY(b) - roofY(a)));
-        transform(p, { rotX: -angle, about: [x, (roofY(a) + roofY(b)) / 2 + 0.008, (a + b) / 2] });
+        const p = box(M.edge, x, (roofY(a) + roofY(b)) / 2 + 0.006, (a + b) / 2, 0.018, 0.014, Math.hypot(b - a, roofY(b) - roofY(a)));
+        transform(p, { rotX: -angle, about: [x, (roofY(a) + roofY(b)) / 2 + 0.006, (a + b) / 2] });
       }
     }
   } else {
@@ -360,6 +372,11 @@ export default async function make(row) {
   }
   box(M.trim, 1.47, 1.64, F + 0.028, 0.76, 0.82, 0.056);
   cell(M.service, 1.47, 1.64, F + 0.060, 0.69, 0.75, rail ? 1 : 0, 2, 1);
+  dispatchBox(M, -1.48, F, rail, expanded);
+
+  if (expanded) {
+    for (const x of [-1.65, 0, 1.65]) window(M, [x, 4.22, F], 0, 1.32, 0.40, false);
+  }
 
   for (const s of [-1, 1]) {
     for (const z of [F - 1.30, rear + 1.50]) window(M, [s * half, expanded ? 2.85 : 2.63, z], s * 90, expanded ? 1.55 : 1.35);
