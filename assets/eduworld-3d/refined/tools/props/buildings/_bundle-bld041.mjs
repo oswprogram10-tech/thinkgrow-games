@@ -172,7 +172,7 @@ function entrance(row, c, config) {
   const { x, z } = row.entrance;
   const leafY = 0.86, leafH = 1.62, leafW = 0.82;
   // The doorway is centred on the catalog entrance coordinate and faces +z.
-  B(M.trim, x, 0.89, z - 0.025, 1.04, 1.80, 0.085);
+  B(M.trim, x, 0.90, z - 0.025, 1.04, 1.80, 0.085);
   B(M.machine2, x, leafY, z - 0.025, leafW, leafH, 0.048);
   B(M.glass, x - 0.08, 1.23, z + 0.005, 0.47, 0.57, 0.014);
   B(M.trim, x - 0.08, 1.23, z + 0.020, 0.035, 0.57, 0.02);
