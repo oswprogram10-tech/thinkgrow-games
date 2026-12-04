@@ -77,7 +77,7 @@ function atlasDecal(mat, cx, cy, cz, w, h, facing, rect, atlasW = 256, atlasH = 
 }
 
 function rod(material, a, b, radius = 0.018) {
-  const d = b.map((v, i) => v - a[i]), c = a.map((v, i) => (v + a[i]) / 2);
+  const d = b.map((v, i) => v - a[i]), c = a.map((v, i) => (v + b[i]) / 2);
   const part = cylinder(material, ...c, radius, Math.hypot(...d), { seg: 8, res: 5 });
   transform(part, { about: c, rotX: Math.atan2(d[2], Math.hypot(d[0], d[1])) * 180 / Math.PI, rotZ: -Math.atan2(d[0], d[1]) * 180 / Math.PI });
   return part;
@@ -186,7 +186,7 @@ function makeSign(M, x, y, frontZ, w, h, image) {
   atlasDecal(image, x, y, boardZ + 0.048, w, h, '+z', [0, 0, 512, 116], 512, 256);
 }
 
-function entranceExtras(M, row, front, entrance, signImage, big) {
+function entranceExtras(M, row, front, entrance, signMat, big) {
   const { w: W, d: D } = row, x = entrance.x, z = entrance.z;
   const porchDepth = Math.max(0.28, z - front), porchMid = front + porchDepth / 2;
   for (const s of [-1, 1]) {
@@ -202,14 +202,14 @@ function entranceExtras(M, row, front, entrance, signImage, big) {
   // The little operating placard and house number sit on the entry return wall.
   const plateX = x - 0.70;
   box(M.ivory, plateX, 1.78, front + 0.05, 0.33, 0.20, 0.07);
-  atlasDecal(signImage, plateX, 1.78, front + 0.091, 0.29, 0.15, '+z', [136, 124, 120, 124], 512, 256);
+  atlasDecal(signMat, plateX, 1.78, front + 0.091, 0.29, 0.15, '+z', [136, 124, 120, 124], 512, 256);
   box(M.dark, x + 0.68, 2.02, front + 0.09, 0.18, 0.29, 0.09);
   box(M.butter, x + 0.68, 1.99, front + 0.143, 0.12, 0.19, 0.025);
   box(M.ivory, x + 0.68, 1.70, front + 0.09, 0.31, 0.17, 0.09);
-  atlasDecal(signImage, x + 0.68, 1.70, front + 0.14, 0.27, 0.13, '+z', [136, 124, 120, 124], 512, 256);
+  atlasDecal(signMat, x + 0.68, 1.70, front + 0.14, 0.27, 0.13, '+z', [136, 124, 120, 124], 512, 256);
   // Wall mounted number plate, screwed to the front wall beside the porch.
   box(M.dark, x - 0.75, 1.91, front + 0.045, 0.34, 0.22, 0.08);
-  atlasDecal(signImage, x - 0.75, 1.91, front + 0.09, 0.30, 0.18, '+z', [136, 124, 120, 124], 512, 256);
+  atlasDecal(signMat, x - 0.75, 1.91, front + 0.09, 0.30, 0.18, '+z', [136, 124, 120, 124], 512, 256);
   if (big) {
     for (const s of [-1, 1]) box(M.ivory, x + s * 0.56, 1.18, z - 0.025, 0.08, 2.12, 0.09);
   }
@@ -231,7 +231,7 @@ function addDrain(M, x, z, height, side = 1) {
   cylinder(M.metal, x + side * 0.035, 0.12, z + 0.055, 0.034, 0.18, { axis: 'z', seg: 8, res: 5 });
 }
 
-function makeCommon(row, kind) {
+async function makeCommon(row, kind) {
   const { w: W, d: D, h: H } = row, entry = row.entrance || { x: 0, z: D / 2, nx: 0, nz: 1 };
   const tall = H > 4, kids = kind === 'kids';
   const wallC = kids ? (tall ? [240, 226, 198] : [242, 232, 207]) : (tall ? [230, 233, 211] : [235, 239, 216]);
@@ -282,7 +282,7 @@ async function makeShop(row, kind) {
   const { x: ex, z: ez } = entry;
   if (tall) makeTallShop(S, row);
   else makeLowShop(S, row);
-  streetDetails(S, row, signTexture);
+  streetDetails(S, row, M.sign);
   // All base materials stay bright; keep the bake gentle around the many touching shop details.
   return { materials: S.materials, textures: S.textures, bake: { rays: 48, far: 1.0, strength: 0.18 } };
 }
