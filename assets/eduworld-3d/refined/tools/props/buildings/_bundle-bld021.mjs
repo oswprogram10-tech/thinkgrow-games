@@ -6,9 +6,10 @@ import { ORIGINALS, loadGlb, sourceComponents } from './_bundle-bld021-source.mj
 
 const TITLES = ['원자분수 시계 연구동', '광격자 시계 연구동', '중성부력 우주훈련 수조동', '인체 원심가속 훈련동'];
 const SUBTITLES = ['ATOMIC FOUNTAIN · TIME LAB', 'OPTICAL LATTICE · TIME LAB', 'NEUTRAL BUOYANCY · SPACE TRAINING', 'HUMAN CENTRIFUGE · TRAINING'];
-const rgb = c => [...c.map(v=>v/255),1];
+// Palette entries are sRGB, while the game treats GLB material factors as linear.
+const rgb = c => [...c.map(v=>{const s=v/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4;}),1];
 const B = (m,x,y,z,w,h,d) => box(m,x,y,z,w,h,d);
-const C = (m,x,y,z,r,h,axis='y',seg=12,inner) => cylinder(m,x,y,z,r,h,{axis,seg,res:10,...(inner === undefined ? {} : {inner})});
+const C = (m,x,y,z,r,h,axis='y',seg=12) => cylinder(m,x,y,z,r,h,{axis,seg,res:10});
 const R = (m,x,y,z,w,h,d,r=.02) => roundedBox(m,x,y,z,w,h,d,r,{seg:1,res:20});
 const XML = 'xmlns="http://www.w3.org/2000/svg"';
 let cachedTextures;
@@ -63,7 +64,7 @@ function buildMaterials(index) {
   add('wall',PALETTE.cream);add('ivory',PALETTE.ivory);add('trim',PALETTE.white);add('sand',PALETTE.sand);
   add('roof',index===1?PALETTE.navy:index===3?PALETTE.navy:PALETTE.teal);
   add('teal',PALETTE.teal);add('navy',PALETTE.navy);add('mint',PALETTE.mint);add('sky',PALETTE.sky);
-  add('gold',PALETTE.brass);add('clay',PALETTE.clay);add('peach',PALETTE.peach);add('sage',PALETTE.sage);
+  add('gold',PALETTE.brass);add('clay',PALETTE.clay);add('peach',PALETTE.peach);add('sage',PALETTE.sage);add('butter',PALETTE.butter);
   add('steel',PALETTE.steel);add('dark',PALETTE.charcoal);
   M.glass=materials.length;materials.push({name:'Original clean green glazing',color:[.3467,.624,.5583,1]});
   M.water=materials.length;materials.push({name:'Original clean turquoise pool water',color:[.1912,.5333,.5029,1]});
@@ -142,13 +143,47 @@ function roomPoster(M,index,x,y,z,w=.68,h=.56) {
 
 function lamp(M,x,y,z,facing='+z') {
   B(M.navy,x,y,z-.055,.17,.22,.11);
-  R(M.butter ?? M.gold,x,y,z+.012,.13,.14,.035,.02);
+  R(M.butter,x,y,z+.012,.13,.14,.035,.02);
   B(M.ivory,x,y+.11,z+.005,.20,.035,.16);
+}
+
+function wallClock(M,x,y,z) {
+  // Mounted on the existing left wall, facing into the cutaway room (+x).
+  C(M.gold,x,y,z,.245,.040,'x',20);
+  C(M.ivory,x+.028,y,z,.212,.018,'x',20);
+  for(let i=0;i<12;i++) {
+    const a=i*Math.PI/6,s=Math.sin(a),c=Math.cos(a);
+    bar(M.navy,[x+.044,y+c*.17,z+s*.17],[x+.044,y+c*.19,z+s*.19],.012);
+  }
+  bar(M.navy,[x+.052,y,z],[x+.052,y+.11,z-.04],.018);
+  bar(M.teal,[x+.056,y,z],[x+.056,y-.035,z+.15],.012);
+  C(M.gold,x+.063,y,z,.021,.014,'x',8);
+}
+
+function rescueRing(M,x,y,z) {
+  // An actual open annulus, including inner and outer walls, rather than a disk.
+  const P=[],N=[],U=[],I=[],segments=20,outer=.28,inner=.17,depth=.055;
+  const quad=(points,normal)=>{
+    const start=P.length/3;
+    points.forEach((p,i)=>{P.push(...p);N.push(...normal);U.push(i===1||i===2?1:0,i>=2?1:0);});
+    I.push(start,start+1,start+2,start,start+2,start+3);
+  };
+  for(let i=0;i<segments;i++) {
+    const a=i*Math.PI*2/segments,b=(i+1)*Math.PI*2/segments;
+    const at=(r,t,d)=>[x+r*Math.cos(t),y+r*Math.sin(t),z+d];
+    quad([at(inner,a,depth/2),at(outer,a,depth/2),at(outer,b,depth/2),at(inner,b,depth/2)],[0,0,1]);
+    quad([at(outer,a,-depth/2),at(inner,a,-depth/2),at(inner,b,-depth/2),at(outer,b,-depth/2)],[0,0,-1]);
+    quad([at(outer,a,depth/2),at(outer,a,-depth/2),at(outer,b,-depth/2),at(outer,b,depth/2)],[Math.cos((a+b)/2),Math.sin((a+b)/2),0]);
+    quad([at(inner,a,-depth/2),at(inner,a,depth/2),at(inner,b,depth/2),at(inner,b,-depth/2)],[-Math.cos((a+b)/2),-Math.sin((a+b)/2),0]);
+  }
+  allParts().push({material:M.clay,positions:P,normals:N,uvs:U,indices:I,box:bounds(P)});
+  // A wall hook reaches through the open centre and supports the upper inner rim.
+  B(M.gold,x,y+.16,z-.016,.028,.08,.105);
 }
 
 function doorway(row,index,M,source) {
   const x=row.entrance.x, pool=index===2, oldFace=pool?1.86262:index===0?2.29:index===1?2.49:2.04;
-  const front=Math.min(row.entrance.z,row.d/2-.16),shift=front-oldFace;
+  const front=Math.min(row.entrance.z,row.d/2-.092),shift=front-oldFace;
   const originalFloorFront=pool?1.72762:index===0?2.155:index===1?2.355:1.905;
   // Match the catalogue x and front normal. Three entrance markers are 75 mm
   // beyond the catalogue bounds, so their door leaf is recessed behind the edge.
@@ -160,14 +195,15 @@ function doorway(row,index,M,source) {
   const jambZ=front-.095;
   for(const dx of [-.49,.49]) B(M.ivory,x+dx,.83,(originalFloorFront+jambZ)/2,.035,1.66,Math.max(.05,jambZ-originalFloorFront));
   B(M.ivory,x,1.66,jambZ,1.01,.08,.08);
+  B(M.ivory,x,1.655,originalFloorFront+.025,1.01,.09,.13);
   // Small striped valance remains attached to the original canopy.
   const canopyFront=pool?2.16762+shift:index===0?2.595:index===1?2.795:2.345;
   for(let i=0;i<9;i++) B(i%2?M.ivory:M.roof,x-.60+i*.15,1.66,canopyFront-.023,.15,.08,.04);
-  const plateX=x+.68, plateZ=originalFloorFront-.015;
+  const plateX=x+.61, plateZ=jambZ;
   B(M.ivory,plateX,1.27,plateZ,.30,.42,.12);
   atlas(M.labels,plateX,1.27,plateZ+.064,.27,.36,index);
   B(M.navy,plateX,1.12,plateZ+.075,.16,.025,.03);
-  lamp(M,x-.65,1.43,originalFloorFront+.04);
+  lamp(M,x-.55,1.43,jambZ+.02);
   // A low landing joins the original slab to the relocated doorway.
   const edge=pool?Math.min(row.d/2,front+.38):row.d/2;
   B(M.sand,x,.035,(originalFloorFront+edge)/2,1.5,.07,edge-originalFloorFront);
@@ -234,6 +270,8 @@ function fountain(M) {
   // Original tower and blue magnetic chamber remain at their original dimensions.
   for(const y of [.30,1.84,3.21,4.15]) ring(M.gold,0,y,1.097,.625,.035,16);
   for(const y of [2.035,3.08]) ring(M.steel,0,y,1.097,.857,.035,16);
+  C(M.steel,0,.142,1.097,.635,.028,'y',16);
+  B(M.steel,-.58,.142,1.097,1.18,.028,.18);
   C(M.gold,0,2.53,1.966,.16,.08,'z',12);
   C(M.dark,0,2.53,2.011,.113,.012,'z',12);
   for(const x of [-.43,.43]) B(M.gold,x,2.56,1.84,.025,.58,.025);
@@ -245,6 +283,8 @@ function fountain(M) {
   cabinet(M,2.35,.13,-1.45,.65);
   bench(M,-2.36,-.35,.13,90);bin(M,2.59,1.61);
   plant(M,-2.64,1.52,.14,.13);plant(M,2.56,.86,.16,.13);
+  wallClock(M,-2.862,2.52,.20);
+  for(const x of [-1.1,1.8]) B(M.gold,x,4.115,-.235,.055,.12,.16);
   sign(M,0,.35,3.99,-.165,3.85,.40);
 }
 
@@ -252,17 +292,22 @@ function optical(M) {
   // The gold optical ring and the original five cubes stay exposed on the table.
   for(const x of [-1.24,-.465,.465,1.24]) {
     const z=x<-.9||x>.9?(x<0?.90:1.515):(x<0?1.515:.90);
-    B(M.ivory,x,1.73,z,.26,.025,.25);
+    B(M.ivory,x,1.7175,z,.26,.025,.25);
+    B(M.steel,x,1.2865,z,.18,.062,.18);
     B(M.gold,x,1.49,z+.167,.15,.075,.025);
   }
   for(const x of [-1.62,1.62]) B(M.gold,x,1.282,1.205,.07,.035,.82);
   C(M.steel,0,1.905,1.205,.39,.025,'y',16);
   C(M.gold,0,1.926,1.205,.19,.018,'y',12);
+  C(M.steel,0,1.2633,1.205,.39,.0156,'y',16);
+  B(M.steel,-.5425,1.2633,1.205,.465,.0156,.465);
+  C(M.steel,.465,1.2633,1.205,.31,.0156,'y',16);
   B(M.navy,.90,1.293,1.12,.28,.025,.20);
   for(let i=0;i<3;i++) C([M.mint,M.peach,M.gold][i],.82+i*.075,1.315,1.18,.019,.02,'y',8);
   cabinet(M,-2.73,.13,-1.67,.88);roomPoster(M,1,2.5,1.57,-2.51,.64,.56);
   bench(M,2.83,.56,.13,90);plant(M,3.24,1.78,.17,.13);plant(M,-3.28,1.38,.14,.13);
   bin(M,-3.26,.60);
+  wallClock(M,-3.562,1.48,.05);
   for(const x of [-1.32,1.32]) B(M.gold,x,2.46,-.23,.035,.67,.06);
   sign(M,1,0,2.12,-.17,4.15,.36);
 }
@@ -283,19 +328,19 @@ function pool(M) {
   // Towels and rescue kit belong on the dry side deck, not on the water.
   cabinet(M,4.30,.13,-1.63,.88);atlas(M.labels,4.30,.49,-1.444,.26,.28,14);
   for(const y of [.86,.91,.96]) R(M.sky,4.31,y,-1.63,.60,.04,.28,.012);
-  C(M.clay,4.35,1.48,-2.92,.28,.055,'z',16);
-  C(M.ivory,4.35,1.48,-2.88,.17,.015,'z',16);
-  roomPoster(M,2,4.30,1.44,-2.93,.62,.52);
+  rescueRing(M,4.35,1.48,-2.921);
+  roomPoster(M,2,3.38,1.39,-2.935,.58,.48);
   bench(M,-4.40,-.48,.13,90);bin(M,4.48,1.22);plant(M,-4.42,1.18,.17,.13);
   // Original thin columns and diagonal braces are not thickened.
   for(const x of [-3.72,3.72]) B(M.gold,x,3.985,.6236,.045,.06,5.04);
-  for(const x of [-1.8,1.8]) B(M.gold,x,4.008,3.245,.04,.12,.05);
-  sign(M,2,0,3.93,3.262,4.86,.34);
+  for(const x of [-1.8,1.8]) B(M.gold,x,3.985,3.245,.04,.22,.05);
+  sign(M,2,0,3.74,3.262,4.86,.40);
 }
 
 function centrifuge(M) {
   // Keep the long horizontal arm, central drum and elevated cabin clearly visible.
   for(const y of [.28,1.65]) ring(M.steel,0,y,.962,.78,.045,16);
+  C(M.steel,0,.142,.962,.79,.028,'y',16);
   B(M.gold,0,2.214,.962,6.90,.025,.12);
   for(const x of [-2.30,-1.15,1.15,2.30]) B(M.peach,x,2.032,1.239,.075,.19,.016);
   for(const x of [2.85,3.97]) B(M.ivory,x,1.78,1.586,.055,1.30,.025);
@@ -310,6 +355,7 @@ function centrifuge(M) {
   B(M.navy,-1.51,.67,-.75,.65,1.08,.32);
   B(M.mint,-1.51,1.26,-.78,.62,.14,.16);
   atlas(M.labels,-1.51,.95,-.583,.46,.32,4);
+  for(const x of [-1.65,1.65]) B(M.gold,x,4.115,-.225,.055,.12,.16);
   sign(M,3,0,3.99,-.155,4.70,.40);
 }
 
@@ -319,5 +365,5 @@ export default async function make(row) {
   const source=importOriginal(row,index,M);
   floorFinish(row,index,M,source);doorway(row,index,M,source);backDetails(row,index,M,source);
   [fountain,optical,pool,centrifuge][index](M);
-  return {materials,textures};
+  return {materials,textures,bake:{strength:.15}};
 }

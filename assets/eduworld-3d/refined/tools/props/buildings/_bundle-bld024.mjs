@@ -66,7 +66,13 @@ function quad(mat, p, uv = [[0, 1], [1, 1], [1, 0], [0, 0]]) {
   allParts().push(part); return part;
 }
 function B(mat, x0, y0, z0, x1, y1, z1) { return box(mat, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0); }
-function cy(mat, x, y, z, r, h, axis = 'y', seg = 12) { return cylinder(mat, x, y, z, r, h, { axis, seg, res: 100 }); }
+function cy(mat, x, y, z, r, h, axis = 'y', seg = 12) {
+  const p = cylinder(mat, x, y, z, r, h, { axis, seg, res: 100 });
+  // The kit's z-axis mapping swaps y/z but does not reverse its triangle order.
+  // Correct the reflection locally so rollers, valve wheels and gauges face out.
+  if (axis === 'z') for (let i = 0; i < p.indices.length; i += 3) [p.indices[i + 1], p.indices[i + 2]] = [p.indices[i + 2], p.indices[i + 1]];
+  return p;
+}
 function soft(mat, x, y, z, w, h, d, r = .025) { return roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: 100 }); }
 function tube(mat, a, b, r = .035, seg = 8) {
   const v = norm(sub(b, a)), u = norm(cross(Math.abs(v[1]) < .9 ? [0, 1, 0] : [1, 0, 0], v)), w = cross(v, u);
@@ -84,8 +90,6 @@ function tube(mat, a, b, r = .035, seg = 8) {
       if (i) I.push(center, center + i + (direction > 0 ? 0 : 1), center + i + (direction > 0 ? 1 : 0));
     }
   }
-  // The radial basis above winds clockwise when viewed along the tube.
-  for (let i = 0; i < seg * 6; i += 3) [I[i + 1], I[i + 2]] = [I[i + 2], I[i + 1]];
   allParts().push({ material: mat, positions: P, normals: N, uvs: U, indices: I, box: bounds(P) });
 }
 function atlas(m, cell, x, y, z, w, h, facing = '+z', sign = false) {
@@ -186,7 +190,7 @@ function roofs(m, c, n, H) {
       quad(m.roof, [[lo, ys[i], a], [lo, ys[i + 1], b], [hi, ys[i + 1], b], [hi, ys[i], a]]);
       for (const x of [lo, hi]) {
         const p = [[x, 3.52, a], [x, 3.52, b], [x, ys[i + 1], b], [x, ys[i], a]];
-        quad(m.roof, x === lo ? p.reverse() : p);
+        quad(m.roof, x === lo ? p : p.reverse());
       }
     }
     for (const z of [-3.195, -.267]) box(m.roof, c.x, 3.57, z, 4.38, .12, .09);
@@ -274,7 +278,7 @@ function tank(m, x, z, r, bodyTop, neckTop, mode = 'smelt') {
   // Inspectable instrument face, warning and clean tank-name labels.
   cy(m.steel, x, 1.31, z + r + .015, .14, .07, 'z', 12);
   atlas(m.label, 12, x, 1.31, z + r + .055, .22, .22);
-  plate(m, mode === 'copper' ? 2 : 1, x, 2.02 > bodyTop ? 1.05 : 2.02, z + r + .026, .34, .22);
+  plate(m, mode === 'copper' ? 2 : 1, x, 2.02 > bodyTop ? 1.05 : 2.02, z + r + .017, .34, .22);
   box(m.clay, x - .20, .91, z + r + .012, .075, .10, .025);
   box(m.butter, x + .20, .91, z + r + .012, .075, .10, .025);
   // A narrow service ladder, kept beside the cylindrical tank body.
@@ -301,7 +305,7 @@ function rack(m, x, z, copper = false) {
     const shelfY = .2325 + level * .93;
     box(m.enamel, x, shelfY + .05425, z, 2.325, .1085, .93);
     for (let col = 0; col < 3; col++) {
-      const cx = x + (col - 1) * .651, cy0 = .3565 + level * .93;
+      const cx = x + (col - 1) * .651, cy0 = shelfY + .1085;
       box(m.wood, cx, cy0 + .2635, z + .01, .5425, .527, .651, { uv: .65 });
       box(copper ? m.clay : m.enamel, cx, cy0 + .271, z + .341, .045, .50, .016);
       atlas(m.label, copper ? 13 : 14, cx + .105, cy0 + .27, z + .344, .16, .12);
@@ -309,13 +313,15 @@ function rack(m, x, z, copper = false) {
     }
     box(m.accent, x, shelfY + .105, z + .471, 2.325, .025, .012);
   }
-  plate(m, copper ? 13 : 14, x, 2.64, z + .477, .42, .18);
+  plate(m, copper ? 13 : 14, x, 2.64, z + .353, .42, .18);
 }
 
 function rollerTable(m, x, z, width = 3.41) {
   const legSpacing = width * .8;
   for (const px of [x - legSpacing / 2, x + legSpacing / 2]) box(m.roof, px, .50375, z, .1395, 1.0075, .992);
   box(m.roof, x, 1.1005, z, width, .186, .961);
+  // Bearings bridge the original 15.5 mm gap below the separate roller slats.
+  for (const dz of [-.32, .32]) box(m.steel, x, 1.20125, z + dz, width - .12, .0155, .065);
   const first = x - width / 2 + width * .07, last = x + width / 2 - width * .07;
   for (let i = 0; i < 7; i++) box(m.enamel, first + (last - first) * i / 6, 1.23225, z, .155, .0465, .93);
   box(m.accent, x, .99, z + .49, width, .035, .045);
@@ -345,10 +351,11 @@ function extruder(m) {
   // station retain their original size and positions at either end of the room.
   box(m.navy, .05, .22, .05, 2.50, .20, 1.03);
   soft(m.accent, -.15, .72, .05, 1.80, .81, .86, .04);
-  cy(m.steel, -.15, .80, .05, .27, 2.45, 'x', 12);
-  box(m.enamel, .98, .78, .05, .25, .88, .98);
-  cy(m.charcoal, 1.115, .80, .05, .19, .025, 'x', 12);
-  for (let i = 0; i < 3; i++) box(m.steel, 1.80, 1.27, .02 + i * .15, 2.04, .06, .055);
+  const exitY = 1.2855; // 30 mm profiles rest on the original 1.2555 m roller tops.
+  cy(m.steel, -.15, exitY, .05, .27, 2.45, 'x', 12);
+  box(m.enamel, .98, 1.12, .05, .25, .88, .98);
+  cy(m.charcoal, 1.115, exitY, .05, .19, .025, 'x', 12);
+  for (let i = 0; i < 3; i++) box(m.steel, 1.80, exitY, -.10 + i * .15, 2.04, .06, .055);
   box(m.butter, -.80, 1.18, .05, .45, .14, .64);
   box(m.navy, -.72, 1.30, .12, .08, .25, .08);
   box(m.enamel, -.72, 1.43, .12, .45, .33, .10);
@@ -370,13 +377,13 @@ function wirePlant(m) {
   for (const px of [x - .6975, x + .6975]) box(m.roof, px, .73625, z, .124, 1.1625, .124);
   cy(m.clay, x, .92, z + .70, .24, .12, 'z', 12);
   cy(m.brass, x, .92, z + .775, .135, .04, 'z', 12);
-  plate(m, 12, x, 1.41, z + .731, .23, .23);
-  plate(m, 13, x, 2.09, z + .724, .42, .20);
+  plate(m, 12, x, 1.41, z + .7145, .23, .23);
+  plate(m, 13, x, 2.09, z + .7145, .42, .20);
   box(m.brass, 2.62105, .42625, .5565, .465, .5425, .5425);
   // A wound copper spool seated on the original small output table.
-  for (const z0 of [.35, .77]) cy(m.clay, 2.60, 1.46, z0, .20, .045, 'z', 12);
-  cy(m.brass, 2.60, 1.46, .56, .145, .38, 'z', 12);
-  for (const z0 of [.44, .50, .56, .62, .68]) cy(m.clay, 2.60, 1.46, z0, .151, .012, 'z', 12);
+  for (const z0 of [.35, .77]) cy(m.clay, 2.60, 1.4555, z0, .20, .045, 'z', 12);
+  cy(m.brass, 2.60, 1.4555, .56, .145, .38, 'z', 12);
+  for (const z0 of [.44, .50, .56, .62, .68]) cy(m.clay, 2.60, 1.4555, z0, .151, .012, 'z', 12);
   tube(m.brass, [-1.6, 1.28, .10], [.40, 1.28, .55], .015, 6);
 }
 
@@ -411,6 +418,29 @@ function workbench(m, x, z) {
   box(m.accent, x, .55, z + .64, .43, .06, .39);
   for (const dx of [-.17, .17]) box(m.steel, x + dx, .75, z + .81, .025, .38, .025);
   box(m.accent, x, .88, z + .81, .43, .19, .055);
+}
+
+function safetyDetails(m, c, row, n) {
+  // A freestanding extinguisher beside each threshold, seated on its own base.
+  const x = row.entrance.x + .68, z = c.front - .18;
+  box(m.navy, x, .1325, z, .19, .025, .18);
+  cy(m.clay, x, .335, z, .072, .38, 'y', 8);
+  cy(m.brass, x, .545, z, .024, .04, 'y', 8);
+  box(m.navy, x, .574, z, .12, .025, .04);
+  tube(m.charcoal, [x + .02, .55, z], [x + .12, .48, z], .012, 6);
+  tube(m.charcoal, [x + .12, .48, z], [x + .12, .25, z], .012, 6);
+  atlas(m.label, 3, x, .35, z + .075, .085, .13);
+  // Flat painted corners mark equipment clearance without filling the cut-away.
+  const area = n === 11 ? [2.92, 5.12, -.25, 1.47] : n === 12 ? [-.35, 1.1, .35, 1.27]
+    : n === 13 ? [-1.43, 1.32, -.48, .65] : [-1.82, -.32, 1.29, 2.07];
+  const [x0, x1, z0, z1] = area;
+  for (const px of [x0, x1]) for (const pz of [z0, z1]) {
+    const inwardX = px === x0 ? 1 : -1, inwardZ = pz === z0 ? 1 : -1;
+    decal(m.butter, px + inwardX * .20, .124, pz, .43, .035, 'up');
+    decal(m.butter, px, .124, pz + inwardZ * .16, .035, .34, 'up');
+  }
+  // Copper ingots rest on a lower crate and distinguish the refinery's stock.
+  if (n === 12) for (const dx of [-.14, .14]) box(m.clay, 2.5234 + dx, .908, .58, .17, .08, .46);
 }
 
 function utilities(m, c, row, n) {
@@ -462,7 +492,7 @@ function utilities(m, c, row, n) {
   }
   // A quality/safety board inside, and a small stacked pallet of raw material.
   plate(m, 9, c.x + .6, 1.34, c.back + .215, .46, .32);
-  const palletX = n === 14 ? -.85 : n === 12 ? .28 : -.75;
+  const palletX = n === 14 ? -.85 : n === 12 ? .28 : n === 13 ? -2.35 : -.75;
   const palletZ = n === 14 ? 1.66 : c.front - 1.0;
   for (const dx of [-.30, .30]) box(m.wood, palletX + dx, .18, palletZ, .10, .12, .60);
   for (const dz of [-.23, 0, .23]) box(m.wood, palletX, .265, palletZ + dz, .80, .05, .15);
@@ -484,6 +514,7 @@ export default async function makeFactory(row, n) {
   if (n === 13) { rack(m, -4.464, -.01); rollerTable(m, 4.092, .269); extruder(m); }
   if (n === 14) wirePlant(m);
   utilities(m, c, row, n);
+  safetyDetails(m, c, row, n);
   // The comparison render showed excessive darkening inside the open factories
   // with the default .55 bake, especially where tank bands and roof fins meet.
   return { materials, textures: await textures(), bake: { strength: .15 } };

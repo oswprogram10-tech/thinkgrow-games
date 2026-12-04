@@ -13,7 +13,7 @@ const LOOKS = {
 
 // Identical atlases and floor/wood recipes are shared by all four outputs.
 async function textures() {
-  const names = Object.values(LOOKS).map((l, i) => `<g transform="translate(0 ${64 * i})"><rect width="512" height="64" fill="#5c708c"/><rect x="8" y="7" width="496" height="50" rx="4" fill="none" stroke="#f0dea0" stroke-width="2"/><text x="256" y="37" text-anchor="middle" fill="#f8f4e8" font-size="27" font-family="WenQuanYi Zen Hei">${l.title}</text><path d="M22 48H490" stroke="#b2decd" stroke-width="2"/></g>`).join('');
+  const names = Object.values(LOOKS).map((l, i) => `<g transform="translate(0 ${64 * i})"><rect width="512" height="64" fill="#5c708c"/><rect x="8" y="7" width="496" height="50" rx="4" fill="none" stroke="#f0dea0" stroke-width="2"/><text x="256" y="40" text-anchor="middle" fill="#f8f4e8" font-size="32" font-family="WenQuanYi Zen Hei">${l.title}</text><path d="M22 50H490" stroke="#b2decd" stroke-width="2"/></g>`).join('');
   const controls = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
     <rect width="256" height="256" fill="#f8f4e8"/>
     <g><rect x="3" y="3" width="122" height="122" rx="5" fill="#56585c"/><rect x="10" y="10" width="108" height="75" fill="#5c708c"/><path d="M15 55H30L39 28L50 66L62 42L72 45L80 24L90 58L101 36L113 40" fill="none" stroke="#b2decd" stroke-width="3"/><text x="16" y="77" fill="#f0dea0" font-family="sans-serif" font-size="14">24.6  OK</text><circle cx="22" cy="104" r="6" fill="#b2decd"/><circle cx="44" cy="104" r="6" fill="#f0dea0"/><rect x="69" y="97" width="42" height="10" fill="#bec2c6"/></g>
@@ -53,7 +53,7 @@ function controlBox(x, y, z, w = .42, h = .49) {
   picture(0, x, y + .015, z + .064, w * .84, h * .8);
 }
 
-function common(row, look, source) {
+function common(row, look) {
   const n = look.n, tall = n === 488, large = n === 489;
   const ox = n === 488 ? .21425 : n === 490 ? .13175 : 0;
   const W = large ? 7 : 6, D = large ? 5.5 : 4.6, back = large ? -2.895 : -2.445;
@@ -65,13 +65,13 @@ function common(row, look, source) {
   const f = decal(I.tile, ox, .1225, back + D / 2, W - .37, D - .19, 'up');
   for (let i = 0; i < f.uvs.length; i += 2) { f.uvs[i] *= (W - .37) / 1.4; f.uvs[i + 1] *= (D - .19) / 1.4; }
   // Interior lower wall paint and thin coping keep the existing wall thickness.
-  box(I.trim ?? I.mint, ox, .37, back + .184, W - .36, .49, .012);
+  box(I.mint, ox, .37, back + .184, W - .36, .49, .012);
   for (const x of [left + .09, right - .09]) box(I.ivory, x, roofY + .012, front - D / 2, .18, .024, D);
 
   // Name board sits on the partial roof's existing front fascia.
   const signZ = large ? -.255 : -.237, signW = Math.min(W - 1.3, 4.4), sy = roofY + .07;
-  soft(I.ivory, ox, sy, signZ + .05, signW + .12, .45, .105);
-  const title = decal(I.sign, ox, sy, signZ + .106, signW, .35, '+z');
+  soft(I.ivory, ox, sy, signZ + .05, signW + .12, .53, .105);
+  const title = decal(I.sign, ox, sy, signZ + .106, signW, .43, '+z');
   const strip = (n - 487) / 4;
   for (let i = 1; i < title.uvs.length; i += 2) title.uvs[i] = strip + title.uvs[i] / 4;
   // Door and canopy stay at the source location. The catalog's entrance is the
@@ -99,10 +99,10 @@ function common(row, look, source) {
   // Back windows retain their opaque, flat, original jade panes. Curtains,
   // instruments and plant life are placed on the room side of the glazing.
   const winY = large ? 2.015 : tall ? 2.565 : 1.96;
-  for (const x of [ox - (large ? 1.5 : 1.27), ox, ox + (large ? 1.5 : 1.27)]) {
+  for (const x of [ox - (large ? 1.61 : 1.38), ox, ox + (large ? 1.61 : 1.38)]) {
     box(I.brass, x + .01, winY, back - .128, .026, .48, .025);
     box(I.ivory, x, winY - .38, back + .26, 1.03, .065, .29);
-    box(I.trim ?? I.mint, x - .29, winY - .23, back + .26, .16, .24, .13);
+    box(I.mint, x - .29, winY - .23, back + .26, .16, .24, .13);
     box(I.dark, x + .08, winY - .23, back + .26, .2, .24, .13);
   }
   // AC, bracket, service conduit and paired drainpipes attach to the back wall,
@@ -113,7 +113,13 @@ function common(row, look, source) {
   for (const x of [right - .9, right - .3]) box(I.accent, x, .392, back - .075, .05, .08, .15);
   pipe(I.ivory, right - .12, roofY / 2, back - .1, .036, roofY - .12);
   pipe(I.ivory, left + .12, roofY / 2, back - .1, .036, roofY - .12);
-  for (const y of [.49, roofY - .38]) for (const x of [right - .12, left + .12]) box(I.accent, x, y, back - .116, .11, .045, .074);
+  for (const y of [.49, roofY - .38]) for (const x of [right - .12, left + .12]) box(I.accent, x, y, back - .045, .11, .045, .15);
+  for (const x of [right - .12, left + .12]) pipe(I.ivory, x, roofY - .07, back - .01, .036, .19, 'z');
+  // Flat painted plinth and a properly mounted side-wall visitor notice.
+  box(I.peach, right + .006, .275, back + D / 2, .012, .29, D - .02);
+  box(I.peach, left - .006, .275, back + D / 2, .012, .29, D - .02);
+  box(I.ivory, right + .011, 1.53, front - .98, .022, .76, .59);
+  picture(2, right + .025, 1.53, front - .98, .53, .69, '+x');
   // A shallow wall-side bench, small sorted-waste bin and living plants.
   const bz = front - .42, bx = right - 1.08;
   for (const x of [bx - .43, bx + .43]) for (const z of [bz - .15, bz + .15]) box(I.accent, x, .27, z, .055, .3, .055);
@@ -130,7 +136,7 @@ function common(row, look, source) {
   for (const x of [left + .43, right - .4]) {
     box(I.ivory, x, roofY + .27, back + .44, .33, .24, .31);
     box(I.accent, x, roofY + .4, back + .44, .42, .035, .39);
-    for (const z of [back + .32, back + .42, back + .52]) box(I.dark, x, roofY + .405, z, .24, .012, .018);
+    for (const z of [back + .32, back + .42, back + .52]) box(I.dark, x, roofY + .4215, z, .24, .012, .018);
   }
   // Two real ceiling lights hang under the existing rear roof, with conduit.
   for (const x of [ox - .95, ox + .95]) {
@@ -159,10 +165,11 @@ function detailMercury(c) {
   for (const y of [.58, 1.25, 1.98]) cylinder(I.brass, x, y, z, .702, .045, { seg: 16, res: 4 });
   gauge(x + .03, 1.71, z + .709, .27);
   picture(1, x, .92, z + .711, .31, .25);
-  controlBox(-.55, .89, .779, .36, .43);
+  controlBox(-.55, 1.085, .567, .31, .28);
   // Extraction hood task light, filter slots and intact sample box.
   box(I.lamp, -.992, 1.203, .48, 1.04, .025, .055);
-  for (let i = 0; i < 4; i++) box(I.ivory, -.334, .83 + i * .08, .238, .018, .025, .34);
+  box(I.ivory, -.3, .88, .18, .03, .4, .46);
+  for (let i = 0; i < 4; i++) box(I.accent, -.276, .76 + i * .08, .18, .021, .025, .34);
   pipe(I.accent, -.395, 1.47, -.34, .065, .43);
   pipe(I.accent, -.395, 1.67, -.57, .065, .46, 'z');
   box(I.accent, -.395, 1.67, -.81, .18, .18, .055);
@@ -180,13 +187,14 @@ function detailAir(c) {
   box(I.accent, -.36, .62, -.06, .075, .99, .075);
   box(I.accent, -.36, .155, -.06, .4, .06, .33);
   gauge(-.36, 1.93, -.005, .29);
-  pipe(I.brass, -.36, 1.66, -.035, .025, .24);
+  pipe(I.brass, -.36, 1.66, -.035, .025, .28);
   // Manifold, valve heads and a wall pressure chart are beside the open mouth.
   pipe(I.accent, .53, .52, -.61, .06, 1.34, 'x');
   for (const x of [.12, .56, 1]) {
     pipe(I.brass, x, .69, -.61, .035, .34);
     pipe(I.peach, x, .88, -.61, .11, .034, 'y');
   }
+  for (const x of [.12, 1]) box(I.ivory, x, .31, -.61, .06, .38, .08);
   picture(0, 1.14, 2.19, c.back + .188, .73, .62);
   box(I.ivory, 1.14, 2.19, c.back + .165, .79, .68, .04);
   box(I.ivory, .85, .57, -1.52, .88, .9, .54);
@@ -204,29 +212,28 @@ function detailSalt(c) {
   for (const [x, y, z] of [[-2.6, 2.98, .062], [-1.2, 2.34, .37]]) {
     pipe(I.brass, x + .12, y, z, .095, .055, 'x');
     pipe(I.peach, x + .12, y + .14, z, .11, .035, 'y');
+    pipe(I.brass, x + .12, y + .12, z, .022, .09);
   }
-  for (let i = 0; i < 4; i++) box(I.brass, 1.7, 1.01 + i * .25, .50, .48, .035, .025);
-  controlBox(1.7, 1.84, 1.177, .36, .43);
+  controlBox(1.7, 1.84, 1.165, .36, .43);
   // Equipment's original rectangular exchanger plate is at x=1.69, not a wall.
   for (let i = 0; i < 4; i++) box(I.accent, 1.6895, .92 + i * .25, 1.116, .42, .04, .018);
   gauge(2.85, 1.24, 1.102, .27);
-  pipe(I.brass, 1.7, .55, 1.16, .045, .44);
-  pipe(I.brass, 2.01, .34, 1.16, .045, .63, 'x');
+  pipe(I.brass, 1.7, .82, 1.16, .045, .4);
+  pipe(I.brass, 2.01, .68, 1.16, .045, .63, 'x');
 }
 
 function detailCarbon(c) {
   // Keep the source left pipe rack, right instrument table and step members.
   for (let i = 0; i < 3; i++) {
-    const y = .85 + i * .32;
-    pipe(I.brass, -2.15, y, .78, .055, .05, 'z');
-    gauge(-1.72, y, .79, .17);
+    const y = .6975 + i * .465;
+    pipe(I.brass, -1.72, y, .96, .055, .05, 'z');
+    gauge(-1.72, y, 1.03, .17);
   }
-  controlBox(2.25, 1.75, .822, .55, .56);
-  box(I.ivory, 2.25, 1.41, .751, .055, .15, .055);
+  controlBox(2.25, 1.75, .102, .55, .56);
   // Clean sample bottles on the original tabletop, with caps and labels.
-  for (const x of [1.48, 1.83]) {
-    pipe(I.brass, x, 1.669, .384, .087, .03);
-    box(I.ivory, x, 1.47, .527, .14, .09, .009);
+  for (const x of [1.48025, 2.17775, 2.87525]) {
+    pipe(I.brass, x, 1.6605, .384, .143, .035);
+    box(I.ivory, x, 1.47, .521, .14, .09, .009);
   }
   box(I.ivory, 2.84, .49, .38, .45, .67, .4);
   picture(0, 2.84, .52, .586, .34, .43);
@@ -240,7 +247,8 @@ export default async function make(row) {
   const look = LOOKS[row.short];
   if (!look) throw new Error('Not a bld020 model: ' + row.short);
   const materials = [
-    { name: 'Flat warm plaster', color: rgb(P.cream) }, { name: 'Ivory frames and insulated vessels', color: rgb(P.ivory) },
+    // Keep the originals' warm, saturated cream, with a small brightness lift.
+    { name: 'Flat warm plaster', color: [.91, .822, .652, 1] }, { name: 'Ivory frames and insulated vessels', color: [.97, .898, .751, 1] },
     { name: 'Original blue green partial flat roof', color: [.144, .287, .342, 1] },
     { name: 'Laboratory enamel', color: rgb(look.accent) }, { name: 'Warm concrete and equipment foundations', color: rgb(P.sand) },
     { name: 'Original clean flat jade glass', color: [.347, .624, .558, 1] }, { name: 'Brass clips and handles', color: rgb(P.brass) },
@@ -249,7 +257,7 @@ export default async function make(row) {
     { name: 'Shared controls notices and gauges', texture: 1 }, { name: 'Shared laboratory floor tiles', texture: 2 },
     { name: 'Shared pine bench', texture: 3 }, { name: 'Warm task lighting', color: rgb(P.butter) }, { name: 'Plant leaves', color: rgb(P.sage) },
   ];
-  const source = await retainOriginal(row, s => {
+  await retainOriginal(row, s => {
     if (s.primitive === 0 && s.first < 360) return [I.floor, I.wall, I.wall, I.wall, I.roof, I.glass, I.ivory, I.ivory, I.roof, I.floor][s.first / 36];
     if (s.primitive === 2) return I.glass;
     if (s.primitive === 1 && s.first < 36) return I.accent;
@@ -262,7 +270,7 @@ export default async function make(row) {
     if (r > .3 && g > .5) return I.glass;
     return I.accent;
   });
-  const context = common(row, look, source);
+  const context = common(row, look);
   ({ 487: detailMercury, 488: detailAir, 489: detailSalt, 490: detailCarbon })[look.n](context);
-  return { materials, textures: await textures() };
+  return { materials, textures: await textures(), bake: { strength: .15 } };
 }
