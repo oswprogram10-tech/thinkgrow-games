@@ -135,12 +135,12 @@ function plant(x, z, scale = 1) {
 
 function acAndServices(cx, back, right, wallTop) {
   onFace('-z', [cx, 2.05, back], () => {
-    for (const s of [-1, 1]) box(M.metal, s * .29, -.25, .10, .035, .05, .27);
-    roundedBox(M.metal, 0, 0, .17, .83, .45, .30, .018, soft);
-    cylinder(M.dark, -.16, 0, .329, .15, .018, { ...cyl, axis: 'z', seg: 12 });
-    for (const yy of [-.10, 0, .10]) box(M.metal, -.16, yy, .345, .27, .015, .016);
-    box(M.metal, -.16, 0, .35, .016, .29, .018);
-    for (let i = 0; i < 5; i++) box(M.dark, .245, -.13 + i * .065, .327, .22, .017, .015);
+    for (const s of [-1, 1]) box(M.metal, s * .29, -.25, .09, .035, .05, .20);
+    roundedBox(M.metal, 0, 0, .12, .83, .45, .20, .018, soft);
+    cylinder(M.dark, -.16, 0, .229, .15, .018, { ...cyl, axis: 'z', seg: 12 });
+    for (const yy of [-.10, 0, .10]) box(M.metal, -.16, yy, .240, .27, .015, .014);
+    box(M.metal, -.16, 0, .240, .016, .29, .014);
+    for (let i = 0; i < 5; i++) box(M.dark, .245, -.13 + i * .065, .227, .22, .017, .015);
     box(M.trim, .45, -.22, .04, .045, .42, .08);
   });
   const py = wallTop - .17;
@@ -156,10 +156,43 @@ function acAndServices(cx, back, right, wallTop) {
 }
 
 function bin(x, z) {
-  roundedBox(M.door, x, .28, z, .34, .56, .31, .024, soft);
-  box(M.dark, x, .58, z, .38, .045, .35);
-  box(M.brass, x, .37, z - .165, .16, .035, .02);
-  label(7, x, .31, z - .157, .20, .16, '-z');
+  roundedBox(M.door, x, .28, z, .34, .56, .20, .024, soft);
+  box(M.dark, x, .58, z, .38, .045, .22);
+  box(M.brass, x, .37, z - .113, .16, .035, .014);
+  label(7, x, .31, z - .103, .20, .16, '-z');
+}
+
+function shopBoard(x, z, bath) {
+  const lean = Math.atan2(-.16, .75) * 180 / Math.PI;
+  for (const sx of [-.16, .16]) {
+    for (const foot of [.10, -.26]) {
+      const dz = -.06 - foot, len = Math.hypot(.75, dz);
+      const leg = box(M.wood, x + sx, .375, z + (foot - .06) / 2, .042, len, .042);
+      transform(leg, { rotX: Math.atan2(dz, .75) * 180 / Math.PI,
+        about: [x + sx, .375, z + (foot - .06) / 2] });
+    }
+  }
+  const cy = .43, cz = z + .10 - .16 * cy / .75;
+  const board = roundedBox(M.wood, x, cy, cz, .43, .52, .045, .008, soft);
+  transform(board, { rotX: lean, about: [x, cy, cz] });
+  const face = label(bath ? 4 : 3, x, cy, cz + .025, .36, .44);
+  transform(face, { rotX: lean, about: [x, cy, cz] });
+  box(M.brass, x, .24, z - .075, .34, .018, .28);
+}
+
+function roofVent(x, z, roofY, slope) {
+  const w = .34, d = .28, t = roofY + .08;
+  const a = [x - w / 2, roofY - slope * d / 2, z - d / 2];
+  const b = [x + w / 2, roofY - slope * d / 2, z - d / 2];
+  const c = [x + w / 2, roofY + slope * d / 2, z + d / 2];
+  const f = [x - w / 2, roofY + slope * d / 2, z + d / 2];
+  polygon(M.metal, [a, b, [b[0], t, b[2]], [a[0], t, a[2]]]);
+  polygon(M.metal, [b, c, [c[0], t, c[2]], [b[0], t, b[2]]]);
+  polygon(M.metal, [c, f, [f[0], t, f[2]], [c[0], t, c[2]]]);
+  polygon(M.metal, [f, a, [a[0], t, a[2]], [f[0], t, f[2]]]);
+  box(M.metal, x, t + .06, z, w, .12, d);
+  box(M.slate, x, t + .138, z, w + .04, .036, d + .04);
+  for (let i = 0; i < 3; i++) box(M.dark, x, t + .025 + i * .032, z + d / 2 + .004, .25, .012, .008);
 }
 
 async function texturesFor(bath) {
@@ -227,7 +260,11 @@ export default async function make(row) {
   box(M.dado, left - .012, .31, cz, .024, .25, bd, { uv: .9 });
   box(M.dado, cx, .31, back - .012, bw, .25, .024, { uv: .9 });
 
-  if (!big) hipRoof(cx, cz, bw + .4, bd + .4, top, H - top);
+  if (!big) {
+    hipRoof(cx, cz, bw + .4, bd + .4, top, H - top);
+    const vz = cz - bd * .27, slope = (H - top) / ((bd + .4) / 2);
+    roofVent(cx + .64, vz, H - (cz - vz) * slope, slope);
+  }
   else {
     const rw = bw + .4, rd = bd + .4;
     box(M.slate, cx, 4.195, cz, rw, .13, rd);
@@ -242,7 +279,7 @@ export default async function make(row) {
     for (const z of [rz - (roomD + .4) / 2, rz + (roomD + .4) / 2])
       box(M.slate, rx, 4.90, z, roomW + .4, .12, .09);
     // Six-sided ridge cap, exactly the original highest point.
-    cylinder(M.slate, rx, H - .04330127, rz, .05, roomW + .4,
+    cylinder(M.slate, rx, H - .05, rz, .05, roomW + .4,
       { axis: 'x', seg: 6, res: 10 });
     onFace('+z', [rx, 4.61, rz + roomD / 2], () => {
       box(M.trim, 0, 0, .025, .49, .30, .05);
@@ -260,6 +297,12 @@ export default async function make(row) {
   const canopyW = bw + (big ? .45 : .20), canopyD = big ? 1.35 : .90;
   const canopyZ = front + (big ? .65 : .43);
   roundedBox(M.canopy, cx, canopyY + .065, canopyZ, canopyW, .13, canopyD, .012, soft);
+  const edgeZ = canopyZ + canopyD / 2;
+  const stripes = Math.floor(canopyW / .30);
+  for (let i = 0; i < stripes; i++) box(M.trim, cx + (i - (stripes - 1) / 2) * .30,
+    canopyY + .065, edgeZ - .009, .075, .102, .012);
+  for (const x of [cx - bw * .29, cx + bw * .29])
+    box(M.light, x, canopyY - .012, canopyZ, .38, .024, .17);
   // Posts and the long right-hand return belong to the expanded original.
   if (big) {
     for (const x of [cx - (bw + .25) / 2, cx + (bw + .25) / 2])
@@ -278,10 +321,17 @@ export default async function make(row) {
   if (big) {
     for (const x of [cx - wx, cx, cx + wx]) window('+z', x, 3.555, front + .008, ww - .20, .75);
     box(M.trim, cx, 3.04, front + .021, bw, .055, .07);
+    for (const s of [-1, 1]) {
+      const x = cx + s * wx;
+      box(M.pot, x, 3.09, front + .115, .60, .12, .21);
+      for (let i = 0; i < 3; i++) roundedBox(M.leaf, x - .19 + i * .19,
+        3.185, front + .115, .19, .13, .15, .035, soft);
+    }
+    window('-z', cx + bw * .04, 3.38, back - .008, .72, .66);
   }
 
   door('+z', e.x, e.z, { front: true, wallZ: front });
-  door('-z', cx - bw * .29, back - .12);
+  door('-z', cx - bw * .29, back - .075);
   onFace('+z', [e.x, 1.88, e.z - .015], () => {
     box(M.brass, 0, 0, -.02, .22, .10, .09);
     box(M.light, 0, -.02, .032, .16, .055, .028);
@@ -293,9 +343,10 @@ export default async function make(row) {
 
   bench(cx - bw * .32, front + .58, bath);
   plant(cx + bw * .36, front + .57, bath ? 1.05 : .9);
+  shopBoard(right - .25, front + (big ? .97 : .75), bath);
   acAndServices(cx + bw * .24, back, right, top);
-  bin(cx + bw * .36, back - .28);
-  plant(cx - bw * .42, back - .28, .76);
+  bin(cx + bw * .36, back - .13);
+  plant(cx - bw * .42, back - .115, .76);
 
   const wall = big ? (bath ? rgb(P.butter, .93) : rgb(P.peach, .95))
     : rgb(P.butter, bath ? .96 : 1);
@@ -321,5 +372,6 @@ export default async function make(row) {
       { name: 'Shop accent and folded towel', color: rgb(big ? P.lilac : P.sky, .85) },
     ],
     textures: await texturesFor(bath),
+    bake: { strength: .15 },
   };
 }
