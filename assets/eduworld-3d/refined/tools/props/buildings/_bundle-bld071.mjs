@@ -111,7 +111,7 @@ export default async function make(row) {
     }
     return top;
   };
-  const roofXs = expanded ? [-2.32, -1.88, -1.43, -.98, -.54] : [-1.88, -1.25, -.62, 0, .62, 1.25, 1.88];
+  const roofXs = expanded ? [-2.32, -1.88, -1.43, -.98, -.54] : [-1.18, -.59, 0, .59, 1.18];
   const roofRuns = expanded ? [[-2.19, -1.4], [-.95, -.14]] : [[-2.12, -.57], [-.08, 1.46]];
   for (const x of roofXs) for (const [start, end] of roofRuns) for (let i = 0; i < 3; i++) {
     const z0 = start + (end - start) * i / 3, z1 = start + (end - start) * (i + 1) / 3;
