@@ -110,12 +110,17 @@ function windowAt(x, y, z, facing, w = 0.93, h = 1.28, flowers = false) {
   });
 }
 
-function lamp(x, y, z, facing = '+z') {
+function lamp(x, y, z, facing = '+z', depth = 1) {
   oriented(x, y, z, facing, () => {
+    const first = allParts().length;
     box(M.edge, 0, 0.03, 0.025, 0.13, 0.25, 0.05);
     box(M.brass, 0, 0.10, 0.12, 0.04, 0.04, 0.23);
     roundedBox(M.yellow, 0, -0.03, 0.20, 0.15, 0.19, 0.13, 0.018, { seg: 1, res: 1 });
     for (const s of [-1, 1]) box(M.edge, 0, -0.03 + s * 0.12, 0.20, 0.20, 0.035, 0.18);
+    if (depth !== 1) for (const p of allParts().slice(first)) {
+      for (let i = 2; i < p.positions.length; i += 3) p.positions[i] *= depth;
+      transform(p, {});
+    }
   });
 }
 
@@ -233,13 +238,21 @@ function exhibitCabinet(x, z, literature) {
     print([10, 42, 110, 97], x, 0.67, z + 0.231, 0.40, 0.40, '+z', M.poster);
     box(M.brass, x, 0.37, z + 0.214, 0.33, 0.07, 0.018);
   }
+  // A shallow leaflet pocket on the cabinet's side, attached to its carcass.
+  box(M.brass, x - 0.18, 1.17, z + 0.04, 0.025, 0.24, 0.035);
+  box(M.brass, x + 0.18, 1.17, z + 0.04, 0.025, 0.24, 0.035);
+  box(M.wood, x, 1.10, z + 0.04, 0.40, 0.045, 0.17);
+  for (let i = 0; i < 3; i++) {
+    box([M.blue, M.rose, M.yellow][i], x - 0.12 + i * 0.12, 1.205, z + 0.02, 0.095, 0.18, 0.025);
+    box(M.paper, x - 0.12 + i * 0.12, 1.23, z + 0.035, 0.055, 0.05, 0.008);
+  }
 }
 
 function rearDoor(back) {
   oriented(0, 0, back, '-z', () => {
     door(0, 0.032, { stepEnd: 0.22 });
     box(M.edge, 0, 2.18, 0.10, 1.13, 0.06, 0.20);
-    lamp(0.73, 1.83, 0);
+    lamp(0.73, 1.83, 0, '+z', 0.75);
   });
 }
 
@@ -272,10 +285,12 @@ function domePorch(front, maxZ, entrance) {
     const y0 = 2.81 + Math.sin(a0) * 0.75, y1 = 2.81 + Math.sin(a1) * 0.75;
     for (let i = 0; i < 20; i++) {
       const b0 = i * Math.PI / 10, b1 = (i + 1) * Math.PI / 10;
-      face(M.roof, [[Math.cos(b0) * r0, y0, cz + Math.sin(b0) * r0],
+      const bottom0 = [Math.cos(b0) * r0, y0, cz + Math.sin(b0) * r0];
+      const bottom1 = [Math.cos(b1) * r0, y0, cz + Math.sin(b1) * r0];
+      if (j === 5) face(M.roof, [bottom0, [0, 3.56, cz], bottom1]);
+      else face(M.roof, [bottom0,
         [Math.cos(b0) * r1, y1, cz + Math.sin(b0) * r1],
-        [Math.cos(b1) * r1, y1, cz + Math.sin(b1) * r1],
-        [Math.cos(b1) * r0, y0, cz + Math.sin(b1) * r0]]);
+        [Math.cos(b1) * r1, y1, cz + Math.sin(b1) * r1], bottom1]);
     }
   }
   cylinder(M.edge, 0, 2.825, cz, radius, 0.045, { seg: 20, res: 10, caps: false });
@@ -347,6 +362,10 @@ async function makeBuilding(row, literature) {
     for (let i = 0; i < 18; i++) box(i % 2 ? M.trim : M.accent,
       -canopyW / 2 + (i + 0.5) * canopyW / 18, 2.928, front + 0.827,
       canopyW / 18 - 0.012, 0.065, 0.045);
+    for (const s of [-1, 1]) {
+      box(M.brass, s * canopyW * 0.39, 2.935, front + 0.32, 0.21, 0.035, 0.16);
+      box(M.yellow, s * canopyW * 0.39, 2.908, front + 0.32, 0.16, 0.025, 0.12);
+    }
     // Preserve the recessed A door and its entrance axis. The catalog markers
     // for both A models lie 0.175 m outside their entire measured bounds.
     const doorZ = expanded ? entrance.z : front + 0.11;

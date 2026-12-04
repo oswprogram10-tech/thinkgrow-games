@@ -9,11 +9,11 @@ export async function makeTextures() {
     <rect x="3" y="3" width="506" height="76" rx="6" fill="#507f7e"/>
     <path d="M22 59 L43 23 L64 59Z" fill="#f8f4e8"/>
     <circle cx="59" cy="26" r="8" fill="#ceb070"/>
-    <text x="286" y="57" ${font} font-size="51" text-anchor="middle" fill="#f8f4e8">우리동네 기념관</text>
+    <text x="286" y="58" ${font} font-size="58" font-weight="bold" text-anchor="middle" fill="#f8f4e8">기념관</text>
     <rect x="3" y="84" width="506" height="76" rx="6" fill="#9c6657"/>
     <path d="M19 105 Q37 96 53 108 Q69 96 87 105 V139 Q69 131 53 142 Q37 131 19 139Z" fill="#f8f4e8"/>
     <path d="M53 109 V137" stroke="#ceb070" stroke-width="3"/>
-    <text x="292" y="139" ${font} font-size="51" text-anchor="middle" fill="#f8f4e8">우리동네 문학관</text>
+    <text x="292" y="139" ${font} font-size="58" font-weight="bold" text-anchor="middle" fill="#f8f4e8">문학관</text>
     <rect x="3" y="165" width="249" height="39" rx="4" fill="#507f7e"/>
     <text x="128" y="193" ${font} font-size="24" text-anchor="middle" fill="#f8f4e8">마을의 기억 · 상설전시</text>
     <rect x="260" y="165" width="249" height="39" rx="4" fill="#9c6657"/>
