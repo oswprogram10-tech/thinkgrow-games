@@ -192,7 +192,7 @@ function shell(row, c, k) {
   for (const x of [left + 0.09, right - 0.09]) {
     B('wall', x, (top + 0.12) / 2, (c.back + c.front) / 2, 0.18, top - 0.12, c.front - c.back);
     B('trim', x, 0.28, c.front + 0.012, 0.18, 0.32, 0.025);
-    B('accent', x, top - 0.025, (c.back + c.front) / 2, 0.185, 0.05, c.front - c.back);
+    B('accent', x, top - 0.025, (c.back + c.front) / 2, 0.18, 0.05, c.front - c.back);
   }
   for (const [x, facing] of [[left + 0.183, '+x'], [right - 0.183, '-x']]) {
     decal(k.M.inner, x, (top + 0.12) / 2, (c.back + c.front + 0.18) / 2,
