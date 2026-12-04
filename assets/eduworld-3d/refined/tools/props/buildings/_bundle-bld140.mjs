@@ -150,6 +150,8 @@ function signboard(x, y, z, w, h, literature, facing = '+z', small = false) {
     roundedBox(M.trim, 0, 0, 0.035, w + 0.10, h + 0.08, 0.07, 0.018, { seg: 1, res: 10 });
     const rect = small ? [literature ? 264 : 6, 168, 242, 32] : [6, literature ? 87 : 6, 500, 70];
     print(rect, 0, 0, 0.074, w, h);
+    if (!small) for (const s of [-1, 1]) cylinder(M.brass, s * (w / 2 - 0.055), 0, 0.080,
+      0.022, 0.012, { axis: 'z', seg: 6, res: 1 });
   });
 }
 
@@ -172,7 +174,7 @@ function plant(x, z, s = 1) {
   }
 }
 
-function bench(x, z, w = 1.42) {
+function bench(x, z, w = 1.42, literature = false) {
   for (const s of [-1, 1]) {
     box(M.edge, x + s * w * 0.35, 0.22, z, 0.065, 0.44, 0.34);
     box(M.edge, x + s * w * 0.35, 0.63, z - 0.15, 0.055, 0.45, 0.055);
@@ -182,6 +184,12 @@ function bench(x, z, w = 1.42) {
     box(M.wood, x, 0.455, z - 0.13 + i * 0.13, w, 0.065, 0.11, { uv: 0.8 });
     box(M.wood, x, 0.64 + i * 0.105, z - 0.16, w, 0.075, 0.05, { uv: 0.8 });
   }
+  // A visitor's hardback or exhibition guide rests on the seat, with a brass
+  // coloured ribbon crossing the cover. It stays between the two armrests.
+  box(literature ? M.rose : M.blue, x + 0.12, 0.500, z + 0.035, 0.34, 0.025, 0.23);
+  box(M.paper, x + 0.12, 0.521, z + 0.035, 0.31, 0.017, 0.21);
+  box(literature ? M.rose : M.blue, x + 0.12, 0.534, z + 0.035, 0.34, 0.009, 0.23);
+  box(M.brass, x + 0.22, 0.542, z + 0.035, 0.022, 0.007, 0.23);
 }
 
 function bins(x, z) {
@@ -298,8 +306,8 @@ function domePorch(front, maxZ, entrance) {
   // A solid shallow portal bridges the original cylindrical wall and door.
   box(M.trim, 0, 1.10, 3.76, 1.24, 1.93, (doorZ - 3.76) * 2);
   door(entrance.x, doorZ, { wide: true, stepEnd: maxZ });
-  for (const s of [-1, 1]) box(M.accent, s * 0.88, 2.39, 3.60, 0.065, 0.22, 0.30);
-  signboard(0, 2.39, 3.72, 2.88, 0.44, true);
+  for (const s of [-1, 1]) box(M.accent, s * 0.88, 2.39, 3.74, 0.065, 0.22, 0.34);
+  signboard(0, 2.39, 3.81, 2.88, 0.44, true);
   for (const s of [-1, 1]) {
     const angle = s * 53, xx = s * r * Math.sin(53 * Math.PI / 180), zz = cz + r * Math.cos(53 * Math.PI / 180);
     const first = allParts().length;
@@ -381,7 +389,7 @@ async function makeBuilding(row, literature) {
     lamp(-0.77, 2.08, front);
     poster(-bodyW / 2 + 0.59, 1.53, front, literature);
     exhibitCabinet(bodyW / 2 - 0.43, front + 0.29, literature);
-    bench(bodyW * 0.30 + 0.05, front + 0.28, 1.34);
+    bench(bodyW * 0.30 + 0.05, front + 0.28, 1.34, literature);
     plant(-bodyW * 0.30, front + 0.28, 0.94);
     bins(-bodyW / 2 + 0.19, front + 0.35);
     if (expanded) longCanopy(front, D / 2);
@@ -389,7 +397,7 @@ async function makeBuilding(row, literature) {
     domePorch(front, D / 2, entrance);
     poster(-3.29, 1.55, front, true);
     poster(3.29, 1.65, front, true, '+z', 0.82);
-    bench(3.05, front + 0.28, 1.35);
+    bench(3.05, front + 0.28, 1.35, true);
     exhibitCabinet(-2.87, front + 0.31, true);
     plant(-2.27, front + 0.83, 1.06);
     plant(2.40, front + 0.74, 0.95);

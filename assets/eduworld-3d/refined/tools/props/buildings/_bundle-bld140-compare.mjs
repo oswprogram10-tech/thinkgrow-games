@@ -7,6 +7,13 @@ import sharp from 'sharp';
 const scratch = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const run = `${scratch}/oc/runs/bld140`, R = fileURLToPath(new URL('../../../', import.meta.url));
 const out = `${run}/cmp.png`;
+if (process.argv.includes('--inspect-dome')) {
+  const raw = readFileSync(out);
+  const detail = await sharp(raw).extract({ left: 480, top: 6 * 380, width: 480, height: 360 })
+    .resize(1440, 1080).png().toBuffer();
+  await sharp(detail).toFile(out);
+  process.exit(0);
+}
 const rows = readFileSync(`${run}/list.tsv`, 'utf8').trim().split('\n').map((line) => line.split('\t'));
 const args = rows.flatMap(([, short, file, name]) => [
   `${name} 원본@15.2@2.14=orig-bld/${short}.glb`,
