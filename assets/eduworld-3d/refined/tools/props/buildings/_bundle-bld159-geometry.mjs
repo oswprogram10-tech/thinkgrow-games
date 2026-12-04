@@ -3,6 +3,7 @@ import { allParts, box, decal, transform } from '../../kit.mjs';
 
 export function mesh(material, points, normal) {
   const p = points.filter((v, i) => !i || v.some((n, k) => Math.abs(n - points[i - 1][k]) > 1e-9));
+  if (p.length > 3 && p[0].every((v, k) => Math.abs(v - p[p.length - 1][k]) < 1e-9)) p.pop();
   if (p.length < 3) return;
   const a = p[1].map((v, k) => v - p[0][k]), b = p[2].map((v, k) => v - p[0][k]);
   const cross = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -65,7 +66,7 @@ export function wall(material, face, u0, u1, bottom, top, holes = [], thickness 
 
 export function dimensions(row) {
   const expanded = row.short.includes('-b-'), cold = row.short.includes('-09-');
-  const hw = row.w / 2, front = row.d / 2 - (expanded ? 1.05 : 0.95);
+  const hw = row.w / 2, front = row.d / 2 - 0.95;
   const back = -row.d / 2 + (expanded ? 0.15 : 0.195);
   return {
     ...row, expanded, cold, hw, front, back, left: -hw + (expanded ? 0.15 : 0.075), right: hw - (expanded ? 0.15 : 0.075),
@@ -78,12 +79,20 @@ export function dimensions(row) {
 export function warehouseRoof(M, s) {
   if (s.expanded) {
     // Sixteen elliptical facets, exactly the original barrel, including its two cream end walls.
+    const depth = s.roofFront - s.roofBack;
+    const joints = [0.25, 0.50, 0.75].map(t => s.roofBack + depth * t);
+    const cuts = [s.roofBack, ...joints.flatMap(z => [z - 0.009, z + 0.009]), s.roofFront];
     for (let i = 0; i < 16; i++) {
       const a = i * Math.PI / 16, b = (i + 1) * Math.PI / 16;
       const x0 = s.hw * Math.cos(a), x1 = s.hw * Math.cos(b);
       const y0 = s.top + 1.1 * Math.sin(a), y1 = s.top + 1.1 * Math.sin(b);
       const normal = [(x0 + x1) / (2 * s.hw * s.hw), ((y0 + y1) / 2 - s.top) / (1.1 * 1.1), 0];
-      mesh(M.roof, [[x1, y1, s.roofBack], [x1, y1, s.roofFront], [x0, y0, s.roofFront], [x0, y0, s.roofBack]], normal);
+      // Adjacent strips share only edges: sheet joints add no overlaid surface,
+      // roof thickness or height above the original 5.33 m crown.
+      for (let j = 0; j < cuts.length - 1; j++) {
+        const z0 = cuts[j], z1 = cuts[j + 1];
+        mesh(j % 2 ? M.seam : M.roof, [[x1, y1, z0], [x1, y1, z1], [x0, y0, z1], [x0, y0, z0]], normal);
+      }
       for (const [z, nz] of [[s.roofBack, -1], [s.roofFront, 1]]) {
         mesh(M.gable, [[x0, s.top, z], [x1, s.top, z], [x1, y1, z], [x0, y0, z]], [0, 0, nz]);
       }

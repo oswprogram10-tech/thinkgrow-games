@@ -75,8 +75,22 @@ export function components(glb) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const detailed = process.argv.includes('--components');
   const compact = process.argv.includes('--compact');
+  const budget = process.argv.includes('--budget');
   for (const file of process.argv.slice(2).filter(a => !a.startsWith('--'))) {
     const g = readGlb(file), parts = originalParts(g);
+    if(budget) {
+      const min=[0,1,2].map(k=>Math.min(...parts.map(p=>p.min[k]))),max=[0,1,2].map(k=>Math.max(...parts.map(p=>p.max[k])));
+      const points=g.json.meshes.flatMap(m=>m.primitives).reduce((n,p)=>n+g.json.accessors[p.attributes.POSITION].count,0);
+      const sharp=(await import('sharp')).default;
+      const images=await Promise.all((g.json.images||[]).map(async i=>{
+        const v=g.json.bufferViews[i.bufferView],m=await sharp(g.binary.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength)).metadata();
+        return [m.width,m.height];
+      }));
+      console.log(JSON.stringify({file,kb:g.bytes/1024,points,textures:g.json.textures?.length||0,images,min,max,
+        size:[max[0]-min[0],max[2]-min[2],max[1]-min[1]],center:[(min[0]+max[0])/2,(min[2]+max[2])/2],
+        ok:points<=10000&&g.bytes<=450*1024&&(g.json.textures?.length||0)<=6}));
+      continue;
+    }
     if (compact) {
       console.log(file);
       components(g).forEach((c,i) => {

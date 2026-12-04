@@ -71,7 +71,7 @@ function windowBay(face, M, u, y, w, h, cold, detailed) {
   }
   // Glass is inset from the frame, with no coplanar backing or texture scratches.
   face.pane(M.glass, u, y, 0.008, w, h);
-  face.box(M.accent, u, y, 0.026, 0.032, h, 0.036);
+  face.box(M.accent, u, y, 0.032, 0.032, h, 0.036);
 }
 
 function entryDoor(M, s, face) {
@@ -97,11 +97,12 @@ function entryDoor(M, s, face) {
     const p = box(i % 2 ? M.trim : M.secondary, x - canopyW / 2 + canopyW / 7 * (i + 0.5), 2.12, s.front + canopyD / 2 - 0.01, canopyW / 7, 0.035, canopyD);
     transform(p, { rotX: 10, about: [x, 2.12, s.front] });
   }
-  face.box(M.accent, x, 2.08, 0.49, canopyW, 0.085, 0.04);
+  face.box(M.accent, x, 1.995, 0.49, canopyW, 0.085, 0.04);
   for (const dx of [-0.39, 0.39]) beam(M.steel, [x + dx, 1.97, s.front + 0.015], [x + dx, 2.08, s.front + 0.44], 0.025);
-  face.box(M.dark, x + 0.56, 1.92, 0.09, 0.18, 0.13, 0.18);
-  face.box(M.light, x + 0.56, 1.90, 0.188, 0.13, 0.07, 0.022);
-  plaque(face, M, `number${s.cold ? '09' : '08'}${s.expanded ? 'b' : 'a'}`, x + 0.58, 1.58, 0.005, 0.32, 0.16);
+  face.box(M.dark, x, 2.32, 0.09, 0.18, 0.13, 0.18);
+  face.box(M.light, x, 2.30, 0.188, 0.13, 0.07, 0.022);
+  plaque(face, M, `number${s.cold ? '09' : '08'}${s.expanded ? 'b' : 'a'}`, x, 2.62, 0.005, 0.32, 0.16);
+  plaque(face, M, 'hours', x, 2.94, 0.005, 0.76, 0.18);
 }
 
 function loadingBays(M, s, front) {
@@ -113,7 +114,15 @@ function loadingBays(M, s, front) {
     front.box(M.accent, x, 2.405, 0.11, 1.59, 0.12, 0.15);
     for (let j = 0; j < 5; j++) front.box(M.trim, x, 0.7175 + j * 0.3625, 0.162, 1.30, 0.035, 0.025);
     front.box(M.brass, x, 0.66, 0.164, 0.28, 0.026, 0.027);
-    box(M.floor, x, 0.54, s.front + 0.50, 1.65, 0.18, 0.90, { uv: 1.2 });
+    if (i === 1) {
+      // Keep the original loading deck's outer extent, with a low access notch
+      // so the original small central door is usable rather than buried in it.
+      for (const dx of [-0.6275, 0.6275])
+        box(M.floor, x + dx, 0.54, s.front + 0.50, 0.395, 0.18, 0.90, { uv: 1.2 });
+      box(M.sand, x, 0.04, s.front + 0.72, 0.86, 0.08, 0.45);
+      box(M.sand, x, 0.11, s.front + 0.43, 0.82, 0.06, 0.28);
+      box(M.sand, x, 0.16, s.front + 0.20, 0.78, 0.04, 0.22);
+    } else box(M.floor, x, 0.54, s.front + 0.50, 1.65, 0.18, 0.90, { uv: 1.2 });
     for (const dx of [-0.57, 0.57]) front.box(M.rubber, x + dx, 0.49, 0.074, 0.13, 0.32, 0.14);
     plaque(front, M, `bay${i + 1}`, x, 2.64, 0.015, 0.38, 0.24);
     // Under-sill platform legs make the 45 cm loading deck read as supported.
@@ -125,8 +134,6 @@ function loadingBays(M, s, front) {
   front.box(M.trim, 0, 1.66, 0.19, 0.88, 0.08, 0.10);
   for (const dx of [-0.216, 0, 0.216]) front.box(M.brass, dx, 0.88, 0.258, 0.014, 1.20, 0.015);
   front.box(M.brass, 0.21, 0.90, 0.282, 0.035, 0.18, 0.040);
-  box(M.sand, 0, 0.04, s.front + 0.18, 0.90, 0.08, 0.28);
-  box(M.sand, 0, 0.10, s.front + 0.30, 0.90, 0.08, 0.28);
 }
 
 function roofVents(M, s) {
@@ -135,7 +142,7 @@ function roofVents(M, s) {
   for (const side of [-1, 1]) {
     const x = side * xCenter, w = 0.90, d = 0.585;
     const corners = [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]];
-    const bottoms = corners.map(([xx, zz]) => roofY(s, xx, zz) + 0.006);
+    const bottoms = corners.map(([xx, zz]) => roofY(s, xx, zz));
     const top = s.expanded ? Math.min(s.h - 0.06, Math.max(...bottoms) + 0.14) : s.h;
     // Each skirt follows the actual roof slope; the body is never half buried.
     for (let i = 0; i < 4; i++) {
@@ -247,13 +254,40 @@ function logistics(M, s, front) {
   }
 }
 
+function receivingDetails(M, s, front, back) {
+  if (s.cold) {
+    // Rear refrigeration manifold: insulated pipes, a wall cabinet and two valves.
+    const x = s.bayX * 1.17;
+    back.box(M.inside, x, 1.37, 0.040, 0.56, 0.54, 0.08);
+    back.box(M.accent, x, 1.37, 0.089, 0.48, 0.44, 0.018);
+    label(back, M, 'screen', x, 1.44, 0.105, 0.40, 0.20);
+    for (const dx of [-0.17, 0.17]) {
+      back.box(M.steel, x + dx, 0.69, 0.039, 0.045, 0.82, 0.065);
+      back.box(M.steel, x + dx, 1.93, 0.039, 0.045, 0.58, 0.065);
+      back.box(M.secondary, x + dx, 0.82, 0.080, 0.13, 0.045, 0.035);
+      for (const y of [0.39, 2.10]) back.box(M.dark, x + dx, y, 0.020, 0.085, 0.035, 0.04);
+    }
+  } else {
+    // Customs cameras are attached by their plate and arm, well clear of the sign.
+    const xs = s.expanded ? [s.left + 0.53, s.right - 0.50] : [s.right - 0.50];
+    for (const x of xs) {
+      const y = s.expanded ? 3.72 : 3.18;
+      front.box(M.steel, x, y, 0.018, 0.13, 0.18, 0.036);
+      front.box(M.steel, x, y - 0.035, 0.15, 0.035, 0.045, 0.28);
+      front.box(M.inside, x, y + 0.025, 0.27, 0.17, 0.13, 0.26);
+      front.box(M.dark, x, y + 0.025, 0.406, 0.12, 0.085, 0.016);
+      front.pane(M.glass, x, y + 0.025, 0.423, 0.055, 0.055);
+    }
+    plaque(back, M, 'ledger', -s.bayX * 0.76, 1.50, 0.005, 0.66, 0.36);
+  }
+}
+
 export default async function make(row) {
   const s = dimensions(row), { M, materials } = materialsFor(s);
   const front = facade([0, 0, s.front], '+z'), back = facade([0, 0, s.back], '-z');
   const zc = (s.front + s.back) / 2, depth = s.front - s.back;
   // Exact source foundation extent, with no added surrounding paving.
   box(M.floor, 0, 0.10, zc, s.w - (s.expanded ? 0.15 : 0), 0.16, depth + 0.15, { uv: 1.5 });
-  box(M.floor, 0, 0.175, zc, s.right - s.left - 0.28, 0.01, depth - 0.28, { uv: 2 });
   const mainHole = { u: s.entrance.x, y: 1.04, w: 0.81, h: 1.72 };
   wall(M.wall, front, s.left, s.right, 0.18, s.top, [mainHole]);
   const backWindows = [-s.bayX * 0.76, s.bayX * 0.76].map(u => ({ u, y: s.expanded ? 2.68 : 2.42, w: 1.12, h: 0.68 }));
@@ -278,7 +312,7 @@ export default async function make(row) {
   entryDoor(M, s, front);
   rearDoor(M, s, back);
   const key = `sign${s.cold ? '09' : '08'}${s.expanded ? 'b' : 'a'}`;
-  plaque(front, M, key, 0, s.expanded ? 3.48 : 3.06, 0.015, 3.80, 0.48);
+  plaque(front, M, key, 0, s.expanded ? 3.48 : 3.15, 0.015, 4.20, s.expanded ? 0.65 : 0.57);
   for (const x of [s.left + 0.10, s.right - 0.10]) drain(M, s, x);
   airUnit(M, front, s.bayX / 2, s.expanded ? 2.65 : 2.28, s.cold && s.expanded);
   bench(M, -s.bayX / 2, s.front + 0.52);
@@ -286,10 +320,11 @@ export default async function make(row) {
   plant(M, s.left + 0.16, s.front + 0.57);
   plant(M, -s.bayX / 2 - 0.65, s.front + 0.55);
   logistics(M, s, front);
+  receivingDetails(M, s, front, back);
   plaque(back, M, s.cold ? 'cold' : 'bonded', s.bayX * 0.74, 1.53, 0.005, 0.68, 0.30);
   // Two separate source service blocks behind the bonded warehouses remain separate.
   if (!s.cold) for (const [dx, h] of [[-0.12, 0.32], [0.12, 0.355]])
     box(M.sand, -s.bayX * 1.02 + dx, h / 2, s.back + 0.12, 0.16, h, 0.20);
   compactGeometry();
-  return { materials, textures: await sharedTextures() };
+  return { materials, textures: await sharedTextures(), bake: { strength: 0.15 } };
 }

@@ -4,16 +4,16 @@
 import { allParts, box, roundedBox, cylinder, prism, transform, decal } from '../../kit.mjs';
 import { PALETTE as P, drawing, roofTexture, brickTexture, woodTexture } from '../../style.mjs';
 
-const PASS = 0;
+const PASS = 2;
 const linear = c => [...c.map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }), 1];
 const M = { wall:0, trim:1, roof:2, accent:3, stone:4, glass:5, metal:6, wood:7, leaf:8, pot:9,
-  white:10, dark:11, brass:12, brick:13, signs:14, room:15, light:16, clear:17, peach:18, blue:19 };
+  white:10, dark:11, brass:12, brick:13, signs:14, room:15, light:16, clear:17, peach:18, blue:19, membrane:20 };
 const CONFIG = {
   '10-a': { w:8.5, d:5.76, z:-.3125, top:3.38, wall:'cream', roof:'teal', accent:'teal', number:'142-1' },
   '10-b': { w:9.16, d:5.4968, z:-1.857, top:3.68, wall:'mint', roof:'navy', accent:'navy', number:'142-2',
     upper:{ x:-2.1068, z:-2.516616, w:3.8472, d:3.408016 } },
   '11-a': { w:7.38, d:5.2, z:-.3125, top:3.38, wall:'butter', roof:'navy', accent:'navy', number:'142-3' },
-  '11-b': { w:7.9056, d:4.976, z:-1.004144, top:3.68, wall:'peach', roof:'teal', accent:'teal', number:'142-4',
+  '11-b': { w:7.9056, d:4.976, z:-1.00415, top:3.68, wall:'peach', roof:'teal', accent:'teal', number:'142-4',
     upper:{ x:-1.818288, z:-1.601264, w:3.320352, d:3.08512 }, round:true },
 };
 
@@ -82,7 +82,18 @@ function dome(x,y,z,r,h) {
     const a=j*(seg+1)+i,b=a+1,c=a+seg+1,d=c+1;
     tri.push([a,c,b]); if(j<rings-1) tri.push([b,c,d]);
   }
-  mesh(M.roof,points,tri);
+  mesh(M.membrane,points,tri);
+  // Fine raised standing seams follow the original shallow dome, not a new cap.
+  for(let s=0;s<8;s++) {
+    const strip=[];
+    for(let j=0;j<=rings;j++) for(const side of [-1,1]) {
+      const a=s*Math.PI/4+side*.0045,e=j/rings*Math.PI/2;
+      strip.push([x+Math.cos(a)*(r+.006)*Math.cos(e),y+(h+.006)*Math.sin(e),z+Math.sin(a)*(r+.006)*Math.cos(e)]);
+    }
+    const faces=[];
+    for(let j=0;j<rings;j++) faces.push([2*j,2*j+2,2*j+1],[2*j+1,2*j+2,2*j+3]);
+    mesh(M.brass,strip,faces);
+  }
 }
 
 // A local coordinate frame lets facade details touch any cardinal-facing wall.
@@ -130,21 +141,35 @@ function door(x,z,{repository,round=false}={}) {
   print(f,w*.97,1.50,.070,.32,.15,[num*128,384,128,64]);
 }
 
-function windowOn(f,cx,cy,w=1.16,h=1.22,{display=false}={}) {
+function windowOn(f,cx,cy,w=1.16,h=1.22,{display=false,scientific=false}={}) {
   f.box(M.trim,cx,cy,.045,w+.13,h+.13,.13);
   if(display) {
     f.box(M.dark,cx,cy,.114,w,h,.012);
     f.box(M.room,cx,cy,.125,w-.04,h-.04,.012);
     f.box(M.wood,cx,cy-.19,.17,w-.08,.04,.08);
     f.box(M.wood,cx,cy+.25,.17,w-.08,.035,.08);
-    for(let i=0;i<4;i++) {
+    if(scientific) {
+      // Bench microscope: base, upright arm, optical head, stage and eyepiece.
+      const mx=cx-w*.23;
+      f.box(M.blue,mx,cy-.145,.19,.34,.05,.11);
+      f.box(M.metal,mx-.10,cy+.025,.19,.045,.30,.075);
+      f.box(M.blue,mx-.025,cy+.18,.19,.20,.05,.08);
+      f.box(M.metal,mx+.045,cy+.12,.19,.055,.14,.075);
+      f.box(M.metal,mx+.01,cy-.025,.19,.19,.025,.11);
+      f.box(M.brass,mx-.11,cy+.075,.235,.065,.065,.018);
+      const px=cx+w*.24;
+      f.box(M.metal,px,cy-.145,.19,.08,.05,.09);
+      f.box(M.blue,px,cy+.005,.19,.30,.25,.085);
+      f.box(M.dark,px,cy+.015,.239,.24,.17,.009);
+      f.box(M.glass,px,cy+.015,.246,.19,.12,.004);
+    } else for(let i=0;i<4;i++) {
       const bx=cx-w*.34+i*w*.22;
-      f.box(i%2?M.peach:M.stone,bx,cy-.06,.19,w*.15,.20,.11);
-      f.box(M.white,bx,cy-.045,.249,w*.08,.045,.009);
+      f.box(i%2?M.peach:M.stone,bx,cy-.07,.19,w*.15,.20,.11);
+      f.box(M.white,bx,cy-.055,.249,w*.08,.045,.009);
     }
-    f.box(M.blue,cx-w*.24,cy+.39,.18,.22,.23,.07);
-    f.box(M.pot,cx+w*.20,cy+.35,.18,.13,.13,.08);
-    f.box(M.leaf,cx+w*.20,cy+.48,.18,.18,.15,.07);
+    f.box(M.blue,cx-w*.24,cy+.3825,.18,.22,.23,.07);
+    f.box(M.pot,cx+w*.20,cy+.3325,.18,.13,.13,.08);
+    f.box(M.leaf,cx+w*.20,cy+.4675,.18,.18,.15,.07);
     f.box(M.clear,cx,cy,.270,w,h,.012);
   } else f.box(M.glass,cx,cy,.123,w,h,.028);
   const n=display?.294:.153;
@@ -193,6 +218,15 @@ function ac(f,x,y) {
   for(const s of [-1,1]) f.box(M.metal,x+s*.30,y-.32,.10,.06,.11,.20);
 }
 
+function windowHood(f,cx,y,w) {
+  const stripes=8;
+  for(let i=0;i<stripes;i++) {
+    const x=cx-w/2+(i+.5)*w/stripes,m=i%2?M.trim:M.accent;
+    f.box(m,x,y,.11,w/stripes,.035,.22);
+    f.box(m,x,y-.05,.205,w/stripes,.10,.03);
+  }
+}
+
 function drain(x,z,top,front) {
   cylinder(M.accent,x,top/2,z,.035,top,{seg:8,res:8});
   for(const y of [.38,1.75,top-.15]) box(M.metal,x,y,z,.10,.045,.085);
@@ -202,13 +236,58 @@ function drain(x,z,top,front) {
 function gableWalk(c) {
   // Original B10: 1.10 m wide by 7.328 m deep; do not widen this roof.
   const z=1.1914,d=7.328;
-  prism(M.roof,M.roof,0,3.05,z,1.1,d,.65,{ridge:'z',slab:.025,res:0});
+  const made=prism(M.roof,M.roof,0,3.05,z,1.1,d,.65,{ridge:'z',slab:.025,res:0});
+  // The kit pads planar bounding boxes by 1 mm; the actual ends stay exact.
+  for(const p of made) p.box={
+    min:[0,1,2].map(k=>Math.min(...p.positions.filter((_,i)=>i%3===k))),
+    max:[0,1,2].map(k=>Math.max(...p.positions.filter((_,i)=>i%3===k))),
+  };
   for(const s of [-1,1]) box(M.roof,s*.55,3.10,z,.09,.12,d);
   cylinder(M.roof,0,3.725,z,.05,d,{axis:'z',seg:6,res:8});
   // Slender supports are the same gauge as the existing edge beams.
   for(const s of [-1,1]) {
     box(M.accent,s*.55,1.54,4.68,.09,3.08,.09);
     box(M.stone,s*.55,.055,4.68,.15,.11,.15);
+  }
+}
+
+function fasciaName(front,y,w,repository,offset=0) {
+  const f=frame(offset,0,front-.064);
+  f.box(M.accent,0,y,.027,w,.32,.062);
+  f.box(M.trim,0,y,.052,w-.07,.25,.014);
+  print(f,0,y,.062,w-.13,.22,[0,repository?153:24,512,58]);
+  for(const s of [-1,1]) f.box(M.accent,0,y+s*.147,.058,w,.025,.012);
+}
+
+function serviceDoor(back) {
+  const f=frame(0,0,back,'-z');
+  f.box(M.trim,0,1.05,.035,1.05,1.90,.13);
+  f.box(M.accent,0,1.04,.112,.88,1.74,.035);
+  f.box(M.glass,0,1.53,.136,.62,.46,.014);
+  f.box(M.brass,-.29,.96,.165,.035,.23,.035);
+  f.box(M.stone,0,.065,.10,1.12,.13,.22);
+  print(f,0,1.13,.140,.38,.16,[384,448,128,64]);
+  lamp(f,.69,1.84);
+}
+
+function roofDetails(c,b) {
+  if(b) {
+    const x=c.w*.31,z=c.z-.55,base=3.81;
+    cylinder(M.stone,x,base+.06,z,.46,.12,{seg:12,res:1});
+    cylinder(M.blue,x,base+.43,z,.40,.64,{seg:12,res:1});
+    for(const y of [base+.17,base+.65]) cylinder(M.trim,x,y,z,.412,.035,{seg:12,res:1});
+    cylinder(M.trim,x,base+.77,z,.43,.055,{seg:12,res:1});
+    cylinder(M.metal,x,base+.82,z,.09,.055,{seg:8,res:1});
+    box(M.trim,x-.95,base+.22,z-.35,.45,.44,.48);
+    for(let i=0;i<4;i++) box(M.metal,x-.95,base+.09+i*.085,z-.098,.34,.025,.022);
+    const u=c.upper, f=frame(u.x,0,u.z+u.d/2);
+    f.box(M.accent,0,4.17,.022,1.25,.46,.06);
+    for(let i=0;i<4;i++) f.box(M.trim,0,4.02+i*.10,.061,1.15,.026,.018);
+  } else {
+    const x=c.w*.36,z=c.z-c.d/2+1.10;
+    const surface=3.38+.682*Math.min(1-Math.abs(z-c.z)/((c.d+.4)/2),((c.w+.4)/2-Math.abs(x))/((c.w+.4)/4));
+    box(M.metal,x,surface+.05,z,.28,.16,.29);
+    box(M.trim,x,surface+.16,z,.36,.06,.37);
   }
 }
 
@@ -238,6 +317,7 @@ export default async function make(row) {
     {name:'Clean display glazing',color:[.346704,.623960,.558340,.20],alpha:'blend'},
     {name:'Archive boxes and blossoms',color:linear(P.peach)},
     {name:'Equipment blue',color:linear(P.sky)},
+    {name:'Flat roof membrane',color:linear(P[c.roof])},
   ];
 
   // Original narrow plinth, no plaza or enlarged site slab.
@@ -251,7 +331,7 @@ export default async function make(row) {
 
   if(!b) hip(0,3.38,c.z,c.w+.4,c.d+.4,.7);
   else {
-    box(M.roof,0,3.745,c.z,c.w+.4,.13,c.d+.4);
+    box(M.membrane,0,3.745,c.z,c.w+.4,.13,c.d+.4);
     for(const s of [-1,1]) {
       box(M.wall,s*(c.w/2+.2),3.82,c.z,.10,.28,c.d+.4);
       box(M.wall,0,3.82,c.z+s*(c.d/2+.2),c.w+.4,.28,.10);
@@ -268,14 +348,14 @@ export default async function make(row) {
     cylinder(M.trim,0,1.485,z,r,2.65,{seg:24,res:5});
     dome(0,2.81,z,r+.12,.75);
     cylinder(M.roof,0,2.815,z,r+.12,.045,{seg:24,res:5});
-    doorZ=3.507144;
+    doorZ=row.entrance.z-.155;
     door(0,doorZ,{repository,round:true});
     sign(frame(0,0,3.517144),2.325,1.30,true);
     cylinder(M.brass,.43,2.57,row.d/2-.0175,.09,.035,{axis:'z',seg:12,res:1});
   } else {
     // Original canopy dimensions, heights and four 15 x 16 cm posts.
     const canopyZ=front+.35, canopyW=c.w*.78, postZ=front+.55;
-    box(M.trim,0,3.05,canopyZ,canopyW,.20,1.05);
+    box(M.trim,0,3.05,canopyZ-.008,canopyW,.20,1.034);
     for(const sx of [-.3,-.1,.1,.3]) {
       const x=c.w*sx;
       box(M.trim,x,1.55,postZ,.15,2.8,.16);
@@ -283,6 +363,7 @@ export default async function make(row) {
     }
     // Name remains immediately above the original entrance, under its canopy.
     door(0,doorZ,{repository});
+    fasciaName(canopyZ+.525,3.05,key==='10-b'?2.57:Math.min(4.0,canopyW-.5),repository,key==='10-b'?-1.95:0);
     if(key==='10-b') gableWalk(c);
   }
 
@@ -291,21 +372,24 @@ export default async function make(row) {
     const x=sx*c.w*.34;
     windowOn(frame(0,0,back,'-z'),x,1.34,.8,1.15);
   }
+  serviceDoor(back);
+  roofDetails(c,b);
   // Small public-facing workroom windows and archive display cases.
   const ff=frame(0,0,front);
-  for(const sx of [-1,1]) windowOn(ff,sx*c.w*.32,1.62,repository?1.03:1.37,1.24,{display:true});
+  for(const sx of [-1,1]) windowOn(ff,sx*c.w*(c.round?.32:.20),1.62,repository?1.03:1.37,1.24,{display:true,scientific:!repository});
   const sf=frame(c.w/2,0,c.z,'+x');
   windowOn(sf,-.62,1.75,1.35,1.25);
+  windowHood(sf,-.62,2.53,1.56);
   ac(sf,1.37,1.10);
   drain(c.w/2+.06,back+.13,b?3.68:3.35,false);
   drain(-c.w/2-.06,front-.14,b?3.68:3.35,true);
 
   // Street furniture stays within the original roof/canopy footprint.
   const streetZ=c.round?front+.59:front+.55;
-  bench(-c.w*.30,streetZ,1.30);
+  bench(-c.w*.41,streetZ,1.30);
   plant(c.w*.39,streetZ,.34,true);
-  plant(-c.w*.42,streetZ,.30);
-  bin(c.w*.22,streetZ);
+  plant(-c.w*.43,front+.22,.30);
+  bin(c.w*(c.round?.29:.22),streetZ);
   // Wall-mounted hours / heritage notice.
   const noticeX=repository?-c.w*.20:c.w*.20;
   ff.box(M.accent,noticeX,2.48,.045,.64,.40,.09);

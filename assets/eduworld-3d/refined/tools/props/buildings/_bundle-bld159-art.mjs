@@ -26,8 +26,8 @@ export function sharedTextures() {
         <rect width="512" height="64" rx="3" fill="${bg}"/><rect x="4" y="4" width="504" height="56" rx="2" fill="none" stroke="${hex(accent)}" stroke-width="2"/>
         ${i < 2 ? `<path d="M24 22 45 13 66 22V44L45 53 24 44ZM24 22 45 32 66 22M45 32V53M34 18 55 28" fill="none" stroke="${hex(P.butter)}" stroke-width="2.5"/>` :
           `<path d="M45 12V53M27 22 63 43M27 43 63 22M39 17 45 23 51 17M39 48 45 42 51 48M29 29 36 28 35 20M55 44 54 36 62 35" stroke="${hex(P.mint)}" stroke-width="2.5" fill="none"/>`}
-        <text x="290" y="31" text-anchor="middle" font-size="29" font-weight="bold" fill="${hex(P.ivory)}">${title}</text>
-        <text x="290" y="51" text-anchor="middle" font-size="13.5" fill="${hex(accent)}">${sub}</text>
+        <text x="290" y="32" text-anchor="middle" font-size="34" font-weight="bold" fill="${hex(P.ivory)}">${title}</text>
+        <text x="290" y="52" text-anchor="middle" font-size="13.5" fill="${hex(accent)}">${sub}</text>
       </g>`).join('')}
     </g></svg>`;
     const small = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><g font-family="${font}" text-anchor="middle">
