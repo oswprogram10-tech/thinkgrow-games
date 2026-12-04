@@ -169,15 +169,15 @@ function entryDetails(row, look, n, source, M) {
   box(M.stone, ex, floor + .022, Math.min(row.d / 2 - .15, ez + .14), dw + .22, .044, .26);
   box(M.tile, ex, floor + .047, ez - .02, dw + .07, .006, .16, { uv: .8 });
   for (const s of [-1, 1]) {
-    box(M.brass, ex + s * .16, 1.11, ez + .058, .022, .32, .025);
-    box(M.accent, ex + s * (dw / 2 + .072), 1.78, ez - .005, .12, .24, .075);
-    soft(M.lamp, ex + s * (dw / 2 + .072), 1.78, ez + .039, .078, .17, .02, .01);
+    box(M.brass, ex + s * .16, 1.11, ez + .073, .022, .32, .025);
+    box(M.accent, ex + s * (dw / 2 + .072), 1.78, ez + .055, .12, .24, .075);
+    soft(M.lamp, ex + s * (dw / 2 + .072), 1.78, ez + .099, .078, .17, .02, .01);
   }
   atlas(M.atlas, ex - dw * .21, 1.47, ez + .004, .24, .18, [0, 64, 64, 64]);
   // The number plate is fixed to the existing right-hand jamb.
-  const plateX = dw / 2 + .055;
-  box(M.accent, plateX, 1.35, ez + .005, .15, .18, .045);
-  atlas(M.atlas, plateX, 1.35, ez + .031, .14, .16, [(n - 13) * 64, 0, 64, 64]);
+  const plateX = dw / 2 + .065;
+  box(M.accent, plateX, 1.35, ez + .067, .21, .25, .045);
+  atlas(M.atlas, plateX, 1.35, ez + .093, .195, .23, [(n - 13) * 64, 0, 64, 64]);
   // Small fabric stripes on the source canopy, each kept inside its retained outline.
   if (n === 13 || n === 14) {
     for (let i = 0; i < 7; i++) box(i % 2 ? M.ivory : M.soft, (i - 3) * .24, look.canopy + .004, ez - .14, .229, .008, .26);
@@ -200,6 +200,28 @@ function entryDetails(row, look, n, source, M) {
   box(M.accent, binX, floor + .475, binZ, .28, .03, .28);
   box(M.dark, binX, floor + .497, binZ, .13, .008, .047);
   plant(M, n === 13 ? 1.22 : n === 14 ? 2.2 : n === 15 ? -2.25 : 2.05, floor, n === 15 ? 2.25 : Math.min(row.d / 2 - .2, ez + .02), .66);
+}
+
+function lobbyWindows(row, n, source, M) {
+  const xs = n === 15 ? [-1.22] : n === 14 ? [-1.65, 1.65] : n === 13 ? [-1.5, 1.5] : [-1.28, 1.28];
+  const w = n === 14 ? .86 : n === 15 ? .58 : .68, h = n === 14 ? 1.08 : .88, y = 1.29;
+  for (const [i, x] of xs.entries()) {
+    const sampled = [-1, 1].flatMap(sx => [-1, 1].map(sy => wallZ(source, x + sx * w / 2, y + sy * h / 2, true)));
+    const back = Math.min(...sampled) - .012, z = Math.max(...sampled) + .034;
+    // Recessed room display: its backing meets the source shell; the full, flat tinted pane sits in front.
+    box(M.ivory, x, y, (back + z) / 2, w, h, z - back);
+    atlas(M.atlas, x, y, z + .004, w - .06, h - .07, [i % 2 ? 128 : 0, 128, 128, 128]);
+    for (const sx of [-1, 1]) box(M.frame, x + sx * (w / 2 - .018), y, z + .022, .036, h + .04, .085);
+    for (const sy of [-1, 1]) box(M.frame, x, y + sy * h / 2, z + .022, w + .035, .038, .085);
+    decal(M.displayGlass, x, y, z + .046, w - .038, h - .038, '+z');
+    box(M.stone, x, y - h / 2 - .04, z + .03, w + .11, .045, .17);
+    // Small striped awning is physically connected to the window head, beneath the original tower roofline.
+    const hoodY = y + h / 2 + .055, hoodZ = z + .06;
+    box(M.accent, x, hoodY, hoodZ, w + .14, .028, .22);
+    for (let stripe = 0; stripe < 7; stripe++) {
+      decal(stripe % 2 ? M.ivory : M.soft, x + (stripe - 3) * (w + .14) / 7, hoodY + .017, hoodZ, (w + .14) / 7 - .006, .211, 'up');
+    }
+  }
 }
 
 function services(row, source, M) {
@@ -231,10 +253,13 @@ export default async function make(row) {
   flat('dark', P.charcoal); flat('leaf', P.teal); flat('lamp', P.butter);
   M.frame = materials.length;
   materials.push({ name: 'Slim facade mullions', color: n === 16 || n === 15 ? [.9473065, .8713671, .7083758, 1] : [.6307572, .7230551, .6938718, 1] });
+  M.displayGlass = materials.length;
+  materials.push({ name: 'Clean tinted lobby display glazing', color: n === 16 ? [.5088813, .6795425, .6653873, .22] : [.3762621, .5972018, .6307572, .22], alpha: 'blend' });
   for (const [key, texture] of [['sign', 0], ['atlas', 1], ['wood', 2], ['tile', 3]]) {
     M[key] = materials.length; materials.push({ name: key, texture });
   }
   entryDetails(row, look, n, source, M);
+  lobbyWindows(row, n, source, M);
   services(row, source, M);
   facadeMullions(n, source, M);
   return { materials, textures: await texturesForBundle(), bake: { strength: .15 } };

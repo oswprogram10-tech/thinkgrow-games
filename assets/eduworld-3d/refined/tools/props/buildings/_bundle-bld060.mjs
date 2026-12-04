@@ -56,7 +56,7 @@ function shell(row, index, materials) {
   const { glb, parts } = source(row.short), C = CONFIG[index];
   const all = bounds(parts.flatMap(p => p.positions)), scale = [row.w / (all.max[0] - all.min[0]), row.h / (all.max[1] - all.min[1]), row.d / (all.max[2] - all.min[2])];
   const center = [(all.min[0] + all.max[0]) / 2, all.min[1], (all.min[2] + all.max[2]) / 2], cache = new Map();
-  const pane = parts[C.pane], doorShift = row.entrance.z - pane.max[2];
+  const pane = parts[C.pane], doorShift = row.entrance.z / scale[2] + center[2] - pane.max[2];
   parts.forEach((part, i) => {
     const definition = glb.json.materials[part.material], pbr = definition?.pbrMetallicRoughness || {}, factor = pbr.baseColorFactor || [1, 1, 1, 1];
     const color = (part.color.length ? part.color : [1, 1, 1, 1]).map((v, k) => v * factor[k]);
@@ -149,10 +149,52 @@ function entrance(row, index, M, wall) {
   box(M.navy, bx, floor + .53, bz - .07, .30, .04, .28);
   atlas(M.info, 6, 4, 4, bx, floor + .28, bz + .064, .19, .20);
   // A wall-hung visitor map near the door, with a proper back and lower shelf.
-  const nx = index === 0 ? -.48 : -1.05, ny = index === 0 ? 1.2 : 1.42, nz = wall(nx, ny);
-  box(M.navy, nx, ny, nz + .055, .40, .53, .13);
-  atlas(M.info, 8, 4, 4, nx, ny + .10, nz + .124, .34, .23);
-  atlas(M.info, 5, 4, 4, nx, ny - .14, nz + .124, .34, .21);
+  if (index === 0) {
+    // The thin front wing hides a front-facing board behind the vestibule.
+    // Put the visitor map on that wing's existing right-hand wall instead.
+    box(M.navy, .665, 1.42, 2.08, .13, .53, .40);
+    atlas(M.info, 8, 4, 4, .734, 1.52, 2.08, .34, .23, '+x');
+    atlas(M.info, 5, 4, 4, .734, 1.28, 2.08, .34, .21, '+x');
+  } else {
+    const nx = -1.05, ny = 1.42, nz = wall(nx, ny);
+    box(M.navy, nx, ny, nz + .055, .40, .53, .13);
+    atlas(M.info, 8, 4, 4, nx, ny + .10, nz + .124, .34, .23);
+    atlas(M.info, 5, 4, 4, nx, ny - .14, nz + .124, .34, .21);
+  }
+}
+
+function existingAwnings(parts, index, M) {
+  if (index === 2) {
+    // A printed valance on the lower source canopy leaves all three green
+    // stepped caps intact. The four millimetre offset prevents coplanar marks.
+    atlas(M.awning, index, 1, 4, 0, 2.3775, 3.214, 2.07, .058);
+    return;
+  }
+  const part = parts[[70, 16, -1, 57][index]], b = bounds(part.positions);
+  part.material = M.awning;
+  for (let i = 0; i < part.positions.length / 3; i++) {
+    part.uvs[i * 2] = (part.positions[i * 3] - b.min[0]) / (b.max[0] - b.min[0]);
+    part.uvs[i * 2 + 1] = (index + .5) / 4;
+  }
+}
+
+function shanghaiBelts(frame, M) {
+  const levels = [8.66, 17.16, 25.66], groups = [[], [], [], []];
+  for (let i = 0; i < frame.indices.length; i += 3) {
+    const tri = frame.indices.slice(i, i + 3), y = tri.reduce((s, j) => s + frame.positions[j * 3 + 1], 0) / 3;
+    const level = levels.findIndex(v => Math.abs(v - y) < .027);
+    groups[level + 1].push(...tri);
+  }
+  const at = allParts().indexOf(frame); allParts().splice(at, 1);
+  groups.forEach((indices, group) => {
+    if (!indices.length) return;
+    const positions = [], normals = [], uvs = [], compact = [], seen = new Map();
+    for (const i of indices) {
+      if (!seen.has(i)) { seen.set(i, positions.length / 3); positions.push(...frame.positions.slice(i * 3, i * 3 + 3)); normals.push(...frame.normals.slice(i * 3, i * 3 + 3)); uvs.push(...frame.uvs.slice(i * 2, i * 2 + 2)); }
+      compact.push(seen.get(i));
+    }
+    allParts().push({ material: group ? M.brass : frame.material, positions, normals, uvs, indices: compact, box: bounds(positions) });
+  });
 }
 
 function services(row, index, M, wall) {
@@ -201,6 +243,9 @@ function taipeiFrames(parts, M) {
       beam(M.steel, [f * bottom, low + .035, side * (bottom + .012)], [f * top, high - .035, side * (top + .012)], .026);
       beam(M.steel, [side * (bottom + .012), low + .035, f * bottom], [side * (top + .012), high - .035, f * top], .026);
     }
+    // Small brass medallions sit directly on the original corner ornaments.
+    const corner = 2.448 - tier * .0312, ornamentY = 6.85 + tier * 2.85;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) cylinder(M.brass, sx * corner, ornamentY, sz * (corner + .126), .087, .012, { axis: 'z', seg: 8, res: 100 });
   }
   // The source has a low flat podium, not another pagoda roof.
   for (const x of [-1.77, 1.77]) {
@@ -229,7 +274,10 @@ export default async function make(row) {
   add('sign', { name: 'Shared Korean landmark names', texture: 0 });
   add('info', { name: 'Shared neighborhood notices', texture: 1 });
   add('wood', { name: 'Oak benches and furniture', texture: 2 });
+  add('awning', { name: 'Shared pastel striped canopy fabric', texture: 3 });
   const { parts, wall } = shell(row, index, materials);
+  existingAwnings(parts, index, M);
+  if (index === 1) shanghaiBelts(parts[2], M);
   entrance(row, index, M, wall);
   services(row, index, M, wall);
   if (index === 2) taipeiFrames(parts, M);

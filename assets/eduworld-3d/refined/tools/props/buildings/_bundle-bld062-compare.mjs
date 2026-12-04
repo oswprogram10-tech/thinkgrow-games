@@ -52,6 +52,10 @@ try {
   page.on('pageerror', (error) => console.error(error.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/ev.html`);
   await page.evaluate((models) => window.draw(models), list);
+  if (count === 2 && list.length === 8) await page.evaluate(() => {
+    const grid = document.getElementById('g'), cells = [...grid.children];
+    for (let i = 0; i < cells.length; i += 4) for (const k of [0, 2, 1, 3]) grid.append(cells[i + k]);
+  });
   await page.screenshot({ path: out, fullPage: true });
   console.log(out);
 } finally {

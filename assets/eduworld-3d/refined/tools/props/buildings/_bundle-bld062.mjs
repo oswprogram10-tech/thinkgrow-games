@@ -53,6 +53,69 @@ function smoothFrame(p) {
   return { ...p, positions: P, normals: N, uvs: U, indices: p.indices.map((i) => I[i]) };
 }
 
+// Subtract only the existing vestibule connection from the main glass skin.
+// Splitting the original triangles leaves the surrounding flat glass intact.
+function lobbyOpening(p, C) {
+  const P = [], N = [], U = [], I = [], seen = new Map(), planes = [[0, -C.W / 2, 1], [0, C.W / 2, -1], [1, .16, 1], [1, C.top, -1], [2, C.rear - .02, 1]];
+  const split = (poly, axis, edge, sign) => {
+    const distances = poly.map((v) => (v.p[axis] - edge) * sign), epsilon = 1e-7;
+    // Float32 source coordinates put y=.16 a few nanometres below .16.
+    // Classify those boundary vertices consistently on both clipped polygons.
+    if (!distances.some((d) => d < -epsilon)) return [poly, []];
+    if (!distances.some((d) => d > epsilon)) return [[], poly];
+    const inside = [], outside = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length], da = distances[i], db = distances[(i + 1) % poly.length];
+      if (da >= -epsilon) inside.push(a);
+      if (da <= epsilon) outside.push(a);
+      if (da > epsilon && db < -epsilon || da < -epsilon && db > epsilon) {
+        const t = da / (da - db), v = { p: a.p.map((v, k) => v + (b.p[k] - v) * t), n: normal(a.n.map((v, k) => v + (b.n[k] - v) * t)) };
+        inside.push(v); outside.push(v);
+      }
+    }
+    return [inside, outside];
+  };
+  const append = (poly) => {
+    if (poly.length < 3) return;
+    const ids = poly.map((v) => {
+      const key = [...v.p, ...v.n].map((x) => x.toFixed(6)).join(',');
+      if (!seen.has(key)) { seen.set(key, P.length / 3); P.push(...v.p); N.push(...v.n); U.push(v.p[0], v.p[1]); }
+      return seen.get(key);
+    });
+    for (let i = 1; i < poly.length - 1; i++) if (new Set([ids[0], ids[i], ids[i + 1]]).size === 3) I.push(ids[0], ids[i], ids[i + 1]);
+  };
+  for (let i = 0; i < p.indices.length; i += 3) {
+    let remaining = p.indices.slice(i, i + 3).map((v) => ({ p: p.positions.slice(v * 3, v * 3 + 3), n: p.normals.slice(v * 3, v * 3 + 3) }));
+    for (const [axis, edge, sign] of planes) {
+      if (remaining.length < 3) break;
+      const [inside, outside] = split(remaining, axis, edge, sign);
+      append(outside); remaining = inside;
+    }
+  }
+  return { ...p, positions: P, normals: N, uvs: U, indices: I, box: bounds(P) };
+}
+
+function backAt(C, x, y) {
+  if (C.n !== 9 && C.n !== 10) return C.back;
+  let ring;
+  if (C.n === 9) {
+    const s = 1 - (y - .16) / 23.84 * (1 - .933333 / 2.787555);
+    ring = C.lowRing.map(([a, b]) => [a * s, b * s]);
+  } else {
+    const levels = C.profile;
+    let j = levels.findIndex((v) => v.y >= y);
+    if (j < 1) j = 1;
+    const a = levels[j - 1], b = levels[j], r = a.r + (b.r - a.r) * (y - a.y) / (b.y - a.y);
+    ring = Array.from({ length: 24 }, (_, i) => [Math.cos(i * Math.PI / 12) * r, Math.sin(i * Math.PI / 12) * r]);
+  }
+  const hits = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length];
+    if (Math.abs(b[0] - a[0]) > 1e-8 && x >= Math.min(a[0], b[0]) - 1e-7 && x <= Math.max(a[0], b[0]) + 1e-7) hits.push(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]));
+  }
+  return Math.min(...hits);
+}
+
 function retainOriginal(row, C, materials) {
   const source = originalParts(row.short), overall = bounds(source.flatMap((p) => p.positions));
   const factor = [row.w / (overall.max[0] - overall.min[0]), row.h / overall.max[1], row.d / (overall.max[2] - overall.min[2])];
@@ -61,6 +124,7 @@ function retainOriginal(row, C, materials) {
     if (C.omit.includes(i)) return;
     let p = part;
     if (p.sourceMaterial === 1 && p.positions.length / 3 > 80) p = smoothFrame(p);
+    if (i === ({ 9: 39, 10: 29, 11: 31, 12: 57 })[C.n]) p = lobbyOpening(p, C);
     // Keep the Gherkin's circular door motifs and the bank's X on the doors.
     const doorMotif = C.n === 10 && [26, 27].includes(i) || C.n === 12 && [53, 54].includes(i);
     p.positions = p.positions.map((v, k) => v * factor[k % 3] + (doorMotif && k % 3 === 2 ? row.entrance.z - C.oldDoorZ : 0));
@@ -107,6 +171,8 @@ function foyer(row, C, index) {
   box(M.ivory, x, .185, (C.rear + front) / 2, C.W, .05, depth + .08);
   box(M.steel, x, .2225, front + .025, C.W + .10, .025, .14);
   box(M.wood, x, .242, front - .20, C.doorW * .78, .012, .29, { uv: .5 });
+  box(M.ivory, x, 1.24, C.rear + .005, C.W - .09, 2.10, .025);
+  label(4, x + .24, 1.73, C.rear + .020, .42, .30);
   for (const s of [-1, 1]) {
     // Keep the original 15 cm jambs, the thin central meeting stile and the
     // original canopy above; the side panes reveal a furnished entrance pod.
@@ -176,14 +242,31 @@ function street(row, C, index) {
   soft(M.accent, dx, 1.10, dz, .42, .65, .065, .016);
   label(9, dx, 1.23, dz + .035, .36, .29);
   label(5, dx, .92, dz + .035, .36, .25);
+  // A parcel box on its own feet and a wall-mounted emergency cabinet.
+  const mx = C.n === 10 ? -1.02 : -1.04, mz = row.entrance.z - .16;
+  for (const s of [-1, 1]) box(M.steel, mx + s * .10, .45, mz, .035, .58, .035);
+  soft(M.ivory, mx, .87, mz, .31, .33, .20, .018);
+  box(M.navy, mx, .92, mz + .106, .22, .025, .014);
+  label(10, mx, .80, mz + .104, .20, .13);
+  // Tiny flowers give each entrance a distinct, clear accent.
+  const px = right, pz = C.n === 10 ? 2.3 : C.n === 12 ? 2.89 : C.benchZ - .10;
+  for (const s of [-1, 1]) {
+    const y = C.n === 12 ? .62 : .78;
+    beam(M.green, [px, .42, pz], [px + s * .07, y, pz - .035], .012);
+    soft(M.accent, px + s * .07, y, pz - .035, .09, .065, .075, .018);
+    box(M.butter, px + s * .07, y + .031, pz - .035, .022, .012, .022);
+  }
 }
 
 function services(row, C) {
   // Low rear service equipment; the sloped/crowned roofs remain untouched.
-  const x = C.n === 10 ? 0 : .95, z = C.back - .13, y = C.serviceY;
-  const contact = C.n === 10 ? -.91 : C.back;
+  const x = C.n === 10 || C.n === 9 ? 0 : .95, y = C.serviceY;
+  const z = Math.min(...[-.39, 0, .39].flatMap((dx) => [-.24, .24].map((dy) => backAt(C, x + dx, y + dy)))) - .14;
   for (const s of [-1, 1]) {
+    const contact = backAt(C, x + s * .27, y - .29);
     box(M.steel, x + s * .27, y - .29, (contact + z) / 2, .045, .07, Math.abs(contact - z) + .20);
+    beam(M.steel, [x + s * .27, y - .29, contact - .022],
+      [x + s * .27, y + .10, backAt(C, x + s * .27, y + .10) - .022], .045);
   }
   soft(M.ivory, x, y, z, .78, .48, .25, .018);
   cylinder(M.dark, x - .16, y, z - .135, .17, .018, { axis: 'z', seg: 12, res: 5 });
@@ -192,14 +275,20 @@ function services(row, C) {
   for (let i = 0; i < 4; i++) box(M.navy, x + .23, y - .11 + i * .072, z - .135, .17, .018, .014);
   label(11, x + .22, y + .17, z - .137, .18, .08, '-z');
   // Drain and condensate pipe with wall clips and a low elbow.
-  const px = C.n === 10 ? .58 : 2.34, py = C.n === 11 ? 2.4 : .20;
-  const pz = C.n === 10 ? -1.70 : C.back - .07;
-  cylinder(M.steel, px, (py + 4.1) / 2, pz, .026, 4.1 - py, { seg: 8, res: 8 });
-  for (const y of [py + .13, 2.5, 3.95]) box(M.frame, px, y, (pz + C.back) / 2, .10, .04, Math.abs(pz - C.back) + .06);
-  box(M.steel, px, py + .025, pz - .065, .052, .052, .15);
+  const px = C.n === 10 || C.n === 9 ? -.62 : C.n === 11 ? 2.60 : 2.34, py = .20;
+  const levels = [py, 1.0, 2.0, 2.5, 3.0, 4.1];
+  for (let i = 0; i < levels.length - 1; i++) beam(M.steel,
+    [px, levels[i], backAt(C, px, levels[i]) - .065],
+    [px, levels[i + 1], backAt(C, px, levels[i + 1]) - .065], .052);
+  for (const y of [py + .13, 2.5, 3.95]) {
+    const wall = C.n === 11 && y < 2.4 ? -2.445 : backAt(C, px, y), pipe = backAt(C, px, y) - .065;
+    box(M.frame, px, y, (pipe + wall) / 2, .10, .04, Math.abs(pipe - wall) + .025);
+  }
+  box(M.steel, px, py + .025, backAt(C, px, py) - .13, .052, .052, .15);
   if (C.n !== 10) {
-    box(M.navy, -.94, C.n === 11 ? 3.1 : 1.65, C.back - .035, .51, .41, .07);
-    for (let i = 0; i < 5; i++) box(M.steel, -.94, (C.n === 11 ? 2.95 : 1.50) + i * .065, C.back - .077, .43, .018, .025);
+    const vy = C.n === 11 ? 3.1 : 1.65, vz = backAt(C, -.94, vy - .21) - .045;
+    box(M.navy, -.94, vy, vz, .51, .41, .10);
+    for (let i = 0; i < 5; i++) box(M.steel, -.94, vy - .15 + i * .065, vz - .057, .43, .018, .025);
   }
 }
 
@@ -216,11 +305,17 @@ function facade(C, source) {
     }
     const ordered = (key) => [...rings.get(key).values()].sort((a, b) => Math.atan2(a[2], a[0]) - Math.atan2(b[2], b[0]));
     const low = ordered('low'), high = ordered('high');
+    C.lowRing = low.map(([x, , z]) => [x, z]);
     for (let i = 0; i < low.length; i++) {
       const next = (i + 1) % low.length, steps = Math.hypot(low[i][0] - low[next][0], low[i][2] - low[next][2]) > 2.3 ? [0, .33, .66] : [0];
       for (const f of steps) {
         const at = (ring) => { const p = ring[i].map((v, k) => v + (ring[next][k] - v) * f), n = normal([p[0], 0, p[2]]); return p.map((v, k) => v + n[k] * .012); };
-        beam(M.frame, at(low), at(high), .024);
+        const a = at(low), b = at(high);
+        if (Math.abs(a[0]) < C.W / 2 && a[2] > C.rear - .03) {
+          const t = (C.top + .025 - a[1]) / (b[1] - a[1]);
+          for (let k = 0; k < 3; k++) a[k] += (b[k] - a[k]) * t;
+        }
+        beam(M.frame, a, b, .024);
       }
     }
   } else if (C.n === 10) {
@@ -230,6 +325,7 @@ function facade(C, source) {
       if (!levels.has(key)) levels.set(key, { y, r: Math.hypot(x, z) });
     }
     const rings = [...levels.values()].sort((a, b) => a.y - b.y);
+    C.profile = rings;
     // Fine curved meridians sit outside the untouched clean glass; the dark
     // original spirals remain the dominant, wider structural members.
     for (let i = 0; i < 24; i++) {
@@ -237,13 +333,16 @@ function facade(C, source) {
       for (let j = 0; j < rings.length - 1; j++) {
         const ends = [rings[j], rings[j + 1]].map(({ y, r }) => [n[0] * (r + .012), y, n[2] * (r + .012)]);
         const P = [ends[0].map((v, k) => v - tangent[k] * .009), ends[0].map((v, k) => v + tangent[k] * .009), ends[1].map((v, k) => v + tangent[k] * .009), ends[1].map((v, k) => v - tangent[k] * .009)].flat();
-        allParts().push({ material: M.frame, positions: P, normals: [...n, ...n, ...n, ...n], uvs: [0, 0, 1, 0, 1, 1, 0, 1], indices: [0, 2, 1, 0, 3, 2], box: bounds(P) });
+        let part = { material: M.frame, positions: P, normals: [...n, ...n, ...n, ...n], uvs: [0, 0, 1, 0, 1, 1, 0, 1], indices: [0, 2, 1, 0, 3, 2], box: bounds(P) };
+        if (ends[0][1] < C.top && ends[0][2] > 0) part = lobbyOpening(part, C);
+        if (part.positions.length) allParts().push(part);
       }
     }
   } else if (C.n === 11) {
     const front = (y) => 2.665 - (y - 2.4) * .21;
     for (const x of [-2.1, -1.4, -.7, 0, .7, 1.4, 2.1]) {
-      beam(M.frame, [x, 2.43, front(2.43) + .012], [x, 24.90, front(24.90) + .012], .024);
+      const bottom = Math.abs(x) < C.W / 2 ? C.top + .025 : 2.43;
+      beam(M.frame, [x, bottom, front(bottom) + .012], [x, 24.90, front(24.90) + .012], .024);
       box(M.frame, x, 13.70, -2.549, .024, 22.56, .025);
     }
     for (const s of [-1, 1]) for (const z of [-1.90, -1.20, -.50, .20, .90, 1.60]) {
@@ -251,7 +350,10 @@ function facade(C, source) {
       box(M.frame, s * 2.813, (2.42 + top) / 2, z, .025, top - 2.42, .024);
     }
   } else {
-    for (const x of [-1.8, -.9, 0, .9, 1.8]) for (const side of [-1, 1]) box(M.frame, x, 9.02, side > 0 ? 2.680 : -2.750, .022, 17.30, .024);
+    for (const x of [-1.8, -.9, 0, .9, 1.8]) for (const side of [-1, 1]) {
+      const bottom = side > 0 && Math.abs(x) < C.W / 2 ? C.top + .025 : .37;
+      box(M.frame, x, (bottom + 17.67) / 2, side > 0 ? 2.680 : -2.750, .022, 17.67 - bottom, .024);
+    }
     for (const z of [-1.835, -.935, -.035, .865, 1.765]) for (const side of [-1, 1]) box(M.frame, side * 2.715, 9.02, z, .024, 17.30, .022);
   }
 }
@@ -274,5 +376,5 @@ export default async function make(row) {
   const source = retainOriginal(row, C, materials);
   facade(C, source);
   foyer(row, C, index); mainSign(row, C, index); street(row, C, index); services(row, C);
-  return { materials, textures: await makeTextures() };
+  return { materials, textures: await makeTextures(), bake: { strength: .15 } };
 }

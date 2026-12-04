@@ -24,10 +24,12 @@ export async function makeTextures() {
       ${i === 6 ? `<path d="M24 49l8-12 8 12z" fill="none" stroke="${hex('teal')}" stroke-width="2"/>` : ''}
     </g>`;
   }).join('');
+  const awnings = accents.map((accent, row) => Array.from({ length: 10 }, (_, i) => `<rect x="${i * 25.6}" y="${row * 64}" width="25.6" height="64" fill="${hex(i % 2 ? accent : 'ivory')}"/>`).join('')).join('');
   cached = await Promise.all([
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${signs}</svg>`, 512, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">${info}</svg>`, 256, 256),
     woodTexture('oak', { size: 128, seed: 60, marks: false }),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">${awnings}</svg>`, 256, 256),
   ]);
   return cached;
 }

@@ -85,11 +85,12 @@ function sourceParts(row, n, L, R) {
 
 function entrance(row, n, L, M) {
   const x = row.entrance.x, z = Math.min(row.entrance.z, row.d / 2 - 0.002), floor = 0.22, top = floor + L.doorH;
-  const front = Math.min(z + 0.025, row.d / 2 - 0.001), back = L.wall - (n === 8 ? 0.12 : 0.035), depth = front - back;
+  const front = Math.min(z + 0.025, row.d / 2 - 0.001), back = n === 8 ? 1.8642 : L.wall - 0.035, depth = front - back;
   // Side reveals run all the way back to the original wall; clean panes have no texture.
   for (const s of [-1, 1]) box(M['Steel details'], x + s * (L.door / 2 + 0.075), (0.18 + top + 0.14) / 2, (front + back) / 2, 0.15, top + 0.14 - 0.18, depth);
   box(M['Ivory trim'], x, top + 0.08, (front + back) / 2, L.door + 0.3, 0.16, depth);
-  box(M['Clean original blue glass'], x, floor + L.doorH / 2, z - 0.009, L.door, L.doorH, 0.018);
+  const glassFront = Math.min(z, row.d / 2 - 0.006);
+  box(M['Clean original blue glass'], x, floor + L.doorH / 2, glassFront - 0.009, L.door, L.doorH, 0.018);
   // Frames sit ahead of the glass, never in the same plane. For SKY-06 the footprint
   // edge takes precedence over the entrance's 5 mm catalog rounding discrepancy.
   const railZ = Math.min(z + 0.013, row.d / 2 - 0.009);
@@ -101,9 +102,9 @@ function entrance(row, n, L, M) {
     for (const yy of [1.035, 1.325]) box(M['Brass fittings'], x + s * 0.14, yy, (hz + railZ) / 2, 0.025, 0.025, Math.max(0.018, hz - railZ));
   }
   const stepFront = Math.min(row.d / 2 - 0.003, z + 0.105), stepBack = back - 0.08;
-  for (const [y, h, f] of [[0.185, 0.05, stepFront], [0.235, 0.05, Math.min(stepFront, z + 0.025)]]) box(M['Warm stone'], x, y, (f + stepBack) / 2, L.door + 0.43, h, f - stepBack);
+  for (const [y, h, f] of [[0.175, 0.03, stepFront], [0.205, 0.03, Math.min(stepFront, z + 0.025)]]) box(M['Warm stone'], x, y, (f + stepBack) / 2, L.door + 0.43, h, f - stepBack);
   for (const s of [-1, 1]) {
-    const lx = x + s * (L.door / 2 + 0.27), lz = L.wall + (n === 8 ? -0.02 : 0.065);
+    const lx = x + s * (L.door / 2 + (n === 8 ? 0.075 : 0.27)), lz = n === 8 ? front + 0.02 : L.wall + 0.065;
     box(M['Navy equipment'], lx, 2.01, lz - 0.025, 0.16, 0.37, 0.09);
     box(M['Lamp light'], lx, 2.01, lz + 0.027, 0.12, 0.25, 0.022);
     box(M['Navy equipment'], lx, 2.21, lz + 0.025, 0.20, 0.05, 0.13);
@@ -113,8 +114,9 @@ function entrance(row, n, L, M) {
   // Two discreet stand-offs connect a wide sign to the original wall/canopy.
   const wallZ = n === 6 ? 2.623 : n === 7 ? 2.982 : n === 8 ? 2.95 : 3.34;
   if (L.signZ - wallZ > 0.025) for (const s of [-1, 1]) box(M['Accent'], x + s * L.signW * 0.28, L.signY, (wallZ + L.signZ - 0.05) / 2, 0.05, 0.09, L.signZ - 0.05 - wallZ + 0.01);
-  box(M['Accent'], x + L.door / 2 + 0.48, 1.52, L.wall + 0.035, 0.39, 0.22, 0.06);
-  cell(M['Neighbourhood labels'], x + L.door / 2 + 0.48, 1.52, L.wall + 0.07, 0.36, 0.185, L.index);
+  const plateX = x + L.door / 2 + (n === 8 ? 0.075 : 0.48), plateZ = n === 8 ? front + 0.035 : L.wall + 0.035, plateW = n === 8 ? 0.14 : 0.39;
+  box(M['Accent'], plateX, 1.52, plateZ, plateW, 0.22, 0.06);
+  cell(M['Neighbourhood labels'], plateX, 1.52, plateZ + 0.035, plateW - 0.02, 0.185, L.index);
   cell(M['Neighbourhood labels'], x - 0.25, 1.51, Math.min(z + 0.019, row.d / 2 - 0.001), 0.29, 0.10, 11);
 }
 
@@ -154,30 +156,29 @@ function street(row, n, L, M) {
     cell(M['Neighbourhood labels'], xx, 0.46, z + 0.13, 0.20, 0.08, 6);
   }
   // Service gear is anchored to the rear facade, at the same scale as the entry details.
-  const back = n === 6 ? -3.027 : n === 7 ? -3.218 : n === 8 ? -2.20 : -3;
-  const ax = n === 8 ? -4.5 : 1.75;
+  const back = n === 6 ? -3.027 : n === 7 ? -3.218 : n === 8 ? -2.622 : -3;
+  const ax = n === 8 ? -3.5 : 1.75;
   box(M['Steel details'], ax, 1.17, back - 0.135, 0.62, 0.40, 0.27);
-  for (const sx of [-0.23, 0.23]) box(M['Navy equipment'], ax + sx, 0.935, back - 0.14, 0.06, 0.07, 0.31);
+  for (const sx of [-0.23, 0.23]) box(M['Navy equipment'], ax + sx, 0.935, back - (n === 8 ? -0.01 : 0.14), 0.06, 0.07, n === 8 ? 0.61 : 0.31);
   cyl(M['Navy equipment'], ax - 0.12, 1.17, back - 0.277, 0.14, 0.014, 'z', 10);
   for (let i = -2; i <= 2; i++) box(M['Ivory trim'], ax - 0.12, 1.17 + i * 0.045, back - 0.291, 0.245, 0.014, 0.014);
-  const px = n === 8 ? -5.15 : n === 6 ? 3.76 : n === 7 ? 2.82 : 2.75;
-  cyl(M['Accent'], px, 1.24, back - 0.052, 0.032, 2.12);
-  for (const yy of [0.48, 1.92]) box(M['Steel details'], px, yy, back - 0.025, 0.095, 0.04, 0.085);
-  cyl(M['Accent'], px, 0.21, back - 0.115, 0.032, 0.17, 'z');
+  const px = n === 8 ? -4.24164 : n === 6 ? 3.76 : n === 7 ? 2.82 : 2.75, pipeBack = n === 8 ? -1.79048 : back;
+  cyl(M['Accent'], px, 1.24, pipeBack - 0.052, 0.032, 2.12);
+  for (const yy of [0.48, 1.92]) box(M['Steel details'], px, yy, pipeBack - 0.025, 0.095, 0.04, 0.085);
+  cyl(M['Accent'], px, 0.21, pipeBack - 0.115, 0.032, 0.17, 'z');
 }
 
 function landmarkDetail(n, L, groups, M) {
   if (n === 5) {
-    const shell = groups.find((g) => g.max[1] === 27 && g.min[1] > 2.3 && g.positions.length < 100);
-    if (!shell) throw Error('Missing One World faceted shaft');
+    const shells = groups.filter((g) => g.max[1] === 27 && g.min[1] > 2.3 && g.min[1] < 3 && g.positions.length < 100);
+    if (!shells.length) throw Error('Missing One World faceted shaft');
     // Fine mullions follow the eight original triangular faces rather than squaring the tower.
-    for (let i = 0; i < 24; i += 3) {
-      const a = shell.positions.slice(i * 3, i * 3 + 3), b = shell.positions.slice((i + 1) * 3, (i + 1) * 3 + 3), c = shell.positions.slice((i + 2) * 3, (i + 2) * 3 + 3);
-      if (!c.length) break;
+    for (const shell of shells) for (let i = 0; i < shell.indices.length; i += 3) {
+      const [a, b, c] = shell.indices.slice(i, i + 3).map((id) => shell.positions.slice(id * 3, id * 3 + 3));
       const vertices = [a, b, c], top = vertices.filter((p) => p[1] > 20), bottom = vertices.filter((p) => p[1] < 3);
       if (top.length + bottom.length !== 3 || !top.length || !bottom.length) continue;
       const apex = top.length === 1 ? top[0] : bottom[0], pair = top.length === 1 ? bottom : top;
-      const normal = shell.normals.slice(i * 3, i * 3 + 3);
+      const normal = shell.normals.slice(shell.indices[i] * 3, shell.indices[i] * 3 + 3);
       for (const t of [0.25, 0.5, 0.75]) beam(M['Steel details'], apex.map((v, k) => v + normal[k] * 0.025), pair[0].map((v, k) => v * (1 - t) + pair[1][k] * t + normal[k] * 0.025), 0.028);
     }
     for (const x of [-0.72, 0.72]) {
@@ -216,5 +217,5 @@ export default async function make(row) {
   street(row, n, L, R.ids);
   landmarkDetail(n, L, groups, R.ids);
   exactEnvelope(row);
-  return { materials: R.materials, textures: R.textures };
+  return { materials: R.materials, textures: R.textures, bake: { strength: 0.15 } };
 }
