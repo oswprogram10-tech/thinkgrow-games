@@ -46,6 +46,7 @@ export default async function make(row) {
   const metal = material('Matte graphite fittings', rgb(PALETTE.charcoal, .85));
   const brass = material('Brass door handles', rgb(PALETTE.brass));
   const slate = material('Original dark slate roofing', SLATE);
+  const seam = material('Dark slate folded roof seams', SLATE.map((v, i) => i < 3 ? v * 1.09 : v));
   const leaf = material('Sage leaves', rgb(PALETTE.sage, .75));
   const fresh = material('Mint leaves', rgb(PALETTE.mint, .82));
   const clay = material('Clay plant pots', rgb(PALETTE.clay, .86));
@@ -150,16 +151,36 @@ export default async function make(row) {
     box(metal, x, .18, z - .035, .045, .08, .11);
     for (const y of [.55, 1.65, ...(h > 3.5 ? [3.3] : [])]) box(brass, x, y, z - .006, .075, .035, .065);
   }
+  function camera(x, y) {
+    box(metal, x, y, front + .0225, .13, .22, .045);
+    box(metal, x, y - .03, front + .11, .045, .045, .18);
+    const about = [x, y, front + .28];
+    const body = roundedBox(trim, ...about, .20, .14, .28, .018, { seg: 1, res: 2 });
+    const hood = box(trim, x, y + .08, front + .30, .24, .025, .34);
+    const lens = cylinder(metal, x, y, front + .428, .052, .018, { axis: 'z', seg: 8, res: 2 });
+    const eye = cylinder(glass, x, y, front + .441, .032, .012, { axis: 'z', seg: 8, res: 2 });
+    for (const p of [body, hood, lens, eye]) transform(p, { rotX: 12, about });
+  }
+  function notice(x, y, key) {
+    box(trim, x, y, back - .028, .80, .91, .056);
+    box(dark, x, y, back - .060, .73, .84, .018);
+    label(key, x, y, back - .075, .69, .79, '-z');
+    box(metal, x, y + .49, back - .06, .25, .055, .12);
+    box(light, x, y + .455, back - .09, .20, .02, .08);
+  }
 
   // Original door thickness and width, with a real jamb connected to the original facade.
   door(ex, ez, false, customs ? 1.60 : 1.40, customs ? .65 : .72);
-  lamp(ex + (customs ? .54 : .60), 1.72, front);
-  box(dark, ex + (customs ? .55 : .65), 1.39, front + .035, .38, .20, .07);
-  label('number', ex + (customs ? .55 : .65), 1.39, front + .077, .35, .17);
+  if (!customs) lamp(ex + .60, 1.72, front);
+  const numberX = customs ? ex : ex + .65, numberY = customs ? 2.20 : 1.39;
+  box(dark, numberX, numberY, front + .035, .38, .20, .07);
+  label('number', numberX, numberY, front + .077, .35, .17);
   door(customs ? left + bw * .24 : 0, back - .040, true, 1.60, .67);
   backAC(customs ? right - 1.15 : right - .64, customs ? 2.65 : 2.05);
   drain(left + .12, back - .035, top);
   drain(right - .12, back - .035, top);
+  camera(right - .30, customs ? (big ? 3.90 : 3.15) : 1.85);
+  notice(customs ? right - 1.18 : -.65, customs ? 1.35 : 2.32, customs ? 'customs' : 'security');
 
   // A shallow coloured masonry course and visible corner edges enrich the flat render.
   for (const s of [-1, 1]) {
@@ -190,6 +211,15 @@ export default async function make(row) {
       const dz = center(dock)[2];
       // The existing platform slab keeps its size, with four real dock supports underneath.
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(stone, x + sx * .58, .225, dz + sz * .28, .20, .45, .19);
+      const stairSide = i === 2 ? -1 : 1;
+      for (let j = 0; j < 3; j++) {
+        const h = .47 - j * .155;
+        box(stone, x + stairSide * (.825 + .09 + j * .18), h / 2, front + .32, .18, h, .45);
+      }
+      for (const [dx, step] of [[.915, .47], [1.275, .16]]) box(metal, x + stairSide * dx, step + .26, front + .55, .035, .52, .035);
+      const railX = x + stairSide * 1.095, railY = .835;
+      transform(box(metal, railX, railY, front + .55, Math.hypot(.36, .31), .035, .035), { rotZ: -stairSide * Math.atan2(.31, .36) * 180 / Math.PI, about: [railX, railY, front + .55] });
+      box(brass, x, .639, dz + .415, 1.51, .018, .03);
       for (const s of [-1, 1]) box(accent, x + s * .77, .78, front + .13, .09, .47, .14);
       for (const s of [-1, 1]) box(trim, x + s * .735, 1.46, bayPlane + .025, .07, 1.92, .08);
       box(trim, x, 2.405, bayPlane + .025, 1.54, .08, .08);
@@ -209,11 +239,13 @@ export default async function make(row) {
     const canopyY = 2.00;
     transform(box(accent, ex, canopyY, front + .24, .95, .075, .50), { rotX: 7, about: [ex, canopyY, front + .24] });
     for (const s of [-1, 1]) transform(box(metal, ex + s * .34, 1.88, front + .14, .035, .035, .35), { rotX: -27, about: [ex + s * .34, 1.88, front + .14] });
-    label('visitor', ex, 2.35, front + .017, .55, .32);
+    box(metal, ex, 1.951, front + .30, .25, .035, .17);
+    box(light, ex, 1.929, front + .30, .20, .015, .13);
+    label('visitor', ex, 2.54, front + .017, .55, .28);
     const wy = big ? 3.15 : 2.55;
     for (const z of [cz - bd * .29, cz + bd * .18]) smallWindow(right, wy, z, 1.05, .57, '+x');
     smallWindow(-.2, 2.55, back, 1.15, .60, '-z');
-    bench(bw * .16, front + .64, .82);
+    bench(bw * .16, front + .78, .82);
     bin(right - .30, front + .37);
     plant(left + .23, front + .63, .12);
     plant(right - .33, front + .72, .13);
@@ -223,15 +255,36 @@ export default async function make(row) {
     }
     else for (const side of [-1, 1]) {
       box(metal, side * 4.252224, 4.81, -1.504285, .48, .02, .70);
+      box(metal, side * 4.43, 4.675, -1.504285, .065, .27, .62);
+      box(metal, side * 4.10, 4.77, -1.504285, .065, .08, .62);
+    }
+    if (big) {
+      const roof = original.find(p => p.sourceIndex === 34);
+      const profile = [...new Map(Array.from({ length: roof.positions.length / 3 }, (_, i) => [roof.positions[i * 3], roof.positions[i * 3 + 1]])).entries()].sort((a, b) => a[0] - b[0]);
+      const roofY = x => {
+        const i = profile.findIndex(p => p[0] >= x), a = profile[i - 1], b = profile[i];
+        return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+      };
+      for (const x of [-4.35, -3.90, -3.30, -2.60, -1.80, -1, 1, 1.80, 2.60, 3.30, 3.90, 4.35]) box(seam, x, roofY(x) + .012, cz, .018, .018, bd + .27);
+    } else {
+      const run = (bd + .30) / 2, angle = Math.atan2(.60, run) * 180 / Math.PI;
+      for (const x of [-3.75, -2.80, -1.85, -.92, 0, .92, 1.85, 2.80, 3.75]) for (const s of [-1, 1]) {
+        const pos = [x, 3.842, cz + s * run / 2];
+        transform(box(seam, ...pos, .018, .018, Math.hypot(run, .60)), { rotX: s * angle, about: pos });
+      }
     }
   } else {
     // Original hip/flat roof, sage canopy, mint panes, and ship emblem all remain separate parts.
     const canopy = original.find(p => Math.abs(center(p)[1] - 2.165) < .001 && dimensions(p)[0] > 2);
     const cw = dimensions(canopy)[0], cf = canopy.box.max[2];
-    box(dark, 0, 1.985, cf - .0255, cw - .14, .23, .035);
-    decal(sign, 0, 1.985, cf - .005, cw - .22, .21, '+z');
+    box(dark, 0, 1.955, cf - .0255, cw - .14, .29, .035);
+    const name = decal(sign, 0, 1.955, cf - .005, cw - .22, .26, '+z');
+    // Crop to the main Korean name so the shallow fascia uses the full letter height.
+    name.uvs = [.045, .59, .955, .59, .955, .10, .045, .10];
     for (const s of [-1, 1]) transform(box(metal, s * cw * .36, 1.95, front + .22, .04, .04, .51), { rotX: -28, about: [s * cw * .36, 1.95, front + .22] });
-    label('visitor', -.72, 1.20, front + .026, .38, .27);
+    box(trim, -.71, 1.20, front + .025, .35, .45, .05);
+    box(dark, -.71, 1.20, front + .055, .32, .40, .018);
+    label('visitor', -.71, 1.20, front + .071, .30, .34);
     bench(1.40, front + .63, 1.03);
     plant(-1.62, front + .62, .13);
     bin(right - .26, back - .10);
@@ -247,6 +300,18 @@ export default async function make(row) {
         at(dark, u + .10, c[1] - .19, plane + s * .012, .18, .12, .012);
         at(brass, u + .10, c[1] - .27, plane + s * .013, .025, .05, .014);
       }
+    }
+    const upperPane = original.filter(p => p.sourceMaterial === 2 && center(p)[0] > right && center(p)[2] > cz && Math.abs(p.sourceColor[0] - GLASS[0]) < .001).sort((a, b) => center(b)[1] - center(a)[1])[0];
+    const flowerZ = center(upperPane)[2], flowerY = upperPane.box.min[1] - .20;
+    box(clay, right + .12, flowerY, flowerZ, .24, .16, .64);
+    box(stone, right + .12, flowerY + .085, flowerZ, .21, .018, .59);
+    for (const s of [-1, 1]) {
+      box(metal, right + .11, flowerY - .10, flowerZ + s * .23, .22, .04, .04);
+      box(metal, right + .022, flowerY, flowerZ + s * .23, .044, .24, .04);
+    }
+    for (let i = 0; i < 3; i++) {
+      box(leaf, right + .12, flowerY + .15, flowerZ + (i - 1) * .19, .025, .13, .025);
+      roundedBox(i === 1 ? fresh : leaf, right + .13, flowerY + .22, flowerZ + (i - 1) * .19, .13, .13, .15, .035, { seg: 1, res: 2 });
     }
     if (big) {
       for (const s of [-1, 1]) box(metal, 1.52544 + s * .30, 4.655, -1.04832, .07, .09, .44);
@@ -272,5 +337,5 @@ export default async function make(row) {
     p.positions = p.positions.map((v, i) => (v - shift[i % 3]) * scale[i % 3]);
     p.box = bounds(p.positions);
   }
-  return { materials, textures, bake: { strength: .55 } };
+  return { materials, textures, bake: { strength: .15 } };
 }
