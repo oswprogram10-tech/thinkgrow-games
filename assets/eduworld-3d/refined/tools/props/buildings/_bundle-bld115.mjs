@@ -125,20 +125,19 @@ function palette(family, expanded) {
   const mats = [], M = {}, f = FAMILIES[family], variant = expanded ? 1 : 0;
   const color = (key, value, strength = 1) => { M[key] = mats.push({ name: key, color: rgba(value, strength) }) - 1; };
   const tex = (key, texture) => { M[key] = mats.push({ name: key, texture }) - 1; };
-  color('plaster wall', f.walls[variant]); color('ivory window and door trim', P.ivory);
-  color('stone threshold', P.sand); color('door', f.doors[variant]); color('canopy', f.canopies[variant]);
-  color('awning alternate stripe', variant ? P.butter : P.ivory); color('roof edge', mix(P.navy, P.charcoal, 0.17), 0.96);
-  color('metal bracket and pipe', mix(P.warmGrey, P.charcoal, 0.18)); color('dark iron', P.charcoal);
-  color('brass fittings', P.brass); color('wood', P.sand); color('pottery', family === 'soup' ? P.clay : P.sky);
-  color('leaf green', P.sage); color('leaf light', P.mint); color('flower', variant ? P.blush : P.butter);
-  color('soil', mix(P.charcoal, P.sand, 0.15)); color('lamp glow', P.butter, 1.12);
-  color('brick accent', mix(P.clay, f.walls[variant], 0.28)); color('goods warm', family === 'soup' ? P.clay : P.butter);
-  color('goods green', P.sage); color('goods white', P.ivory);
-  color('rooftop water tank', family === 'soup' ? P.sky : P.teal);
+  color('wall', f.walls[variant]); color('trim', P.ivory);
+  color('stone', P.sand); color('door', f.doors[variant]); color('canopy', f.canopies[variant]);
+  color('awningStripe', variant ? P.butter : P.ivory); color('roofEdge', mix(P.navy, P.charcoal, 0.17), 0.96);
+  color('metal', mix(P.warmGrey, P.charcoal, 0.18)); color('dark', P.charcoal);
+  color('brass', P.brass); color('pot', family === 'soup' ? P.clay : P.sky);
+  color('leaf', P.sage); color('leafLight', P.mint); color('flower', variant ? P.blush : P.butter);
+  color('soil', mix(P.charcoal, P.sand, 0.15)); color('lamp', P.butter, 1.12);
+  color('brickAccent', mix(P.clay, f.walls[variant], 0.28)); color('goodsWarm', family === 'soup' ? P.clay : P.butter);
+  color('goodsGreen', P.sage); color('goodsWhite', P.ivory);
+  color('tank', family === 'soup' ? P.sky : P.teal);
   // The original panes are opaque, flat jade: keep the exact clean colour.
   M.glass = mats.push({ name: 'original clean opaque jade glass', color: [0.3467040658, 0.6239603758, 0.5583403707, 1] }) - 1;
-  tex('roof tile', 0); tex('wood grain', 1); tex('brick', 2); tex('Korean sign and menu', 3); tex('street labels', 4);
-  M.label = M.sign;
+  tex('roof', 0); tex('wood', 1); tex('brick', 2); tex('sign', 3); tex('label', 4);
   return { M, mats };
 }
 
@@ -352,8 +351,8 @@ export async function makeRestaurant(row, family) {
   // Side awnings and window boxes are attached to their frames, not floating away from the wall.
   for (const [i, z] of [cz - d * 0.27, cz + d * 0.22].entries()) {
     const side = face(right, z, '+x');
-    side.box(M.canopy, 0, 1.88, 0.13, 1.02, 0.08, 0.36);
-    for (let s = -2; s <= 2; s++) side.box(M.awningStripe, s * 0.17, 1.925, 0.13, 0.055, 0.008, 0.33);
+    side.box(M.canopy, 0, 1.88, 0.08, 1.02, 0.08, 0.16);
+    for (let s = -2; s <= 2; s++) side.box(M.awningStripe, s * 0.17, 1.925, 0.08, 0.055, 0.008, 0.14);
     if (i === 0) {
       side.box(M.metal, 0, 0.89, 0.13, 0.72, 0.12, 0.15);
       for (let j = 0; j < 3; j++) round(j === 1 ? M.flower : M.leaf, -0.22 + j * 0.22, 1.00, 0.17, 0.15, 0.15, 0.10, 0.03);

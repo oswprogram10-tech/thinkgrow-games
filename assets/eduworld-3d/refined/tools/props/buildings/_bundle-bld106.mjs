@@ -1,7 +1,10 @@
 import { box, roundedBox, cylinder, prism, decal, transform } from '../../kit.mjs';
-import { PALETTE as P, WOODS, plasterTexture, roofTexture, woodTexture, drawing } from '../../style.mjs';
+import { PALETTE as P, WOODS, plasterTexture, woodTexture, drawing } from '../../style.mjs';
 
-const rgba = (c, k = 1) => [...c.map(v => v * k / 255), 1];
+const rgba = (c, k = 1) => [...c.map(v => {
+  const s = v * k / 255;
+  return s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4;
+}), 1];
 const hex = c => `#${c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 
 function signArt(title, subtitle, colors) {
@@ -56,15 +59,14 @@ export default async function makeC17(row) {
   const signColors = [pal.awning, P.cream, P.brass, pal.door];
   const textures = [
     await plasterTexture(pal.wall, { seed: traditional ? (isB ? 611 : 601) : (isB ? 411 : 401), size: 128 }),
-    await roofTexture(pal.roof, { seed: traditional ? (isB ? 623 : 613) : (isB ? 423 : 413), rows: traditional ? 9 : 7, size: 128 }),
     await woodTexture(pal.wood, { seed: traditional ? 631 : 431, size: 128, marks: false }),
     await drawing(signArt(titles[0], titles[1], signColors), 512, 256),
   ];
   const materials = [
     { name: 'smooth pastel plaster', texture: 0 },
-    { name: traditional ? 'dark corrugated metal gable' : 'muted slate gable', texture: 1 },
-    { name: traditional ? 'traditional timber' : 'warm oak', texture: 2 },
-    { name: 'flat clean jade glazing', color: rgba([151, 207, 198]) },
+    { name: traditional ? 'dark corrugated metal gable' : 'muted slate gable', color: rgba(pal.roof) },
+    { name: traditional ? 'traditional timber' : 'warm oak', texture: 1 },
+    { name: 'flat clean jade glazing', color: rgba([173, 224, 216]) },
     { name: 'warm ivory window frames', color: rgba(pal.trim) },
     { name: 'painted Korean entrance door', color: rgba(pal.door) },
     { name: 'sage full-width porch canopy', color: rgba(pal.awning) },
@@ -77,8 +79,9 @@ export default async function makeC17(row) {
     { name: 'Korean guest-house sign atlas', texture: 3 },
     { name: 'garden bench timber', color: rgba(P.wood || WOODS.oak.base) },
     { name: 'service blue-grey', color: rgba([133, 148, 150]) },
+    { name: 'dark raised metal roof seams', color: rgba([76, 93, 100]) },
   ];
-  const M = { wall: 0, roof: 1, wood: 2, glass: 3, trim: 4, door: 5, awning: 6, stone: 7, metal: 8, brass: 9, lamp: 10, leaf: 11, pot: 12, sign: 13, bench: 14, service: 15 };
+  const M = { wall: 0, roof: 1, wood: 2, glass: 3, trim: 4, door: 5, awning: 6, stone: 7, metal: 8, brass: 9, lamp: 10, leaf: 11, pot: 12, sign: 13, bench: 14, service: 15, rib: 16 };
   const B = (m, x, y, z, a, b, c) => box(m, x, y, z, a, b, c);
   const C = (m, x, y, z, r, len, axis = 'y', seg = 8) => cylinder(m, x, y, z, r, len, { axis, seg, res: 12 });
   const orient = (face, x, y, z, width, height, depth, mat, offset = 0) => {
@@ -134,9 +137,12 @@ export default async function makeC17(row) {
 
   function window(face, x, y, z, width, height) {
     const normal = face === '+x' || face === '-x' ? wallT / 2 : wallT / 2;
-    orient(face, x, y, z, width + .13, height + .13, .085, M.trim, normal + .025);
-    // A single clean flat pane sits recessed behind the frame; bars are set a few mm forward.
-    orient(face, x, y, z, width, height, .014, M.glass, normal + .013);
+    // The clean pane is visible in the opening; a four-piece frame keeps every front surface distinct.
+    orient(face, x, y, z, width, height, .014, M.glass, normal + .005);
+    for (const s of [-1, 1]) {
+      orient(face, x + (face.includes('z') ? s * (width / 2 + .035) : 0), y, z + (face.includes('x') ? s * (width / 2 + .035) : 0), .05, height + .12, .07, M.trim, normal + .045);
+      orient(face, x, y + s * (height / 2 + .035), z, width + .12, .05, .07, M.trim, normal + .045);
+    }
     if (traditional) {
       for (const u of [-width / 4, width / 4]) orient(face, x + (face.includes('z') ? u : 0), y, z + (face.includes('x') ? u : 0), .027, height, .028, M.wood, normal + .066);
       orient(face, x, y, z, width, .026, .028, M.wood, normal + .066);
@@ -144,7 +150,7 @@ export default async function makeC17(row) {
       orient(face, x, y, z, .035, height, .027, M.trim, normal + .065);
       orient(face, x, y, z, width, .032, .027, M.trim, normal + .065);
     }
-    orient(face, x, y - height / 2 - .075, z, width + .22, .09, .14, M.stone, normal + .03);
+    if (face === '+z' || face === '+x') orient(face, x, y - height / 2 - .075, z, width + .22, .09, .14, M.stone, normal + .03);
   }
   for (let i = 0; i < floors; i++) {
     const winW = traditional ? (isB ? .82 : .79) : (isB ? .90 : .86);
@@ -188,9 +194,10 @@ export default async function makeC17(row) {
   B(M.roof, 0, h - .022, 0, w - .10, .044, .13);
   if (traditional) {
     const length = Math.hypot(run, rise) - .13;
-    for (const s of [-1, 1]) for (let x = -w / 2 + .16; x <= w / 2 - .15; x += .24) {
+    for (const s of [-1, 1]) for (let x = -w / 2 + .16; x <= w / 2 - .15; x += .32) {
       const p = box(M.roof, 0, 0, 0, .025, .014, length);
       transform(p, { rotX: s * angle * 180 / Math.PI, move: [x, eave + rise / 2 + .052 * Math.cos(angle), s * (run / 2 + .052 * Math.sin(angle))] });
+      p.material = M.rib;
     }
   }
   // Continuous narrow gutters remain inside the roof eaves; the rain leaders touch the side walls.
@@ -288,10 +295,6 @@ export default async function makeC17(row) {
   C(M.service, acX + .08, .61, acZ + .30, .018, 1.18, 'y', 6);
 
   // Fine louver, mail slot and traditional shoe shelf are attached to the rear service wall.
-  for (const x of [-.92, .92]) {
-    B(M.trim, x, eave - .46, zBack - .045, .56, .30, .05);
-    for (let k = 0; k < 4; k++) B(M.metal, x, eave - .56 + k * .065, zBack - .078, .46, .018, .012);
-  }
   if (traditional) {
     B(M.wood, ex + .90, .34, ez - .33, .48, .48, .34);
     B(M.trim, ex + .90, .58, ez - .33, .50, .045, .36);
