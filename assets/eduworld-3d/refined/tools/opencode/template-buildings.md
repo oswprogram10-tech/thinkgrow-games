@@ -40,6 +40,8 @@ form), with clearly different colours and details. Read every row first.
   columns; a projecting entrance block keeps its own roof and parapet. Doors stay dark and saturated, never pale.
 - A low-pitched gable (warehouses, hangars, terminals) is still a gable: keep its ridge line, both slopes and the
   triangular gable ends; never flatten it into one slab. Low wide rooftop units stay low wide boxes, not chimneys.
+- Roofs keep the original's colour (dark slate stays dark slate, never pale green or pale blue). A sign panel that
+  stands above a canopy stays a standing panel there; a rooftop block stands on the roof at full size, never sunk.
 - Podiums, end walls and gable ends keep a colour as clear as the original cream or clearer, never off-white or grey.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 
