@@ -156,17 +156,19 @@ function canopyAndSign(M, row, bodyFront, expanded, family) {
   const canopyY = 2.15, bodyTop = expanded ? 3.08 : 3.28;
   roundedBox(M.canopy, 0, canopyY, cz, cw, 0.13, 1.0, 0.025, { seg: 1, res: 0.45 });
   const signIndex = family === 'volunteer' ? (expanded ? 1 : 0) : (expanded ? 3 : 2);
-  const panelBottom = canopyY + 0.08, panelTop = bodyTop - 0.03;
+  const panelBottom = canopyY + 0.08, panelTop = bodyTop - 0.02;
   const panelH = panelTop - panelBottom, panelY = (panelTop + panelBottom) / 2, panelW = 1.78;
-  const panelZ = bodyFront + 0.055, panelFront = panelZ + 0.052;
-  front(M.signPanel, 0, panelY, panelZ, panelW, panelH, 0.09);
+  // Keep this landmark tight to the wall. The earlier deep panel stood proud
+  // enough to read as a floating box and competed with the roof eave.
+  const panelZ = bodyFront + 0.002, panelFront = bodyFront + 0.008;
+  front(M.signPanel, 0, panelY, panelZ, panelW, panelH, 0.012);
   // White civic-building emblem on the tall teal panel above the canopy.
-  front(M.emblem, 0, panelTop - 0.19, panelFront + 0.006, 0.43, 0.035, 0.014);
-  front(M.emblem, 0, panelTop - 0.38, panelFront + 0.006, 0.43, 0.035, 0.014);
-  for (const ex of [-0.15, 0, 0.15]) front(M.emblem, ex, panelTop - 0.28, panelFront + 0.006, 0.035, 0.18, 0.014);
+  front(M.emblem, 0, panelTop - 0.19, panelFront + 0.005, 0.43, 0.035, 0.008);
+  front(M.emblem, 0, panelTop - 0.38, panelFront + 0.005, 0.43, 0.035, 0.008);
+  for (const ex of [-0.15, 0, 0.15]) front(M.emblem, ex, panelTop - 0.28, panelFront + 0.005, 0.035, 0.18, 0.008);
   const signY = panelBottom + 0.235;
-  front(M.signFrame, 0, signY, panelFront + 0.012, 1.68, 0.39, 0.035);
-  atlasDecal(M.sign, 0, signY, panelFront + 0.032, 1.60, 0.34, '+z', signIndex, 2, 2);
+  front(M.signFrame, 0, signY, panelFront + 0.010, 1.68, 0.39, 0.014);
+  atlasDecal(M.sign, 0, signY, panelFront + 0.019, 1.60, 0.34, '+z', signIndex, 2, 2);
 }
 
 function backDoor(M, row, bodyBack, family) {
@@ -249,23 +251,25 @@ function rooftopTank(M, x, z, baseY, scale = 1) {
 function materialsFor(family, expanded) {
   const volunteer = family === 'volunteer';
   const look = volunteer
-    ? expanded ? { wall: P.peach, roof: P.navy, canopy: mix(P.sage, P.teal, 0.38), accent: P.navy, pot: P.clay, flower: P.blush, interior: P.butter }
-      : { wall: P.mint, roof: P.navy, canopy: P.sage, accent: P.teal, pot: P.clay, flower: P.butter, interior: P.cream }
-    : expanded ? { wall: mix(P.sage, P.teal, 0.30), roof: P.navy, canopy: P.teal, accent: P.teal, pot: P.teal, flower: P.blush, interior: P.mint }
-      : { wall: P.butter, roof: P.navy, canopy: mix(P.sage, P.teal, 0.20), accent: P.clay, pot: P.clay, flower: P.blush, interior: P.cream };
+    ? expanded ? { wall: P.peach, roof: P.navy, canopy: [56, 124, 104], accent: P.navy, pot: P.clay, flower: P.blush, interior: P.butter }
+      : { wall: P.mint, roof: P.navy, canopy: [96, 140, 62], accent: P.teal, pot: P.clay, flower: P.butter, interior: P.cream }
+    : expanded ? { wall: mix(P.sage, P.teal, 0.30), roof: P.navy, canopy: [48, 118, 112], accent: P.teal, pot: P.teal, flower: P.blush, interior: P.mint }
+      : { wall: P.butter, roof: P.navy, canopy: [110, 136, 52], accent: P.clay, pot: P.clay, flower: P.blush, interior: P.cream };
   const materials = [];
   const M = {};
   const color = (key, c, k = 1, a = 1) => { M[key] = materials.push({ name: key, color: rgb(c, k, a) }) - 1; };
   const tex = (key, i) => { M[key] = materials.push({ name: key, texture: i }) - 1; };
   color('wall', look.wall); color('trim', P.ivory); color('stone', P.sand, 0.88);
   color('roofEdge', mix(P.navy, P.charcoal, 0.22), 0.94); color('canopy', look.canopy);
-  color('door', volunteer ? (expanded ? mix(P.navy, P.charcoal, 0.22) : mix(P.teal, P.charcoal, 0.40)) : (expanded ? mix(P.teal, P.charcoal, 0.38) : mix(P.clay, P.charcoal, 0.36)));
+  color('door', volunteer ? (expanded ? [38, 66, 91] : [34, 91, 83]) : (expanded ? [53, 57, 90] : [112, 49, 42]));
   color('glass', [88, 159, 142]); color('metal', mix(P.warmGrey, P.charcoal, 0.34)); color('dark', P.charcoal);
   color('brass', P.brass, 0.88); color('lamp', P.butter, 1.10); color('interior', look.interior);
   color('goodsWarm', volunteer ? P.clay : P.butter); color('goodsLight', volunteer ? P.cream : P.sky);
   color('accent', look.accent); color('pot', look.pot); color('soil', mix(P.charcoal, P.sand, 0.20));
   color('leaf', P.sage); color('leafLight', P.mint); color('flower', look.flower); color('tank', volunteer ? P.sky : P.teal);
-  color('signPanel', mix(P.teal, P.charcoal, 0.38)); color('emblem', P.ivory);
+  // The source landmark uses a deep teal panel; keep it distinctly darker
+  // than the pastel wall so the civic emblem reads from the street.
+  color('signPanel', [34, 91, 86]); color('emblem', P.ivory);
   tex('roof', 0); tex('wood', 1); tex('brick', 2); tex('sign', 3); tex('label', 4);
   M.signFrame = M.trim;
   return { M, materials };
@@ -284,9 +288,10 @@ function baseWalls(M, row, expanded) {
   }
   const bodyFront = D / 2 - 0.51, bodyBack = -D / 2, bodyW = W - 0.35, bodyTop = 3.08;
   box(M.stone, 0, 0.09, (bodyBack + bodyFront + 0.15) / 2, bodyW + 0.15, 0.18, bodyFront + 0.15 - bodyBack);
-  box(M.wall, 0, (0.18 + bodyTop) / 2, (bodyFront + bodyBack) / 2, bodyW, bodyTop - 0.18, bodyFront - bodyBack, { uv: 2.0 });
+  // The back wall face sits 2 cm inside the footprint so the brick band can stand proud of it (no z-fighting streaks).
+  box(M.wall, 0, (0.18 + bodyTop) / 2, (bodyFront + bodyBack + 0.02) / 2, bodyW, bodyTop - 0.18, bodyFront - bodyBack - 0.02, { uv: 2.0 });
   box(M.brick, 0, 0.30, bodyFront + 0.008, bodyW, 0.22, 0.016, { uv: 1.7 });
-  box(M.brick, 0, 0.30, bodyBack + 0.008, bodyW, 0.22, 0.016, { uv: 1.7 });
+  box(M.brick, 0, 0.30, bodyBack + 0.0085, bodyW, 0.22, 0.016, { uv: 1.7 });
   for (const s of [-1, 1]) box(M.brick, s * (bodyW / 2 + 0.008), 0.30, (bodyFront + bodyBack) / 2, 0.016, 0.22, bodyFront - bodyBack, { uv: 1.7 });
   // The expanded form keeps its broad, parapeted roof terrace around the
   // raised rear room, just as in the source silhouette.
@@ -301,7 +306,10 @@ function baseWalls(M, row, expanded) {
   box(M.stone, upperX, 3.26, upperZ, upperW + 0.15, 0.12, upperD + 0.15);
   box(M.wall, upperX, (3.32 + 4.47) / 2, upperZ, upperW, 1.15, upperD, { uv: 1.8 });
   const upperFront = upperZ + upperD / 2, upperBack = upperZ - upperD / 2;
-  hipRoof(M, upperX, upperW + 0.35, upperFront + 0.175, upperBack - 0.175, 4.47, H, upperZ, upperW * 0.265);
+  // The small, even eave is measured from the rooftop room itself; all four
+  // hip planes meet above that block, with the ridge centred on its footprint.
+  const eave = 0.12;
+  hipRoof(M, upperX, upperW + eave * 2, upperFront + eave, upperBack - eave, 4.47, H, upperZ, upperW * 0.265);
   return { bodyFront, bodyBack, bodyW, bodyTop, roofFront: bodyFront, roofBack: bodyBack, H, upperX, upperZ, upperW, upperD, upperFront, upperBack };
 }
 
@@ -339,7 +347,7 @@ function buildFamily(row, family) {
     sideWindow(M, -row.w / 2 + 0.085, 1.30, base.bodyBack + (base.bodyFront - base.bodyBack) * 0.35, 0.88, 1.02, false);
     door(M, row, base.bodyFront, base.bodyBack, expanded, family);
     canopyAndSign(M, row, base.bodyFront, expanded, family);
-    backDoor(M, row, base.bodyBack, family);
+    // No back door: the original back wall is plain (an inward-facing door here showed as a flat panel).
     drainsAndAC(M, row, base.bodyFront, base.bodyBack, expanded ? 3.08 : 3.28, expanded);
     const streetZ = Math.min(row.d / 2 - 0.23, base.bodyFront + 0.31);
     bench(M, -row.w * 0.30, streetZ - 0.08, expanded ? 1.20 : 1.05);
