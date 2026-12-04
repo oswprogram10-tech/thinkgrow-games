@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { allParts, box, roundedBox, cylinder, decal } from '../../kit.mjs';
-import { PALETTE as P, plasterTexture, roofTexture, glassTexture, drawing } from '../../style.mjs';
+import { PALETTE as P, roofTexture, glassTexture, drawing } from '../../style.mjs';
 
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
-const wallBase = [242, 234, 214], roofBase = [110, 130, 140];
+const roofBase = [110, 130, 140];
 const rgb = c => c.map(v => v / 255);
 const hex = c => `#${c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 const lin = v => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
@@ -150,8 +150,8 @@ function signAtlas(family, variant, c) {
     <rect x="4" y="4" width="504" height="112" rx="13" fill="${hex(c.sign)}" stroke="${hex(c.gold)}" stroke-width="6"/>
     <rect x="13" y="13" width="486" height="94" rx="9" fill="none" stroke="${hex(c.trim)}" stroke-width="2"/>
     <path d="M29 25V95M483 25V95" stroke="${hex(c.gold)}" stroke-width="4"/>
-    <text x="256" y="65" text-anchor="middle" font-size="35" font-weight="bold" fill="${hex(c.trim)}">${title}</text>
-    <text x="256" y="95" text-anchor="middle" font-size="18" fill="${hex(c.paper)}">${subtitle}</text>
+    <text x="256" y="65" text-anchor="middle" font-size="42" font-weight="bold" fill="${hex(c.trim)}">${title}</text>
+    <text x="256" y="95" text-anchor="middle" font-size="17" fill="${hex(c.paper)}">${subtitle}</text>
     <g transform="translate(0 128)">${leftWindow}</g><g transform="translate(132 128)">${rightWindow}</g>
     <rect x="266" y="130" width="116" height="48" rx="7" fill="${hex(c.trim)}" stroke="${hex(c.sign)}" stroke-width="4"/><text x="324" y="161" text-anchor="middle" font-size="19" font-weight="bold" fill="${hex(c.sign)}">영업중</text>
     <rect x="392" y="130" width="112" height="48" rx="6" fill="${hex(c.sign)}" stroke="${hex(c.gold)}" stroke-width="3"/><text x="448" y="161" text-anchor="middle" font-size="22" font-weight="bold" fill="${hex(c.trim)}">${inspection ? '06-14' : '07-14'}</text>
@@ -233,9 +233,9 @@ export default async function makeWarehouse(row, family) {
   };
   const cmat = (name, color) => ({ name, color: [...rgb(color), 1] });
   const materials = [
-    { name: 'Soft harbour plaster', texture: 0, color: tint(c.wall, wallBase) },
+    cmat('Flat soft harbour plaster', c.wall),
     cmat('Warm concrete footings', [149, 132, 103]),
-    { name: 'Original roof form · slate finish', texture: 1, color: tint(c.roof, roofBase) },
+    { name: 'Original roof form · slate finish', texture: 0, color: tint(c.roof, roofBase) },
     cmat('Roof seams and eaves', c.roof.map(v => v * 0.76)),
     cmat('Enamelled timber and structural trim', c.frame),
     cmat('Golden safety edging', c.gold),
@@ -243,8 +243,8 @@ export default async function makeWarehouse(row, family) {
     cmat('Original ribbed loading shutters', c.roof.map(v => Math.min(255, v * 1.13))),
     cmat('Dark recesses and rubber', [52, 58, 59]),
     cmat('Ivory window frames', c.trim),
-    { name: 'Flat opaque reflected glazing', texture: 2 },
-    { name: 'Korean warehouse nameboard and interior display art', texture: 3 },
+    { name: 'Flat opaque reflected glazing', texture: 1 },
+    { name: 'Korean warehouse nameboard and interior display art', texture: 2 },
     cmat('Galvanized hardware', [158, 166, 159]),
     cmat('Oiled wood and crate slats', [151, 105, 67]),
     cmat('Warm entrance lamps', [255, 220, 125]),
@@ -254,7 +254,6 @@ export default async function makeWarehouse(row, family) {
   ];
 
   const textures = [
-    await plasterTexture(wallBase, { size: 128, seed: 15801 }),
     await roofTexture(roofBase, { size: 128, rows: 8, seed: 15802 }),
     await glassTexture({ tint: P.sky, curtain: P.ivory, size: 128, seed: 15803 }),
     await signAtlas(family, variant, c),
