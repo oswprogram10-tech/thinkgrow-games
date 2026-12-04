@@ -109,13 +109,17 @@ function window(g, { c, y = 1.155, w, h = 1.08, side = false, upper = false }, k
     for (let level = 0; level < 2; level++) {
       const yy = y - h / 2 + .09 + level * h * .43;
       b(M.wood, 0, yy, -.04, w - .07, .035, .3);
-      for (let i = 0; i < 3; i++) {
-        const u = (i - 1) * w * .27;
+      const count = side ? 2 : 3;
+      for (let i = 0; i < count; i++) {
+        const u = (i - (count - 1) / 2) * w * .27;
         const x = side ? fixed - .04 : c + u, z = side ? c - u : fixed - .04;
         const radius = side ? .075 : .092;
-        cylinder([M.peach, M.steel, M.sage][(i + level) % 3], x, yy + .11, z, radius, .16, { seg: 8, res: 10 });
+        cylinder([M.peach, M.steel, M.sage][(i + level) % 3], x, yy + .11, z, radius, .16, { seg: 8, res: 10, caps: false });
         cylinder(M.trim, x, yy + .197, z, radius * 1.04, .018, { seg: 8, res: 10 });
         b(M.brass, u, yy + .22, -.04, .035, .035, .035);
+        if (!side && i === 1) for (const dir of [-1, 1]) {
+          b(M.steel, u + dir * (radius + .027), yy + .135, -.04, .065, .035, .04);
+        }
       }
     }
   }
@@ -147,6 +151,9 @@ function door(g, x, z, back = false) {
     roundedBox(M.roofEdge, x, 1.79, z - .04, .23, .2, .17, .018, { res: 1, seg: 1 });
     box(M.lamp, x, 1.785, z + .049, .16, .115, .015);
     panel(M.labels, x, 1.34, z + .007, .28, .14, facing, [0, 0, .5, .25]);
+  } else {
+    box(M.roofEdge, x, 1.8, z + .015, .18, .15, .12);
+    box(M.lamp, x, 1.8, z - .051, .12, .08, .015);
   }
 }
 
@@ -165,6 +172,13 @@ function canopy(g) {
   roundedBox(M.door, g.cx, sy, sz, 1.65, .75, .09, .02, { res: 2, seg: 1 });
   panel(M.sign, g.cx, sy, sz + .051, 1.52, .63, '+z');
   g.canopy = { w, depth, y: h, front: z + depth / 2 };
+  // Striped cloth valance hangs from the original canopy; its top stays olive/red.
+  box(M.awning, g.cx, h - .095, g.canopy.front - .018, w, .065, .028);
+  const stripes = Math.floor(w / .34);
+  for (let i = 0; i < stripes; i += 2) {
+    panel(M.trim, g.cx - w / 2 + (i + .5) * w / stripes, h - .095,
+      g.canopy.front - .002, w / stripes, .06, '+z');
+  }
 }
 
 function displayCabinet(g, kind) {
@@ -178,11 +192,51 @@ function displayCabinet(g, kind) {
       box([M.peach, M.lilac, M.sage, M.trim][i], x - .31 + i * .205, .53, z + .015, .17, .18, .3);
       box(M.brass, x - .31 + i * .205, .625, z + .015, .025, .01, .3);
     }
+    // Two sample rolls on the cabinet's back rail, with visible cardboard cores.
+    for (const s of [-1, 1]) {
+      cylinder(s < 0 ? M.lilac : M.sage, x + s * .23, .698, z - .1, .068, .24, { axis: 'x', seg: 8, res: 10 });
+      cylinder(M.wood, x + s * .23, .698, z - .1, .023, .258, { axis: 'x', seg: 6, res: 10 });
+    }
   } else {
     for (let i = 0; i < 3; i++) {
       cylinder(i === 1 ? M.sage : M.trim, x - .28 + i * .28, .5, z + .03, .105, .12, { seg: 10, res: 10 });
       cylinder(M.brass, x - .28 + i * .28, .57, z + .03, .11, .025, { seg: 10, res: 10 });
     }
+  }
+}
+
+function windowBox(g, c, w, index) {
+  const y = 3.2, z = g.front + .18, span = w * .65;
+  const mat = index ? M.peach : M.sage;
+  box(M.wood, c, y + .025, z, span, .05, .2);
+  box(mat, c, y + .085, z + .085, span, .12, .03);
+  for (const s of [-1, 1]) box(mat, c + s * (span / 2 - .015), y + .085, z, .03, .12, .17);
+  panel(M.soil, c, y + .14, z, span - .06, .145, 'up');
+  for (let i = -1; i <= 1; i++) {
+    const x = c + i * span * .29;
+    box(M.leaf, x, y + .205, z, .018, .13, .018);
+    const p = box(M.leaf, x, y + .2, z, .13, .055, .065);
+    transform(p, { rotZ: i * 20, about: [x, y + .2, z] });
+    box(i ? M.lamp : M.lilac, x, y + .28, z, .07, .055, .07);
+  }
+}
+
+function finishing(g, frontWindows, entrance) {
+  // A small mail slot and consultation card occupy the original gap beside the door.
+  const x = entrance.x + .6;
+  box(M.door, x, 1.13, g.front + .045, .23, .27, .09);
+  box(M.brass, x, 1.255, g.front + .097, .24, .035, .025);
+  box(M.roofEdge, x, 1.18, g.front + .095, .15, .022, .012);
+  panel(M.labels, x, 1.075, g.front + .095, .2, .075, '+z', [0, .25, .5, .25]);
+  if (g.B) {
+    const upstairs = frontWindows.filter(w => w.upper);
+    windowBox(g, upstairs[0].c, upstairs[0].w, 0);
+    windowBox(g, upstairs[2].c, upstairs[2].w, 1);
+    // Roof access hatch remains a low wide panel on the gabled rooftop room.
+    const room = g.room;
+    box(M.door, room.x + .23, 4.59, room.z + room.d / 2 + .012, .48, .53, .024);
+    for (const s of [-1, 1]) box(M.trim, room.x + .23 + s * .265, 4.59, room.z + room.d / 2 + .02, .05, .6, .04);
+    box(M.brass, room.x + .38, 4.59, room.z + room.d / 2 + .041, .025, .045, .025);
   }
 }
 
@@ -202,6 +256,59 @@ function utilities(g) {
   box(M.brass, g.left - .04, .84, z - .22, .025, .62, .025);
 }
 
+function plant(x, z, size = 1, flower = false) {
+  const r = .115 * size, ph = .2 * size;
+  cylinder(M.peach, x, ph / 2, z, r, ph, { seg: 8, res: 10, caps: false });
+  cylinder(M.brass, x, ph - .015 * size, z, r * 1.05, .035 * size, { seg: 8, res: 10, caps: false });
+  panel(M.soil, x, ph - .006 * size, z, r * 1.35, r * 1.35, 'up');
+  box(M.leaf, x, ph + .1 * size, z, .018 * size, .21 * size, .018 * size);
+  for (let i = 0; i < 5; i++) {
+    const angle = i * Math.PI * .4;
+    const xx = x + Math.cos(angle) * .075 * size, zz = z + Math.sin(angle) * .075 * size;
+    const p = box(M.leaf, xx, ph + (.13 + (i % 2) * .08) * size, zz, .11 * size, .08 * size, .04 * size);
+    transform(p, { rotY: -angle * 180 / Math.PI, rotZ: (i % 2 ? 1 : -1) * 25, about: [xx, ph + .15 * size, zz] });
+  }
+  if (flower) cylinder(M.lilac, x, ph + .27 * size, z, .052 * size, .055 * size, { seg: 6, res: 10 });
+}
+
+function street(g) {
+  // Compact movable furniture, with no pavement plate outside the old footprint.
+  const x = g.right - .6, z = g.front + .3, w = .78;
+  for (const s of [-1, 1]) {
+    box(M.roofEdge, x + s * .29, .16, z, .055, .32, .28);
+    box(M.roofEdge, x + s * .29, .39, z - .105, .035, .28, .035);
+  }
+  for (let i = 0; i < 3; i++) box(M.wood, x, .33, z - .105 + i * .095, w, .045, .075);
+  for (const y of [.43, .51]) box(M.wood, x, y, z - .105, w, .06, .035);
+  plant(g.right - .15, g.front + .7, 1.05, true);
+  plant(g.left - .125, g.cz - .6, .8);
+  for (let i = 0; i < 2; i++) {
+    const xx = g.right - .49 - i * .255, zz = g.back - .115;
+    box(i ? M.sage : M.door, xx, .16, zz, .21, .32, .19);
+    box(M.roofEdge, xx, .325, zz, .225, .035, .205);
+    box(M.trim, xx, .23, zz - .099, .07, .035, .009);
+  }
+}
+
+function roofServices(g) {
+  if (g.B) {
+    const x = g.right - .65, z = g.back + .8, y = 4.26;
+    for (const dx of [-.15, .15]) box(M.steel, x + dx, y + .055, z, .05, .11, .29);
+    cylinder(M.steel, x, y + .39, z, .25, .56, { seg: 10, res: 10 });
+    for (const yy of [y + .15, y + .6]) cylinder(M.brass, x, yy, z, .258, .025, { seg: 10, res: 10, caps: false });
+    cylinder(M.roofEdge, x, y + .695, z, .265, .05, { seg: 10, res: 10 });
+    box(M.steel, x - .29, y + .18, z, .08, .11, .07);
+    box(M.steel, x - .325, y + .105, z, .035, .2, .035);
+    box(M.trim, g.cx + .15, y + .1, g.cz + .45, .56, .2, .4);
+    for (let i = 0; i < 4; i++) box(M.roofEdge, g.cx -.045 + i * .13, y + .204, g.cz + .45, .055, .012, .32);
+  } else {
+    const z = -g.D / 2 + .68, x = -.7;
+    const roofY = 2.63 + (g.H - 2.63) * .63 / ((g.front + .2 + g.D / 2 - .05) / 2);
+    cylinder(M.steel, x, roofY + .1, z, .075, .24, { seg: 8, res: 10 });
+    cylinder(M.roofEdge, x, roofY + .225, z, .125, .045, { seg: 8, res: 10 });
+  }
+}
+
 async function textures(kind, B) {
   const curtain = kind === 'curtain';
   const bg = curtain ? (B ? '#576a53' : '#386e65') : (B ? '#87523d' : '#3e5b70');
@@ -210,7 +317,7 @@ async function textures(kind, B) {
     : '<path d="M35 80H100V117Q68 135 35 117Z" fill="#b2decd"/><path d="M32 80H103M46 68H91" stroke="#f2ead6" stroke-width="7"/><rect x="64" y="59" width="10" height="9" rx="3" fill="#ceb070"/>';
   const name = curtain ? '커튼가게' : '주방용품점';
   const subtitle = curtain ? (B ? '맞춤 제작 · 패브릭' : '커튼 · 블라인드') : (B ? '그릇 · 냄비 · 살림' : '매일 쓰는 좋은 살림');
-  const sign = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="224"><rect width="512" height="224" rx="13" fill="${bg}"/><rect x="7" y="7" width="498" height="210" rx="9" fill="none" stroke="#ceb070" stroke-width="4"/>${icon}<text x="305" y="112" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${curtain ? 65 : 56}" fill="#f8f4e8">${name}</text><path d="M145 140H473" stroke="#ceb070" stroke-width="2"/><text x="305" y="181" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="27" fill="#f0dea0">${subtitle}</text></svg>`, 512, 224);
+  const sign = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="224"><rect width="512" height="224" rx="13" fill="${bg}"/><rect x="7" y="7" width="498" height="210" rx="9" fill="none" stroke="#ceb070" stroke-width="4"/>${icon}<text x="305" y="112" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${curtain ? 72 : 62}" fill="#f8f4e8">${name}</text><path d="M145 140H473" stroke="#ceb070" stroke-width="2"/><text x="305" y="181" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="27" fill="#f0dea0">${subtitle}</text></svg>`, 512, 224);
   const labels = await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#f2ead6"/><rect x="1" y="1" width="125" height="61" rx="8" fill="#386e65"/><text x="64" y="43" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="30" fill="#f8f4e8">영업중</text><rect x="130" y="1" width="125" height="61" rx="8" fill="#3e5b70"/><text x="192" y="44" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="36" fill="#f8f4e8">12-3</text><text x="64" y="112" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="26" fill="#3e5b70">맞춤상담</text><text x="192" y="112" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="26" fill="#87523d">생활잡화</text><path d="M12 147H244M12 175H244M12 203H244M12 231H244" stroke="#baa879" stroke-width="4"/></svg>', 256, 256);
   return [sign, labels, await woodTexture('oak', { size: 128, marks: false }),
     await tileTexture(PALETTE.cream, { size: 128, count: 4, grout: PALETTE.sand })];
@@ -244,7 +351,8 @@ export default async function make(row, kind) {
   if (B) terrace(g); else hipRoof(g);
   for (const win of [...frontWindows, ...sideWindows]) window(g, win, kind);
   canopy(g); door(g, entrance.x, entrance.z); door(g, backX, g.back - .1, true);
-  displayCabinet(g, kind); utilities(g);
+  displayCabinet(g, kind); utilities(g); street(g); roofServices(g);
+  finishing(g, frontWindows, entrance);
   box(M.door, entrance.x + .61, 1.64, g.front + .015, .34, .2, .03);
   panel(M.labels, entrance.x + .61, 1.64, g.front + .035, .31, .15, '+z', [.5, 0, .5, .25]);
   const wallColor = kind === 'curtain'
@@ -273,6 +381,7 @@ export default async function make(row, kind) {
       { name: 'Green leaves', color: rgba(PALETTE.sage, .5) },
       { name: 'Warm doorway light', color: rgba(PALETTE.butter) }
     ],
-    textures: await textures(kind, B)
+    textures: await textures(kind, B),
+    bake: { strength: .15 }
   };
 }

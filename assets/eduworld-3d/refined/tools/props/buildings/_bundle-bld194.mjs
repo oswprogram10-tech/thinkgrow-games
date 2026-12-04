@@ -196,6 +196,31 @@ function roofVent(x, z, roofY, slope) {
   for (let i = 0; i < 3; i++) box(M.dark, x, t + .025 + i * .032, z + d / 2 + .004, .25, .012, .008);
 }
 
+function merchandise(x, z, bath, big) {
+  for (const sx of [-.22, .22]) for (const sz of [-.105, .105])
+    box(M.wood, x + sx, .20, z + sz, .035, .40, .035);
+  roundedBox(M.wood, x, .42, z, .56, .055, .30, .008, soft);
+  box(M.wood, x, .12, z, .48, .035, .25);
+  if (bath) {
+    for (let i = 0; i < 3; i++) roundedBox(i === 1 ? M.accent : M.trim,
+      x - .12, .475 + i * .043, z, .25, .043, .24, .012, soft);
+    cylinder(M.accent, x + .15, .535, z + .025, .06, .18, cyl);
+    box(M.brass, x + .15, .635, z + .025, .026, .035, .025);
+    box(M.brass, x + .175, .655, z + .025, .075, .016, .022);
+    label(9, x, .33, z + .133, .26, .12);
+  } else {
+    cylinder(M.trim, x - .12, .49, z, .102, .08, { ...cyl, inner: .08 });
+    cylinder(M.brass, x - .12, .535, z, .098, .025, { ...cyl, inner: .078 });
+    cylinder(M.accent, x + .14, .535, z, .061, .17, cyl);
+    cylinder(M.brass, x + .14, .625, z, .065, .025, cyl);
+    label(12, x, .33, z + .133, .26, .12);
+  }
+  if (big) {
+    box(M.accent, x, .205, z, .25, .12, .20);
+    box(M.trim, x, .275, z, .255, .018, .205);
+  }
+}
+
 async function texturesFor(bath) {
   const shop = bath ? '욕실용품점' : '생활잡화점';
   const sign = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="384" height="176">
@@ -269,12 +294,12 @@ export default async function make(row) {
   else {
     const rw = bw + .4, rd = bd + .4;
     box(M.slate, cx, 4.195, cz, rw, .13, rd);
-    for (const x of [cx - rw / 2, cx + rw / 2]) box(M.wall, x, 4.27, cz, .10, .28, rd);
-    for (const z of [cz - rd / 2, cz + rd / 2]) box(M.wall, cx, 4.27, z, rw, .28, .10);
+    for (const x of [cx - rw / 2, cx + rw / 2]) box(M.trim, x, 4.27, cz, .10, .28, rd);
+    for (const z of [cz - rd / 2, cz + rd / 2]) box(M.trim, cx, 4.27, z, rw, .28, .10);
     const roomW = bw * .36, roomD = bd * .55;
     const rx = cx - bw * .25, rz = cz - bd * .20;
     box(M.trim, rx, 4.22, rz, roomW + .15, .16, roomD + .15);
-    box(M.wall, rx, 4.625, rz, roomW, .65, roomD);
+    box(M.trim, rx, 4.625, rz, roomW, .65, roomD);
     prism(M.slate, M.slate, rx, 4.95, rz, roomW + .4, roomD + .4, .70,
       { ridge: 'x', slab: .08, res: 10 });
     for (const z of [rz - (roomD + .4) / 2, rz + (roomD + .4) / 2])
@@ -304,6 +329,11 @@ export default async function make(row) {
     canopyY + .065, edgeZ - .006, .075, .102, .012);
   for (const x of [cx - bw * .29, cx + bw * .29])
     box(M.light, x, canopyY - .012, canopyZ, .38, .024, .17);
+  for (const x of [cx - bw * .42, cx + bw * .42]) {
+    box(M.brass, x, canopyY - .13, front + .022, .035, .26, .045);
+    const brace = box(M.brass, x, canopyY - .115, front + .17, .032, .036, .37);
+    transform(brace, { rotX: -39, about: [x, canopyY - .115, front + .17] });
+  }
   // Posts and the long right-hand return belong to the expanded original.
   if (big) {
     for (const x of [cx - (bw + .25) / 2, cx + (bw + .25) / 2])
@@ -327,6 +357,10 @@ export default async function make(row) {
       box(M.pot, x, 3.09, front + .115, .60, .12, .21);
       for (let i = 0; i < 3; i++) roundedBox(M.leaf, x - .19 + i * .19,
         3.185, front + .115, .19, .13, .15, .035, soft);
+      for (const sx of [-.22, .22]) {
+        box(M.brass, x + sx, 3.025, front + .11, .025, .025, .22);
+        box(M.brass, x + sx, 3.07, front + .014, .025, .10, .028);
+      }
     }
     window('-z', cx + bw * .04, 3.38, back - .008, .72, .66);
   }
@@ -345,11 +379,12 @@ export default async function make(row) {
   bench(cx - bw * .32, front + .58, bath);
   plant(cx + bw * .36, front + .57, bath ? 1.05 : .9);
   shopBoard(right - .25, front + (big ? .97 : .75), bath);
+  merchandise(cx + bw * .25, front + .27, bath, big);
   acAndServices(cx + bw * .24, back, right, top);
   bin(cx + bw * .36, back - .13);
   plant(cx - bw * .42, back - .115, .76);
 
-  const wall = big ? (bath ? rgb(P.butter, .93) : rgb(P.peach, .95))
+  const wall = big ? (bath ? rgb(P.mint) : rgb(P.peach, .95))
     : rgb(P.butter, bath ? .96 : 1);
   return {
     materials: [
