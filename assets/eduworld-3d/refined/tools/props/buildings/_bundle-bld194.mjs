@@ -170,6 +170,7 @@ function shopBoard(x, z, bath) {
       const leg = box(M.wood, x + sx, .375, z + (foot - .06) / 2, .042, len, .042);
       transform(leg, { rotX: Math.atan2(dz, .75) * 180 / Math.PI,
         about: [x + sx, .375, z + (foot - .06) / 2] });
+      transform(leg, { move: [0, -leg.box.min[1], 0] });
     }
   }
   const cy = .43, cz = z + .10 - .16 * cy / .75;
@@ -186,10 +187,10 @@ function roofVent(x, z, roofY, slope) {
   const b = [x + w / 2, roofY - slope * d / 2, z - d / 2];
   const c = [x + w / 2, roofY + slope * d / 2, z + d / 2];
   const f = [x - w / 2, roofY + slope * d / 2, z + d / 2];
-  polygon(M.metal, [a, b, [b[0], t, b[2]], [a[0], t, a[2]]]);
-  polygon(M.metal, [b, c, [c[0], t, c[2]], [b[0], t, b[2]]]);
-  polygon(M.metal, [c, f, [f[0], t, f[2]], [c[0], t, c[2]]]);
-  polygon(M.metal, [f, a, [a[0], t, a[2]], [f[0], t, f[2]]]);
+  polygon(M.metal, [a, b, [b[0], t, b[2]], [a[0], t, a[2]]].reverse());
+  polygon(M.metal, [b, c, [c[0], t, c[2]], [b[0], t, b[2]]].reverse());
+  polygon(M.metal, [c, f, [f[0], t, f[2]], [c[0], t, c[2]]].reverse());
+  polygon(M.metal, [f, a, [a[0], t, a[2]], [f[0], t, f[2]]].reverse());
   box(M.metal, x, t + .06, z, w, .12, d);
   box(M.slate, x, t + .138, z, w + .04, .036, d + .04);
   for (let i = 0; i < 3; i++) box(M.dark, x, t + .025 + i * .032, z + d / 2 + .004, .25, .012, .008);
@@ -296,11 +297,11 @@ export default async function make(row) {
 
   const canopyW = bw + (big ? .45 : .20), canopyD = big ? 1.35 : .90;
   const canopyZ = front + (big ? .65 : .43);
-  roundedBox(M.canopy, cx, canopyY + .065, canopyZ, canopyW, .13, canopyD, .012, soft);
+  roundedBox(M.canopy, cx, canopyY + .065, canopyZ - .003, canopyW, .13, canopyD - .006, .012, soft);
   const edgeZ = canopyZ + canopyD / 2;
   const stripes = Math.floor(canopyW / .30);
   for (let i = 0; i < stripes; i++) box(M.trim, cx + (i - (stripes - 1) / 2) * .30,
-    canopyY + .065, edgeZ - .009, .075, .102, .012);
+    canopyY + .065, edgeZ - .006, .075, .102, .012);
   for (const x of [cx - bw * .29, cx + bw * .29])
     box(M.light, x, canopyY - .012, canopyZ, .38, .024, .17);
   // Posts and the long right-hand return belong to the expanded original.
