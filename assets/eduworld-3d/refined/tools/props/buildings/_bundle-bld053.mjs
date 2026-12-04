@@ -39,7 +39,7 @@ export default async function make(row) {
   const materials = [], add = (name, color, texture) => { materials.push({ name, ...(color ? { color } : {}), ...(texture !== undefined ? { texture } : {}) }); return materials.length - 1; };
   const M = {};
   for (const k of ['ivory', 'cream', 'mint', 'sky', 'butter', 'peach', 'blush', 'lilac', 'sage', 'sand', 'clay', 'teal', 'navy', 'charcoal', 'steel', 'brass', 'white']) M[k] = add(k, rgba(PALETTE[k]));
-  M.roof = add('Clear blue-green metal roof', rgba(s.roof === 'navy' ? mix(PALETTE.navy, PALETTE.sky, 0.30) : mix(PALETTE.teal, PALETTE.sky, n === 207 ? 0.12 : 0.27)));
+  M.roof = add('Clear blue-green metal roof', rgba(s.roof === 'navy' ? mix(PALETTE.navy, PALETTE.sky, 0.30) : n === 207 ? mix(PALETTE.teal, PALETTE.sage, 0.20) : mix(PALETTE.teal, PALETTE.sky, 0.27)));
   M.glass = add('Original clean opaque green glazing', [0.3467, 0.624, 0.5583, 1]);
   M.door = add('Original green entrance', [0.1384, 0.2623, 0.227, 1]);
   M.sign = add('Shared Korean healthcare signs', null, 0);
@@ -93,8 +93,11 @@ export default async function make(row) {
   for (const [i, wx] of windows.entries()) {
     // Ring frames, a solid pane, separate mullions: no coincident glass/frame faces.
     for (const sign of [-1, 1]) {
-      box(M.ivory, wx + sign * 0.3825, s.windowY, back - 0.035, 0.065, 0.73, 0.19);
-      box(M.ivory, wx, s.windowY + sign * 0.3325, back - 0.035, 0.7, 0.065, 0.19);
+      // Original 75 mm frames, with separate reveals connecting them to the wall.
+      box(M.ivory, wx + sign * 0.3825, s.windowY, back - 0.0925, 0.065, 0.73, 0.075);
+      box(M.ivory, wx, s.windowY + sign * 0.3325, back - 0.0925, 0.7, 0.065, 0.075);
+      box(M.cream, wx + sign * 0.3825, s.windowY, back + 0.01, 0.065, 0.73, 0.13);
+      box(M.cream, wx, s.windowY + sign * 0.3325, back + 0.01, 0.7, 0.065, 0.13);
     }
     box(M.glass, wx, s.windowY, back - 0.117, 0.7, 0.6, 0.036);
     box(M.ivory, wx, s.windowY, back - 0.151, 0.035, 0.6, 0.024);
@@ -105,6 +108,23 @@ export default async function make(row) {
     box(M.wood, wx, s.windowY - 0.35, back + 0.28, 0.72, 0.035, 0.2);
     for (let j = 0; j < 3; j++) box(M[['mint', 'peach', 'sky'][j]], wx - 0.2 + j * 0.13, s.windowY - 0.23, back + 0.28, 0.085, 0.21, 0.08);
   }
+
+  // Small mounted flower trough beneath the middle rear sill, within its footprint.
+  for (const dx of [-0.23, 0.23]) box(M.steel, s.cx + dx, s.windowY - 0.565, back - 0.08, 0.035, 0.035, 0.16);
+  box(M.clay, s.cx, s.windowY - 0.50, back - 0.166, 0.65, 0.16, 0.09);
+  box(M.sand, s.cx, s.windowY - 0.415, back - 0.166, 0.68, 0.025, 0.098);
+  for (let j = 0; j < 3; j++) {
+    const x = s.cx - 0.21 + j * 0.21;
+    box(M.sage, x, s.windowY - 0.34, back - 0.169, 0.018, 0.14, 0.018);
+    for (const sign of [-1, 1]) {
+      const leaf = box(M.mint, x + sign * 0.035, s.windowY - 0.33, back - 0.169, 0.065, 0.11, 0.025);
+      transform(leaf, { rotZ: sign * 28, about: [x, s.windowY - 0.40, back - 0.169] });
+    }
+    tube(M[j === 1 ? 'butter' : 'blush'], x, s.windowY - 0.245, back - 0.188, 0.036, 0.016, 'z', 6);
+  }
+
+  box(M.teal, left + 0.1925, 1.66, front - 0.90, 0.025, 0.55, 0.40);
+  atlas(M.info, 15, left + 0.208, 1.66, front - 0.90, 0.36, 0.49, '+x');
 
   const ex = row.entrance.x, dz = s.doorZ;
   // Catalog entrances are approach points 0.485 m in front of the original leaf.
@@ -210,10 +230,14 @@ export default async function make(row) {
     box(M.ivory, x, 1.4105, z - 0.403, 0.93, 1.085, 0.155);
     soft(M[s.seat], x, 1.43, z - 0.316, 0.80, 0.91, 0.035, 0.015);
     soft(M[s.seat], x, 0.896, z, 0.82, 0.025, 0.78, 0.01);
-    const floor = z + 0.3875 > front ? 0 : 0.128;
     for (const dx of [-0.372, 0.372]) {
-      box(M.roof, x + dx, (floor + 0.7285) / 2, z, 0.06975, 0.7285 - floor, 0.775);
-      box(M.steel, x + dx, floor + 0.012, z, 0.086, 0.024, 0.79);
+      // A cutaway chair can straddle the slab edge: each foot meets its own level.
+      const z0 = z - 0.3875, z1 = z + 0.3875;
+      const spans = z1 <= front ? [[z0, z1, 0.128]] : [[z0, front, 0.128], [Math.max(z0, front), z1, 0]];
+      for (const [a, b, floor] of spans) if (b > a) {
+        box(M.roof, x + dx, (floor + 0.7285) / 2, (a + b) / 2, 0.06975, 0.7285 - floor, b - a);
+        box(M.steel, x + dx, floor + 0.012, (a + b) / 2, 0.086, 0.024, b - a);
+      }
       box(M.ivory, x + dx, 0.995, z + 0.06, 0.06, 0.045, 0.55);
       box(M.roof, x + dx, 0.93, z + 0.30, 0.045, 0.10, 0.045);
     }
@@ -227,7 +251,10 @@ export default async function make(row) {
     soft(M.cream, x, 1.12375, z - 0.6665, 0.868, 0.1705, 0.496, 0.04);
     soft(M.peach, x, 1.055, z + 0.43, 1.07, 0.033, 0.96, 0.01);
     for (const dx of [-0.40, 0.40]) box(M.ivory, x + dx, 1.074, z + 0.43, 0.04, 0.005, 0.92);
-    for (const dx of [-0.465, 0.465]) for (const dz of [-0.93, 0.93]) box(M.roof, x + dx, 0.34, z + dz, 0.0775, 0.424, 0.0775);
+    for (const dx of [-0.465, 0.465]) for (const dz of [-0.93, 0.93]) {
+      const floor = z + dz + 0.03875 > front ? 0 : 0.128;
+      box(M.roof, x + dx, (floor + 0.558) / 2, z + dz, 0.0775, 0.558 - floor, 0.0775);
+    }
     atlas(M.info, 13, x, 0.69, z + 1.127, 0.29, 0.18);
   }
 
@@ -269,6 +296,9 @@ export default async function make(row) {
       box(M.roof, x + dx, 0.66, z - 0.17, 0.045, 0.33, 0.045);
     }
     for (const y of [0.68, 0.81]) box(M.wood, x, y, z - 0.17, w, 0.09, 0.04);
+    box(M.sky, x - w / 2 + 0.22, 0.565, z + 0.015, 0.24, 0.035, 0.19);
+    box(M.peach, x - w / 2 + 0.225, 0.5885, z + 0.015, 0.22, 0.012, 0.18);
+    atlas(M.info, 4, x - w / 2 + 0.225, 0.597, z + 0.015, 0.20, 0.16, 'up');
   }
   if (n === 205) { bench(-0.10, 1.55); plant(2.22, 1.53); }
   if (n === 206) { bench(0.33, 2.21, 1.08); plant(1.78, 2.21, 0.128, M.peach); }
