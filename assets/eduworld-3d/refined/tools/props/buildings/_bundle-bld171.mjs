@@ -368,7 +368,7 @@ export async function makeMuseum(row,type) {
   const materials=[],M={type};
   function color(key,c,k=1,a=1) {M[key]=materials.push({name:key,color:rgb(c,k,a),...(a<1?{alpha:'blend'}:{})})-1;}
   function tex(key,texture,c) {M[key]=materials.push({name:key,texture,...(c?{color:c}:{})})-1;}
-  const wall=type==='ceramic'?(B?P.peach:P.butter):(B?P.sage:P.butter);
+  const wall=type==='ceramic'?(B?P.peach:P.butter):(B?[172,210,150]:P.butter);
   const accent=type==='ceramic'?(B?P.navy:P.teal):(B?P.teal:WOODS.walnut.base);
   color('wall',wall);color('trim',P.cream);color('inner',P.cream);
   color('drum',B?P.butter:P.cream);color('stone',P.sand,.88);
