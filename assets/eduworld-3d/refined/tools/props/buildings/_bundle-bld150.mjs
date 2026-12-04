@@ -171,12 +171,12 @@ function windowAt(M, side, xFace, y, z, w, h) {
 }
 
 function rearWindow(M, zFace, x, y, w, h) {
-  box(M.dark, x, y, zFace + 0.012, w + 0.12, h + 0.12, 0.035);
-  decal(M.glass, x, y, zFace + 0.034, w * 0.95, h * 0.94, '+z');
-  for (const xx of [-1, 1]) box(M.trim, x + xx * (w / 2 + 0.045), y, zFace + 0.055, 0.055, h + 0.06, 0.055);
-  for (const yy of [-1, 1]) box(M.trim, x, y + yy * (h / 2 + 0.045), zFace + 0.055, w + 0.11, 0.055, 0.055);
-  box(M.trim, x, y, zFace + 0.060, 0.04, h * 0.90, 0.035);
-  box(M.steel, x, y - h / 2 - 0.09, zFace + 0.070, w + 0.18, 0.06, 0.14);
+  box(M.dark, x, y, zFace + 0.016, w + 0.12, h + 0.12, 0.025);
+  decal(M.glass, x, y, zFace - 0.004, w * 0.95, h * 0.94, '-z');
+  for (const xx of [-1, 1]) box(M.trim, x + xx * (w / 2 + 0.045), y, zFace - 0.028, 0.055, h + 0.06, 0.035);
+  for (const yy of [-1, 1]) box(M.trim, x, y + yy * (h / 2 + 0.045), zFace - 0.028, w + 0.11, 0.055, 0.035);
+  box(M.trim, x, y, zFace - 0.032, 0.04, h * 0.90, 0.028);
+  box(M.steel, x, y - h / 2 - 0.09, zFace - 0.028, w + 0.18, 0.06, 0.07);
 }
 
 function makeMaterials(look) {
@@ -193,7 +193,7 @@ function makeMaterials(look) {
   add('accent', look.accent);
   add('accent2', look.accent2);
   add('door', look.door);
-  add('glass', mix(P.sky, P.teal, 0.12));
+  add('glass', mix(P.sky, P.white, 0.18));
   add('dark', P.charcoal);
   add('steel', mix(P.steel, P.navy, 0.22));
   add('wood', look.wood);
@@ -329,8 +329,8 @@ function interior(M, row, type, isB, center, coreLeft, coreRight, frontZ, rearZ,
     box(M.dark, x, 1.56, benchZ - 0.38, 1.35, 0.72, 0.045);
     for (let i = 0; i < 6; i++) box(M.steel, x - 0.55 + i * 0.22, 1.57, benchZ - 0.345, 0.035, 0.45, 0.025);
   }
-  if (type === '02') airframeTrolley(M, center - 0.25, rearZ + (isB ? 3.40 : 3.10));
-  else engineStand(M, center + 0.85, rearZ + (isB ? 3.35 : 3.0));
+  if (type === '02') airframeTrolley(M, center - 0.25, frontZ - 3.25);
+  else engineStand(M, center + 0.85, frontZ - 3.20);
 }
 
 function sideRoofRibs(M, w, d, frontY, rearY) {
@@ -422,7 +422,7 @@ function addWindowsAndFurnishings(M, row, isB, coreLeft, coreRight, rearZ) {
     windowAt(M, -1, xFaceL, 2.10, z, 1.22, 0.82);
     windowAt(M, 1, xFaceR, 2.10, z, 1.22, 0.82);
   }
-  const rearFace = rearZ + (isB ? 0.16 : 0.08);
+  const rearFace = rearZ + (isB ? 0 : -0.08);
   for (const x of [coreLeft + (coreRight - coreLeft) * 0.24, (coreLeft + coreRight) / 2, coreRight - (coreRight - coreLeft) * 0.24])
     rearWindow(M, rearFace, x, 2.25, 1.18, 0.78);
   // Compact shelves, labeled cases and a row of engine tools are physically
@@ -463,8 +463,8 @@ function buildA(row, M, type, index, atlasIndex, roofY) {
   // across the aircraft opening.
   addDoor(M, row, index, [0, atlasIndex * 128 + 94, 122, 27], D / 2);
   const signZ = frontZ + 0.105;
-  box(M.accent, 0, 3.45, signZ - 0.028, 3.72, 0.61, 0.095);
-  atlasDecal(M.sign, 0, 3.45, signZ + 0.024, 3.58, 0.57, '+z', [0, atlasIndex * 128 + 3, 506, 80]);
+  box(M.accent, 0, 3.46, signZ - 0.028, 4.18, 0.68, 0.095);
+  atlasDecal(M.sign, 0, 3.46, signZ + 0.024, 4.04, 0.64, '+z', [0, atlasIndex * 128 + 3, 506, 80]);
 
   addWindowsAndFurnishings(M, row, false, -W / 2 + 0.16, W / 2 - 0.16, backZ);
   interior(M, row, type, false, 0, -W / 2 + 0.16, W / 2 - 0.16, frontZ, backZ, roofY);
@@ -513,8 +513,8 @@ function buildB(row, M, type, index, atlasIndex, roofY) {
     windowAt(M, 1, wingSideFace, 1.45, z, 0.90, 0.76);
   addDoor(M, row, index, [0, atlasIndex * 128 + 94, 122, 27], D / 2);
   const signZ = frontZ + 0.075;
-  box(M.accent, coreCenter, 4.02, signZ - 0.06, 4.08, 0.68, 0.11);
-  atlasDecal(M.sign, coreCenter, 4.02, signZ + 0.001, 3.92, 0.62, '+z', [0, atlasIndex * 128 + 3, 506, 80]);
+  box(M.accent, coreCenter, 4.02, signZ - 0.06, 4.48, 0.76, 0.11);
+  atlasDecal(M.sign, coreCenter, 4.02, signZ + 0.001, 4.34, 0.70, '+z', [0, atlasIndex * 128 + 3, 506, 80]);
 
   // Rear room windows and the maintenance fit-out remain visible from the
   // open entrance; the low office wing keeps its long windowed elevation.
