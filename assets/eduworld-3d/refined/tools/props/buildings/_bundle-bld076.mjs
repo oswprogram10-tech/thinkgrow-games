@@ -19,10 +19,10 @@ async function getTextures() {
 
 function signAtlas() {
   const signs = [
-    ['모자 전문점', '햇살 모자 · 수선', '#537b70', 'hat'],
-    ['모자 아틀리에', '주문 · 리폼 · 2층 작업실', '#b66e55', 'hat'],
-    ['액세서리', '귀걸이 · 목걸이 · 반지', '#8b789e', 'jewel'],
-    ['주얼리 공방', '작은 빛을 골라보세요', '#4f8586', 'jewel'],
+    ['모자가게', '햇살 모자 · 수선', '#537b70', 'hat'],
+    ['모자가게', '주문 · 리폼 · 2층 작업실', '#b66e55', 'hat'],
+    ['액세서리가게', '귀걸이 · 목걸이 · 반지', '#8b789e', 'jewel'],
+    ['액세서리가게', '작은 빛 · 2층 공방', '#4f8586', 'jewel'],
   ];
   let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">';
   for (let i = 0; i < signs.length; i++) {
@@ -30,7 +30,7 @@ function signAtlas() {
     svg += `<g transform="translate(${x},${y})"><rect width="256" height="92" rx="8" fill="${color}"/><rect x="5" y="5" width="246" height="82" rx="5" fill="none" stroke="#f8f4e8" stroke-width="2"/>`;
     if (icon === 'hat') svg += '<path d="M24 45 Q27 23 45 24 Q62 25 64 45 L74 50 Q74 59 45 59 Q16 59 16 50 Z" fill="#f8e4b1" stroke="#f8f4e8" stroke-width="2"/><path d="M29 43 H60" stroke="#b56f56" stroke-width="4"/>';
     else svg += '<circle cx="43" cy="37" r="12" fill="none" stroke="#f5d18b" stroke-width="4"/><path d="M28 58 Q43 45 58 58 M43 49 V69 M34 68 H52" fill="none" stroke="#f8f4e8" stroke-width="3"/><circle cx="43" cy="37" r="4" fill="#f5d18b"/>';
-    svg += `<text x="163" y="41" font-family="WenQuanYi Zen Hei,sans-serif" font-size="${title.length > 6 ? 23 : 28}" text-anchor="middle" fill="#fffaf0">${title}</text><text x="164" y="68" font-family="WenQuanYi Zen Hei,sans-serif" font-size="13" text-anchor="middle" fill="#fff2d7">${sub}</text></g>`;
+    svg += `<text x="163" y="41" font-family="WenQuanYi Zen Hei,sans-serif" font-size="${title.length >= 6 ? 22 : 28}" text-anchor="middle" fill="#fffaf0">${title}</text><text x="164" y="68" font-family="WenQuanYi Zen Hei,sans-serif" font-size="13" text-anchor="middle" fill="#fff2d7">${sub}</text></g>`;
   }
   svg += '<rect x="8" y="201" width="150" height="45" rx="6" fill="#4f8586"/><text x="83" y="232" font-family="WenQuanYi Zen Hei,sans-serif" font-size="24" text-anchor="middle" fill="#fffaf0">영업중</text><rect x="169" y="201" width="166" height="45" rx="5" fill="#f8f4e8" stroke="#6c7772" stroke-width="3"/><text x="252" y="232" font-family="sans-serif" font-size="25" text-anchor="middle" fill="#40545a">12-3</text></svg>';
   return svg;
@@ -73,8 +73,8 @@ function hipRoof(M, x, y, zFront, zBack, width, peakY) {
 function frontWindow(M, x, y, z, w, h, kind, variant, upper = false) {
   const paneZ = z + 0.035, frameZ = z + 0.078, fw = 0.065;
   B(M.glass, x, y, paneZ, w, h, 0.025);
-  for (const s of [-1, 1]) B(M.trim, x + s * (w + fw) / 2, y, frameZ, fw, h + 2 * fw, 0.07);
-  for (const s of [-1, 1]) B(M.trim, x, y + s * (h + fw) / 2, frameZ, w + 2 * fw, fw, 0.07);
+  for (const s of [-1, 1]) B(M.trim, x + s * (w + fw) / 2, y, frameZ, fw, h + 2 * fw, 0.075);
+  for (const s of [-1, 1]) B(M.trim, x, y + s * (h + fw) / 2, frameZ, w + 2 * fw, fw, 0.075);
   B(M.wood, x, y - h / 2 - 0.075, z + 0.08, w + 0.16, 0.08, 0.17);
   B(M.trim, x, y, z + 0.105, 0.035, h, 0.025);
   B(M.trim, x, y - 0.045, z + 0.105, w, 0.035, 0.025);
@@ -103,10 +103,10 @@ function frontWindow(M, x, y, z, w, h, kind, variant, upper = false) {
 }
 
 function sideWindow(M, wallX, y, z, kind, variant) {
-  const w = 0.78, h = 0.82, paneX = wallX + 0.014, frameX = wallX + 0.027;
+  const w = 0.65, h = 0.85, paneX = wallX + 0.014, frameX = wallX + 0.027;
   B(M.glass, paneX, y, z, 0.025, h, w);
-  for (const s of [-1, 1]) B(M.trim, frameX, y + s * (h + 0.06) / 2, z, 0.035, 0.06, w + 0.06);
-  for (const s of [-1, 1]) B(M.trim, frameX, y, z + s * (w + 0.06) / 2, 0.035, h, 0.06);
+  for (const s of [-1, 1]) B(M.trim, frameX, y + s * (h + 0.065) / 2, z, 0.075, 0.065, w + 0.13);
+  for (const s of [-1, 1]) B(M.trim, frameX, y, z + s * (w + 0.065) / 2, 0.075, h, 0.065);
   B(M.wood, wallX + 0.02, y - h / 2 - 0.06, z, 0.035, 0.07, 0.9);
   B(M.trim, wallX + 0.026, y, z, 0.02, h, 0.035);
   for (let i = 0; i < 3; i++) {
@@ -122,15 +122,15 @@ function sideWindow(M, wallX, y, z, kind, variant) {
 }
 
 function door(M, row, front, canopyY, panel) {
-  const { x, z } = row.entrance, bottom = 0.15, top = canopyY - 0.24, height = top - bottom, centerY = (top + bottom) / 2;
+  const { x, z } = row.entrance, bottom = 0.18, top = 1.58, height = top - bottom, centerY = (top + bottom) / 2;
   const leafZ = z - 0.045;
   // The catalog entrance is on the porch. Connect its jambs and lintel back
   // to the original recessed shop wall instead of leaving a floating door.
   const revealD = leafZ - front, revealZ = (leafZ + front) / 2;
-  for (const s of [-1, 1]) B(M.trim, x + s * 0.42, centerY, revealZ, 0.07, height + 0.10, revealD);
-  B(M.trim, x, top + 0.02, revealZ, 0.91, 0.07, revealD);
-  B(M.trim, x, centerY, leafZ, 0.91, height + 0.1, 0.10);
-  B(M.door, x, centerY, leafZ + 0.009, 0.77, height, 0.085);
+  for (const s of [-1, 1]) B(M.trim, x + s * 0.40, 0.94, revealZ, 0.08, 1.52, revealD);
+  B(M.trim, x, 1.66, revealZ, 0.88, 0.08, revealD);
+  B(M.trim, x, 0.94, leafZ, 0.88, 1.52, 0.10);
+  B(M.door, x, centerY, leafZ + 0.018, 0.72, height, 0.085);
   for (const s of [-1, 1]) B(M.wood, x + s * 0.31, centerY, z + 0.012, 0.027, height - 0.09, 0.022);
   B(M.glass, x, bottom + height * 0.70, z + 0.018, 0.43, height * 0.38, 0.018);
   for (const s of [-1, 1]) B(M.trim, x + s * 0.225, bottom + height * 0.70, z + 0.035, 0.025, height * 0.42, 0.025);
@@ -149,10 +149,13 @@ function door(M, row, front, canopyY, panel) {
 }
 
 function sign(M, x, y, front, width, panel) {
-  const z = front + 0.035;
-  for (const s of [-1, 1]) B(M.brass, x + s * width * 0.34, y - 0.34, front + 0.015, 0.035, 0.15, 0.08);
-  soft(M.signBase, x, y, z, width, 0.62, 0.09, 0.025);
-  atlas(M.labels, x, y, z + 0.052, width - 0.06, 0.56, [(panel % 2) * 256, Math.floor(panel / 2) * 96, 256, 92]);
+  const z = front + 0.395, bottom = y - 0.375;
+  for (const s of [-1, 1]) {
+    B(M.brass, x + s * width * 0.34, bottom - 0.035, front + 0.1925, 0.035, 0.15, 0.385);
+    B(M.brass, x + s * width * 0.34, bottom - 0.025, z, 0.035, 0.16, 0.045);
+  }
+  soft(M.signBase, x, y, z, width, 0.75, 0.09, 0.025);
+  atlas(M.labels, x, y, z + 0.052, width - 0.06, 0.68, [(panel % 2) * 256, Math.floor(panel / 2) * 96, 256, 92]);
 }
 
 function plant(M, x, z, variant = false) {
@@ -192,6 +195,20 @@ function streetDetails(M, row, front, shellX, shellW, variant, kind) {
   for (let i = 0; i < 3; i++) B([M.peach, M.gold, M.teal][i], ax + (i - 1) * 0.08, 0.38, az + 0.07, 0.045, 0.14, 0.014);
   // Small service labels under the awning fascia.
   if (kind === 'accessories') B(M.brass, shellX, 0.46, front + 0.04, 0.36, 0.045, 0.018);
+  // Refine the original three hanging goods, retaining their position in
+  // front of the left shop window and adding a grounded, freestanding rail.
+  const displayX = shellX - shellW * 0.32, displayZ = front + 0.58;
+  for (const s of [-1, 1]) {
+    B(M.wood, displayX + s * 0.49, 0.725, displayZ, 0.035, 1.45, 0.035);
+    B(M.wood, displayX + s * 0.49, 0.025, displayZ, 0.16, 0.05, 0.22);
+  }
+  B(M.wood, displayX, 1.45, displayZ, 1.0, 0.055, 0.07);
+  for (let i = 0; i < 3; i++) {
+    const gx = displayX + (i - 1) * 0.30;
+    B(M.brass, gx, 1.36, displayZ, 0.018, 0.18, 0.018);
+    B([M.peach, M.mint, M.accent][i], gx, 0.99, displayZ, 0.20, 0.66, 0.07);
+    B(M.signInk, gx, 0.74, displayZ + 0.04, 0.16, 0.035, 0.012);
+  }
 }
 
 function rearAndUtilities(M, row, shellX, shellW, shellD, back, variant, kind, tall) {
@@ -204,6 +221,7 @@ function rearAndUtilities(M, row, shellX, shellW, shellD, back, variant, kind, t
   for (const s of [-1, 0, 1]) B(M.wood, serviceX + s * 0.195, 0.905, back - 0.144, 0.018, 1.25, 0.012);
   C(M.gold, serviceX - 0.1885, 0.9225, back - 0.180, 0.027, 0.054, 'z', 8);
   B(M.stone, serviceX, 0.055, back - 0.155, 0.84, 0.11, 0.17);
+  B(M.trim, serviceX, 0.15, back - 0.10, 0.67, 0.06, 0.11);
   const acW = Math.min(0.70, shellW * 0.14);
   const acX = variant && tall ? sideX + 0.06 : serviceX + 0.55 + acW / 2;
   if (variant && tall) {
@@ -297,10 +315,10 @@ export default async function make(row) {
       B(M.awningStripe, -canopyW / 2 + sw * (i + 0.5), canopyY - 0.015, porchZ - 0.018, sw * 0.52, 0.10, 0.025);
     }
     sign(M, 0, 2.545, front, Math.min(1.65, row.w * 0.35), kind === 'hat' ? 0 : 2);
-    const windowW = shellW * 0.25;
-    for (const s of [-1, 1]) frontWindow(M, shellX + s * shellW * 0.28, 1.32, front, windowW, 1.02, kind, false);
+    const windowW = shellW * 0.24;
+    for (const factor of [-0.31, 0.30]) frontWindow(M, shellX + shellW * factor, 1.155, front, windowW, 1.08, kind, false);
     const sideX = shellX + shellW / 2;
-    for (const z of [shellZ - shellD * 0.28, shellZ + shellD * 0.24]) sideWindow(M, sideX, 1.34, z, kind, false);
+    for (const z of [back + shellD * 0.23, back + shellD * 0.72]) sideWindow(M, sideX, 1.14, z, kind, false);
     door(M, row, front, canopyY, kind === 'hat' ? 0 : 2);
     streetDetails(M, row, front, shellX, shellW, false, kind);
     rearAndUtilities(M, row, shellX, shellW, shellD, back, false, kind, false);
@@ -319,19 +337,19 @@ export default async function make(row) {
     // overlapping top faces at the L-shaped corner.
     const sideX = shellX + shellW / 2, sideBack = back - 0.125, sideFront = front - 0.025;
     B(M.awning, sideX + 0.20, canopyY, (sideBack + sideFront) / 2, 0.65, 0.13, sideFront - sideBack);
-    B(M.awning, sideX + 0.375, canopyY, front + 0.0625, 0.30, 0.13, 0.175);
+    B(M.awning, sideX + 0.375, canopyY, front + 0.05, 0.30, 0.13, 0.15);
     for (let i = 0; i < 16; i++) if (i % 2 === 0) {
       const sw = canopyW / 16;
       B(M.awningStripe, shellX - canopyW / 2 + sw * (i + 0.5), canopyY + 0.071, porchZ - canopyD / 2, sw * 0.60, 0.012, canopyD - 0.08);
       B(M.awningStripe, shellX - canopyW / 2 + sw * (i + 0.5), canopyY - 0.018, porchZ - 0.018, sw * 0.60, 0.10, 0.025);
     }
     for (const s of [-1, 1]) B(M.wood, shellX + s * (shellW / 2 + 0.125), 1.075, porchZ - 0.10, 0.10, 2.15, 0.10);
-    sign(M, shellX, 2.72, front, Math.min(1.65, row.w * 0.31), kind === 'hat' ? 1 : 3);
-    const windowW = Math.min(1.38, shellW * 0.22);
-    for (const s of [-1, 1]) frontWindow(M, shellX + s * shellW * 0.30, 1.30, front, windowW, 1.0, kind, true);
-    for (const x of [shellX - shellW * 0.30, shellX, shellX + shellW * 0.30]) frontWindow(M, x, 3.53, front, Math.min(1.08, shellW * 0.19), 0.62, kind, true, true);
-    for (const z of [shellZ - shellD * 0.28, shellZ + shellD * 0.23]) {
-      sideWindow(M, sideX, 1.30, z, kind, true);
+    sign(M, shellX, 2.705, front, 1.65, kind === 'hat' ? 1 : 3);
+    const windowW = shellW * 0.24;
+    for (const factor of [-0.31, 0.30]) frontWindow(M, shellX + shellW * factor, 1.155, front, windowW, 1.08, kind, true);
+    for (const x of [shellX - shellW * 0.31, shellX, shellX + shellW * 0.30]) frontWindow(M, x, 3.555, front, shellW * 0.20, 0.62, kind, true, true);
+    for (const z of [back + shellD * 0.23, back + shellD * 0.72]) {
+      sideWindow(M, sideX, 1.14, z, kind, true);
       sideWindow(M, sideX, 3.48, z, kind, true);
     }
     door(M, row, front, canopyY, kind === 'hat' ? 1 : 3);

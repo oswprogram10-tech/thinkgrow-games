@@ -55,7 +55,12 @@ function barrel(W, D) {
   const curve = Array.from({ length: 17 }, (_, i) => [cx + r * Math.cos(i * Math.PI / 16), eave + 0.9 * Math.sin(i * Math.PI / 16)]);
   for (let i = 0; i < 16; i++) {
     const [x0, y0] = curve[i], [x1, y1] = curve[i + 1], l = Math.hypot(y1 - y0, x1 - x0);
-    surface(M.roof, [[x0, y0, zb], [x1, y1, zb], [x1, y1, zf], [x0, y0, zf]], [(y1 - y0) / l, (x0 - x1) / l, 0]);
+    const roof = surface(M.roof, [[x0, y0, zb], [x1, y1, zb], [x1, y1, zf], [x0, y0, zf]], [(y1 - y0) / l, (x0 - x1) / l, 0]);
+    const smooth = (x, y) => {
+      const nx = (x - cx) / (r * r), ny = (y - eave) / (0.9 * 0.9), length = Math.hypot(nx, ny);
+      return [nx / length, ny / length, 0];
+    };
+    roof.normals = [...smooth(x0, y0), ...smooth(x1, y1), ...smooth(x1, y1), ...smooth(x0, y0)];
     for (const [z, sign] of [[zb, -1], [zf, 1]]) {
       const v = [[cx, eave, z], [x0, y0, z], [x1, y1, z]];
       surface(M.trim, sign > 0 ? v : v.reverse(), [0, 0, sign]);
@@ -89,7 +94,8 @@ function windowFrame(x, y, z, w, h, facing = '+x', things = false) {
 function door(x, z, wallZ, small, back = false) {
   const sign = back ? -1 : 1, base = back ? 0.14 : 0.18, height = small ? 1.78 : 1.88, w = small ? 0.62 : 0.65;
   const at = (mat, u, y, n, a, b, d) => box(mat, x + u, y, z + n * sign, a, b, d);
-  at(M.dark, 0, base + height / 2, -0.052, w + 0.12, height + 0.1, Math.max(0.07, Math.abs(z - wallZ) * 2));
+  const reveal = Math.max(0.04, Math.abs(z - wallZ));
+  at(M.dark, 0, base + height / 2, -reveal / 2 - 0.015, w + 0.12, height + 0.1, reveal + 0.03);
   at(M.accent, 0, base + height / 2, -0.035, w, height, 0.07);
   for (const u of [-w / 2 - 0.035, w / 2 + 0.035]) at(M.trim, u, base + height / 2, -0.005, 0.065, height + 0.13, 0.07);
   at(M.trim, 0, base + height + 0.04, -0.005, w + 0.14, 0.075, 0.07);
@@ -176,15 +182,15 @@ function washRig(cx, rear, floorY, top, bay) {
   for (const dx of [-span / 2, span / 2]) {
     box(M.steel, cx + dx, floorY + 1.16, z, 0.07, 2.32, 0.07);
     box(M.accent, cx + dx, floorY + 0.06, z, 0.24, 0.12, 0.31);
-    cylinder(M.blue, cx + dx, floorY + 1.03, z, 0.19, 1.7, { seg: 10, res: 3 });
-    for (const y of [floorY + 0.24, floorY + 1.82]) cylinder(M.trim, cx + dx, y, z, 0.201, 0.07, { seg: 10, res: 3 });
-    for (let i = 0; i < 5; i++) {
-      const a = i * Math.PI * 2 / 5;
+    cylinder(M.blue, cx + dx, floorY + 1.03, z, 0.19, 1.7, { seg: 8, res: 3 });
+    for (const y of [floorY + 0.24, floorY + 1.82]) cylinder(M.trim, cx + dx, y, z, 0.201, 0.07, { seg: 8, res: 3 });
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3;
       box(M.accent, cx + dx + Math.cos(a) * 0.18, floorY + 1.03, z + Math.sin(a) * 0.18, 0.035, 1.56, 0.035);
     }
   }
   box(M.accent, cx, floorY + 2.34, z, span + 0.22, 0.17, 0.16);
-  for (const dx of [-0.33, 0, 0.33]) cylinder(M.steel, cx + dx, floorY + 2.2, z, 0.028, 0.14, { seg: 6, res: 1 });
+  for (const dx of [-0.33, 0, 0.33]) box(M.steel, cx + dx, floorY + 2.2, z, 0.045, 0.14, 0.045);
   box(M.accent, cx + 0.53, 0.78, rear + 0.2, 0.38, 1.18, 0.23);
   box(M.trim, cx + 0.53, 0.94, rear + 0.323, 0.3, 0.45, 0.023);
   for (const dx of [-0.08, 0.08]) cylinder(dx < 0 ? M.green : M.pot, cx + 0.53 + dx, 0.84, rear + 0.345, 0.035, 0.018, { axis: 'z', seg: 8, res: 1 });
@@ -202,7 +208,7 @@ export default async function make(row) {
   const materials = [
     { name: 'Clear painted masonry', color: rgb(wall) },
     { name: 'Ivory columns and original thickness frames', color: rgb(PALETTE.ivory) },
-    { name: 'Folded metal roof', color: big ? rgb(PALETTE.navy, 0.64) : [0.12214, 0.17789, 0.20156, 1] },
+    { name: 'Folded metal roof', color: [0.12214, 0.17789, 0.20156, 1] },
     { name: 'Workshop enamel', color: rgb(accent, 0.8) },
     { name: 'Workshop concrete', texture: 3 },
     { name: 'Matte rail steel', color: rgb(PALETTE.steel, 0.63) },
@@ -247,7 +253,21 @@ export default async function make(row) {
     box(M.floor, railX - 0.3, 0.16, b + 0.12, 0.16, 0.32, 0.2);
     if (wash) box(M.floor, railX - 0.06, 0.1775, b + 0.12, 0.16, 0.355, 0.2);
     if (wash) washRig(railX, b + 0.16, 0.18, top, i);
-    else workshop(x, b + 0.17, 0.18, i);
+    else {
+      workshop(x, b + 0.17, 0.18, i);
+      if (i > 0) {
+        // A narrow wheeled tool chest sits in the aisle between track pairs.
+        const tx = x - pitch * 0.32, tz = f - 0.78;
+        roundedBox(M.accent, tx, 0.64, tz, 0.45, 0.67, 0.43, 0.025, { seg: 1, res: 2 });
+        box(M.wood, tx, 0.998, tz, 0.49, 0.046, 0.47, { uv: 1.2 });
+        for (const y of [0.48, 0.66, 0.84]) {
+          box(M.trim, tx, y, tz + 0.222, 0.38, 0.135, 0.02);
+          box(M.steel, tx, y + 0.025, tz + 0.24, 0.19, 0.022, 0.025);
+        }
+        for (const dx of [-0.15, 0.15]) for (const dz of [-0.14, 0.14]) cylinder(M.dark, tx + dx, 0.25, tz + dz, 0.07, 0.045, { axis: 'x', seg: 6, res: 1 });
+        box(M.yellow, tx + 0.06, 1.076, tz, 0.2, 0.11, 0.16);
+      }
+    }
   }
 
   if (big) {
@@ -277,7 +297,7 @@ export default async function make(row) {
     door(entrance.x, entrance.z, f + 0.05, false);
     panel(wash ? 4 : 3, entrance.x, 2.61, f + 0.057, 0.34, 0.23);
     for (const z of [-1.8, 0.45]) windowFrame(r, 2.3, z, 0.9, 0.62, '+x', true);
-    ac(r, 1.48, -2.45, '+x');
+    ac(r - 0.16, 1.48, -2.45, '-x');
     pot(l + 0.3, f - 0.5, 0.19);
   }
   signboard({ cx, front: f, top, wash, big, D });
@@ -292,14 +312,21 @@ export default async function make(row) {
   const backDoorX = cx - mw * 0.22, backZ = b - 0.052;
   door(backDoorX, backZ, b - 0.015, true, true);
   panel(wash ? 11 : 10, cx + mw * 0.23, 2.54, b - 0.025, 1.1, 0.38, '-z');
-  windowFrame(cx + mw * 0.24, 1.62, b - 0.017, 1.08, 0.69, '-z', true);
+  windowFrame(cx + mw * 0.24, 1.62, b + 0.003, 1.08, 0.69, '-z', true);
   bench(r - 0.46, f - 1.02, 'z');
   pot(r - 0.35, f - 0.19, 0.2);
+  if (!wash) {
+    box(M.accent, r - 0.29, 1.06, f - 2.0, 0.24, 1.75, 0.69);
+    box(M.trim, r - 0.419, 1.06, f - 2.0, 0.022, 1.58, 0.57);
+    panel(13, r - 0.438, 1.25, f - 2.0, 0.31, 0.47, '-x');
+    cylinder(M.pot, l + pitch + 0.17, 0.61, f - 0.26, 0.09, 0.55, { seg: 8, res: 2 });
+    box(M.dark, l + pitch + 0.17, 0.92, f - 0.26, 0.13, 0.075, 0.065);
+  }
   const binX = l + 0.41, binZ = big ? f - 0.25 : f - 1.2;
   box(M.accent, binX, 0.49, binZ, 0.38, 0.6, 0.34);
   box(M.trim, binX, 0.81, binZ, 0.42, 0.055, 0.38);
   box(M.dark, binX, 0.765, binZ + 0.19, 0.18, 0.055, 0.012);
   panel(15, binX, 0.53, binZ + 0.179, 0.27, 0.17);
 
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };
 }

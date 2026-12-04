@@ -51,6 +51,29 @@ function faceBox(mat, f, u, y, n, w, h, depth) {
   return p;
 }
 
+// The back of a window surround is buried in the reveal. One continuous ring
+// retains the original frame depth with half the points of four complete boxes.
+function windowRing(mat, f, y, w, h, frame) {
+  const positions = [], normals = [], uvs = [], indices = [];
+  const outer = [[-w / 2, y - h / 2], [w / 2, y - h / 2], [w / 2, y + h / 2], [-w / 2, y + h / 2]];
+  const inner = [[-w / 2 + frame, y - h / 2 + frame], [w / 2 - frame, y - h / 2 + frame], [w / 2 - frame, y + h / 2 - frame], [-w / 2 + frame, y + h / 2 - frame]];
+  const quad = (ps, normal) => {
+    const offset = positions.length / 3;
+    positions.push(...ps.flat()); normals.push(...normal, ...normal, ...normal, ...normal);
+    uvs.push(0, 0, 1, 0, 1, 1, 0, 1); indices.push(offset, offset + 1, offset + 2, offset, offset + 2, offset + 3);
+  };
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4, a = outer[i], b = outer[j], c = inner[i], d = inner[j];
+    quad([[...a, .0375], [...b, .0375], [...d, .0375], [...c, .0375]], [0, 0, 1]);
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
+    quad([[...a, -.0375], [...b, -.0375], [...b, .0375], [...a, .0375]], [dy / l, -dx / l, 0]);
+    quad([[...c, .0375], [...d, .0375], [...d, -.0375], [...c, -.0375]], [-dy / l, dx / l, 0]);
+  }
+  const p = { material: mat, positions, normals, uvs, indices };
+  allParts().push(p);
+  transform(p, { rotY: Math.atan2(f.nx, f.nz) * 180 / Math.PI, move: [f.x, 0, f.z] });
+}
+
 // Give the inside face its own light plaster, with the exterior face removed.
 function insideFace(part, nx, nz, mat) {
   const vertices = [];
@@ -82,7 +105,7 @@ function roofProfile(topMat, endMat, profile, length, cx, cz, axis) {
   for (let i = 0; i < profile.length; i++) {
     const a = profile[i], b = profile[(i + 1) % profile.length];
     const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
-    const normal = axis === 'x' ? [dy / l, -dx / l, 0] : [0, -dx / l, dy / l];
+    const normal = axis === 'x' ? [-dy / l, dx / l, 0] : [0, dx / l, -dy / l];
     const pos = [map(a[0], a[1], -length / 2), map(b[0], b[1], -length / 2), map(b[0], b[1], length / 2), map(a[0], a[1], length / 2)].flat();
     add(topMat, pos, [...normal, ...normal, ...normal, ...normal], [0, 0, l, 0, l, length, 0, length],
       axis === 'x' ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]);
@@ -93,7 +116,7 @@ function roofProfile(topMat, endMat, profile, length, cx, cz, axis) {
     const normal = axis === 'x' ? [0, 0, side] : [side, 0, 0], indices = [];
     for (let i = 0; i < profile.length; i++) {
       const a = i + 1, b = (i + 1) % profile.length + 1;
-      const forward = axis === 'x' ? side > 0 : side < 0;
+      const forward = axis === 'x' ? side < 0 : side > 0;
       indices.push(...(forward ? [0, a, b] : [0, b, a]));
     }
     add(endMat, pos, Array.from({ length: profile.length + 1 }, () => normal).flat(),
@@ -144,9 +167,9 @@ export default async function make(row) {
 
   function window(f, y, w, h, office = false) {
     const frame = .055;
-    faceBox(M.glass, f, 0, y, -.045, w - .075, h - .075, .018);
-    for (const u of [-w / 2 + frame / 2, w / 2 - frame / 2]) faceBox(M.trim, f, u, y, 0, frame, h, .075);
-    for (const yy of [y - h / 2 + frame / 2, y + h / 2 - frame / 2]) faceBox(M.trim, f, 0, yy, 0, w - frame, frame, .075);
+    const facing = f.nx > 0 ? '+x' : f.nx < 0 ? '-x' : f.nz < 0 ? '-z' : '+z';
+    decal(M.glass, f.x - f.nx * .036, y, f.z - f.nz * .036, w - .075, h - .075, facing);
+    windowRing(M.trim, f, y, w, h, frame);
     faceBox(M.trim, f, 0, y, .008, .035, h - frame * 2, .065);
     faceBox(M.trim, f, 0, y - h * .09, .008, w - frame * 2, .035, .065);
     faceBox(M.trim, f, 0, y - h / 2 - .025, .025, w + .12, .07, .14);
@@ -204,7 +227,7 @@ export default async function make(row) {
     const half = (D - .182) / 2;
     roofProfile(M.roof, M.roof, [[-half, 3.23], [-half, 3.33], [0, 4.13], [half, 3.33], [half, 3.23]], W, cx, cz, 'z');
     for (const z of [-D / 2 + .045, D / 2 - .137]) box(M.seam, cx, 3.28, z, W, .12, .09);
-    cylinder(M.seam, cx, H - .04330127, cz, .05, W, { axis: 'x', seg: 6, res: 20 });
+    cylinder(M.seam, cx, H - .05, cz, .05, W, { axis: 'x', seg: 6, res: 20 });
     const slope = Math.atan2(.8, half) * 180 / Math.PI;
     for (let x = -W / 2 + .42; x < W / 2 - .2; x += .82) for (const s of [-1, 1]) {
       const p = box(M.seam, 0, 0, 0, .017, .012, Math.hypot(half, .8) - .035);
@@ -373,5 +396,5 @@ export default async function make(row) {
     cylinder(M.steel, x, roofY + .08, z, .12, .18, { seg: 8, res: 2 });
     cylinder(M.seam, x, roofY + .185, z, .17, .04, { seg: 8, res: 2 });
   }
-  return { materials, textures: await textures(fast) };
+  return { materials, textures: await textures(fast), bake: { strength: .15 } };
 }

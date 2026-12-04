@@ -230,8 +230,19 @@ function leatherRoom(m, g) {
   }
   for (const y of [0.65, 1.4, 2.2]) box(m.wood, right, y, rear, 1.72, 0.07, 0.58);
   for (const dx of [-0.83, 0.83]) box(m.accent, right + dx, 1.23, rear - 0.2, 0.055, 2.1, 0.055);
-  for (let i = 0; i < 4; i++) cylinder(i % 2 ? m.clay : m.leather, right - 0.57 + i * 0.36, 0.86, rear, 0.14, 0.42, { ...tube, axis: 'z' });
-  bag(m, right - 0.42, 1.6, rear, 'clay'); bag(m, right + 0.4, 1.6, rear);
+  for (let i = 0; i < 4; i++) cylinder(i % 2 ? m.clay : m.leather, right - 0.57 + i * 0.36, 0.825, rear, 0.14, 0.42, { ...tube, axis: 'z' });
+  bag(m, right - 0.42, 1.595, rear, 'clay'); bag(m, right + 0.4, 1.595, rear);
+  // Finished wallets and thread spools sit on the top shelf, with contrasting bindings.
+  for (const dx of [-0.48, -0.08]) {
+    box(m.leather, right + dx, 2.265, rear, 0.28, 0.06, 0.25);
+    box(m.clay, right + dx, 2.32, rear, 0.28, 0.05, 0.25);
+    box(m.brass, right + dx, 2.315, rear + 0.131, 0.035, 0.04, 0.015);
+  }
+  for (const dx of [0.39, 0.65]) {
+    cylinder(m.trim, right + dx, 2.325, rear, 0.065, 0.18, tube);
+    cylinder(m.brass, right + dx, 2.235, rear, 0.085, 0.018, tube);
+    cylinder(m.brass, right + dx, 2.415, rear, 0.085, 0.018, tube);
+  }
   atlas(m.sign, [160, 204, 172, 50], left, 2.79, back + 0.249, 1.65, 0.48);
   box(m.trim, left, 2.79, back + 0.22, 1.72, 0.55, 0.045);
 }
@@ -254,7 +265,9 @@ function cookingRoom(m, g) {
   box(m.leather, left + 0.54, 1.136, 0.56, 0.14, 0.025, 0.06);
   box(m.metal, right, 1.102, 0.48, 1.31, 0.035, 0.65);
   for (const dx of [-0.33, 0.33]) cylinder(m.dark, right + dx, 1.127, 0.48, 0.19, 0.018, tube);
-  pot(m, right - 0.33, 1.14, 0.48);
+  pot(m, right - 0.33, 1.13, 0.48);
+  cylinder(m.trim, left - 0.64, 1.17, 0.51, 0.13, 0.17, tube);
+  for (let i = 0; i < 3; i++) box(m.wood, left - 0.7 + i * 0.06, 1.36, 0.51, 0.025, 0.32, 0.025);
   box(m.dark, right, 0.63, 0.852, 0.72, 0.48, 0.025);
   box(m.glass, right, 0.61, 0.87, 0.61, 0.29, 0.012);
   box(m.metal, right, 0.88, 0.89, 0.63, 0.027, 0.045);
@@ -284,6 +297,12 @@ function cookingRoom(m, g) {
 function door(m, row, big, cooking) {
   const { x, z } = row.entrance, w = big ? 0.42 : 0.65, h = big ? 1.4 : 1.6;
   const surroundW = big ? 0.58 : 0.81;
+  if (!big) {
+    // Retain the source's narrow 1.06 m wall strip, cut around its actual door.
+    const side = (1.06 - w) / 2, wallZ = row.d / 2 - 0.327;
+    for (const s of [-1, 1]) box(m.wall, x + s * (w / 2 + side / 2), 0.18 + h / 2, wallZ, side, h, 0.18);
+    box(m.wall, x, (0.18 + h + 2.88) / 2, wallZ, 1.06, 2.88 - 0.18 - h, 0.18);
+  }
   // A real opening: keep the workshop's cut-away front open around its narrow entry.
   // The B door belongs to the annex's front, while the A door sits at the edge of the open bay.
   const jamb = Math.max(0.055, (surroundW - w) / 2);
@@ -299,14 +318,16 @@ function door(m, row, big, cooking) {
   const handleD = big ? 0.055 : row.d / 2 - z;
   box(m.brass, x + w * 0.27, 0.18 + h * 0.51, z + handleD / 2, 0.032, 0.17, handleD);
   box(m.trim, x, 0.09, z - 0.1, surroundW + 0.12, 0.18, 0.28);
-  if (big) box(m.brick, x, 0.04, z + 0.14, 0.9, 0.08, 0.3);
+  if (big) box(m.brick, x, 0.04, z + 0.14, 1.55, 0.08, 0.3);
   const canopyY = 0.18 + h + 0.22;
   box(m.accent, x, canopyY, z - 0.025, surroundW + 0.15, 0.065, 0.14);
   for (const dx of [-surroundW * 0.37, surroundW * 0.37]) box(m.brass, x + dx, canopyY - 0.11, z - 0.045, 0.025, 0.2, 0.08);
-  const nx = x + (big ? -0.42 : 0.57), ny = 1.7;
-  box(m.accent, nx, ny, z - 0.025, 0.27, 0.18, 0.075);
+  const nx = x + (big ? -0.42 : 0), ny = big ? 1.7 : canopyY + 0.43;
+  const numberZ = z - (big ? 0.13 : 0.18);
+  box(m.accent, nx, ny, numberZ, 0.27, 0.18, 0.075);
   const number = cooking ? (big ? 3 : 2) : (big ? 1 : 0);
-  atlas(m.sign, [number * 98, 160, 98, 40], nx, ny, z + 0.017, 0.24, 0.13);
+  atlas(m.sign, [number * 98, 160, 98, 40], nx, ny, numberZ + 0.0425, 0.24, 0.13);
+  box(m.metal, x, canopyY + 0.18, z - 0.17, 0.06, 0.08, 0.14);
   box(m.metal, x, canopyY + 0.18, z - 0.065, 0.06, 0.24, 0.12);
   box(m.light, x, canopyY + 0.19, z + 0.006, 0.16, 0.14, 0.06);
   atlas(m.sign, [396, 160, 116, 40], x, 0.18 + h * 0.73, z + 0.013, w * 0.73, 0.12);
@@ -337,25 +358,37 @@ function services(m, row, g, cooking) {
     box(m.metal, acx + dx, 0.69, back - 0.035, 0.035, 0.15, 0.16);
     box(m.metal, acx + dx, 0.85, back - 0.02, 0.035, 0.31, 0.025);
   }
-  const pipex = cx - mainW / 2 + 0.22, pipez = back - 0.06;
-  cylinder(m.accent, pipex, (eave + 0.1) / 2, pipez, 0.035, eave - 0.1, tube);
-  for (const y of [0.5, 1.7, 2.8]) box(m.brass, pipex, y, pipez + 0.045, 0.09, 0.045, 0.09);
-  box(m.accent, pipex + 0.08, 0.13, pipez, 0.16, 0.07, 0.07);
+  if (big) {
+    const pipex = cx - mainW / 2 - 0.05, pipez = back + 0.31;
+    const gutterX = cx - (row.w - 1.4) / 2 + 0.04;
+    cylinder(m.accent, gutterX, eave - 0.055, -0.045, 0.035, row.d - 0.16, { ...tube, axis: 'z' });
+    for (const z of [back + 0.3, 0, front - 0.3]) box(m.accent, gutterX, eave - 0.04, z, 0.08, 0.08, 0.045);
+    cylinder(m.accent, pipex, (eave + 0.045) / 2, pipez, 0.035, eave - 0.155, tube);
+    box(m.accent, (pipex + gutterX) / 2, eave - 0.065, pipez, Math.abs(pipex - gutterX) + 0.07, 0.07, 0.07);
+    for (const y of [0.5, 1.7, 2.8]) box(m.brass, pipex + 0.035, y, pipez, 0.105, 0.045, 0.09);
+    box(m.accent, pipex, 0.1, pipez + 0.055, 0.07, 0.07, 0.15);
+  } else {
+    const pipex = cx - mainW / 2 + 0.22, pipez = back - 0.06;
+    cylinder(m.accent, pipex, (eave + 0.1) / 2, pipez, 0.035, eave - 0.1, tube);
+    for (const y of [0.5, 1.7, 2.8]) box(m.brass, pipex, y, pipez + 0.045, 0.09, 0.045, 0.09);
+    box(m.accent, pipex + 0.08, 0.13, pipez, 0.16, 0.07, 0.07);
+    cylinder(m.accent, pipex, eave + 0.035, pipez, 0.035, 0.07, tube);
+  }
   // Interior ceiling lights hang from beams; they do not seal the opening.
   for (const dx of [-mainW * 0.24, mainW * 0.24]) {
-    box(m.trim, cx + dx, eave - 0.16, 0, 0.045, 0.31, 0.045);
+    box(m.trim, cx + dx, eave - 0.18, 0, 0.045, 0.31, 0.045);
     box(m.accent, cx + dx, eave - 0.34, 0, 0.82, 0.08, 0.24);
     box(m.light, cx + dx, eave - 0.386, 0, 0.73, 0.018, 0.2);
-    box(m.trim, cx + dx, eave + 0.016, 0, 0.08, 0.07, front - back - 0.22);
+    box(m.trim, cx + dx, eave - 0.02, (back + front + 0.01) / 2, 0.08, 0.08, front - back - 0.15);
   }
   const bx = cx + mainW / 2 - 0.88, bz = front - 0.33;
   bench(m, bx, bz);
   plant(m, cx + mainW / 2 - 0.26, front - 0.28, 0.18, true);
-  const binx = big ? row.entrance.x + 0.48 : row.entrance.x + 0.74;
-  const binz = big ? row.entrance.z - 0.11 : front - 0.15;
-  box(m.accent, binx, 0.44, binz, 0.29, 0.5, 0.28);
-  box(m.trim, binx, 0.71, binz, 0.31, 0.045, 0.3);
-  box(m.dark, binx, 0.61, binz + 0.144, 0.16, 0.055, 0.008);
+  const binx = big ? row.entrance.x + 0.52 : row.entrance.x + 0.74;
+  const binz = big ? row.entrance.z + 0.14 : front - 0.15, binBase = big ? 0.08 : 0.192;
+  box(m.accent, binx, binBase + 0.25, binz, 0.29, 0.5, 0.28);
+  box(m.trim, binx, binBase + 0.52, binz, 0.31, 0.045, 0.3);
+  box(m.dark, binx, binBase + 0.42, binz + 0.144, 0.16, 0.055, 0.008);
   plant(m, cx - mainW / 2 + 0.31, front - 0.4);
   // A little admission board stands on the retained floor slab.
   const sx = cx + 0.45, sz = front - 0.18;
@@ -384,7 +417,10 @@ export async function makeWorkshop(row, kind) {
   // These three posts remain 14 cm thick, matching the source's open bays.
   for (const dx of [-mainW / 2, 0, mainW / 2]) box(m.trim, cx + dx, (eave + 0.18) / 2, front - 0.07, 0.14, eave - 0.18, 0.14);
   box(m.wall, cx, eave - 0.105, front - 0.05, mainW, 0.45, 0.15);
-  for (const bay of [-1, 1]) for (const dy of [0, 0.12, 0.24]) box(m.roofSeam, cx + bay * mainW / 4, eave - 0.155 - dy, front + 0.03, mainW / 2 - 0.25, 0.07, 0.07);
+  for (const bay of [-1, 1]) {
+    box(m.accent, cx + bay * mainW / 4, eave - 0.275, front + 0.018, mainW / 2 - 0.25, 0.39, 0.055);
+    for (const dy of [0, 0.12, 0.24]) box(m.roofSeam, cx + bay * mainW / 4, eave - 0.155 - dy, front + 0.03, mainW / 2 - 0.25, 0.07, 0.07);
+  }
   // Retain the two ochre guide strips visible on each original workshop floor.
   for (const dx of [-mainW / 4, mainW / 4]) box(m.brass, cx + dx, 0.203, (back + 0.19 + front - 0.175) / 2, 0.06, 0.014, front - back - 0.365);
   if (big) { barrel(m, cx, row.w - 1.4, row.d, row.h); annex(m, row); }
