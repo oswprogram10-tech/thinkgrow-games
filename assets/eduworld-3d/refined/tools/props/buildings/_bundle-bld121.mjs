@@ -215,7 +215,6 @@ function interiorBeds(M, front, aquatic, B) {
         const px = x + s * 0.29, pz = z + (s % 2 ? 0.18 : -0.20);
         for (const a of [-24, 0, 24]) leaf(s % 2 ? M.green : M.leaf, px, 0.50, pz, 0.38 + (s === 0 ? 0.12 : 0), 0.075, a, a * 0.55);
         box(M.green, px, 0.72, pz, 0.014, 0.43, 0.014);
-        flower(M, px, 0.93, pz, 0.14, false);
       }
       cylinder(M.stone, x + 0.37, 0.55, z + 0.34, 0.11, 0.12, { seg: 7, res: 5 });
       flower(M, x, 0.93, z, 0.14, false);
@@ -248,7 +247,7 @@ function roof(M, W, H, eave, front, back, B) {
   }
   endCap(M.fascia, radius, eave, rise, front + 0.001, 1);
   endCap(M.fascia, radius, eave, rise, back + 0.001, -1);
-  const hoops = B ? 8 : 7;
+  const hoops = B ? 7 : 6;
   for (let j = 0; j < hoops; j++) {
     const z = back + 0.075 + (front - back - 0.15) * j / (hoops - 1);
     roofHoop(M.frame, radius, eave, rise, z);
