@@ -49,7 +49,7 @@ function palette(arts,expanded) {
 }
 
 function face(x,z,facing='+z') {
-  const angle={'+z':0,'-z':180,'+x':90,'-x':-90}[facing];
+  const angle=typeof facing==='number'?facing:{'+z':0,'-z':180,'+x':90,'-x':-90}[facing];
   const put=p=>transform(p,{rotY:angle,move:[x,0,z]});
   return {
     box:(m,u,y,n,w,h,d)=>put(box(m,u,y,n,w,h,d)),
@@ -111,11 +111,16 @@ function windowOn(M,x,y,z,w=1.0,h=1.20,facing='-z',flowers=false,display=false) 
 function doorOn(M,x,z,height=1.86,width=.92,facing='+z',threshold=.18) {
   const F=face(x,z,facing),cy=threshold+height/2;
   // Frame surrounds the leaf; no pale full-face panel can obscure the dark door.
-  for(const s of [-1,1]) F.box(M.trim,s*(width+.075)/2,cy,.065,.075,height+.12,.13);
-  F.box(M.trim,0,threshold+height+.035,.065,width,.07,.13);
+  for(const s of [-1,1]) F.box(M.trim,s*(width+.075)/2,cy,.025,.075,height+.12,.21);
+  F.box(M.trim,0,threshold+height+.035,.025,width,.07,.21);
   F.box(M.door,0,cy,.10,width,height,.055);
   F.box(M.doorInset,0,threshold+.38,.133,width-.16,.47,.012);
-  for(const s of [-1,0,1]) F.box(M.brass,s*width*.27,threshold+height*.57,.144,.016,height*.68,.014);
+  for(const s of [-1,0,1]) F.box(M.brass,s*width*.27,threshold+height*.57,.134,.016,height*.68,.016);
+  for(const s of [-1,1]) {
+    F.box(M.brass,-width*.48,cy+s*height*.28,.132,.045,.11,.028);
+    F.box(M.brass,width*.31,threshold+height*.52+s*.095,.145,.055,.04,.045);
+  }
+  F.box(M.brass,0,threshold+.10,.133,width-.16,.05,.014);
   F.box(M.brass,width*.31,threshold+height*.52,.17,.032,.24,.04);
   F.box(M.brass,width*.31+.035,threshold+height*.58,.17,.10,.025,.04);
   F.box(M.stone,0,.09,.13,width+.24,.18,.20);
@@ -198,7 +203,7 @@ function roofTank(M,x,z,deck) {
 }
 function portico(M,wallW,front,halfD) {
   const width=wallW*.78;
-  box(M.cream,0,3.05,front+.35,width,.20,1.05);
+  roundedBox(M.cream,0,3.05,front+.35,width,.20,1.05,.018,{seg:1,res:10});
   box(M.trim,0,3.155,front+.35,width+.035,.035,1.05);
   for(const x of [-wallW*.3,-wallW*.1,wallW*.1,wallW*.3]) {
     // Original column section is 0.15 x 0.16; capitals and shoes stay distinct.
@@ -280,8 +285,9 @@ function roundEntry(M,row) {
     box(M.wood,x,2.33,(wallZ+signBack)/2,.055,.38,signBack-wallZ+.012);
   }
   signboard(M,0,2.33,signFront,1.91,.55,3);
-  light(M,face(0,zc+Math.sqrt(radius**2-.72**2)-.005),-.72,1.88);
-  plaque(M,face(0,zc+Math.sqrt(radius**2-.73**2)-.005),.73,1.44,.28,.19,3,'number',.12);
+  const lampAngle=Math.asin(-.72/radius),plateAngle=Math.asin(.73/radius);
+  light(M,face((radius-.008)*Math.sin(lampAngle),zc+(radius-.008)*Math.cos(lampAngle),lampAngle*180/Math.PI),0,1.88);
+  plaque(M,face((radius-.010)*Math.sin(plateAngle),zc+(radius-.010)*Math.cos(plateAngle),plateAngle*180/Math.PI),0,1.44,.28,.19,3,'number',.12);
   return F;
 }
 function details(M,row,arts,expanded,E,slot) {
