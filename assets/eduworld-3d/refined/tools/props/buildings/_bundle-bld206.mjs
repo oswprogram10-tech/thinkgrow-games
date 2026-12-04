@@ -22,18 +22,12 @@ function local(x,z,angle,make) {
 function surface(mat,points,uv=1.6) {
   const a=points[1].map((v,k)=>v-points[0][k]),b=points[2].map((v,k)=>v-points[0][k]);
   const n=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=Math.hypot(...n);
+  const tangent=a.map(v=>v/Math.hypot(...a)),normal=n.map(v=>v/len);
+  const bitangent=[normal[1]*tangent[2]-normal[2]*tangent[1],normal[2]*tangent[0]-normal[0]*tangent[2],normal[0]*tangent[1]-normal[1]*tangent[0]];
   const p={material:mat,positions:points.flat(),normals:points.flatMap(()=>n.map(v=>v/len)),
-    uvs:points.flatMap(q=>[q[0]/uv,(q[2]+q[1])/uv]),indices:points.length===3?[0,1,2]:[0,1,2,0,2,3],
+    uvs:points.flatMap(q=>[q.reduce((v,c,k)=>v+c*tangent[k],0)/uv,q.reduce((v,c,k)=>v+c*bitangent[k],0)/uv]),indices:points.length===3?[0,1,2]:[0,1,2,0,2,3],
     box:{min:[0,1,2].map(k=>Math.min(...points.map(q=>q[k]))),max:[0,1,2].map(k=>Math.max(...points.map(q=>q[k])))}};
   allParts().push(p);return p;
-}
-
-function beam(mat,a,b,w,d=w) {
-  const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],length=Math.hypot(dx,dy,dz);
-  const part=box(mat,0,length/2,0,w,length,d);
-  transform(part,{rotZ:-Math.atan2(Math.hypot(dx,dz),dy)*180/Math.PI});
-  transform(part,{rotY:-Math.atan2(dz,dx)*180/Math.PI,move:a});
-  return part;
 }
 
 function gable(g,m,{w,d,cz,eave,rise,cap=false}) {
@@ -95,6 +89,17 @@ function window(m,g,win,index) {
     box(m.trim,w*.35,y-.1,.132,.035,.09,.025);
     if(upper) {
       for(const s of [-1,1]) box(m.curtain,s*(w/2-.035),y,-.04,.055,h,.025);
+      if(angle===0) {
+        const yy=y-h/2-.17;
+        // Two brackets join the slim upper planters to the original wall.
+        for(const s of [-1,1])box(m.metal,s*w*.32,yy-.08,.075,.035,.035,.15);
+        box(g.rock?m.sand:m.pot,0,yy,.13,w*.87,.14,.18);
+        box(m.soil,0,yy+.075,.13,w*.8,.012,.13);
+        for(let i=-1;i<=1;i++) {
+          box(m.leaf,i*w*.25,yy+.13,.13,.115,.11,.115);
+          box(g.rock?m.lilac:m.flower,i*w*.25,yy+.2,.13,.065,.045,.065);
+        }
+      }
     }
     if(!upper&&angle===0&&index%2===0) {
       const yy=y-h/2-.155;
@@ -123,7 +128,8 @@ function door(m,g) {
   const outer=Math.min(g.D/2-.008,z+.19),stepD=.35;
   box(m.stone,0,.04,outer-stepD/2,.98,.08,stepD);
   box(m.trim,0,.115,z-.08,.9,.07,.24);
-  box(m.dark,0,.155,z-.08,.66,.008,.18);
+  box(m.trim,0,.165,z-.05,.86,.03,.16);
+  box(m.dark,0,.184,z-.08,.66,.008,.12);
   for(const s of [-1,1]) {
     const x=s*.52;
     box(m.metal,x,1.55,z-.035,.12,.19,.11);
@@ -140,8 +146,8 @@ function porch(m,g) {
   label(m.atlas,g.key,0,2.075,g.front+.151,1.73,.64);
   // A small matching fascia plaque makes the centre name legible from the street.
   const signZ=g.porchZ+.558;
-  box(m.door,0,2.035,signZ-.028,2.85,.23,.05);
-  label(m.atlas,g.key,0,2.035,signZ,2.78,.21);
+  box(m.door,0,2.085,signZ-.028,3.45,.36,.05);
+  label(m.atlas,g.key,0,2.085,signZ,3.38,.33);
   if(g.B) {
     const x0=-g.bw/2,x1=-g.bw*.1,z0=g.front+.05,z1=z0+1.3;
     for(const x of [x0,x1])for(const z of [z0,z1])box(m.wood,x,1.075,z,.09,2.15,.09);
@@ -174,9 +180,11 @@ function bench(m,x,z,base=.18,w=1.15) {
 
 function exhibit(m,g) {
   const x=-g.bw*.28,z=g.front+.34,y=.18;
-  // Wall-mounted illustrated trail map / geological cross-section.
-  box(m.wood,x,1.45,g.front+.035,.96,.72,.07);
-  label(m.atlas,g.rock?'rockMap':'treeMap',x,1.45,g.front+.076,.9,.56);
+  // This panel fits in the blank bay between the original side windows.
+  local(g.bw/2,g.cz,90,()=>{
+    box(m.wood,0,1.35,.035,.98,.7,.07);
+    label(m.atlas,g.rock?'rockMap':'treeMap',0,1.35,.076,.92,.575);
+  });
   label(m.atlas,'hours',.72,1.48,g.front+.023,.36,.135);
   box(m.door,.72,1.8,g.front+.022,.31,.15,.045);
   label(m.atlas,g.rock?'addressB':'addressA',.72,1.8,g.front+.05,.28,.105);
@@ -187,8 +195,13 @@ function exhibit(m,g) {
     for(let i=0;i<3;i++) {
       const xx=x-.31+i*.31;
       box(m.trim,xx,y+.525,z,.24,.04,.25);
-      const rock=box([m.clay,m.sand,m.lilac][i],xx,y+.62,z,.17,.15+(i%2)*.04,.16);
-      transform(rock,{rotY:15+i*22,about:[xx,y+.62,z]});
+      if(g.B) {
+        // B exhibits drilled core samples, with separate visible strata.
+        for(let j=0;j<3;j++)cylinder([m.clay,m.sand,m.lilac][(i+j)%3],xx,y+.57+j*.065,z,.08,.065,{seg:6,res:10});
+      } else {
+        const rock=box([m.clay,m.sand,m.lilac][i],xx,y+.62,z,.17,.15+(i%2)*.04,.16);
+        transform(rock,{rotY:15+i*22,about:[xx,y+.62,z]});
+      }
       box(m.brass,xx,y+.516,z+.14,.11,.025,.012);
     }
   } else {
@@ -197,6 +210,14 @@ function exhibit(m,g) {
       box(i%2?m.clay:m.sand,xx,y+.59,z,.17,.16,.23);
       box(m.paper,xx,y+.6,z+.12,.12,.09,.01);
       box(m.leaf,xx,y+.71,z,.09,.06,.08);
+    }
+    if(g.B) {
+      box(m.wood,x,y+.78,z-.14,1.02,.055,.055);
+      for(const s of [-1,1])box(m.wood,x+s*.46,y+.65,z-.14,.04,.26,.04);
+      for(let i=0;i<3;i++) {
+        box(m.paper,x-.3+i*.3,y+.92,z-.14,.2,.23,.028);
+        box(m.leaf,x-.3+i*.3,y+.92,z-.121,.045,.12,.012);
+      }
     }
   }
   label(m.atlas,g.rock?'rockTitle':'treeTitle',x,y+.42,z+.206,.52,.18);
@@ -250,9 +271,10 @@ export default async function make(row) {
   // Keep exact, honest geometry bounds and put its leaf at the closest usable point.
   const target=row.entrance||{x:0,z:g.D/2-.2,nx:0,nz:1};
   if(target.x!==0||target.nx!==0||target.nz!==1)throw Error('Unexpected L17 entrance');
-  g.doorZ=Math.min(target.z,g.D/2-.075);
-  const wallColor=rock?(B?mix(PALETTE.butter,PALETTE.clay,.4):mix(PALETTE.peach,PALETTE.butter,.18))
-    :(B?mix(PALETTE.teal,PALETTE.sage,.35):mix(PALETTE.butter,PALETTE.sand,.15));
+  g.doorZ=Math.min(target.z,g.D/2-.055);
+  // The originals' ochre render; the renderer pales colours, so these are saturated on purpose.
+  const wallColor=rock?(B?[212,160,115]:[214,175,96])
+    :(B?[219,185,108]:[211,171,86]);
   const materials=[],m={};
   const mat=(key,name,color,extra={})=>{m[key]=materials.length;materials.push({name,color,...extra});};
   mat('wall','Clear coloured render',linear(wallColor));
@@ -300,5 +322,5 @@ export default async function make(row) {
   if(B)hip(g,m);else gable(g,m,{w:row.w-.05,d:g.bd+.4,cz:g.cz,eave:2.48,rise:1.35,cap:true});
   windows.forEach((win,i)=>window(m,g,win,i));
   porch(m,g);door(m,g);exhibit(m,g);services(m,g);
-  return {materials,textures:await bundleTextures()};
+  return {materials,textures:await bundleTextures(),bake:{strength:.15}};
 }

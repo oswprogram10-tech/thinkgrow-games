@@ -40,8 +40,9 @@ export async function bundleTextures() {
     ].map(([x,y,text,bg,fg])=>`<g transform="translate(${x} ${y})"><rect x="2" y="2" width="124" height="44" rx="5" fill="${bg}"/><text x="64" y="31" text-anchor="middle" font-size="${text.length>9?14:20}" fill="${fg}">${text}</text></g>`).join('');
     const atlas = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><g font-family="WenQuanYi Zen Hei, sans-serif">${signs}${maps}${small}</g></svg>`,512,512);
     const specimens = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128"><rect width="256" height="128" fill="${p.cream}"/><g stroke="${darkGreen}" stroke-width="2" fill="${p.sage}"><path d="M29 105V25M29 79Q4 73 14 53Q34 55 29 79M29 58Q50 49 53 33Q29 30 29 58M80 105V28M80 81Q58 69 64 52Q83 57 80 81M80 62Q105 54 107 33Q79 32 80 62"/></g><path d="M139 102L155 55L183 38L205 55L224 101Z" fill="${p.clay}"/><path d="M145 84L212 73M150 71L200 61M142 96L219 86" stroke="${p.butter}" stroke-width="5"/><path d="M152 113H215M15 113H108" stroke="${darkBlue}" stroke-width="3"/></svg>`,256,128);
+    const slate = PALETTE.charcoal.map((v,i)=>(v*.65+PALETTE.teal[i]*.35)*1.14);
     return [atlas, await woodTexture('oak',{size:128,marks:false}),
-      await roofTexture(PALETTE.navy.map(v=>v*.82),{rows:5,size:128}), specimens];
+      await roofTexture(slate,{rows:5,size:128}), specimens];
   })();
   return cache;
 }
