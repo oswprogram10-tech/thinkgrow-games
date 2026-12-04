@@ -105,18 +105,27 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const size = [all.max[0] - all.min[0], all.max[2] - all.min[2], all.max[1] - all.min[1]];
       if (size.some((v, k) => Math.abs(v - [row.w, row.d, row.h][k]) > 1e-5) || Math.abs(all.min[1]) > 1e-6 || Math.abs(all.min[0] + all.max[0]) > 1e-6 || Math.abs(all.min[2] + all.max[2]) > 1e-6) throw Error(`${row.short}: envelope mismatch`);
       const hashes = [];
-      for (const image of glb.json.images || []) {
+      for (const [imageIndex, image] of (glb.json.images || []).entries()) {
         const v = glb.json.bufferViews[image.bufferView], bytes = glb.bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength), meta = await sharp(bytes).metadata();
-        if (meta.width > 512 || meta.height > 512) throw Error('Oversized texture');
+        const limit = imageIndex === 0 ? 512 : 256;
+        if (meta.width > limit || meta.height > limit) throw Error('Oversized texture');
         hashes.push(createHash('sha256').update(bytes).digest('hex'));
       }
       if (textureHashes && JSON.stringify(hashes) !== JSON.stringify(textureHashes)) throw Error('Texture atlas not shared');
       textureHashes = hashes;
+      const sourcePane = [336, 10, 150, 51][rows.indexOf(row)], paneMaterial = glb.json.materials.findIndex(m => m.name.startsWith(`Source ${sourcePane}:`));
+      const pane = parts.find(p => p.material === paneMaterial);
+      if (!pane || Math.abs(pane.max[2] - row.entrance.z) > 1e-6 || Math.abs((pane.min[0] + pane.max[0]) / 2 - row.entrance.x) > 1e-6 || row.entrance.nx !== 0 || row.entrance.nz !== 1) throw Error(`${row.short}: entrance mismatch`);
+      for (const part of parts) {
+        if (part.positions.some(v => !Number.isFinite(v)) || part.normals.some(v => !Number.isFinite(v)) || part.indices.some(i => i < 0 || i >= part.positions.length / 3)) throw Error(`${row.short}: invalid geometry`);
+      }
+      const manifest = JSON.parse(readFileSync(`${REFINED}manifest/building-${row.short}.json`, 'utf8'));
+      if (manifest[row.id]?.file !== `ew3d-${row.short}.glb` || manifest[row.id]?.path !== row.path) throw Error(`${row.short}: manifest mismatch`);
       console.log(`${size.map(v => v.toFixed(3)).join(' x ')} (catalog ${row.w} x ${row.d} x ${row.h}), floor at ${all.min[1].toFixed(3)}; centered`);
     } else {
       console.log('materials', JSON.stringify(glb.json.materials));
       parts.flatMap(components).forEach((p, i) => console.log(JSON.stringify({ i, name: p.name, material: p.material, color: round(p.color), center: round(p.center), size: round(p.size), points: p.positions.length / 3 })));
     }
   }
-  if (final) console.log('PASS: catalog sizes, y=0, centered footprints, points, KB, textures, and shared texture hashes.');
+  if (final) console.log('PASS: catalog sizes, y=0, centered footprints, exact entrance panes and normals, valid geometry, points, KB, texture dimensions, shared texture hashes, and manifests.');
 }

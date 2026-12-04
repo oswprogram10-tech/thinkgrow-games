@@ -259,8 +259,8 @@ function taipeiFrames(parts, M) {
     box(M.wood, x, 1.46, 2.81, .58, .045, .25, { uv: .7 });
     box(M.navy, x, 1.64, 2.76, .23, .25, .055);
   }
-  const z = 1.15;
-  atlas(M.info, 12, 4, 4, 0, 28.1, z + .027, .49, .49);
+  box(M.navy, 0, 28.1, 1.185, .55, .55, .035);
+  atlas(M.info, 12, 4, 4, 0, 28.1, 1.207, .49, .49);
 }
 
 export default async function make(row) {

@@ -31,6 +31,8 @@ async function surfaces(R, L) {
   R.color('Navy equipment', rgb(P.navy)); R.color('Warm stone', rgb(P.sand)); R.color('Leaf mint', rgb(P.mint));
   R.color('Leaf sage', rgb(P.sage, 0.83)); R.color('Terracotta planters', rgb(P.clay)); R.color('Lamp light', rgb(P.butter));
   R.color('Clean original blue glass', [0.3763, 0.5972, 0.6308, 1]);
+  const displayGlass = R.color('Clear blue visitor display pane', [0.3763, 0.5972, 0.6308, 0.42]);
+  R.materials[displayGlass].alpha = 'blend';
   R.color('Recess shadow', rgb(P.charcoal, 0.62)); R.color('Steel details', [0.6308, 0.7231, 0.6939, 1]);
 }
 
@@ -168,6 +170,55 @@ function street(row, n, L, M) {
   cyl(M['Accent'], px, 0.21, pipeBack - 0.115, 0.032, 0.17, 'z');
 }
 
+function visitorDetails(row, n, L, M) {
+  // Shallow, framed exhibition windows: actual models and a lit information panel behind
+  // a single flat blue pane. Original opaque tower glazing is retained unchanged.
+  const x = n === 5 ? 2.08 : n === 6 ? 2.32 : n === 7 ? -2.05 : 0;
+  const y = n === 7 ? 1.4 : n === 8 ? 1.43 : 1.29;
+  const wall = n === 8 ? 2.43 : L.wall, w = 0.86, h = 1.02, back = wall + 0.055, front = wall + 0.27;
+  if (n === 8) {
+    box(M['Navy equipment'], x, 0.535, wall + 0.16, 0.55, 0.75, 0.27);
+    box(M['Warm stone'], x, 0.205, wall + 0.16, 0.70, 0.09, 0.35);
+  } else {
+    // The full backing and two fasteners meet the original wall, including its narrow windows.
+    box(M['Steel details'], x, y, wall + 0.027, w + 0.12, h + 0.12, 0.054);
+  }
+  box(M['Ivory trim'], x, y, back, w + 0.1, h + 0.1, 0.026);
+  for (const s of [-1, 1]) {
+    box(M['Accent'], x + s * (w / 2 + 0.025), y, (front + back) / 2, 0.05, h + 0.1, front - back + 0.03);
+    box(M['Accent'], x, y + s * (h / 2 + 0.025), (front + back) / 2, w, 0.05, front - back + 0.03);
+  }
+  box(M['Oak bench slats'], x, y - 0.35, back + 0.095, w - 0.07, 0.035, 0.17);
+  for (const [dx, height, width] of [[-0.25, 0.24, 0.10], [-0.08, 0.40, 0.10], [0.09, 0.31, 0.10], [0.25, 0.18, 0.11]]) {
+    box(M['Steel details'], x + dx, y - 0.332 + height / 2, back + 0.1, width, height, 0.09);
+    box(M['Brass fittings'], x + dx, y - 0.332 + height + 0.015, back + 0.1, width * 0.7, 0.03, 0.065);
+    for (let yy = 0.07; yy < height - 0.03; yy += 0.08) box(M['Clean original blue glass'], x + dx, y - 0.332 + yy, back + 0.15, width * 0.7, 0.025, 0.008);
+  }
+  cell(M['Neighbourhood labels'], x, y + 0.28, back + 0.018, 0.69, 0.23, n === 8 ? 10 : 9);
+  box(M['Lamp light'], x, y + h / 2 - 0.035, back + 0.1, 0.62, 0.022, 0.055);
+  // Two curtain edges, kept separate from the clear glass and the case frame.
+  for (const s of [-1, 1]) box(M['Ivory trim'], x + s * (w / 2 - 0.045), y, front - 0.03, 0.04, h - 0.04, 0.012);
+  decal(M['Clear blue visitor display pane'], x, y, front + 0.004, w - 0.015, h - 0.015, '+z');
+
+  if (n === 5 || n === 8) {
+    // A slim striped valance below the original gabled entrance; the roof is untouched.
+    const ww = L.door + 0.22, zz = n === 5 ? 3.405 : 3.027;
+    for (let i = 0; i < 10; i++) box(M[i % 2 ? 'Ivory trim' : 'Accent'], row.entrance.x - ww / 2 + (i + 0.5) * ww / 10, 2.36, zz, ww / 10, 0.06, 0.022);
+  }
+
+  if (n === 6 || n === 7) {
+    const tx = n === 6 ? 3.63 : -2.72, tz = n === 6 ? -1.5 : 1.35, roof = n === 6 ? 2.26 : 3.66;
+    cyl(M['Steel details'], tx, roof + 0.235, tz, 0.22, 0.47, 'y', 10);
+    for (const yy of [0.07, 0.38]) cyl(M['Ivory trim'], tx, roof + yy, tz, 0.228, 0.035, 'y', 10);
+    cyl(M['Accent'], tx, roof + 0.49, tz, 0.24, 0.04, 'y', 10);
+    cyl(M['Steel details'], tx + 0.09, roof + 0.535, tz, 0.035, 0.05);
+  } else if (n === 8) {
+    // A roof intake on the original horizontal bridge, safely below the twin crowns.
+    box(M['Steel details'], 0, 13.89, -0.32, 0.31, 0.18, 0.26);
+    for (let i = 0; i < 3; i++) box(M['Navy equipment'], 0, 13.84 + i * 0.045, -0.457, 0.22, 0.016, 0.014);
+  }
+}
+
 function landmarkDetail(n, L, groups, M) {
   if (n === 5) {
     const shells = groups.filter((g) => g.max[1] === 27 && g.min[1] > 2.3 && g.min[1] < 3 && g.positions.length < 100);
@@ -216,6 +267,7 @@ export default async function make(row) {
   entrance(row, n, L, R.ids);
   street(row, n, L, R.ids);
   landmarkDetail(n, L, groups, R.ids);
+  visitorDetails(row, n, L, R.ids);
   exactEnvelope(row);
   return { materials: R.materials, textures: R.textures, bake: { strength: 0.15 } };
 }
