@@ -40,8 +40,8 @@ async function createMaterials(airport, expanded) {
   else if (!expanded) wall = mix(PALETTE.cream, PALETTE.peach, 0.28);
   else wall = mix(PALETTE.butter, PALETTE.peach, 0.30);
   const roof = airport
-    ? (expanded ? mix(PALETTE.navy, PALETTE.sky, 0.25) : mix(PALETTE.navy, PALETTE.teal, 0.27))
-    : (expanded ? mix(PALETTE.navy, PALETTE.teal, 0.31) : mix(PALETTE.navy, PALETTE.teal, 0.40));
+    ? (expanded ? [79, 113, 138] : [89, 120, 130])
+    : (expanded ? [82, 119, 133] : [96, 122, 128]);
   const primary = airport
     ? (expanded ? [72, 119, 157] : [78, 143, 158])
     : (expanded ? [65, 126, 139] : [73, 142, 130]);

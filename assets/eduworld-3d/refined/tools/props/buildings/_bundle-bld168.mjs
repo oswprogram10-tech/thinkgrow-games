@@ -37,7 +37,7 @@ function atlasCell(part, rect) {
 }
 
 function makeMaterials(aerial, big, texture) {
-  const wallColor = aerial ? (big ? P.lilac : P.sky) : (big ? P.peach : P.butter);
+  const wallColor = aerial ? (big ? [188, 162, 222] : [148, 194, 224]) : (big ? P.peach : P.butter);
   const doorColor = aerial ? (big ? P.teal : P.navy) : (big ? P.navy : P.teal);
   const materials = [
     { name: 'clear pastel museum render', color: rgba(wallColor) },
@@ -54,8 +54,9 @@ function makeMaterials(aerial, big, texture) {
     { name: 'terracotta and coral details', color: rgba(aerial ? P.blush : P.clay) },
     { name: 'museum miniature exhibits', color: rgba(aerial ? P.sky : P.teal) },
     { name: 'shared Korean museum signs', texture: 0 },
+    { name: 'clear cream drum, rooftop block and entablature', color: rgba([236, 216, 170]) },
   ];
-  return { materials, M: { wall: 0, trim: 1, stone: 2, roof: 3, roofEdge: 4, door: 5, accent: 6, brass: 7, glass: 8, metal: 9, leaf: 10, pot: 11, exhibit: 12, sign: 13 } };
+  return { materials, M: { wall: 0, trim: 1, stone: 2, roof: 3, roofEdge: 4, door: 5, accent: 6, brass: 7, glass: 8, metal: 9, leaf: 10, pot: 11, exhibit: 12, sign: 13, body: 14 } };
 }
 
 function sourceMat(p, M, canopy) {
@@ -68,7 +69,8 @@ function sourceMat(p, M, canopy) {
   if (close(c[0], 0.138, 0.035)) return s[1] > 1.15 && at[1] < 1.7 ? M.door : M.accent;
   if (close(c[0], 0.863, 0.04)) {
     if (canopy && p === canopy) return M.accent;
-    return s[1] > 2.5 ? M.wall : M.trim;
+    if (s[1] > 2.5) return M.wall;
+    return s[1] > 0.5 && Math.max(s[0], s[2]) > 1.0 ? M.body : M.trim;
   }
   if (close(c[0], 0.947, 0.04)) return s[0] > 2.5 && s[1] > 2 ? M.landmark : M.trim;
   return M.trim;
@@ -198,13 +200,38 @@ function roofTank(M, row, wall, aerial) {
   }
 }
 
+function normalizeBounds(row) {
+  const parts = allParts(), solids = parts.filter((p) => !p.decal);
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const p of solids) for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+    min[k] = Math.min(min[k], p.positions[i + k]);
+    max[k] = Math.max(max[k], p.positions[i + k]);
+  }
+  const target = [row.w, row.h, row.d], scale = target.map((v, k) => v / (max[k] - min[k]));
+  const center = [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2];
+  for (const p of parts) {
+    for (let i = 0; i < p.positions.length; i += 3) {
+      for (let k = 0; k < 3; k++) p.positions[i + k] = (p.positions[i + k] - center[k]) * scale[k];
+      if (p.normals?.length) {
+        const n = [p.normals[i] / scale[0], p.normals[i + 1] / scale[1], p.normals[i + 2] / scale[2]], length = Math.hypot(...n) || 1;
+        p.normals[i] = n[0] / length; p.normals[i + 1] = n[1] / length; p.normals[i + 2] = n[2] / length;
+      }
+    }
+    const pmin = [Infinity, Infinity, Infinity], pmax = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+      pmin[k] = Math.min(pmin[k], p.positions[i + k]); pmax[k] = Math.max(pmax[k], p.positions[i + k]);
+    }
+    p.box = { min: pmin, max: pmax };
+  }
+}
+
 export default async function make(row) {
   const aerial = row.short.includes('-03-'), big = row.short.includes('-b-v1');
   const { w: W, d: D, h: H } = row;
   const texture = await signSheet();
   const { materials, M } = makeMaterials(aerial, big, texture);
   M.landmark = materials.length;
-  materials.push({ name: 'warm cream landmark entrance', color: rgba(P.cream) });
+  materials.push({ name: 'warm cream landmark entrance', color: rgba([236, 216, 170]) });
   M.bulb = materials.length;
   materials.push({ name: 'warm entry lamp glass', color: rgba(P.butter) });
   const source = pieces(readGlb(`${ORIGINALS}/${row.short}.glb`));
@@ -289,5 +316,6 @@ export default async function make(row) {
     for (let i = 0; i < 3; i++) box(M.trim, vX, 3.43 + i * 0.035, vZ + 0.19, 0.25, 0.012, 0.012);
   }
 
+  normalizeBounds(row);
   return { materials, textures: [texture], bake: { strength: 0.15 } };
 }
