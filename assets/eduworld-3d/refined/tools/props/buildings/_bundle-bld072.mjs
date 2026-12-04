@@ -287,12 +287,26 @@ async function makeShop(row, kind) {
   return { materials: S.materials, textures: S.textures, bake: { rays: 48, far: 1.0, strength: 0.18 } };
 }
 
+function shopShell(M, cx, bodyW, bodyD, front, back, top, doorX, doorW = 1.02, doorH = 2.15) {
+  const bottom = 0.18, thick = 0.16, edgeL = cx - bodyW / 2, edgeR = cx + bodyW / 2;
+  const centerZ = (front + back) / 2;
+  // A hollow U-shaped masonry shell leaves an actual doorway through the front wall.
+  box(M.wall, edgeL + thick / 2, (bottom + top) / 2, centerZ, thick, top - bottom, bodyD, { uv: 1.8, res: 1.0 });
+  box(M.wall, edgeR - thick / 2, (bottom + top) / 2, centerZ, thick, top - bottom, bodyD, { uv: 1.8, res: 1.0 });
+  box(M.wall, cx, (bottom + top) / 2, back + thick / 2, bodyW - 2 * thick, top - bottom, thick, { uv: 1.8, res: 1.0 });
+  const leftEnd = doorX - doorW / 2, rightStart = doorX + doorW / 2;
+  const leftW = leftEnd - (edgeL + thick), rightW = edgeR - thick - rightStart;
+  if (leftW > 0.05) box(M.wall, (edgeL + thick + leftEnd) / 2, (bottom + top) / 2, front - thick / 2, leftW, top - bottom, thick, { uv: 1.8, res: 1.0 });
+  if (rightW > 0.05) box(M.wall, (rightStart + edgeR - thick) / 2, (bottom + top) / 2, front - thick / 2, rightW, top - bottom, thick, { uv: 1.8, res: 1.0 });
+  if (top > doorH) box(M.wall, doorX, (doorH + top) / 2, front - thick / 2, doorW, top - doorH, thick, { uv: 1.8, res: 1.0 });
+}
+
 function makeLowShop(S, row) {
   const { W, D, H, entry, M, kids, signTexture } = S, ex = entry.x, ez = entry.z;
-  const bodyW = W * 0.86, bodyD = D * 0.76, front = ez - 0.72, back = front - bodyD, centerZ = (front + back) / 2;
+  const bodyW = W * 0.82, bodyD = D * 0.76, front = ez - 0.72, back = front - bodyD, centerZ = (front + back) / 2;
   const eaveY = H - 0.70;
   box(M.stone, 0, 0.09, centerZ, bodyW + 0.12, 0.18, bodyD + 0.12);
-  box(M.wall, 0, (0.18 + eaveY) / 2, centerZ, bodyW, eaveY - 0.18, bodyD);
+  shopShell(M, 0, bodyW, bodyD, front, back, eaveY, ex);
   box(M.ivory, 0, 0.30, centerZ, bodyW + 0.08, 0.10, bodyD + 0.08);
   hipRoof(M.roof, 0, 0, W, D, eaveY, H, W * 0.20);
   for (const z of [-D / 2 + 0.035, D / 2 - 0.035]) box(M.roofEdge, 0, eaveY - 0.015, z, W, 0.10, 0.07);
@@ -307,9 +321,9 @@ function makeLowShop(S, row) {
   windowOnFace(M, '+x', right, 1.30, 1.40, 0.92, 1.05, 3, { shutter: false });
   windowOnFace(M, '-x', left, -0.42, 1.42, 1.08, 1.08, 2, { shutter: false });
   windowOnFace(M, '-z', back, 1.40, 1.43, 0.85, 0.76, 3, { shutter: false });
-  entranceExtras(M, row, front, entry, signTexture, false);
+  entranceExtras(M, row, front, entry, M.sign, false);
   makeCanopy(S, row, front, bodyW, false);
-  makeSign(M, ex, 2.78, D / 2 - 0.14, Math.min(2.70, W * 0.56), 0.55, signTexture);
+  makeSign(M, ex, 2.78, front + 0.035, Math.min(2.70, W * 0.56), 0.55, M.sign);
   // A small sage air vent remains on the back roof slope, below the original ridge.
   const vx = 0.72, vz = -D * 0.40, slopeY = eaveY + (H - eaveY) * (1 - Math.abs(vz) / (D / 2));
   box(M.roofEdge, vx, slopeY + 0.018, vz, 0.32, 0.045, 0.30);
