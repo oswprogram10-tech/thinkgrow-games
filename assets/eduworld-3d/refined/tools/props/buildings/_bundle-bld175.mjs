@@ -90,12 +90,14 @@ function barrelEndWall(row, z, eave, rise, thickness, normalZ) {
   const yAt = x => eave + rise * Math.sqrt(Math.max(0, 1 - (x / half) ** 2)) - thickness;
   for (let i = 0; i < n; i++) {
     const x0 = -half + row.w * i / n, x1 = -half + row.w * (i + 1) / n;
-    face(M.wall, [[x0, eave, z], [x0, yAt(x0), z], [x1, yAt(x1), z], [x1, eave, z]], [0, 0, normalZ]);
+    // The barrel roof is an enclosed auditorium shell. Fill the complete arched
+    // end rather than drawing only a narrow rim beneath the roof.
+    face(M.wall, [[x0, .17, z], [x0, yAt(x0), z], [x1, yAt(x1), z], [x1, .17, z]], [0, 0, normalZ]);
   }
 }
 function sign(cell, x, y, z, w, h, facing = '+z') {
-  const p = decal(M.sign, x, y, z, w, h, facing), u = (cell % 2) / 2, v = Math.floor(cell / 2) / 2;
-  for (let i = 0; i < p.uvs.length; i += 2) { p.uvs[i] = u + p.uvs[i] / 2; p.uvs[i + 1] = v + p.uvs[i + 1] / 2; }
+  const p = decal(M.sign, x, y, z, w, h, facing);
+  for (let i = 1; i < p.uvs.length; i += 2) p.uvs[i] = (cell + p.uvs[i]) / 4;
   return p;
 }
 function frontWindow(x, y, z, w, h, m) {
@@ -113,18 +115,20 @@ function frontWindow(x, y, z, w, h, m) {
   B(M.accent, x + w * .39, y, z + .069, w * .10, h * .82, .009);
   B(m, x, y - h * .32, z + .068, w * .36, .035, .01);
 }
-function sideWindow(x, y, z, w, h) {
-  B(M.trim, x, y, z, .075, h + .14, w + .14);
-  B(M.glass, x + .044, y, z, .018, h, w);
-  B(M.post, x + .063, y, z - w / 2 - .015, .035, h + .02, .045);
-  B(M.post, x + .063, y, z + w / 2 + .015, .035, h + .02, .045);
-  B(M.post, x + .063, y - h / 2 - .015, z, .035, .045, w + .08);
-  B(M.post, x + .063, y + h / 2 + .015, z, .035, .045, w + .08);
-  B(M.post, x + .075, y, z, .03, h, .035);
-  B(M.trim, x + .085, y - h / 2 - .105, z, .18, .075, w + .24);
-  B(M.accent, x + .027, y, z - w * .37, .009, h * .8, w * .11);
+function sideWindow(x, y, z, w, h, outward) {
+  // x is the outside plane of the notched wall; separate rails leave a clean
+  // inset for the flat green pane, while every part stays inside the bounds.
+  const frameX = x - outward * .02;
+  B(M.trim, frameX, y, z - w / 2 - .035, .04, h + .12, .055);
+  B(M.trim, frameX, y, z + w / 2 + .035, .04, h + .12, .055);
+  B(M.trim, frameX, y - h / 2 - .035, z, .04, .055, w + .12);
+  B(M.trim, frameX, y + h / 2 + .035, z, .04, .055, w + .12);
+  B(M.glass, x - outward * .002, y, z, .003, h, w);
+  B(M.post, x - outward * .003, y, z, .006, h, .035);
+  B(M.trim, x - outward * .04, y - h / 2 - .07, z, .08, .06, w + .20);
+  B(M.accent, x - outward * .005, y, z - w * .37, .002, h * .8, w * .11);
 }
-function plant(x, z, ground = 0.10) {
+function plant(x, z, ground = 0) {
   cylinder(M.accent, x, ground + .13, z, .15, .26, { seg: 8, res: 2 });
   cylinder(M.trim, x, ground + .267, z, .155, .025, { seg: 8, res: 2 });
   cylinder(M.leaf, x, ground + .48, z, .022, .42, { seg: 8, res: 2 });
@@ -146,56 +150,75 @@ function numberPlate(x, y, z, side = false) {
   }
 }
 function porch(row, cfg, kind, isB, zWall, dHalf, cell) {
-  const ex = row.entrance.x, ez = row.entrance.z, canopyFront = dHalf - .02;
-  const w = 4.25, xL = ex - w / 2, xR = ex + w / 2, z0 = zWall - .04, z1 = canopyFront;
-  // The original wide, shallow green front portico is retained on posts.
-  B(M.canopy, ex, 2.58, (z0 + z1) / 2, w, .16, z1 - z0);
-  B(M.trim, ex, 2.69, z1 - .05, w + .06, .08, .12);
-  for (const x of [xL + .14, xR - .14]) {
-    B(M.post, x, 1.34, ez - .10, .15, 2.38, .18);
-    B(M.trim, x, .22, ez - .10, .23, .13, .24);
-    B(M.trim, x, 2.49, ez - .10, .23, .13, .24);
-    // Small connected console brackets, tucked beneath the canopy.
-    B(M.brass, x + (x < ex ? .10 : -.10), 2.37, ez - .03, .08, .12, .18);
+  const ex = row.entrance.x, ez = row.entrance.z;
+  // The catalog has two entrance-block proportions. B widens and deepens the
+  // same lobby, while the door remains at the recorded entrance point.
+  const opera = kind === 'opera';
+  const blockW = isB ? (opera ? 5.5809 : 5.0434) : (opera ? 3.906 : 3.546);
+  const blockD = isB ? 1.50 : .95;
+  const blockFront = ez - .20, blockBack = blockFront - blockD;
+  const roofW = blockW + .40, roofBack = blockBack - .20, roofFront = blockFront + .20;
+  const xL = ex - blockW / 2, xR = ex + blockW / 2;
+  const parapetW = roofW + .10;
+
+  // Solid projecting lobby body, its low roof, and the cream parapet rails
+  // visible around the roof edge in the original.
+  B(M.wall, ex, (0.18 + 2.28) / 2, (blockBack + blockFront) / 2, blockW, 2.10, blockD);
+  B(M.stone, ex, .10, (blockBack + blockFront) / 2, blockW + .15, .20, blockD + .15);
+  B(M.roof, ex, 2.345, (roofBack + roofFront) / 2, roofW, .13, roofFront - roofBack);
+  const railH = .28, railY = 2.42, rail = .10;
+  for (const x of [ex - parapetW / 2 + rail / 2, ex + parapetW / 2 - rail / 2]) B(M.trim, x, railY, (blockBack + blockFront) / 2, rail, railH, blockD + .40);
+  for (const z of [roofBack - .05, roofFront + .05]) B(M.trim, ex, railY, z, parapetW, railH, rail);
+
+  // A shallow green canopy projects from the lobby's front, with its own
+  // cream edge. Its front edge stays inside the catalog entrance footprint.
+  const canopyBack = blockFront - .05, canopyFront = dHalf, canopyW = blockW + .25;
+  B(M.canopy, ex, 2.115, (canopyBack + canopyFront) / 2, canopyW, .15, canopyFront - canopyBack);
+  B(M.trim, ex, 2.205, canopyFront - .055, canopyW + .06, .08, .11);
+
+  // Two framed rehearsal windows and a dark, saturated double door sit on the
+  // lobby face, with every pane offset in front of its frame.
+  const frontZ = blockFront, windowY = 1.165;
+  const windowW = isB ? (opera ? 1.284 : 1.160) : (opera ? .900 : .816);
+  const windowOffset = isB ? (opera ? 1.674 : 1.513) : (opera ? 1.172 : 1.064);
+  frontWindow(ex - windowOffset, windowY, frontZ, windowW, 1.10, M.accent);
+  frontWindow(ex + windowOffset, windowY, frontZ, windowW, 1.10, M.accent);
+
+  const doorW = .96, doorZ = ez - .095;
+  B(M.trim, ex, 1.15, doorZ, 1.12, 2.18, .12);
+  for (const s of [-1, 1]) {
+    B(M.door, ex + s * .235, 1.12, doorZ + .07, .43, 1.96, .05);
+    B(M.glass, ex + s * .235, 1.69, doorZ + .101, .28, .40, .016);
+    B(M.brass, ex + s * .235, 1.08, doorZ + .112, .025, .44, .018);
+    B(M.brass, ex + s * .335, 1.06, doorZ + .118, .025, .09, .023);
   }
-  // Recessed portal cheeks connect the front wall to the door at the catalog approach.
-  const doorW = .90, tunnel = ez - zWall;
-  for (const s of [-1, 1]) B(M.wall, ex + s * (doorW / 2 + .045), 1.12, (zWall + ez) / 2, .13, 2.05, Math.max(.12, tunnel));
-  B(M.trim, ex, 2.14, (zWall + ez) / 2, doorW + .25, .16, Math.max(.12, tunnel));
-  // Dark saturated door leaf, inset glazing, brass push rail and separated surround.
-  const doorZ = ez - .055;
-  B(M.trim, ex, 1.10, doorZ, 1.04, 2.12, .10);
-  B(M.door, ex, 1.08, doorZ + .06, .84, 1.92, .045);
-  B(M.glass, ex, 1.68, doorZ + .088, .55, .40, .014);
-  B(M.brass, ex - .295, 1.68, doorZ + .105, .025, .46, .02);
-  B(M.brass, ex + .295, 1.68, doorZ + .105, .025, .46, .02);
-  for (const dx of [-.22, -.08, .08, .22]) B(M.accent, ex + dx, .94, doorZ + .089, .018, .58, .012);
-  B(M.brass, ex + .27, 1.01, doorZ + .119, .20, .034, .025);
-  B(M.brass, ex + .19, 1.01, doorZ + .13, .035, .075, .026);
-  B(M.trim, ex, .12, ez - .01, 1.20, .11, .30);
-  B(M.stone, ex, .08, ez + .25, 1.34, .16, .40);
-  B(M.trim, ex, .17, ez + .25, 1.20, .035, .34);
-  // Fascia-mounted Korean venue board sits slightly ahead of its backing.
-  B(M.trim, ex, 2.78, z1 - .055, 3.56, .54, .10);
-  B(M.sign, ex, 2.78, z1 - .002, 3.40, .43, .012);
-  sign(cell, ex, 2.78, z1 + .006, 3.40, .43);
-  // Door lamp, showtimes plaque, and a clear venue number plate.
-  B(M.dark, ex - .63, 2.05, ez - .01, .19, .23, .10);
-  B(M.brass, ex - .63, 2.05, ez + .048, .13, .15, .018);
-  numberPlate(ex + .68, 1.99, z1 - .06);
-  B(M.trim, ex - .66, 1.52, ez + .018, .36, .48, .035);
-  B(M.accent, ex - .66, 1.52, ez + .039, .28, .38, .012);
-  B(M.trim, ex - .66, 1.52, ez + .05, .02, .25, .008);
-  // Small theatre-program easel and a compact recycling bin beside the portico.
-  const boardX = ex - 2.55;
+  B(M.trim, ex, .17, frontZ + .03, 1.22, .12, .32);
+  B(M.stone, ex, .08, ez + .25, 1.40, .16, .40);
+  B(M.trim, ex, .17, ez + .25, 1.25, .035, .34);
+
+  // Fascia-mounted Korean venue board sits slightly ahead of the canopy edge.
+  const signZ = ez - .12, signW = Math.min(blockW - .45, 3.80);
+  B(M.trim, ex, 2.695, signZ, signW + .12, .75, .10);
+  sign(cell, ex, 2.695, signZ + .056, signW, .63);
+
+  // Door lamp, showtimes plaque, number plate, program easel, recycling bin,
+  // and planters make the lobby read as a lived-in neighbourhood venue.
+  B(M.dark, ex - .63, 2.05, frontZ + .02, .19, .23, .10);
+  B(M.brass, ex - .63, 2.05, frontZ + .078, .13, .15, .018);
+  numberPlate(ex + blockW / 2 - .30, 1.99, frontZ + .02);
+  B(M.trim, ex - blockW / 2 + .28, 1.52, frontZ + .045, .36, .48, .035);
+  B(M.accent, ex - blockW / 2 + .28, 1.52, frontZ + .066, .28, .38, .012);
+  B(M.trim, ex - blockW / 2 + .28, 1.52, frontZ + .078, .02, .25, .008);
+  const boardX = isB ? xR + .55 : xL - .44;
   B(M.dark, boardX, .68, ez + .20, .48, .67, .08);
   B(M.trim, boardX, 1.04, ez + .20, .51, .07, .10);
   B(M.accent, boardX, .71, ez + .247, .36, .40, .018);
   for (const s of [-1, 1]) B(M.brass, boardX + s * .18, .30, ez + .27, .035, .48, .035);
-  B(M.accent, ex + 2.52, .37, ez + .13, .34, .55, .34);
-  B(M.trim, ex + 2.52, .67, ez + .13, .36, .045, .36);
-  B(M.dark, ex + 2.52, .61, ez + .306, .19, .065, .018);
-  plant(xL - .23, ez + .10); plant(xR + .23, ez + .10);
+  const binX = isB ? xR + 1.18 : xR + .44;
+  B(M.accent, binX, .37, ez + .13, .34, .55, .34);
+  B(M.trim, binX, .67, ez + .13, .36, .045, .36);
+  B(M.dark, binX, .61, ez + .306, .19, .065, .018);
+  plant(isB ? xR + 1.78 : xL - .98, ez + .10); plant(isB ? xR + 2.23 : xR + .98, ez + .10);
 }
 function mainShell(row, cfg, isB) {
   const W = row.w, D = row.d, e = row.entrance, zBack = -D / 2 + .12, zFront = e.z - .88;
@@ -203,11 +226,30 @@ function mainShell(row, cfg, isB) {
   // The close-fitting floor slab and three original perimeter walls leave the broad front porch open.
   B(M.stone, 0, .10, (zBack + zFront) / 2, W, .20, bodyDepth);
   B(M.wall, 0, (.17 + wallTop) / 2, zBack + .09, W, wallTop - .17, .18);
-  for (const s of [-1, 1]) B(M.wall, s * (W / 2 - .09), (.17 + wallTop) / 2, midZ, .18, wallTop - .17, bodyDepth);
+  const sideWindowZs = [midZ - 2.0, midZ, midZ + 2.0], openingHalf = .58, openingBottom = 1.84, openingTop = 2.96;
+  for (const s of [-1, 1]) {
+    const sideX = s * (W / 2 - .09);
+    if (s < 0) {
+      B(M.wall, sideX, (.17 + wallTop) / 2, midZ, .18, wallTop - .17, bodyDepth);
+      continue;
+    }
+    // Leave three correctly sized apertures instead of burying flat window
+    // inserts behind a continuous wall. Four jamb strips preserve the facade.
+    B(M.wall, sideX, (.17 + openingBottom) / 2, midZ, .18, openingBottom - .17, bodyDepth);
+    B(M.wall, sideX, (openingTop + wallTop) / 2, midZ, .18, wallTop - openingTop, bodyDepth);
+    let cursor = zBack;
+    for (const z of sideWindowZs) {
+      const start = z - openingHalf, end = z + openingHalf;
+      B(M.wall, sideX, (.17 + wallTop) / 2, (cursor + start) / 2, .18, wallTop - .17, start - cursor);
+      cursor = end;
+    }
+    B(M.wall, sideX, (.17 + wallTop) / 2, (cursor + zFront) / 2, .18, wallTop - .17, zFront - cursor);
+  }
   const gap = .57, xLeft = -W / 2, xRight = W / 2, ex = e.x;
-  B(M.wall, (xLeft + ex - gap) / 2, (.17 + wallTop) / 2, zFront - .09, ex - gap - xLeft, wallTop - .17, .18);
-  B(M.wall, (ex + gap + xRight) / 2, (.17 + wallTop) / 2, zFront - .09, xRight - ex - gap, wallTop - .17, .18);
-  B(M.wall, ex, (2.18 + wallTop) / 2, zFront - .09, gap * 2, wallTop - 2.18, .18);
+  // The source has a continuous rear wall behind the projecting lobby. The
+  // lobby covers its lower centre, leaving the upper wall and side returns
+  // visible around the entrance landmark.
+  B(M.wall, 0, (.17 + wallTop) / 2, zFront - .09, W, wallTop - .17, .18);
   // Continuous warm base course and inner pale reveal at the front opening.
   B(M.trim, 0, .28, zFront + .012, W - .08, .20, .055);
   B(M.accent, 0, .48, zBack + .20, W - .38, .045, .025);
@@ -220,17 +262,12 @@ function mainShell(row, cfg, isB) {
     barrelEndWall(row, zBack - .005, 3.98, 1.47, .16, -1);
   }
   else roofGable(row, cfg, roofBack, roofFront, roofCenter, 3.55, 4.28);
-  // Three framed front windows flanking the portico read as lit rehearsal rooms.
-  const wy = 1.28, windowW = 1.02, windowH = 1.13;
-  frontWindow(ex - 1.34, wy, zFront + .01, windowW, windowH, M.accent);
-  frontWindow(ex + 1.34, wy, zFront + .01, windowW, windowH, M.accent);
   // The source has a row of three high windows on the right flank and a plain rear wall.
-  const sideX = W / 2 - .18;
-  for (const z of [midZ - 2.0, midZ, midZ + 2.0]) sideWindow(sideX, 2.40, z, .88, .68);
+  for (const z of sideWindowZs) sideWindow(W / 2, 2.40, z, .88, .68, 1);
   // Back and side corners retain the original solid silhouette, with attached drain leaders.
   for (const s of [-1, 1]) {
     const x = s * (W / 2 - .075), z = zBack + .30;
-    cylinder(M.trim, x, wallTop / 2, z, .038, wallTop - .20, { seg: 8, res: 5 });
+    cylinder(M.trim, s * (W / 2 - .04), wallTop / 2, z + .035, .038, wallTop - .20, { seg: 8, res: 5 });
     B(M.trim, x, .42, z + .12, .12, .045, .15);
     B(M.trim, x, wallTop - .24, z + .12, .12, .045, .15);
   }
@@ -291,8 +328,8 @@ export async function makeTheatre(row, kind) {
   const cell = kind === 'opera' ? (isB ? 1 : 0) : (isB ? 3 : 2);
   const materials = [
     { name: 'Flat warm theatre plaster', color: RGB(cfg.wall) }, { name: 'Cream architectural trim', color: RGB(cfg.trim) },
-    { name: 'Original slate roof', color: RGB(cfg.roof) }, { name: 'Roof monitor enamel', color: RGB(cfg.tower) },
-    { name: 'Clean flat coloured glazing', color: RGB(cfg.glass) }, { name: 'Saturated entrance door', color: RGB(cfg.door) },
+    { name: 'Original dark slate roof', color: [.1221, .1779, .2016, 1] }, { name: 'Roof monitor enamel', color: RGB(cfg.tower) },
+    { name: 'Clean flat original green glazing', color: [.3467, .6240, .5583, 1] }, { name: 'Saturated entrance door', color: RGB(cfg.door).map((v, i) => i < 3 ? v * .55 : v) },
     { name: 'Portico and theatre fascia', color: RGB(cfg.canopy) }, { name: 'Painted frames and mullions', color: RGB(cfg.trim) },
     { name: 'Dark hardware and vent slots', color: RGB(P.charcoal) }, { name: 'Warm brass hardware', color: RGB(P.brass) },
     { name: 'Korean venue sign atlas', texture: 0 }, { name: 'Warm stone steps and sill', color: RGB(P.sand) },
@@ -303,5 +340,7 @@ export async function makeTheatre(row, kind) {
   porch(row, cfg, kind, isB, geom.zFront, row.d / 2, cell);
   rooftop(row, cfg, isB, geom);
   sideLife(row, cfg, isB, geom, cell);
-  return { materials, textures: [await drawing(SIGN_ATLAS, 512, 256)] };
+  // The source render is bright and clear; the many attached lobby parts would
+  // otherwise over-darken the pastel walls under the default bake.
+  return { materials, textures: [await drawing(SIGN_ATLAS, 512, 256)], bake: { strength: 0.15 } };
 }
