@@ -227,9 +227,9 @@ function ac(x,back,y=1.05) {
 
 function rack(x,z,{glass=false,width=2.325,height=2.79,floor=0}={}) {
   const t=0.1085;
-  for(const dx of [-width/2,width/2]) box(M.roof,x+dx,height/2,z,t,height,0.93);
+  for(const dx of [-width/2,width/2]) box(M.roof,x+dx,(height+floor)/2,z,t,height-floor,0.93);
   for(let level=0;level<3;level++) {
-    const sy=0.2325+0.93*level;
+    const sy=Math.max(floor+0.020,0.2325+0.93*level);
     box(M.trim,x,sy+0.05425,z,width,0.1085,0.93);
     const bottom=Math.max(floor+0.04,sy+0.124);
     for(let col=0;col<3;col++) {
@@ -304,6 +304,18 @@ function asphalt(row) {
   // Inspection ladder stays against the large silo, not suspended in space.
   for(const dx of [-0.16,0.16]) box(M.navy,-2.53425+dx,1.49,1.046,0.035,1.83,0.035);
   for(let i=0;i<7;i++) box(M.steel,-2.53425,0.65+i*0.26,1.071,0.35,0.035,0.035);
+  // A continuous low manifold joins the small vessel to the mixing silo.
+  cyl(M.navy,0.2635,0.38,1.105,0.044,2.9615,{axis:'x',seg:10});
+  for(const [x,zz] of [[-1.21675,0.995],[1.74375,1.025]]) {
+    cyl(M.navy,x,0.38,zz,0.044,2*(1.105-zz),{axis:'z',seg:10});
+    cyl(M.trim,x,0.38,1.105,0.075,0.08,{axis:'x',seg:10});
+  }
+  for(const x of [-0.13,0.67]) {
+    cyl(M.steel,x,0.49,1.105,0.018,0.22,{seg:8});
+    cyl(M.navy,x,0.62,1.122,0.083,0.045,{axis:'z',seg:12});
+    cyl(M.trim,x,0.62,1.150,0.063,0.015,{axis:'z',seg:12});
+    bar(M.navy,[x,0.62,1.162],[x+0.028,0.65,1.162],0.012);
+  }
   mainSign(0,-0.11,2.39,-0.193,2.42);
   ac(0.60,cfg.back,1.28);
   plant(-1.14,1.61); bin(1.80,1.49); bench(0.03,1.36,0.12,1.02);
@@ -332,6 +344,21 @@ function brick(row) {
     box(M.trim,x,1.01,-0.46,0.032,0.045,0.68);
   }
   label(9,0.45,0.46,0.004,0.72,0.27);
+  for(const x of [-0.45,0.45,1.35]) {
+    cyl(M.navy,x,0.655,0.014,0.056,0.026,{axis:'z',seg:8});
+    cyl(M.clay,x,0.655,0.033,0.034,0.014,{axis:'z',seg:8});
+  }
+  // An inspector's compact desk, with a screen, logbook and stool.
+  for(const x of [1.79,2.35]) for(const z of [0.91,1.29]) box(M.navy,x,0.47,z,0.04,0.70,0.04);
+  box(M.wood,2.07,0.855,1.10,0.76,0.07,0.54);
+  box(M.navy,2.19,0.94,1.03,0.065,0.13,0.065);
+  soft(M.navy,2.19,1.12,1.03,0.37,0.28,0.055,0.014);
+  box(M.glass,2.19,1.12,1.065,0.31,0.22,0.015);
+  label(13,1.89,0.896,1.15,0.25,0.20,'up');
+  cyl(M.navy,1.63,0.35,1.20,0.028,0.46,{seg:8});
+  cyl(M.wood,1.63,0.60,1.20,0.17,0.055,{seg:12});
+  for(const dx of [-0.16,0.16]) box(M.navy,1.63+dx,0.13,1.20,0.04,0.06,0.36);
+  box(M.navy,1.63,0.16,1.20,0.36,0.035,0.04);
   ac(1.27,cfg.back,1.37);
   bench(-1.78,1.14,0.12,1.15); plant(-2.65,1.27); bin(5.11,1.19);
   return cfg;
@@ -346,8 +373,8 @@ function tile(row) {
     const a=x0+i*span,b=a+span;
     sheet(M.roof,a,b,2.30,3.05,cfg.back,z1);
     const edge=i===2?4.4302:b;
-    box(M.glass,edge-0.012,2.675,(cfg.back+z1)/2,0.060,0.75,z1-cfg.back);
-    for(const z of [cfg.back+0.035,(cfg.back+z1)/2,z1-0.035]) box(M.trim,edge+0.026,2.675,z,0.008,0.75,0.035);
+    box(M.glass,edge-0.012,2.675,(cfg.back+z1)/2,0.060,0.706,z1-cfg.back);
+    for(const z of [cfg.back+0.035,(cfg.back+z1)/2,z1-0.035]) box(M.trim,edge+0.026,2.675,z,0.008,0.70,0.035);
     box(M.trim,edge,3.0315,(cfg.back+z1)/2,0.060,0.037,z1-cfg.back);
     bar(M.mint,[a+0.015,2.31,z1-0.028],[b-0.015,3.037,z1-0.028],0.023);
     for(let k=1;k<5;k++) {
@@ -364,8 +391,11 @@ function tile(row) {
   soft(M.wood,1.30,0.93,0.50,2.08,0.11,1.00);
   for(let i=0;i<6;i++) {
     const x=0.48+i*0.32;
-    cyl(M.clay,x,1.025,0.50,0.13,0.63,{axis:'z',seg:10,caps:false});
-    box(M.clay,x,0.994,0.50,0.27,0.05,0.63);
+    for(let k=0;k<6;k++) {
+      const a=Math.PI*k/6,b=Math.PI*(k+1)/6;
+      sheet(M.clay,x+0.13*Math.cos(b),x+0.13*Math.cos(a),
+        1.01+0.10*Math.sin(b),1.01+0.10*Math.sin(a),0.185,0.815,0.025);
+    }
   }
   label(10,1.30,0.80,1.018,0.67,0.25);
   for(const x of [2.85,3.72]) for(const z of [0.92,1.60]) {
@@ -398,6 +428,14 @@ function glass(row) {
   box(M.roof,0,0.50375,3.23875,1.705,0.2325,0.62);
   for(let i=0;i<7;i++) cyl(M.steel,-0.69+i*0.23,0.637,3.23875,0.045,0.54,{axis:'z',seg:8});
   box(M.floor,3.36,0.15,1.67625,1.8,0.30,0.70,{uv:1.5});
+  // A small finished sheet on the original outboard loading slab.
+  box(M.roof,3.36,0.325,1.70,1.22,0.05,0.22);
+  box(M.glass,3.36,0.65,1.70,1.10,0.60,0.045);
+  for(const x of [2.79,3.93]) {
+    box(M.roof,x,0.65,1.70,0.04,0.70,0.075);
+    bar(M.navy,[x,0.30,1.43],[x,0.90,1.70],0.035);
+  }
+  label(5,3.36,0.15,2.031,0.64,0.20);
   mainSign(3,0,3.29,-1.17375,3.77);
   ac(1.8,cfg.back,1.65);
   bench(-2.24,1.08,0.12,1.20); plant(-3.02,1.15); bin(5.48,1.18);
@@ -427,6 +465,11 @@ export async function makeFactory(row,index) {
     {name:'Blue grey hardware',color:color(P.navy)},
     {name:'Soil and crate straps',color:color(P.warmGrey)},
   ];
-  [asphalt,brick,tile,glass][index](row);
+  const cfg=[asphalt,brick,tile,glass][index](row);
+  // A thin, continuous aisle mark makes the open floor edge easy to read from the street.
+  box(M.yellow,cfg.x,0.123,cfg.front-0.080,cfg.w-0.50,0.006,0.035);
+  const noticeX=index===2?1.04:index===3?0.96:cfg.x+cfg.w*0.34;
+  box(M.navy,noticeX,1.13,cfg.back+0.205,0.47,0.36,0.04);
+  label(4,noticeX,1.13,cfg.back+0.230,0.42,0.31);
   return {materials,textures:await textures(),bake:{strength:0.15}};
 }
