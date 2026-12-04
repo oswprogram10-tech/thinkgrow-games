@@ -319,7 +319,7 @@ function addMaterials(config) {
     { name: 'Blue-green standing seam roof', color: TINT(config.accent) },
     { name: 'Warm ivory trim', color: TINT(P.ivory) },
     { name: 'Factory teal frames', color: TINT(mix(config.accent, P.navy, .20)) },
-    { name: 'Clean flat original-colour glass', color: [...TINT(config.glass).slice(0, 3), .84], alpha: 'blend' },
+    { name: 'Clean flat original-colour glass', color: TINT(config.glass) },
     { name: 'Paved apron and interior floor', texture: 0 },
     { name: 'Matte utility steel', color: TINT([132, 143, 145]) },
     { name: 'Dark rubber and machinery gaps', color: TINT([77, 86, 83]) },

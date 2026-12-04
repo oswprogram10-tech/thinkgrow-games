@@ -29,6 +29,9 @@ form), with clearly different colours and details. Read every row first.
   millimetres along its normal, or it streaks like cracked glass. Big walls keep a flat colour, no speckle noise.
 - Parts: posts, columns, rails and frames keep the original thickness; nothing floats or is buried; separate original
   parts stay separate; signs, awnings, lamps and AC units touch the wall they hang on.
+- Do not add a big paved base plate or plaza around the building, and do not replace the original roof with a bigger
+  or different one (gable stays gable, sawtooth stays sawtooth, a narrow back roof strip stays a strip). Tall silos,
+  chimneys and towers keep their original height and radius.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 
 Work:
