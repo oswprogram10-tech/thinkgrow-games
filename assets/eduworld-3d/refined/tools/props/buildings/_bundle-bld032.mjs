@@ -409,6 +409,9 @@ export default async function make(row) {
     { name: 'Original green entrance door', color: [35 / 255, 67 / 255, 58 / 255, 1] }, { name: 'White', color: linear(P.white) },
   ];
   const data = retain(row);
+  const glazing = data.originals.find(p => p.sourceMaterial === 2);
+  materials[M.glass].color = [...glazing.color.slice(0, 3), glazing.color[3] ?? 1];
+  if (glazing.sourceAlpha === 'BLEND') materials[M.glass].alpha = 'blend';
   entry(row, n, data); services(row, n, look, data); roofDetails(n, data);
   if (look.press) press(look);
   if (n === 53) car();
