@@ -1,5 +1,5 @@
 import { allParts, box, cylinder } from '../../kit.mjs';
-import { PALETTE as P, WOODS } from '../../style.mjs';
+import { PALETTE as P } from '../../style.mjs';
 import { atlasDecal, bundleTextures } from './_bundle-bld148-art.mjs';
 
 function panel(material, x, y, z, w, h, d) {
@@ -46,11 +46,11 @@ function hipRoof(material, cx, cz, w, d, eaveY, topY, inset, thickness = 0.09) {
   allParts().push({ material, positions: P, normals: N, uvs: U, indices: I, box: { min, max } });
 
   // The shallow eave boards make the paper-thin roof shell read as a finished hip roof.
-  const fasciaY = eaveY - 0.025;
-  panel(material, cx, fasciaY, cz + d / 2 - 0.025, w, 0.11, 0.05);
-  panel(material, cx, fasciaY, cz - d / 2 + 0.025, w, 0.11, 0.05);
-  panel(material, cx - w / 2 + 0.025, fasciaY, cz, 0.05, 0.11, d);
-  panel(material, cx + w / 2 - 0.025, fasciaY, cz, 0.05, 0.11, d);
+  const fasciaY = eaveY;
+  panel(material, cx, fasciaY, cz + d / 2 - 0.025, w, 0.12, 0.05);
+  panel(material, cx, fasciaY, cz - d / 2 + 0.025, w, 0.12, 0.05);
+  panel(material, cx - w / 2 + 0.025, fasciaY, cz, 0.05, 0.12, d);
+  panel(material, cx + w / 2 - 0.025, fasciaY, cz, 0.05, 0.12, d);
 }
 
 function frontWindow(M, x, y, z, paneW, kind) {
@@ -90,7 +90,8 @@ function sideDetails(M, halfW, backZ, frontZ, type) {
   panel(M.metal, halfW + 0.105, 0.99, acZ, 0.19, 0.62, 0.78);
   panel(M.trim, halfW + 0.21, 0.99, acZ, 0.018, 0.39, 0.53);
   for (let i = 0; i < 4; i++) panel(M.metal, halfW + 0.223, 0.84 + i * 0.095, acZ, 0.012, 0.025, 0.48);
-  panel(M.metal, halfW + 0.105, 0.65, acZ, 0.23, 0.045, 0.82); // bracket, flush under the unit
+  panel(M.metal, halfW + 0.105, 0.6575, acZ, 0.23, 0.045, 0.82);
+  for (const dz of [-0.27, 0.27]) panel(M.metal, halfW + 0.02, 0.73, acZ + dz, 0.05, 0.26, 0.045);
 
   // Downpipe at the front corner, an outlet elbow, and two understated side-wall fittings.
   const px = halfW + 0.042, pz = frontZ - 0.17;
@@ -103,11 +104,11 @@ function sideDetails(M, halfW, backZ, frontZ, type) {
 }
 
 function streetPlanters(M, x, z, type) {
-  panel(M.planter, x, 0.17, z, 0.40, 0.30, 0.38);
-  panel(M.soil, x, 0.325, z, 0.34, 0.025, 0.32);
+  panel(M.planter, x, 0.15, z, 0.40, 0.30, 0.38);
+  panel(M.soil, x, 0.3025, z, 0.34, 0.015, 0.32);
   for (const [dx, dz, h] of [[-0.09, -0.06, 0.48], [0.05, 0.02, 0.62], [0.12, -0.08, 0.43]]) {
-    cylinder(M.leaf, x + dx, 0.34 + h / 2, z + dz, 0.035, h, { seg: 7, res: 0.25 });
-    cylinder(type === 'reuse' ? M.leaf2 : M.flower, x + dx + 0.045, 0.34 + h, z + dz, 0.085, 0.11, { seg: 8, res: 0.15 });
+    cylinder(M.leaf, x + dx, 0.30 + h / 2, z + dz, 0.035, h, { seg: 7, res: 0.25 });
+    cylinder(type === 'reuse' ? M.leaf2 : M.flower, x + dx + 0.045, 0.30 + h, z + dz, 0.085, 0.11, { seg: 8, res: 0.15 });
   }
 }
 
@@ -131,12 +132,13 @@ function frontDoor(M, row, frontZ, kind) {
   panel(M.stone, x, 0.045, frontZ + 0.39, 1.40, 0.09, 0.20);
 
   for (const side of [-1, 1]) {
-    panel(M.metal, x + side * 0.66, 2.00, frontZ + 0.065, 0.13, 0.22, 0.10);
+    panel(M.metal, x + side * 0.66, 2.00, frontZ + 0.0475, 0.13, 0.22, 0.10);
+    panel(M.metal, x + side * 0.66, 2.00, frontZ + 0.115, 0.07, 0.16, 0.055);
     panel(M.warmLight, x + side * 0.66, 2.00, frontZ + 0.125, 0.045, 0.13, 0.025);
   }
   if (kind === 'funeral') {
     // A small brass wreath marker is kept under the canopy beside the door.
-    panel(M.sign, x + 0.83, 2.02, frontZ + 0.065, 0.28, 0.32, 0.055);
+    panel(M.sign, x + 0.83, 2.02, frontZ + 0.045, 0.28, 0.32, 0.09);
     panel(M.trim, x + 0.83, 2.02, frontZ + 0.099, 0.12, 0.16, 0.014);
   }
 }
@@ -237,7 +239,7 @@ async function make(row, kind, variant) {
   ];
 
   const W = row.w, D = row.d, H = row.h, E = row.entrance?.z ?? D / 2 + 0.2;
-  const frontZ = E - 1.05, backZ = -D / 2 + 0.25;
+  const frontZ = E - 1.15, backZ = -D / 2 + 0.25;
   const bodyW = W - 0.50, halfW = bodyW / 2, bodyD = frontZ - backZ, bodyZ = (frontZ + backZ) / 2;
   const wallTop = variant === 0 ? 3.28 : 3.08;
   const eaveY = wallTop;
@@ -248,7 +250,7 @@ async function make(row, kind, variant) {
   panel(M.wall, 0, 0.18 + baseH / 2, bodyZ, bodyW, baseH, bodyD);
 
   if (variant === 0) {
-    hipRoof(M.roof, 0, -0.35, W, D - 0.70, eaveY, H, Math.min(0.95, D * 0.27), 0.06);
+    hipRoof(M.roof, 0, -0.35, W, D - 0.70, eaveY, H, (W + 0.10) / 4, 0.06);
     // A compact ridge vent, kept low so the familiar uninterrupted hip silhouette remains dominant.
     const ventZ = -1.55, ventY = H - (H - eaveY) * Math.abs(ventZ + 0.35) / ((D - 0.70) / 2);
     cylinder(M.metal, 0, ventY + 0.035, ventZ, 0.10, 0.19, { seg: 8, res: 1 });
@@ -269,7 +271,7 @@ async function make(row, kind, variant) {
     panel(M.stone, pcx, roomBase - 0.08, pcz, roomW + 0.15, 0.16, roomD + 0.15);
     panel(M.wall, pcx, (roomBase + roomTop) / 2, pcz, roomW, roomTop - roomBase, roomD);
     const smallRoofW = roomW + 0.50, smallRoofD = roomD + 0.50;
-    hipRoof(M.roof, pcx, pcz, smallRoofW, smallRoofD, smallEave, H, Math.min(0.62, smallRoofD * 0.28), 0.06);
+    hipRoof(M.roof, pcx, pcz, smallRoofW, smallRoofD, smallEave, H, (smallRoofW + 0.10) / 4, 0.06);
     // The compact raised block gets its own small framed window; it remains a distinct roof landmark.
     const pf = pcz + roomD / 2;
     panel(M.glass, pcx, 3.91, pf + 0.025, 1.40, 0.45, 0.025);
@@ -296,11 +298,18 @@ async function make(row, kind, variant) {
   // panel visible above it and stays a few mm inside the catalog bounds.
   panel(M.sign, 0, 2.18, D / 2 - 0.045, canopyW - 0.08, 0.31, 0.07);
   atlasDecal(M.signPrint, 0, 2.18, D / 2 - 0.007, canopyW - 0.12, 0.285, [3, funeral ? 67 : 3, 506, 58]);
-  const plateX = -1.05, plateY = 2.63, plateZ = frontZ + 0.047;
+  // Repeat the readable name on the wall below the emblem. The front
+  // fascia remains useful in a lower street view, and this one is visible
+  // from the game's elevated camera without hiding the white landmark.
+  const nameW = canopyW - 0.30;
+  panel(M.sign, 0, 2.40, frontZ + 0.10, nameW, 0.28, 0.06);
+  for (const side of [-1, 1]) panel(M.sign, side * (nameW / 2 - 0.12), 2.40, frontZ + 0.035, 0.09, 0.16, 0.07);
+  atlasDecal(M.signPrint, 0, 2.40, frontZ + 0.134, nameW - 0.06, 0.25, [3, funeral ? 67 : 3, 506, 58]);
+  const plateX = -1.35, plateY = 2.87, plateZ = frontZ + 0.047;
   panel(M.trim, plateX, plateY, plateZ, 0.55, 0.28, 0.07);
   atlasDecal(M.number, plateX, plateY, plateZ + 0.039, 0.48, 0.21, [(funeral ? 2 : 0) * 128 + variant * 128 + 3, 131, 122, 58]);
-  panel(M.sign, 1.43, 2.65, frontZ + 0.039, 0.98, 0.20, 0.07);
-  atlasDecal(M.signPrint, 1.43, 2.65, frontZ + 0.078, 0.92, 0.15, [funeral ? 259 : 3, 195, 250, 26]);
+  panel(M.sign, 1.43, 2.89, frontZ + 0.039, 0.98, 0.20, 0.07);
+  atlasDecal(M.signPrint, 1.43, 2.89, frontZ + 0.078, 0.92, 0.15, [funeral ? 259 : 3, 195, 250, 26]);
 
   // Exterior planters, a bench, and bins/flower pots make the entrance feel lived in without a plaza base.
   streetPlanters(M, -halfW + 0.24, D / 2 - 0.24, kind);
