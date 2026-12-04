@@ -82,7 +82,9 @@ function barrelRoof(mat, row, eave, rise) {
 
 function archedEndWall(mat, row, z, facing, eave, rise, baseY = 0.02) {
   const half = row.w / 2, slices = 40, positions = [], normals = [], uvs = [], indices = [];
-  for (let i = 0; i <= slices; i++) {
+  // Stop at the final valid interval; an extra loop created an out-of-bounds
+  // end wall and widened the B variant beyond its catalog footprint.
+  for (let i = 0; i < slices; i++) {
     const x0 = -half + (2 * half * i) / slices, x1 = -half + (2 * half * (i + 1)) / slices;
     const y0 = archY(x0, half, eave, rise), y1 = archY(x1, half, eave, rise), base = positions.length / 3;
     positions.push(x0, baseY, z, x1, baseY, z, x1, y1, z, x0, y0, z);
@@ -248,11 +250,14 @@ function mainBody(m, row, variant) {
   box(m.wall, 0, wallH / 2, front, row.w - 0.38, wallH, 0.22);
   box(m.wall, 0, wallH / 2, back, row.w - 0.38, wallH, 0.22);
   box(m.base, 0, 0.13, front, row.w - 0.34, 0.26, 0.30);
-  box(m.base, 0, 0.13, back, row.w - 0.34, 0.26, 0.30);
+  // Keep the rear foundation within the catalog depth.
+  box(m.base, 0, 0.13, back, row.w - 0.34, 0.26, 0.22);
 
   if (!variant) {
     // Ridge runs left-right parallel to the front; the gable triangles remain on both sides.
-    prism(m.roof, m.wall, 0, eave, 0, row.w, row.d, 1.30, { ridge: 'x', slab: 0.12, uv: 1.3, res: 1.4 });
+    // The sloped slab projects slightly past its centreline; inset the run so
+    // the finished roof remains exactly inside the catalog depth.
+    prism(m.roof, m.wall, 0, eave, 0, row.w, row.d - 0.034, 1.30, { ridge: 'x', slab: 0.12, uv: 1.3, res: 1.4 });
   } else {
     // The B end walls fill the original arch at both ends, while the barrel stays flush.
     archedEndWall(m.wall, row, row.d / 2, 1, eave, 1.75);
@@ -261,12 +266,14 @@ function mainBody(m, row, variant) {
   }
 
   // Three framed jade windows continue along the visible right-hand elevation.
+  const sideWindowPlane = row.w / 2 - 0.09;
+  const sidePlantPlane = row.w / 2 - 0.15;
   for (const [i, z] of [2.12, -0.25, -2.58].entries()) {
-    windowUnit(m, '+x', z, 1.42, row.w / 2 - 0.07, variant ? 1.02 : 0.92, variant ? 0.94 : 1.00, variant);
+    windowUnit(m, '+x', z, 1.42, sideWindowPlane, variant ? 1.02 : 0.92, variant ? 0.94 : 1.00, variant);
     if (i === 0) {
       // One small flower trough adds colour without changing the auditorium massing.
-      directedBox(m.pot, '+x', z, 0.82, row.w / 2 - 0.07, 0.82, 0.14, 0.13, 0.015);
-      for (const dz of [-0.25, 0, 0.25]) directedBox(m.leaf, '+x', z + dz, 0.96, row.w / 2 - 0.07, 0.18, 0.17, 0.13, 0.02);
+      directedBox(m.pot, '+x', z, 0.82, sidePlantPlane, 0.82, 0.14, 0.13, 0.015);
+      for (const dz of [-0.25, 0, 0.25]) directedBox(m.leaf, '+x', z + dz, 0.96, sidePlantPlane, 0.18, 0.17, 0.13, 0.02);
     }
   }
 

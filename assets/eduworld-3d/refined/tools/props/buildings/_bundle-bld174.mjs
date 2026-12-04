@@ -4,6 +4,7 @@ import { allParts, box, roundedBox, cylinder, prism, transform, decal } from '..
 import { PALETTE, drawing, woodTexture } from '../../style.mjs';
 
 const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
+const saturate = (c, amount) => c.map((v) => Math.max(c[0], c[1], c[2]) - (Math.max(c[0], c[1], c[2]) - v) * amount);
 const rgb = (c) => [...c.map((v) => v / 255), 1];
 const linear = (c) => [...c.map((v) => v / 255 <= 0.04045 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4), 1];
 const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
@@ -17,20 +18,20 @@ const MAT = {
 
 const THEMES = {
   '02': {
-    a: { wall: mix(PALETTE.butter, PALETTE.cream, 0.12), door: mix(PALETTE.teal, PALETTE.charcoal, 0.58), accent: PALETTE.brass, flower: PALETTE.blush },
-    b: { wall: mix(PALETTE.sky, PALETTE.teal, 0.28), door: mix(PALETTE.lilac, PALETTE.charcoal, 0.69), accent: PALETTE.clay, flower: PALETTE.butter },
+    a: { wall: mix(PALETTE.butter, PALETTE.cream, 0.12), door: saturate(PALETTE.teal, 2).map((v) => v * 0.58), accent: PALETTE.brass, flower: PALETTE.blush },
+    b: { wall: saturate(mix(PALETTE.mint, PALETTE.teal, 0.12), 1.6), door: saturate(PALETTE.lilac, 2.4).map((v) => v * 0.45), accent: PALETTE.clay, flower: PALETTE.butter },
   },
   '03': {
-    a: { wall: mix(PALETTE.butter, PALETTE.cream, 0.38), door: mix(PALETTE.blush, PALETTE.clay, 0.46).map((v) => v * 0.55), accent: PALETTE.teal, flower: PALETTE.peach },
-    b: { wall: mix(PALETTE.sky, PALETTE.lilac, 0.22), door: mix(PALETTE.navy, PALETTE.teal, 0.35).map((v) => v * 0.72), accent: PALETTE.brass, flower: PALETTE.blush },
+    a: { wall: mix(PALETTE.butter, PALETTE.cream, 0.38), door: saturate(PALETTE.blush, 2.8).map((v) => v * 0.52), accent: PALETTE.teal, flower: PALETTE.peach },
+    b: { wall: saturate(PALETTE.sky, 1.75), door: saturate(PALETTE.navy, 2).map((v) => v * 0.70), accent: PALETTE.brass, flower: PALETTE.blush },
   },
 };
 
 // Every output embeds these same three small images, including the same sign atlas.
 async function sharedTextures() {
-  const navy = hex(PALETTE.navy), cream = hex(PALETTE.cream), teal = hex(PALETTE.teal);
+  const navy = hex(PALETTE.navy.map((v) => v * 0.60)), cream = hex(PALETTE.cream), teal = hex(PALETTE.teal);
   const brass = hex(PALETTE.brass), clay = hex(PALETTE.clay), white = hex(PALETTE.ivory);
-  const text = (x, y, s, t, fill = navy) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${s}" fill="${fill}">${t}</text>`;
+  const text = (x, y, s, t, fill = navy) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${s}" font-weight="600" fill="${fill}">${t}</text>`;
   const signs = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
     <rect width="512" height="256" fill="${cream}"/>
     <path d="M8 8H504V120H8Z M8 136H504V248H8Z" fill="none" stroke="${brass}" stroke-width="4"/>
@@ -100,9 +101,12 @@ function barrel(cx, cz, width, depth, eave) {
     shell.push({ points: [[x0, y0, back], [x0, y0, front], [x1, y1, front], [x1, y1, back]], normal });
     shell.push({ points: [[x0, y0 - thickness, back], [x1, y1 - thickness, back], [x1, y1 - thickness, front], [x0, y0 - thickness, front]], normal: normal.map((v) => -v) });
     for (const [j, z, nz] of [[0, back, -1], [1, front, 1]]) {
-      shell.push({ points: [[x0, y0, z], [x1, y1, z], [x1, y1 - thickness, z], [x0, y0 - thickness, z]], normal: [0, 0, nz] });
-      ends[j].push({ points: [[x0, eave, z], [x1, eave, z], [x1, Math.max(eave, y1 - thickness), z], [x0, Math.max(eave, y0 - thickness), z]], normal: [0, 0, nz] });
+      ends[j].push({ points: [[x0, eave - thickness, z], [x1, eave - thickness, z], [x1, y1, z], [x0, y0, z]], normal: [0, 0, nz] });
     }
+  }
+  for (const [i, nx] of [[0, -1], [segments, 1]]) {
+    const [x, y] = curve[i];
+    shell.push({ points: [[x, y, back], [x, y, front], [x, y - thickness, front], [x, y - thickness, back]], normal: [nx, 0, 0] });
   }
   surface(MAT.roof, shell);
   for (const faces of ends) surface(MAT.cream, faces);
@@ -160,6 +164,23 @@ function bench(x, z) {
   for (const y of [0.66, 0.83]) soft(MAT.wood, x, y, z - 0.16, 1.52, 0.12, 0.045, 0.016);
 }
 
+function noticeBoard(x, z, type) {
+  const angle = 12 * Math.PI / 180, thickness = 0.045, height = 0.94;
+  const length = (height - thickness * Math.sin(angle)) / Math.cos(angle);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const px = x + sx * 0.25, pz = z + sz * length * Math.sin(angle) / 2;
+    const leg = put(MAT.wood, px, height / 2, pz, thickness, length, thickness);
+    transform(leg, { rotX: -sz * 12, about: [px, height / 2, pz] });
+  }
+  cylinder(MAT.metal, x, 0.92, z, 0.020, 0.60, { axis: 'x', seg: 8, res: 2 });
+  const cy = 0.55, cz = z + (height / 2 - cy) * Math.tan(angle) + 0.028;
+  const panel = soft(MAT.accent, x, cy, cz, 0.59, 0.70, 0.05, 0.015);
+  transform(panel, { rotX: -12, about: [x, cy, cz] });
+  const bill = sticker(MAT.atlas, x, cy, cz + 0.030, 0.51, 0.62, '+z', [type === '02' ? 0 : 0.5, 0.25, 0.5, 0.75]);
+  transform(bill, { rotX: -12, about: [x, cy, cz] });
+  put(MAT.wood, x, 0.24, z + (height / 2 - 0.24) * Math.tan(angle), 0.54, 0.045, 0.045);
+}
+
 function entrance(row, entryW, entryD, type) {
   const E = row.entrance, front = E.z - 0.20, back = front - entryD, mid = (back + front) / 2;
   // The original low projecting block, roof, cream parapet and full green canopy.
@@ -212,7 +233,8 @@ export default async function makeVenue(row, type) {
 
   if (B) {
     barrel(cx, cz, bodyW + 0.30, bodyD + 0.30, wallTop);
-    for (const sx of [-1, 1]) put(MAT.roof, cx + sx * (bodyW / 2 + 0.11), wallTop - 0.035, cz, 0.08, 0.11, bodyD + 0.30);
+    // Terminate gutters inside the arched end faces so their caps cannot fight the cream infill.
+    for (const sx of [-1, 1]) put(MAT.roof, cx + sx * (bodyW / 2 + 0.11), wallTop - 0.035, cz, 0.08, 0.11, bodyD + 0.26);
   } else {
     prism(MAT.roof, MAT.cream, cx, wallTop, cz, bodyW + 0.10, bodyD + 0.30, 0.70, { ridge: 'x', slab: 0.10, res: 0 });
     cylinder(MAT.roof, cx, 4.2483, cz, 0.05, bodyW + 0.10, { axis: 'x', seg: 8, res: 20 });
@@ -236,6 +258,24 @@ export default async function makeVenue(row, type) {
     for (let i = 0; i < 4; i++) put(MAT.metal, vx, towerTop - 0.55 + i * 0.06, towerFront + 0.059, 0.59, 0.018, 0.022);
   }
 
+  // Low roof cowlings stay below the original parapet's maximum height.
+  for (const sx of [-1, 1]) {
+    const vx = cx + sx * tw * 0.25, vz = tz - td * 0.13;
+    put(MAT.cream, vx, row.h - 0.1325, vz, 0.75, 0.035, 0.50);
+    put(MAT.seam, vx, row.h - 0.085, vz, 0.68, 0.060, 0.42);
+    put(MAT.cream, vx, row.h - 0.0425, vz, 0.76, 0.025, 0.48);
+  }
+
+  const ladderX = cx + tw * 0.35, ladderZ = tz - td / 2 - 0.09;
+  const ladderRoof = B
+    ? wallTop + 1.50 * Math.sqrt(1 - ((ladderX - 0.16 - cx) / ((bodyW + 0.30) / 2)) ** 2)
+    : wallTop + 0.70 * (1 - Math.abs(ladderZ - cz) / ((bodyD + 0.30) / 2)) + 0.052;
+  const ladderBottom = ladderRoof + 0.06, ladderTop = towerTop - 0.14;
+  for (const sx of [-1, 1]) put(MAT.seam, ladderX + sx * 0.16, (ladderBottom + ladderTop) / 2, ladderZ, 0.035, ladderTop - ladderBottom, 0.035);
+  for (let y = ladderBottom + 0.10; y < ladderTop - 0.05; y += 0.25) put(MAT.metal, ladderX, y, ladderZ - 0.008, 0.32, 0.030, 0.035);
+  for (const y of [ladderBottom + 0.15, ladderTop - 0.12]) for (const sx of [-1, 1])
+    put(MAT.seam, ladderX + sx * 0.16, y, tz - td / 2 - 0.045, 0.050, 0.040, 0.090);
+
   entrance(row, entryW, entryD, type);
 
   // The original three high windows, with the original 65 mm frames and 35 mm muntins.
@@ -249,6 +289,7 @@ export default async function makeVenue(row, type) {
 
   const streetX = B ? right - 1.45 : left + 1.10;
   bench(streetX, front + 0.30);
+  noticeBoard(B ? E.x + entryW / 2 + 0.95 : right - 0.90, E.z - 0.25, type);
   const posterX = streetX, posterZ = front + 0.045;
   put(MAT.accent, posterX, 2.05, posterZ, 0.77, 1.30, 0.09);
   sticker(MAT.atlas, posterX, 2.05, posterZ + 0.050, 0.67, 1.19, '+z', [type === '02' ? 0 : 0.5, 0.25, 0.5, 0.75]);

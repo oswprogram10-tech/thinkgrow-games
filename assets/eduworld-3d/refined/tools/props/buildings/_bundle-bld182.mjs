@@ -186,7 +186,6 @@ export default async function make(row) {
   // and roof edges establish the exact catalog footprint without a plaza.
   const front = ez - (B ? 0.30 : 0.22), rear = -D / 2 + 0.14;
   const bodyW = W - (B ? 0.30 : 0.26), bodyD = front - rear;
-  box(M.step, 0, 0.08, 0, W, 0.16, D);
   box(M.plaster, 0, B ? 2.46 : 1.30, (front + rear) / 2, bodyW, B ? 4.76 : 2.44, bodyD, { uv: 2.0, res: 1.0 });
   box(M.sill, 0, 0.25, (front + rear) / 2, bodyW + 0.10, 0.12, bodyD + 0.10);
   const eave = B ? 4.88 : 2.62;
