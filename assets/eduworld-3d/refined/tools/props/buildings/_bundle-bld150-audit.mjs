@@ -70,6 +70,25 @@ function sourceParts(model) {
   return components;
 }
 
+function frontRay(model, x, y) {
+  let closest = { z: -Infinity, material: null };
+  for (const primitive of model.json.meshes.flatMap((m) => m.primitives)) {
+    const points = model.accessor(primitive.attributes.POSITION);
+    const indices = primitive.indices === undefined ? points.map((_, i) => i) : model.accessor(primitive.indices).flat();
+    for (let i = 0; i < indices.length; i += 3) {
+      const [a, b, c] = indices.slice(i, i + 3).map((k) => points[k]);
+      const denominator = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+      if (Math.abs(denominator) < 1e-10) continue;
+      const u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / denominator;
+      const v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / denominator;
+      if (u < -1e-7 || v < -1e-7 || u + v > 1.0000001) continue;
+      const z = u * a[2] + v * b[2] + (1 - u - v) * c[2];
+      if (z > closest.z) closest = { z, material: model.json.materials[primitive.material].name };
+    }
+  }
+  return closest;
+}
+
 let failed = false;
 for (const row of rows) {
   const source = process.argv.includes('--source');
@@ -92,9 +111,21 @@ for (const row of rows) {
   const exact = size.every((v, k) => Math.abs(v - [row.w, row.d, row.h][k]) < 0.00001);
   const centered = Math.abs(b.min[0] + b.max[0]) < 0.00001 && Math.abs(b.min[2] + b.max[2]) < 0.00001;
   const grounded = Math.abs(b.min[1]) < 0.00001;
-  const ok = exact && centered && grounded && points <= 15000 && model.bytes.length <= 700 * 1024 && textures.length <= 6;
+  const leaf = primitives.find((p) => model.json.materials[p.material].name === 'door');
+  const doorBounds = bounds(model.accessor(leaf.attributes.POSITION));
+  const doorX = (doorBounds.min[0] + doorBounds.max[0]) / 2;
+  const doorWidth = doorBounds.max[0] - doorBounds.min[0], doorHeight = doorBounds.max[1] - doorBounds.min[1];
+  const doorVisible = frontRay(model, doorX + doorWidth * 0.1, doorBounds.min[1] + doorHeight * 0.3).material === 'door';
+  const entranceMatches = Math.abs(doorX - row.entrance.x) < 1e-5 && Math.abs(doorBounds.max[2] - row.entrance.z) < 0.02;
+  const isB = row.short.includes('-b-'), left = -row.w / 2, right = row.w / 2 - (isB ? 1.4 : 0);
+  const center = (left + right) / 2, bay = (right - left - 0.30) / 4;
+  const openFront = [-1, 1].every((side) => frontRay(model, center + side * bay, 2.2).z < row.d / 2 - 0.8);
+  const ok = exact && centered && grounded && entranceMatches && doorVisible && openFront
+    && points <= 15000 && model.bytes.length <= 700 * 1024 && textures.length <= 6;
   failed ||= !ok;
   console.log(JSON.stringify({ short: row.short, KB: +(model.bytes.length / 1024).toFixed(2), points,
-    size: size.map(round), min: b.min.map(round), max: b.max.map(round), entrance: row.entrance, textures, exact, centered, grounded, ok }));
+    size: size.map(round), min: b.min.map(round), max: b.max.map(round), entrance: row.entrance,
+    door: { x: round(doorX), frontZ: round(doorBounds.max[2]), entranceMatches, visible: doorVisible },
+    openFront, textures, exact, centered, grounded, ok }));
 }
 if (failed) process.exitCode = 1;

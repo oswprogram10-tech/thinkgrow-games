@@ -109,8 +109,8 @@ function barrelRoof(material, left, right, z0, z1, eave, peak, thickness) {
       quad(inner[0], inner[3], inner[2], inner[1], radial.map((v) => -v)),
       quad(outer[0], outer[3], inner[3], inner[0], [0, 0, -1]),
       quad(outer[1], inner[1], inner[2], outer[2], [0, 0, 1]),
-      quad(outer[0], inner[0], inner[3], outer[3], [-1, 0, 0]),
-      quad(outer[1], outer[2], inner[2], inner[1], [1, 0, 0]),
+      ...(i === 0 ? [quad(outer[0], inner[0], inner[1], outer[1], [-1, 0, 0])] : []),
+      ...(i === segments - 1 ? [quad(outer[3], outer[2], inner[2], inner[3], [1, 0, 0])] : []),
     ]);
   }
   return { cx, rx, ry, eave, yAt(x) {
@@ -120,15 +120,16 @@ function barrelRoof(material, left, right, z0, z1, eave, peak, thickness) {
 }
 
 function extrudedPolygon(material, outline, delta) {
+  const same = (a, b) => Math.hypot(...a.map((v, k) => v - b[k])) < 1e-8;
+  outline = outline.filter((p, i) => i === 0 || !same(p, outline[i - 1]));
+  if (same(outline[0], outline.at(-1))) outline.pop();
   const center = outline.reduce((a, p) => a.map((v, k) => v + p[k] / outline.length), [0, 0, 0]);
-  const normal = norm(cross(outline[1].map((v, k) => v - outline[0][k]), outline[2].map((v, k) => v - outline[0][k])));
+  let normal = norm(cross(outline[1].map((v, k) => v - outline[0][k]), outline[2].map((v, k) => v - outline[0][k])));
+  if (dot(normal, delta) > 0) normal = normal.map((v) => -v);
   const shifted = outline.map((p) => p.map((v, k) => v + delta[k]));
-  const shiftedCenter = center.map((v, k) => v + delta[k]);
-  const faces = [];
+  const faces = [face(outline, normal), face(shifted, normal.map((v) => -v))];
   for (let i = 0; i < outline.length; i++) {
     const j = (i + 1) % outline.length;
-    faces.push(face([center, outline[i], outline[j]], normal));
-    faces.push(face([shiftedCenter, shifted[j], shifted[i]], normal.map((v) => -v)));
     const edge = outline[j].map((v, k) => v - outline[i][k]);
     let sideN = norm(cross(edge, delta));
     const midpoint = outline[i].map((v, k) => (v + outline[j][k] + shifted[i][k] + shifted[j][k]) / 4);
@@ -160,6 +161,7 @@ function atlasDecal(mat, x, y, z, w, h, facing, region) {
 function plant(M, x, y, z, scale = 1) {
   cylinder(M.clay, x, y + 0.12 * scale, z, 0.17 * scale, 0.24 * scale, { seg: 8, res: 0.2 });
   cylinder(M.sand, x, y + 0.238 * scale, z, 0.175 * scale, 0.024 * scale, { seg: 8, res: 0.2 });
+  cylinder(M.leaf, x, y + 0.31 * scale, z, 0.025 * scale, 0.20 * scale, { seg: 6, res: 1 });
   for (let i = 0; i < 5; i++) {
     const a = i * Math.PI * 2 / 5, px = x + Math.cos(a) * 0.095 * scale, pz = z + Math.sin(a) * 0.095 * scale;
     const leaf = box(i % 2 ? M.leaf2 : M.leaf, px, y + 0.39 * scale, pz, 0.22 * scale, 0.07 * scale, 0.11 * scale);
@@ -391,10 +393,13 @@ function curvedRibs(M, roof, z0, z1) {
   for (const z of [z0 + 0.42, (z0 + z1) / 2, z1 - 0.42]) {
     for (let i = 2; i < profiles - 2; i++) {
       const a = Math.PI - i * Math.PI / profiles, b = Math.PI - (i + 1) * Math.PI / profiles;
-      const p = (t) => [roof.cx + roof.rx * Math.cos(t), roof.eave + roof.ry * Math.sin(t) - 0.012, z];
+      const p = (t) => {
+        const y = roof.eave + roof.ry * Math.sin(t);
+        return [roof.cx + roof.rx * Math.cos(t), y + Math.min(0.006, (roof.eave + roof.ry - y) / 2), z];
+      };
       const p0 = p(a), p1 = p(b), dx = p1[0] - p0[0], dy = p1[1] - p0[1];
-      const rib = box(M.roofRib, (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, z, Math.hypot(dx, dy) + 0.012, 0.014, 0.035);
-      transform(rib, { rotZ: Math.atan2(dy, dx) * 180 / Math.PI, about: [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, z] });
+      mesh(M.roofRib, [quad([p0[0], p0[1], z - 0.0175], [p1[0], p1[1], z - 0.0175],
+        [p1[0], p1[1], z + 0.0175], [p0[0], p0[1], z + 0.0175], [-dy, dx, 0])]);
     }
   }
 }
@@ -413,7 +418,7 @@ function exteriorUtilities(M, row, isB, coreLeft, coreRight, roofAt) {
     : [[-W / 2 + 0.10, -D / 2 + 0.36, sideTop], [W / 2 - 0.10, -D / 2 + 0.36, sideTop]];
   for (const [x, z, top] of pipes) {
     const bottom = 0.28, h = top - bottom;
-    cylinder(M.steel, x, (top + bottom) / 2, z, 0.035, h, { seg: 8, res: 0.2 });
+    cylinder(M.steel, x, (top + bottom) / 2, z, 0.035, h, { seg: 8, res: 10 });
     for (const y of [0.56, 1.55, top - 0.32]) box(M.accent2, x, y, z + 0.035, 0.12, 0.045, 0.11);
     box(M.steel, x, 0.24, z + 0.09, 0.045, 0.08, 0.24);
   }
@@ -547,7 +552,7 @@ function buildB(row, M, type, index, atlasIndex, roofY) {
   const sideLeft = left + 0.23, sideRight = right - 0.23;
   for (const x of [sideLeft, sideRight]) box(M.wall, x, 2.005, -0.045, 0.16, 3.65, D - 0.39);
   archEndWall(M.wall, left + 0.15, right - 0.15, backZ - 0.015, 0.15, 0.18, roof);
-  archEndWall(M.wall, left, right, D / 2 - 0.17, 0.08, 3.74, roof);
+  archEndWall(M.wall, left, right, D / 2 - 0.17, 0.08, 3.73, roof);
   // Open main frontage, with the source's characteristic outer posts and
   // centre support left visible beneath the arch.
   for (const x of [left + 0.15, coreCenter, right - 0.15]) {
