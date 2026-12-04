@@ -182,7 +182,7 @@ function entrance(row,index,front) {
   const x=row.entrance.x;
   // The first three catalog approach points are 75 mm beyond the physical envelope.
   // Their porch stops exactly at d/2; the door remains on that approach axis.
-  const end=Math.min(row.d/2,row.entrance.z), z=end-0.18;
+  const end=Math.min(row.d/2,row.entrance.z+0.174), z=end-0.18;
   const base=0.045;
   box(M.floor,x,base/2,end-0.29,1.50,base,0.58,{uv:1.5});
   box(M.trim,x,0.076,z-0.025,1.09,0.062,0.29);

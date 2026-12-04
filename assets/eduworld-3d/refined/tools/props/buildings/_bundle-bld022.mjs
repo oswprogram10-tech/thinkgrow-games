@@ -59,8 +59,8 @@ function sourceMaterial(p, M) {
   return M.brass;
 }
 
-function roofY(parts, x, z) {
-  let answer = -Infinity;
+function roofY(parts, x, z, underside = false) {
+  let answer = underside ? Infinity : -Infinity;
   for (const p of parts) {
     if (p.box.max[0] - p.box.min[0] < 4 || p.box.min[1] < 2.1 || p.box.max[2] > 0) continue;
     for (let i = 0; i < p.indices.length; i += 3) {
@@ -71,7 +71,10 @@ function roofY(parts, x, z) {
       if (Math.abs(den) < 1e-8) continue;
       const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / den;
       const v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / den;
-      if (Math.min(u, v, 1 - u - v) >= -1e-5) answer = Math.max(answer, u * a[1] + v * b[1] + (1 - u - v) * c[1]);
+      if (Math.min(u, v, 1 - u - v) >= -1e-5) {
+        const height = u * a[1] + v * b[1] + (1 - u - v) * c[1];
+        answer = underside ? Math.min(answer, height) : Math.max(answer, height);
+      }
     }
   }
   if (!Number.isFinite(answer)) throw Error('Could not locate the retained roof surface');
@@ -138,15 +141,17 @@ function shellDetails(row, n, source, M) {
   }
   // Mounted tube lights under the roof; their housings touch its underside.
   for (const x of [-1.9, 1.9]) {
-    const lightY = roofY(source, x, -1.1) - 0.19;
-    box(M.teal, x, lightY + 0.025, -1.1, 0.85, 0.05, 0.13);
-    box(M.ivory, x, lightY - 0.007, -1.1, 0.75, 0.014, 0.09);
+    const ceiling = roofY(source, x, -1.1, true);
+    box(M.teal, x, ceiling - 0.025, -1.1, 0.85, 0.05, 0.13);
+    box(M.ivory, x, ceiling - 0.057, -1.1, 0.75, 0.014, 0.09);
   }
   // Recessed source doorway, canopy and threshold are retained at the original approach.
   const dx = row.entrance.x, dy = n === 545 ? 0.31 : 0, dz = front + 0.135;
   for (const sign of [-1, 1]) {
     box(M.glass, dx + sign * 0.1275, dy + 1.04, dz + 0.004, 0.19, 0.64, 0.008);
+    box(M.ivory, dx + sign * 0.44, dy + 1.66, front + 0.075, 0.05, 0.08, 0.04);
   }
+  cyl(M.brass, dx + 0.2465, dy + 0.7675, front + 0.16, 0.012, 0.05, { axis: 'z' });
   box(M.teal, dx - 0.445, dy + 1.34, front + 0.102, 0.105, 0.19, 0.075);
   box(M.ivory, dx - 0.445, dy + 1.34, front + 0.142, 0.075, 0.125, 0.012);
   box(M.accent, dx, dy + 1.565, front + 0.086, 0.45, 0.09, 0.018);
@@ -159,8 +164,8 @@ function shellDetails(row, n, source, M) {
     box(M.stone, dx, 0.075, front + 0.49, 1.48, 0.15, 0.24);
   }
   // Address and lab rules attach to the existing right-hand wall, facing the open room.
-  box(M.accent, inside - 0.03, floor + 1.25, 0.03, 0.035, 0.56, 0.43);
-  atlas(M.atlas, inside - 0.049, floor + 1.25, 0.03, 0.4, 0.5, [0, 128, 128, 64], '-x');
+  box(M.accent, inside - 0.0295, floor + 1.25, 0.03, 0.035, 0.56, 0.43);
+  atlas(M.atlas, inside - 0.05, floor + 1.25, 0.03, 0.4, 0.5, [0, 128, 128, 64], '-x');
   bench(M, -inside + 0.26, floor + 0.012, -0.05);
   plant(M, inside - 0.25, floor + 0.012, front - 0.25, 1.05);
   // A small sorted-waste bin and lid, on the floor beside the open entrance.
@@ -171,13 +176,13 @@ function shellDetails(row, n, source, M) {
   for (const y of [floor + 0.9, floor + 1.38]) {
     box(M.wood, -1.65, y, rear + 0.36, 1.5, 0.055, 0.33, { uv: 1.1 });
     for (const x of [-2.18, -1.13]) box(M.teal, x, y - 0.075, rear + 0.24, 0.035, 0.15, 0.1);
-    for (let i = 0; i < 6; i++) box([M.mint, M.clay, M.soft, M.ivory][i % 4], -2.22 + i * 0.19, y + 0.15, rear + 0.36, 0.13, 0.24 + (i % 2) * 0.04, 0.19);
+    for (let i = 0; i < 6; i++) box([M.mint, M.clay, M.soft, M.ivory][i % 4], -2.22 + i * 0.19, y + 0.145, rear + 0.36, 0.13, 0.24 + (i % 2) * 0.04, 0.19);
   }
   // Back-wall service equipment stays inside the original narrow overhang margin.
   const ax = wide * 0.3, ay = n === 545 ? 1.27 : 0.77;
   soft(M.ivory, ax, ay, rear - 0.093, 0.91, 0.45, 0.175, 0.025);
   for (const x of [ax - 0.26, ax + 0.27]) box(M.teal, x, ay - 0.27, rear - 0.065, 0.05, 0.12, 0.13);
-  cyl(M.steel, ax - 0.15, ay, rear - 0.188, 0.17, 0.012, { axis: 'z', seg: 12 });
+  cyl(M.steel, ax - 0.15, ay, rear - 0.1865, 0.17, 0.012, { axis: 'z', seg: 12 });
   cyl(M.charcoal, ax - 0.15, ay, rear - 0.197, 0.132, 0.012, { axis: 'z', seg: 12 });
   for (let i = -2; i <= 2; i++) box(M.ivory, ax - 0.15, ay + i * 0.046, rear - 0.207, 0.25, 0.014, 0.011);
   for (let i = 0; i < 5; i++) box(M.steel, ax + 0.27, ay - 0.115 + i * 0.055, rear - 0.185, 0.21, 0.016, 0.012);
@@ -257,7 +262,7 @@ function nmr(M, floor) {
   for (const y of [0.35, 2.18]) cyl(M.soft, 0, y, 1.205, 1.174, 0.055, { seg: 24 });
   soft(M.accent, 0, 1.28, 2.374, 0.59, 0.51, 0.055, 0.025);
   atlas(M.atlas, 0, 1.3, 2.405, 0.51, 0.4, [0, 0, 256, 128]);
-  for (const x of [-0.3, 0, 0.3]) box(x ? M.brass : M.mint, x, 1.76, 2.373, 0.095, 0.06, 0.035);
+  for (const x of [-0.3, 0, 0.3]) box(x ? M.brass : M.mint, x, 1.76, 1.205 + Math.sqrt(1.1625 ** 2 - x ** 2) - 0.008, 0.095, 0.06, 0.035);
   for (const x of [-0.77, 0.77]) box(M.teal, x, 1.31, 2.09, 0.055, 0.36, 0.07);
   consoleDetails(M, 2.015, 1.0384, floor);
   // A small sample tray rests on the existing bench.
