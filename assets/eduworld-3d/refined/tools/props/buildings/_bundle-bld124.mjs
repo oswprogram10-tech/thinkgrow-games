@@ -85,11 +85,12 @@ export default async function make(row) {
     return part;
   }
   function label(f, index, u, y, out, w, h) {
-    f.b(ID.trim, u, y, out, w + .035, h + .035, .022);
+    const depth = out + .011;
+    f.b(ID.trim, u, y, depth / 2, w + .035, h + .035, depth);
     return tile(f.d(ID.info, u, y, out + .014, w, h), index);
   }
   function window(f, u, y, w, h, specimen = false) {
-    f.b(ID.metal, u, y, .012, w, h, .022);
+    f.b(ID.metal, u, y, .011, w, h, .022);
     f.b(ID.pale, u, y, .031, w - .11, h - .11, .018);
     for (const s of [-1, 1]) {
       f.b(ID.trim, u + s * (w / 2 - .034), y, .11, .068, h, .20);
@@ -127,6 +128,29 @@ export default async function make(row) {
     const z = (front + back) / 2 + .6;
     window(f, -side * z, 1.72, 1.48, 1.30, side < 0);
     label(f, rescue ? 8 : 10, -side * (back + .75), 2.65, .045, .60, .67);
+    // Individual fabric strips meet edge to edge; no coplanar overlay decals.
+    const u = -side * z, stripe = 1.64 / 8;
+    for (let i = 0; i < 8; i++) {
+      const shade = f.b(i % 2 ? ID.trim : ID.accent, u - .82 + stripe * (i + .5), 2.49, .108, stripe - .002, .035, .224);
+      transform(shade, { rotZ: -side * 10, about: [side * X, 2.49, z] });
+      f.b(i % 2 ? ID.trim : ID.accent, u - .82 + stripe * (i + .5), 2.407, .222, stripe - .002, .085, .018);
+    }
+    for (const du of [-.61, .61]) {
+      f.b(ID.metal, u + du, 2.405, .014, .025, .16, .025);
+      f.b(ID.metal, u + du, 2.445, .11, .025, .025, .22);
+    }
+  }
+
+  if (expanded) {
+    const pavilion = bounds(0, rescue ? 828 : 1632, rescue ? 864 : 1668);
+    const centerX = (pavilion.min[0] + pavilion.max[0]) / 2;
+    for (const side of [-1, 1]) {
+      const f = face(side > 0 ? '+z' : '-z', side > 0 ? pavilion.max[2] : pavilion.min[2]);
+      const u = side * centerX;
+      f.b(ID.trim, u, 4.18, .0285, 1.11, .44, .057);
+      f.b(ID.metal, u, 4.18, .061, .97, .32, .018);
+      for (let i = 0; i < 4; i++) f.b(ID.accent, u, 4.065 + i * .075, .077, .96, .028, .024);
+    }
   }
 
   // Low brick bands add material detail without mottling the flat wall paint.
@@ -143,20 +167,26 @@ export default async function make(row) {
     const length = doorZ - front;
     box(ID.stone, entranceX, .09, front + length / 2, 1.31, .18, length);
     for (const side of [-1, 1]) {
-      box(ID.pale, entranceX + side * .602, 1.25, front + length / 2, .105, 2.14, length);
+      box(ID.pale, entranceX + side * .602, 1.55, front + length / 2, .105, 2.74, length);
       // Narrow clean side lights keep the small vestibule visibly glazed.
-      box(ID.displayGlass, entranceX + side * .66, 1.26, front + length * .48, .012, 1.42, Math.max(.12, length - .18));
+      box(ID.displayGlass, entranceX + side * .66, 1.52, front + length * .48, .012, 2.15, Math.max(.12, length - .18));
     }
-    box(ID.pale, entranceX, 2.28, front + length / 2, 1.31, .14, length);
+    box(ID.pale, entranceX, 2.91, front + length / 2, 1.31, .08, length);
+    box(ID.glass, entranceX, 2.54, doorZ + .009, 1.02, .59, .016);
+    box(ID.trim, entranceX, 2.87, doorZ + .024, 1.20, .065, .04);
+    for (const side of [-1, 1]) box(ID.trim, entranceX + side * .548, 2.56, doorZ + .024, .065, .67, .04);
   }
   const door = face('+z', doorZ - .035);
   door.b(ID.metal, entranceX, 1.17, .006, doorWidth + .13, 2.02, .035);
-  door.b(ID.displayGlass, entranceX, 1.19, .035, doorWidth, 1.88, .018);
+  door.b(ID.glass, entranceX, 1.19, .035, doorWidth, 1.88, .018);
   for (const side of [-1, 1]) door.b(ID.trim, entranceX + side * (doorWidth / 2 + .027), 1.19, .057, .064, 2.04, .07);
   door.b(ID.trim, entranceX, 2.19, .057, doorWidth + .12, .075, .07);
   door.b(ID.accent, entranceX, .39, .056, doorWidth, .30, .035);
   door.b(ID.trim, entranceX, 1.18, .058, .034, 1.91, .035);
-  door.b(ID.brass, entranceX, 1.12, .102, doorWidth * .68, .032, .044);
+  // The rotunda's original flower centre set its last millimetre of depth.
+  // Its new push bar retains that exact front bound after the emblem is redrawn.
+  const pushOut = expanded && !rescue ? row.d / 2 - (doorZ - .035) - .022 : .102;
+  door.b(ID.brass, entranceX, 1.12, pushOut, doorWidth * .68, .032, .044);
   door.b(ID.brass, entranceX - doorWidth * .27, 1.12, .08, .028, .13, .05);
   door.b(ID.brass, entranceX + doorWidth * .27, 1.12, .08, .028, .13, .05);
   tile(door.d(ID.info, entranceX + .22, 1.55, .049, .22, .22), 5);
@@ -247,9 +277,14 @@ export default async function make(row) {
     for (let i = 0; i < 5; i++) {
       const a = i * Math.PI * 2 / 5, leaf = box(i % 2 ? ID.leaf : ID.leafLight, x + Math.sin(a) * r * .5, potH + scale * (.12 + i % 2 * .08), z + Math.cos(a) * r * .5, .19 * scale, .03 * scale, .095 * scale);
       transform(leaf, { rotY: -a * 180 / Math.PI, rotZ: i % 2 ? 27 : -30, about: [x, potH, z] });
+      const end = leaf.box.min.map((v, k) => (v + leaf.box.max[k]) / 2);
+      const dx = end[0] - x, dy = end[1] - potH, dz = end[2] - z;
+      const stemLength = Math.hypot(dx, dy, dz), midpoint = [(x + end[0]) / 2, (potH + end[1]) / 2, (z + end[2]) / 2];
+      const stem = cylinder(ID.leaf, ...midpoint, .012 * scale, stemLength, { seg: 6, caps: false, res: 2 });
+      transform(stem, { rotX: Math.asin(dz / stemLength) * 180 / Math.PI, rotZ: -Math.atan2(dx, dy) * 180 / Math.PI, about: midpoint });
       if (blossoms && i < 3) {
         const bx = x + Math.sin(a) * .11 * scale, bz = z + Math.cos(a) * .11 * scale;
-        cylinder(ID.leaf, bx, potH + .16 * scale, bz, .012, .30 * scale, { seg: 6, res: 2 });
+        cylinder(ID.leaf, bx, potH + .16 * scale, bz, .012, .32 * scale, { seg: 6, res: 2 });
         box(ID.book, bx, potH + .32 * scale, bz, .105 * scale, .075 * scale, .105 * scale);
         box(ID.glow, bx, potH + .366 * scale, bz, .038 * scale, .018 * scale, .038 * scale);
       }
@@ -271,8 +306,14 @@ export default async function make(row) {
   for (const x of [-rearX, rearX]) {
     rearFace.b(ID.clay, -x, .54, .12, .70, .20, .16);
     rearFace.b(ID.trim, -x, .65, .12, .75, .045, .18);
+    rearFace.b(ID.soil, -x, .642, .12, .64, .022, .13);
+    for (const du of [-.23, .23]) {
+      rearFace.b(ID.metal, -x + du, .46, .065, .035, .045, .13);
+      rearFace.b(ID.metal, -x + du, .42, .015, .035, .12, .03);
+    }
     for (let i = 0; i < 4; i++) {
       const p = rearFace.at(-x - .25 + i * .16, .72 + i % 2 * .05, .12);
+      box(ID.leaf, p[0], .692, p[2], .018, .10, .018);
       box(i % 2 ? ID.leaf : ID.leafLight, ...p, .15, .13, .12);
       if (!rescue) box(ID.book, p[0], p[1] + .09, p[2], .075, .045, .07);
     }
@@ -297,5 +338,5 @@ export default async function make(row) {
     for (let i = 0; i < 3; i++) box([ID.book, ID.leafLight, ID.glow][i], crateX - .14 + i * .14, .53, crateZ, .10, .14 + (i % 2) * .04, .18);
     tile(decal(ID.info, crateX, .24, crateZ + .198, .31, .25, '+z'), 13);
   }
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

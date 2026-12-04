@@ -25,7 +25,7 @@ async function bundleTextures() {
     return `<g transform="translate(${x},${y})"><rect width="128" height="64" fill="${bg}"/><rect x="3" y="3" width="122" height="58" rx="4" fill="none" stroke="#f6e9c9" stroke-width="2"/><text x="64" y="41" text-anchor="middle" font-family="WenQuanYi Zen Hei,Noto Sans CJK KR,sans-serif" font-size="${t.length > 4 ? 17 : 20}" fill="#fff8e8">${t}</text></g>`;
   }).join('')}</svg>`;
   textureCache = [
-    await roofTexture([105, 151, 151], { rows: 7, seed: 125, size: 256 }),
+    await roofTexture([100, 137, 141], { rows: 4, seed: 125, size: 256 }),
     await brickTexture([184, 126, 100], { rows: 9, mortar: [233, 220, 195], seed: 125, size: 128 }),
     await drawing(signSvg, 512, 256),
   ];
@@ -78,17 +78,22 @@ function face(x, z, angle = 0) {
 }
 
 function wallGrid(F, M, width, bottom, top, openings, thickness = 0.22) {
-  const xs = [...new Set([-width / 2, width / 2, ...openings.flatMap((o) => [o.u - o.w / 2, o.u + o.w / 2])])].sort((a, b) => a - b);
   const ys = [...new Set([bottom, top, ...openings.flatMap((o) => [o.y - o.h / 2, o.y + o.h / 2])])].filter((v) => v >= bottom && v <= top).sort((a, b) => a - b);
-  for (let xi = 0; xi < xs.length - 1; xi++) for (let yi = 0; yi < ys.length - 1; yi++) {
-    const u = (xs[xi] + xs[xi + 1]) / 2, y = (ys[yi] + ys[yi + 1]) / 2;
-    if (openings.some((o) => Math.abs(u - o.u) < o.w / 2 && Math.abs(y - o.y) < o.h / 2)) continue;
-    const w = xs[xi + 1] - xs[xi], h = ys[yi + 1] - ys[yi];
-    if (w > 0.015 && h > 0.015) F.box(M.wall, u, y, -thickness / 2, w, h, thickness);
+  for (let yi = 0; yi < ys.length - 1; yi++) {
+    const y0 = ys[yi], y1 = ys[yi + 1], y = (y0 + y1) / 2, h = y1 - y0;
+    const blocked = openings.filter((o) => y > o.y - o.h / 2 && y < o.y + o.h / 2)
+      .map((o) => [Math.max(-width / 2, o.u - o.w / 2), Math.min(width / 2, o.u + o.w / 2)])
+      .sort((a, b) => a[0] - b[0]);
+    let cursor = -width / 2;
+    for (const [left, right] of blocked) {
+      if (left > cursor + 0.015) F.box(M.wall, (cursor + left) / 2, y, -thickness / 2, left - cursor, h, thickness);
+      cursor = Math.max(cursor, right);
+    }
+    if (width / 2 > cursor + 0.015) F.box(M.wall, (cursor + width / 2) / 2, y, -thickness / 2, width / 2 - cursor, h, thickness);
   }
 }
 
-function windowUnit(F, M, u, y, w, h, badgeIndex = 2) {
+function windowUnit(F, M, u, y, w, h, badgeIndex = 2, exhibit = false) {
   // Pane is a clean, solid original-colour glazing; the little exhibit display sits just proud of it.
   F.box(M.glass, u, y, 0.025, w - 0.08, h - 0.08, 0.022);
   const rail = 0.055;
@@ -97,29 +102,32 @@ function windowUnit(F, M, u, y, w, h, badgeIndex = 2) {
   F.box(M.frame, u, y, 0.086, 0.035, h - 0.11, 0.035);
   F.box(M.frame, u, y - 0.12, 0.086, w - 0.10, 0.026, 0.035);
   F.box(M.stone, u, y - h / 2 - 0.075, 0.045, w + 0.18, 0.09, 0.10);
-  // Small habitat exhibits read through the window as a layered display against the glass.
-  const baseY = y - h * 0.30;
-  F.box(M.wood, u, baseY, 0.067, w * 0.72, 0.055, 0.055);
-  F.round(M.leaf, u - w * 0.20, baseY + 0.18, 0.072, 0.16, 0.28, 0.09, 0.035);
-  F.round(M.leafLight, u - w * 0.07, baseY + 0.20, 0.073, 0.12, 0.22, 0.08, 0.03);
-  F.box(M.display, u + w * 0.18, baseY + 0.12, 0.071, w * 0.22, 0.24, 0.04);
-  F.box(M.light, u + w * 0.18, baseY + 0.13, 0.096, w * 0.12, 0.10, 0.014);
+  // Two prominent street windows carry layered habitat displays; the other panes stay calm and clear.
+  if (exhibit) {
+    const baseY = y - h * 0.30;
+    F.box(M.wood, u, baseY, 0.067, w * 0.72, 0.055, 0.055);
+    F.box(M.leaf, u - w * 0.20, baseY + 0.18, 0.072, 0.16, 0.28, 0.09);
+    F.box(M.leafLight, u - w * 0.07, baseY + 0.20, 0.073, 0.12, 0.22, 0.08);
+    F.box(M.display, u + w * 0.18, baseY + 0.12, 0.071, w * 0.22, 0.24, 0.04);
+    F.box(M.light, u + w * 0.18, baseY + 0.13, 0.096, w * 0.12, 0.10, 0.014);
+  }
   if (badgeIndex >= 0) F.decal(M.sign, u + w * 0.26, y + h * 0.27, 0.105, w * 0.28, h * 0.13, [128 * (badgeIndex % 4), 128 + Math.floor(badgeIndex / 4) * 64, 128, 64]);
 }
 
-function doorUnit(F, M, width = 1.02, height = 2.18) {
+function doorUnit(F, M, width = 1.02, height = 2.18, setback = 0) {
   // A real, inset leaf, glazed upper panel, jambs, push rail and stone step.
-  F.box(M.trim, -width / 2 - 0.045, height / 2 + 0.05, 0.055, 0.085, height, 0.12);
-  F.box(M.trim, width / 2 + 0.045, height / 2 + 0.05, 0.055, 0.085, height, 0.12);
-  F.box(M.trim, 0, height + 0.05, 0.055, width + 0.18, 0.10, 0.12);
-  F.round(M.door, 0, height / 2, -0.015, width, height, 0.085, 0.018);
-  F.box(M.glass, 0, height * 0.70, 0.039, width * 0.68, height * 0.37, 0.015);
-  F.box(M.frame, 0, height * 0.70, 0.052, 0.035, height * 0.36, 0.025);
-  F.box(M.brass, width * 0.32, height * 0.43, 0.044, 0.035, 0.26, 0.035);
-  F.box(M.brass, 0, height * 0.34, 0.047, width * 0.72, 0.045, 0.03);
-  F.box(M.stone, 0, 0.075, 0.02, width + 0.34, 0.15, 0.20);
-  F.box(M.dark, width * 0.72, height * 0.86, 0.06, 0.10, 0.19, 0.07);
-  F.round(M.light, width * 0.72, height * 0.86, 0.105, 0.065, 0.13, 0.045, 0.012);
+  const z = (v) => v + setback;
+  F.box(M.trim, -width / 2 - 0.045, height / 2 + 0.05, z(0.055), 0.085, height, 0.12);
+  F.box(M.trim, width / 2 + 0.045, height / 2 + 0.05, z(0.055), 0.085, height, 0.12);
+  F.box(M.trim, 0, height + 0.05, z(0.055), width + 0.18, 0.10, 0.12);
+  F.round(M.door, 0, height / 2, z(-0.015), width, height, 0.085, 0.018);
+  F.box(M.glass, 0, height * 0.70, z(0.039), width * 0.68, height * 0.37, 0.015);
+  F.box(M.frame, 0, height * 0.70, z(0.052), 0.035, height * 0.36, 0.025);
+  F.box(M.brass, width * 0.32, height * 0.43, z(0.044), 0.035, 0.26, 0.035);
+  F.box(M.brass, 0, height * 0.34, z(0.047), width * 0.72, 0.045, 0.03);
+  F.box(M.stone, 0, 0.075, z(0.02), width + 0.34, 0.15, 0.20);
+  F.box(M.dark, width * 0.72, height * 0.86, z(0.06), 0.10, 0.19, 0.07);
+  F.round(M.light, width * 0.72, height * 0.86, z(0.085), 0.065, 0.13, 0.045, 0.012);
 }
 
 function signboard(F, M, variant, y, w = 2.75) {
@@ -155,7 +163,7 @@ function planter(M, x, z, scale = 1) {
   box(M.soil, x, 0.46 * scale, z, w - 0.10, 0.018, 0.38 * scale);
   for (let i = 0; i < 3; i++) {
     const lx = x + (i - 1) * 0.12 * scale;
-    roundedBox(i === 1 ? M.leafLight : M.leaf, lx, 0.61 * scale + (i % 2) * 0.06, z, 0.13 * scale, 0.34 * scale, 0.12 * scale, 0.045 * scale, soft);
+    box(i === 1 ? M.leafLight : M.leaf, lx, 0.61 * scale + (i % 2) * 0.06, z, 0.13 * scale, 0.34 * scale, 0.12 * scale);
     if (i < 2) cylinder(M.flower, lx + 0.035, 0.81 * scale, z + 0.035, 0.045 * scale, 0.05 * scale, { seg: 8, res: 0.3 });
   }
 }
@@ -203,10 +211,11 @@ function materialsFor(variant) {
     { name: 'signboard backing', color: rgba(variant ? P.clay : P.teal) },
     { name: 'brass push bar', color: rgba(P.brass) },
     { name: 'flower accents', color: rgba(variant ? P.butter : P.blush) },
+    { name: 'flat slate roof and pavilion cap', color: rgba([92, 123, 126]) },
   ];
   const M = { wall: 0, stone: 1, trim: 2, roof: 3, glass: 4, frame: 5, dark: 6, brick: 7, sign: 8, wood: 9, metal: 10,
     accent: 11, leaf: 12, leafLight: 13, light: 14, soil: 15, display: 16, door: 17, roofEdge: 18, signBacking: 19, brass: 20,
-    flower: 21, pot: 11 };
+    flower: 21, pot: 11, roofFlat: 22 };
   return { mats, M };
 }
 
@@ -227,7 +236,7 @@ function gardenAndStreet(M, w, d, frontZ, b = false) {
 function buildA(row, M) {
   const { w, d, h } = row, wallW = w - 0.78, wallD = d - 1.05;
   const front = 2.58, back = front - wallD, midZ = (front + back) / 2;
-  const wallTop = 2.92, roofEave = 3.03, doorZ = Math.min(row.entrance.z, d / 2 - 0.20);
+  const wallTop = 2.92, roofEave = 3.03, doorZ = Math.min(row.entrance.z, d / 2);
   box(M.stone, 0, 0.09, midZ, wallW + 0.20, 0.18, wallD + 0.20);
   box(M.brick, 0, 0.30, midZ, wallW + 0.13, 0.26, wallD + 0.13);
   box(M.trim, 0, 0.445, midZ, wallW + 0.18, 0.055, wallD + 0.18);
@@ -242,7 +251,7 @@ function buildA(row, M) {
   wallGrid(face(0, back, 180), M, wallW, 0.16, wallTop, rearOpen);
   wallGrid(face(wallW / 2, midZ, 90), M, wallD, 0.16, wallTop, sideOpen);
   wallGrid(face(-wallW / 2, midZ, -90), M, wallD, 0.16, wallTop, sideOpen);
-  for (const u of [-2.45, 2.45]) windowUnit(face(0, front), M, u, 1.48, 1.12, 0.94, u < 0 ? 2 : 3);
+  for (const u of [-2.45, 2.45]) windowUnit(face(0, front), M, u, 1.48, 1.12, 0.94, u < 0 ? 2 : 3, true);
   for (const u of [-2.25, 2.25]) windowUnit(face(0, back, 180), M, u, 1.48, 1.16, 0.96, 5);
   for (const u of [-1.45, 1.45]) windowUnit(face(wallW / 2, midZ, 90), M, u, 1.50, 1.10, 0.94, 4);
   for (const u of [-1.45, 1.45]) windowUnit(face(-wallW / 2, midZ, -90), M, u, 1.50, 1.10, 0.94, 4);
@@ -259,7 +268,7 @@ function buildA(row, M) {
   // Short side returns make the porch read as the source's sheltered entrance, not a floating door.
   box(M.wall, -0.60, 1.03, (front + doorZ) / 2, 0.16, 1.80, doorZ - front);
   box(M.wall, 0.60, 1.03, (front + doorZ) / 2, 0.16, 1.80, doorZ - front);
-  doorUnit(face(0, doorZ), M, 1.02, 2.16);
+  doorUnit(face(0, doorZ), M, 1.02, 2.16, -0.12);
   box(M.stone, 0, 0.07, d / 2 - 0.19, 1.50, 0.14, 0.34);
 
   // The Korean fascia sign, number plate, open-hours badge and service lamp touch the facade.
@@ -297,35 +306,39 @@ function buildB(row, M) {
   wallGrid(face(0, back, 180), M, wallW, 0.16, wallTop, rearOpen);
   wallGrid(face(wallW / 2, midZ, 90), M, wallD, 0.16, wallTop, sideOpen);
   wallGrid(face(-wallW / 2, midZ, -90), M, wallD, 0.16, wallTop, sideOpen);
-  for (const u of [-2.55, 2.55]) windowUnit(face(0, front), M, u, 1.56, 1.26, 1.10, u < 0 ? 2 : 3);
+  for (const u of [-2.55, 2.55]) windowUnit(face(0, front), M, u, 1.56, 1.26, 1.10, u < 0 ? 2 : 3, true);
   for (const u of [-2.35, 2.35]) windowUnit(face(0, back, 180), M, u, 1.50, 1.24, 1.04, 5);
   for (const u of [-1.95, 1.55]) windowUnit(face(wallW / 2, midZ, 90), M, u, 1.52, 1.16, 1.00, 4);
   for (const u of [-1.95, 1.55]) windowUnit(face(-wallW / 2, midZ, -90), M, u, 1.52, 1.16, 1.00, 4);
 
   // Flat accessible rooftop terrace and parapet retain B's defining silhouette.
-  box(M.roof, 0, 3.95, 0, w, 0.14, d);
+  box(M.roofFlat, 0, 3.95, 0, w, 0.14, d);
   const py = 4.20, ph = 0.36, parapet = 0.14;
-  box(M.wall, 0, py, d / 2 - parapet / 2, w - 0.12, ph, parapet);
-  box(M.wall, 0, py, -d / 2 + parapet / 2, w - 0.12, ph, parapet);
-  box(M.wall, w / 2 - parapet / 2, py, 0, parapet, ph, d - 0.20);
-  box(M.wall, -w / 2 + parapet / 2, py, 0, parapet, ph, d - 0.20);
+  box(M.trim, 0, py, d / 2 - parapet / 2, w - 0.12, ph, parapet);
+  box(M.trim, 0, py, -d / 2 + parapet / 2, w - 0.12, ph, parapet);
+  box(M.trim, w / 2 - parapet / 2, py, 0, parapet, ph, d - 0.20);
+  box(M.trim, -w / 2 + parapet / 2, py, 0, parapet, ph, d - 0.20);
   for (const z of [-d / 2 + 0.12, d / 2 - 0.12]) box(M.trim, 0, py + ph / 2 + 0.015, z, w - 0.16, 0.035, 0.17);
   for (const x of [-w / 2 + 0.12, w / 2 - 0.12]) box(M.trim, x, py + ph / 2 + 0.015, 0, 0.17, 0.035, d - 0.28);
 
   // Raised hipped-roof pavilion remains the high landmark and its windows frame a natural-history display.
-  const pavilionW = 4.70, pavilionD = 4.35, pavilionZ = -1.10, pavilionFront = pavilionZ + pavilionD / 2, pavilionBack = pavilionZ - pavilionD / 2;
+  const pavilionW = 4.25, pavilionD = 3.95, pavilionZ = -1.10, pavilionFront = pavilionZ + pavilionD / 2, pavilionBack = pavilionZ - pavilionD / 2;
   box(M.stone, 0, 4.10, pavilionZ, pavilionW + 0.12, 0.14, pavilionD + 0.12);
   const roofOpen = [{ u: -1.30, y: 4.54, w: 1.00, h: 0.55 }, { u: 1.30, y: 4.54, w: 1.00, h: 0.55 }];
-  wallGrid(face(0, pavilionFront), M, pavilionW, 4.17, 4.91, roofOpen, 0.18);
-  wallGrid(face(0, pavilionBack, 180), M, pavilionW, 4.17, 4.91, roofOpen, 0.18);
+  wallGrid(face(0, pavilionFront), M, pavilionW, 4.17, 5.19, roofOpen, 0.18);
+  wallGrid(face(0, pavilionBack, 180), M, pavilionW, 4.17, 5.19, roofOpen, 0.18);
   const upperSide = [{ u: 0, y: 4.55, w: 1.34, h: 0.56 }];
-  wallGrid(face(pavilionW / 2, pavilionZ, 90), M, pavilionD, 4.17, 4.91, upperSide, 0.18);
-  wallGrid(face(-pavilionW / 2, pavilionZ, -90), M, pavilionD, 4.17, 4.91, upperSide, 0.18);
-  for (const u of [-1.30, 1.30]) windowUnit(face(0, pavilionFront), M, u, 4.54, 1.00, 0.55, 6);
+  wallGrid(face(pavilionW / 2, pavilionZ, 90), M, pavilionD, 4.17, 5.19, upperSide, 0.18);
+  wallGrid(face(-pavilionW / 2, pavilionZ, -90), M, pavilionD, 4.17, 5.19, upperSide, 0.18);
+  for (const u of [-1.30, 1.30]) windowUnit(face(0, pavilionFront), M, u, 4.54, 1.00, 0.55, 6, true);
   for (const u of [-1.30, 1.30]) windowUnit(face(0, pavilionBack, 180), M, u, 4.54, 1.00, 0.55, 6);
   for (const u of [-0.45, 0.45]) windowUnit(face(pavilionW / 2, pavilionZ, 90), M, u, 4.55, 0.56, 0.55, 6);
   for (const u of [-0.45, 0.45]) windowUnit(face(-pavilionW / 2, pavilionZ, -90), M, u, 4.55, 0.56, 0.55, 6);
-  hipRoof(M, 0, pavilionZ, pavilionW + 0.16, pavilionD + 0.16, 4.96, h);
+  box(M.roofFlat, 0, 5.27, pavilionZ, pavilionW + 0.16, 0.16, pavilionD + 0.16);
+  box(M.roofEdge, 0, 5.18, pavilionZ + pavilionD / 2 + 0.035, pavilionW + 0.16, 0.045, 0.07);
+  box(M.roofEdge, 0, 5.18, pavilionZ - pavilionD / 2 - 0.035, pavilionW + 0.16, 0.045, 0.07);
+  box(M.roofEdge, pavilionW / 2 + 0.045, 5.18, pavilionZ, 0.07, 0.045, pavilionD + 0.16);
+  box(M.roofEdge, -pavilionW / 2 - 0.045, 5.18, pavilionZ, 0.07, 0.045, pavilionD + 0.16);
 
   // Full-width covered entry apron, striped soft awning fascia, and four posts as in the original.
   const canopyDepth = d / 2 - 0.12 - front, canopyY = 3.20;
