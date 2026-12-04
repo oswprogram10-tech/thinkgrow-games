@@ -304,7 +304,7 @@ function portico(M, C, folk, row) {
     const depth = doorZ - front, cz = (front + doorZ) / 2;
     box(M.door, 0, .88, front + .1, .72, 1.4, .06);
     for (const s of [-1, 1]) {
-      box(M.trim, s * .43, 1.04, cz, .06, 1.72, depth + .06);
+      box(M.trim, s * .43, .29, cz, .06, .22, depth + .06);
       // Leave the sides transparent between low rails and the lintel.
       box(M.clear, s * .466, 1.13, cz, .012, 1.36, depth - .09);
       for (const y of [.4, 1.84]) box(M.wood, s * .466, y, cz, .04, .065, depth + .025);
