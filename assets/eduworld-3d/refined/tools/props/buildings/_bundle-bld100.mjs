@@ -28,6 +28,7 @@ export default async function make(row) {
   const wood = mat('Oak doors and bench slats', null, 1);
   const brick = mat('Brick plinth only', null, 2);
   const printed = mat('Shared Korean signboard atlas', null, 0);
+  const notices = mat('Shared illustrated Korean timetables', null, 3);
   const inside = mat('Interior silhouettes seen through flat glazing', rgba(dance ? 'lilac' : 'sky', .70));
 
   const { w, d, h } = row, ex = row.entrance.x, ez = row.entrance.z;
@@ -110,7 +111,7 @@ export default async function make(row) {
   }
   // Entrance is explicitly anchored at the supplied catalog coordinate, including offset B variants.
   box(ivory, ex, 1.08, ez - .095, .94, 1.8, .21);
-  box(accent, ex, 1.075, ez - .018, .76, 1.79, .044);
+  box(accent, ex, 1.075, ez - .022, .76, 1.79, .044);
   box(glass, ex, 1.29, ez + .009, .55, 1.04, .012);
   box(wood, ex, .47, ez + .018, .57, .40, .018);
   for (const x of [ex - .31, ex + .31]) box(ivory, x, 1.08, ez + .026, .045, 1.69, .025);
@@ -181,8 +182,12 @@ export default async function make(row) {
   box(accent, ex + lw / 2 - .20, .82, lf + .07, .24, .30, .14);
   box(metal, ex + lw / 2 - .20, .9, lf + .145, .18, .018, .012);
   const freeX = big ? core.right - .92 : core.left + .85;
-  box(wood, freeX, 1.11, core.front + .038, .94, .70, .07);
-  label(freeX, 1.11, core.front + .079, .82, .57, [dance ? 256 : 0, 208, 256, 48]);
+  box(wood, freeX, 1.31, core.front + .038, .85, .85, .07);
+  const notice = decal(notices, freeX, 1.31, core.front + .078, .74, .74, '+z');
+  notice.uvs = notice.uvs.map((n, i) => i % 2 ? n : (n + (dance ? 1 : 0)) / 2);
+  for (const x of [freeX - .36, freeX + .36]) for (const y of [.95, 1.67]) {
+    cyl(brass, x, y, core.front + .077, .012, .016, { axis: 'z' });
+  }
 
   function plant(x, z, tall = false) {
     cyl(pot, x, .025, z, .14, .05);
@@ -205,6 +210,27 @@ export default async function make(row) {
   }
   for (const z of [benchZ - .10, benchZ + .01, benchZ + .12]) box(wood, benchX, .46, z, 1.22, .055, .08);
   for (const y of [.72, .86]) box(wood, benchX, y, benchZ - .14, 1.22, .10, .045);
+
+  // Compact role-specific equipment stays within the existing front setback.
+  // A models have room beside the entrance; the wider B wing uses its right-hand recess.
+  const gearX = freeX, gearZ = core.front + (big ? .89 : .27);
+  if (dance) {
+    for (const x of [gearX - .35, gearX + .35]) {
+      box(accent, x, .47, gearZ, .045, .94, .045);
+      box(metal, x, .035, gearZ, .24, .07, .27);
+    }
+    cyl(wood, gearX, .92, gearZ, .035, .86, { axis: 'x', seg: 8 });
+    cyl(wood, gearX, .66, gearZ, .029, .86, { axis: 'x', seg: 8 });
+  } else {
+    box(wood, gearX, .09, gearZ, .68, .18, .29);
+    for (let i = 0; i < 3; i++) {
+      const x = gearX + (i - 1) * .185;
+      cyl(i === 1 ? accent : inside, x, .49, gearZ, .078, .62, { seg: 10 });
+      cyl(brass, x, .54, gearZ, .081, .035, { seg: 10 });
+    }
+    box(wood, gearX, .28, gearZ + .15, .68, .075, .035);
+    for (const x of [gearX - .32, gearX + .32]) box(wood, x, .22, gearZ, .035, .33, .29);
+  }
 
   // Rear service door is a real recessed leaf, framed and fitted with a step and lamp.
   const bx = core.left + 1.03, bz = core.back;

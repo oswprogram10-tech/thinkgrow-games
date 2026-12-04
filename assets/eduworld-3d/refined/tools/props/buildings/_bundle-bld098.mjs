@@ -82,7 +82,7 @@ function planter(m, x, z, tall = false) {
   cylinder(m.leaf, x, 0.40, z, 0.016, 0.20, { ...TUBE, caps: false });
   for (let i = 0; i < 5; i++) {
     const angle = i * 72;
-    const leaf = box(i % 2 ? m.leaf : m.secondary, x + 0.065, 0.44 + (tall ? 0.10 : 0), z, 0.10, tall ? 0.22 : 0.15, 0.045);
+    const leaf = box(i % 2 ? m.leaf : m.secondary, x + 0.045, 0.44 + (tall ? 0.10 : 0), z, 0.12, tall ? 0.22 : 0.15, 0.045);
     transform(leaf, { rotZ: -30, about: [x, 0.40, z] });
     transform(leaf, { rotY: angle, about: [x, 0.40, z] });
   }
@@ -101,13 +101,14 @@ function bench(m, x, wallZ, w) {
 function ac(m, x, wallZ) {
   // Low-profile wall unit stays inside the original roof overhang.
   oriented('-z', [x, 1.20, wallZ], () => {
-    for (const xx of [-0.27, 0.27]) box(m.metal, xx, -0.29, 0.075, 0.04, 0.08, 0.15);
+    for (const xx of [-0.27, 0.27]) box(m.metal, xx, -0.28, 0.075, 0.04, 0.08, 0.15);
     roundedBox(m.ivory, 0, 0, 0.095, 0.76, 0.48, 0.14, 0.025, SOFT);
     cylinder(m.ink, -0.13, 0, 0.171, 0.165, 0.012, { ...TUBE, axis: 'z', seg: 12 });
     for (let i = 0; i < 5; i++) box(m.metal, -0.13, -0.12 + i * 0.06, 0.182, 0.27, 0.014, 0.008);
     for (let i = 0; i < 5; i++) box(m.metal, 0.24, -0.14 + i * 0.065, 0.173, 0.16, 0.018, 0.008);
     box(m.ivory, 0.44, 0.02, 0.055, 0.13, 0.045, 0.045);
     box(m.ivory, 0.49, -0.47, 0.055, 0.035, 0.97, 0.035);
+    for (const y of [-0.40, -0.80]) box(m.trim, 0.49, y, 0.025, 0.065, 0.025, 0.05);
   });
 }
 
@@ -238,11 +239,12 @@ export default async function makeHall(row, type) {
   });
   // Gym ventilation on the formerly blank side wall. Every housing touches the wall;
   // the slats sit in front of a dark recess, with no coplanar layers.
+  const ventDepth = expanded ? 0.72 : 1; // B's left overhang is only 75 mm deep.
   for (const z of [cz - bd * 0.23, cz + bd * 0.23]) {
     oriented('-x', [cx - bw / 2, 2.45, z], () => {
-      box(m.trim, 0, 0, 0.035, 0.70, 0.40, 0.07);
-      box(m.ink, 0, 0, 0.073, 0.61, 0.31, 0.008);
-      for (let i = 0; i < 4; i++) box(m.secondary, 0, -0.114 + i * 0.076, 0.087, 0.62, 0.035, 0.02);
+      box(m.trim, 0, 0, 0.035 * ventDepth, 0.70, 0.40, 0.07 * ventDepth);
+      box(m.ink, 0, 0, 0.073 * ventDepth, 0.61, 0.31, 0.008 * ventDepth);
+      for (let i = 0; i < 4; i++) box(m.secondary, 0, -0.114 + i * 0.076, 0.087 * ventDepth, 0.62, 0.035, 0.02 * ventDepth);
     });
   }
   for (const sx of [-1, 1]) {

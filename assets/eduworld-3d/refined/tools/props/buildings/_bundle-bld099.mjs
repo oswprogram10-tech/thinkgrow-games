@@ -123,8 +123,8 @@ function bench(M, x, z, width = 1.15) {
     box(M.metal, x + side * (width / 2 - 0.13), 0.22, z, 0.065, 0.44, 0.34);
     box(M.metal, x + side * (width / 2 - 0.13), 0.65, z - 0.115, 0.05, 0.5, 0.055);
   }
-  for (const offset of [-0.105, 0.01, 0.125]) box(M.wood, x, 0.465, z + offset, width, 0.065, 0.09, { uv: 0.6 });
-  for (const y of [0.67, 0.82]) box(M.wood, x, y, z - 0.13, width, 0.11, 0.055, { uv: 0.6 });
+  for (const offset of [-0.105, 0.01, 0.125]) roundedBox(M.wood, x, 0.465, z + offset, width, 0.065, 0.09, 0.012, { uv: 0.6, seg: 1, res: 20 });
+  for (const y of [0.67, 0.82]) roundedBox(M.wood, x, y, z - 0.13, width, 0.11, 0.055, 0.009, { uv: 0.6, seg: 1, res: 20 });
 }
 
 function plant(M, x, z, scale = 1) {
@@ -316,7 +316,7 @@ export default async function make(row, type) {
   box(M.roof, EX, 2.345, vestMid, vestW + 0.4, 0.13, vestD + 0.4);
   for (const s of [-1, 1]) box(M.trim, EX + s * (vestW / 2 + 0.2), 2.42, vestMid, 0.1, 0.28, vestD + 0.4);
   for (const z of [vestBack - 0.2, E]) box(M.trim, EX, 2.42, z, vestW + 0.4, 0.28, 0.1);
-  box(M.canopy, EX, 2.115, E + 0.1, vestW + 0.25, 0.13, 0.7);
+  roundedBox(M.canopy, EX, 2.115, E + 0.1, vestW + 0.25, 0.13, 0.7, 0.012, { seg: 1, res: 20 });
   // Wall-mounted triangular-looking brackets retain the canopy's clear span.
   for (const side of [-1, 1]) {
     const x = EX + side * (vestW / 2 - 0.15);
