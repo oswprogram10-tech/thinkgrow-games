@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { basename, join } from 'node:path';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/bld148';
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -28,6 +30,7 @@ const rows = readFileSync(join(RUN, 'list.tsv'), 'utf8').trim().split('\n').map(
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const originals = process.argv.includes('--originals');
+  let sharedImages;
   for (const row of rows) {
     const file = originals ? join(ORIGINALS, row.short + '.glb') : join(REFINED, basename(row.path));
     const { bytes, json, bin } = readGlb(file);
@@ -75,6 +78,27 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       if (points > 10000 || bytes.length > 450 * 1024 || (json.textures?.length || 0) > 6) throw Error('Budget exceeded: ' + row.short);
       const target = [row.w, row.d, row.h];
       if (got.some((v, i) => Math.abs(v - target[i]) > 0.00001) || Math.abs(min[1]) > 0.00001 || Math.abs(min[0] + max[0]) > 0.00001 || Math.abs(min[2] + max[2]) > 0.00001) throw Error('Incorrect bounds: ' + row.short);
+      const images = [];
+      for (const image of json.images || []) {
+        const view = json.bufferViews[image.bufferView], data = bin.subarray(view.byteOffset, view.byteOffset + view.byteLength);
+        const { width, height } = await sharp(data).metadata();
+        if (Math.max(width, height) > (images.length === 0 ? 512 : 256)) throw Error('Texture dimension exceeded');
+        images.push(createHash('sha256').update(data).digest('hex'));
+      }
+      if (sharedImages && JSON.stringify(images) !== JSON.stringify(sharedImages)) throw Error('Textures differ between bundle variants');
+      sharedImages = images;
+      const sign = primitives.find((p) => json.materials[p.material].name === 'Korean signboard');
+      const signPositions = accessorData(json, bin, sign.attributes.POSITION);
+      let landmark = false;
+      for (let i = 0; i < signPositions.length; i += 24) {
+        const panelPositions = signPositions.slice(i, i + 24);
+        const panelBounds = [0, 1, 2].map((k) => [Math.min(...panelPositions.map((v) => v[k])), Math.max(...panelPositions.map((v) => v[k]))]);
+        if (Math.abs(panelBounds[0][1] - panelBounds[0][0] - 1.80) < 0.00001 && Math.abs(panelBounds[1][1] - 3.17) < 0.00001) landmark = true;
+      }
+      if (!landmark) throw Error('Missing original teal landmark panel');
+      const glass = json.materials.find((m) => m.name === 'Original opaque teal glass');
+      if (glass.alphaMode || Math.abs(glass.pbrMetallicRoughness.baseColorFactor[1] - 0.623960) > 0.000001) throw Error('Glass changed');
+      console.log('  exact centered bounds, restored 1.8 m emblem panel, original glass, shared sign/wood images: PASS');
     }
   }
 }
