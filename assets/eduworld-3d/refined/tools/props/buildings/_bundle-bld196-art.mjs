@@ -34,12 +34,18 @@ async function makeTextures() {
     ${text(64, 91, 18, '차곡차곡', '#3e5b55')}${text(64, 115, 16, '생활 수납', '#3e5b55')}
     <rect x="131" y="67" width="122" height="58" rx="3" fill="#dfc68f"/>
     ${text(192, 91, 18, '샘플 전시', '#3e5b55')}${text(192, 115, 16, '벽지 · 마루', '#3e5b55')}
-    <rect x="3" y="131" width="122" height="122" rx="3" fill="#386e65"/>
+    <rect x="3" y="131" width="122" height="90" rx="3" fill="#386e65"/>
     ${text(64, 159, 21, '오늘의 정리')}${text(64, 185, 17, '바구니 · 상자')}
-    ${text(64, 210, 17, '작은 집의 여유')}${text(64, 239, 12, '편하게 둘러보세요')}
-    <rect x="131" y="131" width="122" height="122" rx="3" fill="#87523d"/>
+    ${text(64, 210, 17, '작은 집의 여유')}
+    <rect x="131" y="131" width="122" height="90" rx="3" fill="#87523d"/>
     ${text(192, 159, 21, '우리 집 꾸미기')}${text(192, 185, 17, '벽지 · 타일')}
-    ${text(192, 210, 17, '마루 샘플 상담')}${text(192, 239, 12, '색과 무늬를 골라요')}
+    ${text(192, 210, 17, '마루 샘플 상담')}
+    <rect x="2" y="226" width="60" height="28" rx="3" fill="#e8deba"/>
+    <rect x="66" y="226" width="60" height="28" rx="3" fill="#e8deba"/>
+    <rect x="130" y="226" width="60" height="28" rx="3" fill="#e8deba"/>
+    <rect x="194" y="226" width="60" height="28" rx="3" fill="#386e65"/>
+    ${text(32, 247, 21, '종이', '#386e65')}${text(96, 247, 21, '플라', '#386e65')}
+    ${text(160, 247, 21, '전기', '#386e65')}${text(224, 246, 16, '직원용')}
     </svg>`, 256, 256);
 
   // Original opaque mint glass: flat colour, no streaks, noise, or reflection lines.

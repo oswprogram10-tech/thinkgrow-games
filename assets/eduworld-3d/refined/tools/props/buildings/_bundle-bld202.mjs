@@ -211,7 +211,7 @@ export default async function make(row) {
   const doorZ = row.entrance?.z ?? D / 2;
   // Original wall fronts sit behind the projecting entrance. The A forms have
   // a short return, while the taller B forms have the deeper shop canopy.
-  const front = doorZ - (tall ? 0.46 : 0.21);
+  const front = doorZ - (tall ? 1.325 : 0.88);
   const zMax = D / 2, zMin = -D / 2;
   const back = zMin + 0.30;
   const bodyW = W - 0.44, bodyD = front - back;
@@ -234,6 +234,10 @@ export default async function make(row) {
     const canopyDepth = Math.max(0.16, zMax - front);
     const canopyZ = zMax - canopyDepth / 2;
     box(m.canopy, 0, 2.30, canopyZ, W - 0.04, 0.14, canopyDepth);
+    for (const x of [-W * 0.28, 0, W * 0.28]) {
+      box(m.metal, x, 2.225, canopyZ, 0.09, 0.035, 0.09);
+      box(m.light, x, 2.198, canopyZ, 0.065, 0.018, 0.065);
+    }
     for (let x = -W / 2 + 0.19; x < W / 2 - 0.12; x += 0.42) {
       box(m.stripe, x, 2.373, canopyZ, 0.035, 0.008, canopyDepth - 0.025);
     }
@@ -262,7 +266,7 @@ export default async function make(row) {
     // Its roof is a left-right gable with cream triangular ends and dark slate slopes.
     const roofEave = 4.98;
     prism(m.roofHip, m.wall, 0, roofEave, rz, rw + 0.32, rd + 0.32,
-      Math.max(0.08, H - roofEave - 0.04), { ridge: 'x', slab: 0.08, res: 0 });
+      Math.max(0.08, H - roofEave - 0.034), { ridge: 'x', slab: 0.08, res: 0 });
     // Two low rooftop vents and one capped service duct sit on the flat deck.
     for (const x of [-1.63, 1.63]) {
       box(m.roofEdge, x, 4.29, -0.90, 0.38, 0.22, 0.42);
@@ -275,6 +279,10 @@ export default async function make(row) {
     // Original full-width front awning and the right-hand return, carried by posts.
     const canopyDepth = zMax - front;
     box(m.canopy, 0, 2.25, (front + zMax) / 2, W - 0.03, 0.15, canopyDepth);
+    for (const x of [-W * 0.30, 0, W * 0.30]) {
+      box(m.metal, x, 2.17, front + 0.18, 0.09, 0.035, 0.09);
+      box(m.light, x, 2.143, front + 0.18, 0.065, 0.018, 0.065);
+    }
     const sideDepth = D - 0.12;
     box(m.canopy, W / 2 - 0.16, 2.25, 0, 0.32, 0.15, sideDepth);
     for (let x = -W / 2 + 0.23; x < W / 2 - 0.1; x += 0.46) {

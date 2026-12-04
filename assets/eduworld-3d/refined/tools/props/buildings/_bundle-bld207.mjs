@@ -1,7 +1,7 @@
 // L17 coastal trail guide and bird-observation huts.  The A form keeps the
 // compact gable and deep front canopy.  The B form keeps the taller expanded
 // body, broad eaves and rooftop service elements.  Shared by four variants.
-import { box, roundedBox, cylinder, decal, prism, transform } from '../../kit.mjs';
+import { box, roundedBox, cylinder, decal, prism, transform, allParts } from '../../kit.mjs';
 import { PALETTE, WOODS, roofTexture, woodTexture, drawing } from '../../style.mjs';
 
 const M = { wall: 0, trim: 1, roof: 2, roofEdge: 3, canopy: 4, door: 5,
@@ -201,6 +201,36 @@ function services(g) {
   }
 }
 
+function fitToCatalog(row) {
+  const solid = allParts().filter(p => !p.decal);
+  const bounds = () => {
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (const p of solid) for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+      min[k] = Math.min(min[k], p.positions[i + k]);
+      max[k] = Math.max(max[k], p.positions[i + k]);
+    }
+    return { min, max };
+  };
+  const b = bounds(), center = [(b.min[0] + b.max[0]) / 2, 0, (b.min[2] + b.max[2]) / 2];
+  const scale = [row.w / (b.max[0] - b.min[0]), row.h / (b.max[1] - b.min[1]), row.d / (b.max[2] - b.min[2])];
+  for (const p of allParts()) {
+    for (let i = 0; i < p.positions.length; i += 3) {
+      p.positions[i] = (p.positions[i] - center[0]) * scale[0];
+      p.positions[i + 1] = (p.positions[i + 1] - b.min[1]) * scale[1];
+      p.positions[i + 2] = (p.positions[i + 2] - center[2]) * scale[2];
+      const n = [p.normals[i], p.normals[i + 1], p.normals[i + 2]];
+      const nn = [n[0] / scale[0], n[1] / scale[1], n[2] / scale[2]], len = Math.hypot(...nn) || 1;
+      p.normals[i] = nn[0] / len; p.normals[i + 1] = nn[1] / len; p.normals[i + 2] = nn[2] / len;
+    }
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+      min[k] = Math.min(min[k], p.positions[i + k]);
+      max[k] = Math.max(max[k], p.positions[i + k]);
+    }
+    p.box = { min, max };
+  }
+}
+
 async function textures(kind, B) {
   const coast = kind === 'coast';
   const bg = coast ? (B ? '#245d6a' : '#2c7180') : (B ? '#496448' : '#67865d');
@@ -248,6 +278,7 @@ export default async function make(row) {
   // A small sign and light remain beside the real entrance even when viewed
   // from the rear in the comparison render.
   panel(M.labels, entrance.x + .58, 1.68, g.front + .055, .25, .12, '+z', [0, 0, .5, .25]);
+  fitToCatalog(row);
   const wallColour = coast ? (B ? [110, 169, 169] : [130, 190, 181]) : (B ? [127, 165, 121] : [159, 188, 143]);
   const trimColour = coast ? (B ? [244, 224, 179] : [249, 235, 201]) : (B ? [232, 241, 210] : [247, 235, 194]);
   const doorColour = coast ? (B ? [25, 77, 89] : [26, 91, 100]) : (B ? [52, 83, 66] : [45, 93, 73]);
