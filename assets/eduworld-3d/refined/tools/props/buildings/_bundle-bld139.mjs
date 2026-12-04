@@ -131,8 +131,8 @@ function hipRoof(x, eave, z, w, d, rise) {
   const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2;
   const a = [x0, eave, z1], b = [x1, eave, z1], c = [x1, eave, z0], e = [x0, eave, z0];
   const r0 = [x - w / 4, eave + rise, z], r1 = [x + w / 4, eave + rise, z];
-  face(M.roof, [a, b, r1, r0]); face(M.roof, [c, e, r0, r1]);
-  face(M.roof, [e, a, r0]); face(M.roof, [b, c, r1]);
+  face(M.roof, [a, b, r1, r0], undefined, 1.65); face(M.roof, [c, e, r0, r1], undefined, 1.65);
+  face(M.roof, [e, a, r0], undefined, 1.65); face(M.roof, [b, c, r1], undefined, 1.65);
   for (const s of [-1, 1]) {
     box(M.edge, x, eave, z + s * d / 2, w, 0.12, 0.10);
     box(M.edge, x + s * w / 2, eave, z, 0.10, 0.12, d);
@@ -207,6 +207,21 @@ function notice(x, y, z, festival, facing = '+z') {
     box(M.wood, 0, 0, 0.035, 0.78, 1.39, 0.07);
     print([festival ? 131 : 3, 3, 122, 250], 0, 0, 0.074, 0.67, 1.27, '+z', M.print);
     box(M.edge, 0, 0.73, 0.06, 0.90, 0.065, 0.18);
+  });
+}
+
+function rearServiceDoor(back, festival) {
+  oriented(0, 0, back, '-z', () => {
+    box(M.accent, 0, 1.08, 0.047, 0.82, 1.86, 0.06);
+    for (const sx of [-1, 1]) box(M.trim, sx * 0.445, 1.10, 0.045, 0.065, 1.94, 0.09);
+    box(M.trim, 0, 2.045, 0.045, 0.955, 0.07, 0.09);
+    decal(M.glass, 0, 1.55, 0.082, 0.64, 0.47, '+z');
+    box(M.trim, 0, 1.55, 0.094, 0.028, 0.47, 0.016);
+    box(M.brass, 0.28, 1.02, 0.105, 0.026, 0.24, 0.035);
+    box(M.plinth, 0, 0.045, 0.11, 1.12, 0.09, 0.22);
+    box(M.trim, 0, 0.12, 0.065, 0.98, 0.06, 0.13);
+    box(M.edge, 0, 2.18, 0.10, 1.09, 0.065, 0.20);
+    print(festival ? [390, 214, 116, 36] : [262, 214, 116, 36], 0, 1.15, 0.083, 0.41, 0.12);
   });
 }
 
@@ -324,7 +339,7 @@ function domePorch(front, maxZ, entrance, festival) {
       face(M.roof, [[Math.cos(b0) * rr0, y0, cz + Math.sin(b0) * rr0],
         [Math.cos(b1) * rr0, y0, cz + Math.sin(b1) * rr0],
         [Math.cos(b1) * rr1, y1, cz + Math.sin(b1) * rr1],
-        [Math.cos(b0) * rr1, y1, cz + Math.sin(b0) * rr1]].reverse());
+        [Math.cos(b0) * rr1, y1, cz + Math.sin(b0) * rr1]].reverse(), undefined, 1.65);
     }
   }
   cylinder(M.edge, 0, eave + 0.025, cz, radius, 0.065, { seg: n, res: 10, caps: false });
@@ -397,7 +412,9 @@ async function makeBuilding(row, festival) {
     }
     for (let i = 0; i < 14; i++) box(i % 2 ? M.trim : M.accent, -canopyW / 2 + (i + 0.5) * canopyW / 14, 2.933, front + 0.829, canopyW / 14 - 0.012, 0.07, 0.045);
     door(entrance.x, front + 0.065, festival);
-    signboard(0, 2.62, front + 0.03, 2.95, 0.49, festival);
+    // Suspend the name at the canopy edge so the full-width canopy cannot hide it.
+    for (const sx of [-1, 1]) box(M.brass, sx * 1.12, 2.94, front + 0.82, 0.028, 0.15, 0.04);
+    signboard(0, 2.72, front + 0.775, 3.40, 0.37, festival);
     lamp(-0.78, 2.08, front + 0.015);
     notice(-bodyW / 2 + 0.57, 1.52, front, festival);
     notice(bodyW / 2 - 0.57, 1.52, front, !festival);
@@ -405,7 +422,10 @@ async function makeBuilding(row, festival) {
     plant(-bodyW * 0.32, front + 0.28, 1.02);
     plant(bodyW / 2 - 0.30, front + 0.42, 0.82);
     bins(-bodyW / 2 + 0.25, front + 0.34);
-    if (festival) pennants(0, 2.91, front + 0.85, canopyW - 0.23);
+    if (festival) {
+      const wing = (canopyW - 3.75) / 2;
+      for (const sx of [-1, 1]) pennants(sx * (1.875 + wing / 2), 2.91, front + 0.85, wing - 0.08, 4);
+    }
     if (expanded) longTouristCanopy(front, D / 2);
   } else {
     domePorch(front, D / 2, entrance, festival);
@@ -431,10 +451,11 @@ async function makeBuilding(row, festival) {
   box(M.trim, plaqueX, 1.78, front + 0.035, 0.42, 0.22, 0.07);
   print(festival ? [134, 215, 116, 35] : [6, 215, 116, 35], plaqueX, 1.78, front + 0.074, 0.36, 0.145);
   signboard(-bodyW / 2, 2.73, cz - bodyD * 0.21, 1.61, 0.28, festival, '-x', true);
-  notice(0, 1.60, back, festival, '-z');
+  rearServiceDoor(back, festival);
+  notice(1.43, 1.60, back, festival, '-z');
   plant(-bodyW / 2 + 0.48, back - 0.14, 0.50);
 
-  return { materials: materials(look), textures: await textures() };
+  return { materials: materials(look), textures: await textures(), bake: { strength: 0.15 } };
 }
 
 export const makeTourist = (row) => makeBuilding(row, false);
