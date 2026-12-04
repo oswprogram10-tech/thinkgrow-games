@@ -87,9 +87,9 @@ function materials(kind, expanded) {
     { name: 'Painted aviation trim', color: rgb(accent, 0.75) },
     { name: 'Original flat slate roof', color: rgb(catering ? mix(P.navy, P.teal, 0.25) : P.navy, 0.50) },
     { name: 'Tiled foundation and entrance steps', texture: 3, color: rgb(P.sand, 0.75) },
-    { name: 'Entrance dark teal', color: rgb(catering ? P.teal : mix(P.teal, P.navy, 0.45), 0.38) },
+    { name: 'Entrance dark teal', color: rgb(catering ? P.teal : mix(P.teal, P.navy, 0.45), 0.32) },
     { name: 'Brass hardware', color: rgb(P.brass, 0.65) },
-    { name: 'Clean inspection glass', color: [...P.sky.map(v => v / 255), 0.40], alpha: 'blend' },
+    { name: 'Clean inspection glass', color: [...P.sky.map(v => v / 255), 0.26], alpha: 'blend' },
     { name: 'Window room lining', color: rgb(P.cream) },
     { name: 'Matte grey equipment', color: rgb(P.steel, 0.54) },
     { name: 'Vent recess and chair upholstery', color: rgb(P.charcoal, 0.43) },
@@ -100,7 +100,7 @@ function materials(kind, expanded) {
     { name: 'Shared Korean aviation signs', texture: 0 },
     { name: 'Shared number plates and service labels', texture: 1 },
     { name: 'Meal tray produce and flight markers', color: rgb(catering ? P.peach : P.mint, 0.78) },
-    { name: 'Service door dark teal', color: rgb(catering ? P.teal : P.navy, 0.40) },
+    { name: 'Service door dark teal', color: rgb(catering ? P.teal : P.navy, 0.32) },
   ];
 }
 
@@ -110,7 +110,7 @@ function windowBay(face, u, y, w, h, kind, detailed = false) {
   const edge = 0.055, outer = 0.085;
   for (const sx of [-1, 1]) face.box(M.trim, u + sx * (w / 2 + edge / 2), y, 0.060, edge, h + edge * 2, outer);
   for (const sy of [-1, 1]) face.box(M.trim, u, y + sy * (h / 2 + edge / 2), 0.060, w, edge, outer);
-  face.box(M.accent, u, y, 0.093, 0.035, h, 0.030);
+  face.box(M.accent, u, y, 0.097, 0.035, h, 0.030);
   face.box(M.trim, u, y - h / 2 - 0.055, 0.080, w + 0.18, 0.070, 0.16);
   if (kind === 'catering') {
     for (const sy of [-0.22, 0.12]) {
@@ -165,7 +165,8 @@ function door(face, u, back = false) {
   if (back) {
     face.box(M.stone, u, 0.040, 0.150, 0.90, 0.080, 0.20);
     face.box(M.stone, u, 0.115, 0.080, 0.82, 0.070, 0.15);
-    face.label(M.utility, u, 1.34, 0.151, 0.50, 0.20, 2);
+    face.box(M.trim, u, 1.34, 0.145, 0.52, 0.22, 0.010);
+    face.label(M.utility, u, 1.34, 0.153, 0.50, 0.20, 2);
   }
 }
 
@@ -188,6 +189,51 @@ function bench(x, z, w = 1.00) {
   }
   for (const dz of [-0.09, 0, 0.09]) roundedBox(M.wood, x, 0.46, z + dz, w, 0.045, 0.075, 0.008, { seg: 1, res: 2 });
   for (const y of [0.60, 0.71]) roundedBox(M.wood, x, y, z - 0.12, w, 0.080, 0.035, 0.006, { seg: 1, res: 2 });
+}
+
+function mealCart(x, z, insulated) {
+  const w = insulated ? 0.60 : 0.53, d = 0.23;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    cylinder(M.dark, x + sx * (w / 2 - 0.055), 0.045, z + sz * (d / 2 - 0.025), 0.045, 0.035, { axis: 'x', seg: 8, res: 1 });
+    box(M.metal, x + sx * (w / 2 - 0.055), 0.091, z + sz * (d / 2 - 0.025), 0.025, 0.07, 0.030);
+    if (!insulated) box(M.metal, x + sx * (w / 2 - 0.018), 0.37, z + sz * (d / 2 - 0.018), 0.025, 0.51, 0.025);
+  }
+  if (insulated) {
+    box(M.inside, x, 0.36, z, w, 0.48, d);
+    box(M.accent, x, 0.36, z + d / 2 + 0.006, w - 0.05, 0.42, 0.012);
+    box(M.metal, x, 0.36, z + d / 2 + 0.015, 0.018, 0.42, 0.012);
+    for (const sx of [-1, 1]) box(M.brass, x + sx * 0.065, 0.40, z + d / 2 + 0.028, 0.025, 0.12, 0.020);
+    box(M.metal, x, 0.615, z, w + 0.035, 0.030, d + 0.025);
+    const face = facade([x, 0, z + d / 2 + 0.012], '+z');
+    face.box(M.trim, 0, 0.24, 0.005, 0.42, 0.14, 0.010);
+    face.label(M.utility, 0, 0.24, 0.014, 0.40, 0.12, 4);
+    box(M.food, x, 0.66, z, 0.28, 0.06, 0.16);
+  } else {
+    for (const y of [0.18, 0.37, 0.56]) {
+      box(M.metal, x, y, z, w + 0.025, 0.025, d + 0.025);
+      for (const sx of [-1, 1]) {
+        box(M.trim, x + sx * 0.13, y + 0.035, z, 0.20, 0.045, 0.16);
+        box(sx > 0 ? M.leaf : M.food, x + sx * 0.13, y + 0.068, z, 0.14, 0.025, 0.11);
+      }
+    }
+  }
+  for (const sx of [-1, 1]) box(M.metal, x + sx * (w / 2 - 0.018), 0.64, z - d / 2 + 0.018, 0.025, 0.10, 0.025);
+  box(M.metal, x, 0.69, z - d / 2 + 0.018, w, 0.025, 0.025);
+}
+
+function clock(face, u, y) {
+  const centre = face.at(u, y, 0.018);
+  cylinder(M.accent, ...centre, 0.23, 0.036, { axis: 'z', seg: 16, res: 1 });
+  cylinder(M.inside, ...face.at(u, y, 0.040), 0.20, 0.008, { axis: 'z', seg: 16, res: 1 });
+  for (let i = 0; i < 12; i++) {
+    const p = face.box(M.dark, u, y + 0.166, 0.050, 0.015, i % 3 ? 0.030 : 0.042, 0.008);
+    transform(p, { rotZ: i * 30, about: face.at(u, y, 0.050) });
+  }
+  const hour = face.box(M.dark, u, y + 0.049, 0.055, 0.018, 0.10, 0.008);
+  transform(hour, { rotZ: -45, about: face.at(u, y, 0.055) });
+  const minute = face.box(M.dark, u, y + 0.070, 0.067, 0.012, 0.14, 0.008);
+  transform(minute, { rotZ: 60, about: face.at(u, y, 0.067) });
+  face.box(M.brass, u, y, 0.073, 0.035, 0.035, 0.010);
 }
 
 function airConditioner(face, u, y) {
@@ -243,7 +289,8 @@ function wing(L, R, back, front, kind) {
   box(M.metal, (r0 + r1) / 2, 2.377, zc, r1 - r0, 0.012, 0.055);
   const side = facade([R, 0, zc], '+x');
   windowBay(side, 0, 1.02, 0.84, 0.60, kind, false);
-  side.label(M.utility, 0, 1.48, 0.023, 0.66, 0.21, kind === 'catering' ? 4 : 5);
+  side.box(M.trim, 0, 1.48, 0.010, 0.68, 0.23, 0.020);
+  side.label(M.utility, 0, 1.48, 0.024, 0.66, 0.21, kind === 'catering' ? 4 : 5);
 }
 
 export async function makeAviation(row, kind) {
@@ -282,8 +329,10 @@ export async function makeAviation(row, kind) {
   f.box(M.accent, 0, 1.735, 0.080, 0.94, 0.050, 0.16);
   f.box(M.accent, 0, 2.125, 0.065, 2.14, 0.75, 0.13);
   f.label(M.signs, 0, 2.125, 0.134, 2.08, 0.69, (kind === 'catering' ? 0 : 2) + (expanded ? 1 : 0), 1, 4);
-  f.label(M.utility, -0.64, 1.47, 0.025, 0.30, 0.16, expanded ? 1 : 0);
-  f.label(M.utility, -0.64, 1.23, 0.025, 0.30, 0.13, kind === 'catering' ? 3 : 5);
+  f.box(M.accent, -0.64, 1.47, 0.012, 0.32, 0.18, 0.024);
+  f.box(M.accent, -0.64, 1.23, 0.012, 0.32, 0.15, 0.024);
+  f.label(M.utility, -0.64, 1.47, 0.028, 0.30, 0.16, expanded ? 1 : 0);
+  f.label(M.utility, -0.64, 1.23, 0.028, 0.30, 0.13, kind === 'catering' ? 3 : 5);
   // Bracket, glowing lens and shade are connected to the wall.
   f.box(M.metal, 0.64, 1.56, 0.045, 0.10, 0.18, 0.09);
   f.box(M.light, 0.64, 1.56, 0.103, 0.09, 0.13, 0.035);
@@ -299,7 +348,8 @@ export async function makeAviation(row, kind) {
   windowBay(b, mainW * 0.26, 1.47, 1.15, 0.76, kind, false);
   door(b, -0.55, true);
   airConditioner(left, -mainD * 0.26, 1.05);
-  b.label(M.utility, mainW * 0.26, 2.13, 0.023, 0.80, 0.23, kind === 'catering' ? 3 : 5);
+  b.box(M.accent, mainW * 0.26, 2.13, 0.010, 0.82, 0.25, 0.020);
+  b.label(M.utility, mainW * 0.26, 2.13, 0.024, 0.80, 0.23, kind === 'catering' ? 3 : 5);
 
   // Slender drainpipes and their wall clips; no detached ornaments.
   for (const [x, z, sign] of [[R - 0.10, front + 0.045, 1], [L + 0.12, back - 0.045, -1]]) {
@@ -318,6 +368,17 @@ export async function makeAviation(row, kind) {
   bench(cx + frontWindowU, front + 0.25, 0.96);
   plant(cx - frontWindowU - frontWindowW / 2 - 0.22, front + 0.23, true);
   plant(cx + 0.91, front + 0.24, false);
+  if (kind === 'catering') {
+    mealCart(cx - frontWindowU, front + 0.275, expanded);
+    f.box(M.accent, frontWindowU, 2.24, 0.012, 0.80, 0.27, 0.024);
+    f.label(M.utility, frontWindowU, 2.24, 0.028, 0.75, 0.23, 3);
+  } else {
+    clock(f, frontWindowU, 2.25);
+    if (expanded) {
+      f.box(M.accent, -frontWindowU, 2.26, 0.020, 0.70, 0.35, 0.040);
+      f.label(M.utility, -frontWindowU, 2.26, 0.044, 0.63, 0.29, 7);
+    }
+  }
   for (let i = 0; i < 2; i++) {
     const u = mainW / 2 - 0.28 - i * 0.35;
     b.box(i ? M.accent : M.metal, u, 0.235, 0.125, 0.27, 0.45, 0.22);
@@ -329,5 +390,5 @@ export async function makeAviation(row, kind) {
     wing(wingL, wingR, unitsZ - mainD * 0.25, unitsZ + mainD * 0.25, kind);
   }
 
-  return { materials: materials(kind, expanded), textures: await sharedTextures(), bake: { strength: 0.55 } };
+  return { materials: materials(kind, expanded), textures: await sharedTextures(), bake: { strength: 0.15 } };
 }

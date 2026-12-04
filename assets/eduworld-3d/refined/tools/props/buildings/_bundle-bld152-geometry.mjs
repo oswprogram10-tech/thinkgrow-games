@@ -75,17 +75,25 @@ export function wall(M, material, facing, plane, u0, u1, y0, y1, thickness, hole
   const ys = [...new Set([y0, y1, ...holes.flatMap((h) => [h.y - h.h / 2, h.y + h.h / 2])])]
     .filter((v) => v >= y0 && v <= y1).sort((a, b) => a - b);
   const zFace = facing.endsWith('z'), s = facing[0] === '+' ? 1 : -1;
-  for (let i = 0; i + 1 < us.length; i++) for (let j = 0; j + 1 < ys.length; j++) {
-    const u = (us[i] + us[i + 1]) / 2, y = (ys[j] + ys[j + 1]) / 2;
-    if (holes.some((h) => Math.abs(u - h.u) < h.w / 2 && Math.abs(y - h.y) < h.h / 2)) continue;
-    const w = us[i + 1] - us[i], h = ys[j + 1] - ys[j];
-    if (w < 0.0001 || h < 0.0001) continue;
-    if (zFace) box(material, u, y, plane - s * thickness / 2, w, h, thickness);
-    else box(material, plane - s * thickness / 2, y, u, thickness, h, w);
-    if (inner) {
-      const inside = plane - s * (thickness + 0.003), f = (s < 0 ? '+' : '-') + facing[1];
-      if (zFace) decal(M.inner, u, y, inside, w, h, f);
-      else decal(M.inner, inside, y, u, w, h, f);
+  for (let j = 0; j + 1 < ys.length; j++) {
+    const y = (ys[j] + ys[j + 1]) / 2, h = ys[j + 1] - ys[j], spans = [];
+    for (let i = 0; i + 1 < us.length; i++) {
+      const u = (us[i] + us[i + 1]) / 2;
+      if (holes.some((hole) => Math.abs(u - hole.u) < hole.w / 2 && Math.abs(y - hole.y) < hole.h / 2)) continue;
+      const last = spans[spans.length - 1];
+      if (last && Math.abs(last[1] - us[i]) < 0.00001) last[1] = us[i + 1];
+      else spans.push([us[i], us[i + 1]]);
+    }
+    for (const [a, b] of spans) {
+      const u = (a + b) / 2, w = b - a;
+      if (w < 0.0001 || h < 0.0001) continue;
+      if (zFace) box(material, u, y, plane - s * thickness / 2, w, h, thickness);
+      else box(material, plane - s * thickness / 2, y, u, thickness, h, w);
+      if (inner) {
+        const inside = plane - s * (thickness + 0.003), f = (s < 0 ? '+' : '-') + facing[1];
+        if (zFace) decal(M.inner, u, y, inside, w, h, f);
+        else decal(M.inner, inside, y, u, w, h, f);
+      }
     }
   }
 }
@@ -156,4 +164,30 @@ export function drainpipe(M, x, z, top, back) {
   for (const y of [0.46, 1.38, top - 0.27]) box(M.steel, x, y, z + 0.026, 0.095, 0.032, 0.06);
   cylinder(M.roofEdge, x, top - 0.02, (z + back) / 2, 0.028, Math.abs(z - back) + 0.04, { axis: 'z', seg: 8, res: 8 });
   box(M.roofEdge, x, 0.20, z - 0.025, 0.056, 0.055, 0.10);
+}
+
+export function roofSeams(M, s, roofAt) {
+  if (s.expanded) {
+    // Each narrow standing seam follows the original sixteen-segment barrel.
+    // The crown is left clear so its catalog height is unchanged.
+    const rx = (s.roofRight - s.roofLeft) / 2;
+    for (let i = 1; i < 16; i++) {
+      if (i === 8) continue;
+      const a = i * Math.PI / 16, x = s.cx + rx * Math.cos(a), y = 3.83 + 0.90 * Math.sin(a) + 0.006;
+      const dx = 0.007 * Math.sin(a), dy = -0.007 * Math.cos(a);
+      mesh(M.seam, [face([[x - dx, y - dy, s.roofBack + 0.025], [x + dx, y + dy, s.roofBack + 0.025],
+        [x + dx, y + dy, s.roofFront - 0.025], [x - dx, y - dy, s.roofFront - 0.025]],
+      [Math.cos(a) / rx, Math.sin(a) / 0.90, 0])]);
+    }
+  } else {
+    const count = Math.ceil(s.w / 0.72);
+    for (let i = 1; i < count; i++) {
+      const x = -s.w / 2 + i * s.w / count;
+      for (const [z0, z1] of [[s.roofBack + 0.025, -0.115], [0.025, s.roofFront - 0.025]]) {
+        const y0 = roofAt(x, z0) + 0.007, y1 = roofAt(x, z1) + 0.007;
+        mesh(M.seam, [face([[x - 0.007, y0, z0], [x + 0.007, y0, z0], [x + 0.007, y1, z1], [x - 0.007, y1, z1]],
+          [0, 1, -(y1 - y0) / (z1 - z0)])]);
+      }
+    }
+  }
 }

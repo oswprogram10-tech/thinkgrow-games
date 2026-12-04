@@ -3,8 +3,8 @@
 import { box, cylinder } from '../../kit.mjs';
 import { PALETTE as P } from '../../style.mjs';
 import { bundleTextures, label } from './_bundle-bld152-art.mjs';
-import { dimensions, wall, framedWindow, gableRoof, barrelRoof, drainpipe, compactGeometry } from './_bundle-bld152-geometry.mjs';
-import { frontDoor, rearDoor, streetLife, utilities, interior, officeInterior } from './_bundle-bld152-details.mjs';
+import { dimensions, wall, framedWindow, gableRoof, barrelRoof, drainpipe, compactGeometry, roofSeams } from './_bundle-bld152-geometry.mjs';
+import { frontDoor, rearDoor, streetLife, utilities, interior, officeInterior, finalDetails } from './_bundle-bld152-details.mjs';
 
 const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
 const linear = (color) => [...color.map((v) => {
@@ -27,6 +27,7 @@ function materialsFor(s) {
   // Source roof colours were already linear vertex colours, with metallic=0.
   materials[M.roof].color = s.expanded ? [0.1221, 0.195, 0.209, 1] : [0.1221, 0.1779, 0.2016, 1];
   add('roofEdge', mix(P.navy, P.teal, s.expanded ? 0.35 : 0.18));
+  add('seam', mix(P.navy, P.steel, 0.24));
   add('door', s.expanded ? mix(P.navy, P.charcoal, 0.24) : mix(P.teal, P.navy, s.fire ? 0.42 : 0.65));
   add('glass', P.teal);
   materials[M.glass].color = [0.3467040658, 0.6239603758, 0.5583403707, 1];
@@ -148,8 +149,10 @@ export default async function make(row) {
   coreShell(M, s);
   if (expanded) officeWing(M, s);
   const roofAt = expanded ? barrelRoof(M, s) : gableRoof(M, s);
+  roofSeams(M, s, roofAt);
   frontDoor(M, s);
   interior(M, s, roofAt);
+  finalDetails(M, s);
   utilities(M, s, roofAt);
   streetLife(M, s);
   for (const x of [s.left + 0.075, s.right - 0.075]) drainpipe(M, x, s.rear - 0.045, s.top - 0.06, s.roofBack + 0.025);
@@ -160,5 +163,5 @@ export default async function make(row) {
     box(M.roofEdge, px - 0.03, 2.52, pz, 0.08, 0.05, 0.06);
   }
   compactGeometry();
-  return { materials, textures, bake: { strength: 0.55 } };
+  return { materials, textures, bake: { strength: 0.15 } };
 }

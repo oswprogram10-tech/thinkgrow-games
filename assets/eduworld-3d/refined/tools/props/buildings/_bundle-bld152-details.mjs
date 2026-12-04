@@ -1,6 +1,6 @@
 import { box, roundedBox, cylinder, transform } from '../../kit.mjs';
 import { label } from './_bundle-bld152-art.mjs';
-import { beam } from './_bundle-bld152-geometry.mjs';
+import { beam, mesh, face } from './_bundle-bld152-geometry.mjs';
 
 const soft = { seg: 1, res: 12 };
 const tube = { seg: 8, res: 12 };
@@ -97,8 +97,8 @@ export function streetLife(M, s) {
     pot(M, s.left + 0.25, s.front - 1.12, 0.18, 0.86);
     pot(M, s.right - 0.27, s.front - 0.93, 0.18, 0.83);
   }
-  const rackX = s.expanded ? s.entrance.x : s.left + 2.15;
-  const rackZ = s.expanded ? -s.entrance.z - 0.38 : s.front - 0.52;
+  const rackX = s.expanded ? s.entrance.x : s.left + 2.75;
+  const rackZ = s.expanded ? -s.entrance.z - 0.78 : s.front - 0.52;
   for (const dx of [-0.25, 0.25]) cylinder(M.steel, rackX + dx, (s.expanded ? 0 : 0.18) + 0.24, rackZ, 0.018, 0.48, tube);
   cylinder(M.steel, rackX, (s.expanded ? 0 : 0.18) + 0.48, rackZ, 0.018, 0.50, { ...tube, axis: 'x' });
 }
@@ -292,6 +292,54 @@ function maintenanceEquipment(M, s) {
     cylinder(M.rubber, s.right - 0.64, 0.29 + i * 0.17, s.back + 1.44, 0.25, 0.16, { ...tube, seg: 12 });
     cylinder(M.steel, s.right - 0.64, 0.375 + i * 0.17, s.back + 1.44, 0.12, 0.012, { ...tube, seg: 10 });
   }
+}
+
+function safetyCone(M, x, z) {
+  box(M.dark, x, 0.196, z, 0.26, 0.032, 0.26);
+  const profile = [[0.105, 0.212], [0.078, 0.355], [0.060, 0.435], [0.025, 0.565]];
+  for (let j = 0; j + 1 < profile.length; j++) {
+    const [r0, y0] = profile[j], [r1, y1] = profile[j + 1];
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4, b = (i + 1) * Math.PI / 4;
+      mesh(j === 1 ? M.trim : M.clay, [face([
+        [x + r0 * Math.cos(a), y0, z + r0 * Math.sin(a)], [x + r0 * Math.cos(b), y0, z + r0 * Math.sin(b)],
+        [x + r1 * Math.cos(b), y1, z + r1 * Math.sin(b)], [x + r1 * Math.cos(a), y1, z + r1 * Math.sin(a)],
+      ], [Math.cos((a + b) / 2), (r0 - r1) / (y1 - y0), Math.sin((a + b) / 2)])]);
+    }
+  }
+  mesh(M.clay, [face(Array.from({ length: 8 }, (_, i) => [x + 0.025 * Math.cos(i * Math.PI / 4), 0.565, z + 0.025 * Math.sin(i * Math.PI / 4)]), [0, 1, 0])]);
+}
+
+export function finalDetails(M, s) {
+  if (s.fire) {
+    safetyCone(M, s.right - s.bodyW / 3 + 0.26, s.front - 0.36);
+    safetyCone(M, s.expanded ? s.right - 0.36 : s.cx + 0.58, s.front - 0.40);
+    // Real column-mounted warning lamps identify the emergency vehicle bays.
+    for (const x of [s.left + 0.30, s.right - 0.30]) {
+      box(M.dark, x, s.top - 0.22, s.front + 0.055, 0.15, 0.18, 0.045);
+      cylinder(M.secondary, x, s.top - 0.22, s.front + 0.094, 0.062, 0.030, { ...tube, axis: 'z', seg: 10 });
+      box(M.steel, x, s.top - 0.22, s.front + 0.114, 0.13, 0.018, 0.018);
+    }
+  } else {
+    safetyCone(M, s.right - 1.36, s.front - 0.45);
+    safetyCone(M, s.cx + s.bodyW * 0.06, s.front - 0.45);
+    const x = s.right - 2.40, z = s.back + 0.53;
+    for (let i = 0; i < 2; i++) {
+      box(i ? M.secondary : M.accent, x, 0.35 + i * 0.34, z, 0.49, 0.34, 0.46);
+      for (const dx of [-0.17, 0.17]) box(M.wood, x + dx, 0.35 + i * 0.34, z + 0.238, 0.045, 0.32, 0.018);
+      box(M.trim, x, 0.35 + i * 0.34, z + 0.250, 0.14, 0.07, 0.012);
+    }
+  }
+  // Fire extinguisher and a readable safety plaque are fixed to the left wall.
+  const x = s.left + 0.24, z = s.front - 0.77;
+  box(M.steel, s.left + 0.188, 0.81, z, 0.058, 0.26, 0.16);
+  cylinder(M.clay, x, 0.79, z, 0.060, 0.32, { ...tube, seg: 10 });
+  cylinder(M.trim, x, 0.79, z, 0.063, 0.065, { ...tube, seg: 10 });
+  box(M.dark, x, 0.98, z, 0.10, 0.045, 0.045);
+  cylinder(M.brass, x, 0.958, z, 0.020, 0.055, tube);
+  const noticeZ = s.front - 1.06;
+  box(M.accent, s.left + 0.182, 1.93, noticeZ, 0.040, 0.28, 0.89);
+  label(M, [s.fire ? 256 : 128, 456, 128, 48], s.left + 0.208, 1.93, noticeZ, 0.82, 0.22, '+x');
 }
 
 export function interior(M, s, roofAt) {

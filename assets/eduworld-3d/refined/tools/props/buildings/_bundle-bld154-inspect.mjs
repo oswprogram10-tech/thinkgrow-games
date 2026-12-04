@@ -1,6 +1,8 @@
 // Bundle-local binary audit; run with "original" for the source parts or "final" for strict output checks.
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/bld154';
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -31,6 +33,7 @@ function readGlb(file) {
 
 const f = n => n.toFixed(5).replace(/0+$/, '').replace(/\.$/, '');
 const original = process.argv[2] === 'original';
+let sharedImageHashes;
 for (const row of rows) {
   const file = original ? `${ORIGINALS}/${row.short}.glb` : new URL(basename(row.path), REFINED);
   const { bytes, json: g, binStart } = readGlb(file);
@@ -92,15 +95,24 @@ for (const row of rows) {
     const expected = [row.w, row.d, row.h];
     if (points > 10000 || bytes.length > 450 * 1024 || (g.textures?.length || 0) > 6) throw Error(`Budget exceeded: ${row.short}`);
     if (size.some((v, k) => Math.abs(v - expected[k]) > 0.00001) || Math.abs(min[1]) > 0.00001 || Math.abs(min[0] + max[0]) > 0.00001 || Math.abs(min[2] + max[2]) > 0.00001) throw Error(`Bounds mismatch: ${row.short}`);
-    for (const image of g.images || []) {
+    const imageHashes = [];
+    for (const [index, image] of (g.images || []).entries()) {
       const view = g.bufferViews[image.bufferView], imageBytes = bytes.subarray(binStart + view.byteOffset, binStart + view.byteOffset + view.byteLength);
-      if (image.mimeType === 'image/png') console.log(`  texture ${imageBytes.readUInt32BE(16)} x ${imageBytes.readUInt32BE(20)}`);
+      const metadata = await sharp(imageBytes).metadata(), limit = index === 0 ? 512 : 256;
+      if (metadata.width > limit || metadata.height > limit) throw Error('Texture is above its resolution budget');
+      console.log(`  texture ${index}: ${metadata.width} x ${metadata.height}`);
+      imageHashes.push(createHash('sha256').update(imageBytes).digest('hex'));
     }
+    if (sharedImageHashes && JSON.stringify(sharedImageHashes) !== JSON.stringify(imageHashes)) throw Error('Bundle textures are not reused');
+    sharedImageHashes = imageHashes;
     const door = g.materials.findIndex(m => m.name === 'Entrance dark teal');
     if (door < 0) throw Error('Missing entrance material');
     const doorP = g.meshes.flatMap(m => m.primitives).find(p => p.material === door);
     const a = g.accessors[doorP.attributes.POSITION];
     if (Math.abs((a.min[0] + a.max[0]) / 2 - row.entrance.x) > 0.00001 || Math.abs(a.max[2] - row.entrance.z) > 0.00001) throw Error('Door is off its entrance');
+    const manifest = JSON.parse(readFileSync(new URL(`manifest/building-${row.short}.json`, REFINED), 'utf8'));
+    if (manifest[row.id]?.file !== basename(row.path) || manifest[row.id]?.path !== row.path) throw Error('Manifest mismatch');
     console.log(`  entrance leaf centre x=${f((a.min[0] + a.max[0]) / 2)}, front z=${f(a.max[2])}; PASS`);
   }
 }
+if (!original) console.log('\nPASS: all four exact sizes, centred bounds, y=0, entrance positions, vertex/KB budgets, manifests and identical shared textures.');
