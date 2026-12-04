@@ -78,7 +78,11 @@ function curvedStrip(mat, cx, bz) {
   const quad = (p, n, uv) => {
     const base = positions.length / 3;
     positions.push(...p.flat()); normals.push(...p.flatMap(() => n));
-    uvs.push(...uv.flat()); indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    uvs.push(...uv.flat());
+    const a=p[1].map((v,k)=>v-p[0][k]), b=p[2].map((v,k)=>v-p[0][k]);
+    const cross=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+    const front=cross.reduce((s,v,k)=>s+v*n[k],0)>0;
+    indices.push(...(front ? [base,base+1,base+2,base,base+2,base+3] : [base,base+2,base+1,base,base+3,base+2]));
   };
   for (let i = 0; i < 12; i++) {
     const a = Math.PI * i / 12, b = Math.PI * (i + 1) / 12;
@@ -204,10 +208,12 @@ export default async function make(row, type) {
   const landingFront = Math.min(row.d/2,row.entrance.z-.005);
   B('wall',dx,.0225,(dz-.14+landingFront)/2,1.50,.045,landingFront-(dz-.14));
   B('frame',dx,.072,dz-.015,1.16,.054,.26);
+  B('frame',dx,.125,dz-.005,.85,.052,.095);
   R('accent',dx,1.93,dz+.085,1.35,.10,.50,.018);
   for (let i=0;i<6;i++) B('trim',dx-.56+i*.225,1.936,dz+.085,.11,.103,.48);
   B('steel',dx,1.77,dz-.04,.12,.22,.07);
   R('lamp',dx,1.79,dz+.025,.16,.11,.075,.018);
+  B('frame',dx+.58,1.36,dz-.052,.28,.44,.08);
   B('accent',dx+.69,1.42,dz-.038,.26,.23,.08);
   A(cell(type-403,6),dx+.69,1.42,dz+.007,.23,.19);
   A(cell(0,5),dx,1.13,dz+.056,.19,.13);
@@ -215,12 +221,12 @@ export default async function make(row, type) {
   for (const s of [-1,1]) B('steel',dx+s*.46,1.80,dz-.045,.035,.18,.10);
 
   function plant(x,z) {
-    C('pot',x,.255,z,.14,.26,'y',8);
-    C('wall',x,.388,z,.145,.035,'y',8);
+    C('pot',x,.13,z,.14,.26,'y',8);
+    C('wall',x,.263,z,.145,.035,'y',8);
     for (let i=0;i<4;i++) {
       const a=i*Math.PI/2;
-      between(M.green,[x,.39,z],[x+Math.cos(a)*.13,.65+(i%2)*.05,z+Math.sin(a)*.13],.028,5);
-      R(i%2?'leaf':'green',x+Math.cos(a)*.10,.63+(i%2)*.05,z+Math.sin(a)*.10,.13,.18,.10,.04);
+      between(M.green,[x,.265,z],[x+Math.cos(a)*.13,.525+(i%2)*.05,z+Math.sin(a)*.13],.028,5);
+      R(i%2?'leaf':'green',x+Math.cos(a)*.10,.505+(i%2)*.05,z+Math.sin(a)*.10,.13,.18,.10,.04);
     }
   }
   plant(dx-.92,Math.min(front+.22,row.d/2-.18));
@@ -253,7 +259,7 @@ export default async function make(row, type) {
   // An interior ceiling light and a modest slatted bench under the back windows.
   B('accent',cx,2.93,bz+.75,1.20,.10,.24);
   B('lamp',cx,2.872,bz+.75,1.04,.025,.19);
-  for (const s of [-1,1]) B('steel',cx+s*.38,3.24,bz+.75,.025,.55,.025);
+  for (const s of [-1,1]) B('steel',cx+s*.38,3.325,bz+.75,.025,.76,.025);
   for (let i=0;i<3;i++) R('wood',cx+.10,.54,bz+.48+(i-1)*.105,1.15,.07,.09,.012);
   for (const x of [cx-.35,cx+.55]) {
     for (const z of [bz+.36,bz+.60]) B('accent',x,(floor+.51)/2,z,.06,.51-floor,.06);
@@ -391,7 +397,7 @@ export default async function make(row, type) {
       C('accent',cx,1.705,rz,.05425,2.79,'x');
       for (const s of [-1,1]) C('accent',cx+s*1.30,1.25,rz,.05425,.91);
     }
-    A(cell(3,4),cx,.639,z+.941,.43,.30);
+    A(cell(3,4),cx,.814,z+.60,.43,.30,'up');
     for (const s of [-1,1]) {
       B('trim',cx+s*1.56,.813,z,.22,.015,1.73);
       for (let j=0;j<6;j++) B('dark',cx+s*1.56,.823,z-.70+j*.27,.22,.012,.10);
@@ -414,7 +420,7 @@ export default async function make(row, type) {
   // Exact catalog bounds, centred on x/z, floor y=0. The fitted source extremes
   // are its own equipment and window sills, not a new ground/base plate.
   fit(row);
-  return { materials, textures: await textures(), bake: { strength: .55 } };
+  return { materials, textures: await textures(), bake: { strength: .15 } };
 }
 
 function fit(row) {
