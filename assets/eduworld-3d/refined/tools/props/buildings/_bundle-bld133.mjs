@@ -7,6 +7,7 @@ const M = {
   wall: 0, ivory: 1, roof: 2, accent: 3, glass: 4, stone: 5, dark: 6,
   wood: 7, brick: 8, sign: 9, info: 10, leaf: 11, pot: 12, soil: 13,
   metal: 14, light: 15, curtain: 16, butter: 17, peach: 18, sky: 19,
+  canopy: 20, timber: 21,
 };
 const SMALL = { seg: 1, res: 10 };
 const CYL = { seg: 8, res: 10 };
@@ -29,7 +30,7 @@ function config(row) {
     ...row, rugby, large, index: large ? 3 : 2, width: row.w - (large ? .5 : .45),
     depth: large ? 4.076 : 4.3, cz: large ? -.5875 : -.39,
     top: large ? 3.13 : 2.53, floors: large ? 2 : 1,
-    wallColor: large ? mix(PALETTE.clay, PALETTE.peach, .42) : mix(WOODS.oak.base, PALETTE.butter, .4),
+    wallColor: large ? mix(PALETTE.clay, PALETTE.peach, .42) : PALETTE.brass,
     accentColor: large ? PALETTE.teal : PALETTE.navy,
     number: large ? '15-52' : '15-51',
   };
@@ -206,22 +207,30 @@ function roof(C) {
       box(M.roof, s * width / 2, C.top, C.cz, .1, .12, depth);
     }
   }
-  // Short, low-profile exhaust, seated on the rear roof slope.
-  const z = C.cz - .88, slope = (C.h - C.top) / ((C.depth + .4) / 2);
-  const surface = C.h - slope * .88;
-  box(M.metal, -.6, surface - .01, z, .3, .12, .31);
-  box(M.ivory, -.6, surface + .067, z, .36, .035, .37);
-  for (const y of [surface - .025, surface + .025]) box(M.dark, -.6, y, z - .161, .23, .018, .01);
+  // The vent's four lower edges follow the actual slope. A level box here
+  // would leave one edge in the roof and the opposite edge above it.
+  const z = C.cz - .88, depth = C.rugby && !C.large ? 4.7 : C.depth + .4;
+  const ridge = C.rugby && !C.large ? 3.83 : C.h, slope = (ridge - C.top) / (depth / 2);
+  const front = z + .155, back = z - .155;
+  const frontY = ridge - slope * Math.abs(front - C.cz), backY = ridge - slope * Math.abs(back - C.cz);
+  const cap = frontY + .09, a = [-.75, frontY, front], b = [-.45, frontY, front];
+  const c = [-.45, backY, back], d = [-.75, backY, back];
+  face(M.metal, [a, b, [-.45, cap, front], [-.75, cap, front]]);
+  face(M.metal, [b, c, [-.45, cap, back], [-.45, cap, front]]);
+  face(M.metal, [c, d, [-.75, cap, back], [-.45, cap, back]]);
+  face(M.metal, [d, a, [-.75, cap, front], [-.75, cap, back]]);
+  box(M.ivory, -.6, cap + .0175, z, .36, .035, .37);
+  for (const dy of [.035, .075]) box(M.dark, -.6, backY + dy, back - .005, .23, .018, .01);
 }
 
 function canopy(C, F) {
   if (!C.rugby) {
     const z = F.front.z + .5;
-    box(M.leaf, 0, 2.165, z, C.canopyWidth, .13, 1);
+    box(M.canopy, 0, 2.165, z, C.canopyWidth, .13, 1);
     // The source canopy is cantilevered: its braces remain attached to the wall.
     for (const s of [-1, 1]) {
-      panel(F.front, M.accent, s * (C.canopyWidth / 2 - .16), 1.99, .12, .045, .32, .045);
-      panel(F.front, M.accent, s * (C.canopyWidth / 2 - .16), 2.09, .28, .045, .045, .36);
+      panel(F.front, M.accent, s * (C.canopyWidth / 2 - .16), 1.99, .0225, .045, .32, .045);
+      panel(F.front, M.accent, s * (C.canopyWidth / 2 - .16), 2.09, .19, .045, .045, .38);
     }
     panel(F.front, M.ivory, 0, 2.15, .997, C.canopyWidth - .04, .045, .006);
     return;
@@ -231,17 +240,17 @@ function canopy(C, F) {
   gable(width, 1.06, z, 2.08, 2.43, 2.4983);
   for (const s of [-1, 1]) {
     const x = s * (C.width / 2 + .025);
-    box(M.wood, x, 1.13, z + .37, .09, 1.9, .09, { uv: .6 });
+    box(M.timber, x, 1.13, z + .37, .09, 1.9, .09);
     box(M.metal, x, .205, z + .37, .105, .05, .105);
-    box(M.wood, x, 2.04, z + .18, .09, .08, .44, { uv: .6 });
+    box(M.timber, x, 2.04, z + .18, .09, .08, .44);
   }
   if (C.large) {
     // Original four-post pergola projects 40 cm beyond the porch, left of entry.
     for (const x of [-3.73, -.746]) for (const dz of [.05, 1.35]) {
-      box(M.wood, x, 1.075, F.front.z + dz, .09, 2.15, .09, { uv: .6 });
+      box(M.timber, x, 1.075, F.front.z + dz, .09, 2.15, .09);
     }
     for (let i = 0; i < 7; i++) {
-      box(M.wood, -3.73 + i * .497333333333, 2.195, F.front.z + .7, .065, .09, 1.45, { uv: .6 });
+      box(M.timber, -3.73 + i * .497333333333, 2.195, F.front.z + .7, .065, .09, 1.45);
     }
   }
 }
@@ -267,10 +276,10 @@ function door(C, F) {
   panel(F.front, M.light, .65, 1.66, .13, .14, .10, .07);
   panel(F.front, M.roof, .65, 1.73, .13, .22, .04, .15);
   // Number and opening-hours plates sit several millimetres ahead of backing.
-  panel(F.front, M.ivory, -.67, 1.53, .047, .30, .27, .055);
-  picture(F.front, M.info, -.67, 1.53, .079, .27, .24, C.index);
-  panel(F.front, M.wood, 1.02, 1.16, .055, .33, .43, .065);
-  picture(F.front, M.info, 1.02, 1.16, .093, .30, .39, 4);
+  panel(F.front, M.ivory, -.67, 1.53, .0275, .30, .27, .055);
+  picture(F.front, M.info, -.67, 1.53, .061, .27, .24, C.index);
+  panel(F.front, M.wood, 1.02, 1.16, .0325, .33, .43, .065);
+  picture(F.front, M.info, 1.02, 1.16, .071, .30, .39, 4);
   // Small mailbox beside the entrance.
   panel(F.front, M.accent, -.7, .83, .08, .27, .25, .16);
   panel(F.front, M.dark, -.7, .89, .165, .19, .025, .012);
@@ -280,15 +289,16 @@ function signs(C, F) {
   // Same sign location above the source's door. Rugby also gets a fascia sign,
   // since its shallow full-width roof hides the original wall board at eye level.
   const y = C.rugby ? 2.075 : 2.425, w = C.rugby ? 1.8 : 2.44;
+  for (const u of [-w * .34, w * .34]) panel(F.front, M.metal, u, y, .028, .06, .16, .056);
   panel(F.front, M.accent, 0, y, .098, w, C.rugby ? .75 : .37, .09);
   const p = position(F.front, 0, y, .149);
   atlas(M.sign, ...p, w - .035, C.rugby ? .26 : .32, '+z', 0, C.index, 1, 4);
   if (C.rugby) {
-    const z = F.front.z + .98;
+    const z = F.front.z + .98, x = C.large ? .80 : 0, width = C.large ? 2.8 : 2.94;
     // Two brackets touch the front eave; the board does not float above it.
-    for (const x of [-1.04, 1.04]) box(M.metal, x, 2.055, z - .035, .035, .18, .10);
-    box(M.accent, 0, 1.995, z, 2.94, .37, .065);
-    atlas(M.sign, 0, 1.995, z + .037, 2.89, .33, '+z', 0, C.index, 1, 4);
+    for (const dx of [-1.04, 1.04]) box(M.metal, x + dx, 1.966, z - .035, .035, .15, .10);
+    box(M.accent, x, 1.805, z, width, .30, .065);
+    atlas(M.sign, x, 1.805, z + .037, width - .05, .27, '+z', 0, C.index, 1, 4);
   }
 }
 
@@ -400,6 +410,8 @@ export default async function make(row) {
       { name: 'Butter sports details', color: color('butter') },
       { name: 'Peach flowers', color: color('peach') },
       { name: 'Sky recycling bin', color: color('sky') },
+      { name: 'Original olive entrance canopy', color: [.28315, .36625, .18116, 1] },
+      { name: 'Warm walnut porch posts and pergola', color: linear(WOODS.walnut.base) },
     ],
     textures: await textures(),
     bake: { strength: .15 },
