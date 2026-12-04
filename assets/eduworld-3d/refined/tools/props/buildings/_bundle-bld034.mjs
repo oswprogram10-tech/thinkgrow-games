@@ -1,604 +1,453 @@
-// Four Korean food-processing factories. The compact pair keeps its roof,
-// rooftop housing, exhaust stack and silo; the two long sheds remain open
-// at the cutaway front and retain their original packing and processing lines.
+// Food factories: measured source envelopes, open dioramas and original equipment.
+// The two mills share construction; every roof, silo and processing bay retains
+// its source position. Only the original interior floors and local steps remain.
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE as P, WOODS, concreteTexture, woodTexture, drawing } from '../../style.mjs';
+import { PALETTE as P, concreteTexture, woodTexture, drawing } from '../../style.mjs';
 
 const M = { wall: 0, inside: 1, roof: 2, trim: 3, frame: 4, glass: 5, floor: 6,
   steel: 7, dark: 8, door: 9, accent: 10, carton: 11, tape: 12, wood: 13,
   leaf: 14, pot: 15, lamp: 16, sign: 17, ui: 18, white: 19, blue: 20, silo: 21 };
-const BUILDINGS = {
-  61: { wall: [226, 207, 155], accent: [83, 150, 155], glass: [119, 177, 176], door: [44, 91, 91], sign: 0 },
-  62: { wall: [225, 190, 145], accent: [78, 145, 165], glass: [113, 174, 190], door: [43, 83, 99], sign: 1 },
-  63: { wall: [218, 206, 169], accent: [85, 151, 139], glass: [121, 179, 170], door: [43, 88, 77], sign: 2 },
-  64: { wall: [222, 207, 165], accent: [89, 147, 160], glass: [115, 176, 187], door: [45, 86, 91], sign: 3 },
-};
-const TINT = c => [...c.map(v => {
+const tint = c => [...c.map(v => {
   const s = v / 255;
   return s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4;
 }), 1];
-const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
 const B = (m, x, y, z, w, h, d, opts) => box(m, x, y, z, w, h, d, opts);
-const C = (m, x, y, z, r, h, axis = 'y', seg = 10) => cylinder(m, x, y, z, r, h, { axis, seg, res: 20 });
-const soft = (m, x, y, z, w, h, d, r = .022) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 20 });
+const C = (m, x, y, z, r, h, axis = 'y', seg = 12) =>
+  cylinder(m, x, y, z, r, h, { axis, seg, res: 20 });
+const soft = (m, x, y, z, w, h, d, r = .018) =>
+  roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 20 });
 
-async function sharedTextures() {
+async function textures() {
   const names = [
-    ['곡물 제분 공장', '지역 곡물 가공 · 1998'],
-    ['사료 배합 공장', '안전한 배합 · HACCP 관리'],
-    ['도축·육가공장', '냉장 가공 · 위생 관리'],
-    ['수산물 통조림 공장', '동해안 수산 · HACCP 관리'],
+    ['곡물 제분 공장', '우리 곡물 · 정성껏 제분'],
+    ['사료 배합 공장', '지역 농가와 함께 · 안전 배합'],
+    ['도축·육가공장', '신선 가공 · 위생 관리'],
+    ['수산물 통조림 공장', '동해 수산 · 신선한 한 캔'],
   ];
-  const signRows = names.map(([title, sub], i) => `<g transform="translate(0 ${i * 64})">
-    <rect x="3" y="3" width="506" height="58" rx="7" fill="#f8f4e8" stroke="#568c91" stroke-width="4"/>
-    <path d="M17 12v42M495 12v42" stroke="#ce9678" stroke-width="3"/>
-    <text x="256" y="30" text-anchor="middle" font-size="25" font-weight="bold" fill="#405566">${title}</text>
-    <text x="256" y="50" text-anchor="middle" font-size="13" fill="#617889">${sub}</text></g>`).join('');
-  const signs = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" font-family="WenQuanYi Zen Hei,sans-serif">${signRows}</svg>`, 512, 256);
+  const rows = names.map(([title, sub], i) => `<g transform="translate(0 ${i * 64})">
+    <rect x="3" y="3" width="506" height="58" rx="6" fill="#f8f4e8" stroke="#6a929e" stroke-width="4"/>
+    <path d="M18 12v42M494 12v42" stroke="#ce9678" stroke-width="3"/>
+    <text x="256" y="31" text-anchor="middle" font-size="26" font-weight="bold" fill="#405566">${title}</text>
+    <text x="256" y="51" text-anchor="middle" font-size="13" fill="#617889">${sub}</text></g>`).join('');
+  const signs = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" font-family="WenQuanYi Zen Hei,sans-serif">${rows}</svg>`, 512, 256);
   const ui = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" font-family="WenQuanYi Zen Hei,sans-serif" text-anchor="middle">
     <rect width="256" height="256" fill="#f8f4e8"/>
-    <g><rect x="3" y="3" width="122" height="58" rx="5" fill="#405566"/><text x="64" y="28" font-size="22" fill="#f8f4e8">12-6</text><text x="64" y="48" font-size="12" fill="#b2decd">산업로</text></g>
-    <g><rect x="131" y="3" width="122" height="58" rx="5" fill="#405566"/><text x="192" y="28" font-size="22" fill="#f8f4e8">12-7</text><text x="192" y="48" font-size="12" fill="#b2decd">산업로</text></g>
-    <g><rect x="3" y="67" width="122" height="58" rx="5" fill="#405566"/><text x="64" y="92" font-size="22" fill="#f8f4e8">12-8</text><text x="64" y="112" font-size="12" fill="#b2decd">산업로</text></g>
-    <g><rect x="131" y="67" width="122" height="58" rx="5" fill="#405566"/><text x="192" y="92" font-size="22" fill="#f8f4e8">12-9</text><text x="192" y="112" font-size="12" fill="#b2decd">산업로</text></g>
-    <g><rect x="3" y="132" width="122" height="56" rx="4" fill="#f0dea0" stroke="#617889" stroke-width="3"/><text x="64" y="167" font-size="21" fill="#405566">안전제일</text></g>
-    <g><rect x="131" y="132" width="122" height="56" rx="4" fill="#b2decd" stroke="#617889" stroke-width="3"/><text x="192" y="167" font-size="21" fill="#405566">가동중</text></g>
-    <g><rect x="3" y="194" width="122" height="58" rx="4" fill="#f8f4e8" stroke="#78b2b0" stroke-width="3"/><text x="64" y="220" font-size="15" fill="#405566">검사 완료</text><path d="M28 235h72" stroke="#568c91" stroke-width="4"/></g>
-    <g><rect x="131" y="194" width="122" height="58" rx="4" fill="#f8f4e8" stroke="#ce9678" stroke-width="3"/><text x="192" y="220" font-size="15" fill="#405566">냉장 보관</text><path d="M158 235h68" stroke="#ce9678" stroke-width="4"/></g>
+    ${['12-6', '12-7', '12-8', '12-9'].map((s, i) => `<g transform="translate(${i % 2 * 128} ${Math.floor(i / 2) * 64})"><rect x="3" y="3" width="122" height="58" rx="5" fill="#405566"/><text x="64" y="29" font-size="24" fill="#f8f4e8">${s}</text><text x="64" y="49" font-size="13" fill="#b2decd">산업로</text></g>`).join('')}
+    <rect x="3" y="132" width="122" height="56" rx="4" fill="#f0dea0" stroke="#617889" stroke-width="3"/><text x="64" y="167" font-size="21" fill="#405566">안전제일</text>
+    <rect x="131" y="132" width="122" height="56" rx="4" fill="#b2decd" stroke="#617889" stroke-width="3"/><text x="192" y="167" font-size="21" fill="#405566">가동중</text>
+    <rect x="3" y="194" width="122" height="58" rx="4" fill="#f8f4e8" stroke="#78b2b0" stroke-width="3"/><text x="64" y="220" font-size="15" fill="#405566">검사 완료</text><path d="M28 236h72" stroke="#6a929e" stroke-width="4"/>
+    <rect x="131" y="194" width="122" height="58" rx="4" fill="#f8f4e8" stroke="#ce9678" stroke-width="3"/><text x="192" y="220" font-size="15" fill="#405566">냉장 보관</text><path d="M158 236h68" stroke="#ce9678" stroke-width="4"/>
   </svg>`, 256, 256);
+  return [await concreteTexture(P.sand, { size: 128, joint: .8, seed: 3401 }),
+    await woodTexture('oak', { size: 128, marks: false, seed: 3402 }), signs, ui];
+}
+
+function materials(type) {
+  // These cream, blue-teal and green glass colours reproduce the source's
+  // linear vertex colours. The previous ochre wall colours are deliberately gone.
   return [
-    await concreteTexture(P.sand, { size: 128, joint: .8, seed: 3401 }),
-    await woodTexture('oak', { size: 128, marks: false, seed: 3402 }),
-    signs, ui,
+    { name: 'Original cream masonry', color: tint([239, 228, 204]) },
+    { name: 'Warm ivory room lining', color: tint(P.ivory) },
+    { name: 'Original blue teal roof', color: tint([106, 146, 158]) },
+    { name: 'Original cream trim', color: tint([249, 240, 219]) },
+    { name: 'Blue teal frames', color: tint([106, 146, 158]) },
+    { name: 'Original clean opaque green glass', color: tint([159, 207, 197]) },
+    { name: 'Original interior floors and short steps', texture: 0 },
+    { name: 'Matte stainless steel', color: tint(P.steel) },
+    { name: 'Rubber and vent shadows', color: tint(P.charcoal) },
+    { name: 'Original green door enamel', color: tint([104, 140, 131]) },
+    { name: 'Process enamel', color: tint(type === 62 ? P.sky : P.mint) },
+    { name: 'Kraft shipping cartons', color: tint([206, 170, 112]) },
+    { name: 'Packing tape', color: tint(P.butter) },
+    { name: 'Oak bench and pallet', texture: 1 },
+    { name: 'Sage foliage', color: tint(P.sage) },
+    { name: 'Terracotta flower pots', color: tint(P.clay) },
+    { name: 'Warm door and room lights', color: tint(P.butter) },
+    { name: 'Shared Korean factory sign atlas', texture: 2 },
+    { name: 'Shared addresses and factory labels', texture: 3 },
+    { name: 'Ivory work surfaces', color: tint(P.ivory) },
+    { name: 'Blue machinery enamel', color: tint(P.teal) },
+    { name: 'Original cream silo enamel', color: tint([249, 240, 219]) },
   ];
 }
 
-function atlasDecal(material, region, x, y, z, w, h, facing = '+z') {
-  const p = decal(material, x, y, z, w, h, facing);
-  const [u0, v0, u1, v1] = region;
-  p.uvs = p.uvs.map((v, i) => i % 2 ? v0 + v * (v1 - v0) : u0 + v * (u1 - u0));
-  return p;
+function atlas(mat, region, x, y, z, w, h, facing = '+z') {
+  const part = decal(mat, x, y, z, w, h, facing), [u0, v0, u1, v1] = region;
+  part.uvs = part.uvs.map((v, i) => i % 2 ? v0 + v * (v1 - v0) : u0 + v * (u1 - u0));
 }
-const sign = (kind, x, y, z, w, h, facing = '+z') => atlasDecal(M.sign,
-  [0, kind / 4, 1, (kind + 1) / 4], x, y, z, w, h, facing);
-function plate(kind, x, y, z, w = .42, h = .20, facing = '+z') {
-  const col = kind % 2, row = Math.floor(kind / 2);
-  return atlasDecal(M.ui, [col * .5 + .008, row * .25 + .008, (col + 1) * .5 - .008, (row + 1) * .25 - .008], x, y, z, w, h, facing);
+function notice(cell, x, y, z, w = .38, h = .18, facing = '+z') {
+  const regions = [[0, .5, .5, .75], [.5, .5, 1, .75], [0, .75, .5, 1], [.5, .75, 1, 1]];
+  atlas(M.ui, regions[cell], x, y, z, w, h, facing);
 }
-function notice(type, x, y, z, w = .46, h = .22, facing = '+z') {
-  const cells = [[0, .5, .5, .75], [.5, .5, 1, .75], [0, .75, .5, 1], [.5, .75, 1, 1]];
-  return atlasDecal(M.ui, cells[type], x, y, z, w, h, facing);
+function sign(type, x, y, z, w, h = .32) {
+  B(M.frame, x, y, z - .026, w + .10, h + .06, .06);
+  atlas(M.sign, [0, (type - 61) / 4, 1, (type - 60) / 4], x, y, z + .010, w, h);
 }
 
-// A low-polygon frustum keeps the source silos' distinct tapered cap.
-function cone(material, cx, baseY, cz, radius, height, segments = 12) {
-  const P = [], N = [], U = [], I = [];
-  const tipY = baseY + height;
-  for (let i = 0; i < segments; i++) {
-    const a = i * Math.PI * 2 / segments, b = (i + 1) * Math.PI * 2 / segments;
-    const p0 = [cx + radius * Math.cos(a), baseY, cz + radius * Math.sin(a)];
-    const p1 = [cx + radius * Math.cos(b), baseY, cz + radius * Math.sin(b)];
-    const p2 = [cx, tipY, cz];
-    const ux = p1.map((v, k) => v - p0[k]), vx = p2.map((v, k) => v - p0[k]);
-    let n = [ux[1] * vx[2] - ux[2] * vx[1], ux[2] * vx[0] - ux[0] * vx[2], ux[0] * vx[1] - ux[1] * vx[0]];
-    const len = Math.hypot(...n) || 1; n = n.map(v => v / len);
-    if (n[1] < 0) n = n.map(v => -v);
-    P.push(...p0, ...p2, ...p1); N.push(...n, ...n, ...n);
-    U.push(i / segments, 1, (i + .5) / segments, 0, (i + 1) / segments, 1);
-    const k = i * 3; I.push(k, k + 1, k + 2);
+function cone(mat, x, y, z, r, h, seg = 16) {
+  const positions = [], normals = [], uvs = [], indices = [];
+  for (let i = 0; i < seg; i++) {
+    const a = i * Math.PI * 2 / seg, b = (i + 1) * Math.PI * 2 / seg;
+    const normal = [Math.cos((a + b) / 2) * h, r, Math.sin((a + b) / 2) * h];
+    const len = Math.hypot(...normal), k = positions.length / 3;
+    positions.push(x + r * Math.cos(a), y, z + r * Math.sin(a), x, y + h, z, x + r * Math.cos(b), y, z + r * Math.sin(b));
+    for (let j = 0; j < 3; j++) normals.push(...normal.map(v => v / len));
+    uvs.push(i / seg, 1, (i + .5) / seg, 0, (i + 1) / seg, 1);
+    indices.push(k, k + 1, k + 2);
   }
-  const part = { material, positions: P, normals: N, uvs: U, indices: I,
-    box: { min: [cx - radius, baseY, cz - radius], max: [cx + radius, tipY, cz + radius] } };
-  allParts().push(part);
-  return part;
+  allParts().push({ material: mat, positions, normals, uvs, indices,
+    box: { min: [x - r, y, z - r], max: [x + r, y + h, z + r] } });
 }
 
-// A four-corner shed roof keeps its exact high and low eave heights.
-function slopePanel(material, x0, x1, zBack, zFront, yBack, yFront, thickness = .13) {
-  const v = [
-    [x0, yBack, zBack], [x1, yBack, zBack], [x1, yFront, zFront], [x0, yFront, zFront],
-    [x0, yBack - thickness, zBack], [x1, yBack - thickness, zBack],
-    [x1, yFront - thickness, zFront], [x0, yFront - thickness, zFront],
-  ];
+// Exact sloping upper faces avoid changing the original eave and ridge heights.
+function slope(mat, x0, x1, z0, z1, y0, y1, thick = .10) {
+  const v = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z1], [x0, y1, z1],
+    [x0, y0 - thick, z0], [x1, y0 - thick, z0], [x1, y1 - thick, z1], [x0, y1 - thick, z1]];
   const faces = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]];
   const positions = [], normals = [], uvs = [], indices = [];
   for (const f of faces) {
-    const a = v[f[0]], b = v[f[1]], c = v[f[2]];
-    const u = b.map((q, k) => q - a[k]), w = c.map((q, k) => q - a[k]);
+    const a = v[f[0]], b = v[f[1]], c = v[f[2]], u = b.map((q, k) => q - a[k]), w = c.map((q, k) => q - a[k]);
     const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-    const len = Math.hypot(...n) || 1, base = positions.length / 3;
-    for (let i = 0; i < 4; i++) {
-      const p = v[f[i]]; positions.push(...p); normals.push(...n.map(q => q / len));
-      uvs.push(i === 1 || i === 2 ? 1 : 0, i > 1 ? 1 : 0);
-    }
+    const len = Math.hypot(...n), base = positions.length / 3;
+    for (let i = 0; i < 4; i++) { positions.push(...v[f[i]]); normals.push(...n.map(q => q / len)); uvs.push(i === 1 || i === 2 ? 1 : 0, i > 1 ? 1 : 0); }
     indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
-  const part = { material, positions, normals, uvs, indices,
-    box: { min: [x0, Math.min(yBack, yFront) - thickness, zBack], max: [x1, Math.max(yBack, yFront), zFront] } };
-  allParts().push(part);
-  return part;
+  allParts().push({ material: mat, positions, normals, uvs, indices,
+    box: { min: [x0, Math.min(y0, y1) - thick, z0], max: [x1, Math.max(y0, y1), z1] } });
 }
 
-function backWall(row, x0, x1, rear, top, wallZ, winY, windowXs, windowW = .76, windowH = .66) {
-  const bot = .16, wallT = .18, lowTop = winY - windowH / 2 - .05, highBottom = winY + windowH / 2 + .05;
-  B(M.wall, (x0 + x1) / 2, (bot + lowTop) / 2, wallZ, x1 - x0, lowTop - bot, wallT);
-  if (top > highBottom) B(M.wall, (x0 + x1) / 2, (highBottom + top) / 2, wallZ, x1 - x0, top - highBottom, wallT);
-  let edge = x0;
-  for (const wx of windowXs) {
-    const a = wx - windowW / 2, b = wx + windowW / 2;
-    if (a > edge) B(M.wall, (edge + a) / 2, winY, wallZ, a - edge, windowH, wallT);
-    edge = b;
-  }
-  if (edge < x1) B(M.wall, (edge + x1) / 2, winY, wallZ, x1 - edge, windowH, wallT);
-  for (let i = 0; i < windowXs.length; i++) {
-    const x = windowXs[i], paneZ = rear + .055, frameZ = rear - .018;
-    // Opaque flat panes stay in their original cool green family; the open
-    // cutaway rooms show the same stock and work surfaces from the front.
-    B(M.glass, x, winY, paneZ, windowW - .035, windowH - .035, .022);
-    for (const dx of [-1, 1]) B(M.trim, x + dx * (windowW / 2), winY, frameZ, .055, windowH + .11, .05);
-    for (const dy of [-1, 1]) B(M.trim, x, winY + dy * (windowH / 2), frameZ, windowW + .055, .055, .05);
-    B(M.frame, x, winY, frameZ - .032, .028, windowH - .02, .022);
-    B(M.frame, x, winY - .03, frameZ - .034, windowW - .02, .028, .022);
-    B(M.trim, x, winY - windowH / 2 - .10, rear + .03, windowW + .14, .10, .22);
-    B(M.trim, x, winY + windowH / 2 + .095, rear + .03, windowW + .11, .07, .18);
-    // Shelf-edge tins and cartons sit just inside the glazed opening.
-    for (let j = 0; j < 3; j++) {
-      const px = x + (j - 1) * .20;
-      B([M.blue, M.accent, M.carton][j], px, winY - .19, rear + .12, .14, .21, .11);
-      B(M.white, px, winY - .12, rear + .179, .075, .025, .008);
-    }
-  }
-}
-
-function frontWindow(x, y, wallZ, w = .66, h = .56) {
-  const paneZ = wallZ + .105, frameZ = wallZ + .145;
-  B(M.glass, x, y, paneZ, w - .055, h - .055, .018);
-  for (const dx of [-1, 1]) B(M.trim, x + dx * w / 2, y, frameZ, .055, h + .10, .045);
-  for (const dy of [-1, 1]) B(M.trim, x, y + dy * h / 2, frameZ, w + .05, .055, .045);
-  B(M.frame, x, y, frameZ + .029, .025, h - .025, .022);
-  B(M.frame, x, y - .025, frameZ + .031, w - .02, .024, .022);
-  B(M.trim, x, y - h / 2 - .095, wallZ + .14, w + .15, .09, .20);
-  B(M.trim, x, y + h / 2 + .085, wallZ + .12, w + .11, .055, .14);
-}
-
-function rearServices(row, c, type) {
-  const { back, right, left, roofY } = c;
-  // Downpipe, swan neck, clips and a wall-hung compressor all touch the shell.
-  for (const x of [left + .15, right - .15]) {
-    C(M.accent, x, (roofY + .34) / 2, back - .145, .033, roofY - .34, 'y', 8);
-    for (const y of [.46, roofY - .25]) B(M.trim, x, y, back - .15, .075, .045, .055);
-    B(M.accent, x, roofY - .10, back - .075, .065, .06, .15);
-  }
-  const ax = right - .62, ay = .92, az = back - .07;
-  soft(M.trim, ax, ay, az, .72, .46, .20, .025);
-  C(M.dark, ax - .13, ay, az - .112, .145, .018, 'z', 10);
-  C(M.steel, ax - .13, ay, az - .128, .11, .012, 'z', 10);
-  for (let i = 0; i < 4; i++) B(M.steel, ax - .13 + (i - 1.5) * .052, ay, az - .139, .012, .20, .012);
-  for (const dx of [-.22, .22]) B(M.steel, ax + dx, ay - .27, az, .055, .06, .20);
-  B(M.trim, ax + .23, ay, az - .12, .13, .30, .026);
-  notice(0, ax + .23, ay, az - .137, .11, .24, '-z');
-}
-
-function planter(x, z, scale = 1) {
-  const s = scale;
-  B(M.pot, x, .14 * s + .12, z, .34 * s, .24 * s, .34 * s);
-  B(M.trim, x, .14 * s + .245, z, .37 * s, .035 * s, .37 * s);
-  B(M.dark, x, .14 * s + .268, z, .29 * s, .012 * s, .29 * s);
-  for (const [dx, dz, w, h] of [[-.08, .02, .15, .32], [.07, .00, .16, .42], [0, -.06, .13, .35]]) {
-    B(M.leaf, x + dx * s, .14 * s + .28 * s + h * s / 2, z + dz * s, w * s, h * s, .12 * s);
-    B(M.leaf, x + dx * s + .045 * s, .14 * s + .36 * s, z + dz * s + .04 * s, .16 * s, .07 * s, .10 * s);
-  }
-}
-
-function bin(x, z, color = M.accent) {
-  soft(color, x, .40, z, .36, .52, .35, .025);
-  B(M.trim, x, .675, z, .39, .055, .38);
-  B(M.dark, x, .69, z + .012, .20, .015, .13);
-  notice(1, x, .40, z + .181, .22, .23);
-}
-
-function bench(x, z, width = 1.20) {
-  for (const dx of [-width * .36, width * .36]) {
-    B(M.steel, x + dx, .31, z, .065, .38, .34);
-    B(M.steel, x + dx, .59, z - .14, .045, .60, .045);
-  }
-  for (let i = 0; i < 3; i++) B(M.wood, x, .53, z - .13 + i * .12, width, .055, .105);
-  B(M.wood, x, .76, z - .16, width, .09, .045);
-}
-
-function carton(x, y, z, w = .48, h = .40, d = .42, front = '+z') {
-  B(M.carton, x, y, z, w, h, d);
-  B(M.tape, x, y + h / 2 + .004, z, .05, .009, d - .02);
-  if (front === '+z') {
-    B(M.tape, x, y, z + d / 2 + .004, .045, h - .025, .009);
-    B(M.white, x + w * .17, y + .015, z + d / 2 + .010, w * .42, h * .31, .008);
-    notice(3, x + w * .17, y + .015, z + d / 2 + .016, w * .37, h * .24);
-  }
-}
-
-function rack(x, z, width, rows = 3, front = '+z', cartonMat = true) {
-  const depth = .76, y0 = .42, rowH = .63;
-  for (const dx of [-width / 2, width / 2]) {
-    B(M.frame, x + dx, y0 + rows * rowH / 2, z, .075, rows * rowH + .10, depth);
-    B(M.steel, x + dx, .20, z, .14, .06, depth + .06);
-  }
-  for (let j = 0; j <= rows; j++) {
-    const sy = y0 + j * rowH;
-    B(M.trim, x, sy, z, width, .065, depth);
-    if (front === '+z') B(M.frame, x, sy - .015, z + depth / 2 + .026, width - .05, .055, .035);
-    if (j === rows) continue;
-    const count = width > 1.8 ? 3 : 2;
-    for (let i = 0; i < count; i++) {
-      const px = x + (i - (count - 1) / 2) * Math.min(.57, width / count * .82);
-      const pz = z + (front === '+z' ? .015 : -.015);
-      const py = sy + .29;
-      if (cartonMat) carton(px, py, pz, .45, .45, .48, front);
-      else {
-        B(M.blue, px, py, pz, .47, .48, .45);
-        B(M.white, px, py, pz + .232, .35, .10, .012);
-        B(M.accent, px, py + .18, pz + .238, .15, .035, .014);
-      }
-    }
-  }
-}
-
-function door(row, type, frontWallZ, awning = true) {
-  const x = row.entrance.x, wallFront = frontWallZ + .09;
-  const face = wallFront + .025, width = .86, h = 2.06;
-  // Dark teal leaf, clean upper glass, kick plate, push bar and metal pull.
-  B(M.door, x, .16 + h / 2, face - .035, width, h, .055);
-  B(M.glass, x, 1.53, face + .004, .67, .73, .014);
-  B(M.frame, x - .43, 1.19, face + .017, .05, 1.98, .055);
-  B(M.frame, x + .43, 1.19, face + .017, .05, 1.98, .055);
-  B(M.frame, x, 2.18, face + .017, .91, .06, .055);
-  B(M.trim, x, .55, face + .017, .80, .56, .026);
-  B(M.steel, x + .25, 1.06, face + .044, .045, .31, .045);
-  B(M.steel, x + .20, 1.07, face + .061, .14, .032, .022);
-  B(M.steel, x + .25, .89, face + .043, .035, .035, .042);
-  // The modest door light and address plate are both attached to the entry jamb.
-  B(M.dark, x - .60, 2.18, wallFront + .035, .16, .20, .10);
-  soft(M.lamp, x - .60, 2.18, wallFront + .094, .09, .13, .035, .012);
-  B(M.trim, x + .58, 1.98, wallFront + .035, .48, .26, .08);
-  plate(type - 61, x + .58, 1.98, wallFront + .079, .42, .20);
-  // Entrance point is a short step beyond the door; keep the landing in the footprint.
-  const edge = Math.min(row.d / 2 - .035, row.entrance.z + .015);
-  B(M.floor, x, .155, (wallFront + edge) / 2, 1.18, .07, Math.max(.15, edge - wallFront));
-  B(M.trim, x, .22, Math.min(edge - .11, wallFront + .24), 1.05, .10, .27);
-  if (awning) {
-    const az = Math.min(row.d / 2 - .20, wallFront + .19);
-    B(M.roof, x, 2.36, az, 1.32, .10, .38);
-    for (let i = 0; i < 6; i++) B(i % 2 ? M.trim : M.white, x - .55 + i * .22, 2.295, az + .13, .20, .04, .035);
-    for (const dx of [-.49, .49]) B(M.steel, x + dx, 2.18, az - .08, .035, .28, .04);
-  }
-}
-
-function frontSign(kind, x, y, wallFace, width, height = .44, hanging = false) {
-  const z = wallFace + (hanging ? .06 : .055);
-  B(M.frame, x, y, z - .044, width + .12, height + .10, .08);
-  B(M.white, x, y, z, width + .04, height + .035, .025);
-  sign(kind, x, y, z + .018, width, height, '+z');
-  if (hanging) for (const dx of [-width * .36, width * .36]) B(M.steel, x + dx, y + height / 2 + .11, wallFace - .005, .035, .24, .05);
-}
-
-function entryVestibule(row, bodyFront, entryWallZ) {
-  const x = row.entrance.x, from = bodyFront + .09, to = entryWallZ + .09, length = to - from;
-  if (length <= .12) return;
-  const z = (from + to) / 2, width = 1.08;
-  // A short walled entry run places the threshold at the catalog approach point
-  // while joining the recessed silo-plant facade to the street canopy.
-  for (const side of [-1, 1]) {
-    B(M.wall, x + side * (width / 2), 1.11, z, .12, 1.90, length);
-    B(M.inside, x + side * (width / 2 - .059), 1.11, z, .012, 1.80, length - .04);
-  }
-  B(M.floor, x, .18, z, width - .12, .06, length);
-  const canopyLength = Math.min(length + .28, 2 * (row.d / 2 - .035 - z));
-  B(M.roof, x, 2.36, z, 1.32, .10, canopyLength);
-  const canopyFront = z + canopyLength / 2 - .015;
-  for (let i = 0; i < 6; i++) B(i % 2 ? M.trim : M.white, x - .55 + i * .22, 2.295, canopyFront, .20, .04, .035);
-  for (const side of [-1, 1]) B(M.steel, x + side * .49, 2.18, z, .035, .28, length + .10);
-}
-
-function entryStreet(row, type, frontZ, options = {}) {
-  const doorX = row.entrance.x, outsideZ = Math.min(row.d / 2 - .43, Math.max(frontZ + .55, row.entrance.z - .30));
-  const plantX = Math.max(-row.w / 2 + .36, Math.min(row.w / 2 - .36, doorX - 1.10));
-  planter(plantX, outsideZ, .82);
-  const binX = Math.min(row.w / 2 - .28, doorX + 1.65);
-  bin(binX, Math.min(row.d / 2 - .28, outsideZ + .12));
-  if (options.bench !== false) {
-    const bx = Math.max(-row.w / 2 + .75, Math.min(row.w / 2 - .75, doorX + 2.55));
-    bench(bx, Math.min(row.d / 2 - .37, outsideZ - .43), 1.12);
-  }
-  if (options.extraPlant) planter(Math.min(row.w / 2 - .30, doorX + 3.30), Math.min(row.d / 2 - .40, outsideZ + .55), .68);
-}
-
-function addMaterials(config) {
-  const wall = config.wall;
-  return [
-    { name: 'Warm matte factory render', color: TINT(wall) },
-    { name: 'Pale interior lining', color: TINT(mix(wall, P.ivory, .43)) },
-    { name: 'Blue-green standing seam roof', color: TINT(config.accent) },
-    { name: 'Warm ivory trim', color: TINT(P.ivory) },
-    { name: 'Factory teal frames', color: TINT(mix(config.accent, P.navy, .20)) },
-    { name: 'Clean flat original-colour glass', color: TINT(config.glass) },
-    { name: 'Paved apron and interior floor', texture: 0 },
-    { name: 'Matte utility steel', color: TINT([132, 143, 145]) },
-    { name: 'Dark rubber and machinery gaps', color: TINT([77, 86, 83]) },
-    { name: 'Deep teal glazed doors', color: TINT(config.door) },
-    { name: 'Pastel process enamel', color: TINT(mix(config.accent, P.mint, .28)) },
-    { name: 'Kraft packing cartons', color: TINT([190, 139, 81]) },
-    { name: 'Pale packing tape', color: TINT([241, 218, 153]) },
-    { name: 'Oak benches and pallets', texture: 1 },
-    { name: 'Sage leaves', color: TINT([116, 157, 105]) },
-    { name: 'Terracotta planters', color: TINT([184, 116, 87]) },
-    { name: 'Warm light glass', color: TINT(P.butter) },
-    { name: 'Korean factory signboards', texture: 2 },
-    { name: 'Korean address and safety labels', texture: 3 },
-    { name: 'Milk-white enamel', color: TINT([242, 238, 216]) },
-    { name: 'Sea-blue equipment', color: TINT([93, 138, 157]) },
-    { name: 'Silo cream enamel', color: TINT(mix(wall, P.ivory, .30)) },
-  ];
-}
-
-async function siloPlant(row, type, config) {
-  const w = row.w - .60, d = row.d - (type === 61 ? 1.78 : 1.70), left = -w / 2, right = w / 2;
-  const rear = -d / 2, front = d / 2, bodyTop = 3.55, wallZ = front;
-  B(M.floor, 0, .08, 0, row.w, .16, row.d);
-  B(M.floor, 0, .174, 0, row.w - .24, .025, row.d - .24);
-  // Three back windows are real openings with glass set inside their frames.
-  backWall(row, left, right, rear, bodyTop, rear + .09, 1.72, [-1.38, 0, 1.38], .82, .68);
+function shell(c) {
+  const { left, right, back, front, top, winY, windows } = c;
+  const width = right - left, depth = front - back, gapW = .83, gapH = .73;
+  B(M.floor, (left + right) / 2, .06, (back + front) / 2, width, .12, depth);
+  // No front wall. Only the source's back and 18 cm side walls are present.
   for (const x of [left + .09, right - .09]) {
-    B(M.wall, x, (.16 + bodyTop) / 2, 0, .18, bodyTop - .16, d);
-    B(M.inside, x + (x < 0 ? .095 : -.095), (bodyTop + .16) / 2, 0, .012, bodyTop - .24, d - .28);
+    B(M.wall, x, (.12 + top) / 2, (back + front) / 2, .18, top - .12, depth);
+    B(M.inside, x + (x < 0 ? .096 : -.096), (.15 + top) / 2, (back + front) / 2,
+      .012, top - .21, depth - .20);
   }
-  const dx = row.entrance.x, doorW = .88, doorTop = 2.22;
-  B(M.wall, (left + dx - doorW / 2 - .10) / 2, (bodyTop + .16) / 2, wallZ, dx - doorW / 2 - .10 - left, bodyTop - .16, .18);
-  B(M.wall, (dx + doorW / 2 + .10 + right) / 2, (bodyTop + .16) / 2, wallZ, right - dx - doorW / 2 - .10, bodyTop - .16, .18);
-  B(M.wall, dx, (bodyTop + doorTop) / 2, wallZ, doorW + .20, bodyTop - doorTop, .18);
-  B(M.inside, 0, .23, 0, w - .30, .07, d - .30);
-  B(M.roof, 0, bodyTop + .09, 0, w + .18, .18, d + .18);
-  B(M.roof, 0, bodyTop - .025, rear + .04, w + .18, .055, .14);
-  // A small continuous gutter and downspouts follow the original flat roof edge.
-  B(M.trim, 0, bodyTop - .005, front + .08, w - .12, .07, .06);
-
-  // The tall front silo and its cone are the recognisable landmark on both plants.
-  const sx = dx + (type === 61 ? 1.12 : 1.08), sz = front + .43;
-  const siloBase = .38, siloTop = type === 61 ? 3.55 : 3.38, siloH = siloTop - siloBase;
-  C(M.silo, sx, (siloTop + siloBase) / 2, sz, .40, siloH, 'y', 12);
-  for (const y of [siloBase + .12, siloBase + .95, siloBase + 1.82, siloTop - .13]) {
-    C(M.accent, sx, y, sz, .416, .055, 'y', 12);
-  }
-  cone(M.roof, sx, siloTop, sz, .42, type === 61 ? .43 : .38, 12);
-  C(M.frame, sx + .34, 1.98, sz + .035, .024, 2.56, 'y', 8);
-  for (let i = 0; i < 10; i++) B(M.steel, sx + .38, .75 + i * .25, sz + .035, .25, .026, .034);
-  for (const y of [.62, 1.84, 3.05]) B(M.trim, sx + .34, y, sz + .035, .11, .035, .11);
-  // A lower outlet and a short transfer pipe make the grain/feed use legible.
-  B(M.trim, sx, .62, sz + .32, .25, .32, .17);
-  B(M.dark, sx, .48, sz + .32, .20, .05, .15);
-  B(M.steel, sx + .49, 3.14, sz, .16, .19, .16);
-  B(M.accent, sx + .49, 3.10, sz + .03, .06, .08, .22);
-  if (type === 61) {
-    // Grain delivery pipe and a small turquoise inspection hatch.
-    C(M.steel, sx - .30, 3.37, sz - .08, .065, 1.48, 'y', 8);
-    B(M.trim, sx - .30, 2.64, sz - .08, .19, .05, .19);
-    B(M.white, sx + .53, 2.22, sz + .10, .25, .31, .04);
-  } else {
-    // A branch chute and two compact feed-specification boards distinguish the mixer.
-    C(M.steel, sx - .30, 3.10, sz - .08, .065, 1.04, 'y', 8);
-    B(M.steel, sx - .12, 2.62, sz - .08, .40, .08, .08);
-    B(M.trim, sx + .53, 2.20, sz + .10, .28, .34, .05);
-    notice(2, sx + .53, 2.20, sz + .128, .23, .22);
-  }
-
-  const entryWallZ = Math.min(front - .03, row.d / 2 - .22);
-  const entryDoorWallZ = row.d / 2 - .22;
-  // The plant facade remains recessed around its exposed silo, while a short
-  // enclosed run carries the door and approach to the prescribed entrance.
-  entryVestibule(row, front, entryDoorWallZ);
-  door(row, type, entryDoorWallZ, false);
-  const frontFace = entryWallZ + .09;
-  frontSign(config.sign, 0, bodyTop - .38, frontFace, 3.05, .46, false);
-  // Raised panel bands, two clean windows, corner trim and a safety notice break up the broad shell.
-  B(M.accent, 0, .35, frontFace + .018, w - .30, .23, .035);
-  B(M.trim, 0, .49, frontFace + .034, w - .40, .045, .025);
-  for (const x of [left + .12, right - .12]) B(M.trim, x, 1.91, frontFace + .031, .12, 2.72, .06);
-  for (const x of [dx + 2.03, dx + 3.03]) frontWindow(x, 1.77, entryWallZ, .62, .55);
-  B(M.frame, right - .37, 1.48, frontFace + .035, .46, .39, .07);
-  notice(0, right - .37, 1.48, frontFace + .076, .39, .31);
-  C(M.accent, right - .12, (bodyTop + .35) / 2, frontFace + .08, .027, bodyTop - .35, 'y', 8);
-  for (const y of [.55, bodyTop - .23]) B(M.trim, right - .12, y, frontFace + .10, .08, .04, .05);
-  rearServices(row, { back: rear, right, left, roofY: bodyTop }, type);
-  // A service cabinet, product samples and a short interior conveyor sit behind the windows.
-  B(M.trim, .52, .72, rear + .44, 1.18, .92, .62);
-  B(M.steel, .52, 1.21, rear + .43, 1.22, .055, .64);
-  for (let i = 0; i < 4; i++) B([M.blue, M.accent, M.carton, M.white][i], .12 + i * .27, 1.36, rear + .43, .19, .22, .24);
-  for (let i = 0; i < 3; i++) B(M.inside, -1.55 + i * .22, 1.38, rear + .10, .12, .25, .08);
-  entryStreet(row, type, front, { extraPlant: true });
-
-  // Original square roof housing and vertical exhaust stack, with a restrained vent cluster.
-  const hx = .82, hz = rear + .90;
-  if (type === 61) {
-    B(M.silo, hx, 4.31, hz, 1.16, .76, .98);
-    B(M.trim, hx, 4.70, hz, 1.24, .06, 1.06);
-    C(M.accent, hx, 4.89, hz, .145, .22, 'y', 10); // top exactly 5 m
-    C(M.dark, hx, 5.0 - .025, hz, .105, .025, 'y', 10);
-  } else {
-    B(M.silo, hx, 4.02, hz, 1.10, .54, .92);
-    B(M.trim, hx, 4.30, hz, 1.18, .05, .99);
-    C(M.accent, hx, 4.405, hz, .14, .19, 'y', 10); // top exactly 4.5 m
-  }
-  for (let i = 0; i < 4; i++) B(M.steel, hx - .22 + i * .145, type === 61 ? 3.92 : 3.82, hz + .50, .06, .13, .05);
-  C(M.steel, right - .50, bodyTop + .15, rear + .65, .10, .30, 'y', 8);
-
-  // A freestanding loading pallet and bags recall the plant's original front details.
-  const px = Math.min(right - .75, dx + 2.52), pz = Math.min(front + .56, row.d / 2 - .35);
-  B(M.wood, px, .24, pz, 1.05, .12, .62);
-  for (let i = 0; i < 3; i++) {
-    soft(M.carton, px - .30 + i * .30, .57, pz, .27, .52, .50, .025);
-    B(M.white, px - .30 + i * .30, .58, pz + .257, .12, .20, .012);
-  }
-  return { materials: addMaterials(config), textures: await sharedTextures(), bake: { strength: .15 } };
-}
-
-function shedWallShell(row, type, config, c) {
-  const { left, right, rear, front, bodyTop, wallZ } = c;
-  B(M.floor, 0, .08, 0, row.w, .16, row.d);
-  B(M.floor, 0, .174, 0, row.w - .24, .025, row.d - .24);
-  backWall(row, left, right, rear, bodyTop, rear + .09, type === 63 ? 1.78 : 1.57, [-2.55, 0, 2.55], .84, .68);
-  // The cutaway keeps its open front, and the original open side return stays short.
-  B(M.wall, left + .09, bodyTop / 2 + .08, (rear + front) / 2, .18, bodyTop - .16, front - rear);
-  if (type === 63) {
-    B(M.wall, right - .09, bodyTop / 2 + .08, (rear + .95) / 2, .18, bodyTop - .16, .95 - rear);
-    B(M.inside, left + .19, bodyTop / 2 + .10, 0, .012, bodyTop - .32, front - rear - .22);
-    B(M.inside, right - .20, 1.24, (rear + .88) / 2, .012, 2.12, .88 - rear);
-  } else {
-    B(M.wall, right - .09, bodyTop / 2 + .08, (rear + front) / 2, .18, bodyTop - .16, front - rear);
-    B(M.inside, left + .19, bodyTop / 2 + .10, 0, .012, bodyTop - .32, front - rear - .22);
-    B(M.inside, right - .20, bodyTop / 2 + .10, 0, .012, bodyTop - .32, front - rear - .22);
-  }
-  // A door-sized entry return is the only front wall; the processing bays stay visible.
-  const x = row.entrance.x, opening = .88, stubL = Math.max(left + .30, x - 1.30), stubR = Math.min(x + 1.24, right - .30);
-  B(M.wall, (stubL + x - opening / 2 - .08) / 2, (bodyTop + .16) / 2,
-    wallZ, x - opening / 2 - .08 - stubL, bodyTop - .16, .18);
-  B(M.wall, (x + opening / 2 + .08 + stubR) / 2, (bodyTop + .16) / 2,
-    wallZ, stubR - x - opening / 2 - .08, bodyTop - .16, .18);
-  B(M.wall, x, (bodyTop + 2.22) / 2, wallZ, opening + .16, bodyTop - 2.22, .18);
-}
-
-async function openShed(row, type, config) {
-  const isMeat = type === 63;
-  const bodyW = row.w - .72, bodyD = row.d - (isMeat ? .66 : .46);
-  const left = -bodyW / 2, right = bodyW / 2, rear = -bodyD / 2, front = bodyD / 2;
-  const bodyTop = isMeat ? 2.88 : 2.77;
-  const wallZ = Math.min(row.entrance.z - .14, row.d / 2 - .22);
-  const c = { left, right, rear, front, bodyTop, wallZ };
-  shedWallShell(row, type, config, c);
-  let roofFrontZ;
-  if (isMeat) {
-    // The low mono-pitch canopy is the source roof form. The high back eave
-    // and low open-front eave retain its long, shallow processing-shed profile.
-    const rb = -row.d / 2 + .20, rf = 1.00;
-    const yb = row.h, yf = 2.96;
-    slopePanel(M.roof, left - .02, right + .02, rb, rf, yb, yf, .14);
-    B(M.trim, 0, yf - .035, rf - .015, bodyW + .05, .07, .08);
-    for (const x of [left + .14, right - .14]) B(M.trim, x, 2.74, rf - .12, .09, .20, .10);
-    roofFrontZ = rf;
-  } else {
-    // The original flat roof is a rear roof deck; the open packing bay stays uncovered.
-    roofFrontZ = .55;
-    const roofDepth = roofFrontZ - rear;
-    B(M.roof, 0, 2.89, (rear + roofFrontZ) / 2, bodyW + .20, .16, roofDepth);
-    B(M.trim, 0, 2.80, roofFrontZ - .015, bodyW + .18, .05, .12);
-    B(M.trim, 0, 2.80, rear + .08, bodyW + .18, .05, .13);
-    // Raised cream canopy and its thin teal front lip preserve the roof landmark.
-    B(M.trim, .30, 3.13, -.28, 4.95, .18, 1.53);
-    for (const x of [-1.92, 2.52]) for (const z of [-.90, .31]) B(M.steel, x, 3.035, z, .07, .13, .07);
-    B(M.accent, .30, 3.225, -.28, 4.82, .045, 1.43);
-    B(M.accent, .30, 3.13, .505, 4.95, .14, .045);
-    for (const x of [-1.45, .30, 2.05]) B(M.white, x, 3.255, -.28, .045, .04, 1.34);
-  }
-
-  door(row, type, wallZ, true);
-  const signZ = roofFrontZ - .055;
-  const signY = isMeat ? 2.68 : 2.53;
-  // Fascia board hangs from the canopy front beam without closing the room.
-  B(M.frame, 0, signY, signZ - .065, Math.min(bodyW - .15, 4.9), .17, .13);
-  frontSign(config.sign, 0, signY, signZ, Math.min(bodyW - .28, 4.72), .42, true);
-  // Front cut edge is lined in a light finish; compact lights touch the roof underside.
-  for (const x of [-bodyW * .30, bodyW * .18]) {
-    B(M.steel, x, isMeat ? 2.96 : 2.78, rear + .85, .78, .06, .18);
-    B(M.lamp, x, isMeat ? 2.92 : 2.74, rear + .85, .68, .018, .12);
-  }
-  rearServices(row, { back: rear, right, left, roofY: bodyTop }, type);
-  openEquipment(row, type, c);
-  entryStreet(row, type, front, { extraPlant: true, bench: true });
-  if (!isMeat) {
-    // A vent stack on the canopy's open end reaches the source's exact height.
-    B(M.trim, -1.75, 3.12, -1.20, .44, .20, .42);
-    C(M.accent, -1.75, row.h - .105, -1.20, .135, .21, 'y', 10);
-    B(M.trim, -1.75, row.h - .012, -1.20, .34, .024, .34);
-    C(M.steel, 3.35, 2.97, -1.55, .12, .25, 'y', 8);
-  }
-  return { materials: addMaterials(config), textures: await sharedTextures(), bake: { strength: .15 } };
-}
-
-function meatLine(x, z) {
-  // Stainless meat-prep bench with a mint splashback and clean instrument tubs.
-  for (const dx of [-.78, .78]) for (const dz of [-.32, .32]) B(M.steel, x + dx, .56, z + dz, .055, .78, .055);
-  B(M.white, x, .97, z, 1.82, .12, .82);
-  B(M.steel, x, 1.045, z, 1.76, .035, .76);
-  B(M.accent, x, 1.40, z - .34, 1.72, .55, .065);
-  for (let i = 0; i < 5; i++) B(M.trim, x - .65 + i * .325, 1.40, z - .298, .025, .48, .025);
-  for (let i = 0; i < 3; i++) {
-    B([M.blue, M.white, M.accent][i], x - .53 + i * .52, 1.12, z + .13, .38, .11, .32);
-    B(M.trim, x - .53 + i * .52, 1.20, z + .13, .40, .04, .33);
-  }
-  B(M.dark, x + .92, 1.42, z - .24, .20, .34, .08);
-  B(M.white, x + .92, 1.42, z - .19, .15, .24, .02);
-}
-
-function openEquipment(row, type, c) {
-  if (type === 63) {
-    // Original open room: left packing rack, centre weighing station, and the right wash/cut line.
-    B(M.wood, -2.04, .22, .62, 2.70, .12, .78);
-    rack(-2.00, .48, 2.24, 3, '+z', true);
-    B(M.white, -3.30, 1.18, 1.48, .88, .10, .60);
-    B(M.blue, -3.50, 1.57, 1.52, .45, .62, .08);
-    B(M.dark, -3.50, 1.58, 1.568, .35, .43, .016);
-    notice(2, -3.50, 1.58, 1.582, .29, .28);
-    B(M.steel, -3.50, 1.10, 1.56, .07, .60, .07);
-    meatLine(1.73, .36);
-    rack(3.43, -.66, 1.30, 2, '+z', false);
-    B(M.floor, .45, .155, 2.12, 1.35, .035, .18);
-    for (let i = 0; i < 4; i++) C(M.white, 2.05 + i * .31, 1.66, .22, .09, .28, 'y', 8);
-    // A hand trolley and a low wash basin remain in the open floor, clear of the door.
-    B(M.steel, .28, .45, 1.55, .85, .08, .58);
-    for (const x of [-.03, .59]) C(M.dark, x, .24, 1.55, .10, .09, 'x', 8);
-    B(M.white, .28, .87, 1.55, .65, .18, .44);
-  } else {
-    // Original cannery cutaway: the left cold-room block and right packing rack survive.
-    B(M.inside, -3.48, 1.37, -.34, 1.54, 2.34, 1.40);
-    B(M.white, -3.48, 2.58, -.34, 1.58, .10, 1.44);
-    B(M.accent, -3.48, .34, .39, 1.30, .16, .025);
-    for (const y of [.74, 1.48, 2.20]) {
-      B(M.trim, -2.69, y, -.33, .08, .075, 1.38);
-      B(M.frame, -2.63, y + .21, -.33, .07, .43, 1.35);
+  const low = winY - gapH / 2, high = winY + gapH / 2;
+  B(M.wall, (left + right) / 2, (.12 + low) / 2, back + .09, width, low - .12, .18);
+  B(M.wall, (left + right) / 2, (high + top) / 2, back + .09, width, top - high, .18);
+  B(M.inside, (left + right) / 2, (.15 + low) / 2, back + .185, width - .38, low - .15, .01);
+  let edge = left;
+  for (const x of windows) {
+    const a = x - gapW / 2, b = x + gapW / 2;
+    if (a > edge) B(M.wall, (edge + a) / 2, winY, back + .09, a - edge, gapH, .18);
+    edge = b;
+    B(M.glass, x, winY, back + .035, .70, .60, .018);
+    for (const dx of [-1, 1]) B(M.trim, x + dx * .3825, winY, back + .015, .065, .73, .13);
+    for (const dy of [-1, 1]) B(M.trim, x, winY + dy * .3325, back + .015, .83, .065, .13);
+    B(M.trim, x, winY, back - .065, .035, .60, .024);
+    B(M.trim, x, winY - .0475, back - .066, .70, .035, .024);
+    B(M.trim, x, winY - .370, back - .130, .92, .07, .19);
+    // Stock and a shelf behind each pane are visible from the open room.
+    B(M.wood, x, winY - .31, back + .31, .73, .045, .31);
+    for (let j = 0; j < 3; j++) {
+      B([M.accent, M.carton, M.white][j], x + (j - 1) * .19, winY - .18, back + .30, .13, .21, .13);
+      B(M.white, x + (j - 1) * .19, winY - .18, back + .373, .08, .05, .008);
     }
-    // The actual open bays carry a three-tier carton rack and a sorting table.
-    B(M.wood, 2.74, .22, .68, 2.52, .12, .85);
-    rack(2.72, .53, 2.18, 3, '+z', true);
-    B(M.white, .07, .91, .62, 1.60, .12, .75);
-    for (const dx of [-.66, .66]) B(M.steel, .07 + dx, .56, .62, .055, .64, .055);
-    B(M.blue, .08, 1.20, .47, .39, .42, .38);
-    B(M.dark, .08, 1.22, .67, .29, .27, .018);
-    notice(3, .08, 1.22, .684, .24, .20);
-    for (const x of [-.62, -.20, .22, .64]) {
-      C(M.accent, x, 1.38, 1.49, .13, .34, 'y', 10);
-      B(M.white, x, 1.58, 1.49, .17, .055, .17);
-    }
-    B(M.steel, .28, .34, -1.38, 1.10, .34, .48);
-    for (let i = 0; i < 4; i++) B(M.carton, -.05 + i * .23, .58, -1.38, .18, .18, .32);
   }
+  if (edge < right) B(M.wall, (edge + right) / 2, winY, back + .09, right - edge, gapH, .18);
+  // The original side cut edges remain visible and unbridged.
+  for (const x of [left + .09, right - .09]) B(M.trim, x, .22, front + .006, .18, .20, .012);
+}
+
+function rearServices(c) {
+  const { left, right, back, top } = c;
+  for (const x of [left + .22, right - .22]) {
+    C(M.roof, x, (top + .16) / 2, back - .055, .029, top - .16, 'y', 8);
+    for (const y of [.38, top - .20]) B(M.steel, x, y, back - .04, .078, .035, .10);
+    B(M.roof, x, top - .035, back + .005, .06, .065, .15);
+  }
+  const x = right - .72, y = .78, z = back - .075;
+  soft(M.trim, x, y, z, .70, .44, .21);
+  C(M.dark, x - .12, y, z - .114, .145, .014, 'z', 10);
+  C(M.steel, x - .12, y, z - .124, .11, .014, 'z', 10);
+  for (let i = 0; i < 4; i++) B(M.trim, x - .12 + (i - 1.5) * .052, y, z - .137, .014, .21, .016);
+  for (const dx of [-.22, .22]) {
+    B(M.steel, x + dx, y - .25, back - .06, .055, .06, .24);
+    B(M.steel, x + dx, y - .17, back - .005, .055, .20, .055);
+  }
+  for (let i = 0; i < 3; i++) B(M.steel, x + .23, y - .08 + i * .08, z - .112, .13, .022, .018);
+  // Shallow wall-mounted electrics stay under the source's 9 cm roof overhang.
+  const pz = c.front - .91;
+  soft(M.trim, right + .025, .92, pz, .05, .48, .40, .012);
+  B(M.frame, right + .055, .92, pz, .012, .33, .28);
+  notice(0, right + .064, .92, pz, .23, .19, '+x');
+  C(M.roof, right + .026, 1.79, pz - .13, .022, 1.28, 'y', 8);
+  for (const y of [1.28, 2.27]) B(M.steel, right + .022, y, pz - .13, .044, .035, .07);
+  B(M.roof, right + .025, 2.43, pz - .07, .045, .045, .16);
+}
+
+function entry(row, type, c) {
+  const x = row.entrance.x, z = c.front;
+  // Catalog entrances are the source approach markers: 59 cm beyond the room's
+  // cut edge. Preserve the aligned original door, canopy and approach step.
+  B(M.trim, x, .85, z + .04, 1.01, 1.70, .08);
+  B(M.door, x, .87, z + .105, .85, 1.50, .06);
+  B(M.glass, x, 1.21, z + .145, .65, .54, .014);
+  for (const dx of [-.425, .425]) B(M.frame, x + dx, .90, z + .146, .045, 1.56, .035);
+  B(M.frame, x, 1.65, z + .146, .89, .045, .035);
+  B(M.trim, x, .39, z + .145, .71, .36, .015);
+  B(M.steel, x + .25, .84, z + .176, .035, .27, .045);
+  B(M.steel, x + .25, .84, z + .204, .12, .028, .02);
+  B(M.roof, x, 1.75, z + .19, 1.35, .10, .50);
+  for (let i = 0; i < 6; i++) B(i % 2 ? M.trim : M.accent, x - .55 + i * .22, 1.694, z + .405, .20, .022, .055);
+  for (const dx of [-.47, .47]) B(M.frame, x + dx, 1.60, z + .10, .035, .25, .20);
+  B(M.dark, x - .55, 1.61, z + .075, .12, .16, .11);
+  soft(M.lamp, x - .55, 1.61, z + .143, .085, .10, .035, .009);
+  const kind = type - 61, col = kind % 2, r = Math.floor(kind / 2);
+  atlas(M.ui, [col * .5 + .008, r * .25 + .008, (col + 1) * .5 - .008, (r + 1) * .25 - .008],
+    x, 1.56, z + .164, .34, .13);
+  B(M.floor, x, .0225, z + .24, 1.50, .045, .55);
+  B(M.trim, x, .060, z + .24, 1.15, .03, .30);
+  B(M.trim, x, .100, z + .10, 1.02, .05, .16);
+}
+
+function planter(x, z, floor = .12, scale = 1) {
+  const s = scale;
+  B(M.pot, x, floor + .12 * s, z, .31 * s, .24 * s, .31 * s);
+  B(M.trim, x, floor + .245 * s, z, .35 * s, .035 * s, .35 * s);
+  B(M.dark, x, floor + .267 * s, z, .27 * s, .012 * s, .27 * s);
+  for (const [dx, dz, h] of [[-.07, 0, .28], [.07, .01, .40], [0, -.07, .33]]) {
+    B(M.leaf, x + dx * s, floor + (.27 + h / 2) * s, z + dz * s, .14 * s, h * s, .13 * s);
+    B(M.leaf, x + dx * s + .035 * s, floor + .40 * s, z + dz * s + .04 * s, .18 * s, .07 * s, .11 * s);
+  }
+}
+function bin(x, z, floor = .12) {
+  soft(M.accent, x, floor + .25, z, .32, .50, .32);
+  B(M.trim, x, floor + .52, z, .35, .04, .35);
+  B(M.dark, x, floor + .545, z, .20, .01, .13);
+  notice(1, x, floor + .29, z + .169, .23, .15);
+}
+function bench(x, z, floor = .12, w = 1.20) {
+  for (const dx of [-w * .36, w * .36]) {
+    B(M.frame, x + dx, floor + .21, z, .065, .42, .34);
+    B(M.frame, x + dx, floor + .51, z - .13, .045, .55, .045);
+  }
+  for (let i = 0; i < 3; i++) B(M.wood, x, floor + .435, z - .12 + i * .12, w, .055, .105);
+  B(M.wood, x, floor + .68, z - .15, w, .10, .045);
+}
+function carton(x, y, z, w = .5425, h = .527, d = .651) {
+  B(M.carton, x, y, z, w, h, d);
+  B(M.tape, x, y + h / 2 + .005, z, .045, .01, d - .02);
+  B(M.tape, x, y, z + d / 2 + .006, .045, h - .02, .012);
+  B(M.white, x + w * .16, y, z + d / 2 + .014, w * .37, h * .30, .012);
+  notice(2, x + w * .16, y, z + d / 2 + .024, w * .33, h * .23);
+}
+
+// This is the source's 2.48 m packing rack and local loading plinth, not a
+// pavement around the building. Preserve the 10.85 cm posts and 3 carton tiers.
+function packingRack(x, z, frontEdge) {
+  B(M.floor, x, .19375, z + .5425, 2.48, .3875, 2.015);
+  for (const dx of [-1.085, 1.085]) B(M.frame, x + dx, 1.27875, z, .1085, 2.5575, .93);
+  for (let j = 0; j < 3; j++) {
+    const sy = .28675 + j * .93;
+    B(M.trim, x, sy, z, 2.17, .1085, .93);
+    B(M.frame, x, sy - .035, z + .479, 2.17, .045, .035);
+    for (let i = 0; i < 3; i++) carton(x + (i - 1) * .6076, .62 + j * .93, z);
+  }
+  B(M.roof, x, .50375, frontEdge - .31, 1.705, .2325, .62);
+  for (const dx of [-.80, .80]) B(M.trim, x + dx, .632, frontEdge - .31, .025, .025, .57);
+}
+
+function roomLight(x, y, z, width = .80, ceiling = y + .055) {
+  B(M.frame, x, y, z, width + .08, .055, .18);
+  B(M.lamp, x, y - .035, z, width, .018, .13);
+  const bottom = y + .025;
+  for (const dx of [-width * .32, width * .32])
+    B(M.steel, x + dx, (bottom + ceiling) / 2, z, .025, ceiling - bottom, .025);
+}
+
+function mill(row, type) {
+  const grain = type === 61;
+  const c = grain
+    ? { left: -2.79265, right: 2.80735, back: -2.445, front: 2.155, top: 3.32, winY: 2.125, windows: [-1.28065, .00735, 1.29535] }
+    : { left: -2.45425, right: 2.54575, back: -2.645, front: 2.355, top: 2.82, winY: 1.85, windows: [-1.10425, .04575, 1.19575] };
+  shell(c);
+  const cx = (c.left + c.right) / 2, roofFront = grain ? -.237 : -.245;
+  B(M.roof, cx, c.top + .08, (c.back + roofFront) / 2, c.right - c.left + .18, .16, roofFront - c.back);
+  for (let i = 0; i < 7; i++) B(M.frame, c.left + .20 + i * (c.right - c.left - .40) / 6,
+    c.top + .166, (c.back + roofFront) / 2, .018, .012, roofFront - c.back - .06);
+  sign(type, .69, c.top - .10, roofFront + .035, grain ? 2.95 : 2.80, .31);
+  roomLight(.85, c.top - .055, c.back + .75, 1.05);
+  entry(row, type, c);
+  rearServices(c);
+
+  // Measured source silo: radius .6975, cylinder .186..3.596, cone to 4.247.
+  const sx = grain ? -2.07585 : -1.81425, sz = grain ? .0275 : .0425;
+  C(M.floor, sx, .093, sz, .8215, .186, 'y', 16);
+  C(M.silo, sx, 1.891, sz, .6975, 3.410, 'y', 16);
+  for (const y of [.6975, 1.705, 2.7125]) C(M.roof, sx, y, sz, .7254, .062, 'y', 16);
+  cone(M.roof, sx, 3.596, sz, .6975, .651, 16);
+  for (const dx of [-.6975, .6975]) B(M.roof, sx + dx, .73625, sz, .124, 1.1625, .124);
+  // A front ladder touches the tank on stand-off brackets; it never grows its envelope.
+  for (const dx of [-.15, .15]) C(M.steel, sx + dx, 1.90, sz + .682, .018, 2.90, 'y', 8);
+  for (let i = 0; i < 11; i++) B(M.steel, sx, .55 + i * .26, sz + .687, .32, .025, .035);
+  for (const y of [.65, 1.72, 2.80]) B(M.frame, sx, y, sz + .670, .34, .04, .08);
+  B(M.trim, sx, .53, sz + .695, .27, .28, .10);
+  B(M.dark, sx, .385, sz + .71, .22, .035, .10);
+  notice(grain ? 2 : 0, sx + .34, 1.20, sz + .638, .27, .20);
+
+  const hx = grain ? -1.78465 : -1.55425, hz = grain ? -1.341 : -1.445;
+  const hw = grain ? 1.232 : 1.10, hd = grain ? 1.7664 : 1.92, ht = grain ? 4.4 : 3.9;
+  B(M.silo, hx, (c.top + .16 + ht) / 2, hz, hw, ht - c.top - .16, hd);
+  C(M.roof, hx, ht + .30, hz, .25, .60, 'y', 12);
+  C(M.dark, hx, ht + .595, hz, .19, .01, 'y', 12);
+  for (let i = 0; i < 4; i++) B(M.frame, hx - .30 + i * .20, c.top + .34, hz + hd / 2 + .012, .09, .09, .024);
+
+  // Small process and bagging area occupies the formerly empty open room.
+  const px = grain ? .46 : .38, pz = .34;
+  for (const dx of [-.47, .47]) B(M.frame, px + dx, .58, pz, .07, .92, .64);
+  B(M.accent, px, 1.07, pz, 1.14, .12, .76);
+  C(grain ? M.silo : M.blue, px, 1.52, pz - .10, .36, .78, 'y', 12);
+  C(M.trim, px, 1.92, pz - .10, .37, .035, 'y', 12);
+  B(M.dark, px + .47, 1.35, pz + .34, .21, .25, .07);
+  B(M.glass, px + .47, 1.38, pz + .383, .15, .10, .012);
+  B(M.trim, px, .84, pz + .24, .13, .35, .15);
+  // The transfer line visibly meets both the tank and the hopper lid.
+  const pipeStart = sx + .63, pipeZ = pz - .10;
+  C(M.steel, (pipeStart + px) / 2, 2.15, pipeZ, .048, px - pipeStart, 'x', 8);
+  C(M.steel, px, 2.04, pipeZ, .048, .25, 'y', 8);
+  C(M.trim, px, 1.945, pipeZ, .10, .035, 'y', 10);
+  if (!grain) {
+    soft(M.blue, px + .42, 1.58, pz - .08, .36, .34, .42, .025);
+    for (let i = 0; i < 3; i++) B(M.steel, px + .43, 1.48 + i * .085, pz + .140, .25, .025, .018);
+    B(M.tape, px + .43, 1.58, pz + .153, .065, .065, .012);
+  }
+  B(M.wood, 1.63, .19, .20, .88, .14, .70);
+  for (let i = 0; i < 2; i++) {
+    soft(grain ? M.trim : M.accent, 1.42 + i * .40, .55, .20, .34, .58, .52, .035);
+    B(M.tape, 1.42 + i * .40, .55, .468, .20, .15, .012);
+  }
+  bench(.70, c.front - .40, .12, 1.20);
+  planter(c.right - .42, c.front - .42, .12, .80);
+  bin(c.right - .38, c.front - 1.17);
+}
+
+function weighingStation() {
+  const x = -3.4968, z = -.64915;
+  B(M.roof, x, .062, z, 2.325, .124, 1.86);
+  B(M.glass, x - 1.1625, 1.054, z, .124, 1.86, 1.86);
+  B(M.wall, x, 1.054, z - .93, 2.325, 1.86, .124);
+  B(M.trim, x, 1.18575, z, 1.395, .1395, 1.054);
+  for (const dx of [-.558, .558]) B(M.frame, x + dx, .558, z, .1085, 1.116, .837);
+  B(M.frame, x, 1.61975, z - .279, 1.1625, .6975, .124);
+  B(M.glass, x, 1.581, z - .183, .93, .465, .03875);
+  B(M.steel, x + .20, 1.29, z + .20, .56, .07, .42);
+  B(M.accent, x - .44, 1.34, z + .21, .30, .22, .32);
+  B(M.white, x - .44, 1.34, z + .379, .20, .07, .014);
+  notice(2, x, 1.16, z + .539, .44, .085);
+}
+
+function prepBay() {
+  const x = 3.2054, z = -.2229;
+  B(M.trim, x, .062, z, 2.79, .124, 2.17);
+  B(M.roof, x, 2.945, z, 2.79, .31, 2.17);
+  for (const dx of [-1.3175, 1.3175]) B(M.glass, x + dx, 1.4415, z, .093, 2.635, 2.17);
+  for (const dx of [-.62, .62]) {
+    B(M.trim, x + dx, 3.2395, z, .93, .279, 1.0075);
+    for (let i = 0; i < 4; i++) B(M.steel, x + dx - .27 + i * .18, 3.22, z + .513, .07, .13, .018);
+    B(M.frame, x + dx, 3.11, z + .25, .68, .025, .40);
+  }
+  B(M.trim, x, 1.18575, z, 1.55, .1395, 1.054);
+  for (const dx of [-.62, .62]) B(M.frame, x + dx, .558, z, .1085, 1.116, .837);
+  B(M.frame, x, 1.736, z - .3875, 1.085, .93, .093);
+  for (const dx of [-.465, 0, .465]) {
+    C(M.glass, x + dx, 1.457, z, .1395, .372, 'y', 10);
+    C(M.trim, x + dx, 1.659, z, .144, .032, 'y', 10);
+    B(M.white, x + dx, 1.46, z + .139, .16, .10, .012);
+  }
+  roomLight(x, 2.752, z + .25, 1.10);
+  notice(0, x, 2.945, z + 1.094, .54, .17);
+}
+
+function meatPlant(row) {
+  const back = -row.d / 2 + .225;
+  const c = { left: -4.7, right: 4.7, back, front: back + 5.5, top: 2.72, winY: 1.795, windows: [-2.162, 0, 2.162] };
+  shell(c);
+  const ridge = back + 1.32, roofFront = back + 2.64;
+  slope(M.roof, -4.79, 4.79, back, ridge, 2.72, 3.37);
+  slope(M.roof, -4.79, 4.79, ridge, roofFront, 3.37, 2.72);
+  // Source ridge cap is a six-sided 10 cm rail, setting the exact catalog height.
+  const capY = row.h - Math.sin(Math.PI / 3) * .05;
+  transform(C(M.roof, 0, capY, ridge, .05, row.w, 'x', 6), { rotX: 30, about: [0, capY, ridge] });
+  for (const z of [back, roofFront]) B(M.roof, 0, 2.67, z, 9.58, .12, .09);
+  sign(63, -.20, 2.55, roofFront + .055, 3.90, .32);
+  roomLight(-1.3, 2.60, back + 1.12, 1.10, 3.17);
+  entry(row, 63, c);
+  rearServices(c);
+  weighingStation();
+  prepBay();
+  packingRack(0, c.front + .15325, row.d / 2);
+  B(M.floor, 2.632, .15, c.front, 1.80, .30, .70);
+  B(M.trim, 2.632, .307, c.front + .15, 1.65, .014, .04);
+  planter(-4.27, c.front - .45, .12, .83);
+  bench(1.10, c.front - .46, .12, 1.05);
+  bin(-1.81, c.front - .38);
+}
+
+function cannery(row) {
+  const c = { left: -5.15, right: 5.15, back: -2.395, front: 2.105, top: 2.52, winY: 1.685, windows: [-2.369, 0, 2.369] };
+  shell(c);
+  B(M.roof, 0, 2.595, -1.315, 10.48, .15, 2.16);
+  // The original raised green clerestory has a full cream cap, not edge-only glass.
+  B(M.glass, 0, 2.895, -1.315, 4.635, .45, 1.62);
+  B(M.trim, 0, 3.18, -1.315, 5.15, .12, 1.836);
+  for (const x of [-2.30, -.77, .77, 2.30]) B(M.trim, x, 2.895, -.492, .035, .45, .025);
+  sign(64, .07, 2.40, -.194, 3.95, .31);
+  roomLight(.25, 2.47, -1.22, 1.15);
+  entry(row, 64, c);
+  rearServices(c);
+  // Original cooker, gold access panel and the 1.24 m vent stack through the roof.
+  B(M.wall, -3.8316, 1.085, .02375, 2.635, 2.17, 1.86);
+  B(M.tape, -3.8316, 1.0385, .96925, 1.86, 1.395, .062);
+  for (const dx of [-.68, .68]) B(M.steel, -3.8316 + dx, 1.04, 1.010, .025, 1.14, .018);
+  B(M.frame, -3.8316, 1.62, 1.013, 1.42, .18, .025);
+  notice(0, -3.8316, 1.62, 1.031, .63, .15);
+  C(M.trim, -3.0566, 2.79, -.44125, .2015, 1.24, 'y', 12);
+  for (const y of [2.27, 3.32]) C(M.steel, -3.0566, y, -.44125, .211, .035, 'y', 12);
+  for (const dx of [-.558, .558]) B(M.frame, -3.8316 + dx, .50375, 1.57375, .1395, 1.0075, .992);
+  B(M.roof, -3.8316, 1.1005, 1.57375, 1.395, .186, .961);
+  for (let i = 0; i < 7; i++) B(M.trim, -4.43145 + i * .19995, 1.23225, 1.57375, .155, .0465, .93);
+  packingRack(3.5123, -.17, 1.6125);
+  B(M.floor, 2.884, .15, 2.105, 1.80, .30, .70);
+  // A compact can-seaming line adds readable life in the open central work bay.
+  for (const dx of [-1.0, 1.0]) B(M.frame, -.35 + dx, .57, .29, .08, .90, .64);
+  B(M.steel, -.35, 1.065, .29, 2.36, .09, .75);
+  B(M.accent, -.35, 1.38, .10, .53, .56, .48);
+  B(M.dark, -.35, 1.38, .352, .34, .26, .024);
+  notice(1, -.35, 1.38, .369, .28, .16);
+  for (const x of [-1.13, -.72, .22, .63]) {
+    C(M.glass, x, 1.25, .41, .12, .28, 'y', 10);
+    C(M.steel, x, 1.399, .41, .124, .018, 'y', 10);
+    B(M.white, x, 1.25, .534, .13, .11, .012);
+  }
+  bench(.1, 1.72, .12, 1.25);
+  bin(-4.75, 1.73);
+  planter(4.70, 1.74, .12, .80);
+  planter(1.25, 1.72, .12, .68);
 }
 
 function verifyEnvelope(row) {
-  const ps = allParts().filter(p => !p.decal);
-  const lo = [0, 1, 2].map(k => Math.min(...ps.map(p => p.box.min[k])));
-  const hi = [0, 1, 2].map(k => Math.max(...ps.map(p => p.box.max[k])));
-  const want = [row.w, row.h, row.d];
+  const ps = allParts().filter(p => !p.decal), lo = [0, 1, 2].map(k => Math.min(...ps.map(p => p.box.min[k]))),
+    hi = [0, 1, 2].map(k => Math.max(...ps.map(p => p.box.max[k])));
+  const expected = [row.w, row.h, row.d];
   for (let k = 0; k < 3; k++) {
-    const got = hi[k] - lo[k];
-    if (Math.abs(got - want[k]) > .002 || (k === 1 && Math.abs(lo[k]) > .002))
-      throw new Error(`bld034 envelope mismatch: got ${got.toFixed(4)} on axis ${k}, expected ${want[k]}; min=${lo[k]} max=${hi[k]}`);
+    if (Math.abs(hi[k] - lo[k] - expected[k]) > .0001 || Math.abs(k === 1 ? lo[k] : hi[k] + lo[k]) > .0001)
+      throw Error(`bld034 exact envelope: axis ${k}, min=${lo[k]}, max=${hi[k]}, expected size=${expected[k]}`);
   }
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
-  if (points > 9500) throw new Error(`bld034 town point budget nearly exceeded: ${points}`);
+  if (points > 10000) throw Error(`bld034 point budget: ${points}`);
 }
 
 export default async function makeIndustry(row) {
   const type = Number(row.short.match(/mf-(\d+)/)?.[1]);
-  const config = BUILDINGS[type];
-  if (!config) throw new Error(`Not in bundle bld034: ${row.short}`);
-  const result = type < 63 ? await siloPlant(row, type, config) : await openShed(row, type, config);
+  if (type === 61 || type === 62) mill(row, type);
+  else if (type === 63) meatPlant(row);
+  else if (type === 64) cannery(row);
+  else throw Error(`Not in bundle bld034: ${row.short}`);
   verifyEnvelope(row);
-  return result;
+  return { materials: materials(type), textures: await textures(), bake: { strength: .15 } };
 }

@@ -19,7 +19,7 @@ const ICONS = [
 let shared;
 export async function bundleTextures() {
   shared ??= Promise.all([
-    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" font-family="WenQuanYi Zen Hei, sans-serif">${NAMES.map((name, i) => `<g transform="translate(0 ${i * 64})"><rect width="512" height="64" fill="${COLORS[i]}"/><path d="M5 5h502v54H5z" fill="none" stroke="#fff4dc" stroke-width="2"/><rect x="11" y="12" width="40" height="40" rx="8" fill="#f2dea8"/>${ICONS[i]}<text x="282" y="35" fill="#fffaf0" font-size="29" font-weight="bold" text-anchor="middle">${name}</text><text x="282" y="53" fill="#f5df9f" font-size="11" text-anchor="middle">${SUBTITLES[i]}</text></g>`).join('')}</svg>`, 512, 256),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" font-family="WenQuanYi Zen Hei, sans-serif">${NAMES.map((name, i) => `<g transform="translate(0 ${i * 64})"><rect width="512" height="64" fill="${COLORS[i]}"/><path d="M5 5h502v54H5z" fill="none" stroke="#fff4dc" stroke-width="2"/><rect x="11" y="12" width="40" height="40" rx="8" fill="#f2dea8"/>${ICONS[i]}<text x="282" y="37" fill="#fffaf0" font-size="37" font-weight="bold" text-anchor="middle">${name}</text><text x="282" y="55" fill="#f5df9f" font-size="10" text-anchor="middle">${SUBTITLES[i]}</text></g>`).join('')}</svg>`, 512, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" font-family="WenQuanYi Zen Hei, sans-serif">${[
       '안전제일', '가동중', '원료', '출하', '12-95', '12-96', '12-97', '12-98',
       '세척중', '세탁중', '보호구', '품질검사', '재활용', '주의', '작업중', '완료',

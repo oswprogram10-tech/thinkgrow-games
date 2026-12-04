@@ -1,19 +1,31 @@
 // Four open transport dioramas. Dimensions and landmark coordinates were measured
 // from the originals; the missing front wall and uncovered front roof stay open.
-import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, box, roundedBox, cylinder as kitCylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P, concreteTexture, woodTexture, drawing } from '../../style.mjs';
 
+// Mixing the shared navy and teal reproduces the original blue-teal roof paint.
+const ROOF = P.navy.map((v, i) => v * 0.45 + P.teal[i] * 0.55);
 const LOOKS = {
-  control: { cx: 0, back: -2.5885, accent: P.teal, roof: P.teal, trim: P.mint, index: 0 },
-  workshop: { cx: 0.0817, back: -2.445, accent: P.clay, roof: P.teal, trim: P.peach, index: 1 },
-  deicing: { cx: 0.1592, back: -2.445, accent: P.teal, roof: P.teal, trim: P.sky, index: 2 },
-  recovery: { cx: 0.0677, back: -2.445, accent: P.teal, roof: P.teal, trim: P.sage, index: 3 },
+  control: { cx: 0, back: -2.5885, accent: P.teal, roof: ROOF, trim: P.mint, index: 0 },
+  workshop: { cx: 0.0817, back: -2.445, accent: P.clay, roof: ROOF, trim: P.peach, index: 1 },
+  deicing: { cx: 0.1592, back: -2.445, accent: P.teal, roof: ROOF, trim: P.sky, index: 2 },
+  recovery: { cx: 0.0677, back: -2.445, accent: P.teal, roof: ROOF, trim: P.sage, index: 3 },
 };
 const rgb = c => [...c.map(v => v / 255), 1];
 const linearRgb = c => [...c.map(v => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }), 1];
 const css = c => `rgb(${c.join(',')})`;
 const SOFT = { seg: 1, res: 10 };
 const CYL = { seg: 10, res: 10 };
+
+// The kit's z-axis coordinate swap reverses winding. Correct it only here so
+// spray arms, camera lenses and fan grilles have their outer faces visible.
+function cylinder(material, x, y, z, radius, length, options = {}) {
+  const part = kitCylinder(material, x, y, z, radius, length, options);
+  if (options.axis === 'z') for (let i = 0; i < part.indices.length; i += 3) {
+    [part.indices[i + 1], part.indices[i + 2]] = [part.indices[i + 2], part.indices[i + 1]];
+  }
+  return part;
+}
 
 function bounds(positions) {
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
@@ -86,13 +98,14 @@ async function sharedTextures() {
   const names = ['자율주행차 시험관제소', '교통약자 특장차 정비동', '항공기 제빙 패드', '제빙액 회수 처리동'];
   const descriptions = ['자율주행 · 시험운행 관제', '이동의 자유를 위한 정비', '안전한 비행을 준비합니다', '깨끗하게 회수하고 다시 사용'];
   const colors = [P.teal, P.navy, P.teal, P.teal];
-  const signs = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${names.map((name, i) => `<g transform="translate(0 ${i * 64})"><rect width="512" height="64" fill="${css(colors[i])}"/><rect x="4" y="4" width="504" height="56" rx="5" fill="none" stroke="${css(P.ivory)}" stroke-width="2"/><text x="256" y="29" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="25" fill="${css(P.ivory)}">${name}</text><text x="256" y="51" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="13" fill="${css(P.ivory)}">${descriptions[i]}</text></g>`).join('')}</svg>`, 512, 256);
+  const signs = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${names.map((name, i) => `<g transform="translate(0 ${i * 64})"><rect width="512" height="64" fill="${css(colors[i])}"/><rect x="4" y="4" width="504" height="56" rx="5" fill="none" stroke="${css(P.ivory)}" stroke-width="2"/><text x="256" y="32" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="30" fill="${css(P.ivory)}">${name}</text><text x="256" y="52" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="12" fill="${css(P.ivory)}">${descriptions[i]}</text></g>`).join('')}</svg>`, 512, 256);
   const labels = ['44-1', '44-2', '44-3', '44-4', '운영중', '안전제일', '재활용', '보호구 착용', '', '', '', '', '정비중', '회수조', '급수', '제빙'];
   const icon = i => {
     if (i === 8) return `<rect x="5" y="5" width="54" height="54" rx="3" fill="${css(P.navy)}"/><path d="M12 45 L24 45 24 20 51 20 M13 33 H50 M37 10 V54" fill="none" stroke="${css(P.sky)}" stroke-width="3"/><circle cx="37" cy="33" r="6" fill="${css(P.butter)}"/>`;
     if (i === 9) return `<rect x="5" y="5" width="54" height="54" rx="3" fill="${css(P.navy)}"/><path d="M13 36 H25 V22 H44 V45 H53 M25 36 V49" fill="none" stroke="${css(P.mint)}" stroke-width="3"/><circle cx="13" cy="36" r="5" fill="${css(P.sky)}"/><rect x="34" y="14" width="17" height="20" rx="3" fill="${css(P.mint)}"/>`;
     if (i === 10) return `<path d="M30 5 H34 L37 26 57 37 V42 L36 37 35 53 43 58 V61 L32 58 21 61 V58 L29 53 28 37 7 42 V37 L27 26Z" fill="${css(P.ivory)}"/><path d="M8 12 V7 H18 M46 7 H56 V17 M56 47 V57 H46 M18 57 H8 V47" fill="none" stroke="${css(P.butter)}" stroke-width="2"/>`;
     if (i === 11) return `<circle cx="32" cy="32" r="24" fill="${css(P.ivory)}" stroke="${css(P.navy)}" stroke-width="3"/><path d="M32 15 V32 L45 38" fill="none" stroke="${css(P.navy)}" stroke-width="4"/><circle cx="32" cy="32" r="3" fill="${css(P.clay)}"/>`;
+    if (i === 12) return `<rect x="3" y="3" width="58" height="58" rx="5" fill="${css(P.navy)}"/><circle cx="28" cy="13" r="5" fill="${css(P.ivory)}"/><path d="M27 23 L29 36 H42 L49 48 M28 27 H39 M22 31 A13 13 0 1 0 40 43" fill="none" stroke="${css(P.ivory)}" stroke-width="4" stroke-linecap="round"/><text x="32" y="59" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="8" fill="${css(P.ivory)}">정비중</text>`;
     return `<rect x="3" y="5" width="58" height="54" rx="5" fill="${css(i < 4 ? P.navy : P.ivory)}" stroke="${css(P.teal)}" stroke-width="2"/><text x="32" y="37" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${labels[i].length > 4 ? 11 : 15}" fill="${css(i < 4 ? P.ivory : P.navy)}">${labels[i]}</text>`;
   };
   const labelsTexture = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="${css(P.teal)}"/>${labels.map((_, i) => `<g transform="translate(${i % 4 * 64} ${Math.floor(i / 4) * 64})">${icon(i)}</g>`).join('')}</svg>`, 256, 256);
@@ -105,9 +118,8 @@ function registry(look) {
   const add = (key, color) => { id[key] = materials.push({ name: key, color: rgb(color) }) - 1; };
   add('wall', P.sand); add('inside', P.cream); add('ivory', P.ivory);
   add('accent', look.accent); add('trim', look.trim);
-  // Preserve the saturation of the painted teal rather than washing it out by
-  // passing sRGB paint values directly as linear glTF material factors.
-  id.roof = materials.push({ name: 'Saturated teal roof paint', color: linearRgb(look.roof) }) - 1;
+  // glTF factors are linear: keep the measured blue cast of the source roofs.
+  id.roof = materials.push({ name: 'Original blue-teal roof paint', color: linearRgb(look.roof) }) - 1;
   add('navy', P.navy); add('mint', P.mint); add('butter', P.butter);
   add('clay', P.clay); add('steel', P.steel); add('charcoal', P.charcoal);
   add('sage', P.sage); add('peach', P.peach);
@@ -125,7 +137,7 @@ function barrel(material, cx, back, thickness = 0.05) {
   const quad = (p, n) => {
     const base = positions.length / 3;
     p.forEach((v, i) => { positions.push(...v); normals.push(...n); uvs.push(i === 1 || i === 2 ? 1 : 0, i > 1 ? 1 : 0); });
-    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    indices.push(base, base + 2, base + 1, base, base + 3, base + 2);
   };
   for (let i = 0; i < 12; i++) {
     const a = i * Math.PI / 12, b = (i + 1) * Math.PI / 12;
@@ -171,7 +183,7 @@ function hall(row, look, m, type) {
     }
   }
   const roofEdge = back + 2.208;
-  sign(m, look, cx, 3.035, roofEdge + 0.048, 4.65, 0.36);
+  sign(m, look, cx, 2.995, roofEdge + 0.048, 4.65, 0.44);
   if (type === 'workshop' || type === 'deicing') {
     for (const x of [-2.12, 2.12]) pipe(m.steel, [cx + x, 3.245, roofEdge + 0.012], [cx + x, 3.548, roofEdge + 0.012], 0.022);
   }
@@ -218,7 +230,7 @@ function entrance(row, look, m) {
   const x = row.entrance.x;
   // These three catalog walk points lie .075 m outside the bounding box. Keep
   // the corresponding threshold on the front edge, preserving centered bounds.
-  const z = Math.min(row.entrance.z, row.d / 2 - 0.075);
+  const z = Math.min(row.entrance.z, row.d / 2 - 0.050);
   box(m.paving, x, 0.0225, row.d / 2 - 0.275, 1.5, 0.045, 0.55);
   box(m.ivory, x, 0.81, z - 0.075, 1.01, 1.62, 0.08);
   roundedBox(m.accent, x, 0.80, z - 0.014, 0.85, 1.50, 0.042, 0.016, SOFT);
@@ -272,11 +284,12 @@ function serviceDetails(row, look, m) {
     cylinder(m.ivory, cx + dx, y + 0.175, back + 0.74, 0.16, 0.06, CYL);
   }
   // Bench, sorted bins and potted planting live inside the open side of the hall.
-  const bx = cx + (look.index === 1 ? -0.25 : 2.37), bz = 1.57;
-  for (const side of [-1, 1]) box(m.navy, bx + side * 0.49, 0.30, bz, 0.055, 0.36, 0.34);
-  for (const dz of [-0.11, 0, 0.11]) box(m.wood, bx, 0.49, bz + dz, 1.15, 0.055, 0.09);
-  for (const y of [0.68, 0.83]) box(m.wood, bx, y, bz - 0.18, 1.15, 0.11, 0.04);
-  for (const dx of [-0.49, 0.49]) box(m.navy, bx + dx, 0.68, bz - 0.18, 0.04, 0.39, 0.04);
+  const bx = cx + (look.index === 1 ? -0.25 : look.index === 0 ? 2.06 : 2.37), bz = 1.57;
+  const benchRise = look.index === 0 ? 0.097 : 0;
+  for (const side of [-1, 1]) box(m.navy, bx + side * 0.49, 0.30 + benchRise, bz, 0.055, 0.36, 0.34);
+  for (const dz of [-0.11, 0, 0.11]) box(m.wood, bx, 0.49 + benchRise, bz + dz, 1.15, 0.055, 0.09);
+  for (const y of [0.68, 0.83]) box(m.wood, bx, y + benchRise, bz - 0.18, 1.15, 0.11, 0.04);
+  for (const dx of [-0.49, 0.49]) box(m.navy, bx + dx, 0.68 + benchRise, bz - 0.18, 0.04, 0.39, 0.04);
   for (const [dx, mat] of [[0, m.trim], [0.42, m.mint]]) {
     roundedBox(mat, cx + 2.53 + dx, 0.43, back + 0.52, 0.32, 0.61, 0.32, 0.025, SOFT);
     box(m.navy, cx + 2.53 + dx, 0.75, back + 0.52, 0.35, 0.055, 0.35);
@@ -365,6 +378,7 @@ function workshop(m) {
   // Four .1395 m columns, the overhead cap, low platform and crossing lift rods.
   for (const x of [1.5294, 3.5444]) for (const z of [-0.391, 1.159]) {
     box(m.roof, x, 1.86, z, 0.1395, 3.72, 0.1395);
+    box(m.steel, x, 0.138, z, 0.24, 0.036, 0.24);
     box(m.butter, x, 0.36, z + 0.075, 0.12, 0.30, 0.014);
   }
   box(m.ivory, 2.5369, 3.813, 0.384, 2.2475, 0.186, 1.7825);
@@ -376,6 +390,23 @@ function workshop(m) {
   cylinder(m.roof, 1.7619, 1.7825, -0.236, 0.093, 3.565, CYL);
   for (const x of [1.94, 3.12]) box(m.charcoal, x, 0.905, 0.384, 0.18, 0.012, 1.18);
   atlas(m.labels, 2.5369, 3.80, 1.278, 0.41, 0.15, '+z', 1);
+  // Accessible service bay and a wheeled drawer cabinet, beneath the windows.
+  atlas(m.labels, 0.05, 0.128, -0.40, 0.72, 0.72, 'up', 12);
+  box(m.navy, 0.08, 0.635, -1.82, 1.10, 0.77, 0.46);
+  box(m.ivory, 0.08, 1.05, -1.82, 1.18, 0.06, 0.52);
+  for (const x of [-0.34, 0.50]) for (const z of [-1.99, -1.65]) {
+    cylinder(m.charcoal, x, 0.185, z, 0.065, 0.06, { ...CYL, axis: 'z', seg: 8 });
+    box(m.steel, x, 0.238, z, 0.055, 0.04, 0.055);
+  }
+  for (const y of [0.40, 0.61, 0.82]) {
+    box(m.trim, 0.08, y, -1.582, 0.99, 0.17, 0.016);
+    box(m.steel, 0.08, y + 0.04, -1.565, 0.29, 0.025, 0.025);
+  }
+  box(m.ivory, 0.08, 1.35, -2.025, 0.98, 0.54, 0.045);
+  for (const [x, y, h] of [[-0.22, 1.34, 0.29], [0.08, 1.38, 0.21], [0.37, 1.34, 0.29]]) {
+    box(m.navy, x, y, -1.989, 0.035, h, 0.022);
+    box(m.steel, x, y + h / 2 - 0.02, -1.988, 0.11, 0.06, 0.027);
+  }
 }
 
 function deicing(m) {
@@ -398,6 +429,20 @@ function deicing(m) {
   atlas(m.labels, 0.5, 0.139, 0.20, 2.22, 2.22, 'up', 10);
   box(m.navy, 1.90, 0.132, 0.20, 0.20, 0.024, 3.22);
   for (let i = 0; i < 15; i++) box(m.steel, 1.90, 0.147, -1.25 + i * 0.205, 0.18, 0.008, 0.035);
+  // A connected hose reel serves the pad; its feet sit on the floor slab.
+  for (const z of [-1.03, -0.63]) {
+    box(m.navy, 2.81, 0.40, z, 0.055, 0.52, 0.055);
+    box(m.navy, 2.81, 0.138, z, 0.55, 0.036, 0.12);
+  }
+  cylinder(m.steel, 2.81, 0.63, -0.83, 0.09, 0.53, { ...CYL, axis: 'z' });
+  ring(m.roof, 2.81, 0.63, -0.83, 0.265, 0.13, 0.18, 'z', 12);
+  cylinder(m.trim, 2.81, 0.63, -0.83, 0.115, 0.20, { ...CYL, axis: 'z' });
+  pipe(m.roof, [2.81, 0.38, -0.83], [2.81, 0.17, -0.42], 0.025);
+  pipe(m.roof, [2.81, 0.17, -0.42], [2.23, 0.17, 0.16], 0.025);
+  pipe(m.roof, [2.23, 0.17, 0.16], [2.06, 0.17, 0.16], 0.025);
+  box(m.ivory, 2.81, 1.10, -0.90, 0.48, 0.26, 0.055);
+  box(m.navy, 2.81, 0.91, -0.90, 0.045, 0.17, 0.045);
+  atlas(m.labels, 2.81, 1.10, -0.869, 0.40, 0.20, '+z', 15);
 }
 
 function recovery(m) {
@@ -407,18 +452,29 @@ function recovery(m) {
     cylinder(m.roof, x, 0.186 + height + 0.05425, z, r * 0.92, 0.1085, { ...CYL, seg: 16 });
     for (const y of r > 0.5 ? [0.6975, 1.705] : [0.6975]) ring(m.roof, x, y, z, r + 0.0279, r - 0.004, 0.062, 'y', 16);
     box(m.navy, x, 1.16, z + r + 0.018, r > 0.5 ? 0.62 : 0.39, 0.31, 0.045);
-    atlas(m.labels, x, 1.16, z + r + 0.043, r > 0.5 ? 0.54 : 0.33, 0.25, '+z', 13);
+    atlas(m.labels, x, 1.16, z + r + 0.043, r > 0.5 ? 0.54 : 0.33, 0.25, '+z', r > 0.5 ? 13 : 14);
     pipe(m.steel, [x + r * 0.48, 0.45, z + r * 0.85], [x + r * 0.48, 0.45, z + r + 0.20], 0.045);
+    pipe(m.steel, [x + r * 0.48, 0.45, z + r + 0.17], [x + r * 0.48, 0.537, z + r + 0.17], 0.022);
     cylinder(m.clay, x + r * 0.48, 0.55, z + r + 0.17, 0.09, 0.026, CYL);
+    pipe(m.steel, [x, 1.60, z + r - 0.03], [x, 1.60, z + r + 0.13], 0.025);
+    cylinder(m.navy, x, 1.60, z + r + 0.145, 0.105, 0.05, { ...CYL, axis: 'z' });
+    atlas(m.labels, x, 1.60, z + r + 0.173, 0.18, 0.18, '+z', 11);
   }
   pipe(m.roof, [-2.12, 0.45, 1.25], [-2.12, 0.32, 1.48], 0.045);
   pipe(m.roof, [-2.12, 0.32, 1.48], [-0.36, 0.32, 1.48], 0.045);
-  pipe(m.roof, [-0.36, 0.32, 1.48], [-0.36, 0.32, -0.86], 0.045);
+  pipe(m.roof, [-0.36, 0.32, 1.48], [-0.36, 0.32, -0.84], 0.045);
+  pipe(m.roof, [-0.36, 0.32, -0.84], [0.51, 0.32, -0.84], 0.045);
+  pipe(m.roof, [0.51, 0.32, -0.84], [0.51, 0.53, -0.84], 0.045);
+  pipe(m.roof, [-1.07, 0.45, 1.12], [-1.07, 0.32, 1.48], 0.035);
+  for (const x of [-2.12, -1.07, -0.36]) box(m.steel, x, 0.20, 1.48, 0.14, 0.16, 0.14);
   // Compact recovery pump and filter equipment on the formerly empty right.
   box(m.navy, 1.12, 0.20, -0.84, 1.55, 0.16, 0.90);
+  for (const x of [0.64, 0.92]) box(m.steel, x, 0.315, -0.84, 0.13, 0.07, 0.39);
   cylinder(m.trim, 0.77, 0.53, -0.84, 0.22, 0.51, { ...CYL, axis: 'x' });
   cylinder(m.navy, 1.13, 0.53, -0.84, 0.17, 0.28, { ...CYL, axis: 'x' });
-  for (const x of [1.48, 1.75]) cylinder(m.ivory, x, 0.68, -0.84, 0.10, 0.78, CYL);
+  for (const x of [1.48, 1.75]) cylinder(m.ivory, x, 0.675, -0.84, 0.10, 0.79, CYL);
+  pipe(m.steel, [1.25, 0.53, -0.84], [1.75, 0.53, -0.84], 0.035);
+  pipe(m.steel, [1.48, 0.98, -0.84], [1.75, 0.98, -0.84], 0.035);
   box(m.ivory, 0.90, 1.52, -1.70, 0.87, 0.85, 0.25);
   box(m.navy, 0.90, 1.66, -1.563, 0.71, 0.43, 0.02);
   atlas(m.labels, 0.90, 1.66, -1.55, 0.61, 0.35, '+z', 9);

@@ -63,10 +63,8 @@ function normalizeSource(parts, row) {
 function tube(material, start, end, radius = 0.025) {
   const dx = end[0] - start[0], dy = end[1] - start[1], dz = end[2] - start[2];
   const length = Math.hypot(dx, dy, dz), c = start.map((v, i) => (v + end[i]) / 2);
-  const p = cylinder(material, c[0], c[1], c[2], radius, length, { seg: 8, res: 10 });
-  if (Math.abs(dx) > 0.001) transform(p, { rotZ: -Math.atan2(dx, dy) * 180 / Math.PI });
-  if (Math.abs(dz) > 0.001) transform(p, { rotX: Math.atan2(dz, dy) * 180 / Math.PI });
-  return p;
+  const axis = Math.abs(dx) > 0.001 ? 'x' : Math.abs(dz) > 0.001 ? 'z' : 'y';
+  return cylinder(material, c[0], c[1], c[2], radius, length, { axis, seg: 8, res: 10 });
 }
 
 function categorize(part, m, roofPart) {
@@ -157,7 +155,7 @@ function commonEntrance(row, variant, parts, m) {
 
 function commonSign(row, variant, roof, m) {
   const edge = roof.box.max[2], bottom = roof.box.min[1];
-  const y = bottom - 0.25, width = Math.min(4.75, row.w * 0.64), h = 0.39, depth = 0.07;
+  const y = bottom - 0.31, width = Math.min(4.75, row.w * 0.64), h = 0.5, depth = 0.07;
   const z = edge + depth / 2;
   box(m.deep, 0, y, z, width, h, depth);
   atlas(m.sign, variant.index, 1, 4, 0, y, edge + depth + 0.004, width - 0.08, h - 0.045, '+z');
@@ -294,6 +292,9 @@ function refineLaundry(row, m) {
   }
   box(m.accent, x, 0.43, z, 0.67, 0.23, 0.42);
   box(m.ivory, x, 0.56, z + 0.216, 0.46, 0.09, 0.014);
+  box(m.ivory, x, 0.58, z, 0.54, 0.07, 0.34);
+  box(m.accent, x, 0.65, z, 0.5, 0.07, 0.31);
+  box(m.white, x, 0.65, z + 0.157, 0.45, 0.012, 0.012);
   box(m.brass, x, 0.77, z, 0.54, 0.035, 0.035);
   for (let i = 0; i < 5; i++) box(m.ivory, x - 0.24 + i * 0.12, 0.79, z, 0.018, 0.07, 0.018);
   addTag(m, x, 0.78, z + 0.292, 0.44, 0.16, 9);
@@ -309,14 +310,22 @@ function refineSynthesis(row, parts, m) {
     for (const yy of [tank.box.min[1] + 0.54, tank.box.min[1] + 1.62]) {
       if (yy < tank.box.max[1] - 0.08) box(m.accent, x, yy, tank.box.max[2] + 0.018, span(tank, 0) * 0.8, 0.035, 0.035);
     }
+    const gaugeY = tank.box.max[1] - 0.55, gaugeZ = tank.box.max[2];
+    cylinder(m.dark, x, gaugeY, gaugeZ + 0.015, 0.125, 0.03, { axis: 'z', seg: 12, res: 0.1 });
+    cylinder(m.ivory, x, gaugeY, gaugeZ + 0.037, 0.096, 0.014, { axis: 'z', seg: 12, res: 0.1 });
+    const needle = box(m.deep, x + 0.012, gaugeY + 0.025, gaugeZ + 0.048, 0.012, 0.064, 0.008);
+    transform(needle, { rotZ: 24, about: [x + 0.012, gaugeY + 0.025, gaugeZ + 0.048] });
+    cylinder(m.brass, x, gaugeY, gaugeZ + 0.054, 0.016, 0.01, { axis: 'z', seg: 8, res: 0.1 });
   }
   if (vessels.length >= 2) {
     const a = vessels[0], b = vessels[1], y = Math.min(a.box.max[1], b.box.max[1]) - 0.24;
-    tube(m.steel, [center(a, 0), y, center(a, 2) + span(a, 2) / 2], [center(b, 0), y, center(b, 2) + span(b, 2) / 2], 0.035);
+    const pipeZ = Math.max(a.box.max[2], b.box.max[2]) + 0.035;
+    tube(m.steel, [center(a, 0), y, pipeZ], [center(b, 0), y, pipeZ], 0.035);
     for (const tank of vessels.slice(0, 2)) {
-      const x = center(tank, 0), z = tank.box.max[2] + 0.025;
-      tube(m.steel, [x, y, z], [x, tank.box.max[1] - 0.16, z], 0.028);
-      box(m.brass, x, y, z, 0.12, 0.035, 0.08);
+      const x = center(tank, 0), tankTop = tank.box.max[1] - 0.16;
+      tube(m.steel, [x, y, pipeZ], [x, tankTop, pipeZ], 0.028);
+      tube(m.steel, [x, tankTop, pipeZ], [x, tankTop, tank.box.max[2] + 0.01], 0.028);
+      box(m.brass, x, y, pipeZ, 0.12, 0.035, 0.08);
     }
   }
 

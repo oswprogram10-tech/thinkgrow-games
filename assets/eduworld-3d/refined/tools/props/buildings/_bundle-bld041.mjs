@@ -6,13 +6,21 @@ const C = {
     kind: 0, wall: PALETTE.sand, inside: PALETTE.ivory, roof: PALETTE.teal,
     roofLine: PALETTE.navy, machine: PALETTE.mint, machine2: PALETTE.teal,
     highlight: PALETTE.butter, carton: PALETTE.sand, paper: PALETTE.cream,
-    trim: PALETTE.ivory, address: 2, rackOffset: 0, machineZ: -1.43,
+    trim: PALETTE.ivory, address: 2, rackX: 0.04, rackZ: -0.445,
+    machineX: 2.68, machineZ: -0.22, roofCX: 0.04, roofWidthInset: 0.20,
+    roofFrontInset: 3.401, roofBackInset: 0.224, roofUnitXs: [-1.68, 0.04, 1.75],
+    roofUnitZ: -1.495, extensionOffset: 2.666, windowXs: [-1.755, 0.035, 1.825],
+    entryDeckX: 0.04, entryDeckZOffset: 0.0945, entryDeckW: 2.48, entryDeckD: 2.01,
   },
   device: {
     kind: 1, wall: PALETTE.cream, inside: PALETTE.ivory, roof: PALETTE.sky,
     roofLine: PALETTE.navy, machine: PALETTE.lilac, machine2: PALETTE.sky,
     highlight: PALETTE.peach, carton: PALETTE.butter, paper: PALETTE.ivory,
-    trim: PALETTE.white, address: 3, rackOffset: -0.16, machineZ: -1.53,
+    trim: PALETTE.white, address: 3, rackX: -0.01, rackZ: -0.445,
+    machineX: 2.30, machineZ: -0.23, roofCX: -0.01, roofWidthInset: 0.426,
+    roofFrontInset: 3.09, roofBackInset: 0.226, roofUnitXs: [-1.51, -0.01, 1.49],
+    roofUnitZ: -1.385, extensionOffset: 2.439, windowXs: [-1.575, -0.015, 1.555],
+    entryDeckX: -0.01, entryDeckZOffset: 0.016, entryDeckW: 2.48, entryDeckD: 2.01,
   },
 };
 
@@ -90,7 +98,7 @@ function shell(row, c) {
   const wallBottom = 0.12, wallTop = 3.31, wallH = wallTop - wallBottom;
   const wallY = (wallTop + wallBottom) / 2, wallT = 0.18;
   const bodyDepth = front - back;
-  const roofY = 3.35, roofT = 0.14;
+  const roofY = 3.30, roofT = 0.16;
 
   // The roof and rear wall keep the original low, broad, flat-roofed massing.
   B(M.floor, 0, 0.06, (back + front) / 2, row.w - 0.16, 0.12, bodyDepth - 0.10);
@@ -121,14 +129,23 @@ function shell(row, c) {
   B(M.trim, (left + leftPanelEnd) / 2, wallTop - 0.035, front - wallT / 2, panelW, 0.07, wallT + 0.025);
 
   // A sturdy flat roof slab covers the rear production room, ending at the source doorway plane.
-  B(M.roof, 0, roofY, (back + front) / 2, row.w, roofT, bodyDepth);
-  B(M.roofLine, 0, roofY - 0.015, back + 0.035, row.w - 0.24, 0.045, 0.07);
-  B(M.roofLine, left + 0.045, roofY - 0.015, (back + front) / 2, 0.09, 0.045, bodyDepth - 0.10);
-  B(M.roofLine, right - 0.045, roofY - 0.015, (back + front) / 2, 0.09, 0.045, bodyDepth - 0.10);
+  const roofBack = back + config.roofBackInset, roofFront = front - config.roofFrontInset;
+  const roofDepth = roofFront - roofBack, roofW = row.w - config.roofWidthInset;
+  B(M.roof, config.roofCX, roofY, (roofBack + roofFront) / 2, roofW, roofT, roofDepth);
+  B(M.roofLine, config.roofCX, roofY - 0.015, roofBack + 0.035, roofW - 0.24, 0.045, 0.07);
+  B(M.roofLine, config.roofCX - roofW / 2 + 0.045, roofY - 0.015, (roofBack + roofFront) / 2, 0.09, 0.045, roofDepth - 0.10);
+  B(M.roofLine, config.roofCX + roofW / 2 - 0.045, roofY - 0.015, (roofBack + roofFront) / 2, 0.09, 0.045, roofDepth - 0.10);
+  // The original has two lower roof housings over the right hand production wing.
+  const extensionZ = front - config.extensionOffset;
+  for (const x of [right - 2.015, right - 0.775]) B(M.roof, x, 3.24, extensionZ, 0.93, 0.28, 1.01);
+
+  // Preserve the broad low teal loading step in front of the open production bay.
+  B(M.roof, config.entryDeckX, 0.09, front + config.entryDeckZOffset,
+    config.entryDeckW, 0.18, config.entryDeckD);
 
   // An interior skirting line gives the exposed wall edges a finished, readable profile.
   B(M.accent, 0, 0.30, back + wallT + 0.025, row.w - 0.24, 0.10, 0.035);
-  return { left, right, back, front, wallTop, roofY, roofTop: roofY + roofT / 2, bodyDepth };
+  return { left, right, back, front, wallTop, roofY, roofTop: roofY + roofT / 2, bodyDepth, roofBack, roofFront, roofDepth, roofW };
 }
 
 function windowsAndService(c, row) {
