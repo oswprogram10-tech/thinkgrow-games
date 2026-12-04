@@ -1,2 +1,2 @@
 import makeVenue from './_bundle-bld176.mjs';
-export default row => makeVenue(row, 'small');
+export default async function make(row) { return makeVenue(row, 'small'); }

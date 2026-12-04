@@ -186,6 +186,20 @@ export default async function makeVenue(row, venue) {
   // Eaves and restrained fascia bands follow the original roof silhouette, without a wider replacement roof.
   block(B.edge, 0, roofTop[0][1] - 0.04, -D / 2 + 0.06, W - 0.12, 0.12, 0.12);
   block(B.edge, 0, roofTop[roofTop.length - 1][1] - 0.04, D / 2 - 0.06, W - 0.12, 0.12, 0.12);
+  // Three shallow raised slate courses catch the light; B's courses follow the original curved barrel profile.
+  if (!isB) {
+    for (const z of [-D * 0.30, 0, D * 0.30]) {
+      const y = 3.66 + (D / 2 - z) / D * 0.60;
+      block(B.edge, 0, y + 0.012, z, W - 0.42, 0.024, 0.052);
+    }
+  } else {
+    const half = W / 2, xs = [-half, -half * 0.68, -half * 0.34, 0, half * 0.34, half * 0.68, half];
+    for (const z of [-D * 0.30, 0, D * 0.30]) {
+      const topLine = xs.map(x => [x, 4.31 + 0.82 * (1 - (x / half) ** 2) + 0.018]);
+      const underLine = [...xs].reverse().map(x => [x, 4.31 + 0.82 * (1 - (x / half) ** 2)]);
+      extrudeXYAlongZ(B.edge, z - 0.026, z + 0.026, [...topLine, ...underLine]);
+    }
+  }
 
   // A square rooftop monitor remains the dominant landmark, with the source's raised cream rim and dark inset top.
   const towerW = W * 0.56, towerD = D * 0.43, towerZ = -0.58;

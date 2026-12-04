@@ -208,7 +208,7 @@ export default async function makeVenue(row, type) {
   put(MAT.frame, boardX + 0.22, 0.48, boardZ, 0.055, 0.83, 0.06);
   put(MAT.trim, boardX, 0.76, boardZ + 0.025, 0.47, 0.40, 0.075);
   put(MAT.sign, boardX, 0.76, boardZ + 0.067, 0.37, 0.29, 0.018);
-  for (const x of [E.x - 3.45, E.x + 3.45]) {
+  for (const x of [-W / 2 + 0.47, W / 2 - 0.47]) {
     soft(MAT.accent, x, 0.32, E.z - 0.53, 0.72, 0.54, 0.54, 0.055);
     put(MAT.dark, x, 0.59, E.z - 0.53, 0.58, 0.055, 0.40);
     for (let i = -2; i <= 2; i++) {
