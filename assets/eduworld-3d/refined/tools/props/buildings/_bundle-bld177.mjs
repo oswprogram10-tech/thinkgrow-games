@@ -117,7 +117,7 @@ export default async function makeTheatre(row, kind) {
 
   // The source shell ends behind the lobby. Keeping that setback is what makes
   // the entrance read as a projecting theatre block rather than a flush door.
-  const wallT = 0.18, xWall = W / 2 - 0.09, frontZ = e.z - 0.88, backZ = -D / 2 + 0.12;
+  const wallT = 0.18, xWall = W / 2 - 0.38, frontZ = e.z - 0.88, backZ = -D / 2 + 0.12;
   const eaveY = isB ? 3.98 : 3.53, ridgeY = isB ? 5.48 : 4.28, roofT = 0.16;
   // The entrance widths follow the original front-wall extents for each A/B shape.
   const portalW = puppet ? (isB ? 5.635 : 3.942) : (isB ? 5.366 : 3.762);
@@ -129,14 +129,15 @@ export default async function makeTheatre(row, kind) {
   // Low foundation/floor, unpatterned and contained within the original roof footprint.
   block(M.stone, 0, 0.12, -0.01, W - 0.32, 0.24, D - 0.34);
   block(M.wall, 0, 0.235, -0.01, W - 0.56, 0.12, D - 0.56);
+  const endMat = isB ? M.gable : M.wall;
   // Side and rear walls, with a broad low front wall cut around the projecting entry block.
   for (const sx of [-1, 1]) block(M.wall, sx * xWall, (0.24 + eaveY) / 2, (frontZ + backZ) / 2, wallT, eaveY - 0.24, frontZ - backZ);
-  block(M.wall, 0, (0.24 + eaveY) / 2, backZ, 2 * xWall - wallT, eaveY - 0.24, wallT);
+  block(endMat, 0, (0.24 + eaveY) / 2, backZ, 2 * xWall - wallT, eaveY - 0.24, wallT);
   const insideLeft = -xWall + wallT / 2, insideRight = xWall - wallT / 2;
   const frontSideZ = frontZ - wallT / 2;
-  if (portalX0 > insideLeft) block(M.wall, (insideLeft + portalX0) / 2, (0.24 + eaveY) / 2, frontSideZ, portalX0 - insideLeft, eaveY - 0.24, wallT);
-  if (portalX1 < insideRight) block(M.wall, (portalX1 + insideRight) / 2, (0.24 + eaveY) / 2, frontSideZ, insideRight - portalX1, eaveY - 0.24, wallT);
-  block(M.wall, 0, (portalTop + eaveY) / 2, frontSideZ, 2 * xWall - wallT, eaveY - portalTop, wallT);
+  if (portalX0 > insideLeft) block(endMat, (insideLeft + portalX0) / 2, (0.24 + eaveY) / 2, frontSideZ, portalX0 - insideLeft, eaveY - 0.24, wallT);
+  if (portalX1 < insideRight) block(endMat, (portalX1 + insideRight) / 2, (0.24 + eaveY) / 2, frontSideZ, insideRight - portalX1, eaveY - 0.24, wallT);
+  block(endMat, 0, (portalTop + eaveY) / 2, frontSideZ, 2 * xWall - wallT, eaveY - portalTop, wallT);
 
   const roofBack = backZ - 0.12, roofFront = frontZ + 0.12;
   if (!isB) {
@@ -167,8 +168,8 @@ export default async function makeTheatre(row, kind) {
       for (let i = 0; i < n; i++) {
         const a = outer[i], b = outer[i + 1], c = inner[i + 1], d = inner[i];
         const yoff = 0.022;
-        customTri(M.trim, [a[0], a[1] + yoff, z - 0.025], [b[0], b[1] + yoff, z - 0.025], [c[0], c[1] + yoff, z - 0.025], [0, 1, 0]);
-        customTri(M.trim, [a[0], a[1] + yoff, z + 0.025], [d[0], d[1] + yoff, z + 0.025], [c[0], c[1] + yoff, z + 0.025], [0, 1, 0]);
+        customTri(M.roof, [a[0], a[1] + yoff, z - 0.025], [b[0], b[1] + yoff, z - 0.025], [c[0], c[1] + yoff, z - 0.025], [0, 1, 0]);
+        customTri(M.roof, [a[0], a[1] + yoff, z + 0.025], [d[0], d[1] + yoff, z + 0.025], [c[0], c[1] + yoff, z + 0.025], [0, 1, 0]);
       }
     }
   }
@@ -225,7 +226,7 @@ export default async function makeTheatre(row, kind) {
   for (const z of [-2.7, -0.25, 2.15]) sideWindow(z);
 
   // Opposite side service AC, mounted close to the wall and kept inside the exact catalog width.
-  const acX = -sideX - 0.09, acZ = -1.75;
+  const acX = -sideX + 0.09, acZ = -1.75;
   block(M.metal, -sideX - 0.03, 2.28, acZ, 0.10, 0.09, 0.72);
   block(M.equip, acX, 2.56, acZ, 0.27, 0.56, 0.88);
   block(M.dark, acX - 0.14, 2.56, acZ, 0.015, 0.37, 0.58);
@@ -276,7 +277,7 @@ export default async function makeTheatre(row, kind) {
   block(M.metal, e.x + 0.36, 1.06, e.z + 0.045, 0.24, 0.055, 0.035);
 
   // Boxed entry roof and cream parapet retain the projecting landmark; canopy spans the original doorway width.
-  const entryRoofY = 3.00, canopyW = portalW - 0.10, canopyD = D / 2 - portalFront, canopyZ = portalFront + canopyD / 2;
+  const entryRoofY = 2.42, canopyW = portalW + 0.40, canopyD = D / 2 - portalFront, canopyZ = portalFront + canopyD / 2;
   block(M.trim, e.x, entryRoofY - 0.06, portalCenterZ, portalW + 0.12, 0.12, portalDepth + 0.08);
   block(M.roof, e.x, entryRoofY + 0.015, portalCenterZ, portalW - 0.16, 0.025, portalDepth - 0.08);
   for (const sx of [-1, 1]) block(M.trim, e.x + sx * (portalW / 2 - 0.06), entryRoofY + 0.035, portalCenterZ, 0.12, 0.07, portalDepth + 0.06);
@@ -335,5 +336,15 @@ export default async function makeTheatre(row, kind) {
   }
 
   finishCustom();
-  return { materials, textures: [await drawing(SIGN_ART, 512, 512)], bake: { strength: 0.15 } };
+  return {
+    materials,
+    textures: [
+      await drawing(SIGN_ART, 512, 512),
+      await plasterTexture(look.wall, { size: 256, seed: puppet ? 97 : 93 }),
+      await brickTexture([178, 91, 69], { size: 256, rows: 12, seed: puppet ? 89 : 87 }),
+      await roofTexture([65, 86, 92], { size: 256, rows: 8, seed: isB ? 105 : 103 }),
+      await glassTexture({ tint: look.glass, size: 128, seed: puppet ? 117 : 113 }),
+    ],
+    bake: { strength: 0.15 },
+  };
 }

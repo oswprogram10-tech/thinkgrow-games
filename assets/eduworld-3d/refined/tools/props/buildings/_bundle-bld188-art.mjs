@@ -7,13 +7,13 @@ export async function workshopTextures() {
       <rect width="512" height="128" fill="#496b70"/>
       <rect x="7" y="7" width="498" height="114" rx="5" fill="none" stroke="#eddda8" stroke-width="3"/>
       <path d="M29 57h24m-12-12v24m-8-20 16 16m0-16L33 65" stroke="#eddda8" stroke-width="5"/>
-      <text x="276" y="62" font-size="39" fill="#fff4d7">선박 기관정비동</text>
-      <text x="256" y="101" font-size="19" fill="#e5d9b6">기관 · 동력 · 정밀 점검</text>
+      <text x="276" y="67" font-size="48" fill="#fff4d7">선박 기관정비동</text>
+      <text x="256" y="108" font-size="18" fill="#e5d9b6">기관 · 동력 · 정밀 점검</text>
       <rect y="128" width="512" height="128" fill="#526477"/>
       <rect x="7" y="135" width="498" height="114" rx="5" fill="none" stroke="#efd5a2" stroke-width="3"/>
       <circle cx="30" cy="181" r="14" fill="none" stroke="#efd5a2" stroke-width="7"/>
-      <text x="279" y="190" font-size="33" fill="#fff4d7">선박 안전장비 정비동</text>
-      <text x="256" y="229" font-size="18" fill="#e9ddc0">구명장비 · 소화설비 · 정기검사</text>
+      <text x="279" y="194" font-size="38" fill="#fff4d7">선박 안전장비 정비동</text>
+      <text x="256" y="235" font-size="18" fill="#e9ddc0">구명장비 · 소화설비 · 정기검사</text>
     </g>
   </svg>`, 512, 256);
   const details = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">

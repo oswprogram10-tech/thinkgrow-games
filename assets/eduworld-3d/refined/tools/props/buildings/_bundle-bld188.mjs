@@ -36,7 +36,13 @@ function strip(material, a, b, axis, width, thickness = 0.035) {
 }
 
 function surface(cx, cz, angle = 0) {
-  const move = part => transform(part, { rotY: angle, move: [cx, 0, cz] });
+  const move = part => {
+    transform(part, { rotY: angle, move: [cx, 0, cz] });
+    // Rounded feet can acquire a negative zero during their rotation.
+    for (let i = 1; i < part.positions.length; i += 3) if (Math.abs(part.positions[i]) < 1e-12) part.positions[i] = 0;
+    for (const edge of ['min', 'max']) if (Math.abs(part.box[edge][1]) < 1e-12) part.box[edge][1] = 0;
+    return part;
+  };
   return {
     place: move,
     box: (m, u, y, out, w, h, d, opts) => move(box(m, u, y, out, w, h, d, opts)),
@@ -174,9 +180,9 @@ function windowWall(f, width, eave, M, safety) {
   f.box(M.sand, 0, 0.19, 0.019, width, 0.085, 0.022);
 }
 
-function personnelDoor(f, x, M, numberKey, front = true) {
+function personnelDoor(f, x, M, numberKey, front = true, wallOffset = 0) {
   const floor = 0.18, height = 1.78, w = 0.65;
-  f.box(M.trim, x, floor + 0.95, -0.08, 0.81, 1.9, 0.16);
+  f.box(M.trim, x, floor + 0.95, -0.09, 0.81, 1.9, 0.12);
   // Its front face is exactly the catalog entrance plane.
   f.box(M.door, x, floor + height / 2, -0.022, w, height, 0.044);
   for (const s of [-1, 1]) f.box(M.brass, x + s * 0.21, floor + 0.9, 0.009, 0.018, 1.5, 0.015);
@@ -185,8 +191,8 @@ function personnelDoor(f, x, M, numberKey, front = true) {
   f.box(M.door, x, 1.41, 0.018, 0.3, 0.035, 0.024);
   f.label(M.label, front ? 'open' : 'staff', x, 1.04, 0.016, front ? 0.32 : 0.47, front ? 0.12 : 0.18);
   if (front) {
-    f.box(M.accent, x, 2.44, -0.015, 0.83, 0.25, 0.08);
-    f.label(M.label, numberKey, x, 2.44, 0.031, 0.78, 0.22);
+    f.box(M.accent, x, 2.44, wallOffset + 0.04, 0.83, 0.25, 0.08);
+    f.label(M.label, numberKey, x, 2.44, wallOffset + 0.086, 0.78, 0.22);
   }
 }
 
@@ -217,6 +223,53 @@ function buoy(f, x, y, M) {
   const point = (i, j) => { const a = i * Math.PI * 2 / seg, b = j * Math.PI * 2 / tube; return [x + (0.20 + 0.055 * Math.cos(b)) * Math.cos(a), y + (0.20 + 0.055 * Math.cos(b)) * Math.sin(a), 0.12 + 0.055 * Math.sin(b)]; };
   for (let i = 0; i < seg; i++) for (let j = 0; j < tube; j++) groups[Math.floor(i / 2) % 2].push({ p: [point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1)] });
   for (let k = 0; k < 2; k++) f.place(faces(k ? M.clay : M.trim, groups[k]));
+}
+
+function pump(f, x, M, expanded) {
+  f.box(M.roof, x, 0.045, 0.45, 0.58, 0.09, 0.42);
+  for (const s of [-1, 1]) f.box(M.steel, x + s * 0.16, 0.15, 0.45, 0.055, 0.20, 0.21);
+  f.cylinder(M.accent, x, 0.32, 0.45, 0.15, 0.40, { axis: 'x', seg: 10 });
+  f.cylinder(M.steel, x + 0.22, 0.32, 0.45, 0.17, 0.04, { axis: 'x', seg: 10 });
+  for (let i = 0; i < 4; i++) f.box(M.steel, x - 0.12 + i * 0.08, 0.32, 0.45, 0.012, 0.28, 0.31);
+  f.cylinder(M.steel, x - 0.13, 0.52, 0.45, 0.036, 0.18);
+  f.cylinder(M.steel, x - 0.13, 0.59, 0.26, 0.035, 0.45, { axis: 'z' });
+  f.cylinder(M.steel, x - 0.13, 0.84, 0.035, 0.035, 0.50);
+  f.cylinder(M.clay, x - 0.13, 0.99, 0.085, 0.065, 0.03, { axis: 'z' });
+  f.box(M.brass, x - 0.13, 0.99, 0.105, 0.095, 0.018, 0.018);
+  f.box(M.brass, x - 0.13, 0.99, 0.105, 0.018, 0.095, 0.018);
+  f.cylinder(M.trim, x + 0.10, 0.36, 0.61, 0.055, 0.02, { axis: 'z' });
+  f.box(M.dark, x + 0.11, 0.372, 0.625, 0.034, 0.009, 0.008);
+  if (expanded) {
+    f.box(M.accent, x + 0.33, 0.81, 0.08, 0.17, 0.23, 0.16);
+    f.box(M.mint, x + 0.33, 0.86, 0.169, 0.08, 0.045, 0.018);
+    f.box(M.clay, x + 0.33, 0.77, 0.169, 0.045, 0.045, 0.018);
+    f.box(M.dark, x + 0.33, 0.52, 0.04, 0.018, 0.36, 0.08);
+  }
+}
+
+function safetyEquipment(f, x, M, expanded) {
+  if (expanded) {
+    f.box(M.steel, x, 0.73, 0.03, 0.62, 0.94, 0.06);
+    for (const s of [-1, 1]) {
+      f.box(M.accent, x + s * 0.285, 0.73, 0.16, 0.055, 0.94, 0.26);
+      f.cylinder(s < 0 ? M.clay : M.steel, x + s * 0.13, 0.67, 0.17, 0.07, 0.58);
+      f.cylinder(M.brass, x + s * 0.13, 1.005, 0.17, 0.025, 0.09);
+    }
+    f.box(M.accent, x, 0.285, 0.16, 0.62, 0.05, 0.26);
+    f.box(M.accent, x, 1.15, 0.16, 0.62, 0.10, 0.26);
+    f.pane(M.glass, x, 0.70, 0.297, 0.54, 0.75);
+    f.label(M.label, 'work', x, 1.15, 0.298, 0.40, 0.075);
+    f.box(M.steel, x + 0.22, 0.71, 0.315, 0.025, 0.14, 0.035);
+  } else {
+    f.box(M.steel, x, 0.69, 0.05, 0.13, 0.10, 0.10);
+    f.cylinder(M.clay, x, 0.66, 0.17, 0.095, 0.44, { seg: 10 });
+    f.cylinder(M.brass, x, 0.925, 0.17, 0.034, 0.09);
+    f.box(M.dark, x, 0.97, 0.17, 0.17, 0.025, 0.065);
+    f.box(M.dark, x + 0.065, 0.915, 0.13, 0.13, 0.025, 0.035);
+    f.cylinder(M.dark, x + 0.13, 0.69, 0.13, 0.018, 0.45, { seg: 6 });
+    f.box(M.trim, x, 0.66, 0.267, 0.15, 0.13, 0.015);
+    f.label(M.label, 'work', x, 0.66, 0.279, 0.13, 0.065);
+  }
 }
 
 export default async function make(row) {
@@ -276,18 +329,24 @@ export default async function make(row) {
 
   const entrance = row.entrance || { x: -bodyW * 0.43, z: front + 0.28, nx: 0, nz: 1 };
   const E = surface(0, entrance.z);
-  F.box(M.wall, entrance.x, 1.12, (entrance.z - front) / 2 - 0.04, 0.84, 1.9, entrance.z - front + 0.08);
-  personnelDoor(E, entrance.x, M, safety ? 'safetyNumber' : 'engineNumber');
+  F.box(M.wall, entrance.x, 1.12, (entrance.z - front) / 2 - 0.06, 0.84, 1.9, entrance.z - front + 0.04);
+  personnelDoor(E, entrance.x, M, safety ? 'safetyNumber' : 'engineNumber', true, front - entrance.z);
   box(M.sand, entrance.x, 0.045, entrance.z + 0.33, 0.92, 0.09, 0.42);
   box(M.sand, entrance.x, 0.13, entrance.z + 0.13, 0.86, 0.10, 0.3);
-  const awning = E.box(M.roof, entrance.x, 2.19, 0.12, 0.98, 0.065, 0.50);
-  transform(awning, { rotX: 8, about: [entrance.x, 2.19, entrance.z + 0.12] });
-  E.box(M.brass, entrance.x - 0.45, 2.02, -0.04, 0.07, 0.08, 0.22);
+  const awning = E.box(M.roof, entrance.x, 2.19, 0.045, 0.98, 0.065, 0.65);
+  transform(awning, { rotX: 8, about: [entrance.x, 2.19, entrance.z + 0.045] });
+  for (const dx of [-0.33, -0.11, 0.11, 0.33]) {
+    const stripe = E.box(M.trim, entrance.x + dx, 2.2305, 0.045, 0.055, 0.008, 0.63);
+    transform(stripe, { rotX: 8, about: [entrance.x, 2.19, entrance.z + 0.045] });
+  }
+  for (const s of [-1, 1]) E.box(M.accent, entrance.x + s * 0.33, 2.115, -0.13, 0.035, 0.06, 0.30);
+  E.box(M.brass, entrance.x - 0.45, 2.02, -0.08, 0.07, 0.08, 0.40);
   E.box(M.trim, entrance.x - 0.45, 1.99, 0.065, 0.16, 0.18, 0.085);
 
   // A proper framed service door on the rear, with its own threshold and light.
-  personnelDoor(B, 0, M, null, false);
+  personnelDoor(surface(0, back - 0.06, 180), 0, M, null, false);
   B.box(M.sand, 0, 0.07, 0.065, 0.90, 0.14, 0.13);
+  B.box(M.sand, 0, 0.16, 0.045, 0.81, 0.04, 0.09);
   B.box(M.roof, 0, 2.16, 0.047, 0.17, 0.10, 0.09);
   B.box(M.trim, 0, 2.13, 0.105, 0.23, 0.10, 0.025);
   B.box(M.accent, 0.80, 1.37, 0.025, 0.49, 0.57, 0.05);
@@ -300,11 +359,13 @@ export default async function make(row) {
   for (const s of [-1, 1]) F.box(M.roof, acX + s * 0.27, 1.47, 0.12, 0.045, 0.065, 0.25);
   F.box(M.trim, acX - 0.46, 1.02, 0.037, 0.045, 1.42, 0.06);
   F.box(M.trim, acX - 0.40, 1.71, 0.037, 0.16, 0.045, 0.06);
+  if (safety) safetyEquipment(F, acX, M, expanded);
+  else pump(F, acX, M, expanded);
   for (const s of [-1, 1]) {
     const x = s * (bodyW / 2 - 0.10);
     F.cylinder(M.accent, x, (eave + 0.15) / 2, 0.074, 0.034, eave - 0.15);
     F.box(M.accent, x, eave - 0.07, 0.085, 0.07, 0.07, 0.25);
-    for (const y of [0.49, 2.8]) F.box(M.brass, x, y, 0.074, 0.095, 0.035, 0.083);
+    for (const y of [0.49, 2.8]) F.box(M.brass, x, y, 0.06, 0.095, 0.035, 0.16);
   }
   const benchX = bodyW * 0.16;
   bench(benchX, front + 0.57, M);
@@ -320,8 +381,9 @@ export default async function make(row) {
     F.label(M.label, 'checklist', benchX, 1.93, 0.079, 0.44, 0.49);
   }
   if (expanded) {
-    F.box(M.trim, 0, 4.26, 0.045, 1.00, 0.30, 0.09);
-    F.label(M.label, 'safe', 0, 4.26, 0.096, 0.94, 0.25);
+    const gable = surface(0, D / 2 - 0.8);
+    gable.box(M.trim, 0, 4.48, 0.01, 1.00, 0.30, 0.056);
+    gable.label(M.label, 'safe', 0, 4.48, 0.044, 0.94, 0.25);
   }
-  return { materials, textures: await workshopTextures(), bake: { strength: 0.55 } };
+  return { materials, textures: await workshopTextures(), bake: { strength: 0.15 } };
 }
