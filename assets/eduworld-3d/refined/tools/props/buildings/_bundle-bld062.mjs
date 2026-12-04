@@ -170,7 +170,7 @@ function foyer(row, C, index) {
   box(doorMat, x, cy, front - .014, C.doorW, C.doorTop - .25, .028);
   box(M.ivory, x, .185, (C.rear + front) / 2, C.W, .05, depth + .08);
   box(M.steel, x, .2225, front + .025, C.W + .10, .025, .14);
-  box(M.wood, x, .242, front - .20, C.doorW * .78, .012, .29, { uv: .5 });
+  box(M.wood, x, .216, front - .20, C.doorW * .78, .012, .29, { uv: .5 });
   box(M.ivory, x, 1.24, C.rear + .005, C.W - .09, 2.10, .025);
   label(4, x + .24, 1.73, C.rear + .020, .42, .30);
   for (const s of [-1, 1]) {
@@ -198,16 +198,16 @@ function foyer(row, C, index) {
   // Actual objects behind the new side glazing: console, screen, stool,
   // warm ceiling lamp, welcome notice and a small potted plant.
   const centerZ = C.rear + Math.min(.25, depth * .46);
-  box(M.accent, x - .29, .72, centerZ, .54, .62, Math.min(.25, depth * .40));
+  box(M.accent, x - .29, .62, centerZ, .54, .82, Math.min(.25, depth * .40));
   box(M.wood, x - .29, 1.047, centerZ, .61, .035, Math.min(.29, depth * .44), { uv: .5 });
   box(M.steel, x - .28, 1.15, centerZ - .025, .035, .19, .035);
   box(M.navy, x - .28, 1.28, centerZ, .28, .18, .025);
   box(M.glass, x - .28, 1.28, centerZ + .015, .24, .14, .005);
   box(M.wood, x + .27, .61, centerZ, .25, .055, .23, { uv: .4 });
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(M.steel, x + .27 + sx * .08, .39, centerZ + sz * .07, .025, .39, .025);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(M.steel, x + .27 + sx * .08, .39625, centerZ + sz * .07, .025, .3725, .025);
   box(M.ivory, x, C.top - .11, centerZ, .55, .045, .20);
   box(M.glow, x, C.top - .136, centerZ, .45, .012, .14);
-  plant(x + .52, C.rear + depth * .48, .43);
+  plant(x + .52, C.rear + depth * .48, .43, .21);
 }
 
 function mainSign(row, C, index) {
@@ -232,8 +232,8 @@ function street(row, C, index) {
   const right = C.n === 10 ? 2.45 : C.n === 12 ? 2.63 : 2.45;
   plant(right, C.n === 10 ? 2.3 : C.n === 12 ? 2.89 : C.benchZ - .10, C.n === 12 ? .75 : 1);
   const x = 1.44, z = C.n === 10 ? 2.84 : Math.min(row.d / 2 - .17, C.benchZ + .015);
-  soft(M.accent, x, .425, z, .28, .51, .26, .018);
-  box(M.navy, x, .69, z, .31, .035, .28);
+  soft(M.accent, x, .415, z, .28, .51, .26, .018);
+  box(M.navy, x, .685, z, .31, .04, .28);
   box(M.dark, x, .61, z + .135, .18, .05, .012);
   label(6, x, .43, z + .133, .18, .20);
   // A modest directory on two feet, never across the entrance path.
@@ -243,11 +243,11 @@ function street(row, C, index) {
   label(9, dx, 1.23, dz + .035, .36, .29);
   label(5, dx, .92, dz + .035, .36, .25);
   // A parcel box on its own feet and a wall-mounted emergency cabinet.
-  const mx = C.n === 10 ? -1.02 : -1.04, mz = row.entrance.z - .16;
-  for (const s of [-1, 1]) box(M.steel, mx + s * .10, .45, mz, .035, .58, .035);
-  soft(M.ivory, mx, .87, mz, .31, .33, .20, .018);
-  box(M.navy, mx, .92, mz + .106, .22, .025, .014);
-  label(10, mx, .80, mz + .104, .20, .13);
+  const mx = C.n === 11 || C.n === 12 ? -2.77 : C.n === 10 ? -1.02 : -1.04, mz = row.entrance.z - .16, lower = C.n === 12 ? .15 : 0;
+  for (const s of [-1, 1]) box(M.steel, mx + s * .10, (.16 + .74 - lower) / 2, mz, .035, .58 - lower, .035);
+  soft(M.ivory, mx, .87 - lower, mz, .31, .33, .20, .018);
+  box(M.navy, mx, .92 - lower, mz + .106, .22, .025, .014);
+  label(10, mx, .80 - lower, mz + .104, .20, .13);
   // Tiny flowers give each entrance a distinct, clear accent.
   const px = right, pz = C.n === 10 ? 2.3 : C.n === 12 ? 2.89 : C.benchZ - .10;
   for (const s of [-1, 1]) {
