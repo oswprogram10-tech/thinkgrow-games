@@ -85,14 +85,14 @@ function frontWindow(M, x, y, z, w, h, scene) {
   }
 }
 
-function sideWindow(M, x, y, z, w, h) {
-  box(M.glass, x + 0.014, y, z, 0.018, h - 0.12, w - 0.12);
-  for (const sz of [-1, 1]) box(M.trim, x + 0.055, y, z + sz * (w / 2 - 0.025), 0.06, h + 0.07, 0.07);
-  for (const sy of [-1, 1]) box(M.trim, x + 0.055, y + sy * (h / 2 - 0.025), z, 0.06, 0.07, w);
-  box(M.stone, x + 0.08, y - h / 2 - 0.065, z, 0.22, 0.09, w + 0.18);
+function sideWindow(M, x, y, z, w, h, side = 1) {
+  box(M.glass, x + side * 0.014, y, z, 0.018, h - 0.12, w - 0.12);
+  for (const sz of [-1, 1]) box(M.trim, x + side * 0.055, y, z + sz * (w / 2 - 0.025), 0.06, h + 0.07, 0.07);
+  for (const sy of [-1, 1]) box(M.trim, x + side * 0.055, y + sy * (h / 2 - 0.025), z, 0.06, 0.07, w);
+  box(M.stone, x + side * 0.08, y - h / 2 - 0.065, z, 0.22, 0.09, w + 0.18);
 }
 
-function frontDoor(M, row, front, coreWidth) {
+function frontDoor(M, row, front, coreWidth, expanded) {
   const { x, z: ez } = row.entrance, wallGap = ez - front, returnZ = (front + ez) / 2;
   for (const sx of [-1, 1]) box(M.wall, x + sx * 0.59, 1.03, returnZ, 0.14, 1.9, Math.max(0.16, wallGap + 0.16));
   box(M.trim, x, 2.01, returnZ, 1.32, 0.12, Math.max(0.16, wallGap + 0.16));
@@ -110,8 +110,8 @@ function frontDoor(M, row, front, coreWidth) {
   roundedBox(M.light, x + 0.77, 1.77, front + 0.12, 0.09, 0.17, 0.035, 0.012, { seg: 1, res: 4 });
   const faceZ = front + 0.061;
   box(M.accent, x + 1.55, 1.72, faceZ - 0.015, 0.56, 0.43, 0.09);
-  patch(M.label, x + 1.55, 1.72, faceZ + 0.033, 0.49, 0.35, '+z', [row.variant ? 131 : 3, 3, 122, 58], [256, 256]);
-  patch(M.label, x - 0.27, 1.67, ez + 0.014, 0.30, 0.18, '+z', row.variant ? [131, 68, 122, 76] : [3, 68, 122, 76], [256, 256]);
+  patch(M.label, x + 1.55, 1.72, faceZ + 0.033, 0.49, 0.35, '+z', [expanded ? 131 : 3, 3, 122, 58], [256, 256]);
+  patch(M.label, x - 0.27, 1.67, ez + 0.014, 0.30, 0.18, '+z', expanded ? [131, 68, 122, 76] : [3, 68, 122, 76], [256, 256]);
   void coreWidth;
 }
 
@@ -160,9 +160,11 @@ export default async function make(row) {
     roof: mat('Original blue-charcoal flat roof', P.charcoal),
     canopy: mat('Original green canopy, variant tint', expanded ? P.teal : P.sage),
     metal: mat('Matte grey service metal', P.warmGrey),
+    brass: mat('Brushed brass door hardware', P.brass),
     door: mat('Deep painted timber door', expanded ? P.navy : P.teal),
     glass: materials.push({ name: 'Original clean opaque sea-glass teal', color: GLASS }) - 1,
     wood: mat('Warm oak display and seating', P.sand),
+    soil: mat('Dark planter soil', P.charcoal),
     pot: mat('Terracotta plant pots', expanded ? P.clay : P.teal),
     leaf: mat('Neighbourhood foliage', P.sage),
     flower: mat('Small flower accents', expanded ? P.blush : P.butter),
@@ -208,7 +210,7 @@ export default async function make(row) {
   box(m.accent, 0, 2.36, signZ, canopyW - 0.12, 0.38, 0.16);
   patch(m.sign, 0, 2.36, signZ + 0.083, canopyW - 0.20, 0.34, '+z', [0, expanded ? 128 : 0, 512, 128], [512, 256]);
 
-  frontDoor(m, row, front, baseW);
+  frontDoor(m, row, front, baseW, expanded);
   // A restrained wall lamp and tiled number plaque sit on the other side.
   box(m.accent, -baseW * 0.41, 1.17, front + 0.055, 0.34, 0.34, 0.08);
   patch(m.label, -baseW * 0.41, 1.17, front + 0.101, 0.28, 0.26, '+z', [expanded ? 131 : 3, 3, 122, 58], [256, 256]);
@@ -272,8 +274,8 @@ export default async function make(row) {
   box(m.metal, -baseW * 0.25, 0.32, outsideZ, 0.48, 0.035, 0.035);
 
   // Service side and rear: attached condenser, clean side window, drainpipes and a real back door.
-  sideWindow(m, baseW / 2, 1.52, -0.68, 0.92, 0.68);
-  const acX = baseW / 2 - 0.015;
+  sideWindow(m, baseW / 2, 1.52, -0.68, 0.92, 0.68, 1);
+  const acX = baseW / 2 - 0.055;
   for (const dz of [-0.23, 0.23]) box(m.metal, acX + 0.08, 0.80, -0.78 + dz, 0.18, 0.055, 0.06);
   roundedBox(m.trim, acX + 0.09, 1.10, -0.78, 0.18, 0.48, 0.55, 0.025, { seg: 1, res: 5 });
   cylinder(m.dark, acX + 0.19, 1.10, -0.91, 0.095, 0.014, { axis: 'x', seg: 10, res: 0.2 });
@@ -285,7 +287,7 @@ export default async function make(row) {
     for (const y of [0.42, 1.28, 2.20]) box(m.trim, x, y, back + 0.22, 0.075, 0.035, 0.07);
   }
   backDoor(m, baseW * 0.24, back);
-  for (const x of [-baseW * 0.30, baseW * 0.30]) sideWindow(m, x > 0 ? baseW / 2 : -baseW / 2, 1.49, -1.12, 0.72, 0.58);
+  for (const side of [-1, 1]) sideWindow(m, side * baseW / 2, 1.49, -1.12, 0.72, 0.58, side);
 
   // An original-style roof tank sits on the exposed podium ledge, never above the silhouette.
   rooftopTank(m, W / 2 - 0.39, -1.10);
