@@ -7,8 +7,8 @@ const linear = color => [...color.map(c => { const s = c / 255; return s <= 0.04
 const LOOKS = {
   545: { accent: 'teal', soft: 'mint', number: '22-45', mark: 'SLR', subtitle: '위성 궤도 관측 · 레이저 연구' },
   546: { accent: 'clay', soft: 'peach', number: '22-46', mark: 'FIB', subtitle: '나노 시료 제작 · 정밀 분석' },
-  547: { accent: 'navy', soft: 'sky', number: '22-47', mark: 'NMR', subtitle: '분자 구조 분석 · 자기공명' },
-  548: { accent: 'teal', soft: 'sage', number: '22-48', mark: 'GRAV', subtitle: '중력 표준 · 정밀 교정' },
+  547: { accent: 'navy', soft: 'sky', number: '22-47', mark: 'NMR', signLines: ['핵자기공명', '분광 연구동'] },
+  548: { accent: 'teal', soft: 'sage', number: '22-48', mark: 'GRAV', signLines: ['절대중력계', '교정실'] },
 };
 
 // These three textures are identical across all four models. Glass and large walls remain flat colors.
@@ -31,9 +31,10 @@ async function texturesFor(row, look) {
     </svg>`, 256, 256),
   ]);
   const common = await sharedTextures;
-  const sign = await labelTexture([
-    { text: row.name, size: 46, color: '#f8f4e8' },
-  ], { width: 720, height: 82, paper: '#456c78', border: '#b2decd', radius: 8, out: [512, 64] });
+  const sign = await labelTexture((look.signLines || [row.name]).map(text => ({ text, size: look.signLines ? 44 : 46, color: '#f8f4e8' })), {
+    width: look.signLines ? 400 : 720, height: look.signLines ? 128 : 82,
+    paper: '#456c78', border: '#b2decd', radius: 8, out: look.signLines ? [512, 164] : [512, 64],
+  });
   return [...common, sign];
 }
 
@@ -90,7 +91,7 @@ function plant(M, x, floor, z, size = 1) {
 function bench(M, x, floor, z) {
   const start = allParts().length;
   for (const sx of [-1, 1]) {
-    box(M.teal, sx * 0.43, floor + 0.22, 0, 0.065, 0.44, 0.43);
+    box(M.teal, sx * 0.43, floor + 0.2225, 0, 0.065, 0.445, 0.43);
     box(M.teal, sx * 0.43, floor + 0.46, -0.17, 0.055, 0.64, 0.055);
   }
   for (let i = 0; i < 3; i++) box(M.wood, 0, floor + 0.47, (i - 1) * 0.13, 1.08, 0.055, 0.105, { uv: 1.2 });
@@ -127,9 +128,14 @@ function shellDetails(row, n, source, M) {
     box(M.accent, s * (inside - 0.02), top - 0.07, front - 0.06, 0.04, 0.07, 0.12);
   }
   // Roof fascia sign, mounted against the retained roof's front cut edge.
-  const sy = small ? top + 0.07 : 2.71, sz = small ? front - 2.392 : -0.217;
-  soft(M.accent, 0, sy, sz, small ? 4.65 : 4.9, 0.48, 0.065, 0.025);
-  decal(M.sign, 0, sy, sz + 0.0345, small ? 4.53 : 4.78, 0.448, '+z');
+  const sy = small ? top + 0.07 : 2.6, sz = small ? front - 2.392 : -0.217;
+  const sx = small ? 0 : 1.84, sw = small ? 4.65 : 3.1, sh = small ? 0.48 : 0.55;
+  soft(M.accent, sx, sy, sz, sw, sh, 0.065, 0.025);
+  decal(M.sign, sx, sy, sz + 0.0345, sw - 0.12, sh - 0.032, '+z');
+  if (!small) for (const x of [0.6, 3.1]) {
+    const anchor = roofY(source, x, -0.27) - 0.08;
+    box(M.accent, x, (anchor + sy) / 2, -0.256, 0.045, Math.abs(anchor - sy) + 0.08, 0.05);
+  }
   // Mounted tube lights under the roof; their housings touch its underside.
   for (const x of [-1.9, 1.9]) {
     const lightY = roofY(source, x, -1.1) - 0.19;
@@ -139,7 +145,7 @@ function shellDetails(row, n, source, M) {
   // Recessed source doorway, canopy and threshold are retained at the original approach.
   const dx = row.entrance.x, dy = n === 545 ? 0.31 : 0, dz = front + 0.135;
   for (const sign of [-1, 1]) {
-    box(M.glass, dx + sign * 0.1275, dy + 1.04, dz + 0.018, 0.19, 0.64, 0.008);
+    box(M.glass, dx + sign * 0.1275, dy + 1.04, dz + 0.004, 0.19, 0.64, 0.008);
   }
   box(M.teal, dx - 0.445, dy + 1.34, front + 0.102, 0.105, 0.19, 0.075);
   box(M.ivory, dx - 0.445, dy + 1.34, front + 0.142, 0.075, 0.125, 0.012);
@@ -175,6 +181,22 @@ function shellDetails(row, n, source, M) {
   cyl(M.charcoal, ax - 0.15, ay, rear - 0.197, 0.132, 0.012, { axis: 'z', seg: 12 });
   for (let i = -2; i <= 2; i++) box(M.ivory, ax - 0.15, ay + i * 0.046, rear - 0.207, 0.25, 0.014, 0.011);
   for (let i = 0; i < 5; i++) box(M.steel, ax + 0.27, ay - 0.115 + i * 0.055, rear - 0.185, 0.21, 0.016, 0.012);
+  // Shallow hoods and flower boxes fit within the source window sills' exact rear envelope.
+  const windowY = n === 545 ? 2.27 : n === 546 ? 1.7675 : 1.575;
+  const windowStep = small ? 1.38 : 1.702;
+  for (const wx of [-windowStep, 0, windowStep]) {
+    box(M.ivory, wx, windowY, rear - 0.0175, 0.83, 0.73, 0.035);
+    box(M.teal, wx, windowY + 0.425, rear - 0.098, 1.0, 0.045, 0.2);
+    for (let i = 0; i < 5; i++) box(i % 2 ? M.ivory : M.soft, wx + (i - 2) * 0.19, windowY + 0.451, rear - 0.098, 0.18, 0.008, 0.185);
+    box(M.soft, wx, windowY - 0.48, rear - 0.128, 0.72, 0.17, 0.175);
+    box(M.stone, wx, windowY - 0.392, rear - 0.13, 0.66, 0.012, 0.14);
+    for (let i = 0; i < 5; i++) {
+      box(i % 2 ? M.sage : M.mint, wx + (i - 2) * 0.125, windowY - 0.34 + (i % 2) * 0.015, rear - 0.125, 0.09, 0.115, 0.11);
+      if (i % 2) box(M.clay, wx + (i - 2) * 0.125, windowY - 0.271, rear - 0.15, 0.065, 0.055, 0.055);
+    }
+  }
+  // AC conduit is fixed against the rear wall, between the case and the window band.
+  box(M.ivory, ax + 0.4, ay + 0.4, rear - 0.018, 0.045, 0.46, 0.036);
   const px = wide / 2 - 0.23;
   cyl(M.teal, px, top / 2, rear - 0.07, 0.028, top - 0.18);
   for (const y of [0.3, top - 0.3]) box(M.brass, px, y, rear - 0.037, 0.085, 0.036, 0.08);
@@ -188,8 +210,8 @@ function shellDetails(row, n, source, M) {
 
 function consoleDetails(M, x, screenZ, floor) {
   atlas(M.atlas, x, 1.581, screenZ + 0.004, 0.846, 0.392, [0, 0, 256, 128]);
-  keyboard(M, x, 1.278, screenZ + 0.44);
-  box(M.soft, x + 0.38, 1.29, screenZ + 0.43, 0.08, 0.05, 0.12);
+  keyboard(M, x, 1.273, screenZ + 0.44);
+  box(M.soft, x + 0.38, 1.2805, screenZ + 0.43, 0.08, 0.05, 0.12);
   stool(M, x, floor, screenZ + 1.04);
   // A grounded computer tower, with vent slots and power indicator.
   soft(M.soft, x + 0.22, floor + 0.28, screenZ + 0.13, 0.31, 0.56, 0.43, 0.025);
@@ -205,7 +227,7 @@ function trackingStation(M, floor) {
   transform(emblem, { rotY: 32, move: [0.93, 1.02, 2.46] });
   // Slit guide rails stay on the source slit housing, clear of the dome's clean panels.
   for (const s of [-1, 1]) box(M.brass, s * 0.355, 2.63, 2.59, 0.025, 0.82, 0.022);
-  box(M.mint, 0, 2.23, 2.603, 0.36, 0.065, 0.016);
+  box(M.mint, 0, 2.23, 2.586, 0.36, 0.065, 0.016);
   // A compact observing console in the right aisle.
   box(M.teal, 2.21, floor + 0.5, 0.16, 0.06, 1, 0.55);
   box(M.teal, 2.71, floor + 0.5, 0.16, 0.06, 1, 0.55);
@@ -213,7 +235,7 @@ function trackingStation(M, floor) {
   box(M.teal, 2.46, floor + 1.22, -0.03, 0.045, 0.4, 0.05);
   soft(M.accent, 2.46, floor + 1.46, -0.03, 0.66, 0.44, 0.055, 0.02);
   atlas(M.atlas, 2.46, floor + 1.46, 0.001, 0.59, 0.36, [0, 0, 256, 128]);
-  keyboard(M, 2.46, floor + 1.07, 0.32, 0.58);
+  keyboard(M, 2.46, floor + 1.0675, 0.32, 0.58);
   stool(M, 2.4, floor, 0.99);
 }
 
@@ -239,8 +261,8 @@ function nmr(M, floor) {
   for (const x of [-0.77, 0.77]) box(M.teal, x, 1.31, 2.09, 0.055, 0.36, 0.07);
   consoleDetails(M, 2.015, 1.0384, floor);
   // A small sample tray rests on the existing bench.
-  box(M.steel, 2.01, 1.279, 1.63, 0.48, 0.035, 0.18);
-  for (let i = 0; i < 4; i++) cyl(M.ivory, 1.85 + i * 0.105, 1.38, 1.63, 0.026, 0.17, { seg: 6 });
+  box(M.steel, 2.01, 1.273, 1.63, 0.48, 0.035, 0.18);
+  for (let i = 0; i < 4; i++) cyl(M.ivory, 1.85 + i * 0.105, 1.3755, 1.63, 0.026, 0.17, { seg: 6 });
 }
 
 function gravimeter(M, floor) {

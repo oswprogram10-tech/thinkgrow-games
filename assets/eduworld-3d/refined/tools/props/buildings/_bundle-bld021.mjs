@@ -247,7 +247,7 @@ function backDetails(row,index,M,source) {
   // Interior task lights and an information panel touch the original rear wall.
   const lightY=Math.min(wallTop-.27,2.50);
   for(const x of [-half*.45,half*.45]) {B(M.navy,x,lightY,back+.13,.72,.035,.16);B(M.ivory,x,lightY-.025,back+.15,.64,.018,.11);}
-  roomPoster(M,index,-half+.72,Math.min(wallTop-.58,1.88),back+.137,.68,.55);
+  roomPoster(M,index,-half+.72,Math.min(wallTop-.58,1.88),back+.185,.68,.55);
   if(index!==1) {
     const lowerRoof=index===2?2.18:4.27,z=back+.54,x=index===0?-half+.49:half-.51;
     C(M.steel,x,lowerRoof+.21,z,.25,.40,'y',12);
@@ -263,7 +263,7 @@ function floorFinish(row,index,M,source) {
   B(M.tile,0,.124,(b.min[2]+b.max[2])/2,b.max[0]-b.min[0]-.23,.008,b.max[2]-b.min[2]-.16);
   // Warm interior dado on the two original side walls, keeping the whole front open.
   const half=b.max[0],z=(b.min[2]+b.max[2])/2;
-  for(const side of [-1,1]) B(index===1?M.sky:index===3?M.peach:M.mint,side*(half-.135),.39,z,.012,.48,b.max[2]-b.min[2]-.22);
+  for(const side of [-1,1]) B(index===1?M.sky:index===3?M.peach:M.mint,side*(half-.185),.39,z,.012,.48,b.max[2]-b.min[2]-.22);
 }
 
 function fountain(M) {
@@ -277,13 +277,13 @@ function fountain(M) {
   for(const x of [-.43,.43]) B(M.gold,x,2.56,1.84,.025,.58,.025);
   B(M.ivory,-.97,.45,1.19,.25,.36,.25);
   atlas(M.labels,-.97,.45,1.321,.19,.23,4);
-  for(let i=0;i<3;i++) B(M.gold,1.25+i*.18,1.273,.82,.13,.026,.13);
-  B(M.navy,1.55,1.279,1.026,.62,.025,.17);
-  for(const x of [1.32,1.50,1.68,1.86]) B(M.mint,x,1.302,1.026,.08,.015,.07);
+  for(let i=0;i<3;i++) B(M.gold,1.25+i*.18,1.2685,.82,.13,.026,.13);
+  B(M.navy,1.55,1.268,1.026,.62,.025,.17);
+  for(const x of [1.32,1.50,1.68,1.86]) B(M.mint,x,1.288,1.026,.08,.015,.07);
   cabinet(M,2.35,.13,-1.45,.65);
   bench(M,-2.36,-.35,.13,90);bin(M,2.59,1.61);
   plant(M,-2.64,1.52,.14,.13);plant(M,2.56,.86,.16,.13);
-  wallClock(M,-2.862,2.52,.20);
+  wallClock(M,-2.804,2.52,.20);
   for(const x of [-1.1,1.8]) B(M.gold,x,4.115,-.235,.055,.12,.16);
   sign(M,0,.35,3.99,-.165,3.85,.40);
 }
@@ -302,12 +302,12 @@ function optical(M) {
   C(M.steel,0,1.2633,1.205,.39,.0156,'y',16);
   B(M.steel,-.5425,1.2633,1.205,.465,.0156,.465);
   C(M.steel,.465,1.2633,1.205,.31,.0156,'y',16);
-  B(M.navy,.90,1.293,1.12,.28,.025,.20);
-  for(let i=0;i<3;i++) C([M.mint,M.peach,M.gold][i],.82+i*.075,1.315,1.18,.019,.02,'y',8);
-  cabinet(M,-2.73,.13,-1.67,.88);roomPoster(M,1,2.5,1.57,-2.51,.64,.56);
+  B(M.navy,.90,1.268,1.12,.28,.025,.20);
+  for(let i=0;i<3;i++) C([M.mint,M.peach,M.gold][i],.82+i*.075,1.291,1.18,.019,.02,'y',8);
+  cabinet(M,-2.73,.13,-1.67,.88);roomPoster(M,1,2.5,1.57,-2.458,.64,.56);
   bench(M,2.83,.56,.13,90);plant(M,3.24,1.78,.17,.13);plant(M,-3.28,1.38,.14,.13);
   bin(M,-3.26,.60);
-  wallClock(M,-3.562,1.48,.05);
+  wallClock(M,-3.504,1.48,.05);
   for(const x of [-1.32,1.32]) B(M.gold,x,2.46,-.23,.035,.67,.06);
   sign(M,1,0,2.12,-.17,4.15,.36);
 }
@@ -328,8 +328,8 @@ function pool(M) {
   // Towels and rescue kit belong on the dry side deck, not on the water.
   cabinet(M,4.30,.13,-1.63,.88);atlas(M.labels,4.30,.49,-1.444,.26,.28,14);
   for(const y of [.86,.91,.96]) R(M.sky,4.31,y,-1.63,.60,.04,.28,.012);
-  rescueRing(M,4.35,1.48,-2.921);
-  roomPoster(M,2,3.38,1.39,-2.935,.58,.48);
+  rescueRing(M,4.35,1.48,-2.861);
+  roomPoster(M,2,3.38,1.39,-2.887,.58,.48);
   bench(M,-4.40,-.48,.13,90);bin(M,4.48,1.22);plant(M,-4.42,1.18,.17,.13);
   // Original thin columns and diagonal braces are not thickened.
   for(const x of [-3.72,3.72]) B(M.gold,x,3.985,.6236,.045,.06,5.04);
@@ -349,7 +349,7 @@ function centrifuge(M) {
   // A slender pedestal grounds the original training cabin.
   B(M.navy,3.41,.60,.962,.18,.97,.18);
   B(M.sand,3.41,.15,.962,.65,.06,.62);
-  cabinet(M,-2.70,.13,-1.40,1.05);roomPoster(M,3,-2.70,2.34,-2.06,.78,.60);
+  cabinet(M,-2.70,.13,-1.40,1.05);roomPoster(M,3,-2.70,2.34,-2.01,.78,.60);
   bench(M,1.75,-1.26,.13);plant(M,-3.75,1.18,.16,.13);plant(M,3.70,-.60,.14,.13);
   bin(M,-3.72,.38);
   B(M.navy,-1.51,.67,-.75,.65,1.08,.32);

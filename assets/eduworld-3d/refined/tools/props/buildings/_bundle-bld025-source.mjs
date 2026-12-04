@@ -1,15 +1,16 @@
 // Immutable geometry for this bundle. The original open walls, roof silhouettes,
 // separate equipment, and structural thicknesses are retained before detailing.
 import { readFileSync } from 'node:fs';
-import { brotliDecompressSync } from 'node:zlib';
 
-const ARCHIVE = {};
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
 
-export function original(short) {
-  const bytes = ARCHIVE[short]
-    ? brotliDecompressSync(Buffer.from(ARCHIVE[short], 'base64'))
-    : readFileSync(`${ORIGINALS}/${short}.glb`);
+export function original(short, libraryPath) {
+  let bytes;
+  try { bytes = readFileSync(`${ORIGINALS}/${short}.glb`); }
+  catch (error) {
+    if (error.code !== 'ENOENT' || !libraryPath) throw error;
+    bytes = readFileSync(new URL('../../../../../../' + libraryPath, import.meta.url));
+  }
   const length = bytes.readUInt32LE(12);
   const json = JSON.parse(bytes.subarray(20, 20 + length));
   const binary = bytes.subarray(28 + length);
