@@ -5,7 +5,7 @@ import { PALETTE as P, drawing, woodTexture, tileTexture } from '../../style.mjs
 
 const rgb = (c) => [...c.map((v) => v / 255), 1];
 const css = (c) => `rgb(${c.join(',')})`;
-const GLASS = [0.347, 0.624, 0.558, 0.40]; // Clean mint glazing; the plants remain visible behind it.
+const GLASS = [0.30, 0.585, 0.52, 0.84]; // Clean mint glazing; the plants remain visible behind it.
 const DEEP_GREEN = P.teal.map((v, i) => Math.round(v * [0.35, 0.58, 0.36][i]));
 const RIB = 0.0432;
 
@@ -205,19 +205,19 @@ function interiorBeds(M, front, aquatic, B) {
       }
       for (const s of [-1, 1]) {
         const px = x + s * 0.33;
-        box(M.green, px, 0.69, z + 0.20, 0.018, 0.38, 0.018);
-        leaf(M.leaf, px, 0.50, z + 0.20, 0.42, 0.065, s * 20, s * 12);
+        box(M.green, px, 0.78, z + 0.20, 0.018, 0.56, 0.018);
+        leaf(M.leaf, px, 0.50, z + 0.20, 0.68, 0.075, s * 20, s * 12);
       }
-      flower(M, x, 0.57, z, 0.13, true);
+      flower(M, x, 0.70, z, 0.15, true);
     } else {
       box(M.soil, x, 0.487, z, 0.98, 0.018, 1.06);
       for (const s of [-1, 0, 1]) {
         const px = x + s * 0.29, pz = z + (s % 2 ? 0.18 : -0.20);
-        for (const a of [-24, 0, 24]) leaf(s % 2 ? M.green : M.leaf, px, 0.50, pz, 0.38 + (s === 0 ? 0.12 : 0), 0.075, a, a * 0.55);
-        box(M.green, px, 0.72, pz, 0.014, 0.43, 0.014);
+        for (const a of [-24, 0, 24]) leaf(s % 2 ? M.green : M.leaf, px, 0.50, pz, 0.52 + (s === 0 ? 0.16 : 0), 0.09, a, a * 0.55);
+        box(M.green, px, 0.90, pz, 0.014, 0.80, 0.014);
       }
       cylinder(M.stone, x + 0.37, 0.55, z + 0.34, 0.11, 0.12, { seg: 7, res: 5 });
-      flower(M, x, 0.93, z, 0.14, false);
+      flower(M, x, 1.30, z, 0.16, false);
     }
   }
   // A subdued tile walk preserves a legible open aisle through the room.
@@ -308,7 +308,7 @@ async function greenhouse(row, aquatic) {
   const color = (key, value) => M[key] = materials.push({ name: key, color: rgb(value) }) - 1;
   M.glass = materials.push({ name: 'Clean translucent mint greenhouse glazing', color: GLASS, alpha: 'blend' }) - 1;
   color('frame', B ? aquatic ? P.lilac : P.peach : P.cream);
-  color('fascia', P.cream);
+  color('fascia', B ? (aquatic ? [222, 206, 176] : [238, 214, 178]) : [236, 222, 186]);
   color('trim', B ? aquatic ? P.teal : P.clay : P.teal);
   color('dark', P.navy); color('ivory', P.ivory); color('steel', P.steel);
   color('door', DEEP_GREEN); color('doorPanel', P.teal.map((v) => Math.round(v * 0.36)));

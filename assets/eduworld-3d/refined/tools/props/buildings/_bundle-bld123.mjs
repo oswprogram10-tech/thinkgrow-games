@@ -234,11 +234,11 @@ export default async function make(row) {
   const type = aquarium ? 'aquarium' : 'zoo';
   const colors = aquarium
     ? (expanded
-      ? { wall: P.sky, trim: P.ivory, roof: [50, 73, 82], accent: P.teal, light: P.butter }
-      : { wall: P.cream, trim: P.ivory, roof: [50, 73, 82], accent: P.teal, light: P.butter })
+      ? { wall: P.sky, trim: P.ivory, roof: [42, 61, 69], accent: P.teal, light: P.butter }
+      : { wall: P.cream, trim: P.ivory, roof: [42, 61, 69], accent: P.teal, light: P.butter })
     : (expanded
-      ? { wall: P.sage, trim: P.ivory, roof: [50, 73, 82], accent: P.clay, light: P.butter }
-      : { wall: P.butter, trim: P.ivory, roof: [50, 73, 82], accent: P.teal, light: P.butter });
+      ? { wall: P.sage, trim: P.ivory, roof: [42, 61, 69], accent: P.clay, light: P.butter }
+      : { wall: P.butter, trim: P.ivory, roof: [42, 61, 69], accent: P.teal, light: P.butter });
   const materials = [
     { name: 'Smooth pastel exterior render', color: rgb(colors.wall) },
     { name: 'Ivory architectural trim', color: rgb(colors.trim) },
@@ -254,7 +254,7 @@ export default async function make(row) {
     { name: 'Neighbourhood planting', color: rgb(aquarium ? P.sage : P.teal) },
     { name: 'Potting soil', color: rgb([99, 86, 67]) },
     { name: 'Korean building signage', texture: 0 },
-    { name: 'Deep teal entrance enamel', color: rgb([45, 82, 80]) },
+    { name: 'Deep teal entrance enamel', color: rgb([40, 75, 69]) },
   ];
 
   const sign = await signTexture(type, expanded, colors);
@@ -287,7 +287,7 @@ export default async function make(row) {
     bodyBack = backWall;
     bodyDepth = frontWall - bodyBack;
     bodyCenter = (frontWall + bodyBack) / 2;
-    doorZ = entryFront - .15;
+    doorZ = entryFront - .085;
   }
 
   // The narrow foundation follows the enclosed hall only; no surrounding plaza is added.
@@ -354,7 +354,18 @@ export default async function make(row) {
     door(E.x, doorZ, aquarium ? .98 : 1.02, M.door, entryFront);
   } else {
     // Faceted vertical lobby and its broad, low domed cap retain the zoo B landmark.
-    cylinder(M.wall, 0, 1.36, lobbyZ, lobbyRadius, 2.38, { seg: 16, res: 3 });
+    // Faceted curved shell leaves a centered opening for the real framed entrance.
+    const shellSegments = 16, shellStep = Math.PI * 2 / shellSegments;
+    const shellStart = Math.PI / 2 - 3 * shellStep / 2;
+    for (let i = 0; i < shellSegments; i++) {
+      if (i < 3) continue;
+      const a = shellStart + i * shellStep, b = a + shellStep, mid = (a + b) / 2;
+      surface(M.wall, [[lobbyRadius * Math.cos(a), .17, lobbyZ + lobbyRadius * Math.sin(a)],
+        [lobbyRadius * Math.cos(b), .17, lobbyZ + lobbyRadius * Math.sin(b)],
+        [lobbyRadius * Math.cos(b), 2.55, lobbyZ + lobbyRadius * Math.sin(b)],
+        [lobbyRadius * Math.cos(a), 2.55, lobbyZ + lobbyRadius * Math.sin(a)]],
+      [Math.cos(mid), 0, Math.sin(mid)]);
+    }
     const baseY = 2.50, domeH = .56, rings = 5, seg = 16;
     for (let r = 0; r < rings; r++) {
       const t0 = r / rings, t1 = (r + 1) / rings;

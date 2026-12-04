@@ -58,6 +58,8 @@ export default async function make(row) {
     for (const s of [-1, 1]) {
       patch(M.interior, tx + s * (tw / 2 + 0.005), y + 0.71, tz + 0.08, td * 0.69, 1.29, s > 0 ? '+x' : '-x', [(i % 2) * 128, (business ? 1 : 0) * 128, 128, 128]);
     }
+    box(M.accent, tx + tw / 2 + 0.013, y + 0.93, gf - 0.32, 0.026, 0.19, 0.25);
+    patch(M.labels, tx + tw / 2 + 0.029, y + 0.93, gf - 0.32, 0.23, 0.17, '+x', [i * 48, 208, 48, 48]);
     patch(M.interior, tx, y + 0.71, gb - 0.005, tw * 0.75, 1.29, '-z', [(i % 2) * 128, 128, 128, 128]);
   }
   box(M.roof, tx, towerTop + 0.065, tz, tw + 0.4, 0.13, td + 0.4);
@@ -90,8 +92,8 @@ export default async function make(row) {
   const cw = bw * 0.6, cz = D / 2 - 0.425, ez = row.entrance.z;
   roundedBox(M.canopy, 0, 2.115, cz, cw, 0.13, 0.85, 0.025, { seg: 1, res: 6 });
   for (const sx of [-1, 1]) box(M.trim, sx * (cw / 2 - 0.09), 2.183, cz, 0.045, 0.006, 0.76);
-  box(M.accent, 0, 2.245, D / 2 - 0.07, cw - 0.12, 0.29, 0.12);
-  patch(M.sign, 0, 2.245, D / 2 - 0.008, cw - 0.18, 0.27, '+z', [0, look * 64, 512, 64], [512, 256]);
+  box(M.accent, 0, 2.27, D / 2 - 0.07, cw - 0.12, 0.36, 0.12);
+  patch(M.sign, 0, 2.27, D / 2 - 0.008, cw - 0.18, 0.33, '+z', [0, look * 64, 512, 64], [512, 256]);
   for (const sx of [-1, 1]) box(M.metal, sx * (cw / 2 - 0.35), 2.04, front + 0.14, 0.045, 0.045, 0.28);
 
   // Door leaf is at the catalog entrance; return jambs physically meet the wall.
@@ -163,6 +165,15 @@ export default async function make(row) {
   for (const y of [2.76, 3.25]) cylinder(M.metal, tankX, y, tankZ, 0.236, 0.035, { seg: 10, res: 5 });
   cylinder(M.metal, tankX, 3.31, tankZ, 0.09, 0.04, { seg: 8, res: 5 });
   box(M.metal, tankX, 2.79, tankZ + 0.3, 0.05, 0.16, 0.17);
+
+  // A small planted trough rests on the front roof terrace, below the glazing.
+  const planterX = tx - tw * 0.27, planterZ = gf + 0.31;
+  roundedBox(M.pot, planterX, 2.715, planterZ, 0.94, 0.21, 0.27, 0.025, { seg: 1, res: 3 });
+  box(M.soil, planterX, 2.82, planterZ, 0.85, 0.012, 0.21);
+  for (const dx of [-0.29, 0, 0.29]) {
+    roundedBox(M.leaf, planterX + dx, 2.91, planterZ, 0.28, 0.19, 0.22, 0.06, { seg: 1, res: 3 });
+    if (business) box(M.flower, planterX + dx, 3.015, planterZ, 0.065, 0.04, 0.065);
+  }
 
   return { materials, textures, bake: { strength: 0.15 } };
 }

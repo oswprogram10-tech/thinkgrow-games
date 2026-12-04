@@ -19,7 +19,7 @@ export async function bundleTextures() {
   const subtitles = ['법무 · 세무 · 건축   |   상담 안내', '공유 오피스   ·   전문가와 함께', '창업 지원   ·   상담   ·   회의실', '기업 상담   ·   커뮤니티 라운지'];
   const signs = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${titles.map((title, i) => {
     const y = i * 64;
-    return `<rect y="${y}" width="512" height="64" fill="${css(signColors[i])}"/><path d="M12 ${y + 6}H500 M12 ${y + 58}H500" stroke="${css(P.butter)}" stroke-width="1.5"/><text x="256" y="${y + 37}" ${font} font-size="35" text-anchor="middle" fill="${css(P.ivory)}">${title}</text><text x="256" y="${y + 53}" ${font} font-size="12" text-anchor="middle" fill="${css(P.ivory)}">${subtitles[i]}</text>`;
+    return `<rect y="${y}" width="512" height="64" fill="${css(signColors[i])}"/><path d="M12 ${y + 4}H500 M12 ${y + 61}H500" stroke="${css(P.butter)}" stroke-width="1.5"/><text x="256" y="${y + 43}" ${font} font-size="42" text-anchor="middle" fill="${css(P.ivory)}">${title}</text><text x="256" y="${y + 57}" ${font} font-size="11" text-anchor="middle" fill="${css(P.ivory)}">${subtitles[i]}</text>`;
   }).join('')}</svg>`, 512, 256);
   const labels = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
     <rect width="256" height="256" fill="${css(P.ivory)}"/>
