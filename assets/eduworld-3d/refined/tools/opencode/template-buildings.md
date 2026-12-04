@@ -47,6 +47,9 @@ form), with clearly different colours and details. Read every row first.
   triangular gable ends; never flatten it into one slab. Low wide rooftop units stay low wide boxes, not chimneys.
 - Roofs keep the original's colour (dark slate stays dark slate, never pale green or pale blue). A sign panel that
   stands above a canopy stays a standing panel there; a rooftop block stands on the roof at full size, never sunk.
+- Walls keep the original's hue (ochre stays ochre, not cream, mint or salmon). The renderer pales and greys input
+  colours a lot: an ochre wall that renders like the original needs a saturated input such as [166, 104, 30]. Compare
+  the wall pixels of original and refined in cmp.png; A and B may differ in shade within the same hue family.
 - Podiums, end walls and gable ends keep a colour as clear as the original cream or clearer, never off-white or grey.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 
