@@ -260,7 +260,7 @@ export async function makeMuseum(row, { power = false, B = false } = {}) {
   // Exact envelope foundation. No surrounding plaza is added.
   box(M.step, 0, 0.07, bodyCentreZ, W - 0.12, 0.14, miningB ? bodyDepth : bodyDepth - 0.12, { uv: 1.5 });
   box(M.wall, 0, (0.18 + eave) / 2, bodyCentreZ, bodyW, eave - 0.18, bodyDepth, { uv: 2, res: 1.0 });
-  box(M.trim, 0, 0.29, bodyCentreZ, bodyW + 0.05, 0.10, bodyDepth + 0.05);
+  box(M.trim, 0, 0.29, bodyCentreZ, bodyW + 0.05, 0.10, miningB ? bodyDepth : bodyDepth + 0.05);
   box(M.trim, 0, eave - 0.11, bodyCentreZ, bodyW + 0.12, 0.14, miningB ? bodyDepth : bodyDepth + 0.12);
 
   if (!B) {
