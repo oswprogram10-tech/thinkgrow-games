@@ -62,14 +62,14 @@ function shell(row, M, expanded) {
   const g = { cx: floor.center[0], cz: floor.center[2], fw: floor.size[0], fd: floor.size[2],
     left: floor.box.min[0], right: floor.box.max[0], front: parts[4].center[2],
     back: back.box.min[2], insideBack: back.box.max[2], top: expanded ? 3.83 : 3.33 };
-  // Remove only the old flat sign glyphs, inset door leaf, its inlay/knob, and
-  // coplanar roof stripe overlays. All structural parts retain source vertices.
+  // Remove only the old flat sign glyphs, inset door leaf and its inlay/knob.
+  // The differently coloured roof strips partition the source roof surface;
+  // keep every strip, with its original vertices and normals.
   for (const p of parts) {
     const [x, y, z] = p.center, [w, h, d] = p.size;
     const oldSign = Math.abs(x - g.cx) < 0.3 && y > 3 && z > g.front + 0.15 && (w < 1.8 || p.material === 2);
     const oldDoor = p.material === 1 && Math.abs(x - row.entrance.x) < 0.35 && y < 2 && z > row.entrance.z - 0.12;
-    const roofStripe = p.material === 1 && p.color[0] < 0.12 && y > 3 && w > g.fw && h < 0.3;
-    if (oldSign || oldDoor || roofStripe) continue;
+    if (oldSign || oldDoor) continue;
     if (p.material === 0) {
       if (Math.abs(p.color[0] - 0.57758) < 0.01) p.material = h < 0.2 ? M.sand : M.wood;
       else if (p.color[0] > 0.92) p.material = M.trim;
@@ -132,16 +132,16 @@ function entrance(row, M, g, expanded, craft) {
 function signage(row, M, g, craft, expanded) {
   const y = expanded ? 3.855 : 3.355, z = row.d / 2 - 0.04, w = 2.62, h = 0.70;
   // The frame reaches the original front extent; its printed face is offset.
-  soft(M.accent, g.cx, y, z - 0.04, w, h, 0.08, 0.025);
-  const faceZ = z + 0.004;
+  soft(M.accent, g.cx, y, z - 0.038, w, h, 0.12, 0.025);
+  const faceZ = row.d / 2 - 0.014;
   for (const dy of [-h / 2 + 0.016, h / 2 - 0.016]) box(M.brass, g.cx, y + dy, row.d / 2 - 0.009, w, 0.032, 0.018);
   for (const dx of [-w / 2 + 0.016, w / 2 - 0.016]) box(M.brass, g.cx + dx, y, row.d / 2 - 0.009, 0.032, h, 0.018);
   image(M.sign, g.cx, y, faceZ, w - 0.06, h - 0.06, '+z', [0, ((craft === 'dye' ? 0 : 2) + (expanded ? 1 : 0)) / 4, 1, 0.25]);
   for (const dx of [-0.91, 0.91]) {
     box(M.accent, g.cx + dx, y - 0.04, (g.front + z) / 2, 0.055, 0.32, z - g.front);
     box(M.dark, g.cx + dx, y + 0.38, z - 0.05, 0.055, 0.16, 0.11);
-    box(M.dark, g.cx + dx, y + 0.42, z - 0.005, 0.18, 0.05, 0.10);
-    box(M.light, g.cx + dx, y + 0.389, z - 0.005, 0.14, 0.012, 0.07);
+    box(M.dark, g.cx + dx, y + 0.42, z - 0.02, 0.18, 0.05, 0.10);
+    box(M.light, g.cx + dx, y + 0.389, z - 0.02, 0.14, 0.012, 0.07);
   }
 }
 
@@ -394,5 +394,5 @@ export async function makeWorkshop(row, craft) {
   if (craft === 'dye') dyeInterior(M, g, expanded); else hanjiInterior(M, g, expanded);
   services(row, M, g, expanded, craft);
   street(M, g, craft, expanded);
-  return { materials, textures: await workshopTextures() };
+  return { materials, textures: await workshopTextures(), bake: { strength: 0.15 } };
 }

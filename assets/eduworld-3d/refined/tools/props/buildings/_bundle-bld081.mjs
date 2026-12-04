@@ -343,6 +343,7 @@ export async function makeWorkshop(row, craft) {
   } else {
     gable(row, M);
     box(M.wall, row.entrance.x, 1.53, S.front - 0.04, 1.06, 2.70, 0.18);
+    for (const dx of [-0.365, 0.365]) box(M.wall, row.entrance.x + dx, 1.04, row.entrance.z - 0.16, 0.12, 1.72, 0.22);
   }
   door(row, M, expanded, craft);
   // The Korean sign remains centred over the original fascia.
@@ -358,5 +359,5 @@ export async function makeWorkshop(row, craft) {
   if (craft === 'print') printing(M, S, expanded);
   else jewellery(M, S, expanded);
   services(row, M, S, expanded, craft);
-  return { materials, textures };
+  return { materials, textures, bake: { strength: 0.15 } };
 }

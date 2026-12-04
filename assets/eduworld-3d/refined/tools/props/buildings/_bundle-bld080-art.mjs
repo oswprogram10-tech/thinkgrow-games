@@ -12,14 +12,14 @@ export async function workshopTextures() {
     ['한지공예관', '우리 종이로 만드는 작은 예술', P.clay],
     ['한지공예관', '한지 뜨기 · 종이 공예 교실', P.navy],
   ];
-  const sign = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">` +
+  const sign = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">` +
     signs.map(([title, sub, color], i) => {
       const y = i * 64;
-      return `<g transform="translate(0,${y})"><rect width="512" height="64" fill="${css(color)}"/>` +
-        `<rect x="4" y="4" width="504" height="56" rx="4" fill="none" stroke="${css(P.ivory)}" stroke-width="2"/>` +
+      return `<g transform="translate(0,${y})"><rect width="256" height="64" fill="${css(color)}"/>` +
+        `<rect x="4" y="4" width="248" height="56" rx="4" fill="none" stroke="${css(P.ivory)}" stroke-width="2"/>` +
         `<g stroke="${css(P.ivory)}" stroke-width="6" stroke-linecap="round"><path d="M26 18L53 45M53 18L26 45"/></g>` +
         `<path d="M22 18L31 11L38 20L29 28ZM45 13L56 22L48 31L39 22Z" fill="${css(P.butter)}"/>` +
-        text(286, 34, 32, title, P.ivory) + text(286, 53, 11, sub, P.ivory) + '</g>';
+        text(153, 35, 31, title, P.ivory) + text(153, 53, 8.8, sub, P.ivory) + '</g>';
     }).join('') + '</svg>';
   const labels = [
     ['영업중', '어서오세요'], ['체험 안내', '함께 만들어요'], ['12-6', '염색체험관'], ['12-7', '염색체험관'],
@@ -51,7 +51,7 @@ export async function workshopTextures() {
   return [
     await woodTexture('oak', { size: 128, marks: false }),
     await tileTexture(P.sand, { size: 128, count: 4, grout: P.cream }),
-    await drawing(sign, 512, 256),
+    await drawing(sign, 256, 256),
     await drawing(labelsSvg, 256, 256),
     await drawing(craftSvg, 256, 256),
     await brickTexture(P.clay, { size: 128, rows: 8, mortar: P.cream }),
