@@ -6,7 +6,7 @@ import { PALETTE, woodTexture, tileTexture, brickTexture, drawing } from '../../
 const M = {
   wall: 0, inside: 1, ivory: 2, roof: 3, accent: 4, dark: 5, glass: 6,
   steel: 7, wood: 8, tile: 9, brick: 10, sign: 11, info: 12, butter: 13,
-  peach: 14, green: 15, soil: 16, light: 17, mint: 18, linen: 19, carton: 20,
+  peach: 14, green: 15, soil: 16, light: 17, mint: 18, linen: 19, carton: 20, art: 21,
 };
 const CONFIG = {
   209: { cx: .3193, width: 5.6, depth: 4.2, wallH: 2.5, accent: 'sky', soft: 'sky', subtitle: '건강검진 · 의료물품 지원', number: '21-9' },
@@ -42,12 +42,30 @@ async function makeTextures() {
     <rect width="64" height="64" fill="${hex(color)}"/><rect x="2" y="2" width="60" height="60" rx="4" fill="none" stroke="${hex('ivory')}" stroke-width="2"/>
     <text x="32" y="28" font-size="${i < 4 ? 17 : 12}" text-anchor="middle" fill="${hex(i < 4 ? 'ivory' : 'navy')}">${top}</text>
     <text x="32" y="47" font-size="${bottom.length > 8 ? 7 : 9}" text-anchor="middle" fill="${hex(i < 4 ? 'ivory' : 'navy')}">${bottom}</text></g>`).join('');
+  const pictures = [
+    `<path d="M24 46h63l16 15v25H24z" fill="${hex('sky')}"/><path d="M69 46v20h29L83 51H69z" fill="${hex('ivory')}"/>
+      <circle cx="43" cy="87" r="10" fill="${hex('navy')}"/><circle cx="88" cy="87" r="10" fill="${hex('navy')}"/>
+      <path d="M47 55v20m-10-10h20" stroke="${hex('ivory')}" stroke-width="6"/><path d="M22 34h29l6-9 7 18 8-9h34" fill="none" stroke="${hex('teal')}" stroke-width="3"/>`,
+    `<path d="M64 86C18 59 23 29 43 30q15-1 21 14 9-15 23-14c24 2 21 35-23 56" fill="${hex('blush')}"/>
+      <path d="M58 82q-9-22-28-27m27 22q17-16 37-17" fill="none" stroke="${hex('teal')}" stroke-width="3"/>
+      <ellipse cx="35" cy="60" rx="12" ry="5" transform="rotate(35 35 60)" fill="${hex('sage')}"/>
+      <ellipse cx="84" cy="66" rx="12" ry="5" transform="rotate(-25 84 66)" fill="${hex('sage')}"/>`,
+    `<path d="M64 64C31 47 43 22 56 35l8 9 8-9c16-14 30 12-8 29" fill="${hex('peach')}"/>
+      <path d="M22 74q7-17 20-3l15 10h16l15-10q12-14 19 3L84 96H45z" fill="${hex('mint')}" stroke="${hex('teal')}" stroke-width="3"/>
+      <path d="M36 76l19 11m39-11L75 87" stroke="${hex('ivory')}" stroke-width="3"/>`,
+    `<path d="M30 61l34-29 34 29v34H30z" fill="${hex('butter')}"/><path d="M23 63l41-36 41 36" fill="none" stroke="${hex('teal')}" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M64 83C39 67 49 51 58 61l6 6 6-6c13-10 21 9-6 22" fill="${hex('peach')}"/>
+      <path d="M16 95h96" stroke="${hex('sage')}" stroke-width="5"/>`,
+  ].map((picture, i) => `<g transform="translate(${i % 2 * 128} ${Math.floor(i / 2) * 128})"><rect width="128" height="128" fill="${hex('ivory')}"/>
+    <rect x="4" y="4" width="120" height="120" rx="9" fill="none" stroke="${hex(CONFIG[NUMBERS[i]].accent)}" stroke-width="5"/>
+    ${picture}<text x="64" y="115" text-anchor="middle" font-size="11" fill="${hex('navy')}">${['찾아가는 건강검진', '마음이 쉬는 곳', '오늘도 편안하게', '함께하는 우리 집'][i]}</text></g>`).join('');
   return [
     await woodTexture('oak', { size: 128, marks: false }),
     await tileTexture(PALETTE.cream, { count: 4, grout: PALETTE.sand, size: 128 }),
     await brickTexture(PALETTE.peach, { rows: 8, mortar: PALETTE.cream, size: 128 }),
     await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256"><g font-family="WenQuanYi Zen Hei">${signs}</g></svg>`, 512, 256),
     await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><g font-family="WenQuanYi Zen Hei">${infoCells}</g></svg>`, 256, 256),
+    await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><g font-family="WenQuanYi Zen Hei">${pictures}</g></svg>`, 256, 256),
   ];
 }
 
@@ -266,6 +284,16 @@ function neighborhood(row, C, index) {
   box(M.ivory, x + .025, 1.315, front - .06, .08, .018, .018);
   box(M.ivory, x, .95, front - .035, .27, .20, .07);
   label(11, x, .95, front + .009, .24, .18);
+  // One shared atlas gives each facility a different welcoming illustration.
+  const side = C.cx + C.width / 2, posterZ = C.depth > 5 ? 1.32 : .91;
+  box(M.wood, side + .0225, 1.60, posterZ, .045, .88, .78, { uv: .9 });
+  atlas(M.art, side + .049, 1.60, posterZ, .72, .82, '+x', index % 2, Math.floor(index / 2), 2, 2);
+  // A clock between the original rear windows is fixed to the retained wall.
+  const clockX = C.cx + C.width * .115, clockY = C.wallH * .55 + .48, back = -.145 - C.depth / 2;
+  cylinder(M.roof, clockX, clockY, back + .225, .123, .08, { axis: 'z', seg: 12, res: 8 });
+  cylinder(M.ivory, clockX, clockY, back + .271, .105, .012, { axis: 'z', seg: 12, res: 8 });
+  box(M.roof, clockX, clockY + .025, back + .281, .012, .065, .008);
+  box(M.roof, clockX + .025, clockY, back + .282, .06, .012, .010);
 }
 
 function monitor(x, y, z, width = .84) {
@@ -468,6 +496,7 @@ export default async function make(row) {
       { name: 'Mint medical details', color: rgb('mint') },
       { name: 'Soft domestic linen', color: rgb(C.soft) },
       { name: 'Sand supply cartons', color: rgb('sand') },
+      { name: 'Shared neighborhood healthcare illustrations', texture: 5 },
     ],
     textures: await makeTextures(),
     bake: { strength: .15 },
