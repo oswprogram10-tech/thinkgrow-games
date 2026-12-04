@@ -1,13 +1,15 @@
-// L18 aquarium exhibit and zoo education halls. Preserve the low hip roof in A,
-// and the flat-roof pavilion in B; the B zoo keeps its rounded entry lobby.
+// Aquarium / zoo A+B: dimensions below were measured from the original meshes.
+// In particular, retain the original roof footprints, offset upper rooms, narrow
+// pitched aquarium canopy and the zoo's 2.06558 m radius entrance drum.
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE as P, drawing } from '../../style.mjs';
+import { PALETTE as P } from '../../style.mjs';
+import { bundleTextures } from './_bundle-bld123-art.mjs';
 
-const M = { wall: 0, trim: 1, roof: 2, stone: 3, glass: 4, exhibit: 5, wood: 6,
-  metal: 7, dark: 8, accent: 9, light: 10, leaf: 11, soil: 12, sign: 13, door: 14 };
+const M = { wall: 0, trim: 1, roof: 2, stone: 3, glass: 4, art: 5, wood: 6,
+  metal: 7, dark: 8, accent: 9, light: 10, leaf: 11, soil: 12, name: 13,
+  door: 14, labels: 15, flower: 16, inside: 17, gold: 18, curtain: 19 };
 const rgb = (c, k = 1) => [...c.map(v => v * k / 255), 1];
-const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
-const soft = { seg: 1, res: 18 };
+const soft = { seg: 1, res: 12 };
 
 function surface(material, points, hint = [0, 1, 0]) {
   let p = points;
@@ -15,422 +17,376 @@ function surface(material, points, hint = [0, 1, 0]) {
     const a = q[1].map((v, k) => v - q[0][k]), b = q[2].map((v, k) => v - q[0][k]);
     return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   };
-  let n = cross(p), dot = n.reduce((s, v, k) => s + v * hint[k], 0);
-  if (dot < 0) { p = [...p].reverse(); n = cross(p); }
-  const len = Math.hypot(...n) || 1;
-  const min = [0, 1, 2].map(k => Math.min(...p.map(q => q[k])));
-  const max = [0, 1, 2].map(k => Math.max(...p.map(q => q[k])));
-  const part = { material, positions: p.flat(), normals: p.flatMap(() => n.map(v => v / len)),
-    uvs: p.flatMap(q => [q[0], q[2]]), indices: p.length === 3 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3], box: { min, max } };
+  let n = cross(p);
+  if (n.reduce((s, v, k) => s + v * hint[k], 0) < 0) { p = [...p].reverse(); n = cross(p); }
+  const length = Math.hypot(...n) || 1;
+  const part = { material, positions: p.flat(), normals: p.flatMap(() => n.map(v => v / length)),
+    uvs: p.flatMap(q => [q[0], q[2]]), indices: p.length === 3 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3],
+    box: { min: [0, 1, 2].map(k => Math.min(...p.map(q => q[k]))), max: [0, 1, 2].map(k => Math.max(...p.map(q => q[k]))) } };
   allParts().push(part);
   return part;
 }
 
-function print(x, y, z, w, h, region, facing = '+z') {
-  const p = decal(M.sign, x, y, z, w, h, facing), [u, v, rw, rh] = region;
-  p.uvs = p.uvs.map((q, i) => i % 2 ? (v + q * rh) / 256 : (u + q * rw) / 512);
+function cell(material, x, y, z, w, h, region, facing = '+z') {
+  const p = decal(material, x, y, z, w, h, facing), [u, v, rw, rh] = region;
+  p.uvs = [u, v + rh, u + rw, v + rh, u + rw, v, u, v];
   return p;
 }
-
-async function signTexture(type, expanded, colors) {
-  const name = type === 'aquarium' ? '수족관 전시동' : '동물원 교육관';
-  const subtitle = type === 'aquarium' ? '우리 동네 작은 바다 · 생태 전시' : '동물 친구들과 배우는 생명 이야기';
-  const accent = hex(colors.accent), roof = hex(colors.roof), ivory = hex(P.ivory), ink = hex(P.navy), mint = hex(P.mint);
-  const icon = type === 'aquarium'
-    ? `<path d="M31 62Q54 35 77 62Q54 88 31 62Z" fill="${mint}"/><circle cx="62" cy="59" r="3" fill="${ink}"/><path d="M30 62L18 50V74Z" fill="${mint}"/>`
-    : `<circle cx="51" cy="57" r="17" fill="${mint}"/><circle cx="35" cy="39" r="8" fill="${mint}"/><circle cx="49" cy="32" r="8" fill="${mint}"/><circle cx="64" cy="35" r="8" fill="${mint}"/><circle cx="73" cy="47" r="7" fill="${mint}"/>`;
-  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
-    <rect width="512" height="256" fill="${ivory}"/>
-    <rect x="4" y="4" width="504" height="120" rx="14" fill="${accent}" stroke="${roof}" stroke-width="7"/>
-    <rect x="11" y="11" width="490" height="106" rx="10" fill="none" stroke="${mint}" stroke-width="3"/>
-    ${icon}
-    <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="${ivory}">
-      <text x="300" y="60" font-size="48">${name}</text><text x="300" y="93" font-size="20">${subtitle}</text>
-    </g>
-    <rect x="5" y="135" width="160" height="112" rx="8" fill="${mint}" stroke="${accent}" stroke-width="4"/>
-    <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="${ink}"><text x="85" y="170" font-size="24">관람 안내</text><text x="85" y="202" font-size="19">10:00 – 18:00</text><text x="85" y="229" font-size="16">천천히 둘러보세요</text></g>
-    <rect x="176" y="135" width="150" height="112" rx="8" fill="${roof}"/>
-    <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="${ivory}"><text x="251" y="177" font-size="24">운영중</text><text x="251" y="215" font-size="21">어서 오세요</text></g>
-    <rect x="341" y="135" width="166" height="54" rx="7" fill="${accent}"/>
-    <text x="424" y="172" font-family="WenQuanYi Zen Hei" font-size="29" text-anchor="middle" fill="${ivory}">18-${type === 'aquarium' ? '08' : '09'}</text>
-    <rect x="341" y="197" width="166" height="50" rx="7" fill="${P.sand ? hex(P.sand) : '#deccac'}"/>
-    <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="${ink}"><text x="424" y="229" font-size="19">안전하게 관람</text></g>
-  </svg>`, 512, 256);
-}
-
-async function exhibitTexture(type, expanded) {
-  if (type === 'aquarium') {
-    return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
-      <rect width="256" height="256" fill="#8bc5d1"/><path d="M0 177Q53 160 103 180T256 170V256H0Z" fill="#4d9a9b"/>
-      <path d="M0 214Q50 199 107 216T256 204V256H0Z" fill="#decf9e"/>
-      <g fill="#f0dea0"><path d="M55 75Q88 45 120 75Q88 106 55 75ZM52 75L35 58V92Z"/><path d="M142 124Q168 100 194 124Q168 148 142 124ZM141 124L126 111V137Z"/></g>
-      <g fill="#df9c78"><path d="M92 145Q113 124 134 145Q113 165 92 145ZM91 145L78 133V157Z"/></g>
-      <g stroke="#b2decd" stroke-width="7" fill="none"><path d="M22 215Q18 174 35 149M39 217Q56 178 48 164M222 214Q205 183 219 147M237 215Q227 184 244 171"/></g>
-      <g fill="#f8f4e8" opacity=".8"><circle cx="45" cy="109" r="4"/><circle cx="53" cy="94" r="3"/><circle cx="210" cy="89" r="5"/><circle cx="202" cy="71" r="3"/></g>
-      <path d="M12 0H43L216 256H183ZM159 0H176L256 122V151Z" fill="#ffffff" opacity=".17"/>
-    </svg>`, 256, 256);
-  }
-  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
-    <rect width="256" height="256" fill="#b8d2a6"/><rect y="180" width="256" height="76" fill="#d8c99f"/>
-    <path d="M0 201Q53 182 104 202T256 196V256H0Z" fill="#8eaa78"/>
-    <g fill="#eec88e"><ellipse cx="83" cy="109" rx="35" ry="23"/><circle cx="117" cy="99" r="19"/><path d="M55 118L37 144L65 137ZM86 126L72 157L101 145ZM105 120L124 151L136 128Z"/></g>
-    <g fill="#63856d"><circle cx="121" cy="96" r="3"/><path d="M63 92Q80 76 93 96Q80 112 63 92Z"/></g>
-    <g fill="#f2c4aa"><ellipse cx="180" cy="149" rx="25" ry="17"/><circle cx="205" cy="143" r="14"/><path d="M165 157L153 177L175 169ZM184 160L183 182L198 165Z"/></g>
-    <g stroke="#698a70" stroke-width="6" fill="none"><path d="M20 220V151M20 183L8 170M20 194L34 177M233 219V159M233 185L218 172"/></g>
-    <g fill="#f8f4e8"><circle cx="19" cy="143" r="8"/><circle cx="31" cy="150" r="7"/><circle cx="225" cy="151" r="8"/><circle cx="238" cy="159" r="7"/></g>
-    <path d="M12 0H43L216 256H183ZM159 0H176L256 122V151Z" fill="#ffffff" opacity=".17"/>
-  </svg>`, 256, 256);
-}
+const label = (index, x, y, z, w, h, facing = '+z') => cell(M.labels, x, y, z, w, h,
+  [index % 4 / 4, Math.floor(index / 4) / 4, .25, .25], facing);
+const name = (aquarium, x, y, z, w, h) => cell(M.name, x, y, z, w, h, [0, aquarium ? 0 : .5, 1, .5]);
+const compactName = (aquarium, x, y, z, w, h) => cell(M.name, x, y, z, w, h, [0, aquarium ? 0 : .5, 1, .25]);
 
 function hipRoof(cx, cz, w, d, eave, peak) {
   const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
-  const ridgeHalf = Math.max(.12, (w - d) / 2);
-  const r0 = [cx - ridgeHalf, peak, cz], r1 = [cx + ridgeHalf, peak, cz];
+  // Original hips have a ridge exactly half the roof width, not a square-pitch ridge.
+  const r0 = [cx - w / 4, peak, cz], r1 = [cx + w / 4, peak, cz];
   surface(M.roof, [[x0, eave, z1], [x1, eave, z1], r1, r0], [0, 1, 1]);
   surface(M.roof, [[x1, eave, z0], [x0, eave, z0], r0, r1], [0, 1, -1]);
   surface(M.roof, [[x0, eave, z0], [x0, eave, z1], r0], [-1, 1, 0]);
   surface(M.roof, [[x1, eave, z1], [x1, eave, z0], r1], [1, 1, 0]);
-  for (const z of [z0, z1]) box(M.roof, cx, eave - .035, z + (z < 0 ? .06 : -.06), w - .12, .13, .12);
-  for (const x of [x0, x1]) box(M.roof, x + (x < 0 ? .06 : -.06), eave - .035, cz, .12, .13, d);
+  for (const z of [z0, z1]) box(M.roof, cx, eave, z, w, .12, .10);
+  for (const x of [x0, x1]) box(M.roof, x, eave, cz, .10, .12, d);
 }
 
-function signboard(z, y, width = 3.55) {
-  box(M.trim, 0, y, z, width + .12, .58, .10);
-  box(M.accent, 0, y, z + .057, width, .50, .025);
-  print(0, y, z + .072, width - .08, .46, [0, 0, 512, 128]);
+function windowPanel(x, y, wallZ, w = .80, h = 1.15, facing = '-z') {
+  const s = facing === '+z' ? 1 : -1, pane = wallZ + s * .104;
+  // Original opaque green glass stays one clean, flat pane in the original colour.
+  // Recessed cream curtains and a specimen shelf sit behind its independent frame.
+  box(M.inside, x, y, wallZ + s * .035, w + .04, h + .04, .065);
+  for (const dx of [-1, 1]) box(M.curtain, x + dx * (w / 2 - .055), y, wallZ + s * .076, .10, h, .018);
+  box(M.wood, x, y - h * .32, wallZ + s * .075, w - .10, .035, .04);
+  decal(M.glass, x, y, pane, w, h, facing);
+  for (const dx of [-1, 1]) box(M.trim, x + dx * (w / 2 + .0325), y, wallZ + s * .084, .065, h + .13, .075);
+  for (const dy of [-1, 1]) box(M.trim, x, y + dy * (h / 2 + .0325), wallZ + s * .084, w, .065, .075);
+  box(M.trim, x, y, wallZ + s * .129, .035, h, .025);
+  box(M.trim, x, y - .0475, wallZ + s * .129, w, .035, .025);
+  box(M.trim, x, y - h / 2 - .07, wallZ + s * .10, w + .22, .07, .19);
 }
 
-function sideSignboard(x, z, y = 3.12, width = 2.25) {
-  box(M.trim, x, y, z + .05, width + .12, .51, .10);
-  box(M.accent, x, y, z + .107, width, .43, .025);
-  print(x, y, z + .122, width - .08, .39, [0, 0, 512, 128]);
-}
-
-function windowPanel(x, y, wallZ, w, h, facing = '-z') {
-  const s = facing === '+z' ? 1 : -1;
-  const sx = wallZ;
-  box(M.dark, x, y, sx + s * .018, w + .12, h + .12, .045);
-  decal(M.exhibit, x, y, sx + s * .047, w, h, facing);
-  for (const dx of [-1, 1]) box(M.trim, x + dx * (w / 2 + .045), y, sx + s * .087, .075, h + .17, .09);
-  for (const dy of [-1, 1]) box(M.trim, x, y + dy * (h / 2 + .045), sx + s * .087, w + .17, .075, .09);
-  box(M.trim, x, y, sx + s * .105, .055, h, .035);
-  const sillDepth = s < 0 ? .12 : .23;
-  box(M.trim, x, y - .08, sx + s * (sillDepth / 2 + .01), w + .24, .11, sillDepth);
-  box(M.accent, x, y + .20, sx + s * .108, w, .035, .035);
-}
-
-function door(x, wallZ, width, color, stepFront, frameHeight = 2.22) {
-  const doorH = 2.02, base = .17, z = wallZ + .10;
-  box(M.dark, x, base + doorH / 2, wallZ + .035, width + .18, doorH + .16, .07);
-  box(M.trim, x - width / 2 - .075, base + doorH / 2, wallZ + .075, .10, frameHeight, .08);
-  box(M.trim, x + width / 2 + .075, base + doorH / 2, wallZ + .075, .10, frameHeight, .08);
-  box(M.trim, x, base + doorH + .12, wallZ + .075, width + .25, .10, .08);
-  box(color, x, base + doorH / 2, z, width, doorH, .075);
-  for (const y of [.70, 1.56]) {
-    box(M.dark, x, y, wallZ + .105, width * .66, .40, .018);
-    for (const dx of [-1, 1]) box(M.accent, x + dx * width * .34, y, wallZ + .108, .035, .43, .025);
-    for (const dy of [-1, 1]) box(M.accent, x, y + dy * .19, wallZ + .108, width * .70, .035, .025);
+function frontDoor(x, frontFace, width = .90, height = 1.92, base = .18, status = 2) {
+  const cy = base + height / 2;
+  box(M.dark, x, cy, frontFace - .07, width + .15, height + .13, .09);
+  box(M.door, x, cy, frontFace - .028, width, height, .056);
+  for (const dx of [-1, 1]) box(M.trim, x + dx * (width / 2 + .045), cy, frontFace - .045, .08, height + .16, .10);
+  for (const dy of [-1, 1]) box(M.trim, x, cy + dy * (height / 2 + .04), frontFace - .045, width + .17, .08, .10);
+  for (const dx of [-.30, 0, .30]) box(M.gold, x + dx * width, cy, frontFace + .007, .018, height - .20, .014);
+  for (const y of [base + .39, base + 1.30]) {
+    box(M.accent, x, y, frontFace + .009, width * .74, .035, .018);
   }
-  box(M.metal, x, .99, wallZ + .025, width * .82, .075, .026);
-  cylinder(M.metal, x + width * .32, 1.18, wallZ + .06, .038, .045, { axis: 'z', seg: 8, res: 2 });
-  box(M.stone, x, .095, stepFront, width + .48, .15, .38);
-  box(M.trim, x, .205, stepFront - .01, width + .28, .08, .26);
-  box(M.accent, x, .252, stepFront - .01, width * .8, .012, .12);
-  // A lit wall sconce and its hood stay attached to the facade.
-  box(M.dark, x + width * .73, 2.18, wallZ + .025, .12, .28, .06);
-  roundedBox(M.light, x + width * .73, 2.17, wallZ + .07, .10, .17, .035, .012, soft);
-  box(M.trim, x + width * .73, 2.28, wallZ + .04, .18, .045, .06);
-  print(x + width * .73, 2.52, wallZ + .11, .45, .17, [341, 135, 166, 54]);
-  print(x - width * .74, 1.93, wallZ + .11, .56, .18, [176, 135, 150, 112]);
+  // Raised hardware has its own brackets; it is clear of the door leaf.
+  for (const dx of [-.28, .28]) box(M.gold, x + dx * width, base + .89, frontFace + .018, .028, .045, .036);
+  box(M.gold, x, base + .89, frontFace + .039, width * .62, .045, .025);
+  label(status, x, base + 1.55, frontFace + .021, .29, .18);
 }
 
-function bench(x, z, width = 1.22) {
+function entryLamp(x, y, wallZ, aquarium) {
+  box(M.dark, x, y, wallZ + .026, .12, .22, .055);
+  box(M.dark, x, y + .10, wallZ + .106, .035, .035, .16);
+  roundedBox(M.light, x, y + .015, wallZ + .17, .15, .18, .12, .02, soft);
+  box(M.roof, x, y + .12, wallZ + .17, .20, .035, .17);
+  box(M.door, x, y - .29, wallZ + .025, .40, .21, .055);
+  label(aquarium ? 0 : 1, x, y - .29, wallZ + .057, .36, .17);
+}
+
+function crest(aquarium, x, y, z, scale = 1) {
+  if (aquarium) {
+    surface(M.trim, [[x - .30 * scale, y, z], [x, y + .16 * scale, z], [x + .30 * scale, y, z], [x, y - .16 * scale, z]], [0, 0, 1]);
+    surface(M.trim, [[x - .29 * scale, y, z], [x - .47 * scale, y + .13 * scale, z], [x - .47 * scale, y - .13 * scale, z]], [0, 0, 1]);
+    cylinder(M.door, x + .17 * scale, y + .035 * scale, z + .007, .027 * scale, .015, { axis: 'z', seg: 8, res: 5 });
+  } else {
+    cylinder(M.trim, x, y - .065 * scale, z, .15 * scale, .026, { axis: 'z', seg: 10, res: 5 });
+    for (const [dx, dy] of [[-.19, .11], [-.07, .22], [.08, .22], [.20, .11]]) {
+      cylinder(M.trim, x + dx * scale, y + dy * scale, z - .009, .065 * scale, .025, { axis: 'z', seg: 8, res: 5 });
+    }
+  }
+}
+
+function emblemBoard(aquarium, z, y = 2.575, width = 1.70, height = .75) {
+  // The original green fish / paw sign remains over the original door.
+  roundedBox(M.door, 0, y, z + .07, width, height, .14, .022, soft);
+  crest(aquarium, 0, y + .12, z + .165, aquarium ? .85 : .83);
+  name(aquarium, 0, y - .20, z + .146, width - .13, .20);
+}
+
+function entablature(wallW, front, aquarium, expanded) {
+  const width = wallW * .78;
+  // Same cream canopy depth, 20 cm fascia and 15 x 16 cm columns as the source.
+  box(M.trim, 0, 3.05, front + .346, width, .20, 1.042);
+  for (const x of [-width / 2 + .025, width / 2 - .025]) box(M.trim, x, 3.05, front + .35, .05, .20, 1.05);
+  for (const f of [-.30, -.10, .10, .30]) {
+    const x = wallW * f, z = front + .55;
+    box(M.trim, x, 1.55, z, .15, 2.80, .16);
+    box(M.stone, x, .075, z, .21, .15, .22);
+    box(M.trim, x, 2.895, z, .18, .11, .19);
+  }
+  const signX = expanded ? 1.95 : 0, signW = expanded ? 2.58 : 3.45;
+  roundedBox(M.trim, signX, 3.20, front + .839, signW + .10, .40, .052, .015, soft);
+  box(M.door, signX, 3.20, front + .862, signW, .35, .012);
+  compactName(aquarium, signX, 3.20, front + .874, signW - .035, .32);
+  for (const x of [-wallW * .24, wallW * .24]) box(M.light, x, 2.935, front + .35, .25, .025, .11);
+}
+
+function aquariumCanopy(frontEdge, front) {
+  // Original measured geometry: 1.10 m pitched canopy, 7.18464 m long.
+  // Its two slate slopes and ridge are not replaced with a flat porch.
+  const z0 = 2 * (front + .30) - frontEdge, z1 = frontEdge;
+  surface(M.roof, [[-.55, 3.15, z1], [0, 3.70, z1], [0, 3.70, z0], [-.55, 3.15, z0]], [-1, 1, 0]);
+  surface(M.roof, [[0, 3.70, z1], [.55, 3.15, z1], [.55, 3.15, z0], [0, 3.70, z0]], [1, 1, 0]);
+  for (const z of [z0, z1]) {
+    const n = [0, 0, z === z1 ? 1 : -1];
+    surface(M.roof, [[-.55, 3.05, z], [.55, 3.05, z], [.55, 3.15, z], [-.55, 3.15, z]], n);
+    surface(M.roof, [[-.55, 3.15, z], [.55, 3.15, z], [0, 3.70, z]], n);
+  }
+  for (const x of [-.55, .55]) box(M.roof, x, 3.10, (z0 + z1) / 2, .09, .12, z1 - z0);
+  cylinder(M.roof, 0, 3.725, (z0 + z1) / 2, .05, z1 - z0, { axis: 'z', seg: 6, res: 20 });
+}
+
+function poster(aquarium, x, y, wallZ, w = .64, h = .98) {
+  box(M.wood, x, y, wallZ + .025, w + .08, h + .08, .055);
+  cell(M.art, x, y, wallZ + .057, w, h, [aquarium ? 0 : .5, 0, .5, 1]);
+}
+
+function bench(x, z, width = 1.15) {
   for (const dx of [-width * .36, width * .36]) {
-    box(M.metal, x + dx, .27, z, .075, .48, .33);
-    box(M.metal, x + dx, .69, z - .14, .06, .61, .06);
+    box(M.metal, x + dx, .20, z, .055, .40, .28);
+    box(M.metal, x + dx, .57, z - .115, .045, .46, .045);
   }
-  for (const dz of [-.105, .015, .135]) roundedBox(M.wood, x, .52, z + dz, width, .075, .09, .012, soft);
-  for (const y of [.72, .89]) box(M.wood, x, y, z - .15, width, .13, .06);
+  for (const dz of [-.075, .035, .145]) box(M.wood, x, .425, z + dz, width, .055, .095, { uv: 1 });
+  for (const y of [.64, .78]) box(M.wood, x, y, z - .115, width, .10, .045, { uv: 1 });
 }
 
 function planter(x, z, scale = 1) {
-  const h = .27 * scale, r = .16 * scale;
-  cylinder(M.accent, x, h / 2, z, r, h, { seg: 8, res: 3 });
-  cylinder(M.trim, x, h - .015, z, r + .02, .045, { seg: 8, res: 3 });
-  cylinder(M.soil, x, h + .01, z, r - .02, .018, { seg: 8, res: 3 });
-  for (let i = 0; i < 4; i++) {
-    const a = i * Math.PI / 2 + .35, lx = x + Math.cos(a) * .08 * scale, lz = z + Math.sin(a) * .08 * scale;
-    const p = roundedBox(i % 2 ? M.leaf : M.accent, lx, h + .22 * scale, lz, .10 * scale, .42 * scale, .085 * scale, .025, soft);
-    transform(p, { rotZ: (i % 2 ? 1 : -1) * 16, about: [lx, h + .22 * scale, lz] });
+  const h = .26 * scale, r = .16 * scale;
+  cylinder(M.accent, x, h / 2, z, r, h, { seg: 8, res: 5 });
+  cylinder(M.trim, x, h - .018, z, r + .018, .045, { seg: 8, caps: false, res: 5 });
+  cylinder(M.soil, x, h - .005, z, r - .018, .012, { seg: 8, res: 5 });
+  for (let i = 0; i < 6; i++) {
+    const a = i * 2.39996, len = (.28 + i % 2 * .13) * scale;
+    const leaf = surface(i % 2 ? M.leaf : M.accent, [[0, 0, 0], [.06 * scale, len * .55, .025], [0, len, .10 * scale], [-.06 * scale, len * .55, .025]], [0, 0, 1]);
+    const back = surface(leaf.material, [[0, 0, 0], [-.06 * scale, len * .55, .025], [0, len, .10 * scale], [.06 * scale, len * .55, .025]], [0, 0, -1]);
+    for (const p of [leaf, back]) transform(p, { rotY: a * 180 / Math.PI, move: [x, h, z] });
   }
 }
 
 function bin(x, z) {
-  box(M.dark, x, .04, z, .37, .08, .34);
-  roundedBox(M.accent, x, .38, z, .36, .62, .34, .035, soft);
-  box(M.trim, x, .71, z, .42, .07, .39);
-  box(M.dark, x, .56, z + .176, .22, .085, .018);
-  box(M.light, x, .28, z + .18, .12, .10, .018);
+  roundedBox(M.accent, x, .29, z, .31, .58, .28, .025, soft);
+  box(M.trim, x, .59, z, .34, .04, .31);
+  box(M.dark, x, .46, z + .147, .19, .055, .012);
+  label(5, x, .26, z + .147, .19, .17);
 }
 
-function bikeRack(x, z) {
-  for (const dx of [-.27, .27]) {
-    box(M.metal, x + dx, .34, z, .045, .64, .045);
-    box(M.metal, x + dx, .66, z, .045, .045, .045);
+function guide(aquarium, x, z) {
+  for (const dx of [-.23, .23]) box(M.metal, x + dx, .48, z, .035, .96, .045);
+  roundedBox(M.trim, x, 1.02, z, .65, .73, .065, .025, soft);
+  cell(M.labels, x, 1.02, z + .038, .59, .66, [aquarium ? 0 : .5, .5, .5, .5]);
+}
+
+function windowPlanter(x, back, aquatic) {
+  // A shallow mounted box fits wholly beneath the original 19 cm window sill.
+  box(M.accent, x, .55, back - .085, .96, .16, .17);
+  box(M.trim, x, .64, back - .09, .98, .035, .18);
+  box(M.soil, x, .661, back - .09, .88, .012, .13);
+  for (const dx of [-.32, .32]) box(M.metal, x + dx, .44, back - .045, .045, .20, .10);
+  for (let i = 0; i < 3; i++) {
+    const px = x - .27 + i * .27, z = back - .125, h = aquatic ? .25 + i % 2 * .04 : .19 + i % 2 * .04;
+    box(M.leaf, px, .667 + h / 2, z, .012, h, .012);
+    for (const side of [-1, 1]) {
+      const points = [[px, .667, z], [px + side * .10, .667 + h * .55, z - .015], [px + side * .04, .667 + h * .95, z]];
+      surface(M.leaf, points, [0, 0, -1]);
+      surface(M.leaf, points, [0, 0, 1]);
+    }
+    if (!aquatic) for (let j = 0; j < 5; j++) {
+      const a = j * Math.PI * 2 / 5, b = a + .55, c = a - .55, cy = .667 + h;
+      surface(M.flower, [[px, cy, z - .01], [px + Math.cos(b) * .045, cy + Math.sin(b) * .045, z - .015],
+        [px + Math.cos(a) * .067, cy + Math.sin(a) * .067, z - .015], [px + Math.cos(c) * .045, cy + Math.sin(c) * .045, z - .015]], [0, 0, -1]);
+    }
   }
-  roundedBox(M.metal, x, .66, z, .58, .045, .045, .015, soft);
-  box(M.stone, x, .045, z, .52, .09, .22);
 }
 
-function acUnit(side, wallX, z, y = 1.34) {
-  const x = side * (wallX + .095);
-  for (const dz of [-.28, .28]) box(M.metal, side * (wallX + .03), .83, z + dz, .15, .06, .055);
-  roundedBox(M.trim, x, y, z, .20, .48, .72, .025, soft);
-  cylinder(M.metal, side * (wallX + .114), y, z - .06, .155, .028, { axis: 'x', seg: 10, res: 3 });
-  cylinder(M.dark, side * (wallX + .132), y, z - .06, .116, .015, { axis: 'x', seg: 10, res: 3 });
-  for (let i = -2; i <= 2; i++) box(M.metal, side * (wallX + .143), y, z - .06 + i * .045, .012, .27, .012);
-  for (let i = 0; i < 4; i++) box(M.metal, side * (wallX + .145), y - .14 + i * .09, z + .23, .012, .017, .17);
+function bicycleStand(x, z) {
+  for (const dx of [-.29, .29]) {
+    cylinder(M.metal, x + dx, .31, z, .024, .62, { seg: 8, res: 5 });
+    box(M.metal, x + dx, .012, z, .10, .024, .12);
+  }
+  cylinder(M.metal, x, .62, z, .024, .58, { axis: 'x', seg: 8, res: 5 });
 }
 
-function drainpipe(x, z, height) {
-  cylinder(M.accent, x, height / 2 + .12, z, .035, height, { seg: 8, res: 4 });
-  for (const y of [.55, 1.75, height + .04]) box(M.metal, x, y, z + (z < 0 ? -.035 : .035), .12, .035, .065);
-  box(M.accent, x + (x < 0 ? .07 : -.07), .17, z, .18, .055, .06);
+function acUnit(wallX, z) {
+  const x = wallX + .105, y = 1.27;
+  for (const dz of [-.28, .28]) box(M.metal, wallX + .10, y - .265, z + dz, .20, .055, .045);
+  roundedBox(M.trim, x, y, z, .20, .48, .74, .022, soft);
+  cylinder(M.dark, wallX + .211, y, z - .10, .15, .014, { axis: 'x', seg: 12, res: 5 });
+  for (let i = -2; i <= 2; i++) box(M.metal, wallX + .224, y, z - .10 + i * .049, .012, .27, .012);
+  for (let i = 0; i < 4; i++) box(M.metal, wallX + .224, y - .14 + i * .09, z + .235, .012, .018, .17);
+  box(M.gold, wallX + .035, .83, z + .28, .035, .40, .035);
+  box(M.gold, wallX + .035, .64, z + .16, .035, .035, .25);
+}
+
+function drainpipe(x, back, top) {
+  const z = back + .16;
+  cylinder(M.accent, x, (top + .16) / 2, z, .031, top - .16, { seg: 8, res: 12 });
+  for (const y of [.50, 1.65, top - .25]) box(M.metal, x - .027, y, z, .065, .035, .075);
+  cylinder(M.accent, x, top, z + .08, .031, .16, { axis: 'z', seg: 8, res: 12 });
+  cylinder(M.accent, x + .0775, top, z, .031, .155, { axis: 'x', seg: 8, res: 12 });
+  cylinder(M.accent, x, .16, z + .065, .031, .13, { axis: 'z', seg: 8, res: 12 });
 }
 
 function roofVent(x, z, y) {
-  cylinder(M.metal, x, y + .11, z, .085, .22, { seg: 8, res: 2 });
-  cylinder(M.dark, x, y + .235, z, .12, .035, { seg: 8, res: 2 });
-  for (let i = -1; i <= 1; i++) box(M.metal, x + i * .04, y + .11, z, .016, .17, .16);
+  box(M.roof, x, y + .015, z, .21, .03, .21);
+  cylinder(M.metal, x, y + .105, z, .065, .18, { seg: 8, res: 5 });
+  cylinder(M.roof, x, y + .20, z, .105, .035, { seg: 8, res: 5 });
 }
 
-function rooftopTank(x, z, base) {
-  for (const dx of [-.22, .22]) for (const dz of [-.22, .22]) box(M.metal, x + dx, base + .15, z + dz, .045, .30, .045);
-  cylinder(M.accent, x, base + .48, z, .36, .48, { seg: 10, res: 3 });
-  for (const y of [base + .27, base + .69]) cylinder(M.trim, x, y, z, .375, .045, { seg: 10, res: 3 });
-  cylinder(M.metal, x, base + .76, z, .16, .08, { seg: 8, res: 3 });
-  box(M.metal, x + .38, base + .39, z, .06, .32, .06);
+function waterTank(x, z, base) {
+  for (const dx of [-.22, .22]) box(M.metal, x + dx, base + .10, z, .045, .20, .40);
+  cylinder(M.accent, x, base + .39, z, .30, .46, { seg: 12, res: 5 });
+  for (const y of [.19, .60]) cylinder(M.metal, x, base + y, z, .31, .035, { seg: 12, caps: false, res: 5 });
+  cylinder(M.roof, x, base + .64, z, .14, .06, { seg: 8, res: 5 });
+  box(M.accent, x + .31, base + .22, z, .05, .44, .05);
 }
 
-function rooftopBlock(row, type, colors, centerZ) {
-  const w = type === 'aquarium' ? 3.55 : 3.70, d = type === 'aquarium' ? 2.72 : 2.85;
-  const bottom = 3.91, eave = 4.66, cx = 0, cz = centerZ;
-  box(M.wall, cx, (bottom + eave) / 2, cz, w, eave - bottom, d);
-  box(M.trim, cx, bottom + .035, cz, w + .12, .09, d + .12);
-  for (const s of [-1, 1]) {
-    const frontZ = cz + s * (d / 2 + .018), face = s > 0 ? '+z' : '-z';
-    box(M.dark, 0, 4.28, frontZ, 1.22, .48, .045);
-    decal(M.glass, 0, 4.28, frontZ + s * .03, .99, .34, face);
-    for (const x of [-.66, .66]) box(M.trim, x, 4.28, frontZ + s * .06, .07, .54, .10);
-    box(M.trim, 0, 4.28, frontZ + s * .06, .04, .48, .10);
+function upperRoom(wallW, back, depth, height) {
+  const cx = -wallW * .23, cz = back + depth * .38, w = wallW * .42, d = depth * .62;
+  box(M.stone, cx, 3.57, cz, w + .15, .16, d + .15);
+  box(M.wall, cx, 4.15, cz, w, 1, d);
+  for (const side of [-1, 1]) {
+    const z = cz + side * d / 2, face = side > 0 ? '+z' : '-z';
+    windowPanel(cx, 4.18, z, 1.05, .44, face);
   }
-  hipRoof(cx, cz, w + .34, d + .34, eave, row.h);
+  hipRoof(cx, cz, w + .40, d + .40, 4.65, height);
+}
+
+function roundLobby(front, entrance, frontEdge, aquarium) {
+  const radius = 2.06558, cz = front + .20, eave = 2.81, capRadius = radius + .12;
+  cylinder(M.stone, 0, .08, cz, radius, .16, { seg: 24, res: 12 });
+  // Leave the actual door opening in the curved shell, with an attached reveal.
+  const gap = Math.asin(.55 / radius);
+  for (const side of [-1, 1]) for (let i = 0; i < 10; i++) {
+    const a = side * (gap + (Math.PI / 2 - gap) * i / 10), b = side * (gap + (Math.PI / 2 - gap) * (i + 1) / 10);
+    const q = (t, y) => [radius * Math.sin(t), y, cz + radius * Math.cos(t)];
+    surface(M.wall, [q(a, .16), q(b, .16), q(b, eave), q(a, eave)], [Math.sin((a + b) / 2), 0, Math.cos((a + b) / 2)]);
+  }
+  const edge = cz + Math.sqrt(radius * radius - .55 * .55);
+  for (const x of [-.55, .55]) box(M.trim, x, 1.12, (edge + entrance.z) / 2, .08, 1.90, entrance.z - edge);
+  box(M.wall, 0, 2.48, cz + radius - .04, 1.10, .66, .10);
+  // Low ellipsoidal dome, original radius / 75 cm rise / 2.81 m spring line.
+  const seg = 24, rings = 6;
+  for (let r = 0; r < rings; r++) for (let i = 0; i < seg; i++) {
+    const a = i * Math.PI * 2 / seg, b = (i + 1) * Math.PI * 2 / seg;
+    const t0 = r * Math.PI / (2 * rings), t1 = (r + 1) * Math.PI / (2 * rings);
+    const q = (t, angle) => [capRadius * Math.cos(t) * Math.cos(angle), eave + .75 * Math.sin(t), cz + capRadius * Math.cos(t) * Math.sin(angle)];
+    surface(M.roof, r === rings - 1 ? [q(t0, a), q(t0, b), [0, eave + .75, cz]] : [q(t0, a), q(t0, b), q(t1, b), q(t1, a)], [Math.cos((a + b) / 2), 1, Math.sin((a + b) / 2)]);
+  }
+  cylinder(M.roof, 0, eave + .012, cz, capRadius, .07, { seg: 24, caps: false, res: 12 });
+  frontDoor(entrance.x, entrance.z, .90, 1.70);
+  // The paw sign is in its original place on the drum, not on the flat facade.
+  emblemBoard(aquarium, entrance.z - .16, 2.325, 1.30, .75);
+  box(M.stone, entrance.x, .07, frontEdge - .125, 1.12, .14, .25);
+  entryLamp(.84, 1.96, cz + Math.sqrt(radius * radius - .84 * .84), false);
 }
 
 export default async function make(row) {
   const { w: W, d: D, h: H, entrance: E } = row;
-  const aquarium = row.short.includes('l18-08');
-  const expanded = row.short.includes('-b-');
-  const type = aquarium ? 'aquarium' : 'zoo';
-  const colors = aquarium
-    ? (expanded
-      ? { wall: P.sky, trim: P.ivory, roof: [37, 54, 61], accent: P.teal, light: P.butter }
-      : { wall: P.cream, trim: P.ivory, roof: [37, 54, 61], accent: P.teal, light: P.butter })
-    : (expanded
-      ? { wall: P.sage, trim: P.ivory, roof: [37, 54, 61], accent: P.clay, light: P.butter }
-      : { wall: P.butter, trim: P.ivory, roof: [37, 54, 61], accent: P.teal, light: P.butter });
+  const aquarium = /l18-08/.test(row.short), expanded = /-b-/.test(row.short);
+  const wallColor = aquarium ? (expanded ? rgb(P.teal, .94) : rgb(P.butter))
+    : expanded ? rgb(P.sage, .88) : rgb(P.peach, .94);
+  const accent = aquarium ? expanded ? P.navy : P.teal : expanded ? P.clay : P.teal;
   const materials = [
-    { name: 'Smooth pastel exterior render', color: rgb(colors.wall) },
-    { name: 'Ivory architectural trim', color: rgb(colors.trim) },
-    { name: 'Blue-grey roof', color: rgb(colors.roof) },
-    { name: 'Warm stone thresholds', color: rgb(P.sand) },
-    { name: 'Clear cool glass', color: rgb(aquarium ? P.sky : P.mint) },
-    { name: 'Exhibit scenes behind glazing', texture: 1 },
-    { name: 'Oak visitor furniture', color: rgb(P.oak ?? [214, 184, 144]) },
-    { name: 'Darkened galvanised steel', color: rgb([116, 126, 132]) },
-    { name: 'Recesses and hardware shadow', color: rgb(P.navy, .82) },
-    { name: 'Painted entrance and rainwater details', color: rgb(colors.accent) },
-    { name: 'Warm lamps', color: rgb(colors.light) },
-    { name: 'Neighbourhood planting', color: rgb(aquarium ? P.sage : P.teal) },
-    { name: 'Potting soil', color: rgb([99, 86, 67]) },
-    { name: 'Korean building signage', texture: 0 },
-    { name: 'Deep teal entrance enamel', color: rgb([40, 75, 69]) },
+    { name: 'Clear warm render / distinct A and B colours', color: wallColor },
+    { name: 'Cream original-thickness architectural trim', color: rgb(P.cream, .97) },
+    { name: 'Original dark slate colour', color: [.12214, .17789, .20156, 1] },
+    { name: 'Warm stone foundations and entrance steps', color: rgb(P.sand, .82) },
+    { name: 'Original clean opaque green glazing', color: [.34670, .62396, .55834, 1] },
+    { name: 'Shared illustrated ecology posters', texture: 2 },
+    { name: 'Shared oak visitor furniture', texture: 3 },
+    { name: 'Matte dark galvanised hardware', color: rgb(P.steel, .43) },
+    { name: 'Hardware recesses', color: rgb(P.charcoal, .60) },
+    { name: 'Variant enamel and rainwater fittings', color: rgb(accent, .90) },
+    { name: 'Warm entrance lights', color: rgb(P.butter) },
+    { name: 'Healthy garden foliage', color: rgb(P.teal, .72) },
+    { name: 'Dark potting soil', color: rgb(P.charcoal, .43) },
+    { name: 'Shared Korean building names', texture: 0 },
+    { name: 'Original dark green entrance doors', color: [.13843, .26225, .22697, 1] },
+    { name: 'Shared visitor labels and number plates', texture: 1 },
+    { name: 'Flower colour', color: rgb(aquarium ? P.butter : P.blush) },
+    { name: 'Light interior window reveals', color: rgb(P.cream) },
+    { name: 'Brass door hardware', color: rgb(P.brass, .80) },
+    { name: 'Cream curtains behind the glazing', color: rgb(P.ivory) },
   ];
-
-  const sign = await signTexture(type, expanded, colors);
-  const exhibit = await exhibitTexture(type, expanded);
-  const frontEdge = D / 2, backEdge = -D / 2;
-  const wallX = W / 2 - .22, backWall = backEdge + .16;
-  let frontWall, bodyBack, bodyDepth, bodyCenter, doorZ, entryFront, lobbyZ = null, lobbyRadius = 0;
-
-  const entryPlane = Math.min(E.z, frontEdge);
-  if (!expanded) {
-    frontWall = frontEdge - .42;
-    bodyBack = backWall;
-    bodyDepth = frontWall - bodyBack;
-    bodyCenter = (frontWall + bodyBack) / 2;
-    doorZ = entryPlane - .1375;
-    entryFront = frontEdge - .48;
-  } else if (aquarium) {
-    // The original B entrance is set well back under its long, projecting canopy.
-    frontWall = E.z - .12;
-    bodyBack = backWall;
-    bodyDepth = frontWall - bodyBack;
-    bodyCenter = (frontWall + bodyBack) / 2;
-    doorZ = entryPlane - .1375;
-    entryFront = frontEdge - .50;
+  const wallW = W - .50, back = -D / 2 + .25;
+  const front = expanded ? aquarium ? E.z - 1.05 : E.z - 2.42558 : D / 2 - .875;
+  const depth = front - back, cz = (front + back) / 2, top = expanded ? 3.68 : 3.38;
+  // Enclosed originals remain enclosed. Foundation stays under the actual hall.
+  box(M.stone, 0, .09, cz, wallW + .15, .18, depth + .15);
+  box(M.wall, 0, (.18 + top) / 2, cz, wallW, top - .18, depth);
+  for (const x of [-wallW / 2 + .055, wallW / 2 - .055]) box(M.trim, x, (.18 + top) / 2, front + .025, .11, top - .18, .055);
+  if (expanded) {
+    box(M.roof, 0, 3.745, cz, W - .10, .13, depth + .40);
+    for (const x of [-W / 2 + .05, W / 2 - .05]) box(M.trim, x, 3.82, cz, .10, .28, depth + .40);
+    for (const z of [back - .20, front + .20]) box(M.trim, 0, 3.82, z, W - .10, .28, .10);
+    upperRoom(wallW, back, depth, H);
+    waterTank(W * .31, back + .72, 3.81);
+    roofVent(W * .31, front - .52, 3.81);
   } else {
-    // The round lobby reaches the catalog approach while the main wall remains recessed.
-    entryFront = Math.min(E.z - .055, frontEdge - .075);
-    lobbyRadius = 1.34;
-    lobbyZ = entryFront - lobbyRadius;
-    frontWall = lobbyZ + .42;
-    bodyBack = backWall;
-    bodyDepth = frontWall - bodyBack;
-    bodyCenter = (frontWall + bodyBack) / 2;
-    doorZ = entryPlane - .1375;
+    hipRoof(0, cz, W - .10, depth + .40, 3.38, H);
+    const vx = W * .40, vy = 3.38 + .70 * ((W - .10) / 2 - vx) / ((W - .10) / 4);
+    for (const x of [-vx, vx]) roofVent(x, cz, vy);
   }
-
-  // The narrow foundation follows the enclosed hall only; no surrounding plaza is added.
-  box(M.stone, 0, .115, bodyCenter, W - .38, .23, bodyDepth + .03);
-  box(M.wall, 0, (H < 4.5 ? 1.70 : 1.94), bodyCenter, W - .42,
-    H < 4.5 ? 2.98 : 3.42, bodyDepth, { uv: 1.7 });
-  const wallTop = H < 4.5 ? 3.19 : 3.65;
-  for (const x of [-wallX, wallX]) {
-    box(M.stone, x, .30, bodyCenter, .12, .25, bodyDepth + .04);
-    box(M.trim, x, wallTop - .045, bodyCenter, .13, .10, bodyDepth + .08);
-  }
-  for (const z of [bodyBack, frontWall]) {
-    box(M.stone, 0, .30, z, W - .40, .25, .12);
-  }
-
-  if (!expanded) {
-    // Original low, broad hipped roof, with the original full-width front canopy and posts.
-    hipRoof(0, 0, W, D, 3.20, H);
-    const canZ = frontWall + .12;
-    box(M.trim, 0, 2.78, canZ, W - .28, .22, .50);
-    box(M.accent, 0, 2.65, canZ + .03, W - .48, .07, .43);
-    for (const x of [-W * .34, -W * .13, W * .13, W * .34]) {
-      box(M.trim, x, 1.47, canZ + .12, .105, 2.72, .12);
-      box(M.stone, x, .09, canZ + .12, .19, .18, .19);
-    }
-    signboard(canZ + .21, 2.78, 3.46);
-  } else {
-    // Broad parapet roof and raised, hipped rooftop room preserve the B silhouette.
-    box(M.roof, 0, 3.77, 0, W, .14, D);
-    box(M.trim, 0, 3.89, frontEdge - .07, W - .04, .22, .14);
-    box(M.trim, 0, 3.89, backEdge + .07, W - .04, .22, .14);
-    for (const x of [-W / 2 + .07, W / 2 - .07]) box(M.trim, x, 3.89, 0, .14, .22, D - .10);
-    const pcz = aquarium ? -.70 : -.55;
-    rooftopBlock(row, type, colors, pcz);
-    rooftopTank(W * .34, backEdge + .78, 3.84);
-    // Small roof outlets and conduit keep the expanded flat roof from reading as empty.
-    for (const x of [-W * .32, W * .32]) {
-      cylinder(M.metal, x, 4.03, frontEdge - .62, .105, .36, { seg: 8, res: 3 });
-      cylinder(M.dark, x, 4.22, frontEdge - .62, .14, .045, { seg: 8, res: 3 });
-    }
-    const canZ = frontWall + .18;
-    box(M.trim, 0, 2.87, canZ, W - .35, .22, .72);
-    for (const x of [-W * .34, -W * .12, W * .12, W * .34]) {
-      box(M.trim, x, 1.52, canZ + .12, .11, 2.70, .12);
-      box(M.stone, x, .09, canZ + .12, .18, .18, .18);
-    }
-    if (aquarium) {
-      signboard(canZ + .38, 2.87, 3.55);
-      // The characteristic dark angled canopy projects from the front fascia toward the approach.
-      const z0 = frontWall + .48, z1 = frontEdge - .08, y0 = 2.78, y1 = 2.38;
-      const panel = box(M.roof, 0, 0, 0, 3.15, .115, z1 - z0);
-      const angle = Math.atan2(y0 - y1, z1 - z0) * 180 / Math.PI;
-      transform(panel, { rotX: angle, move: [-1.30, (y0 + y1) / 2, (z0 + z1) / 2] });
-      for (const x of [-2.87, .27]) {
-        box(M.metal, x, 1.40, z1 - .19, .075, 1.90, .08);
-        box(M.trim, x, 2.34, z1 - .19, .15, .09, .15);
-      }
-    } else {
-      sideSignboard(-2.05, frontWall, 3.12, 2.25);
-    }
-  }
-
   if (!expanded || aquarium) {
-    door(E.x, doorZ, aquarium ? .98 : 1.02, M.door, entryPlane - .19);
+    entablature(wallW, front, aquarium, expanded);
+    emblemBoard(aquarium, front);
+    // Catalog entrances are approach points 89.5 cm ahead of the source doors.
+    // A approach points are outside the footprint; preserve source door setback.
+    const doorFace = expanded ? E.z - .895 : front + .155;
+    frontDoor(E.x, doorFace);
+    box(M.stone, E.x, .04, front + .18, 1.08, .08, .36);
+    box(M.trim, E.x, .11, front + .27, .98, .14, .28);
+    entryLamp(.68, 2.15, front, aquarium);
+    if (expanded) aquariumCanopy(D / 2, front);
+    for (const x of [-1.66, 1.66]) windowPanel(x, 1.46, front, .80, 1.15, '+z');
+    poster(aquarium, -3.63, 1.64, front);
+    poster(aquarium, 3.63, 1.84, front, .54, .84);
   } else {
-    // Faceted vertical lobby and its broad, low domed cap retain the zoo B landmark.
-    // Faceted curved shell leaves a centered opening for the real framed entrance.
-    const shellSegments = 16, shellStep = Math.PI * 2 / shellSegments;
-    const shellStart = Math.PI / 2 - 3 * shellStep / 2;
-    for (let i = 0; i < shellSegments; i++) {
-      if (i < 3) continue;
-      const a = shellStart + i * shellStep, b = a + shellStep, mid = (a + b) / 2;
-      surface(M.wall, [[lobbyRadius * Math.cos(a), .17, lobbyZ + lobbyRadius * Math.sin(a)],
-        [lobbyRadius * Math.cos(b), .17, lobbyZ + lobbyRadius * Math.sin(b)],
-        [lobbyRadius * Math.cos(b), 2.55, lobbyZ + lobbyRadius * Math.sin(b)],
-        [lobbyRadius * Math.cos(a), 2.55, lobbyZ + lobbyRadius * Math.sin(a)]],
-      [Math.cos(mid), 0, Math.sin(mid)]);
-    }
-    const baseY = 2.50, domeH = .56, rings = 5, seg = 16;
-    for (let r = 0; r < rings; r++) {
-      const t0 = r / rings, t1 = (r + 1) / rings;
-      const rad0 = lobbyRadius * Math.sqrt(Math.max(.01, 1 - t0 * t0));
-      const rad1 = lobbyRadius * Math.sqrt(Math.max(.01, 1 - t1 * t1));
-      const y0 = baseY + t0 * domeH, y1 = baseY + t1 * domeH;
-      for (let i = 0; i < seg; i++) {
-        const a = i * Math.PI * 2 / seg, b = (i + 1) * Math.PI * 2 / seg;
-        surface(M.roof, [[rad0 * Math.cos(a), y0, lobbyZ + rad0 * Math.sin(a)],
-          [rad0 * Math.cos(b), y0, lobbyZ + rad0 * Math.sin(b)],
-          [rad1 * Math.cos(b), y1, lobbyZ + rad1 * Math.sin(b)],
-          [rad1 * Math.cos(a), y1, lobbyZ + rad1 * Math.sin(a)]], [0, 1, 0]);
-      }
-    }
-    cylinder(M.roof, 0, baseY + .015, lobbyZ, lobbyRadius + .04, .12, { seg: 16, res: 3 });
-    door(E.x, doorZ, 1.00, M.door, entryPlane - .19, 2.20);
-    // Curved lobby windows flank the door, following the front tangent of the cylinder.
-    for (const s of [-1, 1]) {
-      const x = s * .83, z = lobbyZ + Math.sqrt(lobbyRadius * lobbyRadius - x * x) + .025;
-      windowPanel(x, 1.58, z, .40, .82, '+z');
-      box(M.trim, x, 1.58, z + .12, .045, .82, .04);
-    }
-    // A paw crest belongs on the rounded entrance, while the Korean name stays on the left facade.
-    box(M.dark, 0, 2.56, entryFront + .045, .60, .35, .05);
-    print(0, 2.56, entryFront + .074, .54, .29, [176, 135, 150, 112]);
+    roundLobby(front, E, D / 2, false);
+    for (const x of [-3.28, 3.28]) windowPanel(x, 1.46, front, .80, 1.15, '+z');
+    box(M.door, -3.18, 2.95, front + .04, 2.11, .52, .08);
+    name(false, -3.18, 2.95, front + .085, 2.02, .44);
+    poster(false, 3.28, 2.75, front, .61, .80);
   }
-
-  // Two rear exhibit windows match the original elevations; glass remains a clean, flat pane.
-  const rearWindowZ = backWall;
-  for (const x of [-W * .24, W * .24]) windowPanel(x, 1.70, rearWindowZ, 1.12, 1.28, '-z');
-  // A rear service number, outdoor condenser, downpipe, and conduit provide working details.
-  print(0, 2.66, backWall - .12, .62, .23, [341, 135, 166, 54], '-z');
-  acUnit(1, wallX, bodyCenter - .05, 1.30);
-  drainpipe(-wallX + .12, backWall - .035, 3.02);
-  box(M.accent, wallX - .03, 2.73, bodyCenter, .10, .065, Math.max(1.4, bodyDepth - .35));
-  for (let i = 0; i < 5; i++) box(M.metal, wallX - .08, 2.73, bodyCenter - .60 + i * .30, .13, .035, .025);
-  if (!expanded) {
-    roofVent(-W * .28, -D * .15, 3.82);
-    roofVent(W * .28, -D * .15, 3.82);
+  // Source rear windows stay at their original positions and retain clean glazing.
+  for (const x of [-wallW * .34, wallW * .34]) {
+    windowPanel(x, 1.34, back);
+    windowPlanter(x, back, aquarium);
   }
-
-  // A visitor bench, bike stand, sorting bin, and planted tubs are kept inside the catalog footprint.
-  if (aquarium && expanded) {
-    bench(2.60, frontEdge - .78, 1.25);
-    bikeRack(-2.72, frontEdge - .55);
-    planter(-3.74, frontEdge - .42, .92);
-    planter(3.78, frontEdge - .42, .88);
-    bin(1.62, frontEdge - .48);
-  } else if (expanded) {
-    bench(2.60, frontWall + .50, 1.08);
-    bikeRack(-2.55, frontWall + .48);
-    planter(-2.98, frontWall + .56, .9);
-    planter(2.95, frontWall + .60, .9);
-    bin(3.55, frontWall + .45);
+  // A real rear staff entrance, with a leaf, frame, raised handle and a step.
+  const rearStart = allParts().length;
+  frontDoor(0, 0, .78, 1.84, .18, 3);
+  for (const p of allParts().slice(rearStart)) transform(p, { rotY: 180, move: [0, 0, back - .045] });
+  box(M.stone, 0, .06, back - .12, 1, .12, .24);
+  box(M.door, .70, 1.70, back - .025, .48, .23, .055);
+  label(3, .70, 1.70, back - .057, .43, .19, '-z');
+  // A small striped staff-door rain hood fits within the original rear eave.
+  box(M.accent, 0, 2.22, back - .11, 1.12, .055, .22);
+  for (let i = 0; i < 8; i++) box(i % 2 ? M.trim : M.accent, -.49 + i * .14, 2.254, back - .11, .14, .012, .22);
+  for (const x of [-.40, .40]) box(M.metal, x, 2.14, back - .05, .035, .16, .10);
+  acUnit(wallW / 2, cz + .38);
+  drainpipe(wallW / 2 + .045, back, top);
+  // Wall-mounted vent / service pipe sits inside the eave footprint.
+  box(M.metal, -wallW / 2 - .015, 2.43, cz, .035, .42, .69);
+  for (let i = 0; i < 4; i++) box(M.trim, -wallW / 2 - .04, 2.29 + i * .09, cz, .025, .035, .60);
+  // Street furniture stands on the ground; no plaza or extra base is added.
+  bench(3.61, front + .48, 1.08);
+  planter(-3.72, front + .53, .95);
+  bin(-3.13, front + .51);
+  guide(aquarium, expanded && !aquarium ? -2.63 : -1.65, front + .64);
+  if (expanded) bicycleStand(2.70, front + .80);
+  if (expanded && !aquarium) {
+    planter(-2.35, front + 1.14, 1.06);
+    planter(2.42, front + 1.15, 1.06);
   } else {
-    bench(2.62, frontEdge - .67, 1.20);
-    planter(-3.64, frontEdge - .42, .88);
-    planter(3.68, frontEdge - .42, .90);
-    bin(-2.55, frontEdge - .47);
+    planter(2.27, front + .62, .78);
+    if (expanded) planter(.95, front + .76, .90);
   }
-
-  return {
-    materials,
-    textures: [sign, exhibit],
-    bake: { rays: 48, far: .8, strength: .15 },
-  };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
