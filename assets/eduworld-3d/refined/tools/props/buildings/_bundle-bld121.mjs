@@ -30,25 +30,42 @@ function cell(material, x, y, z, w, h, facing, u0, v0, u1, v1) {
   return p;
 }
 
-function roofRib(material, x0, y0, x1, y1, z) {
-  // A thin vertical extrusion of the actual roof profile. Rotated rectangular
-  // bars would either sink into the ellipse or enlarge the catalog width.
-  const t = RIB / 2, d = 0.043 / 2;
-  const a = [x0, y0 - t, z - d], b = [x1, y1 - t, z - d];
-  const c = [x1, y1 + t, z - d], e = [x0, y0 + t, z - d];
-  const f = [x0, y0 - t, z + d], g = [x1, y1 - t, z + d];
-  const h = [x1, y1 + t, z + d], k = [x0, y0 + t, z + d];
-  const positions = [], normals = [], indices = [], uvs = [];
-  for (const face of [[a, b, c, e], [g, f, k, h], [e, c, h, k], [f, g, b, a], [a, e, k, f], [g, h, c, b]]) {
-    const u = face[1].map((v, i) => v - face[0][i]), v = face[2].map((q, i) => q - face[0][i]);
-    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], len = Math.hypot(...n);
+function roofHoop(material, radius, eave, rise, z) {
+  // One indexed low-poly extrusion for the complete arch is visually the same
+  // rib as sixteen tiny boxes, with far fewer repeated vertices.
+  const segments = 16, t = RIB / 2, d = 0.043 / 2;
+  const positions = [], normals = [], indices = [];
+  const normalAt = (a, sign = 1) => {
+    const n = [Math.cos(a) / radius, Math.sin(a) / rise, 0], len = Math.hypot(n[0], n[1]);
+    return n.map((v) => sign * v / len);
+  };
+  const addStrip = (points, ns, order) => {
     const base = positions.length / 3;
-    positions.push(...face.flat());
-    for (let i = 0; i < 4; i++) normals.push(...n.map((q) => q / len));
+    for (let i = 0; i < points.length; i++) for (let j = 0; j < 2; j++) {
+      positions.push(...points[i][j]); normals.push(...ns[i][j]);
+    }
+    for (let i = 0; i < segments; i++) {
+      const a = base + i * 2, b = a + 2;
+      const q = order(a, b); indices.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+    }
+  };
+  const arc = Array.from({ length: segments + 1 }, (_, i) => {
+    const a = Math.PI * i / segments;
+    return { a, x: radius * Math.cos(a), y: eave + rise * Math.sin(a) };
+  });
+  addStrip(arc.map(({ x, y }) => [[x, y + t, z - d], [x, y + t, z + d]]), arc.map(({ a }) => [normalAt(a), normalAt(a)]), (a, b) => [a, b, b + 1, a + 1]);
+  addStrip(arc.map(({ x, y }) => [[x, y - t, z + d], [x, y - t, z - d]]), arc.map(({ a }) => [normalAt(a, -1), normalAt(a, -1)]), (a, b) => [a, b, b + 1, a + 1]);
+  addStrip(arc.map(({ x, y }) => [[x, y + t, z - d], [x, y - t, z - d]]), arc.map(() => [[0, 0, -1], [0, 0, -1]]), (a, b) => [a, a + 1, b + 1, b]);
+  addStrip(arc.map(({ x, y }) => [[x, y + t, z + d], [x, y - t, z + d]]), arc.map(() => [[0, 0, 1], [0, 0, 1]]), (a, b) => [a, b, b + 1, a + 1]);
+  for (const end of [0, segments]) {
+    const { x, y } = arc[end], base = positions.length / 3, cap = end === 0
+      ? [[x, y + t, z - d], [x, y + t, z + d], [x, y - t, z + d], [x, y - t, z - d]]
+      : [[x, y + t, z - d], [x, y - t, z - d], [x, y - t, z + d], [x, y + t, z + d]];
+    const n = end === 0 ? [1, 0, 0] : [-1, 0, 0];
+    for (const p of cap) { positions.push(...p); normals.push(...n); }
     indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
-    uvs.push(0, 1, 1, 1, 1, 0, 0, 0);
   }
-  return mesh(material, positions, normals, indices, uvs);
+  return mesh(material, positions, normals, indices);
 }
 
 // Every variant embeds these same four small images; panes and large walls have
@@ -174,7 +191,7 @@ function windowBox(M, W, z, aquatic, B) {
 function interiorBeds(M, front, aquatic, B) {
   // Low growing beds sit behind the glazing, flanking a clear visitor path.
   const xs = [-1, 1].map((s) => s * (B ? 2.18 : 2.02));
-  const zs = [front - 1.05, front - 2.90, front - 4.75];
+  const zs = [front - 1.25, front - 4.35];
   for (const x of xs) for (const z of zs) {
     box(M.pot, x, 0.32, z, 1.10, 0.28, 1.18);
     box(M.potRim, x, 0.465, z, 1.15, 0.035, 1.23);
@@ -200,7 +217,8 @@ function interiorBeds(M, front, aquatic, B) {
         box(M.green, px, 0.72, pz, 0.014, 0.43, 0.014);
         flower(M, px, 0.93, pz, 0.14, false);
       }
-      for (const s of [-1, 1]) cylinder(M.stone, x + s * 0.37, 0.55, z + 0.34, 0.11, 0.12, { seg: 7, res: 5 });
+      cylinder(M.stone, x + 0.37, 0.55, z + 0.34, 0.11, 0.12, { seg: 7, res: 5 });
+      flower(M, x, 0.93, z, 0.14, false);
     }
   }
   // A subdued tile walk preserves a legible open aisle through the room.
@@ -233,10 +251,7 @@ function roof(M, W, H, eave, front, back, B) {
   const hoops = B ? 8 : 7;
   for (let j = 0; j < hoops; j++) {
     const z = back + 0.075 + (front - back - 0.15) * j / (hoops - 1);
-    for (let i = 0; i < 16; i++) {
-      const a = Math.PI * i / 16, b = Math.PI * (i + 1) / 16;
-      roofRib(M.frame, radius * Math.cos(a), eave + rise * Math.sin(a), radius * Math.cos(b), eave + rise * Math.sin(b), z);
-    }
+    roofHoop(M.frame, radius, eave, rise, z);
   }
   box(M.frame, 0, H - RIB / 2, (front + back) / 2, RIB, RIB, front - back);
   for (const s of [-1, 1]) {

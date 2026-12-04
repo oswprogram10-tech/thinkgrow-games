@@ -183,14 +183,14 @@ export default async function make(row) {
 
   // A small planted trough rests on the original podium terrace. Its bracket
   // meets the curtain wall; it does not enlarge or replace the original roof.
-  const planterX=tx+tw*.26, planterZ=tf+.17;
-  B(startup?m.accent:m.clay,planterX,2.73,planterZ,.95,.22,.28);
-  B(m.stone,planterX,2.845,planterZ,1.0,.04,.31);
-  for(const x of [planterX-.34,planterX+.34]) B(m.metal,x,2.68,tf+.075,.055,.12,.15);
+  const planterX=tx+tw*.26, planterZ=tf+.24;
+  B(startup?m.accent:m.clay,planterX,2.67,planterZ,.95,.22,.28);
+  B(m.stone,planterX,2.785,planterZ,1.0,.04,.31);
+  for(const x of [planterX-.34,planterX+.34]) B(m.metal,x,2.62,tf+.075,.055,.12,.15);
   for(let i=0;i<4;i++) {
     const x=planterX-.32+i*.21;
-    C(m.green,x,2.93,planterZ,.023,.17);
-    soft(i%2?m.mint:m.green,x,3.02+(i%2)*.045,planterZ,.19,.23,.20,.04);
+    C(m.green,x,2.87,planterZ,.023,.17);
+    soft(i%2?m.mint:m.green,x,2.96+(i%2)*.045,planterZ,.19,.23,.20,.04);
   }
 
   if(startup) {
