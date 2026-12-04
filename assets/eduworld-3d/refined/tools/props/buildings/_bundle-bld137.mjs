@@ -159,7 +159,7 @@ function roofShell(M, row, expanded, D) {
   if (expanded) {
     roundedBox(M.roof, D.cx, row.h - 0.0433, center, D.roofW, 0.0866, 0.10, 0.018, { seg: 1, res: 20 });
     for (const z of [D.roofBack, D.roofFront]) {
-      box(M.gutter, D.cx, D.eave - 0.055, z + (z < center ? -0.045 : 0.045), D.roofW, 0.12, 0.09);
+      box(M.gutter, D.cx, D.eave - 0.055, z, D.roofW, 0.12, 0.09);
     }
   } else {
     for (const s of [-1, 1]) box(M.gutter, D.cx + s * (D.roofW / 2 - 0.045), D.eave - 0.04, (D.roofBack + D.roofFront) / 2, 0.09, 0.09, D.roofFront - D.roofBack);
@@ -204,7 +204,7 @@ function framedWindow(M, x, y, z, w, h, facing) {
   part(M.glass, 0, 0, 0.083, w - frame * 2, h - frame * 2, 0.026);
   part(M.trim, 0, 0, 0.115, 0.035, h - frame * 2, 0.024);
   part(M.trim, 0, -h * 0.04, 0.115, w - frame * 2, 0.035, 0.024);
-  part(M.trim, 0, -h / 2 - 0.005, 0.07, w + 0.09, 0.07, 0.19);
+  part(M.trim, 0, -h / 2 - 0.005, 0.10, w + 0.09, 0.07, 0.19);
 
   // Reception shelves and ball baskets are physically behind the original opaque panes.
   part(M.wood, 0, -h / 2 + 0.13, -0.22, w * 0.7, 0.055, 0.24);
@@ -289,7 +289,6 @@ function entranceBlock(M, row, expanded, D) {
     box(M.entry, ex, 2.42, D.entryCZ + s * D.entryRoofD / 2, D.entryRoofW, 0.28, 0.10);
   }
   box(M.canopy, ex, 2.115, ez + 0.10, D.entryW + 0.25, 0.13, 0.70);
-  box(M.canopy, ex, 2.07, ez + 0.44, D.entryW + 0.25, 0.13, 0.02);
   for (const x of windows) box(M.trim, x, 2.039, ez + 0.05, 0.43, 0.018, 0.11);
 
   const signW = expanded ? 4.35 : 3.55, signY = 2.79;
@@ -372,16 +371,16 @@ function rooftopDetails(M, row, expanded, D, roof) {
     const x = -3.61917, z = -2.63612, y = roof.topAt(z);
     const angle = Math.atan(roof.derivative(z)) * 180 / Math.PI;
     const hatch = box(M.trim, 0, 0.045, 0, 0.90, 0.09, 0.585);
-    transform(hatch, { rotX: angle, move: [x, y + 0.005, z] });
+    transform(hatch, { rotX: -angle, move: [x, y + 0.005, z] });
     const lid = box(M.entry, 0, 0.099, 0, 0.72, 0.018, 0.43);
-    transform(lid, { rotX: angle, move: [x, y + 0.005, z] });
+    transform(lid, { rotX: -angle, move: [x, y + 0.005, z] });
   }
   const x = expanded ? 3.80 : 3.85, z = -3.50;
   const q = roof.alongX ? z : x, y = roof.topAt(q);
   const slope = roof.derivative(q), angle = Math.atan(slope) * 180 / Math.PI;
   const stem = cylinder(M.gutter, 0, 0.105, 0, 0.105, 0.21, { seg: 8, res: 1 });
   const cap = box(M.roof, 0, 0.205, 0, 0.29, 0.055, 0.29);
-  for (const part of [stem, cap]) transform(part, { ...(roof.alongX ? { rotX: angle } : { rotZ: angle }), move: [x, y + 0.003, z] });
+  for (const part of [stem, cap]) transform(part, { ...(roof.alongX ? { rotX: -angle } : { rotZ: angle }), move: [x, y + 0.003, z] });
 }
 
 export default async function make(row) {
