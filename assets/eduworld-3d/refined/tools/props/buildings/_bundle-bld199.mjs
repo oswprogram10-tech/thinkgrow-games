@@ -142,14 +142,14 @@ function bench(m, x, z, angle = 0) {
 function acUnit(m, x, back, y) {
   localParts(x, back, 180, () => {
     for (const s of [-1, 1]) {
-      box(m.metal, s * 0.29, y - 0.28, 0.13, 0.035, 0.035, 0.31);
+      box(m.metal, s * 0.29, y - 0.28, 0.1, 0.035, 0.035, 0.23);
       box(m.metal, s * 0.29, y - 0.16, 0.025, 0.035, 0.25, 0.035);
     }
-    roundedBox(m.trim, 0, y, 0.15, 0.83, 0.5, 0.27, 0.035, soft);
-    cylinder(m.metal, -0.17, y, 0.291, 0.18, 0.016, { axis: 'z', seg: 12, res: 2 });
-    cylinder(m.steel, -0.17, y, 0.305, 0.05, 0.016, { axis: 'z', seg: 8, res: 2 });
-    for (let i = -2; i <= 2; i++) box(m.steel, -0.17, y + i * 0.055, 0.313, 0.3, 0.011, 0.012);
-    for (let i = 0; i < 5; i++) box(m.metal, 0.23, y - 0.14 + i * 0.07, 0.291, 0.2, 0.014, 0.012);
+    roundedBox(m.trim, 0, y, 0.11, 0.83, 0.5, 0.18, 0.035, soft);
+    cylinder(m.metal, -0.17, y, 0.207, 0.18, 0.016, { axis: 'z', seg: 12, res: 2 });
+    cylinder(m.steel, -0.17, y, 0.22, 0.05, 0.016, { axis: 'z', seg: 8, res: 2 });
+    for (let i = -2; i <= 2; i++) box(m.steel, -0.17, y + i * 0.055, 0.231, 0.3, 0.011, 0.012);
+    for (let i = 0; i < 5; i++) box(m.metal, 0.23, y - 0.14 + i * 0.07, 0.207, 0.2, 0.014, 0.012);
     box(m.trim, 0.46, y - 0.33, 0.05, 0.03, 0.6, 0.035);
   });
 }
@@ -266,5 +266,5 @@ export default async function make(row) {
   box(m.metal, row.entrance.x + 0.59, 1.62, wallFront + 0.07, 0.16, 0.2, 0.12);
   box(m.light, row.entrance.x + 0.59, 1.61, wallFront + 0.137, 0.1, 0.115, 0.018);
 
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };
 }
