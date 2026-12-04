@@ -38,7 +38,9 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': file.endsWith('.html') ? 'text/html' : 'text/javascript' });
   if (file.endsWith('/ev.html')) {
     // Nothing in the shared viewer is edited on disk.
-    res.end(fs.readFileSync(file, 'utf8').replace('4/3,.05,50)', '4/3,.05,250)'));
+    res.end(fs.readFileSync(file, 'utf8')
+      .replace('4/3,.05,50)', '4/3,.05,250)')
+      .replace('PerspectiveCamera(32,', 'PerspectiveCamera(d > 40 ? 39 : 32,'));
   } else fs.createReadStream(file).pipe(res);
 });
 

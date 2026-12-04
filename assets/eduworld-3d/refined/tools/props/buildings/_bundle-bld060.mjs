@@ -34,13 +34,13 @@ function atlas(mat, tile, cols, rows, x, y, z, w, h, facing = '+z') {
   return p;
 }
 
-function weld(part) {
+function weld(part, normalPrecision = null) {
   // Keep the 24 vertices of boxes: their faces retain flat normals. Curves and
   // tiny swept trims share their original positions and average their normals.
   if (part.positions.length / 3 <= 26) return part;
   const positions = [], normals = [], uvs = [], indices = [], map = new Map(), remap = [];
   for (let i = 0; i < part.positions.length; i += 3) {
-    const key = part.positions.slice(i, i + 3).map(v => v.toFixed(5)).join(',');
+    const key = [...part.positions.slice(i, i + 3).map(v => v.toFixed(5)), ...(normalPrecision === null ? [] : part.normals.slice(i, i + 3).map(v => v.toFixed(normalPrecision)))].join(',');
     if (!map.has(key)) {
       map.set(key, positions.length / 3); positions.push(...part.positions.slice(i, i + 3)); normals.push(0, 0, 0); uvs.push(...part.uvs.slice(i / 3 * 2, i / 3 * 2 + 2));
     }
@@ -69,8 +69,12 @@ function shell(row, index, materials) {
     if (i === C.pane || C.move.includes(i)) for (let k = 2; k < part.positions.length; k += 3) part.positions[k] += doorShift;
     if (i === C.housing) for (let k = 2; k < part.positions.length; k += 3) if (part.positions[k] > part.center[2]) part.positions[k] += doorShift;
     for (let k = 0; k < part.positions.length; k++) part.positions[k] = (part.positions[k] - center[k % 3]) * scale[k % 3];
+    // Shanghai's original shallow threshold must end inside the same footprint
+    // after moving its door from the old setback to the catalog entrance.
+    if (index === 1 && i === 14) for (let k = 2; k < part.positions.length; k += 3) part.positions[k] = Math.min(row.d / 2, part.positions[k]);
     part.material = cache.get(key); part.box = bounds(part.positions);
-    const compact = weld(part); compact.box = bounds(compact.positions);
+    // Keep the glass facets that reveal the Shanghai twist and Lotte crown.
+    const compact = weld(part, index === 1 && i === 7 ? 1 : index === 3 && (i === 48 || i === 49) ? 5 : null); compact.box = bounds(compact.positions);
     allParts().push(compact);
     parts[i] = compact;
   });
@@ -129,11 +133,12 @@ function entrance(row, index, M, wall) {
   // Door sconces and a retained-jamb number plate.
   for (const side of [-1, 1]) {
     const lx = x + side * (short ? .70 : .78), ly = short ? 2.10 : 1.98;
-    box(M.navy, lx, ly, z - .065, .11, .19, .12);
-    box(M.light, lx, ly, z + .004, .075, .13, .025);
+    box(M.navy, lx, ly, z + .041, .11, .19, .048);
+    box(M.light, lx, ly, z + .074, .075, .13, .018);
   }
-  box(M.navy, x + (short ? .70 : .78), 1.65, z - .002, .22, .17, .035);
-  atlas(M.info, index, 4, 4, x + (short ? .70 : .78), 1.65, z + .019, .20, .15);
+  box(M.navy, x + (short ? .70 : .78), 1.65, z + .056, .22, .17, .015);
+  atlas(M.info, index, 4, 4, x + (short ? .70 : .78), 1.65, z + .066, .20, .15);
+  for (const dx of [-.16, .16]) for (const y of [.99, 1.33]) box(M.steel, dx, y + (short ? .08 : index === 0 ? .02 : 0), z + .020, .025, .025, .046);
   // Low-information notices remain at the entrance, clear of the glass pane.
   atlas(M.info, 14, 4, 4, -.34, 1.84, z + .004, .15, .12);
   const px = -Math.min(row.w * .29, 1.95), bz = Math.min(row.d / 2 - .205, z - .035), floor = index === 0 ? 0 : index === 3 ? .14 : .16;
@@ -228,5 +233,5 @@ export default async function make(row) {
   entrance(row, index, M, wall);
   services(row, index, M, wall);
   if (index === 2) taipeiFrames(parts, M);
-  return { materials, textures: await makeTextures() };
+  return { materials, textures: await makeTextures(), bake: { strength: .15 } };
 }

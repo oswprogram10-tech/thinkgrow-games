@@ -94,6 +94,46 @@ function wallZ(source, x, y, front = false) {
   return found;
 }
 
+const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
+function surfaceStrip(material, points, normal) {
+  const positions = points.flatMap(p => p.map((v, k) => v + normal[k] * .007));
+  const a = points[1].map((v, k) => v - points[0][k]), b = points[2].map((v, k) => v - points[0][k]);
+  const cross = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const forward = cross.reduce((sum, v, k) => sum + v * normal[k], 0) > 0;
+  allParts().push({ material, positions, normals: points.flatMap(() => normal), uvs: [0, 0, 1, 0, 1, 1, 0, 1],
+    indices: forward ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2], box: bounds(positions), decal: true });
+}
+
+function facadeMullions(n, source, M) {
+  const selected = source.filter(p => !p.entry && p.box.max[1] > 2.5 && (
+    n === 14 ? p.sourceMaterial === 0 && p.color[0] < .5 : p.sourceMaterial === 2 && p.color[0] > .3
+  ));
+  for (const p of selected) for (let i = 0; i + 5 < p.indices.length; i += 6) {
+    const corners = [], ids = p.indices.slice(i, i + 6);
+    for (const index of ids) {
+      const v = p.positions.slice(index * 3, index * 3 + 3);
+      if (!corners.some(q => q.every((a, k) => Math.abs(a - v[k]) < 1e-5))) corners.push(v);
+    }
+    if (corners.length !== 4) continue;
+    const lowY = Math.min(...corners.map(c => c[1])), highY = Math.max(...corners.map(c => c[1]));
+    if (highY - lowY < .5) continue;
+    const low = corners.filter(v => Math.abs(v[1] - lowY) < 1e-5), high = corners.filter(v => Math.abs(v[1] - highY) < 1e-5);
+    if (low.length !== 2 || high.length !== 2) continue;
+    const a = low[0], b = low[1];
+    const distance = (q, r) => Math.hypot(q[0] - r[0], q[2] - r[2]);
+    if (distance(a, b) < .8) continue;
+    const d = distance(a, high[0]) < distance(a, high[1]) ? high[0] : high[1], c = high.find(v => v !== d);
+    const normal1 = p.normals.slice(ids[0] * 3, ids[0] * 3 + 3), normal2 = p.normals.slice(ids[3] * 3, ids[3] * 3 + 3);
+    if (Math.abs(normal1[1]) > .4 || Math.abs(normal2[1]) > .4) continue;
+    // Split each mullion at the source diagonal, so it hugs both triangles of a twisted pane.
+    for (const t of n === 16 || n === 15 ? [1 / 3, 2 / 3] : [.25, .5, .75]) {
+      const dt = .0105 / distance(a, b), left = t - dt, right = t + dt;
+      surfaceStrip(M.frame, [mix(a, b, left), mix(a, b, right), mix(a, c, right), mix(a, c, left)], normal1);
+      surfaceStrip(M.frame, [mix(a, c, left), mix(a, c, right), mix(d, c, right), mix(d, c, left)], normal2);
+    }
+  }
+}
+
 function plant(M, x, floor, z, height = .56) {
   cyl(M.clay, x, floor + .11, z, .135, .22);
   cyl(M.sand, x, floor + .224, z, .15, .035);
@@ -189,10 +229,13 @@ export default async function make(row) {
   for (const key of ['ivory', 'mint', 'sand', 'clay', 'steel', 'brass']) flat(key, P[key]);
   flat('accent', P[look.accent]); flat('soft', P[look.soft]); flat('stone', P.warmGrey);
   flat('dark', P.charcoal); flat('leaf', P.teal); flat('lamp', P.butter);
+  M.frame = materials.length;
+  materials.push({ name: 'Slim facade mullions', color: n === 16 || n === 15 ? [.9473065, .8713671, .7083758, 1] : [.6307572, .7230551, .6938718, 1] });
   for (const [key, texture] of [['sign', 0], ['atlas', 1], ['wood', 2], ['tile', 3]]) {
     M[key] = materials.length; materials.push({ name: key, texture });
   }
   entryDetails(row, look, n, source, M);
   services(row, source, M);
-  return { materials, textures: await texturesForBundle(), bake: { strength: .55 } };
+  facadeMullions(n, source, M);
+  return { materials, textures: await texturesForBundle(), bake: { strength: .15 } };
 }

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-landmark-sky-10-v1": {
+  "file": "ew3d-landmark-sky-10-v1.glb",
+  "refines": "660a1aa9094303acf75ce8364b9f71e99cdb3bc80aad14671faf17b3567f41ad",
+  "role": "building",
+  "path": "assets/library/buildings/landmarks-64/SKY-10/ew3d-landmark-sky-10-v1.glb"
+ }
+}
