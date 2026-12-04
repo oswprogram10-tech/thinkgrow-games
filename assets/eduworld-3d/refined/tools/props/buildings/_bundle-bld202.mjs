@@ -1,4 +1,4 @@
-import { allParts, box, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, box, cylinder, decal, prism, transform } from '../../kit.mjs';
 import { drawing, PALETTE as P } from '../../style.mjs';
 
 const rgba = (c) => [...c.map((v) => v / 255), 1];
@@ -59,21 +59,29 @@ function windowAt(m, x, z, y, width, height, facing = '+z', scene = 0) {
   });
 }
 
-function frontDoor(m, x, front, zMin, zMax, tall) {
+function frontDoor(m, x, front, doorZ, zMin, zMax, tall) {
   const bottom = 0.13, height = tall ? 1.89 : 1.84, centerY = bottom + height / 2;
-  box(m.trim, x, centerY, front + 0.032, 1.02, height + 0.12, 0.09);
-  box(m.door, x, centerY, front + 0.083, 0.82, height, 0.052);
-  for (const s of [-1, 1]) box(m.doorTrim, x + s * 0.30, centerY, front + 0.115, 0.035, height - 0.18, 0.018);
-  box(m.doorTrim, x, bottom + 0.58, front + 0.12, 0.66, 0.028, 0.018);
-  box(m.brass, x + 0.25, 1.03, front + 0.128, 0.038, 0.15, 0.035);
-  box(m.trim, x, bottom - 0.035, front + 0.025, 1.10, 0.08, 0.11);
-  box(m.stone, x, 0.055, (front + zMax) / 2, 1.08, 0.11, zMax - front);
-  box(m.mat, x, 0.119, (front + zMax) / 2, 0.72, 0.012, Math.max(0.08, zMax - front - 0.06));
+  // The entrance projects in front of the original wall line. Short returns keep
+  // the catalog door position while leaving the storefront canopy over the wall.
+  const returnDepth = Math.max(0, doorZ - front);
+  if (returnDepth > 0.01) {
+    for (const s of [-1, 1]) box(m.wall, x + s * 0.455, centerY, (front + doorZ) / 2, 0.08, height, returnDepth);
+    box(m.trim, x, bottom + height + 0.02, (front + doorZ) / 2, 0.98, 0.08, returnDepth + 0.04);
+  }
+  box(m.trim, x, centerY, doorZ + 0.032, 1.02, height + 0.12, 0.09);
+  box(m.door, x, centerY, doorZ + 0.083, 0.82, height, 0.052);
+  for (const s of [-1, 1]) box(m.doorTrim, x + s * 0.30, centerY, doorZ + 0.115, 0.035, height - 0.18, 0.018);
+  box(m.doorTrim, x, bottom + 0.58, doorZ + 0.12, 0.66, 0.028, 0.018);
+  box(m.brass, x + 0.25, 1.03, doorZ + 0.128, 0.038, 0.15, 0.035);
+  box(m.trim, x, bottom - 0.035, doorZ + 0.025, 1.10, 0.08, 0.11);
+  const stepDepth = Math.max(0.08, zMax - doorZ);
+  box(m.stone, x, 0.055, doorZ + stepDepth / 2, 1.08, 0.11, stepDepth);
+  box(m.mat, x, 0.119, doorZ + stepDepth / 2, 0.72, 0.012, Math.max(0.08, stepDepth - 0.06));
   // A warm porch lamp and a small open-hours plaque sit just beside the door.
-  box(m.metal, x + 0.61, 1.86, front + 0.07, 0.12, 0.045, 0.16);
-  box(m.light, x + 0.61, 1.79, front + 0.13, 0.10, 0.11, 0.045);
-  box(m.signEdge, x + 0.62, 1.56, front + 0.072, 0.28, 0.16, 0.055);
-  crop(decal(m.sign, x + 0.62, 1.56, front + 0.102, 0.25, 0.13, '+z'), 0, 152, 512, 38);
+  box(m.metal, x + 0.61, 1.86, doorZ + 0.07, 0.12, 0.045, 0.16);
+  box(m.light, x + 0.61, 1.79, doorZ + 0.13, 0.10, 0.11, 0.045);
+  box(m.signEdge, x + 0.62, 1.56, doorZ + 0.072, 0.28, 0.16, 0.055);
+  crop(decal(m.sign, x + 0.62, 1.56, doorZ + 0.102, 0.25, 0.13, '+z'), 0, 152, 512, 38);
 }
 
 function rearDoor(m, x, back, zMin) {
@@ -159,10 +167,10 @@ function signSvg(isModel, colors, tall) {
 }
 
 function colorsFor(isModel, tall) {
-  if (!isModel && !tall) return { wall: [239, 223, 179], roof: [48, 63, 68], roofEdge: [65, 82, 88], canopy: [108, 139, 87], stripe: [245, 233, 198], door: [30, 101, 82], sign: [52, 112, 97], signInner: [37, 86, 77], goods: [228, 139, 83], accent: [236, 199, 106], trim: [248, 239, 214] };
-  if (!isModel && tall) return { wall: [219, 231, 187], roof: [43, 56, 69], roofHip: [30, 42, 50], roofEdge: [48, 64, 77], canopy: [156, 76, 55], stripe: [247, 218, 180], door: [19, 83, 88], sign: [43, 91, 91], signInner: [30, 70, 79], goods: [238, 180, 82], accent: [207, 132, 164], trim: [248, 239, 214] };
-  if (isModel && !tall) return { wall: [211, 209, 236], roof: [48, 63, 76], roofEdge: [60, 79, 102], canopy: [63, 117, 153], stripe: [241, 232, 211], door: [41, 69, 122], sign: [80, 91, 143], signInner: [55, 68, 117], goods: [221, 102, 85], accent: [221, 174, 71], trim: [246, 239, 220] };
-  return { wall: [239, 201, 171], roof: [46, 54, 71], roofHip: [30, 39, 52], roofEdge: [50, 59, 78], canopy: [146, 66, 77], stripe: [248, 222, 197], door: [94, 47, 77], sign: [105, 63, 100], signInner: [76, 48, 85], goods: [77, 147, 168], accent: [229, 171, 80], trim: [249, 234, 212] };
+  if (!isModel && !tall) return { wall: [239, 223, 179], roof: [38, 49, 54], roofEdge: [55, 69, 72], canopy: [140, 170, 100], stripe: [245, 233, 198], door: [20, 78, 64], sign: [54, 116, 82], signInner: [39, 88, 66], goods: [228, 139, 83], accent: [236, 199, 106], trim: [248, 239, 214] };
+  if (!isModel && tall) return { wall: [219, 231, 187], roof: [36, 47, 57], roofHip: [31, 39, 46], roofEdge: [49, 61, 68], canopy: [196, 98, 72], stripe: [247, 218, 180], door: [16, 69, 72], sign: [54, 116, 82], signInner: [39, 88, 66], goods: [238, 180, 82], accent: [207, 132, 164], trim: [248, 239, 214] };
+  if (isModel && !tall) return { wall: [211, 209, 236], roof: [38, 49, 59], roofEdge: [52, 65, 75], canopy: [140, 170, 100], stripe: [241, 232, 211], door: [33, 58, 106], sign: [54, 116, 82], signInner: [39, 88, 66], goods: [221, 102, 85], accent: [221, 174, 71], trim: [246, 239, 220] };
+  return { wall: [239, 201, 171], roof: [38, 47, 60], roofHip: [31, 38, 48], roofEdge: [50, 61, 72], canopy: [196, 98, 72], stripe: [248, 222, 197], door: [75, 34, 68], sign: [54, 116, 82], signInner: [39, 88, 66], goods: [77, 147, 168], accent: [229, 171, 80], trim: [249, 234, 212] };
 }
 
 export default async function make(row) {
@@ -200,7 +208,10 @@ export default async function make(row) {
   m.light = mat('Warm entrance light', [250, 215, 133]);
   m.goods = mat('Colourful shop stock', c.goods);
 
-  const front = row.entrance?.z ?? D / 2;
+  const doorZ = row.entrance?.z ?? D / 2;
+  // Original wall fronts sit behind the projecting entrance. The A forms have
+  // a short return, while the taller B forms have the deeper shop canopy.
+  const front = doorZ - (tall ? 0.46 : 0.21);
   const zMax = D / 2, zMin = -D / 2;
   const back = zMin + 0.30;
   const bodyW = W - 0.44, bodyD = front - back;
@@ -234,7 +245,7 @@ export default async function make(row) {
       for (let i = 0; i < 3; i++) box(m.metal, x - 0.08 + i * 0.08, 2.99, 1.51, 0.018, 0.10, 0.012);
     }
   } else {
-    // The B form keeps the original rooftop deck, raised central room, and hip roof.
+    // The B form keeps the original rooftop deck and raised central room.
     box(m.roof, 0, 4.10, 0, W, 0.16, D);
     for (const s of [-1, 1]) {
       box(m.wall, s * (W / 2 - 0.055), 4.34, 0, 0.11, 0.32, D);
@@ -248,7 +259,10 @@ export default async function make(row) {
     // Small roof-room louver, set forward of the wall and away from the roof plane.
     box(m.shadow, 0, 4.65, rz + rd / 2 + 0.014, 0.62, 0.23, 0.025);
     for (let i = 0; i < 4; i++) box(m.metal, 0, 4.57 + i * 0.055, rz + rd / 2 + 0.033, 0.52, 0.014, 0.012);
-    hipRoof(m, 0, rz, rw + 0.32, rd + 0.32, 4.98, H, m.roofHip);
+    // Its roof is a left-right gable with cream triangular ends and dark slate slopes.
+    const roofEave = 4.98;
+    prism(m.roofHip, m.wall, 0, roofEave, rz, rw + 0.32, rd + 0.32,
+      Math.max(0.08, H - roofEave - 0.04), { ridge: 'x', slab: 0.08, res: 0 });
     // Two low rooftop vents and one capped service duct sit on the flat deck.
     for (const x of [-1.63, 1.63]) {
       box(m.roofEdge, x, 4.29, -0.90, 0.38, 0.22, 0.42);
@@ -294,7 +308,7 @@ export default async function make(row) {
   windowAt(m, -0.92, back, tall ? 3.35 : 1.35, 0.85, tall ? 0.72 : 0.95, '-z', 1);
 
   // The front and delivery doors stay separate, framed, dark, and stepped.
-  frontDoor(m, row.entrance?.x ?? 0, front, zMin, zMax, tall);
+  frontDoor(m, row.entrance?.x ?? 0, front, doorZ, zMin, zMax, tall);
   rearDoor(m, -bodyW * 0.28, back, zMin);
 
   if (tall) {
