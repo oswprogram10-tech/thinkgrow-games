@@ -203,7 +203,21 @@ function windowDisplay(M, pane, seafood) {
   });
 }
 
-function canopyDetails(M, canopy, extended) {
+function shutterHousings(M, panes, shell) {
+  for (const pane of panes.filter(p => p.box.max[1] < 2)) {
+    const facing = span(pane, 0) < .10 ? '+x' : '+z';
+    const w = facing === '+z' ? span(pane, 0) : span(pane, 2);
+    const x = facing === '+z' ? middle(pane, 0) : shell.max[0];
+    const z = facing === '+z' ? shell.max[2] : middle(pane, 2);
+    local(x, pane.box.max[1] + .115, z, facing, () => {
+      roundedBox(M.trim, 0, 0, .065, w + .16, .10, .13, .012, soft);
+      box(M.steel, 0, -.022, .135, w + .08, .016, .01);
+      for (const s of [-1, 1]) box(M.accent, s * (w / 2 + .06), 0, .137, .025, .05, .012);
+    });
+  }
+}
+
+function canopyDetails(M, canopy, sideCanopy, extended) {
   const b = canopy.box, w = span(canopy, 0), n = Math.floor(w / .39), step = w / n;
   // The slab retains its exact original dimensions and green/red colour.
   for (let i = 0; i < n; i++) {
@@ -219,6 +233,17 @@ function canopyDetails(M, canopy, extended) {
   if (extended) for (const s of [-1, 1]) {
     // Small foot cuffs leave the original 10 cm posts visibly unchanged.
     box(M.gold, middle(canopy, 0) + s * (w / 2 - .10), .06, b.max[2] - .10, .10, .12, .10);
+  }
+  if (sideCanopy) {
+    const side = sideCanopy.box, end = Math.min(side.max[2], b.min[2] - .012);
+    const count = Math.floor((end - side.min[2]) / .39), spacing = (end - side.min[2]) / count;
+    for (let i = 0; i < count; i++) {
+      const z = side.min[2] + spacing * (i + .5);
+      decal(M.trim, middle(sideCanopy, 0), side.max[1] + .004, z,
+        span(sideCanopy, 0) - .025, .085, 'up');
+      box(i % 2 ? M.trim : sideCanopy.material, side.max[0] - .016, side.min[1] - .026,
+        z, .032, .052, spacing - .012);
+    }
   }
 }
 
@@ -310,7 +335,13 @@ function services(M, row, shell, rearDoor, extended) {
     for (const y of [.38, top - .30]) box(M.steel, x, y, rear - .028, .07, .04, .056);
     box(M.accent, x, .12, rear - .062, .054, .054, .09);
     box(M.accent, x, top - .045, rear - .025, .054, .054, .10);
+    const roofRear = -row.d / 2 + (extended ? .055 : .035), pipeZ = rear - .045;
+    box(M.accent, x, top - .05, (roofRear + pipeZ) / 2, .054, .054, pipeZ - roofRear + .025);
+    if (extended) box(M.accent, x, top + .035, roofRear, .054, .17, .054);
   }
+  // Gutters overlap the existing eave/parapet edges by a few millimetres.
+  box(M.accent, (left + right) / 2, top - (extended ? -.085 : .04),
+    -row.d / 2 + (extended ? .055 : .035), right - left + .10, .055, .055);
   const x = middle(rearDoor, 0), dz = rearDoor.box.min[2];
   box(M.base, x, .06, (dz - row.d / 2) / 2, .83, .12, dz + row.d / 2 - .012);
   label(M, 'service', x, 1.39, dz - .006, .54, .10, '-z');
@@ -364,6 +395,7 @@ export default async function make(row) {
   const sign = source.find(p => green(p) && p.box.min[1] > 2);
   const canopy = source.find(p => p.sourceMaterial === 1 && span(p, 0) > 4 && p.box.min[2] > 0 &&
     p.box.min[1] > 1.8 && p.box.max[1] < 2.4);
+  const sideCanopy = extended ? source.find(p => p.sourceMaterial === 1 && near(p.color[0], .4851) && span(p, 0) < 1) : null;
   const stall = source.find(p => p.sourceMaterial === 1 && near(p.color[0], .6172) &&
     span(p, 0) > 1 && p.box.min[1] > .09 && p.box.max[1] < .66);
   const rearDoor = source.find(p => green(p) && p.box.min[2] < shell.min[2] && p.box.max[1] < 2);
@@ -392,9 +424,10 @@ export default async function make(row) {
     if (p.sourceMaterial === 2 && near(p.color[0], .3467)) panes.push(p);
   }
   entrance(M, row, shell);
-  canopyDetails(M, canopy, extended);
+  canopyDetails(M, canopy, sideCanopy, extended);
   signDetails(M, row, sign, canopy, shell, seafood, extended);
   for (const pane of panes) windowDisplay(M, pane, seafood);
+  shutterHousings(M, panes, shell);
   marketStall(M, stall, source, seafood);
   // A washable wall finish and a few small street objects fit inside the
   // existing footprint; the original foundation is the only building slab.
