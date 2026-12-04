@@ -10,13 +10,28 @@ const soft = { seg: 1, res: 10 };
 const dimensions = p => p.box.max.map((v, k) => v - p.box.min[k]);
 const centre = p => p.box.max.map((v, k) => (v + p.box.min[k]) / 2);
 
+function pendant(material, x, y, z) {
+  // Eight sides, with a solid warm underside; the top touches its suspension.
+  const positions = [], normals = [], uvs = [], indices = [];
+  for (let i = 0; i <= 8; i++) {
+    const a = i / 8 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    const n = Math.hypot(0.15, 0.075);
+    positions.push(x + c * 0.14, y - 0.075, z + s * 0.14, x + c * 0.065, y + 0.075, z + s * 0.065);
+    normals.push(c * 0.15 / n, 0.075 / n, s * 0.15 / n, c * 0.15 / n, 0.075 / n, s * 0.15 / n);
+    uvs.push(i / 8, 1, i / 8, 0);
+    if (i < 8) { const k = i * 2; indices.push(k, k + 1, k + 3, k, k + 3, k + 2); }
+  }
+  allParts().push({ material, positions, normals, uvs, indices,
+    box: { min: [x - 0.14, y - 0.075, z - 0.14], max: [x + 0.14, y + 0.075, z + 0.14] } });
+}
+
 export async function makeShop(row, kind) {
   const bedding = kind === 'bedding', expanded = /-b-v1$/.test(row.short || row.id);
   const original = sourceParts(row.short || row.id.replace('model:ew3d-', ''));
   const mainWall = original.find(p => p.sourceMaterial === 0 && p.originalColor[0] > 0.8
     && p.originalColor[0] < 0.9 && dimensions(p)[1] > 2);
   if (!mainWall) throw new Error('Missing shop shell');
-  const [ww, wh, wd] = dimensions(mainWall), [wx, , wz] = centre(mainWall);
+  const [ww, , wd] = dimensions(mainWall), [wx, , wz] = centre(mainWall);
   const left = mainWall.box.min[0], right = mainWall.box.max[0];
   const front = mainWall.box.max[2], back = mainWall.box.min[2], top = mainWall.box.max[1];
   const ex = row.entrance.x, ez = row.entrance.z;
@@ -31,7 +46,9 @@ export async function makeShop(row, kind) {
   mat('door', { color: bedding && expanded ? [0.255, 0.14, 0.22, 1] : [0.138, 0.262, 0.227, 1] });
   mat('signBase', { color: bedding ? [0.12, 0.115, 0.19, 1] : [0.138, 0.262, 0.227, 1] });
   mat('canopy', { color: expanded ? [0.485, 0.159, 0.089, 1] : [0.283, 0.366, 0.181, 1] });
-  mat('roof', { texture: 3, color: [0.26, 0.36, 0.40, 1] });
+  // Match the source slate's linear colour after the shared tile texture's
+  // average tint and the light 0.15 shade bake have both been applied.
+  mat('roof', { texture: 3, color: [0.309, 0.434, 0.463, 1] });
   mat('roofEdge', { color: [0.122, 0.178, 0.202, 1] });
   mat('glass', { color: [0.347, 0.624, 0.558, 1] });
   mat('wood', { texture: 4, color: [0.87, 0.86, 0.75, 1] });
@@ -42,7 +59,7 @@ export async function makeShop(row, kind) {
   mat('leaf', { color: colour(P.teal, 0.44) });
   mat('pot', { color: colour(P.clay, 0.8) });
   mat('soil', { color: colour(P.charcoal, 0.3) });
-  mat('fabric', { color: colour(bedding ? (expanded ? P.blush : P.lilac) : P.butter) });
+  mat('fabric', { color: colour(bedding ? (expanded ? P.blush : P.lilac) : (expanded ? P.peach : P.butter)) });
   mat('linen', { color: colour(P.ivory) });
   mat('brick', { texture: 5 });
   mat('sign', { texture: 0 });
@@ -73,7 +90,7 @@ export async function makeShop(row, kind) {
       material = y > 2 && y < 3.2 ? M.signBase : M.door;
       if (material === M.signBase) sign = p;
     } else if (c[0] < 0.2) {
-      material = M.roof;
+      material = h <= 0.14 && (w < 0.15 || d < 0.15) ? M.roofEdge : M.roof;
     } else if (c[0] > 0.6 && c[2] < 0.2) {
       if (z > front && x > ex - 0.5 && x < ex + 0.5 && y < 1.6) continue;
       material = c[0] > 0.64 ? M.brass : M.wood;
@@ -100,11 +117,11 @@ export async function makeShop(row, kind) {
   box(M.render, ex, 1.69, front + depth / 2, 0.9, 0.09, depth + 0.02);
   box(M.trim, ex, 1.665, ez - 0.01, 0.88, 0.075, 0.07);
   box(M.door, ex, 0.895, ez - 0.025, 0.748, 1.43, 0.05);
-  for (const sx of [-1, 1]) box(M.brass, ex + sx * 0.253, 0.88, ez + 0.006, 0.018, 1.19, 0.012);
+  for (const sx of [-1, 1]) box(M.brass, ex + sx * 0.253, 0.88, ez + 0.003, 0.018, 1.19, 0.012);
   box(M.brass, ex + 0.26, 0.9, ez + 0.028, 0.027, 0.28, 0.042);
   box(M.stone, ex, 0.04, ez + 0.05, 0.98, 0.08, 0.3);
-  box(M.trim, ex, 0.11, ez - 0.015, 0.9, 0.06, 0.23);
-  box(M.metal, ex, 0.145, ez - 0.015, 0.66, 0.009, 0.18);
+  box(M.trim, ex, 0.13, ez - 0.015, 0.9, 0.1, 0.23);
+  box(M.metal, ex, 0.1845, ez - 0.015, 0.66, 0.009, 0.18);
   const notice = (cell, x, y, z, w, h, facing = '+z') => atlas(decal(M.notice, x, y, z, w, h, facing), cell % 2 * 128, Math.floor(cell / 2) * 64, 128, 64);
   notice(0, ex, 1.23, ez + 0.009, 0.36, 0.18);
   notice(1, ex, 0.57, ez + 0.009, 0.36, 0.18);
@@ -119,6 +136,8 @@ export async function makeShop(row, kind) {
   const canopyTop = expanded ? 2.28 : 2.08;
   for (const side of [-1, 1]) box(M.metal, sx + side * 0.48, (sign.box.min[1] + canopyTop) / 2,
     sz, 0.035, sign.box.min[1] - canopyTop + 0.04, 0.06);
+  for (const side of [-1, 1]) box(M.metal, sx + side * 0.48, canopyTop - 0.024,
+    (front + sz) / 2, 0.035, 0.035, sz - front + 0.04);
   for (const side of [-1, 1]) {
     box(M.brass, sx + side * (sw / 2 - 0.016), sy, signFace + 0.012, 0.025, sh, 0.018);
     box(M.brass, sx, sy + side * (sh / 2 - 0.016), signFace + 0.012, sw, 0.025, 0.018);
@@ -156,6 +175,14 @@ export async function makeShop(row, kind) {
     const x = cx - cw / 2 + 0.23 + i * (cw - 0.46) / Math.max(1, stripes - 1);
     box(M.trim, x, canopy.box.min[1] - 0.045, canopyFront - 0.034, 0.095, 0.085, 0.006);
   }
+  if (!bedding) {
+    for (const pane of panes.filter(p => dimensions(p)[0] > dimensions(p)[2] && centre(p)[1] < 2)) {
+      const x = centre(pane)[0], z = front + 0.3, ceiling = canopy.box.min[1];
+      cylinder(M.metal, x, ceiling - 0.06, z, 0.012, 0.12, low);
+      pendant(M.fabric, x, ceiling - 0.195, z);
+      cylinder(M.linen, x, ceiling - 0.274, z, 0.12, 0.008, low);
+    }
+  }
 
   // Add feet to the old bench, wood slats to its seat and a folded cushion in
   // the bedding shops. All street objects fit inside the catalog roof outline.
@@ -165,6 +192,8 @@ export async function makeShop(row, kind) {
   if (bedding) {
     roundedBox(M.fabric, bx, 0.49, bz + 0.15, 0.58, 0.065, 0.24, 0.022, soft);
     box(M.linen, bx, 0.527, bz + 0.15, 0.035, 0.007, 0.23);
+    roundedBox(M.linen, bx - 0.1, 0.565, bz + 0.13, 0.34, 0.075, 0.21, 0.025, soft);
+    box(M.fabric, bx - 0.1, 0.606, bz + 0.13, 0.045, 0.007, 0.2);
   }
 
   function plant(x, z, scale = 1) {
@@ -194,8 +223,8 @@ export async function makeShop(row, kind) {
   // Back door remains a real leaf with a sill, frame, notice and a wall light.
   const rear = retained.find(p => p.material === M.door && p.box.max[2] < back && dimensions(p)[1] > 1);
   if (rear) {
-    const [rx, , rz] = centre(rear);
-    box(M.stone, rx, 0.06, back - 0.12, 0.89, 0.12, 0.24);
+    const [rx] = centre(rear);
+    box(M.stone, rx, 0.09, back - 0.12, 0.89, 0.18, 0.24);
     notice(7, rx, 1.31, rear.box.min[2] - 0.005, 0.34, 0.17, '-z');
     box(M.metal, rx, 1.91, back - 0.06, 0.19, 0.18, 0.12);
     box(M.linen, rx, 1.91, back - 0.124, 0.13, 0.11, 0.012);
@@ -250,5 +279,5 @@ export async function makeShop(row, kind) {
     box(M.steel, vx, 3.055, vz, 0.59, 0.03, 0.32);
   }
 
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };
 }

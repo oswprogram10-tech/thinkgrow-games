@@ -1,6 +1,8 @@
 // Bundle-local geometry inspection and final budget checks; never changes assets.
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 function readGlb(file) {
   const data = readFileSync(file);
@@ -11,6 +13,7 @@ function readGlb(file) {
 }
 
 const mode = process.argv[2];
+const textureHashes = [];
 for (const file of process.argv.slice(3)) {
   const { data, json: g, bin } = readGlb(file);
   const positions = [...new Set(g.meshes.flatMap(m => m.primitives.map(p => p.attributes.POSITION)))];
@@ -65,7 +68,42 @@ for (const file of process.argv.slice(3)) {
   } else {
     const min = [0, 1, 2].map(k => Math.min(...positions.map(a => g.accessors[a].min[k])));
     const max = [0, 1, 2].map(k => Math.max(...positions.map(a => g.accessors[a].max[k])));
-    console.log(JSON.stringify({ min, max, size: [max[0] - min[0], max[2] - min[2], max[1] - min[1]], materials: g.materials.map(m => ({ name: m.name, alphaMode: m.alphaMode, color: m.pbrMetallicRoughness.baseColorFactor })) }));
+    const size = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
+    console.log(JSON.stringify({ min, max, size }));
     if (points > 10000 || data.length > 450 * 1024 || (g.textures?.length || 0) > 6) throw Error('Bundle budget exceeded: ' + file);
+    if (mode === 'verify') {
+      const rows = readFileSync('/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/bld186/list.tsv', 'utf8').trim().split('\n').map(line => line.split('\t'));
+      const row = rows.find(r => basename(r[2]) === basename(file));
+      if (!row) throw Error('Missing bundle row');
+      const expected = row.slice(4, 7).map(Number), entrance = JSON.parse(row[7]);
+      const readPositions = primitive => {
+        const a = g.accessors[primitive.attributes.POSITION], v = g.bufferViews[a.bufferView];
+        return Array.from({ length: a.count }, (_, i) => [0, 1, 2].map(k => bin.readFloatLE((v.byteOffset || 0) + (a.byteOffset || 0) + i * (v.byteStride || 12) + k * 4)));
+      };
+      const actual = g.meshes.flatMap(m => m.primitives.flatMap(readPositions));
+      const amin = [0, 1, 2].map(k => Math.min(...actual.map(p => p[k]))), amax = [0, 1, 2].map(k => Math.max(...actual.map(p => p[k])));
+      const actualSize = [amax[0] - amin[0], amax[2] - amin[2], amax[1] - amin[1]];
+      if (!expected.every((v, i) => Math.abs(v - actualSize[i]) < 0.00001)) throw Error('Exact size mismatch');
+      if (Math.abs(amin[1]) > 0.000001 || Math.abs(amin[0] + amax[0]) > 0.00001 || Math.abs(amin[2] + amax[2]) > 0.00001) throw Error('Not centered on ground');
+      const doorMaterial = g.materials.findIndex(m => m.name === 'Saturated harbour green entrance');
+      const door = g.meshes.flatMap(m => m.primitives.filter(p => p.material === doorMaterial).flatMap(readPositions));
+      for (const x of [-0.36, 0.36]) for (const y of [0.18, 1.58]) {
+        if (!door.some(p => Math.abs(p[0] - entrance.x - x) < 0.00001 && Math.abs(p[1] - y) < 0.00001 && Math.abs(p[2] - entrance.z) < 0.00001)) throw Error('Door front does not match entrance');
+      }
+      const hashes = [], dimensions = [];
+      for (const image of g.images) {
+        const v = g.bufferViews[image.bufferView], bytes = bin.subarray(v.byteOffset, v.byteOffset + v.byteLength);
+        const metadata = await sharp(bytes).metadata();
+        dimensions.push(`${metadata.width}x${metadata.height}`);
+        if (metadata.width > 512 || metadata.height > 256) throw Error('Texture size exceeded');
+        hashes.push(createHash('sha256').update(bytes).digest('hex'));
+      }
+      textureHashes.push(hashes.join(','));
+      console.log(JSON.stringify({ verified: true, catalog: expected, actual: actualSize.map(v => +v.toFixed(6)), entrance, doorFacing: '+z', textureDimensions: dimensions }));
+    }
   }
+}
+if (mode === 'verify') {
+  if (new Set(textureHashes).size !== 1) throw Error('Bundle textures are not identical');
+  console.log('PASS: all four texture payloads are reused identically across the bundle.');
 }

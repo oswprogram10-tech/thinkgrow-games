@@ -43,10 +43,48 @@ export default async function make(row) {
     return p;
   }
   function plate(x, y, z, w, h, rect, facing = '+z') {
+    if (facing === '+z' && z > front && z < front + 0.06) z = front + 0.019;
     B(M.navy, x, y, z, w + 0.05, h + 0.05, 0.038);
     atlas(M.signs, x, y, z + (facing === '-z' ? -0.024 : 0.024), w, h, rect, facing);
   }
   const art = (x, y, z, w, h, tile, facing = '+z') => atlas(M.utility, x, y, z, w, h, [[0, 0, 128, 128], [128, 0, 128, 128], [0, 128, 128, 128], [128, 128, 128, 128]][tile], facing, [256, 256]);
+
+  // The barrel originals bury most of their low vent boxes. Turn each complete
+  // unit a quarter turn and seat it toward the eave, retaining its full size.
+  if (expanded) {
+    const roof = source.find(p => p.size[0] > 8 && p.size[1] > 1 && p.color[0] < 0.13);
+    const samples = new Map();
+    for (let i = 0; i < roof.positions.length; i += 3) samples.set(roof.positions[i], Math.max(samples.get(roof.positions[i]) ?? -Infinity, roof.positions[i + 1]));
+    const profile = [...samples].sort((a, b) => a[0] - b[0]);
+    const roofY = x => {
+      for (let i = 1; i < profile.length; i++) if (x <= profile[i][0]) {
+        const [xa, ya] = profile[i - 1], [xb, yb] = profile[i];
+        return ya + (yb - ya) * (x - xa) / (xb - xa);
+      }
+      return profile.at(-1)[1];
+    };
+    for (const body of source.filter(p => near(p.size[0], 0.9) && near(p.size[1], 0.5) && p.center[1] > 4)) {
+      const old = [...body.center], x = Math.sign(old[0]) * (row.w / 2 - 0.36);
+      const bottom = roofY(Math.sign(x) * (Math.abs(x) - 0.2925)) + 0.018;
+      for (const p of source.filter(p => Math.abs(p.center[0] - old[0]) < 0.01 && p.center[1] > 4.3 && p.size[0] < 1)) {
+        for (let i = 0; i < p.positions.length; i += 3) {
+          const ox = p.positions[i] - old[0], oz = p.positions[i + 2] - old[2];
+          p.positions[i] = x + oz;
+          p.positions[i + 1] += bottom + 0.25 - old[1];
+          p.positions[i + 2] = old[2] - ox;
+          const nx = p.normals[i], nz = p.normals[i + 2]; p.normals[i] = nz; p.normals[i + 2] = -nx;
+        }
+        p.min = [0, 1, 2].map(k => Math.min(...p.positions.filter((_, i) => i % 3 === k)));
+        p.max = [0, 1, 2].map(k => Math.max(...p.positions.filter((_, i) => i % 3 === k)));
+        p.center = p.min.map((v, k) => (v + p.max[k]) / 2);
+        p.size = p.min.map((v, k) => p.max[k] - v);
+      }
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        const footX = x + sx * 0.22, top = bottom, foot = roofY(footX);
+        B(M.navy, footX, (top + foot) / 2, old[2] + sz * 0.32, 0.06, top - foot + 0.01, 0.07);
+      }
+    }
+  }
 
   // Keep the source solids. Convert only the monolithic wall into a closed shell
   // with actual new window openings so objects can be seen behind flat glazing.
@@ -59,7 +97,7 @@ export default async function make(row) {
     else if (p.color[0] < 0.13) m = M.roof;
     const positions = [...p.positions];
     // The shallow personnel doorway is extended to its exact catalog entrance.
-    const entry = p.center[0] < -3 && p.max[1] < 2 && p.center[2] > front;
+    const entry = Math.abs(p.center[0] - dx) < 0.42 && p.max[1] < 2 && p.center[2] > front;
     const shiftZ = entry ? row.entrance.z - (front + 0.175) : 0;
     for (let i = 0; i < positions.length; i += 3) {
       positions[i + 2] += shiftZ;
@@ -113,15 +151,15 @@ export default async function make(row) {
       F(M.trim, face, x, y + s * (height / 2 + 0.017), 0.015, w, 0.055, 0.065);
     }
     F(M.trim, face, x, y, 0.04, 0.045, height, 0.035);
-    F(M.stone, face, x, y - height / 2 - 0.055, 0.025, w + 0.16, 0.055, 0.13);
-    if (index === 0) F(M.accent, face, x, y + height / 2 + 0.11, 0.035, w + 0.16, 0.09, 0.16);
+    F(M.stone, face, x, y - height / 2 - 0.055, 0.025, w + 0.16, 0.055, 0.09);
+    if (index === 0) F(M.accent, face, x, y + height / 2 + 0.11, 0.020, w + 0.16, 0.09, 0.10);
   }
   sideHoles.forEach((h, i) => { window('right', h, i); window('left', h, i); });
   rearHoles.forEach((h, i) => window('back', h, i));
 
   // The coloured dado makes the four variants distinct without losing cream walls.
-  for (const side of ['left', 'right']) F(M.accent, side, -(back + front) / 2, 0.41, 0.008, front - back - 0.01, 0.29, 0.016);
-  F(M.accent, 'back', 0, 0.41, 0.008, wallX * 2 - 0.03, 0.29, 0.016);
+  for (const side of ['left', 'right']) F(M.accent, side, (side === 'left' ? 1 : -1) * (back + front) / 2, 0.41, 0.008, front - back - 0.01, 0.29, 0.016);
+  for (const s of [-1, 1]) F(M.accent, 'back', s * (wallX + 0.48) / 2, 0.41, 0.008, wallX - 0.49, 0.29, 0.016);
   for (const s of [-1, 1]) {
     F(M.trim, 'front', s * (wallX - 0.075), (eave + 0.18) / 2, 0.012, 0.12, eave - 0.18, 0.025);
     F(M.accent, 'front', s * (wallX - 0.075), 0.42, 0.028, 0.12, 0.36, 0.014);
@@ -138,12 +176,25 @@ export default async function make(row) {
     // Standoffs join the original projecting shutter to its wall.
     B(M.roof, x, 1.45, front + 0.035, 1.36, 1.79, 0.07);
     B(M.steel, x + 0.44, 1.20, z + 0.047, 0.04, 0.20, 0.055);
-    for (const s of [-1, 1]) B(M.navy, x + s * 0.66, 0.225, row.d / 2 - 0.45, 0.16, 0.45, 0.72);
-    B(M.stone, x, 0.085, row.d / 2 - 0.14, 1.64, 0.17, 0.28);
-    B(M.stone, x, 0.24, row.d / 2 - 0.29, 1.64, 0.14, 0.23);
+    B(M.stone, x, 0.225, row.d / 2 - 0.45, 1.55, 0.45, 0.82);
+    B(M.accent, x, 0.30, row.d / 2 - 0.032, 1.46, 0.14, 0.025);
+    for (const s of [-1, 1]) B(M.dark, x + s * 0.62, 0.33, row.d / 2 - 0.017, 0.10, 0.33, 0.032);
     B(M.second, x, 0.637, row.d / 2 - 0.13, 1.47, 0.012, 0.06);
   });
   plate(0.25, expanded ? 3.78 : 3.30, front + 0.038, quarantine ? 4.30 : 5.13, 0.48, [0, variant * 48, 512, 48]);
+  if (expanded) {
+    const z = front + 0.15;
+    C(M.accent, 0, 4.66, z + 0.017, 0.245, 0.034, 'z', 12);
+    if (quarantine) {
+      B(M.trim, 0, 4.66, z + 0.044, 0.075, 0.31, 0.021);
+      B(M.trim, 0, 4.66, z + 0.057, 0.31, 0.075, 0.021);
+    } else {
+      C(M.brass, 0, 4.76, z + 0.044, 0.055, 0.025, 'z');
+      B(M.brass, 0, 4.63, z + 0.047, 0.038, 0.22, 0.025);
+      B(M.brass, 0, 4.56, z + 0.050, 0.25, 0.045, 0.025);
+      for (const s of [-1, 1]) B(M.brass, s * 0.12, 4.60, z + 0.050, 0.035, 0.11, 0.025);
+    }
+  }
 
   // Main entrance: extend the original jamb, add a small striped weather canopy.
   const doorZ = row.entrance.z;
@@ -185,16 +236,13 @@ export default async function make(row) {
   const iconX = bays[2].center[0] + 1.0;
   B(M.accent, iconX, 1.77, front + 0.025, 0.49, 0.73, 0.05);
   art(iconX, 1.77, front + 0.055, 0.44, 0.64, quarantine ? 2 : 1);
-  const benchX = wallX - 0.98, benchZ = front + 0.39;
+  const benchX = (bays[1].center[0] + bays[2].center[0]) / 2, benchZ = front + 0.39;
   for (const s of [-1, 1]) {
-    B(M.navy, benchX + s * 0.40, 0.23, benchZ, 0.055, 0.46, 0.35);
-    B(M.navy, benchX + s * 0.40, 0.57, benchZ - 0.17, 0.045, 0.65, 0.045);
+    B(M.navy, benchX + s * 0.29, 0.23, benchZ, 0.055, 0.46, 0.35);
+    B(M.navy, benchX + s * 0.29, 0.57, benchZ - 0.17, 0.045, 0.65, 0.045);
   }
-  for (let i = 0; i < 3; i++) B(M.wood, benchX, 0.47, benchZ - 0.12 + i * 0.12, 1.03, 0.055, 0.105);
-  for (let i = 0; i < 2; i++) B(M.wood, benchX, 0.72 + i * 0.12, benchZ - 0.18, 1.03, 0.095, 0.04);
-  // Place the bench in a bay gap instead of overlapping its platform.
-  const bench = allParts().slice(-9);
-  for (const p of bench) transform(p, { move: [-(bays[2].center[0] - bays[1].center[0]) / 2 - 0.40, 0, 0] });
+  for (let i = 0; i < 3; i++) B(M.wood, benchX, 0.47, benchZ - 0.12 + i * 0.12, 0.79, 0.055, 0.105);
+  for (let i = 0; i < 2; i++) B(M.wood, benchX, 0.72 + i * 0.12, benchZ - 0.18, 0.79, 0.095, 0.04);
   const binX = (bays[0].center[0] + bays[1].center[0]) / 2;
   soft(M.accent, binX, 0.29, front + 0.36, 0.34, 0.58, 0.34);
   soft(M.roof, binX, 0.60, front + 0.36, 0.37, 0.045, 0.37, 0.008);
