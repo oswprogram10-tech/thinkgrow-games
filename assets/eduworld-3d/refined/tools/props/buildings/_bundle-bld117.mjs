@@ -20,11 +20,11 @@ async function signs() {
       <rect x="7" y="135" width="498" height="114" rx="8" fill="none" stroke="#ce9678" stroke-width="5"/>
       <text x="256" y="197" font-size="58" font-weight="bold">죽 전문점</text>
       <text x="256" y="231" font-size="20">정성으로 끓인 건강한 한 그릇</text>
-      <rect x="5" y="261" width="246" height="118" rx="5" fill="#5c708c"/>
-      <rect x="261" y="261" width="246" height="118" rx="5" fill="#5c708c"/>
-      <g fill="#f8f4e8" font-size="26">
-        <text x="128" y="294">오늘의 메뉴</text><text x="128" y="328">해물탕 · 꽃게탕</text><text x="128" y="363" font-size="21">신선한 바다 한 상</text>
-        <text x="384" y="294">오늘의 메뉴</text><text x="384" y="328">전복죽 · 단호박죽</text><text x="384" y="363" font-size="21">매일 아침 정성껏</text>
+      <rect x="5" y="261" width="118" height="118" rx="5" fill="#5c708c"/>
+      <rect x="133" y="261" width="118" height="118" rx="5" fill="#5c708c"/>
+      <g fill="#f8f4e8" font-size="22">
+        <text x="64" y="286" font-size="18">오늘의 메뉴</text><text x="64" y="315">해물탕</text><text x="64" y="342">꽃게탕</text><text x="64" y="367" font-size="17">신선한 한 상</text>
+        <text x="192" y="286" font-size="18">오늘의 메뉴</text><text x="192" y="315">전복죽</text><text x="192" y="342">단호박죽</text><text x="192" y="367" font-size="17">매일 정성껏</text>
       </g>
       <rect x="2" y="386" width="124" height="60" rx="5" fill="#78b2b0"/>
       <text x="64" y="427" font-size="29" fill="#f8f4e8">영업중</text>
@@ -36,7 +36,16 @@ async function signs() {
       <text x="448" y="427" font-size="28" fill="#f8f4e8">준비실</text>
       <text x="64" y="487" font-size="25">분리수거</text><text x="192" y="487" font-size="25">포장 가능</text>
       <text x="320" y="487" font-size="26">어서오세요</text><text x="448" y="487" font-size="24">신선한 재료</text>
-    </g></svg>`, 512, 512);
+    </g>
+    <g fill="#78b2b0" stroke="#78b2b0" stroke-width="3" stroke-linejoin="round">
+      <ellipse cx="55" cy="61" rx="22" ry="13"/><path d="M75 61l18-15v30z"/>
+      <path d="M421 61q29 38 58 0z" fill="#ce9678" stroke="#ce9678"/>
+      <path d="M434 51q-8-9 0-17m13 17q-8-9 0-17m13 17q-8-9 0-17" fill="none"/>
+      <path d="M29 190q27 38 54 0z" fill="#ce9678" stroke="#ce9678"/>
+      <path d="M42 181q-8-9 0-17m13 17q-8-9 0-17m13 17q-8-9 0-17" fill="none"/>
+      <ellipse cx="450" cy="176" rx="7" ry="15"/><path d="M450 188v30" stroke-width="5"/>
+    </g><circle cx="45" cy="58" r="3" fill="#f8f4e8"/>
+    </svg>`, 512, 512);
 }
 
 function label(material, rect, x, y, z, w, h, facing = '+z') {
@@ -97,7 +106,7 @@ export default async function make(row) {
   const BRASS = solid('Brass handles', P.brass), CLAY = solid('Terracotta planters', P.clay);
   const GREEN = solid('Fresh leaves', P.teal), LEAF = solid('New leaves', P.sage), CREAM = solid('Ceramic bowls', P.ivory);
   const BUTTER = solid('Door light and porridge', P.butter), PEACH = solid('Food and flowers', P.peach);
-  const GLASS = raw('Clean original jade glass', [0.347, 0.624, 0.558, 0.77], 'blend');
+  const GLASS = raw('Clean original jade glass', [0.347, 0.624, 0.558, 0.72], 'blend');
   const cache = new Map();
   function originalMaterial(part) {
     if (colorIs(part, 0.863, 0.776, 0.604)) return WALL;
@@ -204,6 +213,11 @@ export default async function make(row) {
     box(IVORY, x, canopyTop + 0.003, canopy.z, 0.12, 0.006, canopy.d - 0.020);
     box(IVORY, x, canopy.y - 0.015, canopyFront + (expanded ? -0.0045 : 0.003), 0.12, canopy.h - 0.03, expanded ? 0.009 : 0.006);
   }
+  for (const dx of [-1.35, 1.35]) {
+    const underside = canopy.y - canopy.h / 2;
+    box(IVORY, body.x + dx, underside - 0.018, canopy.z - 0.09, 0.30, 0.036, 0.13);
+    box(BUTTER, body.x + dx, underside - 0.040, canopy.z - 0.09, 0.25, 0.008, 0.09);
+  }
   const boardW = 2.28, boardD = 0.10, boardZ = sign.z + 0.036;
   roundedBox(ACCENT, sign.x, sign.y, boardZ, boardW, sign.h, boardD, 0.025, soft);
   label(ATLAS, [0, seafood ? 0 : 0.25, 1, 0.25], sign.x, sign.y, boardZ + boardD / 2 + 0.004, boardW - 0.10, sign.h - 0.09);
@@ -238,8 +252,10 @@ export default async function make(row) {
       for (const dx of [-0.24, 0.24]) bowl(g.x + dx, shelfY + 0.028, front - 0.09, 0.88);
       box(IVORY, g.x, shelfY + 0.34, front - 0.24, g.w - 0.12, 0.04, 0.12);
       for (const dx of [0]) {
-        cylinder(i ? CLAY : STEEL, g.x + dx, shelfY + 0.46, front - 0.24, 0.105, 0.20, simple);
+        cylinder(seafood ? STEEL : CLAY, g.x + dx, shelfY + 0.46, front - 0.24, 0.105, 0.20, simple);
         cylinder(IVORY, g.x + dx, shelfY + 0.57, front - 0.24, 0.113, 0.025, simple);
+        cylinder(BRASS, g.x + dx, shelfY + 0.5985, front - 0.24, 0.025, 0.032, { ...simple, seg: 6 });
+        if (seafood) for (const s of [-1, 1]) box(STEEL, g.x + dx + s * 0.125, shelfY + 0.49, front - 0.24, 0.065, 0.025, 0.045);
       }
       // Curtain edges leave the whole central glass pane clean and readable.
       for (const s of [-1, 1]) box(CREAM, g.x + s * (g.w / 2 - 0.07), g.y + 0.08, front - 0.02, 0.10, g.h - 0.18, 0.025);
@@ -283,8 +299,11 @@ export default async function make(row) {
     transform(leg, { rotX: -10, about: [menuX, 0.342, menuZ] });
   }
   box(ACCENT, menuX, 0.43, menuZ + 0.03, 0.42, 0.50, 0.045);
-  label(ATLAS, [seafood ? 0 : 0.5, 0.5, 0.5, 0.25], menuX, 0.43, menuZ + 0.056, 0.39, 0.45);
+  label(ATLAS, [seafood ? 0 : 0.25, 0.5, 0.25, 0.25], menuX, 0.43, menuZ + 0.056, 0.39, 0.45);
   box(WOOD, menuX, 0.20, menuZ - 0.05, 0.40, 0.035, 0.21);
+  const sideMenuZ = (sidePanes[0].z + sidePanes[1].z) / 2;
+  box(ACCENT, right + 0.018, 1.23, sideMenuZ, 0.036, 0.59, 0.52);
+  label(ATLAS, [seafood ? 0 : 0.25, 0.5, 0.25, 0.25], right + 0.039, 1.23, sideMenuZ, 0.47, 0.54, '+x');
 
   function lamp(x, y, z, direction = 1) {
     box(ACCENT, x, y, z + direction * 0.035, 0.16, 0.28, 0.07);
