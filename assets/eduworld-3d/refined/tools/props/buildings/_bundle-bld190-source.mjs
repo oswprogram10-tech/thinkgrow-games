@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 export const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/bld190';
 export const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -88,6 +89,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       for (const p of pieces(data)) console.log(p.sourceIndex, 'mat', p.sourceMaterial, 'rgb', p.sourceColor.map(v => +v.toFixed(5)), 'center', center(p).map(v => +v.toFixed(4)), 'size', dimensions(p).map(v => +v.toFixed(4)), 'points', p.positions.length / 3);
     }
   } else if (process.argv[2] === '--audit') {
+    const sharp = (await import('sharp')).default, shared = new Map();
     for (const row of rows()) {
       const data = readGlb(`${REFINED}/${row.path.split('/').pop()}`);
       const primitives = data.json.meshes.flatMap(m => m.primitives);
@@ -96,8 +98,33 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const b = bounds(positions), size = [b.max[0] - b.min[0], b.max[2] - b.min[2], b.max[1] - b.min[1]];
       const error = Math.max(...size.map((v, k) => Math.abs(v - [row.w, row.d, row.h][k])), Math.abs(b.min[1]), Math.abs(b.min[0] + b.max[0]), Math.abs(b.min[2] + b.max[2]));
       const textures = data.json.textures?.length || 0;
-      console.log(`${row.short}: ${(data.bytes.length / 1024).toFixed(1)} KB; ${points} points; ${textures} textures; size ${size.map(v => v.toFixed(5)).join(' x ')}; floor ${b.min[1].toFixed(5)}; centred/size error ${error.toExponential(2)}`);
-      if (points > 10000 || data.bytes.length > 450 * 1024 || textures > 6 || error > 0.00002) process.exitCode = 1;
+      const doorPrimitive = primitives.find(p => data.json.materials[p.material].name.includes('door enamel'));
+      const doorPositions = accessor(data, doorPrimitive.attributes.POSITION), doorNormals = accessor(data, doorPrimitive.attributes.NORMAL);
+      const customs = row.short.includes('-10-'), width = customs ? .65 : .72, height = customs ? 1.60 : 1.40;
+      let doorError = 0;
+      for (const sx of [-1, 1]) for (const sy of [0, 1]) {
+        const expected = [row.entrance.x + sx * width / 2, .18 + sy * height, row.entrance.z];
+        let distance = Infinity;
+        for (let i = 0; i < doorPositions.length; i += 3) if (doorNormals[i + 2] > .99) distance = Math.min(distance, Math.hypot(...expected.map((v, k) => v - doorPositions[i + k])));
+        doorError = Math.max(doorError, distance);
+      }
+      const imageSizes = [];
+      for (let i = 0; i < (data.json.images || []).length; i++) {
+        const v = data.json.bufferViews[data.json.images[i].bufferView];
+        const bytes = data.bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength);
+        const metadata = await sharp(bytes).metadata();
+        imageSizes.push(`${metadata.width}x${metadata.height}`);
+        if (Math.max(metadata.width, metadata.height) > (i === 0 ? 512 : 256)) process.exitCode = 1;
+        if (i > 0) {
+          const hash = createHash('sha256').update(bytes).digest('hex');
+          if (shared.has(i) && shared.get(i) !== hash) throw Error('Bundle texture was not shared');
+          shared.set(i, hash);
+        }
+      }
+      const manifest = JSON.parse(readFileSync(`${REFINED}/manifest/building-${row.short}.json`, 'utf8'))[row.id];
+      if (manifest.file !== row.path.split('/').pop() || manifest.path !== row.path || manifest.role !== 'building') throw Error('Incorrect building manifest');
+      console.log(`${row.short}: ${(data.bytes.length / 1024).toFixed(1)} KB; ${points} points; ${textures} textures (${imageSizes.join(', ')}); size ${size.map(v => v.toFixed(5)).join(' x ')}; floor ${b.min[1].toFixed(5)}; centred/size error ${error.toExponential(2)}; entrance error ${doorError.toExponential(2)}`);
+      if (points > 10000 || data.bytes.length > 450 * 1024 || textures > 6 || error > 0.00002 || doorError > .00002) process.exitCode = 1;
     }
   }
 }

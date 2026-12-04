@@ -253,8 +253,8 @@ export async function makeRepair(row) {
   for (const z of [-2.75, -0.90, 0.95]) sideWindow(M.glass, M.trim, -bodyHalf, 2.62, z, 0.88, 0.72, -1);
   pipe(M.metal, bodyHalf - 0.05, top - 0.10, back + 0.38);
   pipe(M.metal, -bodyHalf + 0.05, top - 0.10, front - 0.30);
-  acUnit({ ac: M.ac, metal: M.metal }, -3.55, isB ? 4.50 : 4.18, -1.38, 0.74, 0.34, 0.42);
-  acUnit({ ac: M.ac, metal: M.metal }, 3.55, isB ? 4.50 : 4.18, -1.38, 0.74, 0.34, 0.42);
+  acUnit({ ac: M.ac, metal: M.metal }, -3.55, isB ? 4.98 : 4.18, -1.38, 0.74, 0.34, 0.42);
+  acUnit({ ac: M.ac, metal: M.metal }, 3.55, isB ? 4.98 : 4.18, -1.38, 0.74, 0.34, 0.42);
   if (isB) {
     // Low rooftop vents follow the arched shell rather than becoming chimneys.
     acUnit({ ac: M.ac, metal: M.metal }, -3.72, 4.78, 1.22, 0.46, 0.20, 0.30);

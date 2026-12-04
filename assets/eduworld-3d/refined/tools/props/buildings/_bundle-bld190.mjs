@@ -38,7 +38,7 @@ export default async function make(row) {
     materials.push({ name, color, ...(texture === undefined ? {} : { texture }), ...(alpha ? { alpha } : {}) });
     return materials.length - 1;
   };
-  const wall = material(big ? 'Warm clear apricot render' : 'Original clear cream render', big ? (customs ? [.94731, .825, .595, 1] : [.94731, .785, .635, 1]) : CREAM);
+  const wall = material(big ? 'Warm clear apricot render' : 'Original clear cream render', big ? (customs ? [.95, .80, .52, 1] : [.95, .70, .50, 1]) : CREAM);
   const trim = material('Cream stone window frames', CREAM);
   const stone = material('Sandstone thresholds', rgb(PALETTE.sand));
   const dark = material(big ? 'Deep naval blue door enamel' : 'Deep sea green door enamel', rgb(big ? mix(PALETTE.navy, PALETTE.charcoal, .38) : mix(PALETTE.teal, PALETTE.charcoal, .56), .86));
@@ -337,5 +337,5 @@ export default async function make(row) {
     p.positions = p.positions.map((v, i) => (v - shift[i % 3]) * scale[i % 3]);
     p.box = bounds(p.positions);
   }
-  return { materials, textures, bake: { strength: .15 } };
+  return { materials, textures, bake: { strength: .04 } };
 }
