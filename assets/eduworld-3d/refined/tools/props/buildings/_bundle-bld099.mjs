@@ -185,11 +185,12 @@ function clubEmblem(M, x, y, wall, kendo) {
   cylinder(M.accent, x, y, wall + 0.052, 0.21, 0.014, { axis: 'z', seg: 12, res: 20 });
   const z = wall + 0.069;
   for (const s of [-1, 1]) {
-    rod(kendo ? M.brass : M.steel, [x + s * 0.11, y - 0.13, z], [x - s * 0.11, y + 0.13, z], kendo ? 0.026 : 0.015);
+    const layer = z + (s > 0 ? 0.006 : 0);
+    rod(kendo ? M.brass : M.steel, [x + s * 0.11, y - 0.13, layer], [x - s * 0.11, y + 0.13, layer], kendo ? 0.026 : 0.015);
     if (kendo) {
-      rod(M.wood, [x + s * 0.11, y - 0.13, z + 0.003], [x + s * 0.06, y - 0.07, z + 0.003], 0.035);
+      rod(M.wood, [x + s * 0.11, y - 0.13, layer + 0.003], [x + s * 0.06, y - 0.07, layer + 0.003], 0.035);
     } else {
-      cylinder(M.brass, x + s * 0.07, y - 0.08, z + 0.012, 0.045, 0.015, { axis: 'z', seg: 8, res: 20 });
+      cylinder(M.brass, x + s * 0.07, y - 0.08, layer + 0.012, 0.045, 0.015, { axis: 'z', seg: 8, res: 20 });
     }
   }
 }
@@ -328,7 +329,8 @@ export default async function make(row, type) {
   light(M, EX + 0.56, 1.88, vestFront);
   box(M.accent, EX - 0.62, 1.85, vestFront + 0.055, 0.3, 0.19, 0.11);
   patch(M.street, EX - 0.62, 1.85, vestFront + 0.114, 0.27, 0.16, '+z', kendo ? 0.5 : 0, kendo ? 0.5 : 0.75, kendo ? 1 : 0.5, kendo ? 0.75 : 1);
-  patch(M.street, EX, 1.39, E + 0.018, 0.4, 0.2, '+z', 0, 0.5, 0.5, 0.75);
+  box(M.trim, EX, 1.39, E + 0.032, 0.42, 0.22, 0.014);
+  patch(M.street, EX, 1.39, E + 0.043, 0.4, 0.2, '+z', 0, 0.5, 0.5, 0.75);
 
   // Keep the original signboard's location and size, with a readable club name.
   box(M.door, EX, 2.695, E - 0.12, 1.8, 0.75, 0.09);
