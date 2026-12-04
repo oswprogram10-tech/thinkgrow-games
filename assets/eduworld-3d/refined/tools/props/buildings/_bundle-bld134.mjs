@@ -105,8 +105,8 @@ function bin(M, x, y, z) {
 function lamp(M, x, y, wallZ, sign = 1) {
   box(M.dark, x, y, wallZ + sign * 0.025, 0.11, 0.22, 0.05);
   box(M.dark, x, y + 0.06, wallZ + sign * 0.10, 0.08, 0.045, 0.16);
-  roundedBox(M.light, x, y - 0.005, wallZ + sign * 0.17, 0.15, 0.15, 0.12, 0.025, soft);
-  box(M.dark, x, y + 0.085, wallZ + sign * 0.17, 0.19, 0.035, 0.16);
+  roundedBox(M.light, x, y - 0.005, wallZ + sign * 0.15, 0.15, 0.15, 0.1, 0.025, soft);
+  box(M.dark, x, y + 0.085, wallZ + sign * 0.15, 0.19, 0.035, 0.12);
 }
 function drain(M, x, top, z, sign = -1) {
   cylinder(M.steel, x, (top + 0.19) / 2, z, 0.028, top - 0.19, small);
@@ -117,15 +117,15 @@ function drain(M, x, top, z, sign = -1) {
 }
 function ac(M, x, y, wallZ) {
   for (const dx of [-0.27, 0.27]) {
-    box(M.steel, x + dx, y - 0.27, wallZ - 0.15, 0.04, 0.04, 0.3);
+    box(M.steel, x + dx, y - 0.27, wallZ - 0.1, 0.04, 0.04, 0.2);
     box(M.steel, x + dx, y - 0.19, wallZ - 0.02, 0.04, 0.2, 0.04);
   }
-  roundedBox(M.trim, x, y, wallZ - 0.19, 0.73, 0.47, 0.31, 0.035, soft);
-  cylinder(M.dark, x - 0.12, y, wallZ - 0.351, 0.158, 0.018, { ...small, axis: 'z' });
-  cylinder(M.steel, x - 0.12, y, wallZ - 0.365, 0.12, 0.012, { ...small, axis: 'z' });
-  for (const t of [-1, 0, 1]) box(M.trim, x - 0.12 + t * 0.065, y, wallZ - 0.377, 0.018, 0.27, 0.012);
-  for (let i = 0; i < 3; i++) box(M.steel, x + 0.22, y - 0.07 + i * 0.07, wallZ - 0.353, 0.16, 0.017, 0.015);
-  beam(M.stone, [x + 0.4, y - 0.15, wallZ - 0.18], [x + 0.4, y - 0.15, wallZ - 0.01], 0.045);
+  roundedBox(M.trim, x, y, wallZ - 0.11, 0.73, 0.47, 0.19, 0.035, soft);
+  cylinder(M.dark, x - 0.12, y, wallZ - 0.211, 0.158, 0.012, { ...small, axis: 'z' });
+  cylinder(M.steel, x - 0.12, y, wallZ - 0.222, 0.12, 0.008, { ...small, axis: 'z' });
+  for (const t of [-1, 0, 1]) box(M.trim, x - 0.12 + t * 0.065, y, wallZ - 0.231, 0.018, 0.27, 0.008);
+  for (let i = 0; i < 3; i++) box(M.steel, x + 0.22, y - 0.07 + i * 0.07, wallZ - 0.213, 0.16, 0.017, 0.012);
+  beam(M.stone, [x + 0.4, y - 0.15, wallZ - 0.12], [x + 0.4, y - 0.15, wallZ - 0.01], 0.045);
 }
 function clubBag(M, x, y, z, mirrored = false) {
   cylinder(M.accent, x, y + 0.34, z, 0.14, 0.62, small);
@@ -162,7 +162,7 @@ function clubhouse(row, M, expanded, doorZ) {
   const wallX = row.w / 2 - 0.225, roofY = expanded ? 3.13 : 2.53;
   const porchZ = wallFront + 0.45, canopyFront = wallFront + 1.025;
   const signZ = Math.min(row.d / 2 - 0.025, canopyFront + 0.015);
-  box(M.woodDark, 0, 1.985, canopyFront - 0.04, row.w - 0.16, 0.085, 0.09);
+  box(M.woodDark, 0, 1.985, canopyFront - 0.06, row.w - 0.16, 0.085, 0.09);
   roundedBox(M.brass, 0, 1.93, signZ - 0.023, 2.85, 0.34, 0.04, 0.025, soft);
   atlas(M.signs, 0, 1.93, signZ, 2.78, 0.31, '+z', 0, 1, 2);
 
@@ -212,14 +212,14 @@ function clubhouse(row, M, expanded, doorZ) {
   box(M.accent, 0, 0.94, rearZ - 0.015, 0.73, 1.48, 0.045);
   box(M.glass, 0, 1.31, rearZ - 0.041, 0.51, 0.44, 0.014);
   box(M.brass, -0.26, 0.94, rearZ - 0.06, 0.035, 0.18, 0.03);
-  box(M.stone, 0, 0.09, wallBack - 0.17, 0.96, 0.18, 0.26);
+  box(M.stone, 0, 0.09, wallBack - 0.1, 0.96, 0.18, 0.27);
   lamp(M, 0.61, 1.63, wallBack, -1);
   ac(M, expanded ? -2.38 : -2.15, expanded ? 2.35 : 1.98, wallBack);
   for (const s of [-1, 1]) drain(M, s * (wallX - 0.11), roofY - 0.05, wallBack - 0.115);
   box(M.roof, 0, roofY - 0.03, wallBack - 0.13, row.w - 0.15, 0.075, 0.11);
   plant(M, expanded ? 2.45 : 2.25, 0, wallBack - 0.045, 0.6);
   // Small sloped-roof vent remains below the original roof's apex.
-  const ventY = expanded ? 3.72 : 3.2, ventZ = expanded ? -1.6 : -1.6;
+  const ventY = expanded ? 4.04 : 3.39, ventZ = -1.6;
   box(M.steel, -0.9, ventY, ventZ, 0.25, 0.34, 0.25);
   box(M.roof, -0.9, ventY + 0.19, ventZ, 0.36, 0.045, 0.35);
 }
@@ -314,7 +314,7 @@ function practice(row, M, expanded) {
   box(M.trim, 0, 0.96, backWall - 0.04, 0.84, 1.56, 0.075);
   box(M.accent, 0, 0.94, backWall - 0.09, 0.7, 1.48, 0.045);
   box(M.brass, -0.25, 0.94, backWall - 0.13, 0.035, 0.18, 0.035);
-  box(M.stone, 0, 0.09, backWall - 0.12, 0.94, 0.18, 0.27);
+  box(M.stone, 0, 0.09, backWall - 0.1, 0.94, 0.18, 0.27);
   lamp(M, 0.6, 1.7, backWall, -1);
   // Keep the source's booth flat roof and full front canopy at original size.
   void boothCenter; void boothDepth;
