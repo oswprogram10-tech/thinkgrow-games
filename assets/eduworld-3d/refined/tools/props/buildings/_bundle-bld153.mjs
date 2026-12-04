@@ -7,12 +7,16 @@ const rgb = (c, k = 1) => [...c.map(v => v / 255 * k), 1];
 const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
 const A = { sign08a: [0, 0, 512, 72], sign08b: [0, 72, 512, 72], sign09a: [0, 144, 512, 72], sign09b: [0, 216, 512, 72],
   bay1: [0, 288, 128, 64], bay2: [128, 288, 128, 64], warning: [256, 288, 256, 64],
-  numberA: [0, 352, 128, 64], numberB: [128, 352, 128, 64], notice: [256, 352, 128, 128], control: [384, 352, 128, 128],
+  numberA: [0, 352, 128, 32], numberB: [128, 352, 128, 32], number09A: [0, 384, 128, 32], number09B: [128, 384, 128, 32],
+  notice: [256, 352, 128, 128], control: [384, 352, 128, 128],
   tools: [0, 416, 256, 96], fuel: [256, 480, 256, 32] };
 
 async function sharedTextures() {
   const font = 'WenQuanYi Zen Hei, sans-serif';
-  const sign = (y, bg, title, small) => `<rect x="0" y="${y}" width="512" height="72" fill="${bg}"/><rect x="5" y="${y+5}" width="502" height="62" rx="4" fill="none" stroke="#f2ead6" stroke-width="2"/><path d="M24 ${y+35}h32m-18-15v32m-12-10 24-14m-24 0 24 14" stroke="#f2ead6" stroke-width="3"/><text x="292" y="${y+35}" fill="#f8f4e8" font-size="30" text-anchor="middle">${title}</text><text x="292" y="${y+57}" fill="#f0dea0" font-size="13" letter-spacing="2" text-anchor="middle">${small}</text>`;
+  const sign = (y, bg, title, small) => `<rect x="0" y="${y}" width="512" height="72" fill="${bg}"/><rect x="5" y="${y+5}" width="502" height="62" rx="4" fill="none" stroke="#f2ead6" stroke-width="2"/>`+
+    (y<144?`<path d="M24 ${y+35}h32m-18-15v32m-12-10 24-14m-24 0 24 14" stroke="#f2ead6" stroke-width="3"/>`:
+      `<path d="M24 ${y+53}v-33h21v33m-25 0h30m-20-25h10m5 7h7v13q0 6 6 6t6-6V${y+28}l-7-8" fill="none" stroke="#f2ead6" stroke-width="3"/>`)+
+    `<text x="292" y="${y+35}" fill="#f8f4e8" font-size="30" text-anchor="middle">${title}</text><text x="292" y="${y+57}" fill="#f0dea0" font-size="13" letter-spacing="2" text-anchor="middle">${small}</text>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><g font-family="${font}">
     <rect width="512" height="512" fill="#f2ead6"/>
     ${sign(0, '#376b60', '공항 제빙차 차고동', 'DEICING SERVICE · 08 A')}
@@ -21,7 +25,7 @@ async function sharedTextures() {
     ${sign(216, '#496078', '공항 연료공급 관리동', 'FUEL OPERATIONS · 09 B')}
     <rect x="0" y="288" width="256" height="64" fill="#efd990"/><g fill="#375b58" text-anchor="middle"><text x="64" y="329" font-size="35">01</text><text x="192" y="329" font-size="35">02</text></g>
     <rect x="256" y="288" width="256" height="64" fill="#efd990"/><path d="m273 335 17-31 17 31Z" fill="none" stroke="#80573e" stroke-width="3"/><text x="290" y="331" text-anchor="middle" fill="#80573e" font-size="22">!</text><text x="410" y="315" text-anchor="middle" font-size="21" fill="#725444">안전 점검</text><text x="410" y="337" text-anchor="middle" font-size="15" fill="#725444">출입구를 비워 주세요</text>
-    <rect x="0" y="352" width="256" height="64" fill="#d4e9df"/><g fill="#375b58" text-anchor="middle" font-size="27"><text x="64" y="393">08-1</text><text x="192" y="393">08-2</text></g>
+    <rect x="0" y="352" width="256" height="64" fill="#d4e9df"/><g fill="#375b58" text-anchor="middle" font-size="27"><text x="64" y="377">08-1</text><text x="192" y="377">08-2</text><text x="64" y="409">09-1</text><text x="192" y="409">09-2</text></g>
     <rect x="256" y="352" width="128" height="128" fill="#f7f0d8"/><text x="320" y="376" text-anchor="middle" font-size="16" fill="#496078">운행 안내</text><g stroke="#79969a" stroke-width="3"><path d="M270 390h99M270 406h99M270 422h99M270 438h99M270 454h99"/></g><g stroke="#cfaa65" stroke-width="9"><path d="M273 389h26M273 421h43M273 453h19"/></g>
     <rect x="384" y="352" width="128" height="128" fill="#425b63"/><rect x="393" y="361" width="110" height="68" rx="3" fill="#90c7b8"/><path d="M402 411h13v-21h18v12h20v-27h18v17h22" fill="none" stroke="#f8e9af" stroke-width="4"/><g fill="#e6bf70"><circle cx="408" cy="448" r="6"/><circle cx="432" cy="448" r="6"/><circle cx="456" cy="448" r="6"/></g><rect x="477" y="441" width="18" height="14" fill="#ce9678"/>
     <rect x="0" y="416" width="256" height="96" fill="#b99b74"/><g stroke="#546c70" stroke-width="6" fill="none"><path d="M28 435v51m-10-55 10 10 10-10M73 433v53m-13-45h26M119 434v52m-9-52h18M163 435v50m-9-50h18M206 434v52m-13-52 13 10 13-10"/></g>
@@ -53,7 +57,6 @@ function materials(expanded) {
   ];
 }
 const M = { wall: 0, cream: 1, roof: 2, trim: 3, door: 4, stone: 5, brass: 6, glass: 7, dark: 8, ivory: 9, atlas: 10, wood: 11, floor: 12, clay: 13, leaf: 14, light: 15, clear: 16 };
-const B = (m, a, b) => box(m, ...a.map((v, i) => (v + b[i]) / 2), b[0] - a[0], b[1] - a[1], b[2] - a[2]);
 const soft = (m, x, y, z, w, h, d, r = .025) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 20 });
 const cyl = (m, x, y, z, r, h, axis = 'y', seg = 8) => cylinder(m, x, y, z, r, h, { axis, seg, res: 20 });
 
@@ -134,7 +137,7 @@ function windowFront(x,y,z,w,h,transparent=false) {
 }
 function drain(x,z,top) {
   cyl(M.roof,x,top/2,z,.039,top-.18);
-  for (const y of [.4,top-.35]) box(M.dark,x,y,z-.028,.11,.045,.07);
+  for (const y of [.4,top-.35]) box(M.dark,x,y,z+.045,.11,.045,.14);
   box(M.roof,x,.14,z+.035,.08,.08,.15);
 }
 function acFront(x,y,z) {
@@ -265,6 +268,11 @@ export async function makeGarage(row) {
     drain(x,back-.055,top-.02);
     for(const y of [.55,1.55,2.55]) box(M.trim,x,y,back-.096,.24,.075,.055);
   }
+  for(const x of [cx-hw*.42,cx+hw*.42]) {
+    const start=allParts().length;
+    windowFront(0,2.32,0,1.25,.68);
+    for(const p of allParts().slice(start)) transform(p,{rotY:180,move:[x,0,back+.004]});
+  }
   // Inset side-wall seams and a warm trim band add scale without changing wall colour.
   for(const sx of [-1,1]) for(const z of [back+1.5,back+3.5,back+5.5,back+7.5])
     box(M.trim,cx+sx*(hw+.005),1.65,z,.018,2.40,.055);
@@ -361,13 +369,13 @@ export async function makeFuel(row) {
   box(M.stone,xc,.04,row.entrance.z+.04,.9,.08,.28);
   box(M.stone,xc,.1,row.entrance.z+.16,.9,.08,.28);
   plaque(expanded?'sign09b':'sign09a',xc,2.20,front+.14,2.68,.377);
-  plaque(expanded?'numberB':'numberA',xc+.68,1.19,front+.035,.28,.16);
+  plaque(expanded?'number09B':'number09A',xc+.68,1.19,front+.035,.28,.16);
   plaque('fuel',xc-w*.29,2.08,front+.044,1.17,.146);
   // Shallow attached door hood, kept well beneath the original flat parapet.
   box(M.trim,xc,1.83,front+.105,1.08,.07,.30);
   for(const dx of [-.43,.43]) beam(M.roof,[xc+dx,1.63,front+.015],[xc+dx,1.795,front+.245],.026);
-  pot(xc+w/2-.29,front-.13,.75); bin(xc-w/2+.30,front-.16);
-  bench(xc-w*.27,back+.35,1.28);
+  pot(xc+w/2-.29,front+.21,.75,0); bin(xc-w/2+.30,front+.21,0);
+  bench(xc-w*.27,front+.21,1.28,0);
   // Back-service door, notice board, and an AC bolted to the rear wall.
   backDoor(xc+.15,back-.024,1.9);
   const rear=allParts().length;
@@ -382,10 +390,11 @@ export async function makeFuel(row) {
   plaque('warning',.80,1.18,.04,.65,.163);
   for(const p of allParts().slice(sideGrille)) transform(p,{rotY:-90,move:[xc-w/2-.012,0,(back+front)/2]});
   // A fuel-meter cabinet and supply pipe keep the airport role legible from behind.
-  box(M.trim,xc+w*.31,.91,back-.08,.72,.93,.13);
+  box(M.trim,xc+w*.31,.91,back-.055,.72,.93,.13);
   const rearMeter=allParts().length; atlas('control',0,1.07,0,.52,.32);
-  for(const p of allParts().slice(rearMeter)) transform(p,{rotY:180,move:[xc+w*.31,0,back-.151]});
+  for(const p of allParts().slice(rearMeter)) transform(p,{rotY:180,move:[xc+w*.31,0,back-.126]});
   cyl(M.brass,xc+w*.40,.62,back-.13,.035,.80);
+  beam(M.brass,[xc+w*.31+.28,.62,back-.13],[xc+w*.40,.62,back-.13],.05);
   if(expanded) fuelAnnex();
   return finish(row,expanded);
 }

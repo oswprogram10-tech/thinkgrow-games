@@ -186,7 +186,7 @@ function makeMaterials(look) {
   add('wallLight', P.ivory);
   add('roof', mix(P.navy, P.teal, 0.30));
   add('roofUnder', mix(P.navy, P.sky, 0.28));
-  add('roofRib', mix(P.navy, P.teal, 0.53));
+  add('roofRib', mix(P.navy, P.sky, 0.45));
   add('floor', mix(P.sand, P.cream, 0.18));
   add('floorLine', P.butter);
   add('trim', P.ivory);
@@ -305,11 +305,13 @@ function interior(M, row, type, isB, center, coreLeft, coreRight, frontZ, rearZ,
   const rows = isB ? [-2.7, 0.05, 2.75] : [-2.45, 0.25, 2.90];
   for (const z of rows) {
     const ceiling = roofAt(center, z);
-    for (const x of [coreLeft + 0.28, center, coreRight - 0.28])
-      box(M.trim, x, Math.max(1.9, ceiling - 0.18), z, 0.07, 0.10, 0.11);
-    if (!isB) box(M.steel, center, ceiling - 0.29, z, coreRight - coreLeft - 0.48, 0.06, 0.06);
+    if (!isB) {
+      for (const x of [coreLeft + 0.28, center, coreRight - 0.28])
+        box(M.trim, x, ceiling - 0.16, z, 0.07, 0.10, 0.11);
+      box(M.steel, center, ceiling - 0.15, z, coreRight - coreLeft - 0.48, 0.06, 0.06);
+    }
     for (const x of [center - 2.1, center + 2.1]) {
-      const lightY = roofAt(x, z) - (isB ? 0.28 : 0.43);
+      const lightY = roofAt(x, z) - 0.14;
       box(M.dark, x, lightY, z + 0.03, 0.88, 0.085, 0.14);
       box(M.light, x, lightY - 0.045, z + 0.03, 0.75, 0.025, 0.10);
     }
@@ -346,9 +348,9 @@ function curvedRibs(M, roof, z0, z1) {
   for (const z of [z0 + 0.42, (z0 + z1) / 2, z1 - 0.42]) {
     for (let i = 2; i < profiles - 2; i++) {
       const a = Math.PI - i * Math.PI / profiles, b = Math.PI - (i + 1) * Math.PI / profiles;
-      const p = (t) => [roof.cx + roof.rx * Math.cos(t), roof.eave + roof.ry * Math.sin(t) - 0.05, z];
+      const p = (t) => [roof.cx + roof.rx * Math.cos(t), roof.eave + roof.ry * Math.sin(t) - 0.012, z];
       const p0 = p(a), p1 = p(b), dx = p1[0] - p0[0], dy = p1[1] - p0[1];
-      const rib = box(M.roofRib, (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, z, Math.hypot(dx, dy) + 0.018, 0.025, 0.035);
+      const rib = box(M.roofRib, (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, z, Math.hypot(dx, dy) + 0.012, 0.014, 0.035);
       transform(rib, { rotZ: Math.atan2(dy, dx) * 180 / Math.PI, about: [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, z] });
     }
   }

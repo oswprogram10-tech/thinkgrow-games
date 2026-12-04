@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const root = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const refined = '/home/user/thinkgrow-games/assets/eduworld-3d/refined';
@@ -25,6 +26,7 @@ function loadGlb(path) {
   return { b, g, bin: b.subarray(28+len) };
 }
 const mode = process.argv[2] || 'final';
+let textureReference;
 for (const row of rows) {
   if (process.argv[3] && !row.short.includes(process.argv[3])) continue;
   if (mode === 'source') {
@@ -79,6 +81,19 @@ for (const row of rows) {
   for(const i of g.scenes[g.scene||0].nodes) walk(i);
   const min=[0,1,2].map(k=>Math.min(...all.map(p=>p[k]))),max=[0,1,2].map(k=>Math.max(...all.map(p=>p[k])));
   const summary={short:row.short,kb:+(b.length/1024).toFixed(2),points:g.meshes.flatMap(m=>m.primitives).reduce((s,p)=>s+g.accessors[p.attributes.POSITION].count,0),textures:g.textures?.length||0,min:rounded(min),max:rounded(max),size:rounded([max[0]-min[0],max[2]-min[2],max[1]-min[1]]),textureHashes:(g.images||[]).map(image=>{const v=g.bufferViews[image.bufferView];return createHash('sha256').update(bin.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength)).digest('hex').slice(0,12);})};
+  if(mode==='final') {
+    summary.textureSizes=[];
+    for(const image of g.images||[]) {
+      const v=g.bufferViews[image.bufferView],data=bin.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength);
+      const {width,height}=await sharp(data).metadata();
+      summary.textureSizes.push([width,height]);
+    }
+    if(summary.textureSizes.some(([w,h],i)=>w>(i===0?512:256)||h>(i===0?512:256))) throw Error('Texture resolution exceeds budget');
+    if(all.some(p=>p.some(v=>!Number.isFinite(v)))) throw Error('Non-finite vertex');
+    const hashes=summary.textureHashes.join(',');
+    if(textureReference&&hashes!==textureReference) throw Error('Textures are not reused across this bundle');
+    textureReference=hashes;
+  }
   console.log(JSON.stringify(summary));
   if(mode==='orig' && process.argv[4]!=='details') for(const e of entries) console.log(JSON.stringify(e));
   if(mode==='final' && (summary.points>10000||summary.kb>450||summary.textures>6||min[1]<-0.00001||Math.abs(min[0]+max[0])>0.0001||Math.abs(min[2]+max[2])>0.0001||summary.size.some((n,k)=>Math.abs(n-[row.w,row.d,row.h][k])>0.0001))) throw Error(`Budget, size or centering failed: ${row.short}`);

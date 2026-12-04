@@ -95,12 +95,12 @@ function windowOn(M,x,y,z,w=1.0,h=1.20,facing='-z',flowers=false,display=false) 
   const F=face(x,z,facing),t=.065;
   F.box(M.glass,0,y,.018,w-2*t,h-2*t,.018);
   for(const s of [-1,1]) {
-    F.box(M.trim,s*(w-t)/2,y,.052,t,h,.06);
+    F.box(M.trim,s*(w-t)/2,y,.052,t,h-2*t,.06);
     F.box(M.trim,0,y+s*(h-t)/2,.052,w,t,.06);
     F.box(M.curtain,s*w*.34,y,.030,.075,h-.18,.004);
   }
   F.box(M.cream,0,y,.055,.035,h-2*t,.035);
-  F.box(M.cream,0,y-.04,.055,w-2*t,.035,.035);
+  F.box(M.cream,0,y-.04,.058,w-2*t,.035,.035);
   F.box(M.stone,0,y-h/2-.045,.075,w+.14,.07,.19);
   if(display) for(let i=0;i<4;i++) F.box(i%2?M.accent:M.brass,(i-1.5)*.12,y-h*.27,.032,.08,.16+(i%2)*.08,.008);
   if(flowers) {
@@ -201,18 +201,16 @@ function roofTank(M,x,z,deck) {
   for(const y of [deck+.19,deck+.66]) cylinder(M.metal,x,y,z,.35,.035,{seg:12,res:8});
   box(M.edge,x,deck+.74,z,.42,.06,.42);
 }
-function portico(M,wallW,front,halfD) {
+function portico(M,wallW,front) {
   const width=wallW*.78;
   roundedBox(M.cream,0,3.05,front+.35,width,.20,1.05,.018,{seg:1,res:10});
-  box(M.trim,0,3.155,front+.35,width+.035,.035,1.05);
+  box(M.trim,0,3.155,front+.35,width+.035,.035,1.03);
   for(const x of [-wallW*.3,-wallW*.1,wallW*.1,wallW*.3]) {
     // Original column section is 0.15 x 0.16; capitals and shoes stay distinct.
     box(M.cream,x,1.55,front+.55,.15,2.80,.16);
     box(M.stone,x,.075,front+.55,.23,.15,.24);
     box(M.trim,x,2.92,front+.55,.21,.06,.22);
   }
-  // Only the portico's original front edge reaches the A catalog's +z bound.
-  if(Math.abs(front+.875-halfD)<.001) box(M.cream,0,3.05,halfD-.02,width,.20,.04);
 }
 function envelope(M,row,expanded,arts) {
   const halfD=row.d/2;
@@ -294,7 +292,7 @@ function details(M,row,arts,expanded,E,slot) {
   const {front,back,wallW,wallTop,cz}=E,F=face(0,front);
   const rounded=arts&&expanded;
   if(!rounded) {
-    portico(M,wallW,front,row.d/2);
+    portico(M,wallW,front);
     doorOn(M,0,front+.035);
     for(const x of [-.64,.64]) box(M.brass,x,2.94,front+.73,.035,.15,.035);
     signboard(M,0,2.64,front+.80,2.35,.50,slot);
