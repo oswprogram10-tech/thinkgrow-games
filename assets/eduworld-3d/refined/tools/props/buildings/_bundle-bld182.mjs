@@ -1,9 +1,11 @@
 // Shared refinement for the C02 frozen-food and side-dish storefronts.
 // A keeps the low hipped roof; B keeps its flat parapet roof and raised gable.
 import { allParts, box, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE as P, drawing } from '../../style.mjs';
+import { drawing } from '../../style.mjs';
 
-const rgb = (c) => [...c.map((v) => v / 255), 1];
+// glTF baseColorFactor values are linear; palette inputs and the reference
+// screenshots use sRGB bytes.
+const rgb = (c) => [...c.map((v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }), 1];
 const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 
 function face(material, vertices, uvMode = 'xz', direction = null) {
@@ -74,6 +76,15 @@ function signAtlas(look) {
   </svg>`;
 }
 
+function shopSign(look) {
+  const frozen = look.kind === 'frozen', name = frozen ? '냉동식품점' : '반찬가게';
+  const icon = frozen
+    ? '<circle cx="66" cy="98" r="41" fill="none" stroke="#f6edce" stroke-width="7"/><path d="M66 61v74M33 98h66M43 75l46 46M89 75l-46 46M66 61l-12 15m12-15 12 15M33 98l16-8m-16 8 16 8" stroke="#f6edce" stroke-width="6" fill="none"/>'
+    : '<ellipse cx="66" cy="102" rx="48" ry="31" fill="#f6edce"/><circle cx="47" cy="96" r="13" fill="#dc8769"/><circle cx="67" cy="90" r="14" fill="#83a971"/><circle cx="86" cy="99" r="12" fill="#e5bd61"/><path d="M25 119h82" stroke="#a46e54" stroke-width="5"/>';
+  const subtitle = frozen ? '시원하고 신선하게  ·  매일 입고' : '오늘 만든 집밥  ·  정성 가득';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="208"><rect width="512" height="208" rx="20" fill="${hex(look.sign)}"/><rect x="9" y="9" width="494" height="190" rx="16" fill="none" stroke="#f6edce" stroke-width="7"/>${icon}<text x="310" y="103" font-family="WenQuanYi Zen Hei" font-size="47" font-weight="bold" fill="#fff5dc" text-anchor="middle">${name}</text><text x="310" y="153" font-family="WenQuanYi Zen Hei" font-size="22" fill="#f6e4b7" text-anchor="middle">${subtitle}</text><circle cx="470" cy="45" r="12" fill="#e4bd69"/><circle cx="470" cy="163" r="12" fill="#e4bd69"/></svg>`;
+}
+
 function frontWindow(M, x, y, front, width, height, display = true) {
   const pane = front + 0.018, frame = front + 0.058, t = 0.065;
   if (display) atlasCell(M.prints, x, y, pane, width, height, '+z', 1, 0);
@@ -119,12 +130,12 @@ function frontDoor(M, row, front, canopyY) {
 }
 
 function backDoor(M, rear) {
-  const x = 0.68, z = rear + 0.035;
-  box(M.trim, x, 1.08, z, 0.94, 2.10, 0.11);
-  box(M.door, x, 1.06, z + 0.015, 0.74, 1.90, 0.075);
-  decal(M.glass, x, 1.55, z - 0.032, 0.34, 0.42, '-z');
-  box(M.brass, x - 0.25, 1.00, z - 0.06, 0.035, 0.08, 0.035);
-  box(M.step, x, 0.055, rear + 0.08, 0.94, 0.11, 0.19);
+  const x = 0.68;
+  box(M.trim, x, 1.08, rear - 0.025, 0.94, 2.10, 0.11);
+  box(M.door, x, 1.06, rear - 0.075, 0.74, 1.90, 0.075);
+  decal(M.glass, x, 1.55, rear - 0.118, 0.34, 0.42, '-z');
+  box(M.brass, x - 0.25, 1.00, rear - 0.12, 0.035, 0.08, 0.035);
+  box(M.step, x, 0.055, rear - 0.035, 0.94, 0.11, 0.19);
 }
 
 function plant(M, x, z, scale = 1) {
@@ -141,7 +152,7 @@ function acUnit(M, side, bodyW, z) {
   box(M.ac, x, 1.50, z, 0.12, 0.42, 0.64);
   box(M.ivory, side * (bodyW / 2 + 0.105), 1.50, z, 0.02, 0.31, 0.52);
   cylinder(M.metal, side * (bodyW / 2 + 0.10), 1.50, z, 0.13, 0.025, { axis: 'x', seg: 10, res: 1 });
-  for (let i = 0; i < 4; i++) box(M.metal, side * (bodyW / 2 + 0.115), 1.34 + i * 0.10, z, 0.018, 0.016, 0.48);
+  for (let i = 0; i < 4; i++) box(M.metal, side * (bodyW / 2 + 0.105), 1.34 + i * 0.10, z, 0.012, 0.016, 0.48);
   box(M.metal, side * (bodyW / 2 + 0.10), 1.25, z, 0.025, 0.04, 0.72);
 }
 
@@ -175,7 +186,8 @@ export default async function make(row) {
   const materials = [], textures = [], M = {};
   const solid = (name, color) => { M[name] = materials.push({ name, color: rgb(color) }) - 1; };
   const tex = (name, value) => { M[name] = materials.push({ name, texture: textures.length }) - 1; textures.push(value); };
-  tex('shop-sign-and-window-prints', await drawing(signAtlas(look), 256, 256));
+  tex('shop-sign', await drawing(shopSign(look), 512, 208));
+  tex('shop-window-and-door-prints', await drawing(signAtlas(look), 256, 256));
   for (const [name, color] of Object.entries({
     wall: look.wall, roof: look.roof, parapet: [236, 220, 176], trim: [247, 239, 211], sill: [216, 202, 171],
     shutter: frozen ? [165, 195, 184] : [190, 205, 168], canopy: look.canopy, door: look.door, glass: [164, 207, 213],
@@ -183,7 +195,8 @@ export default async function make(row) {
     ac: look.ac, pot: frozen ? [134, 177, 191] : [190, 128, 102], soil: [91, 77, 58], leaf: frozen ? [103, 151, 116] : [89, 149, 91],
     flower: frozen ? [224, 153, 109] : [221, 133, 107], accent: look.accent, tank: look.tank, wood: [176, 126, 79], bin: [90, 139, 137],
   })) solid(name, color);
-  M.prints = M['shop-sign-and-window-prints'];
+  M.prints = M['shop-window-and-door-prints'];
+  M.brand = M['shop-sign'];
 
   const { w: W, d: D, h: H } = row, ex = row.entrance.x, ez = row.entrance.z;
   const front = ez - (B ? 0.26 : 0.18), rear = -D / 2 + 0.14;
@@ -195,17 +208,20 @@ export default async function make(row) {
   if (B) {
     // Dark slate deck and the full cream perimeter parapet remain the B roof landmark.
     box(M.roof, 0, 4.79, 0, W - 0.22, 0.10, D - 0.22);
-    const py = 4.96, ph = 0.30;
+    const py = 4.93, ph = 0.24;
     box(M.parapet, 0, py, -D / 2 + 0.07, W, ph, 0.14);
     box(M.parapet, 0, py, D / 2 - 0.07, W, ph, 0.14);
     for (const side of [-1, 1]) box(M.parapet, side * (W / 2 - 0.07), py, 0, 0.14, ph, D - 0.28);
     // Pavilion starts as a visible raised wall block, then its own real gable roof.
-    const capW = 2.42, capD = 1.62, capZ = -0.20, capBottom = 4.82, capEave = 5.20;
+    const capW = 2.42, capD = 1.62, capZ = -0.20, capBottom = 4.82, capEave = 5.34;
     box(M.wall, 0, (capBottom + capEave) / 2, capZ, capW, capEave - capBottom, capD);
     gableRoof(M.roof, M.parapet, 0, capEave, capZ, capW, capD, H - capEave);
+    // The ridge and eave fascias make the two roof slopes read clearly from a distance.
+    box(M.roof, 0, H - 0.025, capZ, capW, 0.05, 0.085);
+    for (const side of [-1, 1]) box(M.roof, 0, capEave - 0.045, capZ + side * (capD / 2 - 0.025), capW, 0.09, 0.06);
     // Small clean gable louvers, mounted on the pavilion end faces.
-    decal(M.glass, capW / 2 + 0.012, 5.36, capZ, 0.36, 0.18, '+x');
-    box(M.trim, capW / 2 + 0.05, 5.36, capZ, 0.035, 0.25, 0.40);
+    decal(M.glass, capW / 2 + 0.012, 5.46, capZ, 0.30, 0.14, '+x');
+    box(M.trim, capW / 2 + 0.05, 5.46, capZ, 0.035, 0.20, 0.34);
   } else {
     const eave = 2.61;
     hipRoof(M.roof, 0, eave, 0, W, D, H - eave);
@@ -229,7 +245,7 @@ export default async function make(row) {
   const signZ = B ? front + 0.09 : D / 2 - 0.10;
   box(M.trim, ex, signY, signZ, signW + 0.12, signH + 0.12, 0.11);
   box(M.accent, ex, signY, signZ + 0.064, signW + 0.025, signH + 0.025, 0.035);
-  atlasCell(M.prints, ex, signY, signZ + 0.087, signW, signH, '+z', 0, 0);
+  decal(M.brand, ex, signY, signZ + 0.089, signW, signH, '+z');
   // Two short brackets physically connect the projecting A sign to the wall.
   if (!B) for (const dx of [-0.46, 0.46]) box(M.metal, ex + dx, signY - 0.06, signZ - 0.11, 0.045, 0.045, signZ - (front + 0.08));
 
