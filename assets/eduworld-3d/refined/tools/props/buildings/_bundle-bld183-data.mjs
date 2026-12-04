@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 export const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
 export const SHORTS = ['bld-cct-c02-08-a-v1', 'bld-cct-c02-08-b-v1', 'bld-cct-c02-09-a-v1', 'bld-cct-c02-09-b-v1'];
@@ -56,7 +57,7 @@ export function readGlb(file) {
     for (const c of node.children || []) visit(c, m);
   }
   for (const i of json.scenes[json.scene || 0].nodes) visit(i, id);
-  return { bytes: bytes.length, json, primitives };
+  return { bytes: bytes.length, json, primitives, bin };
 }
 
 export function bounds(positions) {
@@ -81,6 +82,9 @@ export function colorParts(primitive) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const refined = process.argv.includes('--refined');
+  const expected = [[5.68,4.82,3.33,0,2.18],[6.5766,5.0067,5.7183,-.1375,2.07835],
+    [4.88,5.03,3.33,0,2.285],[5.6806,5.202,5.7183,-.1375,2.176]];
+  const textureHashes = new Set();
   for (const short of SHORTS) {
     const file = refined ? new URL(`../../../ew3d-${short}.glb`, import.meta.url) : `${ORIGINALS}/${short}.glb`;
     const g = readGlb(file);
@@ -98,10 +102,34 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const usedPositions = new Set(g.json.meshes.flatMap(m => m.primitives.map(p => p.attributes.POSITION)));
     const summary = { short, KB: +(g.bytes/1024).toFixed(2), points: [...usedPositions].reduce((s, i) => s + g.json.accessors[i].count, 0), textures: g.json.textures?.length || 0,
       bounds: bounds(g.primitives.flatMap(p => p.positions)) };
+    if(refined) {
+      const [w,d,h,ex,ez]=expected[SHORTS.indexOf(short)], b=summary.bounds;
+      const actual=[b.max[0]-b.min[0],b.max[2]-b.min[2],b.max[1]-b.min[1]];
+      if(actual.some((v,i)=>Math.abs(v-[w,d,h][i])>1e-5)||Math.abs(b.min[1])>1e-6||Math.abs(b.min[0]+b.max[0])>1e-5||Math.abs(b.min[2]+b.max[2])>1e-5)throw new Error(`${short}: exact bounds failed`);
+      if(summary.points>10000||g.bytes>450*1024||summary.textures>6)throw new Error(`${short}: budget failed`);
+      if(g.primitives.some(p=>p.positions.some(v=>!Number.isFinite(v))))throw new Error(`${short}: non-finite position`);
+      const door=g.primitives.find(p=>g.json.materials[p.material].name==='Dark saturated door enamel');
+      for(const x of [ex-.36,ex+.36])for(const y of [.18,1.58]) {
+        if(!door.positions.some((v,i)=>i%3===0&&Math.abs(v-x)<1e-5&&Math.abs(door.positions[i+1]-y)<1e-5&&Math.abs(door.positions[i+2]-ez)<1e-5&&door.normals[i+2]>.999))throw new Error(`${short}: entrance pane or normal failed`);
+      }
+      const sharp=(await import('sharp')).default;
+      summary.textureSizes=[];
+      for(const image of g.json.images||[]) {
+        const view=g.json.bufferViews[image.bufferView], bytes=g.bin.subarray(view.byteOffset||0,(view.byteOffset||0)+view.byteLength);
+        const meta=await sharp(bytes).metadata();
+        if(meta.width>256||meta.height>256)throw new Error(`${short}: oversized texture`);
+        summary.textureSizes.push(`${meta.width}x${meta.height}`);
+        textureHashes.add(createHash('sha256').update(bytes).digest('hex'));
+      }
+      summary.sizeLine=`${actual[0].toFixed(3)} x ${actual[1].toFixed(3)} x ${actual[2].toFixed(3)} (catalog ${w} x ${d} x ${h}), floor at ${b.min[1].toFixed(3)}`;
+      summary.entrance={x:ex,z:ez,nx:0,nz:1,verified:true};
+      summary.passed=true;
+    }
     if (!refined) {
       summary.materials = g.json.materials;
       summary.parts = g.primitives.map(p => ({ material: p.material, groups: colorParts(p).map(g => ({start:g.start, count:g.count, color:g.color.map(v=>+v.toFixed(4)), min:g.min.map(v=>+v.toFixed(4)), max:g.max.map(v=>+v.toFixed(4))})) }));
     }
     console.log(JSON.stringify(summary));
   }
+  if(refined)console.log(JSON.stringify({bundle:'bld183',uniqueTextures:textureHashes.size,verified:'bounds, centres, floor, entrance location and normal, points, bytes, textures'}));
 }
