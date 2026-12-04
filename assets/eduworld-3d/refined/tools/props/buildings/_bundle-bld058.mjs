@@ -187,7 +187,7 @@ function entrance(row, C, index) {
   for (const s of [-1, 1]) box(M.ivory, x + s * .343, 1.125, z + .063, .028, .62, .018);
   box(M.ivory, x, .82, z + .064, .71, .035, .018);
   for (const dx of [-.25, 0, .25]) box(M.wood, x + dx, .43, z + .052, .028, .63, .018, { uv: .5 });
-  box(M.brass ?? M.butter, x + .27, .79, edge - .017, .045, .20, .026);
+  box(M.butter, x + .27, .79, edge - .017, .045, .20, .026);
   box(M.ivory, x, 1.66, z - .035, 1.01, .08, .08);
   box(M.roof, x, 1.75, edge - .31, 1.35, .10, .50);
   for (let i = 0; i < 6; i++) box(i % 2 ? M.ivory : M.accent, x - .555 + i * .222, 1.807, edge - .31, .213, .014, .47);
@@ -212,6 +212,7 @@ function sterilizer(C) {
   for (let row = 0; row < 3; row++) {
     const shelfY = .28675 + row * .93;
     box(M.ivory, x, shelfY, -.53, 2.17, .1085, .93);
+    box(M.linen, x, shelfY + .062, -.53, 2.17, .0155, .93);
     box(M.steel, x, shelfY + .057, -.058, 2.17, .038, .035);
     for (let col = 0; col < 3; col++) {
       const bx = x + (col - 1) * .6076, by = .62 + row * .93;
@@ -267,14 +268,16 @@ function pharmacy(C) {
   sign(1, 0, .895, 2.338, 2.30, .30);
   // Preserve the terminal's chunky silhouette and the round compounding vessel.
   soft(M.roof, -.5425, 1.581, 1.919, .465, .620, .465, .016);
+  box(M.steel, -.5425, 1.26325, 1.919, .465, .0155, .465);
   art(11, -.5425, 1.608, 2.157, .37, .39);
   box(M.mint, -.5425, 1.294, 2.22, .55, .055, .18);
   for (let k = 0; k < 5; k++) box(M.ivory, -.7425 + k * .10, 1.325, 2.22, .065, .008, .11);
   cylinder(M.butter, .465, 1.395, 1.919, .31, .248, { seg: 16, res: 8 });
+  box(M.steel, .465, 1.26325, 1.919, .64, .0155, .64);
   cylinder(M.wood, .465, 1.526, 1.919, .317, .018, { seg: 16, res: 8 });
   for (let i = 0; i < 3; i++) {
     const x = 1.06 + (i % 2) * .22, z = 1.75 + Math.floor(i / 2) * .26;
-    cylinder(M.mint, x, 1.37, z, .07, .22, { seg: 8, res: 8 });
+    cylinder(M.mint, x, 1.3655, z, .07, .22, { seg: 8, res: 8 });
     cylinder(M.ivory, x, 1.49, z, .077, .045, { seg: 8, res: 8 });
     art(3, x, 1.37, z + .073, .09, .14);
   }
@@ -304,11 +307,13 @@ function laundry(C) {
     box(M.dark, x, .35, 1.361, .57, .023, .010);
     // Bundled utility risers are supported by the retained back wall.
     cylinder(M.steel, x + .40, 1.22, .10, .03, 1.85, { seg: 8, res: 8 });
-    beam(M.steel, [x + .4, 2.145, .10], [x + .4, 2.145, -.64], .055);
+    beam(M.steel, [x + .4, 2.145, .10], [x + .4, 2.145, C.back + .19], .055);
+    box(M.ivory, x + .4, 2.145, C.back + .205, .14, .14, .045);
   }
   // The original seven rollers and two full-depth side legs remain separate.
   for (const x of [-1.4725, 1.4725]) box(M.roof, x, .59675, 2.2565, .155, 1.1935, .992);
   box(M.roof, 0, 1.1005, 2.2565, 3.10, .186, .961);
+  for (const z of [1.84, 2.67]) box(M.steel, 0, 1.20125, z, 3.10, .0155, .055);
   for (let i = 0; i < 7; i++) {
     const x = -1.333 + i * .4443333333;
     box(M.ivory, x, 1.23225, 2.2565, .155, .0465, .93);
@@ -324,6 +329,13 @@ function laundry(C) {
   for (let i = 0; i < 3; i++) box(M.linen, 2.51, 2.10 + i * .065, -.12, .23, .06, .48);
   bin(2.34, 1.70, .12, 14);
   plant(-2.39, .87, .12, .65);
+  for (const z of [2.26, 2.52]) {
+    for (const x of [2.12, 2.57]) {
+      box(M.steel, x, .31, z, .035, .62, .035);
+      box(M.ivory, x, .0125, z, .085, .025, .10);
+    }
+    box(M.steel, 2.345, .62, z, .485, .035, .035);
+  }
 }
 
 function hospice(C) {
@@ -388,11 +400,12 @@ export default async function make(row) {
       { name: 'Oak fittings', texture: 0 }, { name: 'Cream tiled floor', texture: 1 }, { name: 'Peach brick plinth', texture: 2 },
       { name: 'Shared Korean sign atlas', texture: 3 }, { name: 'Shared neighborhood labels', texture: 4 }, { name: 'Shared medical equipment atlas', texture: 5 },
       { name: 'Butter enamel', color: rgb('butter') }, { name: 'Peach paint and quilt', color: rgb('peach') },
-      { name: 'Sage leaves', color: rgb('sage') }, { name: 'Potting soil', color: rgb('walnut' in PALETTE ? 'walnut' : 'charcoal') },
+      { name: 'Sage leaves', color: rgb('sage') }, { name: 'Potting soil', color: rgb('charcoal') },
       { name: 'Warm light diffuser', color: rgb('white') }, { name: 'Mint fittings', color: rgb('mint') },
       { name: 'Ivory clean linen', color: rgb('ivory') }, { name: 'Sand sterile cartons', color: rgb('sand') },
       { name: 'Lilac details', color: rgb('lilac') }, { name: 'Sky details', color: rgb('sky') },
     ],
     textures: await makeTextures(),
+    bake: { strength: .15 },
   };
 }
