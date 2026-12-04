@@ -133,8 +133,8 @@ function ac(M, x, y, wallZ) {
   beam(M.stone, [x + 0.4, y - 0.15, wallZ - 0.12], [x + 0.4, y - 0.15, wallZ - 0.01], 0.045);
 }
 function clubBag(M, x, y, z, mirrored = false) {
-  cylinder(M.accent, x, y + 0.34, z, 0.14, 0.62, small);
-  cylinder(M.woodDark, x, y + 0.655, z, 0.15, 0.04, small);
+  cylinder(M.accent, x, y + 0.31, z, 0.14, 0.62, small);
+  cylinder(M.woodDark, x, y + 0.635, z, 0.15, 0.04, small);
   box(M.brass, x, y + 0.3, z + 0.142, 0.07, 0.25, 0.02);
   for (let i = 0; i < 3; i++) {
     const xx = x + (i - 1) * 0.075;
@@ -143,9 +143,10 @@ function clubBag(M, x, y, z, mirrored = false) {
   }
 }
 function menu(M, x, y, z) {
-  for (const s of [-1, 1]) transform(box(M.wood, x, y + 0.36, z + s * 0.12, 0.44, 0.7, 0.045), { rotX: s * 13, about: [x, y + 0.36, z + s * 0.12] });
+  const cy = y + 0.35 * Math.cos(13 * Math.PI / 180) + 0.0225 * Math.sin(13 * Math.PI / 180);
+  for (const s of [-1, 1]) transform(box(M.wood, x, cy, z + s * 0.12, 0.44, 0.7, 0.045), { rotX: -s * 13, about: [x, cy, z + s * 0.12] });
   box(M.woodDark, x, y + 0.7, z, 0.49, 0.045, 0.1);
-  atlas(M.labels, x, y + 0.38, z + 0.18, 0.35, 0.45, '+z', 13);
+  transform(atlas(M.labels, x, cy, z + 0.146, 0.35, 0.5, '+z', 13), { rotX: -13, about: [x, cy, z + 0.12] });
 }
 
 function windowLife(M, x, y, z, width, height, face = '+z') {
@@ -167,20 +168,21 @@ function clubhouse(row, M, expanded, doorZ) {
   const wallX = row.w / 2 - 0.225, roofY = expanded ? 3.13 : 2.53;
   const porchZ = wallFront + 0.45, canopyFront = wallFront + 1.025;
   const signZ = Math.min(row.d / 2 - 0.025, canopyFront + 0.015);
+  const signY = expanded ? 1.93 : 1.835, signH = expanded ? 0.34 : 0.27;
   box(M.woodDark, 0, 1.985, canopyFront - 0.06, row.w - 0.16, 0.085, 0.09);
-  roundedBox(M.brass, 0, 1.93, signZ - 0.023, 2.85, 0.34, 0.04, 0.025, soft);
-  atlas(M.signs, 0, 1.93, signZ, 2.78, 0.31, '+z', 0, 1, 2);
+  roundedBox(M.brass, 0, signY, signZ - 0.023, 2.85, signH, 0.04, 0.025, soft);
+  atlas(M.signs, 0, signY, signZ, 2.78, signH - 0.025, '+z', 0, 1, 2);
 
   // Outer porch entry: original wall door remains under its original crest.
   // A's supplied arrival point extends beyond the allowed footprint, so this
   // outer leaf is at the nearest usable front edge (the handle stays in bounds).
   const leafZ = doorZ - 0.035, jambZ = doorZ - 0.055;
   for (const s of [-1, 1]) {
-    box(M.trim, s * 0.43, 0.94, jambZ, 0.065, 1.52, 0.08);
+    box(M.trim, s * 0.43, expanded ? 0.94 : 0.9, jambZ, 0.065, expanded ? 1.52 : 1.44, 0.08);
     box(M.wood, s * 0.43, 1.72, (jambZ + wallFront) / 2, 0.065, 0.08, jambZ - wallFront + 0.08);
   }
-  box(M.trim, 0, 1.715, jambZ, 0.925, 0.08, 0.08);
-  box(M.accent, 0, 0.93, leafZ, 0.76, 1.48, 0.055);
+  box(M.trim, 0, expanded ? 1.715 : 1.66, jambZ, 0.925, 0.08, 0.08);
+  box(M.accent, 0, expanded ? 0.93 : 0.88, leafZ, 0.76, expanded ? 1.48 : 1.4, 0.055);
   box(M.glass, 0, 1.12, doorZ - 0.003, 0.6, 0.82, 0.015);
   for (const s of [-1, 1]) box(M.trim, s * 0.318, 1.12, doorZ + 0.013, 0.028, 0.86, 0.018);
   for (const y of [0.695, 1.545]) box(M.trim, 0, y, doorZ + 0.013, 0.665, 0.028, 0.018);
@@ -288,8 +290,8 @@ function practice(row, M, expanded) {
   box(M.accent, ex, 2.02, front - 0.125, 0.72, 0.07, 0.04);
   for (let i = 0; i < 4; i++) box(i % 2 ? M.trim : M.accent, ex - 0.27 + i * 0.18, 1.985,
     front - 0.035, 0.18, 0.035, 0.2);
-  plant(M, ex + 0.92, 0.15, front - 0.55, 0.7, true);
-  menu(M, ex + 1.49, 0.15, front - 0.62);
+  plant(M, ex + 0.92, 0.15, front - 0.61, 0.7, true);
+  menu(M, ex + 1.49, 0.15, front - 0.69);
 
   // Golf equipment is on the exposed stepped bank and to the right of the
   // booth: balls, numbered bays, a club rack, a basket, and a small lesson desk.
