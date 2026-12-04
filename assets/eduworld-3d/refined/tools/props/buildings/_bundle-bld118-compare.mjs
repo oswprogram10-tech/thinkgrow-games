@@ -24,9 +24,9 @@ if (child.status !== 0) throw Error('bld118 viewer failed: ' + child.status);
 const input = readFileSync(run + 'cmp.png'), cells = [];
 for (let building = 0; building < rows.length; building++) {
   for (let view = 0; view < 2; view++) for (let version = 0; version < 2; version++) {
-    // ev.html uses a 360 px image and a 16 px caption. Its screenshot viewport
-    // has a 380 px row allowance, so use the actual 376 px DOM cell stride.
-    const image = await sharp(input).extract({ left: view * 480, top: (building * 2 + version) * 376, width: 480, height: 376 }).toBuffer();
+    // The installed Korean font gives ev.html a 360 px image and an 18 px
+    // caption, measured in Chromium. The screenshot reserves 380 px per row.
+    const image = await sharp(input).extract({ left: view * 480, top: (building * 2 + version) * 378, width: 480, height: 378 }).toBuffer();
     cells.push({ input: image, left: version * 480, top: (building * 2 + view) * 380 });
   }
 }

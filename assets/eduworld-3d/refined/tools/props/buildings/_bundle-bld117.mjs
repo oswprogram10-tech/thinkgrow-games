@@ -106,7 +106,8 @@ export default async function make(row) {
   const BRASS = solid('Brass handles', P.brass), CLAY = solid('Terracotta planters', P.clay);
   const GREEN = solid('Fresh leaves', P.teal), LEAF = solid('New leaves', P.sage), CREAM = solid('Ceramic bowls', P.ivory);
   const BUTTER = solid('Door light and porridge', P.butter), PEACH = solid('Food and flowers', P.peach);
-  const GLASS = raw('Clean original jade glass', [0.347, 0.624, 0.558, 0.72], 'blend');
+  const originalGlass = parts.find((p) => colorIs(p, 0.347, 0.624, 0.558)).sourceColor;
+  const GLASS = raw('Clean original jade glass', [...originalGlass.slice(0, 3), 0.72], 'blend');
   const cache = new Map();
   function originalMaterial(part) {
     if (colorIs(part, 0.863, 0.776, 0.604)) return WALL;
@@ -226,8 +227,8 @@ export default async function make(row) {
     box(STEEL, sign.x + s * 0.71, (bottom + canopyTop) / 2, sign.z, 0.045, bottom - canopyTop + 0.015, 0.10);
   }
 
-  function bowl(x, y, z, scale = 1, food = seafood ? PEACH : BUTTER) {
-    cylinder(CREAM, x, y + 0.045 * scale, z, 0.095 * scale, 0.09 * scale, simple);
+  function bowl(x, y, z, scale = 1, food = seafood ? PEACH : BUTTER, vessel = CREAM) {
+    cylinder(vessel, x, y + 0.045 * scale, z, 0.095 * scale, 0.09 * scale, simple);
     foodSurface(food, x, y + 0.093 * scale, z, 0.078 * scale);
     for (const s of [-1, 1]) box(GREEN, x + s * 0.025 * scale, y + 0.104 * scale, z, 0.035 * scale, 0.012 * scale, 0.014 * scale);
   }
@@ -281,7 +282,15 @@ export default async function make(row) {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(WOOD, q.x + sx * 0.07, 0.06, q.z + sz * 0.085, 0.04, 0.12, 0.04);
   }
   cylinder(IVORY, table.x, table.y + table.h / 2 + 0.014, table.z, 0.318, 0.028, { ...simple, seg: 12 });
-  bowl(table.x - 0.07, table.y + table.h / 2 + 0.028, table.z, 0.95);
+  const tableTop = table.y + table.h / 2 + 0.028;
+  bowl(table.x - 0.07, tableTop, table.z, seafood ? 1.25 : 0.95, seafood ? PEACH : BUTTER, seafood ? STEEL : CREAM);
+  if (seafood) {
+    for (const s of [-1, 1]) box(STEEL, table.x - 0.07 + s * 0.14, tableTop + 0.07, table.z, 0.075, 0.025, 0.045);
+  } else {
+    cylinder(CREAM, table.x + 0.16, tableTop + 0.055, table.z - 0.08, 0.052, 0.11, simple);
+    foodSurface(WOOD, table.x + 0.16, tableTop + 0.111, table.z - 0.08, 0.043);
+    box(CREAM, table.x + 0.225, tableTop + 0.06, table.z - 0.08, 0.05, 0.035, 0.025);
+  }
   for (const x of [0.10, 0.135]) box(WOOD, table.x + x, table.y + table.h / 2 + 0.04, table.z + 0.05, 0.012, 0.012, 0.20);
 
   // Compact oak bench, planter, and menu stand all fit beneath the existing overhang.
@@ -292,15 +301,17 @@ export default async function make(row) {
   }
   for (const dz of [-0.11, 0, 0.11]) roundedBox(WOOD, benchX, 0.42, benchZ + dz, 1.08, 0.05, 0.09, 0.012, soft);
   for (const y of [0.61, 0.74]) box(WOOD, benchX, y, benchZ - 0.15, 1.08, 0.09, 0.04);
-  pot(right - 0.22, 0, canopyFront - 0.25, 0.95, !seafood);
+  pot(right - 0.14, 0, canopyFront - 0.25, 1.45, !seafood);
   const menuX = row.entrance.x + 0.64, menuZ = row.entrance.z + 0.045;
-  for (const s of [-1, 1]) {
-    const leg = box(WOOD, menuX + s * 0.20, 0.342, menuZ, 0.035, 0.68, 0.08);
-    transform(leg, { rotX: -10, about: [menuX, 0.342, menuZ] });
+  for (const side of [-1, 1]) for (const s of [-1, 1]) {
+    const legZ = menuZ + side * 0.06;
+    const leg = box(WOOD, menuX + s * 0.20, 0.342, legZ, 0.035, 0.68, 0.08);
+    transform(leg, { rotX: -side * 10, about: [menuX, 0.342, legZ] });
   }
-  box(ACCENT, menuX, 0.43, menuZ + 0.03, 0.42, 0.50, 0.045);
-  label(ATLAS, [seafood ? 0 : 0.25, 0.5, 0.25, 0.25], menuX, 0.43, menuZ + 0.056, 0.39, 0.45);
-  box(WOOD, menuX, 0.20, menuZ - 0.05, 0.40, 0.035, 0.21);
+  const menuPanel = box(ACCENT, menuX, 0.43, menuZ + 0.105, 0.42, 0.50, 0.045);
+  const menuPrint = label(ATLAS, [seafood ? 0 : 0.25, 0.5, 0.25, 0.25], menuX, 0.43, menuZ + 0.131, 0.39, 0.45);
+  for (const part of [menuPanel, menuPrint]) transform(part, { rotX: -10, about: [menuX, 0.342, menuZ + 0.06] });
+  box(WOOD, menuX, 0.20, menuZ, 0.40, 0.035, 0.21);
   const sideMenuZ = (sidePanes[0].z + sidePanes[1].z) / 2;
   box(ACCENT, right + 0.018, 1.23, sideMenuZ, 0.036, 0.59, 0.52);
   label(ATLAS, [seafood ? 0 : 0.25, 0.5, 0.25, 0.25], right + 0.039, 1.23, sideMenuZ, 0.47, 0.54, '+x');

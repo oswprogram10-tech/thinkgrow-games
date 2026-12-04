@@ -138,9 +138,9 @@ function placedWindow(m, side, wallAt, u, y, w, h, variant) {
 function addDoor(m, row, wall, type, src) {
   // The A markers lie 175 mm past their catalog envelope. Keep the entry on
   // that same centerline, at the footprint edge; all door hardware fits inside.
-  const x = row.entrance.x, plane = Math.min(row.entrance.z, row.d / 2 - .034);
+  const x = row.entrance.x, plane = Math.min(row.entrance.z, row.d / 2);
   const w = type === 1 ? .9 : .72, h = 1.94, y = 1.16;
-  const f = plane - .026, back = wall.box.max[2];
+  const f = plane - .055, back = wall.box.max[2];
   for (const sx of [-1, 1]) box(m.trim, x + sx * (w / 2 + .026), y, f - .024, .052, h + .1, .075);
   box(m.trim, x, y + h / 2 + .026, f - .024, w + .104, .052, .075);
   box(m.door, x, y, f - .016, w, h, .032);

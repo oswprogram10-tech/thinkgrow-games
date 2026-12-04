@@ -134,6 +134,8 @@ export async function makeShop(row, kind) {
   }
 
   // Narrow entry returns reach the catalog entrance beneath the original canopy.
+  const foundation = bounds(source.find((p) => near(p.sourceColor[0], .578) && bounds(p).w > 3 && bounds(p).y < .2));
+  box(BASE, foundation.x, .01, foundation.z, foundation.w, .02, foundation.d);
   const porchDepth = ez - front - .055;
   for (const s of [-1, 1]) box(WALL, ex + s * .4075, .94, front + porchDepth / 2, .065, 1.52, porchDepth);
   box(TRIM, ex, 1.665, front + porchDepth / 2, .88, .07, porchDepth);
@@ -178,7 +180,21 @@ export async function makeShop(row, kind) {
       const b = bounds(p);
       box(BRASS, b.x, .06, b.z, .106, .12, .106);
     }
+    const sideCanopy = source.find((p) => near(p.sourceColor[0], .485) && bounds(p).w < 1 && bounds(p).d > 2);
+    const side = bounds(sideCanopy);
+    for (let z = sideCanopy.box.min[2] + .17; z < sideCanopy.box.max[2] - .1; z += .43) {
+      box(TRIM, side.x, sideCanopy.box.max[1] + .004, z, side.w - .018, .006, .045);
+    }
+    box(TRIM, sideCanopy.box.max[0] - .01, sideCanopy.box.min[1] - .009, side.z, .02, .018, side.d - .02);
   }
+
+  // A supported herb box below the forward side window adds life on the lane.
+  const sideWindow = windows.filter((p) => bounds(p).w < .05).sort((a, b) => bounds(b).z - bounds(a).z)[0];
+  const herbZ = bounds(sideWindow).z, herbX = right + .125;
+  box(POT, herbX, .515, herbZ, .2, .14, .5);
+  box(TRIM, herbX, .592, herbZ, .22, .028, .53);
+  for (const dz of [-.17, .17]) box(METAL, right + .065, .51, herbZ + dz, .15, .15, .035);
+  for (const dz of [-.15, 0, .15]) roundedBox(LEAF, herbX, .66, herbZ + dz, .15, .13, .17, .035, soft);
 
   // Retained barrel and stools gain feet, timber tops, hoops and condiments.
   cylinder(WOOD, barrelBox.x, .06, barrelBox.z, .23, .12, { ...round, seg: 12 });
@@ -230,6 +246,10 @@ export async function makeShop(row, kind) {
   label(rb.x, 1.4, rearLeaf.box.min[2] - .004, .4, .15, '-z', [128, 160, 64, 24]);
   box(BRASS, rb.x - .22, .91, rearLeaf.box.min[2] - .046, .024, .18, .03);
   lamp(rb.x + .58, 1.83, back, '-z');
+  box(ACCENT, rb.x + .62, 1.12, back - .0325, .24, .23, .07);
+  box(TRIM, rb.x + .62, 1.243, back - .04, .27, .026, .09);
+  box(DARK, rb.x + .62, 1.16, back - .071, .17, .022, .009);
+  box(BRASS, rb.x + .62, 1.06, back - .072, .035, .025, .013);
 
   // Bracketed AC, kitchen louvres, gutter-connected drain and recycling bin.
   const acx = right - .63, acy = B ? 2.65 : 1.56, acz = back - .105;
@@ -280,11 +300,25 @@ export async function makeShop(row, kind) {
     cylinder(METAL, tx, 4.69, tz, .3, .58, { ...round, seg: 12 });
     for (const y of [4.45, 4.92]) cylinder(TRIM, tx, y, tz, .31, .03, { ...round, seg: 12 });
     cylinder(EDGE, tx, 5.005, tz, .105, .05, round);
+    cylinder(METAL, tx + .315, 4.52, tz, .025, .52, { ...round, seg: 8 });
+    box(BRASS, tx + .33, 4.56, tz, .09, .035, .035);
+    box(BRASS, tx + .365, 4.59, tz, .025, .07, .025);
+    box(ACCENT, tx + .365, 4.63, tz, .095, .02, .035);
     cylinder(METAL, right - .52, 4.5, front - .48, .095, .48, round);
     cylinder(EDGE, right - .52, 4.755, front - .48, .16, .05, round);
   }
 
   const points = allParts().reduce((sum, p) => sum + p.positions.length / 3, 0);
   if (points > 10000) throw Error('bld118 point budget exceeded: ' + points);
+  const solid = allParts().filter((p) => !p.decal);
+  const lower = [0, 1, 2].map((k) => Math.min(...solid.map((p) => p.box.min[k])));
+  const upper = [0, 1, 2].map((k) => Math.max(...solid.map((p) => p.box.max[k])));
+  const target = [row.w, row.h, row.d];
+  if (target.some((v, k) => Math.abs(upper[k] - lower[k] - v) > .00002) || Math.abs(lower[1]) > .000001 || Math.abs(lower[0] + upper[0]) > .000001 || Math.abs(lower[2] + upper[2]) > .000001) {
+    throw Error('bld118 must exactly fit the centered catalog bounds');
+  }
+  if (Math.abs(frontLeaf.box.max[2] - ez) > .000001 || Math.abs(bounds(frontLeaf).x - ex) > .000001) {
+    throw Error('bld118 door must sit at the listed entrance');
+  }
   return { materials, textures: await shopTextures(), bake: { strength: .15 } };
 }
