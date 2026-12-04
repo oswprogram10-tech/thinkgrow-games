@@ -150,15 +150,16 @@ function shell(row, c) {
 
 function windowsAndService(c, row) {
   const { left, right, back, front } = c;
-  for (const x of [-2.25, 0, 2.25]) {
-    const y = 2.02, w = 0.73, h = 0.59;
+  const config = row.short === 'fac-mf-099-v1' ? C.pharma : C.device;
+  for (const x of config.windowXs) {
+    const y = 2.07, w = 0.83, h = 0.66;
     // Panes sit against the rear wall; all frame bars are proud of the clean flat glass.
     B(M.glass, x, y, back + 0.020, w, h, 0.010);
     for (const dx of [-1, 1]) B(M.trim, x + dx * (w / 2 + 0.035), y, back + 0.020, 0.07, h + 0.13, 0.04);
     for (const dy of [-1, 1]) B(M.trim, x, y + dy * (h / 2 + 0.035), back + 0.020, w + 0.14, 0.07, 0.04);
     B(M.trim, x, y, back + 0.020, 0.035, h, 0.04);
     B(M.trim, x, y - 0.045, back + 0.020, w, 0.026, 0.04);
-    B(M.trim, x, y - h / 2 - 0.13, back + 0.09, w + 0.22, 0.075, 0.18);
+    B(M.trim, x, y - h / 2 - 0.045, back + 0.09, w + 0.22, 0.075, 0.18);
   }
 
   // The rear-side service door from the source remains on the right-hand return wall.
@@ -202,11 +203,11 @@ function entrance(row, c, config) {
   B(M.trim, x, 1.80, z - 0.035, 1.07, 0.08, 0.11);
 
   // Roof fascia sign: a small textured board touches the front edge, leaving the workshop open below.
-  const sx = 0.58, sy = 2.96, signW = 2.48, signH = 0.44;
+  const panelRight = row.entrance.x - 0.53, sx = (c.left + panelRight) / 2;
+  const sy = 2.51, signW = Math.min(0.84, panelRight - c.left - 0.08), signH = 0.42;
   B(M.roofLine, sx, sy, c.front + 0.035, signW + 0.10, signH + 0.08, 0.07);
   B(M.trim, sx, sy, c.front + 0.076, signW, signH, 0.012);
   atlas(config.kind, sx, sy, c.front + 0.084, signW - 0.03, signH - 0.03);
-  for (const dx of [-0.94, 0.94]) B(M.metal, sx + dx, 2.73, c.front + 0.015, 0.035, 0.20, 0.045);
 
   // Short striped rain canopy over the original entry door, with fixed brackets and a warm light.
   const canopyY = 2.04, canopyZ = z + 0.39, canopyW = 1.36, canopyD = 0.64;
@@ -230,17 +231,16 @@ function entrance(row, c, config) {
 
 function rearRoofUnits(row, c, config) {
   const ys = c.roofTop;
-  const xs = [-2.18, -0.10, 1.98];
-  const zs = [-2.20, -2.75, -2.05];
+  const xs = config.roofUnitXs;
+  const z = config.roofUnitZ;
   for (let i = 0; i < xs.length; i++) {
-    const x = xs[i], z = zs[i], w = i === 1 ? 0.86 : 0.78, d = 0.62;
-    B(M.roofLine, x, ys + 0.055, z, w + 0.10, 0.11, d + 0.10);
-    B(M.trim, x, ys + 0.225, z, w, 0.34, d);
-    B(M.paper, x, ys + 0.405, z, w + 0.035, 0.045, d + 0.035);
+    const x = xs[i], w = 0.90, d = 0.85;
+    B(M.roofLine, x, ys + 0.05, z, w + 0.10, 0.10, d + 0.10);
+    B(M.trim, x, ys + 0.255, z, w, 0.45, d);
     const faceZ = z + d / 2 + 0.006;
-    B(M.dark, x, ys + 0.21, faceZ, w * 0.72, 0.22, 0.012);
-    for (let k = 0; k < 4; k++) B(M.metal, x, ys + 0.13 + k * 0.052, faceZ + 0.009, w * 0.68, 0.013, 0.014);
-    for (const dx of [-0.28, 0.28]) B(M.roofLine, x + dx, ys + 0.425, z, 0.025, 0.018, d * 0.82);
+    B(M.dark, x, ys + 0.22, faceZ, w * 0.72, 0.22, 0.012);
+    for (let k = 0; k < 4; k++) B(M.metal, x, ys + 0.14 + k * 0.052, faceZ + 0.009, w * 0.68, 0.013, 0.014);
+    for (const dx of [-0.28, 0.28]) B(M.roofLine, x + dx, ys + 0.455, z, 0.025, 0.018, d * 0.82);
   }
   // A restrained round exhaust stack supplies the source roof's raised plant equipment silhouette.
   const ventX = row.w / 2 - 0.72, ventZ = -2.87;
