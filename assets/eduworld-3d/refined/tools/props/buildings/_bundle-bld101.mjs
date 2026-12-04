@@ -6,13 +6,17 @@ import {
 } from '../../style.mjs';
 
 const rgb = (c, k = 1) => [...c.map(v => v / 255 * k), 1];
+const linear = c => [...c.map(v => {
+  const s = v / 255;
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+}), 1];
 const css = c => `rgb(${c.join(',')})`;
 const tube = (m, x, y, z, r, h, axis = 'y', seg = 8) =>
   cylinder(m, x, y, z, r, h, { axis, seg, res: 10 });
 const soft = (m, x, y, z, w, h, d, r = 0.018) =>
   roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 10 });
 
-// The same five texture images are generated for both variants. Glass and
+// The same six texture images are generated for both variants. Glass and
 // large plaster faces use flat colours, with no noise or painted reflections.
 async function sharedTextures() {
   const sign = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="192">
@@ -44,10 +48,23 @@ async function sharedTextures() {
       <text x="192" y="225" font-size="19">오늘도 도전!</text><text x="192" y="246" font-size="13">준비 운동부터</text>
     </g>
   </svg>`, 256, 256);
+  const sports = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="252" height="96">
+    <rect width="252" height="96" fill="${css(P.cream)}"/>
+    <g fill="none" stroke="${css(P.teal.map(v => Math.round(v * 0.62)))}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="42" cy="22" r="6" fill="${css(P.teal.map(v => Math.round(v * 0.62)))}" stroke="none"/>
+      <path d="M42 34 L42 52 M22 38 L42 41 L63 30 M42 52 L27 73 M42 52 L61 72"/>
+      <circle cx="127" cy="23" r="6" fill="${css(P.teal.map(v => Math.round(v * 0.62)))}" stroke="none"/>
+      <path d="M125 35 L119 51 L99 58 M122 43 L144 43 L153 28 M119 51 L137 69 L154 69"/>
+      <circle cx="209" cy="35" r="6" fill="${css(P.teal.map(v => Math.round(v * 0.62)))}" stroke="none"/>
+      <path d="M205 47 L192 61 L184 76 M193 58 L213 65 L232 61 M205 48 L228 41 M191 60 L173 47"/>
+    </g>
+    <g stroke="${css(P.clay)}" stroke-width="3"><path d="M19 85 H66 M102 85 H150 M185 85 H234"/></g>
+  </svg>`, 252, 96);
   return [sign, atlas,
     await woodTexture('oak', { size: 128, marks: false }),
     await brickTexture(P.sand, { size: 128, rows: 8, mortar: P.cream }),
     await concreteTexture(P.sand, { size: 128, joint: 0 }),
+    sports,
   ];
 }
 
@@ -129,8 +146,8 @@ function airConditioner(M, x, wallZ, y) {
 function sideWindow(M, wallX, z, width) {
   const y = 2.39, h = 0.78, f = 0.065;
   // Frames are rings rather than opaque boxes behind the complete pane.
-  for (const sy of [-1, 1]) box(M.cream, wallX + 0.040, y + sy * (h - f) / 2, z, 0.075, f, width);
-  for (const sz of [-1, 1]) box(M.cream, wallX + 0.040, y, z + sz * (width - f) / 2, 0.075, h - 2 * f, f);
+  for (const sy of [-1, 1]) box(M.cream, wallX + 0.0365, y + sy * (h - f) / 2, z, 0.075, f, width);
+  for (const sz of [-1, 1]) box(M.cream, wallX + 0.0365, y, z + sz * (width - f) / 2, 0.075, h - 2 * f, f);
   box(M.glass, wallX + 0.087, y, z, 0.036, h - 2 * f, width - 2 * f);
   box(M.cream, wallX + 0.113, y, z, 0.024, h - 2 * f, 0.035);
   box(M.cream, wallX + 0.113, y - 0.047, z, 0.024, 0.035, width - 2 * f);
@@ -142,8 +159,8 @@ function sideWindow(M, wallX, z, width) {
 
 function frontWindow(M, x, faceZ, width) {
   const y = 1.165, h = 1.23, f = 0.065;
-  for (const sy of [-1, 1]) box(M.cream, x, y + sy * (h - f) / 2, faceZ + 0.039, width, f, 0.075);
-  for (const sx of [-1, 1]) box(M.cream, x + sx * (width - f) / 2, y, faceZ + 0.039, f, h - 2 * f, 0.075);
+  for (const sy of [-1, 1]) box(M.cream, x, y + sy * (h - f) / 2, faceZ + 0.0365, width, f, 0.075);
+  for (const sx of [-1, 1]) box(M.cream, x + sx * (width - f) / 2, y, faceZ + 0.0365, f, h - 2 * f, 0.075);
   box(M.glass, x, y, faceZ + 0.087, width - 2 * f, h - 2 * f, 0.036);
   box(M.cream, x, y, faceZ + 0.113, 0.035, h - 2 * f, 0.024);
   box(M.cream, x, 1.1175, faceZ + 0.113, width - 2 * f, 0.035, 0.024);
@@ -160,14 +177,18 @@ export default async function make(row) {
   color('accent', B ? P.navy : P.teal);
   M.canopy = materials.push({ name: 'Original green full-width canopy', color: [0.2831, 0.3663, 0.1812, 1] }) - 1;
   color('canopySeam', P.sage, 0.58);
-  color('roof', P.navy, B ? 0.72 : 0.68);
-  color('roofSeam', P.navy, B ? 0.63 : 0.61);
+  M.roof = materials.push({ name: B ? 'Blue standing-seam gable' : 'Original blue-green flat roof',
+    color: B ? linear(P.navy) : [0.1221, 0.1779, 0.2016, 1] }) - 1;
+  M.roofSeam = materials.push({ name: 'Roof joints and rain gutters',
+    color: (B ? linear(P.navy) : [0.1221, 0.1779, 0.2016, 1]).map((v, i) => i < 3 ? v * 0.83 : v) }) - 1;
+  M.door = materials.push({ name: B ? 'Blue entrance joinery' : 'Original dark green entrance joinery',
+    color: B ? linear(P.navy) : [0.1384, 0.2623, 0.227, 1] }) - 1;
   color('metal', P.charcoal, 0.68); color('steel', P.steel, 0.60);
   color('brass', P.brass, 0.78); color('clay', P.clay);
   color('leaf', P.teal, 0.70); color('soil', P.charcoal, 0.60);
   color('butter', P.butter); color('blush', P.blush); color('dark', P.charcoal, 0.72);
   M.glass = materials.push({ name: 'Original flat jade glazing', color: [0.3467, 0.624, 0.5583, 1] }) - 1;
-  tex('sign', 0); tex('notices', 1); tex('wood', 2); tex('brick', 3); tex('stone', 4);
+  tex('sign', 0); tex('notices', 1); tex('wood', 2); tex('brick', 3); tex('stone', 4); tex('sports', 5);
 
   const C = B ? {
     cx: -0.06, cz: -0.7525, wallW: 6.616, wallD: 4.9572, wallTop: 3.98,
@@ -185,9 +206,28 @@ export default async function make(row) {
 
   // The foundation follows the building's two original masses, with no plaza.
   box(M.brick, C.cx, 0.10, C.cz, C.wallW + 0.15, 0.16, C.wallD + 0.15, { uv: 1.25 });
-  box(M.wall, C.cx, (C.wallTop + 0.18) / 2, C.cz, C.wallW, C.wallTop - 0.18, C.wallD, { res: 1.7 });
-  box(M.brick, C.cx, 0.30, C.cz, C.wallW + 0.025, 0.24, C.wallD + 0.025, { uv: 1.25 });
-  box(M.cream, C.cx, 0.445, C.cz, C.wallW + 0.04, 0.05, C.wallD + 0.04);
+  // A closed hall shell, with real openings behind the opaque original glass.
+  const wallY = (C.wallTop + 0.18) / 2, wallH = C.wallTop - 0.18, t = 0.16;
+  for (const z of [C.back + t / 2, C.front - t / 2]) {
+    box(M.wall, C.cx, wallY, z, C.wallW, wallH, t, { res: 1.7 });
+  }
+  box(M.wall, C.left + t / 2, wallY, C.cz, t, wallH, C.wallD - 2 * t, { res: 1.7 });
+  box(M.wall, C.right - t / 2, 1.09, C.cz, t, 1.82, C.wallD - 2 * t, { res: 1.7 });
+  box(M.wall, C.right - t / 2, (C.wallTop + 2.78) / 2, C.cz, t, C.wallTop - 2.78, C.wallD - 2 * t, { res: 1.7 });
+  let edge = C.back + t;
+  for (const z of C.sideWindows) {
+    const next = z - C.sideWindowW / 2;
+    box(M.wall, C.right - t / 2, 2.39, (edge + next) / 2, t, 0.78, next - edge);
+    edge = z + C.sideWindowW / 2;
+  }
+  box(M.wall, C.right - t / 2, 2.39, (edge + C.front - t) / 2, t, 0.78, C.front - t - edge);
+  box(M.wood, C.cx, 0.19, C.cz, C.wallW - 2 * t, 0.02, C.wallD - 2 * t, { uv: 1.8 });
+  for (const side of [-1, 1]) {
+    box(M.brick, C.cx, 0.30, C.cz + side * (C.wallD / 2 + 0.0025), C.wallW + 0.025, 0.24, 0.02, { uv: 1.25 });
+    box(M.brick, C.cx + side * (C.wallW / 2 + 0.0025), 0.30, C.cz, 0.02, 0.24, C.wallD - 0.015, { uv: 1.25 });
+    box(M.cream, C.cx, 0.445, C.cz + side * (C.wallD / 2 + 0.005), C.wallW + 0.04, 0.05, 0.03);
+    box(M.cream, C.cx + side * (C.wallW / 2 + 0.005), 0.445, C.cz, 0.03, 0.05, C.wallD - 0.02);
+  }
 
   // Thin corner pilasters connect the plinth to the cornice.
   for (const x of [C.left + 0.045, C.right - 0.045]) {
@@ -226,7 +266,29 @@ export default async function make(row) {
 
   // Original entrance pavilion, including its entire projecting canopy.
   box(M.brick, C.vx, 0.10, C.vz, C.vw + 0.15, 0.16, C.vd + 0.15, { uv: 1.25 });
-  box(M.cream, C.vx, 1.23, C.vz, C.vw, 2.10, C.vd);
+  for (const side of [-1, 1]) {
+    box(M.cream, C.vx + side * (C.vw / 2 - 0.07), 1.23, C.vz, 0.14, 2.10, C.vd);
+  }
+  box(M.cream, C.vx, 1.23, C.vz - C.vd / 2 + 0.07, C.vw - 0.28, 2.10, 0.14);
+  box(M.cream, C.vx, 2.03, C.vf - 0.07, C.vw - 0.28, 0.50, 0.14);
+  const openings = [
+    ...C.frontWindows.map(x => [x - C.frontWindowW / 2, x + C.frontWindowW / 2]),
+    [C.vx - 0.45, C.vx + 0.45],
+  ].sort((a, b) => a[0] - b[0]);
+  let pierEdge = C.vx - C.vw / 2 + 0.14;
+  for (const [a, b] of openings) {
+    if (a - pierEdge > 0.003) box(M.cream, (a + pierEdge) / 2, 0.98, C.vf - 0.07, a - pierEdge, 1.60, 0.14);
+    pierEdge = Math.max(pierEdge, b);
+  }
+  const pierEnd = C.vx + C.vw / 2 - 0.14;
+  if (pierEnd > pierEdge) box(M.cream, (pierEnd + pierEdge) / 2, 0.98, C.vf - 0.07, pierEnd - pierEdge, 1.60, 0.14);
+  for (const x of C.frontWindows) box(M.cream, x, 0.365, C.vf - 0.07, C.frontWindowW, 0.37, 0.14);
+  box(M.wood, C.vx, 0.19, C.vz, C.vw - 0.28, 0.02, C.vd - 0.28, { uv: 1.8 });
+  box(M.butter, C.vx, 2.265, C.vz, 0.42, 0.03, 0.17);
+  const shoeX = C.frontWindows[0];
+  for (const side of [-1, 1]) box(M.wood, shoeX + side * C.frontWindowW * 0.27, 0.34, C.vf - 0.29, 0.04, 0.28, 0.18);
+  box(M.wood, shoeX, 0.495, C.vf - 0.29, C.frontWindowW * 0.75, 0.05, 0.23);
+  box(M.blush, shoeX, 0.61, C.vf - 0.29, 0.25, 0.18, 0.14);
   for (const x of [C.vx - C.vw / 2 + 0.04, C.vx + C.vw / 2 - 0.04]) {
     box(M.trim, x, 1.19, C.vf + 0.018, 0.08, 2.02, 0.045);
   }
@@ -235,7 +297,7 @@ export default async function make(row) {
   for (const sx of [-1, 1]) box(M.cream, C.vx + sx * (rimW / 2 - 0.05), 2.42, C.vz, 0.10, 0.28, rimD - 0.10);
   for (const sz of [-1, 1]) box(M.cream, C.vx, 2.42, C.vz + sz * (rimD / 2 - 0.05), rimW - 0.10, 0.28, 0.10);
   box(M.canopy, C.vx, 2.115, C.canopyZ, C.canopyW, 0.13, 0.70);
-  // An ivory seam and restrained alternating canvas bands refine the awning.
+  // Restrained alternating canvas bands refine the original green awning.
   const bands = B ? 12 : 9;
   for (let i = 0; i < bands; i += 2) {
     box(M.canopySeam, C.vx - C.canopyW / 2 + (i + 0.5) * C.canopyW / bands,
@@ -250,11 +312,18 @@ export default async function make(row) {
 
   for (const x of C.frontWindows) frontWindow(M, x, C.vf, C.frontWindowW);
   for (const z of C.sideWindows) sideWindow(M, C.right, z, C.sideWindowW);
+  // Three ceramic exercise pictograms make the hall recognisable side-on.
+  for (let i = 0; i < C.sideWindows.length; i++) {
+    const z = C.sideWindows[i];
+    box(M.trim, C.right + 0.018, 1.30, z, 0.036, 0.55, 0.49);
+    const p = decal(M.sports, C.right + 0.039, 1.30, z, 0.43, 0.49, '+x');
+    p.uvs = [i / 3, 1, (i + 1) / 3, 1, (i + 1) / 3, 0, i / 3, 0];
+  }
 
   // Door front is exactly at the catalog entrance, with its normal toward +z.
   const ex = row.entrance.x, ez = row.entrance.z;
   box(M.cream, ex, 1.005, (C.vf + ez) / 2, 0.90, 1.65, ez - C.vf);
-  box(M.accent, ex, 0.98, ez - 0.025, 0.72, 1.60, 0.05);
+  box(M.door, ex, 0.98, ez - 0.025, 0.72, 1.60, 0.05);
   for (const sx of [-1, 1]) {
     box(M.glass, ex + sx * 0.17, 1.26, ez + 0.008, 0.225, 0.74, 0.016);
     box(M.brass, ex + sx * 0.065, 0.97, ez + 0.04, 0.018, 0.38, 0.028);
@@ -278,6 +347,7 @@ export default async function make(row) {
   // Attached drainage and service equipment complete the side and back views.
   for (const x of [C.left + 0.14, C.right - 0.14]) {
     tube(M.steel, x, (C.wallTop + 0.18) / 2, C.back - 0.065, 0.032, C.wallTop - 0.18);
+    box(M.steel, x, C.wallTop - 0.035, C.back - 0.11, 0.064, 0.07, 0.13);
     for (const y of [0.7, 2.0, C.wallTop - 0.30]) box(M.metal, x, y, C.back - 0.035, 0.09, 0.035, 0.07);
     box(M.steel, x, 0.22, C.back - 0.09, 0.064, 0.064, 0.11);
   }
@@ -305,6 +375,11 @@ export default async function make(row) {
     soft(M.accent, -2.65, 0.19, 3.10, 0.55, 0.08, 0.34);
     for (let i = 0; i < 3; i++) tube(i % 2 ? M.trim : M.blush, -2.82 + i * 0.17, 0.57, 3.10, 0.075, 0.68);
     for (const sx of [-1, 1]) tube(M.metal, -2.65 + sx * 0.20, 0.075, 3.10, 0.065, 0.055, 'x');
+    for (const sx of [-1, 1]) {
+      box(M.metal, -2.65 + sx * 0.20, 0.13, 3.10, 0.045, 0.07, 0.055);
+      box(M.metal, -2.65 + sx * 0.22, 0.61, 2.98, 0.025, 0.78, 0.025);
+    }
+    box(M.metal, -2.65, 0.995, 2.98, 0.465, 0.025, 0.025);
   }
 
   return { materials, textures: await sharedTextures(), bake: { strength: 0.15 } };

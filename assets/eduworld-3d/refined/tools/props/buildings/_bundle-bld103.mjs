@@ -24,7 +24,7 @@ const ATLAS = {
 // The same four small textures, with the same bytes, are reused by all four models.
 async function sharedTextures() {
   const glass = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128">
-    <rect width="128" height="128" fill="#9fcebc"/>
+    <rect width="128" height="128" fill="#9fcfc5"/>
     <path d="M5 0H15L12 105H4Z M113 0H123L124 105H116Z" fill="#e7ebd7"/>
     <path d="M8 0V101 M120 0V101" stroke="#cad7c3" stroke-width="2"/>
     <rect x="19" y="102" width="66" height="11" rx="2" fill="#86b8a7"/>
@@ -38,7 +38,7 @@ async function sharedTextures() {
     <rect width="256" height="64" fill="#527d79"/>
     <rect x="4" y="4" width="248" height="56" rx="3" fill="none" stroke="#ceb070" stroke-width="2"/>
     <g font-family="WenQuanYi Zen Hei" text-anchor="middle">
-      <text x="128" y="38" font-size="32" fill="#f8f4e8">리조트호텔</text>
+      <text x="128" y="39" font-size="37" fill="#f8f4e8">리조트호텔</text>
       <text x="128" y="54" font-size="9" letter-spacing="2" fill="#f0dea0">RESORT HOTEL · STAY</text>
       <rect y="64" width="256" height="64" fill="#f0dea0"/>
       <path d="M6 70H250V122H6Z" fill="none" stroke="#987358" stroke-width="2"/>
@@ -158,7 +158,7 @@ function bench(x, z, w = 1.08) {
 function airConditioner(x, y, z) {
   // The 25 cm original podium setback contains the entire wall-mounted assembly.
   box(M.TRIM, x + 0.1, y, z, 0.18, 0.5, 0.7);
-  for (const s of [-1, 1]) box(M.METAL, x + 0.1, y - 0.28, z + s * 0.23, 0.2, 0.045, 0.045);
+  for (const s of [-1, 1]) box(M.METAL, x + 0.1, y - 0.27, z + s * 0.23, 0.2, 0.045, 0.045);
   cylinder(M.METAL, x + 0.199, y, z - 0.08, 0.18, 0.018, { axis: 'x', seg: 10, res: 1 });
   cylinder(M.TRIM, x + 0.212, y, z - 0.08, 0.055, 0.014, { axis: 'x', seg: 8, res: 1 });
   for (let i = 0; i < 4; i++) box(M.METAL, x + 0.201, y - 0.15 + i * 0.1, z + 0.24, 0.018, 0.018, 0.12);
@@ -241,38 +241,38 @@ async function makeLodging(row, motel) {
 
   const entry = facade('+z', row.entrance?.x ?? 0, front);
   // Original recessed lobby door, refined as framed leaves with visible pull bars.
-  entry.block(M.DOOR, 0, 1.03, 0.085, 0.95, 1.7, 0.065);
-  for (const s of [-1, 1]) entry.block(M.TRIM, s * 0.515, 1.09, 0.075, 0.08, 1.82, 0.08);
-  entry.block(M.TRIM, 0, 1.96, 0.075, 0.95, 0.08, 0.08);
-  for (const x of [-0.285, 0, 0.285]) entry.block(M.POST, x, 1.03, 0.132, 0.018, 1.5, 0.018);
+  entry.block(M.DOOR, 0, 1.03, 0.055, 0.95, 1.7, 0.065);
+  for (const s of [-1, 1]) entry.block(M.TRIM, s * 0.515, 1.09, 0.04, 0.08, 1.82, 0.08);
+  entry.block(M.TRIM, 0, 1.96, 0.04, 0.95, 0.08, 0.08);
+  for (const x of [-0.285, 0, 0.285]) entry.block(M.POST, x, 1.03, 0.096, 0.018, 1.5, 0.018);
   for (const x of [-0.12, 0.12]) {
-    entry.block(M.POST, x, 1.04, 0.19, 0.025, 0.25, 0.025);
-    for (const s of [-1, 1]) entry.block(M.POST, x, 1.04 + s * 0.1, 0.158, 0.025, 0.025, 0.055);
+    entry.block(M.POST, x, 1.04, 0.16, 0.025, 0.25, 0.025);
+    for (const s of [-1, 1]) entry.block(M.POST, x, 1.04 + s * 0.1, 0.119, 0.025, 0.025, 0.07);
   }
   entry.block(M.STONE, 0, 0.04, 0.49, 1.25, 0.08, 0.62);
   entry.block(M.STONE, 0, 0.115, 0.26, 1.1, 0.15, 0.3);
   entry.block(M.ACCENT, 0, 0.018, 1.17, 0.96, 0.036, 0.4);
-  entry.label(ATLAS.open, 0, 1.54, 0.123, 0.38, 0.095);
+  entry.label(ATLAS.open, -0.14, 1.54, 0.092, 0.23, 0.065);
 
   // Preserve the small inner awning and the large outer canopy, with two original posts.
   box(M.ACCENT, 0, 2.115, front + 0.35, lw * 0.6, 0.13, 0.85);
   box(M.CANOPY, 0, 2.215, front + 0.75, aw, 0.13, 1.5);
   for (const s of [-1, 1]) box(M.POST, s * (aw / 2 - 0.1), 1.075, D / 2 - 0.1, 0.1, 2.15, 0.1);
-  box(M.ACCENT, 0, 2.47, D / 2 - 0.055, aw * 0.8, 0.38, 0.08);
-  stamp(motel ? ATLAS.motel : ATLAS.hotel, 0, 2.47, D / 2 - 0.012, aw * 0.8 - 0.065, 0.32);
+  box(M.ACCENT, 0, 2.51, D / 2 - 0.055, aw * 0.9, 0.46, 0.08);
+  stamp(motel ? ATLAS.motel : ATLAS.hotel, 0, 2.51, D / 2 - 0.012, aw * 0.9 - 0.065, 0.4);
   for (const x of [-0.8, 0.8]) {
     box(M.POST, x, 2.13, front + 0.85, 0.31, 0.04, 0.2);
     box(M.LIGHT, x, 2.102, front + 0.85, 0.25, 0.016, 0.15);
   }
   // Retain the original wall plaque location on the left of the door.
-  entry.block(M.POST, -lw * 0.28, 1.475, 0.105, 1.1, 0.75, 0.09);
-  entry.label(motel ? ATLAS.rooms : ATLAS.welcome, -lw * 0.28, 1.475, 0.153, 1.01, 0.66);
+  entry.block(M.POST, -lw * 0.28, 1.475, 0.045, 1.1, 0.75, 0.09);
+  entry.label(motel ? ATLAS.rooms : ATLAS.welcome, -lw * 0.28, 1.475, 0.093, 1.01, 0.66);
   window(entry, lw * 0.28, 1.43, 1.25, 0.96);
   entry.block(M.ACCENT, 0.83, 1.98, 0.055, 0.36, 0.2, 0.08);
   entry.label(motel ? ATLAS.motelNo : ATLAS.hotelNo, 0.83, 1.98, 0.098, 0.32, 0.16);
   for (const s of [-1, 1]) {
-    entry.block(M.METAL, s * 0.72, 1.72, 0.055, 0.12, 0.3, 0.1);
-    entry.block(M.LIGHT, s * 0.72, 1.72, 0.117, 0.095, 0.2, 0.03);
+    entry.block(M.METAL, s * 0.72, 1.72, 0.05, 0.12, 0.3, 0.1);
+    entry.block(M.LIGHT, s * 0.72, 1.72, 0.115, 0.095, 0.2, 0.03);
   }
   bench(lw * 0.28, front + 0.45, motel ? 1.02 : 1.15);
   for (const s of [-1, 1]) plant(s * (lw / 2 - 0.34), front + 0.57, expanded ? 1.08 : 0.95);
@@ -315,7 +315,7 @@ async function makeLodging(row, motel) {
     pf.block(M.TRIM, -0.68, 11.0, 0.034, 0.72, 0.045, 0.07);
     pf.block(M.POST, -0.9, 10.55, 0.062, 0.035, 0.12, 0.025);
   }
-  return { materials, textures: await sharedTextures(), bake: { strength: 0.55 } };
+  return { materials, textures: await sharedTextures(), bake: { strength: 0.15 } };
 }
 
 export const makeResort = (row) => makeLodging(row, false);

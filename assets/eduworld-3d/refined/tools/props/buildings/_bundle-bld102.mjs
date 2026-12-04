@@ -15,7 +15,6 @@ const PAVILIONS = {
 };
 const rgb = (c, a = 1) => [...c.map(v => v / 255), a];
 const linear = c => c.map(v => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
-const ink = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 
 let sharedTextures;
 async function textures() {
@@ -137,7 +136,7 @@ export default async function make(row) {
       slab(M.metal,x+w*.29,1.04,z+s*.094,.035,.2,.035);
       label(M.sign,x,1.54,z+s*.064,.54,.135,3,facing);
     }
-    slab(M.step,x,.07,z+s*.12,w+.25,.14,.23);
+    slab(M.step,x,.09,z+s*.12,w+.25,.18,.23);
   }
 
   // Podium and exact original-sized ledges. No surrounding base plate.
@@ -191,6 +190,7 @@ export default async function make(row) {
     slab(M.step,cx,10.02,cz,b-a+.15,.16,d-c+.15);
     slab(M.wall,cx,10.7,cz,b-a,1.2,d-c);
     hip(M.hip,[a-.2,b+.2,c-.2,d+.2],11.3,12);
+    slab(M.roof,cx,11.98,cz,(b-a+.4)/2,.04,.09);
     for(const z of [c-.2,d+.2]) slab(M.roof,cx,11.3,z,b-a+.4,.12,.1);
     for(const x of [a-.2,b+.2]) slab(M.roof,x,11.3,cz,.1,.12,d-c+.4);
     framedWindow(cx,10.69,d,.85,.56,'+z',false);
@@ -198,6 +198,8 @@ export default async function make(row) {
 
   // Original full-depth terracotta porch and exactly 10 cm supporting posts.
   slab(M.canopy,0,2.215,D/2-.75,canopy,.13,1.5);
+  // Narrow fabric piping enriches the awning without changing its orange mass.
+  for(const fraction of [-.34,-.12,.12,.34]) decal(M.trim,canopy*fraction,2.284,D/2-.75,.095,1.34,'up');
   for(const s of [-1,1]) {
     slab(M.wood,s*(canopy/2-.1),1.075,D/2-.1,.1,2.15,.1);
     slab(M.metal,s*(canopy/2-.1),.075,D/2-.1,.13,.15,.13);
@@ -206,7 +208,8 @@ export default async function make(row) {
   slab(M.accent,0,2.43,D/2-.055,canopy*.95,.29,.09);
   for(const x of [-canopy*.3,canopy*.3]) slab(M.metal,x,2.34,D/2-.12,.035,.16,.12);
   atlas(M.sign,0,2.43,D/2-.006,canopy*.93,.275,[0,(boutique?96:0)/256+(large?48/256:0),1,48/256]);
-  door(row.entrance?.x || 0,front+.1);
+  door(row.entrance?.x || 0,front);
+  slab(M.step,0,.05,front+.34,1.14,.1,.42);
   slab(M.step,0,.035,D/2-.54,1.05,.07,1.08);
   label(M.sign,0,.073,D/2-.43,.54,.135,7,'up');
   lamp(-.77,front+.008);
@@ -217,8 +220,8 @@ export default async function make(row) {
   label(M.sign,-lobbyX,1.6,front+.09,.68,.17,6);
   label(M.sign,lobbyX,1.02,front+.09,.55,.1375,boutique?5:4);
   for(const side of [-1,1]) for(const z of [back+.9,back+2.4]) framedWindow(side*bw/2,1.38,z,.77,.84,side<0?'-x':'+x');
-  door(.2,back-.006,'-z',true);
-  lamp(-.48,back-.006,'-z');
+  door(.2,back,'-z',true);
+  lamp(-.48,back,'-z');
   for(const x of [-bw*.29,bw*.30]) framedWindow(x,1.45,back-.006,1.05,.76,'-z');
 
   // Wall-mounted AC units with visible brackets and matte fan grilles.
@@ -252,6 +255,11 @@ export default async function make(row) {
   soft(M.accent,-bw/2+.3,.32,front+.36,.3,.64,.32);
   slab(M.dark,-bw/2+.3,.59,front+.525,.2,.08,.012);
   slab(M.trim,-bw/2+.3,.66,front+.36,.33,.035,.35);
+  const boardX=-bw/2+.77,boardZ=front+.59;
+  for(const x of [boardX-.17,boardX+.17]) slab(M.wood,x,.43,boardZ,.045,.86,.12);
+  soft(M.accent,boardX,.67,boardZ,.46,.49,.075,.02);
+  label(M.sign,boardX,.77,boardZ+.043,.37,.0925,2);
+  label(M.sign,boardX,.57,boardZ+.043,.37,.0925,7);
 
-  return {materials,textures:await textures()};
+  return {materials,textures:await textures(),bake:{strength:.15}};
 }
