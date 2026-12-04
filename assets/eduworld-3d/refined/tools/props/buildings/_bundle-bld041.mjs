@@ -94,14 +94,24 @@ function shell(row, c) {
 
   // The roof and rear wall keep the original low, broad, flat-roofed massing.
   B(M.floor, 0, 0.06, (back + front) / 2, row.w - 0.16, 0.12, bodyDepth - 0.10);
-  B(M.floor, 0, 0.07, (back + row.d / 2) / 2, 2.3, 0.14, row.d / 2 - front);
-  B(M.wall, 0, wallY, back + wallT / 2, row.w, wallH, wallT);
+  B(M.wall, 0, wallY, back + wallT / 2 + 0.025, row.w, wallH, wallT);
   B(M.inside, 0, 0.40, back + wallT + 0.009, row.w - 0.30, 0.42, 0.018);
 
   // Return walls define the production rooms while leaving the complete front cut-away open.
+  const serviceDoorZ = -0.45, serviceDoorW = 0.92, serviceDoorH = 1.72;
   for (const x of [left + wallT / 2, right - wallT / 2]) {
+    if (x === right - wallT / 2) {
+      const a = serviceDoorZ - serviceDoorW / 2, b = serviceDoorZ + serviceDoorW / 2;
+      const rearLen = a - (back + wallT / 2), frontLen = (front - wallT / 2) - b;
+      if (rearLen > 0) B(M.wall, x, wallY, (back + wallT / 2 + a) / 2, wallT, wallH, rearLen);
+      if (frontLen > 0) B(M.wall, x, wallY, (b + front - wallT / 2) / 2, wallT, wallH, frontLen);
+      const lintelH = wallTop - wallBottom - serviceDoorH;
+      B(M.wall, x, wallTop - lintelH / 2, serviceDoorZ, wallT, lintelH, serviceDoorW);
+      B(M.trim, x, wallTop - 0.035, (back + front) / 2, wallT, 0.07, bodyDepth - wallT);
+      continue;
+    }
     B(M.wall, x, wallY, (back + front - wallT) / 2, wallT, wallH, bodyDepth - wallT);
-    B(M.trim, x, wallTop - 0.035, (back + front - wallT) / 2, wallT + 0.025, 0.07, bodyDepth - wallT);
+    B(M.trim, x, wallTop - 0.035, (back + front - wallT) / 2, wallT, 0.07, bodyDepth - wallT);
   }
 
   // Only the short entrance bay has a front wall. The factory floor and equipment remain visible.
@@ -126,28 +136,25 @@ function windowsAndService(c, row) {
   for (const x of [-2.25, 0, 2.25]) {
     const y = 2.02, w = 0.73, h = 0.59;
     // Panes sit against the rear wall; all frame bars are proud of the clean flat glass.
-    B(M.glass, x, y, back - 0.009, w, h, 0.018);
-    for (const dx of [-1, 1]) B(M.trim, x + dx * (w / 2 + 0.035), y, back - 0.031, 0.07, h + 0.13, 0.06);
-    for (const dy of [-1, 1]) B(M.trim, x, y + dy * (h / 2 + 0.035), back - 0.031, w + 0.14, 0.07, 0.06);
-    B(M.trim, x, y, back - 0.045, 0.035, h, 0.025);
-    B(M.trim, x, y - 0.045, back - 0.045, w, 0.026, 0.025);
-    B(M.trim, x, y - h / 2 - 0.13, back - 0.07, w + 0.22, 0.075, 0.18);
+    B(M.glass, x, y, back + 0.020, w, h, 0.010);
+    for (const dx of [-1, 1]) B(M.trim, x + dx * (w / 2 + 0.035), y, back + 0.020, 0.07, h + 0.13, 0.04);
+    for (const dy of [-1, 1]) B(M.trim, x, y + dy * (h / 2 + 0.035), back + 0.020, w + 0.14, 0.07, 0.04);
+    B(M.trim, x, y, back + 0.020, 0.035, h, 0.04);
+    B(M.trim, x, y - 0.045, back + 0.020, w, 0.026, 0.04);
+    B(M.trim, x, y - h / 2 - 0.13, back + 0.09, w + 0.22, 0.075, 0.18);
   }
 
   // The rear-side service door from the source remains on the right-hand return wall.
-  const doorZ = -0.45, doorW = 0.92, doorH = 1.72;
+  const doorZ = -0.45, doorW = 0.92;
   const gapA = doorZ - doorW / 2, gapB = doorZ + doorW / 2;
-  const seg1 = gapA - (back + 0.09), seg2 = (front - 0.09) - gapB;
-  if (seg1 > 0.1) B(M.wall, right - 0.09, (3.31 + 0.12) / 2, (back + 0.09 + gapA) / 2, 0.18, 3.19, seg1);
-  if (seg2 > 0.1) B(M.wall, right - 0.09, (3.31 + 0.12) / 2, (gapB + front - 0.09) / 2, 0.18, 3.19, seg2);
-  B(M.wall, right - 0.09, 2.49, doorZ, 0.18, 1.64, doorW);
-  for (const z of [gapA - 0.035, gapB + 0.035]) B(M.trim, right - 0.09, 0.89, z, 0.22, 1.78, 0.07);
-  B(M.trim, right - 0.09, 1.80, doorZ, 0.22, 0.08, doorW + 0.12);
-  B(M.machine2, right - 0.095, 0.87, doorZ, 0.035, 1.55, 0.78);
-  B(M.glass, right - 0.057, 1.28, doorZ, 0.018, 0.54, 0.47);
-  B(M.metal, right - 0.045, 0.82, doorZ - 0.25, 0.04, 0.22, 0.035);
-  B(M.trim, right - 0.025, 0.04, doorZ, 0.12, 0.08, 1.16);
-  atlas(c.kind === 0 ? 2 : 3, right - 0.055, 1.96, doorZ + 0.55, 0.36, 0.21, '+x');
+  for (const z of [gapA - 0.035, gapB + 0.035]) B(M.trim, right - 0.09, 0.89, z, 0.18, 1.78, 0.07);
+  B(M.trim, right - 0.09, 1.80, doorZ, 0.18, 0.08, doorW + 0.12);
+  B(M.machine2, right - 0.025, 0.87, doorZ, 0.05, 1.55, 0.78);
+  B(M.glass, right - 0.009, 1.28, doorZ, 0.018, 0.54, 0.47);
+  B(M.metal, right - 0.01, 0.82, doorZ - 0.25, 0.02, 0.22, 0.035);
+  B(M.trim, right - 0.07, 0.04, doorZ, 0.14, 0.08, 1.16);
+  B(M.trim, right - 0.03, 1.96, doorZ + 0.55, 0.06, 0.25, 0.42);
+  atlas(c.kind === 0 ? 2 : 3, right, 1.96, doorZ + 0.55, 0.34, 0.20, '+x');
 
   // A compact indoor AC, drain leaders, and cable trunking attach directly to the side and rear walls.
   const acX = right - 0.22, acZ = back + 1.22;
@@ -216,7 +223,7 @@ function rearRoofUnits(row, c, config) {
     const faceZ = z + d / 2 + 0.006;
     B(M.dark, x, ys + 0.21, faceZ, w * 0.72, 0.22, 0.012);
     for (let k = 0; k < 4; k++) B(M.metal, x, ys + 0.13 + k * 0.052, faceZ + 0.009, w * 0.68, 0.013, 0.014);
-    for (const dx of [-0.28, 0.28]) B(M.roofLine, x + dx, ys + 0.445, z, 0.025, 0.018, d * 0.82);
+    for (const dx of [-0.28, 0.28]) B(M.roofLine, x + dx, ys + 0.425, z, 0.025, 0.018, d * 0.82);
   }
   // A restrained round exhaust stack supplies the source roof's raised plant equipment silhouette.
   const ventX = row.w / 2 - 0.72, ventZ = -2.87;
@@ -226,7 +233,7 @@ function rearRoofUnits(row, c, config) {
 }
 
 function shelfAndCartons(row, c, config) {
-  const x = -0.73 + config.rackOffset, z = row.entrance.z - 0.91, w = 2.36, depth = 0.82;
+  const x = -0.92 + config.rackOffset, z = row.entrance.z - 0.91, w = 2.36, depth = 0.82;
   const levels = [0.53, 1.39, 2.25];
   B(M.floor, x, 0.205, z - 0.10, w + 0.10, 0.17, depth + 0.12);
   for (const dx of [-w / 2 + 0.07, w / 2 - 0.07]) {
@@ -253,7 +260,7 @@ function shelfAndCartons(row, c, config) {
 }
 
 function fillLine(row, c, config) {
-  const x = 1.50, z = config.machineZ, w = 2.34, d = 0.90;
+  const x = 1.50, z = row.entrance.z + config.machineZ, w = 2.34, d = 0.90;
   // Keep the open-front automated filler recognizable: two tall housings flank the original machine zone.
   B(M.metal, x, 0.80, z - 0.03, w, 0.12, d);
   B(M.dark, x, 0.875, z + 0.03, w - 0.12, 0.035, d - 0.16);
@@ -295,7 +302,7 @@ function fillLine(row, c, config) {
 }
 
 function deviceAssembly(row, c, config) {
-  const x = 1.54, z = config.machineZ, w = 2.52;
+  const x = 1.54, z = row.entrance.z + config.machineZ, w = 2.52;
   // An open precision-assembly gantry, twin inspection tables, and distinct finished devices.
   B(M.metal, x, 0.79, z, w, 0.12, 0.96);
   B(M.dark, x, 0.86, z + 0.06, w - 0.14, 0.035, 0.78);

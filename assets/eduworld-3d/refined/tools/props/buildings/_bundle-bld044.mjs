@@ -5,11 +5,12 @@ import { PALETTE as P, concreteTexture, woodTexture, drawing } from '../../style
 
 const LOOKS = {
   control: { cx: 0, back: -2.5885, accent: P.teal, roof: P.teal, trim: P.mint, index: 0 },
-  workshop: { cx: 0.0817, back: -2.445, accent: P.clay, roof: P.navy, trim: P.peach, index: 1 },
+  workshop: { cx: 0.0817, back: -2.445, accent: P.clay, roof: P.teal, trim: P.peach, index: 1 },
   deicing: { cx: 0.1592, back: -2.445, accent: P.teal, roof: P.teal, trim: P.sky, index: 2 },
   recovery: { cx: 0.0677, back: -2.445, accent: P.teal, roof: P.teal, trim: P.sage, index: 3 },
 };
 const rgb = c => [...c.map(v => v / 255), 1];
+const linearRgb = c => [...c.map(v => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }), 1];
 const css = c => `rgb(${c.join(',')})`;
 const SOFT = { seg: 1, res: 10 };
 const CYL = { seg: 10, res: 10 };
@@ -103,7 +104,10 @@ function registry(look) {
   const materials = [], id = {};
   const add = (key, color) => { id[key] = materials.push({ name: key, color: rgb(color) }) - 1; };
   add('wall', P.sand); add('inside', P.cream); add('ivory', P.ivory);
-  add('accent', look.accent); add('roof', look.roof); add('trim', look.trim);
+  add('accent', look.accent); add('trim', look.trim);
+  // Preserve the saturation of the painted teal rather than washing it out by
+  // passing sRGB paint values directly as linear glTF material factors.
+  id.roof = materials.push({ name: 'Saturated teal roof paint', color: linearRgb(look.roof) }) - 1;
   add('navy', P.navy); add('mint', P.mint); add('butter', P.butter);
   add('clay', P.clay); add('steel', P.steel); add('charcoal', P.charcoal);
   add('sage', P.sage); add('peach', P.peach);
@@ -145,16 +149,17 @@ function sign(m, look, x, y, z, w = 4.3, h = 0.43) {
 function hall(row, look, m, type) {
   const { cx, back } = look, front = back + 4.6;
   box(m.paving, cx, 0.06, back + 2.3, 7.2, 0.12, 4.6, { uv: 2 });
-  box(m.wall, cx, 1.62, back + 0.09, 7.2, 3, 0.18, { res: 1.2 });
-  for (const side of [-1, 1]) box(m.wall, cx + side * 3.51, 1.62, back + 2.3, 0.18, 3, 4.6, { res: 1.2 });
+  // Separate height bands avoid coplanar overlays on the big flat walls.
+  for (const [mat, y, h] of [[m.trim, 0.2775, 0.315], [m.wall, 1.7475, 2.625], [m.ivory, 3.09, 0.06]]) {
+    box(mat, cx, y, back + 0.09, 7.2, h, 0.18, { res: mat === m.wall ? 1.2 : 0 });
+    for (const side of [-1, 1]) box(mat, cx + side * 3.51, y, back + 2.3, 0.18, h, 4.6, { res: mat === m.wall ? 1.2 : 0 });
+  }
   decal(m.inside, cx, 1.65, back + 0.184, 6.84, 2.94, '+z');
   for (const side of [-1, 1]) {
     decal(m.inside, cx + side * 3.416, 1.65, back + 2.39, 4.41, 2.94, side < 0 ? '+x' : '-x');
-    box(m.trim, cx + side * 3.51, 0.30, back + 2.31, 0.183, 0.27, 4.57);
-    box(m.ivory, cx + side * 3.51, 3.09, back + 2.3, 0.182, 0.06, 4.6);
-    box(m.ivory, cx + side * 3.51, 1.62, front - 0.015, 0.184, 3, 0.03);
+    decal(m.trim, cx + side * 3.412, 0.2775, back + 2.39, 4.40, 0.315, side < 0 ? '+x' : '-x');
   }
-  box(m.trim, cx, 0.30, back + 0.09, 7.2, 0.27, 0.183);
+  decal(m.trim, cx, 0.2775, back + 0.188, 6.84, 0.315, '+z');
   if (type === 'workshop' || type === 'deicing') barrel(m.roof, cx, back);
   else {
     box(m.roof, cx, 3.195, back + 1.104, 7.38, 0.15, 2.208);
@@ -167,11 +172,16 @@ function hall(row, look, m, type) {
   }
   const roofEdge = back + 2.208;
   sign(m, look, cx, 3.035, roofEdge + 0.048, 4.65, 0.36);
+  if (type === 'workshop' || type === 'deicing') {
+    for (const x of [-2.12, 2.12]) pipe(m.steel, [cx + x, 3.245, roofEdge + 0.012], [cx + x, 3.548, roofEdge + 0.012], 0.022);
+  }
   // Interior strip lights, directly fixed to the underside of the existing roof.
   for (const x of [-2.4, 2.4]) {
-    const y = type === 'workshop' || type === 'deicing' ? 3.50 : 3.11;
+    const curved = type === 'workshop' || type === 'deicing';
+    const y = curved ? 3.45 : 3.145;
     box(m.navy, cx + x, y - 0.065, back + 1.2, 0.82, 0.08, 0.17);
     box(m.ivory, cx + x, y - 0.109, back + 1.2, 0.74, 0.015, 0.13);
+    if (curved) pipe(m.steel, [cx + x, y - 0.025, back + 1.2], [cx + x, 3.509, back + 1.2], 0.022);
   }
   return { front, roofEdge };
 }
@@ -193,6 +203,14 @@ function windows(m, look) {
     for (const s of [-1, 1]) box(m.trim, x + s * 0.301, 2.035, z - 0.022, 0.052, 0.51, 0.007);
     box(m.wood, x + 0.19, 1.718, back - 0.144, 0.20, 0.076, 0.09);
     box(m.sage, x + 0.19, 1.798, back - 0.144, 0.12, 0.086, 0.064);
+    // Matching indoor frame: the glazing remains flat, in the original green.
+    box(m.glass, x, 2.015, back + 0.198, 0.70, 0.60, 0.014);
+    for (const s of [-1, 1]) {
+      box(m.ivory, x + s * 0.3825, 2.015, back + 0.209, 0.065, 0.73, 0.045);
+      box(m.ivory, x, 2.015 + s * 0.3325, back + 0.209, 0.70, 0.065, 0.045);
+    }
+    box(m.ivory, x, 2.015, back + 0.224, 0.035, 0.60, 0.024);
+    box(m.ivory, x, 1.9675, back + 0.224, 0.70, 0.035, 0.024);
   }
 }
 
@@ -254,7 +272,7 @@ function serviceDetails(row, look, m) {
     cylinder(m.ivory, cx + dx, y + 0.175, back + 0.74, 0.16, 0.06, CYL);
   }
   // Bench, sorted bins and potted planting live inside the open side of the hall.
-  const bx = cx + 2.37, bz = 1.57;
+  const bx = cx + (look.index === 1 ? -0.25 : 2.37), bz = 1.57;
   for (const side of [-1, 1]) box(m.navy, bx + side * 0.49, 0.30, bz, 0.055, 0.36, 0.34);
   for (const dz of [-0.11, 0, 0.11]) box(m.wood, bx, 0.49, bz + dz, 1.15, 0.055, 0.09);
   for (const y of [0.68, 0.83]) box(m.wood, bx, y, bz - 0.18, 1.15, 0.11, 0.04);
@@ -267,6 +285,41 @@ function serviceDetails(row, look, m) {
   }
   plant(m, cx + 3.0, 1.91, 0.24);
   plant(m, cx - 3.01, 1.51, 0.25);
+}
+
+function roomDetails(look, m) {
+  const { cx, back, index } = look;
+  // Wall clock, safety notice, a connected conduit and a small wall shelf.
+  const clockZ = back + 0.212;
+  box(m.navy, cx + 2.65, 2.37, clockZ, 0.46, 0.46, 0.055);
+  atlas(m.labels, cx + 2.65, 2.37, clockZ + 0.030, 0.41, 0.41, '+z', 11);
+  box(m.wood, cx - 2.66, 2.10, back + 0.212, 0.76, 0.70, 0.055);
+  atlas(m.labels, cx - 2.66, 2.22, back + 0.244, 0.62, 0.28, '+z', 5);
+  atlas(m.labels, cx - 2.66, 1.96, back + 0.244, 0.62, 0.19, '+z', 7);
+  pipe(m.ivory, [cx + 3.20, 0.44, back + 0.214], [cx + 3.20, 2.80, back + 0.214], 0.024);
+  pipe(m.ivory, [cx + 3.20, 2.80, back + 0.214], [cx + 1.5, 2.80, back + 0.214], 0.024);
+  box(m.navy, cx + 3.20, 0.73, back + 0.234, 0.13, 0.20, 0.07);
+  // Each floor retains its landmark, with a clear service aisle beside it.
+  if (index === 0) {
+    for (let i = 0; i < 4; i++) box(m.ivory, 0, 0.222, -0.64 + i * 0.20, 0.075, 0.006, 0.105);
+    for (const x of [-2.36, 2.36]) for (const z of [-0.59, 2.51]) {
+      box(m.butter, x, 0.222, z, 0.38, 0.006, 0.055);
+      box(m.butter, x + (x < 0 ? -0.16 : 0.16), 0.222, z + (z < 0 ? 0.16 : -0.16), 0.055, 0.006, 0.35);
+    }
+  }
+  if (index === 1) {
+    for (const x of [1.26, 3.30]) box(m.butter, x, 0.125, 0.36, 0.06, 0.008, 2.20);
+    for (const z of [-0.72, 1.45]) box(m.butter, 2.28, 0.125, z, 2.10, 0.008, 0.06);
+    for (let i = 0; i < 5; i++) box(m.ivory, 0.62, 0.125, -0.95 + i * 0.55, 0.045, 0.008, 0.25);
+  }
+  if (index === 2) {
+    for (const z of [-1.24, 1.64]) box(m.butter, 0.50, 0.142, z, 3.17, 0.008, 0.055);
+    for (const x of [-1.10, 2.09]) box(m.butter, x, 0.142, 0.20, 0.055, 0.008, 2.90);
+  }
+  if (index === 3) {
+    for (let i = 0; i < 5; i++) box(m.ivory, 0.10, 0.125, -0.90 + i * 0.56, 0.065, 0.008, 0.26);
+    box(m.butter, 1.13, 0.125, -0.30, 1.75, 0.008, 0.055);
+  }
 }
 
 function control(m, look) {
@@ -384,5 +437,6 @@ export async function makeTransport(row, type) {
   if (type === 'workshop') workshop(m);
   if (type === 'deicing') deicing(m);
   if (type === 'recovery') recovery(m);
-  return { materials: m.materials, textures };
+  roomDetails(look, m);
+  return { materials: m.materials, textures, bake: { strength: 0.15 } };
 }
