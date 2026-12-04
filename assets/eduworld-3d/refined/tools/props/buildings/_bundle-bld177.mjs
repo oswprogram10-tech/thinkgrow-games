@@ -117,8 +117,11 @@ export default async function makeTheatre(row, kind) {
 
   const wallT = 0.22, xWall = W / 2 - 0.38, frontZ = e.z, backZ = -D / 2 + 0.16;
   const eaveY = 4.20, ridgeY = 5.02, roofT = 0.16;
-  const portalW = Math.min(5.30, W - 1.35), portalHalf = portalW / 2, portalBack = frontZ - 0.92, portalFront = frontZ;
-  const portalTop = 3.46, portalBottom = 0.20, portalX0 = e.x - portalHalf, portalX1 = e.x + portalHalf;
+  // The entrance widths follow the original front-wall extents for each A/B shape.
+  const portalW = puppet ? (isB ? 6.135 : 4.442) : (isB ? 5.866 : 4.262);
+  const portalHalf = portalW / 2, portalBack = frontZ - 0.20, portalFront = frontZ + 0.24;
+  const portalDepth = portalFront - portalBack, portalTop = 3.03, portalBottom = 0.20;
+  const portalX0 = e.x - portalHalf, portalX1 = e.x + portalHalf;
 
   // Low foundation/floor, unpatterned and contained within the original roof footprint.
   block(M.stone, 0, 0.12, -0.01, W - 0.32, 0.24, D - 0.34);
@@ -219,10 +222,23 @@ export default async function makeTheatre(row, kind) {
   for (let i = 0; i < 4; i++) block(M.metal, acX - 0.15, 2.41 + i * 0.10, acZ + 0.31, 0.02, 0.022, 0.23);
 
   // Projecting entry box: flat cream parapet roof, green full-width canopy, sign panel and window/door composition.
-  const portalCenterZ = (portalBack + portalFront) / 2, portalDepth = portalFront - portalBack;
+  const portalCenterZ = (portalBack + portalFront) / 2;
   for (const sx of [-1, 1]) block(M.wall, e.x + sx * (portalHalf - 0.07), (portalBottom + portalTop) / 2, portalCenterZ, 0.14, portalTop - portalBottom, portalDepth);
   block(M.wall, e.x, portalTop - 0.10, portalCenterZ, portalW, 0.20, portalDepth);
-  const face = portalFront + 0.012, paneY = 1.72, paneW = 1.30, paneH = 1.40;
+  const face = e.z + 0.02, panelD = 0.10, panelZ = portalFront - panelD / 2;
+  const paneY = 1.72, paneW = 1.30, paneH = 1.40, paneBottom = paneY - paneH / 2, paneTop = paneY + paneH / 2;
+  const doorY = 1.34, doorH = 2.16, doorW = 1.13, doorBottom = doorY - doorH / 2, doorTop = doorY + doorH / 2;
+  const doorLeft = e.x - doorW / 2 - 0.05, doorRight = e.x + doorW / 2 + 0.05;
+  const leftWindow = e.x - 1.46, rightWindow = e.x + 1.46;
+  const leftWindowOuter = leftWindow - paneW / 2, leftWindowInner = leftWindow + paneW / 2;
+  const rightWindowInner = rightWindow - paneW / 2, rightWindowOuter = rightWindow + paneW / 2;
+  // The projecting block has a solid outer face with real window and door openings; their glass and leaves sit recessed.
+  block(M.wall, e.x, (portalBottom + doorBottom) / 2, panelZ, portalW, doorBottom - portalBottom, panelD);
+  block(M.wall, (portalX0 + doorLeft) / 2, (doorBottom + paneBottom) / 2, panelZ, doorLeft - portalX0, paneBottom - doorBottom, panelD);
+  block(M.wall, (doorRight + portalX1) / 2, (doorBottom + paneBottom) / 2, panelZ, portalX1 - doorRight, paneBottom - doorBottom, panelD);
+  for (const [x0, x1] of [[portalX0, leftWindowOuter], [leftWindowInner, doorLeft], [doorRight, rightWindowInner], [rightWindowOuter, portalX1]])
+    if (x1 - x0 > 0.015) block(M.wall, (x0 + x1) / 2, (paneBottom + paneTop) / 2, panelZ, x1 - x0, paneTop - paneBottom, panelD);
+  block(M.wall, e.x, (paneTop + portalTop) / 2, panelZ, portalW, portalTop - paneTop, panelD);
   for (const sx of [-1, 1]) {
     const x = e.x + sx * 1.46;
     block(M.glass, x, paneY, face + 0.006, paneW - 0.12, paneH - 0.12, 0.025);
@@ -236,50 +252,51 @@ export default async function makeTheatre(row, kind) {
     block(M.trim, x, paneY - paneH / 2 - 0.08, face + 0.07, paneW + 0.17, 0.10, 0.18);
   }
   // Two actual dark door leaves, with moulded panels, central meeting stile and a push bar.
-  const doorY = 1.34, doorH = 2.16, doorW = 1.13;
+  const doorLeafZ = e.z - 0.045;
   for (const sx of [-1, 1]) {
     const x = e.x + sx * (doorW / 4 + 0.012);
-    block(M.door, x, doorY, face + 0.04, doorW / 2, doorH, 0.09);
-    for (const yy of [0.76, 1.78]) block(M.doorInset, x, yy, face + 0.093, doorW / 2 - 0.16, 0.65, 0.018);
-    block(M.accent, x + sx * 0.17, 1.05, face + 0.105, 0.045, 0.16, 0.035);
+    block(M.door, x, doorY, doorLeafZ, doorW / 2, doorH, 0.09);
+    for (const yy of [0.76, 1.78]) block(M.doorInset, x, yy, e.z + 0.010, doorW / 2 - 0.16, 0.65, 0.018);
+    block(M.accent, x + sx * 0.17, 1.05, e.z + 0.024, 0.045, 0.16, 0.035);
   }
-  block(M.trim, e.x, doorY, face + 0.105, 0.055, doorH + 0.12, 0.055);
-  block(M.metal, e.x + 0.36, 1.06, face + 0.12, 0.24, 0.055, 0.035);
+  block(M.trim, e.x, doorY, e.z + 0.035, 0.055, doorH + 0.12, 0.055);
+  block(M.metal, e.x + 0.36, 1.06, e.z + 0.045, 0.24, 0.055, 0.035);
 
   // Boxed entry roof and cream parapet retain the projecting landmark; canopy spans the original doorway width.
-  const entryRoofY = 3.52, canopyW = portalW + 0.12, canopyD = Math.min(0.48, D / 2 - e.z - 0.04), canopyZ = e.z + canopyD / 2 - 0.015;
-  block(M.trim, e.x, entryRoofY - 0.05, portalCenterZ, portalW + 0.16, 0.22, portalDepth + 0.10);
-  block(M.roof, e.x, entryRoofY + 0.07, portalCenterZ, portalW - 0.16, 0.025, portalDepth - 0.08);
-  for (const sx of [-1, 1]) block(M.trim, e.x + sx * (portalW / 2 - 0.06), entryRoofY + 0.10, portalCenterZ, 0.12, 0.18, portalDepth + 0.08);
-  block(M.canopy, e.x, 2.83, canopyZ, canopyW, 0.20, canopyD);
-  block(M.accent, e.x, 2.69, canopyZ + canopyD / 2 - 0.035, canopyW, 0.065, 0.07);
+  const entryRoofY = 3.00, canopyW = portalW - 0.10, canopyD = D / 2 - portalFront, canopyZ = portalFront + canopyD / 2;
+  block(M.trim, e.x, entryRoofY - 0.06, portalCenterZ, portalW + 0.12, 0.12, portalDepth + 0.08);
+  block(M.roof, e.x, entryRoofY + 0.015, portalCenterZ, portalW - 0.16, 0.025, portalDepth - 0.08);
+  for (const sx of [-1, 1]) block(M.trim, e.x + sx * (portalW / 2 - 0.06), entryRoofY + 0.035, portalCenterZ, 0.12, 0.07, portalDepth + 0.06);
+  block(M.canopy, e.x, 2.52, canopyZ, canopyW, 0.20, canopyD);
+  block(M.accent, e.x, 2.38, D / 2 - 0.04, canopyW, 0.065, 0.08);
   for (const sx of [-1, 1]) {
     const x = e.x + sx * (canopyW * 0.42);
-    block(M.metal, x, 2.59, e.z - 0.01, 0.07, 0.36, 0.075);
-    block(M.trim, x, 2.42, e.z + 0.045, 0.055, 0.05, 0.16);
+    block(M.metal, x, 2.28, portalFront - 0.01, 0.07, 0.40, 0.075);
+    block(M.trim, x, 2.08, portalFront + 0.045, 0.055, 0.05, 0.16);
   }
   const artTile = puppet ? (isB ? [256, 128, 256, 128] : [0, 128, 256, 128]) : (isB ? [256, 0, 256, 128] : [0, 0, 256, 128]);
-  const signW = puppet ? 2.95 : 3.40, signY = 3.48, signZ = face + 0.16;
-  block(M.canopy, e.x, signY, face + 0.065, signW + 0.20, 0.65, 0.16);
-  stamp(M.art, e.x, signY, signZ, signW, 0.55, artTile);
-  for (const sx of [-1, 1]) block(M.accent, e.x + sx * (signW / 2 + 0.08), signY, signZ - 0.02, 0.055, 0.66, 0.08);
+  const signW = puppet ? 2.95 : 3.40, signY = 2.82, signZ = portalFront + 0.145;
+  block(M.canopy, e.x, signY, portalFront + 0.06, signW + 0.20, 0.44, 0.16);
+  stamp(M.art, e.x, signY, signZ, signW, 0.42, artTile);
+  for (const sx of [-1, 1]) block(M.accent, e.x + sx * (signW / 2 + 0.08), signY, signZ - 0.02, 0.055, 0.45, 0.08);
 
   // Address plaque, door lamps, a little venue motif, and discreet wall speakers.
   const numberTile = puppet ? (isB ? [256, 256, 256, 128] : [0, 256, 256, 128]) : (isB ? [256, 384, 256, 128] : [0, 384, 256, 128]);
-  block(M.trim, e.x - portalHalf + 0.39, 2.27, face + 0.08, 0.63, 0.29, 0.075);
-  stamp(M.art, e.x - portalHalf + 0.39, 2.27, face + 0.124, 0.54, 0.22, numberTile);
+  block(M.trim, e.x + 0.92, 0.60, portalFront + 0.06, 0.46, 0.22, 0.075);
+  stamp(M.art, e.x + 0.92, 0.60, portalFront + 0.104, 0.40, 0.16, numberTile);
   for (const sx of [-1, 1]) {
     const x = e.x + sx * 2.20;
-    block(M.dark, x, 3.06, face + 0.07, 0.30, 0.43, 0.18);
-    cylinder(M.dark, x, 3.06, face + 0.171, 0.075, 0.015, { axis: 'z', seg: 10, res: 2 });
-    block(M.metal, x, 2.42, face + 0.07, 0.08, 0.15, 0.08);
-    block(M.accent, x, 2.40, face + 0.12, 0.12, 0.12, 0.04);
+    block(M.dark, x, 2.78, portalFront + 0.07, 0.30, 0.36, 0.18);
+    cylinder(M.dark, x, 2.78, portalFront + 0.171, 0.075, 0.015, { axis: 'z', seg: 10, res: 2 });
+    block(M.metal, x, 2.15, portalFront + 0.07, 0.08, 0.15, 0.08);
+    block(M.accent, x, 2.13, portalFront + 0.12, 0.12, 0.12, 0.04);
   }
 
   // Two compact steps, pots, and a timber bench stay on the entrance apron within the catalog depth.
   block(M.stone, e.x, 0.11, e.z + 0.13, 1.42, 0.22, 0.32);
   block(M.stone, e.x, 0.055, e.z + 0.32, 1.58, 0.11, 0.22);
-  for (const x of [portalX0 - 0.25, portalX1 + 0.25]) {
+  const plantLimit = W / 2 - 0.25;
+  for (const x of [Math.max(-plantLimit, portalX0 - 0.25), Math.min(plantLimit, portalX1 + 0.25)]) {
     const z = e.z - 0.12;
     cylinder(M.pot, x, 0.17, z, 0.18, 0.32, { axis: 'y', seg: 10, res: 3 });
     cylinder(M.trim, x, 0.34, z, 0.20, 0.06, { axis: 'y', seg: 10, res: 3 });

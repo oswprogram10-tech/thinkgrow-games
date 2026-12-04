@@ -1,5 +1,5 @@
 // Original-derived performance halls: A has an x ridge; B has a front-to-back barrel vault.
-import { allParts, box, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, box, cylinder, decal, roundedBox, transform } from '../../kit.mjs';
 import { PALETTE, brickTexture, drawing, woodTexture } from '../../style.mjs';
 
 const linear = c => [...c.map(v => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }), 1];
@@ -19,8 +19,30 @@ const BUNDLE_ART = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="
  <text x="128" y="231" font-size="17" font-weight="normal">풍류와 전통음악</text><text x="384" y="231" font-size="17" font-weight="normal">풍류마당 · 공연중</text>
 </g>
 <g fill="#51453b" text-anchor="middle" font-family="WenQuanYi Zen Hei, sans-serif" font-weight="bold">
- <text x="128" y="306" font-size="34">12-3</text><text x="384" y="306" font-size="28">공연중</text>
- <text x="128" y="349" font-size="16">동네 문화시설</text><text x="384" y="349" font-size="16">오늘의 무대</text>
+ <text x="128" y="292" font-size="30">12-3</text>
+ <text x="128" y="321" font-size="15">동네 문화시설</text>
+</g>
+<rect x="36" y="335" width="184" height="35" rx="5" fill="#356c66"/>
+<text x="128" y="360" fill="#fff3d7" font-size="23" text-anchor="middle" font-family="WenQuanYi Zen Hei">공연중</text>
+<g transform="translate(256 256)">
+ <rect x="5" y="5" width="118" height="118" rx="6" fill="#fff0cc" stroke="#ce966f" stroke-width="3"/>
+ <text x="64" y="25" fill="#315c61" text-anchor="middle" font-size="14" font-family="WenQuanYi Zen Hei">오늘의 무대</text>
+ <rect x="17" y="34" width="94" height="65" fill="#315c61"/>
+ <path d="M17 34H48L37 67L17 91ZM111 34H80L91 67L111 91Z" fill="#cf826e"/>
+ <path d="M21 96H107M25 100H103" stroke="#ceae70" stroke-width="3"/>
+ <circle cx="64" cy="52" r="8" fill="#f0dea0"/><path d="M64 61V85M64 67L48 77M64 67L80 77M64 84L55 94M64 84L73 94" stroke="#f0dea0" stroke-width="4"/>
+ <text x="64" y="116" fill="#315c61" text-anchor="middle" font-size="13" font-family="WenQuanYi Zen Hei">우리 동네 소극장</text>
+</g>
+<g transform="translate(384 256)">
+ <rect x="5" y="5" width="118" height="118" rx="6" fill="#fff0cc" stroke="#ce966f" stroke-width="3"/>
+ <text x="64" y="25" fill="#405f75" text-anchor="middle" font-size="15" font-family="WenQuanYi Zen Hei">풍류마당</text>
+ <circle cx="64" cy="66" r="33" fill="#b2decd"/>
+ <path d="M30 43L59 55L97 43V89L59 77L30 89Z" fill="#ce9678" stroke="#725547" stroke-width="3"/>
+ <path d="M32 48L94 84M32 84L94 48M32 59L94 73M32 73L94 59" stroke="#f0dea0" stroke-width="2"/>
+ <ellipse cx="30" cy="66" rx="7" ry="23" fill="#f2ead6" stroke="#725547" stroke-width="2"/>
+ <ellipse cx="97" cy="66" rx="7" ry="23" fill="#f2ead6" stroke="#725547" stroke-width="2"/>
+ <path d="M30 35L95 28M34 29L90 38" stroke="#725547" stroke-width="3"/>
+ <text x="64" y="116" fill="#405f75" text-anchor="middle" font-size="13" font-family="WenQuanYi Zen Hei">우리 가락 국악공연</text>
 </g></svg>`;
 
 function artStamp(material, x, y, z, w, h, facing, tile) {
@@ -99,6 +121,10 @@ function block(m, x, y, z, w, h, d, uv = 1) {
   return box(m, x, y, z, w, h, d, { uv, res: 0 });
 }
 
+function softBlock(m, x, y, z, w, h, d, radius) {
+  return roundedBox(m, x, y, z, w, h, d, radius, { seg: 1, res: 3, uv: 1 });
+}
+
 export default async function makeVenue(row, venue) {
   const { w: W, d: D, h: H, entrance: e } = row;
   const isB = row.short.includes('-b-v1'), gugak = venue === 'gugak';
@@ -147,7 +173,11 @@ export default async function makeVenue(row, venue) {
   for (const x of [leftX + wallT / 2, rightX - wallT / 2]) {
     block(B.wall, x, (eave + 0.18) / 2, cz, wallT, eave - 0.18, mainD);
   }
-  block(B.wall, cx, (eave + 0.18) / 2, backZ + wallT / 2, mainW - 2 * wallT, eave - 0.18, wallT);
+  const rearDoorX = cx - mainW * 0.27, rearDoorTop = 1.98;
+  for (const [a, b] of [[leftX + wallT, rearDoorX - 0.48], [rearDoorX + 0.48, rightX - wallT]]) {
+    block(B.wall, (a + b) / 2, (eave + 0.18) / 2, backZ + wallT / 2, b - a, eave - 0.18, wallT);
+  }
+  block(B.wall, rearDoorX, (eave + rearDoorTop) / 2, backZ + wallT / 2, 0.96, eave - rearDoorTop, wallT);
   // Main wall joins the vestibule, with a connecting doorway behind its outer door.
   const innerL = leftX + wallT, innerR = rightX - wallT;
   for (const [a, b] of [[innerL, ex - 0.46], [ex + 0.46, innerR]]) {
@@ -213,12 +243,12 @@ export default async function makeVenue(row, venue) {
   // A shallow ventilation box rests on the inset roof, below the original parapet height.
   const ventX = cx + towerW * 0.19, ventZ = towerZ - towerD * 0.17;
   block(B.equip, ventX, H - 0.10, ventZ, 1.45, 0.10, 0.60);
-  block(B.top, ventX, H - 0.043, ventZ, 1.50, 0.034, 0.63);
+  softBlock(B.top, ventX, H - 0.043, ventZ, 1.50, 0.034, 0.63, 0.009);
   for (let i = 0; i < 6; i++) block(B.dark, ventX - 0.51 + i * 0.20, H - 0.10, ventZ + 0.306, 0.025, 0.06, 0.012);
 
   // Original projecting entrance, wider and left-offset in B, with its own flat roof.
-  const vestibuleW = mainW * (isB ? 0.60 : 0.45), vestibuleD = isB ? 1.60 : 1.05;
-  const vestibuleFront = ez - 0.10, vestibuleBack = vestibuleFront - vestibuleD;
+  const vestibuleW = mainW * (isB ? 0.60 : 0.45), vestibuleD = isB ? 1.60 : 0.95;
+  const vestibuleFront = ez - (isB ? 0.10 : 0.20), vestibuleBack = vestibuleFront - vestibuleD;
   const vestibuleZ = (vestibuleFront + vestibuleBack) / 2, vl = ex - vestibuleW / 2, vr = ex + vestibuleW / 2;
   block(B.stone, ex, 0.10, vestibuleZ, vestibuleW + 0.15, 0.16, vestibuleD + 0.15);
   for (const x of [vl + 0.08, vr - 0.08]) block(B.cream, x, 1.23, vestibuleZ, 0.16, 2.10, vestibuleD);
@@ -240,6 +270,10 @@ export default async function makeVenue(row, venue) {
 
   // Clean flat source-colour glass; small interior silhouettes sit inside the sash recess.
   function windowFront(x, y, w, h, z) {
+    if (!isB) {
+      for (const sx of [-1, 1]) block(B.cream, x + sx * (w / 2 + 0.0325), y, vestibuleFront + 0.035, 0.065, h + 0.13, 0.09);
+      for (const sy of [-1, 1]) block(B.cream, x, y + sy * (h / 2 + 0.0325), vestibuleFront + 0.035, w, 0.065, 0.09);
+    }
     block(B.glass, x, y, z + 0.018, w, h, 0.020);
     for (const sx of [-1, 1]) block(B.trim, x + sx * (w / 2 + 0.0325), y, z + 0.025, 0.065, h + 0.13, 0.075);
     for (const sy of [-1, 1]) block(B.trim, x, y + sy * (h / 2 + 0.0325), z + 0.025, w, 0.065, 0.075);
@@ -254,18 +288,18 @@ export default async function makeVenue(row, venue) {
       block(B.wood, x, y + h * 0.30, z + 0.068, w, 0.025, 0.020);
     }
   }
-  for (const x of winXs) windowFront(x, winY, winW, winH, vestibuleFront + 0.005);
+  for (const x of winXs) windowFront(x, winY, winW, winH, vestibuleFront + (isB ? -0.023 : 0.080));
 
   function windowSide(z) {
-    const w = mainD * 0.17, h = 0.65, y = 2.39, x = rightX + 0.04;
-    block(B.glass, rightX + 0.083, y, z, 0.02, h, w);
+    const w = mainD * 0.17, h = 0.65, y = 2.39, x = rightX + 0.0325;
+    block(B.glass, rightX + 0.052, y, z, 0.02, h, w);
     for (const sz of [-1, 1]) block(B.trim, x, y, z + sz * (w / 2 + 0.0325), 0.075, h + 0.13, 0.065);
     for (const sy of [-1, 1]) block(B.trim, x, y + sy * (h / 2 + 0.0325), z, 0.075, 0.065, w);
-    for (const sz of [-1, 1]) block(B.curtain, rightX + 0.102, y, z + sz * (w / 2 - 0.055), 0.012, h - 0.02, 0.085);
-    block(B.trim, rightX + 0.115, y, z, 0.024, h, 0.035);
-    block(B.trim, rightX + 0.117, y - 0.05, z, 0.024, 0.035, w);
-    block(B.wood, rightX + 0.103, y - 0.23, z, 0.022, 0.055, w * 0.50);
-    block(B.accent, rightX + 0.105, y - 0.15, z - 0.13, 0.025, 0.11, 0.075);
+    for (const sz of [-1, 1]) block(B.curtain, rightX + 0.073, y, z + sz * (w / 2 - 0.055), 0.012, h - 0.02, 0.085);
+    block(B.trim, rightX + 0.087, y, z, 0.024, h, 0.035);
+    block(B.trim, rightX + 0.089, y - 0.05, z, 0.024, 0.035, w);
+    block(B.wood, rightX + 0.073, y - 0.23, z, 0.022, 0.055, w * 0.50);
+    block(B.accent, rightX + 0.076, y - 0.15, z - 0.13, 0.025, 0.11, 0.075);
     // Outer sill edge is the catalog +x bound, as in the original.
     block(B.trim, rightX + 0.10, 1.995, z, 0.19, 0.07, w + 0.22);
   }
@@ -276,13 +310,19 @@ export default async function makeVenue(row, venue) {
   block(B.dark, ex, doorY, ez - 0.06, 0.74, doorH, 0.04);
   for (const sx of [-1, 1]) {
     block(B.door, ex + sx * 0.185, doorY, ez - 0.035, 0.35, doorH, 0.07);
+    if (!isB) block(B.cream, ex + sx * 0.40, (1.91 + 0.18) / 2, ez - 0.145, 0.08, 1.73, 0.11);
     block(B.trim, ex + sx * 0.40, (1.91 + 0.18) / 2, ez - 0.040, 0.08, 1.73, 0.12);
     block(B.accent, ex + sx * 0.065, 1.02, ez + 0.027, 0.022, 0.39, 0.025);
     block(B.accent, ex + sx * 0.19, 0.54, ez + 0.008, 0.23, 0.025, 0.016);
   }
   block(B.trim, ex, 1.87, ez - 0.040, 0.72, 0.08, 0.12);
+  if (!isB) block(B.cream, ex, 1.87, ez - 0.145, 0.72, 0.08, 0.11);
+  // Small performance notice mounts on the left leaf, above its handle.
+  block(B.trim, ex - 0.185, 1.46, ez + 0.010, 0.28, 0.13, 0.020);
+  artStamp(B.art, ex - 0.185, 1.46, ez + 0.025, 0.25, 0.10, '+z', [34, 333, 188, 39]);
   block(B.stone, ex, 0.07, ez + 0.08, 0.94, 0.14, 0.24);
   block(B.stone, ex, 0.04, ez + 0.22, 1.04, 0.08, 0.24);
+  block(B.trim, ex, 0.16, ez - 0.025, 0.88, 0.04, 0.29);
   // Full original canopy: same height, depth, green colour, and entrance-relative width.
   block(B.canopy, ex, 2.115, ez + 0.10, vestibuleW + 0.25, 0.13, 0.70);
   block(B.trim, ex, 2.073, D / 2 - 0.012, vestibuleW + 0.25, 0.032, 0.024);
@@ -304,18 +344,37 @@ export default async function makeVenue(row, venue) {
     block(B.accent, ex + sx * 0.58, 1.88, vestibuleFront + 0.065, 0.11, 0.12, 0.04);
   }
   block(B.trim, ex - 0.84, 1.89, vestibuleFront + 0.035, 0.36, 0.22, 0.06);
-  artStamp(B.art, ex - 0.84, 1.89, vestibuleFront + 0.070, 0.32, 0.17, '+z', [0, 256, 256, 120]);
+  artStamp(B.art, ex - 0.84, 1.89, vestibuleFront + 0.070, 0.32, 0.17, '+z', [24, 264, 208, 62]);
 
   const posterX = isB ? (vr + rightX) / 2 : rightX - 0.86;
   block(B.wood, posterX, 1.79, frontZ + 0.035, 0.74, 0.94, 0.07);
-  artStamp(B.art, posterX, 1.79, frontZ + 0.075, 0.64, 0.82, '+z', [256, 256, 256, 120]);
+  artStamp(B.art, posterX, 1.79, frontZ + 0.075, 0.64, 0.82, '+z', [gugak ? 384 : 256, 256, 128, 128]);
+
+  // Real rear service doorway: aperture, frame, separate leaf, kick plate, handle, lamp, and a grounded step.
+  block(B.door, rearDoorX, 1.06, backZ + 0.012, 0.80, 1.76, 0.065);
+  for (const sx of [-1, 1]) block(B.trim, rearDoorX + sx * 0.44, 1.08, backZ - 0.012, 0.08, 1.80, 0.10);
+  block(B.trim, rearDoorX, 1.94, backZ - 0.012, 0.80, 0.08, 0.10);
+  block(B.metal, rearDoorX, 0.39, backZ - 0.027, 0.70, 0.22, 0.014);
+  block(B.accent, rearDoorX - 0.26, 1.03, backZ - 0.043, 0.035, 0.25, 0.025);
+  block(B.stone, rearDoorX, 0.09, backZ - 0.025, 1.02, 0.18, 0.23);
+  block(B.metal, rearDoorX, 2.19, backZ - 0.015, 0.24, 0.11, 0.05);
+  block(B.curtain, rearDoorX, 2.19, backZ - 0.048, 0.19, 0.065, 0.025);
+  for (const dx of [0.02, 0.28]) {
+    const vx = cx + mainW * dx;
+    block(B.equip, vx, eave - 0.50, backZ - 0.021, 0.70, 0.29, 0.042);
+    for (let i = 0; i < 4; i++) block(B.dark, vx, eave - 0.59 + i * 0.06, backZ - 0.047, 0.57, 0.018, 0.010);
+  }
 
   // Bracket-mounted side AC below the first high window, all inside the original sills' extent.
   const acZ = backZ + 0.61, acY = 1.20;
   for (const dz of [-0.27, 0.27]) block(B.metal, rightX + 0.09, acY - 0.31, acZ + dz, 0.18, 0.05, 0.045);
-  block(B.equip, rightX + 0.085, acY, acZ, 0.17, 0.56, 0.82);
+  softBlock(B.equip, rightX + 0.085, acY, acZ, 0.17, 0.56, 0.82, 0.025);
   block(B.dark, rightX + 0.177, acY, acZ - 0.12, 0.014, 0.38, 0.38);
-  cylinder(B.metal, rightX + 0.188, acY, acZ - 0.12, 0.16, 0.014, { axis: 'x', seg: 12, res: 3 });
+  cylinder(B.metal, rightX + 0.184, acY, acZ - 0.12, 0.16, 0.012, { axis: 'x', seg: 12, res: 3 });
+  for (const angle of [0, 90]) {
+    const blade = block(B.dark, rightX + 0.191, acY, acZ - 0.12, 0.008, 0.25, 0.027);
+    transform(blade, { rotX: angle + 25, about: [rightX + 0.191, acY, acZ - 0.12] });
+  }
   for (let i = 0; i < 5; i++) block(B.metal, rightX + 0.181, acY - 0.16 + i * 0.08, acZ + 0.25, 0.015, 0.022, 0.22);
   cylinder(B.metal, rightX + 0.04, 0.58, acZ + 0.45, 0.016, 0.86, { seg: 8, res: 3 });
   for (const sx of [-1, 1]) {
@@ -335,7 +394,7 @@ export default async function makeVenue(row, venue) {
   for (let i = 0; i < 2; i++) {
     const x = rightX - 0.30 - i * 0.47, z = ez + 0.15;
     block(i ? B.canopy : B.door, x, 0.33, z, 0.36, 0.66, 0.36);
-    block(B.equip, x, 0.69, z, 0.38, 0.06, 0.38);
+    softBlock(B.equip, x, 0.69, z, 0.38, 0.06, 0.38, 0.016);
     block(B.dark, x, 0.726, z, 0.21, 0.012, 0.18);
     block(B.trim, x, 0.43, z + 0.187, 0.17, 0.08, 0.014);
   }
