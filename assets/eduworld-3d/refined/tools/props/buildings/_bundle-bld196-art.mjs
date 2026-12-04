@@ -12,16 +12,17 @@ export function bundleTextures() {
 async function makeTextures() {
   // Both signs share one large atlas; the original triangle-and-sun emblem remains.
   const signRow = (y, name, subtitle, size) => `<g transform="translate(0 ${y})">
-    <rect width="512" height="128" fill="#537f6d"/>
-    <rect x="5" y="5" width="502" height="118" rx="4" fill="none" stroke="#d7b778" stroke-width="2"/>
-    <path d="M22 84L48 29L75 84Z" fill="#f2ead6"/>
-    <circle cx="68" cy="37" r="11" fill="#ceb070"/>
-    <path d="M92 21V105" stroke="#d7b778" stroke-width="2"/>
-    <g font-weight="bold">${text(300, 65, size, name)}</g>
-    ${text(300, 100, 19, subtitle, '#f0dea0')}</g>`;
-  const signs = drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
-    ${signRow(0, '수납용품점', '정리함 · 바구니 · 생활수납', 48)}
-    ${signRow(128, '벽지·바닥재점', '벽지 · 마루 · 타일 · 맞춤상담', 43)}</svg>`, 512, 256);
+    <rect width="512" height="224" fill="#537f6d"/>
+    <rect x="6" y="6" width="500" height="212" rx="5" fill="none" stroke="#d7b778" stroke-width="3"/>
+    <path d="M24 147L62 62L102 147Z" fill="#f2ead6"/>
+    <circle cx="91" cy="76" r="16" fill="#ceb070"/>
+    <path d="M122 37V186" stroke="#d7b778" stroke-width="2"/>
+    <g font-weight="bold">${text(313, 114, size, name)}</g>
+    <path d="M147 139H481" stroke="#d7b778" stroke-width="2"/>
+    ${text(313, 176, 25, subtitle, '#f0dea0')}</g>`;
+  const signs = drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="448">
+    ${signRow(0, '수납용품점', '정리함 · 바구니 · 생활수납', 65)}
+    ${signRow(224, '벽지·바닥재점', '벽지 · 마루 · 타일 · 맞춤상담', 54)}</svg>`, 512, 448);
 
   const labels = drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
     <rect width="256" height="256" fill="#f2ead6"/>

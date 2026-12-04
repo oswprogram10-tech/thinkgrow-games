@@ -86,6 +86,11 @@ function window(g, M, o, { side = false, shop = false } = {}) {
   // Stop the horizontal bars at the vertical bar; their front faces never overlap.
   for (const s of [-1, 1]) b(M.trim, s * (o.w + .035) / 4, o.y - .0475, .139, (o.w - .035) / 2, .035, .024);
   b(M.trim, 0, o.y - o.h / 2 - .075, .10, o.w + .22, .07, .19);
+  if (!side && shop) {
+    // A slim roller-shutter housing is attached above each display window.
+    b(M.stone, 0, o.y + o.h / 2 + .145, .075, o.w + .14, .08, .15);
+    b(M.metal, 0, o.y + o.h / 2 + .103, .12, o.w + .04, .012, .04);
+  }
 }
 
 function frontDoor(g, M, label) {
@@ -110,6 +115,9 @@ function frontDoor(g, M, label) {
   box(M.light, x, 1.83, z + .018, .14, .09, .016);
   box(M.signBase, x + .61, 1.60, g.front + .035, .32, .22, .07);
   label('number', x + .61, 1.60, g.front + .077, .29, .19);
+  box(M.door, x + .61, 1.22, g.front + .045, .23, .27, .09);
+  box(M.brass, x + .61, 1.35, g.front + .098, .24, .025, .02);
+  box(M.metal, x + .61, 1.28, g.front + .097, .15, .018, .014);
 }
 
 function rearDoor(g, M) {
@@ -140,7 +148,7 @@ function canopy(g, M) {
   }
   const sy = g.B ? 2.705 : 2.545, sz = g.front + .395;
   roundedBox(M.signBase, g.cx, sy, sz, 1.65, .75, .09, .017, { seg: 1, res: 10 });
-  atlas(M.sign, [0, g.kind === 'storage' ? 0 : 128, 512, 128], [512, 256],
+  atlas(M.sign, [0, g.kind === 'storage' ? 0 : 224, 512, 224], [512, 448],
     g.cx, sy, sz + .052, 1.61, .71);
   const lower = g.B ? 2.28 : 2.08, upper = sy - .375;
   if (upper > lower) for (const s of [-1, 1]) box(M.metal, g.cx + s * .55,
@@ -266,6 +274,26 @@ function utilities(g, M) {
   box(M.trim, g.right + .018, y - .42, z - .25, .035, .52, .035);
 }
 
+function windowPlants(g, M, upper, side) {
+  if (g.B) {
+    for (const index of [0, 2]) {
+      const o = upper[index], z = g.front + .11, w = Math.min(.72, o.w * .68);
+      box(M.clay, o.x, 3.065, z, w, .13, .22);
+      box(M.soil, o.x, 3.135, z, w - .045, .008, .18);
+      for (let i = -1; i <= 1; i++) {
+        const x = o.x + i * w * .30;
+        box(M.leaf, x, 3.19, z, .13, .10, .12);
+        cylinder(index === 0 ? M.peach : M.lilac, x, 3.247, z, .043, .035, { seg: 6, res: 10 });
+      }
+    }
+  } else {
+    const z = side[1].x;
+    box(M.clay, g.right + .10, .49, z, .20, .14, .59);
+    box(M.soil, g.right + .10, .565, z, .17, .008, .54);
+    for (const dz of [-.18, 0, .18]) box(M.leaf, g.right + .16, .63, z + dz, .11, .13, .15);
+  }
+}
+
 async function storefront(row, kind) {
   const B = /-b-v1$/.test(row.short || row.id || '') || row.h > 4;
   const g = { W: row.w, D: row.d, H: row.h, B, kind,
@@ -332,6 +360,7 @@ async function storefront(row, kind) {
   if (B) terrace(g, M); else hipRoof(g, M);
   canopy(g, M); frontDoor(g, M, label); rearDoor(g, M);
   displayCounter(g, M, label); street(g, M, label); utilities(g, M);
+  windowPlants(g, M, upper, side);
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
 
