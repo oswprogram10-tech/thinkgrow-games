@@ -146,7 +146,6 @@ export default async function make(row) {
     facet(ROOF, [[l, y, z0], [l, y, z1], [-1.215, h, -0.315]]);
     for (const zz of [z0, z1]) box(SLATE, 0, 2.63, zz, 4.86, 0.12, 0.10);
     for (const xx of [-2.43, 2.43]) box(SLATE, xx, 2.63, -0.315, 0.10, 0.12, 4.37);
-    cylinder(SLATE, 0, row.h - 0.022, -0.315, 0.022, 2.43, { axis: 'x', seg: 8, res: 10 });
     box(CANOPY, 0, 2.015, 2.1, 4.66, 0.13, 0.90);
     // Low roof vent remains below the hip ridge.
     cylinder(METAL, 0.65, 2.91, -1.88, 0.07, 0.22, { seg: 8, res: 10 });
