@@ -100,9 +100,9 @@ function faceBox(mat, face, u, y, offset, w, h, t, plane) {
   return face.endsWith('z') ? box(mat, x, y, z, w, h, t) : box(mat, x, y, z, t, h, w);
 }
 
-function faceDecal(mat, face, u, y, offset, w, h, plane, rect = null) {
+function faceDecal(mat, face, u, y, offset, w, h, plane, rect = null, atlasW = 256) {
   const [x, z] = facePoint(face, u, offset, plane);
-  return rect ? atlasDecal(mat, x, y, z, w, h, face, rect) : decal(mat, x, y, z, w, h, face);
+  return rect ? atlasDecal(mat, x, y, z, w, h, face, rect, atlasW, 256) : decal(mat, x, y, z, w, h, face);
 }
 
 function windowOnFace(M, face, plane, u, y, w, h, cell, { sill = true, shutter = true, mullion = true, display = true } = {}) {
@@ -116,7 +116,7 @@ function windowOnFace(M, face, plane, u, y, w, h, cell, { sill = true, shutter =
   }
   for (const s of [-1, 1]) faceBox(M.trim, face, u + s * (w / 2 + 0.0325), y, 0.106, 0.065, h + 0.13, 0.045, plane);
   for (const s of [-1, 1]) faceBox(M.trim, face, u, y + s * (h / 2 + 0.0325), 0.106, w, 0.065, 0.045, plane);
-  if (mullion) faceBox(M.trim, face, u, y, 0.111, 0.035, h, 0.024, plane);
+  if (mullion) faceBox(M.trim, face, u, y, 0.109, 0.035, h, 0.024, plane);
   faceBox(M.trim, face, u, y - h * 0.044, 0.111, w, 0.035, 0.024, plane);
   if (sill) faceBox(M.stone, face, u, y - h / 2 - 0.070, 0.105, w + 0.22, 0.07, 0.19, plane);
   if (shutter) {
@@ -131,7 +131,7 @@ function frontDoor(M, x, y, z, w = 0.88, h = 2.03, facing = '+z') {
   box(M.door, x, y + h / 2, z - dir * 0.030, w, h, 0.06);
   decal(M.glass, x, y + h * 0.69, z + dir * 0.006, w * 0.72, h * 0.38, face);
   box(M.trim, x, y + h * 0.69, z + dir * 0.021, 0.035, h * 0.39, 0.016);
-  box(M.trim, x, y + h * 0.50, z + dir * 0.021, w * 0.72, 0.035, 0.016);
+  box(M.trim, x, y + h * 0.50, z + dir * 0.023, w * 0.72, 0.035, 0.016);
   box(M.doorDark, x, y + 0.23, z + dir * 0.016, w * 0.82, 0.26, 0.018);
   for (const dx of [-w * 0.30, w * 0.30]) box(M.brass, x + dx, y + h * 0.42, z + dir * 0.033, 0.035, 0.035, 0.055);
   box(M.brass, x, y + h * 0.42, z + dir * 0.063, w * 0.66, 0.035, 0.03);
@@ -172,7 +172,7 @@ function garmentRack(M, x, z, sporty) {
   const railY = 1.50;
   for (const s of [-1, 1]) {
     box(M.dark, x + s * 0.58, 0.035, z, 0.15, 0.07, 0.34);
-    cylinder(M.metal, x + s * 0.51, 0.74, z, 0.022, 1.38, { seg: 8, res: 5 });
+    cylinder(M.metal, x + s * 0.51, 0.775, z, 0.022, 1.45, { seg: 8, res: 5 });
   }
   cylinder(M.metal, x, railY, z, 0.026, 1.12, { axis: 'x', seg: 8, res: 5 });
   for (let i = 0; i < 4; i++) {
@@ -231,15 +231,16 @@ function addAC(M, right, back) {
 
 function addDrain(M, x, z, height, side = 1) {
   cylinder(M.metal, x + side * 0.035, height / 2, z, 0.034, height, { seg: 8, res: 5 });
-  for (const y of [0.55, height * 0.52, height - 0.24]) box(M.dark, x + side * 0.03, y, z, 0.10, 0.045, 0.08);
-  cylinder(M.metal, x + side * 0.035, 0.12, z + 0.055, 0.034, 0.18, { axis: 'z', seg: 8, res: 5 });
+  for (const y of [0.55, height * 0.52, height - 0.24]) box(M.dark, x + side * 0.03, y, z + 0.025, 0.10, 0.045, 0.10);
+  // The upper elbow meets the original roof gutter; the lower shoe drains away from the wall.
+  cylinder(M.metal, x + side * 0.035, height, z - 0.095, 0.034, 0.19, { axis: 'z', seg: 8, res: 5 });
+  cylinder(M.metal, x + side * 0.035, 0.12, z - 0.055, 0.034, 0.18, { axis: 'z', seg: 8, res: 5 });
 }
 
 async function makeCommon(row, kind) {
   const { w: W, d: D, h: H } = row, entry = row.entrance || { x: 0, z: D / 2, nx: 0, nz: 1 };
   const tall = H > 4, kids = kind === 'kids';
   const wallC = tall ? mix(P.butter, P.cream, kids ? 0.65 : 0.50) : P.cream;
-  const awningC = tall ? (kids ? P.clay : mix(P.clay, P.peach, 0.15)) : mix(P.sage, P.butter, 0.15);
   const accentC = kids ? P.teal : P.navy;
   const doorC = kids ? P.teal : P.navy;
   const displayTexture = await drawing(shopArt(kind), 256, 256);
@@ -262,7 +263,8 @@ async function makeCommon(row, kind) {
     dark: color('Deep blue grey recesses', P.charcoal),
     flatRoof: color('Blue grey flat rooftop', mix(P.navy, P.teal, 0.25)),
     roofEdge: color('Slate roof edging', mix(P.navy, P.charcoal, 0.25)),
-    awningA: color('Original green or terracotta canopy', awningC, tall ? 1 : 0.70),
+    awningA: materials.push({ name: tall ? 'Original terracotta canopy' : 'Original green canopy',
+      color: tall ? [0.485, 0.159, 0.089, 1] : [0.283, 0.366, 0.181, 1] }) - 1,
     awningB: color('Cream awning stripe', P.cream),
     brand: color('Painted shop sign surround', accentC),
     door: color('Painted shop door', doorC),
@@ -316,14 +318,15 @@ function makeLowShop(S, row) {
   box(M.ivory, 0, 0.28, centerZ, bodyW + 0.04, 0.065, bodyD + 0.04);
   const roofD = bodyD + 0.50;
   hipRoof(M.roof, 0, centerZ, W, roofD, eaveY, H, W * 0.49);
-  for (const z of [centerZ - roofD / 2 + 0.025, centerZ + roofD / 2 - 0.025]) box(M.roofEdge, 0, eaveY - 0.01, z, W, 0.10, 0.05);
-  for (const x of [-W / 2 + 0.025, W / 2 - 0.025]) box(M.roofEdge, x, eaveY - 0.01, centerZ, 0.05, 0.10, roofD - 0.10);
+  for (const z of [centerZ - roofD / 2 + 0.025, centerZ + roofD / 2 - 0.025]) box(M.roofEdge, 0, eaveY - 0.03, z, W, 0.06, 0.05);
+  for (const x of [-W / 2 + 0.025, W / 2 - 0.025]) box(M.roofEdge, x, eaveY - 0.03, centerZ, 0.05, 0.06, roofD - 0.10);
   box(M.roofEdge, 0, eaveY - 0.065, front + 0.20, W - 0.12, 0.06, 0.10);
   const right = bodyW / 2, left = -right;
   windowOnFace(M, '+z', front, -bodyW * 0.31, 1.155, bodyW * 0.24, 1.08, 0);
   windowOnFace(M, '+z', front, bodyW * 0.30, 1.155, bodyW * 0.24, 1.08, 1);
   for (const [i, f] of [0.23, 0.72].entries()) windowOnFace(M, '+x', right, -(back + bodyD * f), 1.14, 0.65, 0.85, i + 2, { shutter: false });
-  frontDoor(M, -bodyW * 0.29, 0.14, back - 0.13, 0.65, 1.45, '-z');
+  frontDoor(M, -bodyW * 0.29, 0.14, back - 0.055, 0.65, 1.45, '-z');
+  box(M.stone, -bodyW * 0.29, 0.07, back - 0.12, 0.86, 0.14, 0.24);
   entranceExtras(M, row, front, entry, M.sign, false);
   makeCanopy(S, row, front, bodyW, false);
   makeSign(M, ex, 2.545, ez - 0.08, 1.92, 0.63, M.sign);
@@ -335,9 +338,9 @@ function makeLowShop(S, row) {
   cylinder(M.metal, vx, slopeY + 0.13, vz, 0.070, 0.22, { seg: 8, res: 5 });
   box(M.roofEdge, vx, slopeY + 0.25, vz, 0.18, 0.03, 0.16);
   addAC(M, right, back);
-  addDrain(M, right - 0.08, back + 0.09, eaveY - 0.12, 1);
+  addDrain(M, right - 0.08, back - 0.06, eaveY - 0.04, 1);
   faceBox(M.ivory, '+x', -centerZ, 2.17, 0.03, 0.56, 0.22, 0.06, right);
-  faceDecal(M.sign, '+x', -centerZ, 2.17, 0.066, 0.50, 0.18, right, [264, 124, 120, 124]);
+  faceDecal(M.sign, '+x', -centerZ, 2.17, 0.066, 0.50, 0.18, right, [264, 124, 120, 124], 512);
 }
 
 function makeTallShop(S, row) {
@@ -370,15 +373,16 @@ function makeTallShop(S, row) {
   windowOnFace(M, '+z', front, ex + bodyW * 0.30, 1.155, bodyW * 0.24, 1.08, 1);
   for (const [i, dx] of [-0.31, 0, 0.30].entries()) windowOnFace(M, '+z', front, ex + bodyW * dx, 3.555, bodyW * 0.20, 0.62, i, { shutter: false, display: false });
   for (const [i, f] of [0.23, 0.72].entries()) windowOnFace(M, '+x', right, -(back + bodyD * f), 1.14, 0.65, 0.85, i + 2, { shutter: false });
-  frontDoor(M, ex - bodyW * 0.29, 0.14, back - 0.13, 0.65, 1.45, '-z');
+  frontDoor(M, ex - bodyW * 0.29, 0.14, back - 0.055, 0.65, 1.45, '-z');
+  box(M.stone, ex - bodyW * 0.29, 0.07, back - 0.12, 0.86, 0.14, 0.24);
   entranceExtras(M, row, front, entry, M.sign, true);
   makeCanopy(S, row, front, bodyW, true);
   const signZ = front + 0.46;
   for (const dx of [-0.55, 0.55]) box(M.brand, ex + dx, 2.68, front + 0.22, 0.045, 0.09, 0.44);
   makeSign(M, ex, 2.705, signZ, 2.15, 0.63, M.sign);
   addAC(M, right, back);
-  addDrain(M, right - 0.08, back + 0.09, wallTop - 0.10, 1);
-  addDrain(M, left + 0.08, back + 0.09, wallTop - 0.10, -1);
+  addDrain(M, right - 0.08, back - 0.06, wallTop + 0.14, 1);
+  addDrain(M, left + 0.08, back - 0.06, wallTop + 0.14, -1);
   // Small terrace services stay well below the original gable ridge.
   const tankX = ex + 1.45, tankZ = centerZ - 0.30;
   box(M.metal, tankX, 4.31, tankZ, 0.58, 0.10, 0.58);
@@ -396,19 +400,23 @@ function makeTallShop(S, row) {
 
 function makeCanopy(S, row, bodyFront, bodyW, big) {
   const { D, entry, M, back } = S, ex = entry.x;
-  const outerZ = D / 2, backZ = bodyFront - (big ? 0.025 : 0.020), depth = outerZ - backZ, centerZ = (outerZ + backZ) / 2;
+  const outerZ = D / 2, slabFront = outerZ - 0.006, backZ = bodyFront - (big ? 0.025 : 0.020);
+  const depth = slabFront - backZ, centerZ = (slabFront + backZ) / 2;
   const aw = bodyW + (big ? 0.45 : 0.20), y = big ? 2.215 : 2.015;
   box(M.awningA, ex, y, centerZ, aw, 0.13, depth);
   // Keep the full original green canopy visible on A; stripes are a narrow fabric front valance.
   const count = big ? 14 : 16, sw = aw / count;
   for (let i = 0; i < count; i++) {
     const x = ex - aw / 2 + (i + 0.5) * sw;
-    if (big) box(i % 2 ? M.awningB : M.awningA, x, y + 0.073, centerZ, sw - 0.004, 0.014, depth - 0.02);
+    if (big) box(i % 2 ? M.awningB : M.awningA, x, y + 0.072, centerZ, sw - 0.004, 0.014, depth - 0.02);
     box(i % 2 ? M.awningB : M.awningA, x, y - 0.02, outerZ - 0.012, sw - 0.004, 0.10, 0.024);
   }
   if (big) {
-    const right = ex + bodyW / 2, retW = 0.65, retBack = back - 0.125, retFront = bodyFront + 0.125;
-    box(M.awningA, right + 0.20, y, (retBack + retFront) / 2, retW, 0.13, retFront - retBack);
+    const right = ex + bodyW / 2, retBack = back - 0.125, retFront = bodyFront + 0.125;
+    const inner = right - 0.125, corner = ex + aw / 2, outer = right + 0.525;
+    // Butt the return into the front canopy, retaining the original outline without overlapping top faces.
+    box(M.awningA, (inner + corner) / 2, y, (retBack + backZ) / 2, corner - inner, 0.13, backZ - retBack);
+    box(M.awningA, (corner + outer) / 2, y, (retBack + retFront) / 2, outer - corner, 0.13, retFront - retBack);
     // The original two slim square front posts remain 10 cm thick.
     for (const x of [ex - aw / 2 + 0.10, ex + aw / 2 - 0.10]) {
       box(M.wood, x, 1.075, outerZ - 0.10, 0.10, 2.15, 0.10);

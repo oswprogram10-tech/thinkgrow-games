@@ -16,8 +16,8 @@ export async function bundleTextures() {
       <rect x="22" y="17" width="23" height="12" rx="2" fill="#78b2b0"/>
       <path d="M24 36h20M25 42l-5 8m21-8 6 8" stroke="${color}" stroke-width="3"/>
       <circle cx="25" cy="39" r="3" fill="${color}"/><circle cx="42" cy="39" r="3" fill="${color}"/>
-      <text x="72" y="35" font-size="29" fill="#f8f4e8">${title}</text>
-      <text x="74" y="53" font-size="12" fill="#f0dea0">${sub}</text>
+      <text x="65" y="38" font-size="38" fill="#f8f4e8">${title}</text>
+      <text x="67" y="55" font-size="11" fill="#f0dea0">${sub}</text>
       <text x="476" y="42" text-anchor="middle" font-size="30" fill="#f0dea0">${variant}</text></g>`;
   }).join('');
   const labels = ['01', '02', '03', '12-4', '12-5', '정비실', '관리실', '출입문', '', '', '안전 제일', '물 절약', '작업 중', '점검표', '비상구', '재활용'];

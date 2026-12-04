@@ -166,9 +166,9 @@ export default async function make(row) {
   box(M.brick, cx, .35, back - .02, bodyW - .08, .34, .04, { uv: 2 });
 
   function window(f, y, w, h, office = false) {
-    const frame = .055;
+    const frame = office ? .065 : .055;
     const facing = f.nx > 0 ? '+x' : f.nx < 0 ? '-x' : f.nz < 0 ? '-z' : '+z';
-    decal(M.glass, f.x - f.nx * .036, y, f.z - f.nz * .036, w - .075, h - .075, facing);
+    decal(M.glass, f.x - f.nx * .036, y, f.z - f.nz * .036, w - frame * 2, h - frame * 2, facing);
     windowRing(M.trim, f, y, w, h, frame);
     faceBox(M.trim, f, 0, y, .008, .035, h - frame * 2, .065);
     faceBox(M.trim, f, 0, y - h * .09, .008, w - frame * 2, .035, .065);
@@ -176,7 +176,7 @@ export default async function make(row) {
     // Real small shelves, rolled plans and curtains behind the original opaque pane.
     faceBox(M.wood, f, 0, y - h / 2 + .08, -.15, w * .75, .035, .15);
     faceBox(M.inner, f, -w * .34, y, -.09, .09, h * .8, .025);
-    if (office) for (let j = 0; j < 3; j++) faceBox(j === 1 ? M.yellow : M.accent, f, -.12 + j * .11, y - h * .32, -.12, .065, .15 + j * .025, .06);
+    if (office) for (let j = 0; j < 2; j++) faceBox(j === 1 ? M.yellow : M.accent, f, -.12 + j * .11, y - h * .32, -.12, .065, .15 + j * .025, .06);
   }
 
   function sideWall(s) {
@@ -252,7 +252,7 @@ export default async function make(row) {
 
   // Ceiling lights and full-depth utility trunking, hung from the original roof.
   for (const x of bayXs) {
-    box(M.steel, x, top - .21, cz - .8, .035, .26, .035);
+    box(M.steel, x, top - .16, cz - .8, .035, .36, .035);
     box(M.accent, x, top - .37, cz - .8, 1.05, .07, .20);
     box(M.trim, x, top - .412, cz - .8, .91, .018, .15);
   }
@@ -283,6 +283,7 @@ export default async function make(row) {
 
   // Original bays remain empty enough to see the floor, tracks and rear tools.
   for (let i = 0; i < 3; i++) {
+    const start = allParts().length;
     const x = bayXs[i], z = back + .51;
     for (const dx of [-.5, .5]) box(M.accent, x + dx, .56, z, .055, .76, .42);
     box(M.wood, x, .965, z, 1.25, .075, .5, { uv: 1.2 });
@@ -297,16 +298,30 @@ export default async function make(row) {
     box(i === 1 ? M.red : M.yellow, x - .28, 1.08, z, .29, .17, .22);
     box(M.dark, x + .23, 1.2, z - .08, .38, .28, .055);
     box(M.glass, x + .23, 1.2, z - .047, .31, .21, .012);
-    box(M.steel, x + .23, 1.025, z - .08, .20, .035, .15);
+    box(M.steel, x + .23, 1.04, z - .08, .20, .08, .15);
+    if (i === 0) for (const p of allParts().slice(start)) {
+      transform(p, { rotY: 90, about: [x, 0, z], move: [left + .50 - x, 0, front - 1.5 - z] });
+    }
   }
   // A wheeled tool trolley and extinguisher are tucked against the side wall.
-  const trolleyX = right - .43, trolleyZ = front - 2.15;
-  box(M.accent, trolleyX, .54, trolleyZ, .52, .59, .48);
+  const trolleyX = bayXs[2] - .90, trolleyZ = front - 1.25;
+  box(fast ? M.accent : M.red, trolleyX, .54, trolleyZ, .52, .59, .48);
   for (let i = 0; i < 3; i++) box(M.steel, trolleyX, .38 + i * .17, trolleyZ + .249, .35, .023, .025);
   for (const x of [trolleyX - .19, trolleyX + .19]) for (const z of [trolleyZ - .16, trolleyZ + .16]) cylinder(M.dark, x, .225, z, .045, .045, { axis: 'x', seg: 6, res: 2 });
   box(M.wood, trolleyX, .86, trolleyZ, .59, .05, .53);
+  if (fast) {
+    box(M.steel, trolleyX, .96, trolleyZ - .07, .10, .16, .10);
+    box(M.dark, trolleyX, 1.11, trolleyZ - .07, .36, .26, .07);
+    box(M.glass, trolleyX, 1.11, trolleyZ - .028, .29, .19, .012);
+    box(M.dark, trolleyX, .897, trolleyZ + .12, .32, .025, .10);
+  } else {
+    box(M.yellow, trolleyX, .99, trolleyZ, .36, .20, .28);
+    box(M.accent, trolleyX, 1.095, trolleyZ, .39, .035, .30);
+    box(M.dark, trolleyX, 1.14, trolleyZ, .13, .055, .045);
+  }
   cylinder(M.red, left + .27, .49, front - .5, .09, .47, { seg: 8, res: 2 });
   box(M.dark, left + .27, .76, front - .5, .13, .06, .08);
+  box(M.steel, left + .195, .46, front - .5, .11, .06, .16);
   bench(right - .38, front - .98, true);
   plant(right - .35, front - .28, .18, true);
   box(M.accent, right - .31, .47, front - 2.91, .36, .58, .32);
@@ -332,7 +347,11 @@ export default async function make(row) {
       for (let i = 0; i < 6; i += 2) box(M.office, x, 1.145, (cuts[i] + cuts[i + 1]) / 2, .14, .83, cuts[i + 1] - cuts[i]);
       for (const z of sideWindows) window({ x: ox + s * .7, z, nx: s, nz: 0 }, 1.145, .73, .83, true);
     }
-    box(M.office, ox, 1.28, ob + .07, ow - .28, 2.2, .14);
+    // Leave actual holes behind the rear panes as well as the side panes.
+    box(M.office, ox, .505, ob + .07, ow, .65, .14);
+    box(M.office, ox, 1.995, ob + .07, ow, .77, .14);
+    box(M.office, ox, 1.22, ob + .07, .304, .78, .14);
+    for (const s of [-1, 1]) box(M.office, ox + s * .624, 1.22, ob + .07, .152, .78, .14);
     for (const x of [ox - .35, ox + .35]) window({ x, z: ob, nx: 0, nz: -1 }, 1.22, .396, .78, true);
     for (const s of [-1, 1]) box(M.office, ox + s * .495, 1.28, of - .07, .41, 2.2, .14);
     box(M.office, ox, 2.04, of - .07, .58, .68, .14);
@@ -340,7 +359,7 @@ export default async function make(row) {
     for (const s of [-1, 1]) box(M.office, ox + s * .9, 2.52, oz, .1, .28, od + .4);
     for (const z of [oz - (od + .4) / 2, oz + (od + .4) / 2]) box(M.office, ox, 2.52, z, 1.8, .28, .1);
     box(M.wood, ox, .82, oz + .4, .9, .065, .44);
-    box(M.accent, ox, .5, oz + .4, .65, .58, .35);
+    box(M.accent, ox, .485, oz + .4, .65, .61, .35);
     for (const [z, y, depth] of [[entry.z + .15, .04, .33], [entry.z + .045, .11, .26]]) box(M.floor, ox, y, z, .9, .08, depth);
     plant(ox + .52, entry.z + .19, 0, true);
     box(M.accent, ox - .53, .29, entry.z + .25, .30, .58, .29);
@@ -359,15 +378,16 @@ export default async function make(row) {
   for (let i = 0; i < 5; i++) box(i % 2 ? M.trim : M.yellow, entry.x - (doorW + .32) / 2 + (i + .5) * (doorW + .32) / 5,
     canopyY + .034, canopyZ, (doorW + .32) / 5 - .006, .008, canopyD - .008);
   for (const s of [-1, 1]) box(M.accent, entry.x + s * (doorW / 2 + .06), canopyY - .11, canopyZ - canopyD * .24, .04, .20, canopyD * .46);
-  faceBox(M.accent, f, doorW / 2 + .15, .18 + doorH * .85, -.045, .12, .26, .15);
+  faceBox(M.accent, f, doorW / 2 + .15, .18 + doorH * .85, -.14, .12, .26, .34);
   faceBox(M.yellow, f, doorW / 2 + .15, .18 + doorH * .85, .034, .09, .16, .025);
   const addr = 8 + (fast ? 2 : 0) + (expanded ? 1 : 0);
-  faceBox(M.accent, f, 0, canopyY + .19, -.015, .32, .18, .035);
-  label(M.label, addr, entry.x, canopyY + .19, entry.z + .006, .29, .15);
+  const numberZ = expanded ? entry.z - .15 : front + .05;
+  box(M.accent, entry.x, canopyY + .19, numberZ + .018, .32, .18, .035);
+  label(M.label, addr, entry.x, canopyY + .19, numberZ + .038, .29, .15);
 
   // Main sign stays in the original header position; its raised train emblem
   // also preserves the original frontmost extent of the B variants.
-  const sy = top + .025, signZ = D / 2 - .145;
+  const sy = top + .025, signZ = D / 2 - .127;
   for (const x of [cx - .85, cx + .85]) box(M.accent, x, sy - .14, (front + .025 + signZ - .05) / 2, .08, .35, signZ - .05 - front - .025 + .012);
   roundedBox(M.accent, cx, sy, signZ, 2.52, .75, .10, .025, { seg: 1, res: 10 });
   decal(M.sign, cx, sy, signZ + .053, 2.45, .69, '+z');
@@ -386,7 +406,7 @@ export default async function make(row) {
   for (const s of [-1, 1]) {
     const x = s < 0 ? left - .075 : right + .075;
     cylinder(M.seam, x, (top + .2) / 2, back + .24, .032, top - .2, { seg: 8, res: 10 });
-    for (const y of [.6, 2.5]) box(M.steel, x, y, back + .24, .08, .045, .08);
+    for (const y of [.6, 2.5]) box(M.steel, x - s * .035, y, back + .24, .14, .045, .08);
     box(M.seam, x, .23, back + .29, .064, .065, .16);
   }
   // Roof vents sit on the slope, below the retained ridge/crown height.
@@ -396,5 +416,12 @@ export default async function make(row) {
     cylinder(M.steel, x, roofY + .08, z, .12, .18, { seg: 8, res: 2 });
     cylinder(M.seam, x, roofY + .185, z, .17, .04, { seg: 8, res: 2 });
   }
+  // Rear service louvre and inspection notice are mounted clear of the render.
+  const rearFace = { x: cx + bodyW * .26, z: back - .015, nx: 0, nz: -1 };
+  faceBox(M.accent, rearFace, 0, 1.86, .022, 1.05, .62, .04);
+  for (let i = 0; i < 5; i++) faceBox(M.steel, rearFace, 0, 1.63 + i * .115, .05, .95, .045, .035);
+  const noticeX = cx - bodyW * .29, noticeZ = back - .015;
+  box(M.accent, noticeX, 1.58, noticeZ - .021, .47, .36, .04);
+  label(M.label, 12, noticeX, 1.58, noticeZ - .044, .43, .32, '-z');
   return { materials, textures: await textures(fast), bake: { strength: .15 } };
 }

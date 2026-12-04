@@ -4,7 +4,15 @@ import { PALETTE as P, roofTexture, woodTexture, drawing } from '../../style.mjs
 const linear = (c) => [...c.map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }), 1];
 const mix = (a, b, t) => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
 const B = (m, x, y, z, w, h, d, options) => box(m, x, y, z, w, h, d, options);
-const C = (m, x, y, z, r, h, axis = 'y', seg = 10) => cylinder(m, x, y, z, r, h, { axis, seg, res: 10 });
+const C = (m, x, y, z, r, h, axis = 'y', seg = 10) => {
+  const part = cylinder(m, x, y, z, r, h, { axis, seg, res: 10 });
+  // The kit swaps y and z without reversing the triangle winding. Correct
+  // these local fan and jewellery faces so their outward caps remain visible.
+  if (axis === 'z') for (let i = 0; i < part.indices.length; i += 3) {
+    [part.indices[i + 1], part.indices[i + 2]] = [part.indices[i + 2], part.indices[i + 1]];
+  }
+  return part;
+};
 const soft = (m, x, y, z, w, h, d, r = 0.02) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 10 });
 
 let sharedTextures;
@@ -32,7 +40,7 @@ function signAtlas() {
     else svg += '<circle cx="43" cy="37" r="12" fill="none" stroke="#f5d18b" stroke-width="4"/><path d="M28 58 Q43 45 58 58 M43 49 V69 M34 68 H52" fill="none" stroke="#f8f4e8" stroke-width="3"/><circle cx="43" cy="37" r="4" fill="#f5d18b"/>';
     svg += `<text x="163" y="41" font-family="WenQuanYi Zen Hei,sans-serif" font-size="${title.length >= 6 ? 22 : 28}" text-anchor="middle" fill="#fffaf0">${title}</text><text x="164" y="68" font-family="WenQuanYi Zen Hei,sans-serif" font-size="13" text-anchor="middle" fill="#fff2d7">${sub}</text></g>`;
   }
-  svg += '<rect x="8" y="201" width="150" height="45" rx="6" fill="#4f8586"/><text x="83" y="232" font-family="WenQuanYi Zen Hei,sans-serif" font-size="24" text-anchor="middle" fill="#fffaf0">영업중</text><rect x="169" y="201" width="166" height="45" rx="5" fill="#f8f4e8" stroke="#6c7772" stroke-width="3"/><text x="252" y="232" font-family="sans-serif" font-size="25" text-anchor="middle" fill="#40545a">12-3</text></svg>';
+  svg += '<rect x="8" y="201" width="150" height="45" rx="6" fill="#4f8586"/><text x="83" y="232" font-family="WenQuanYi Zen Hei,sans-serif" font-size="24" text-anchor="middle" fill="#fffaf0">영업중</text><rect x="169" y="201" width="166" height="45" rx="5" fill="#f8f4e8" stroke="#6c7772" stroke-width="3"/><text x="252" y="232" font-family="sans-serif" font-size="25" text-anchor="middle" fill="#40545a">12-3</text><rect x="344" y="201" width="160" height="45" rx="5" fill="#f8f4e8"/><text x="424" y="231" font-family="WenQuanYi Zen Hei,sans-serif" font-size="22" text-anchor="middle" fill="#4f8586">분리수거</text></svg>';
   return svg;
 }
 
@@ -124,24 +132,26 @@ function sideWindow(M, wallX, y, z, kind, variant) {
 function door(M, row, front, canopyY, panel) {
   const { x, z } = row.entrance, bottom = 0.18, top = 1.58, height = top - bottom, centerY = (top + bottom) / 2;
   const leafZ = z - 0.045;
-  // The catalog entrance is on the porch. Connect its jambs and lintel back
-  // to the original recessed shop wall instead of leaving a floating door.
+  // The catalog entrance is on the porch. An open-sided lintel and a small
+  // doorstep connect its slim original jambs back to the recessed shop wall.
   const revealD = leafZ - front, revealZ = (leafZ + front) / 2;
-  for (const s of [-1, 1]) B(M.trim, x + s * 0.40, 0.94, revealZ, 0.08, 1.52, revealD);
   B(M.trim, x, 1.66, revealZ, 0.88, 0.08, revealD);
   B(M.trim, x, 0.94, leafZ, 0.88, 1.52, 0.10);
   B(M.door, x, centerY, leafZ + 0.018, 0.72, height, 0.085);
   for (const s of [-1, 1]) B(M.wood, x + s * 0.31, centerY, z + 0.012, 0.027, height - 0.09, 0.022);
   B(M.glass, x, bottom + height * 0.70, z + 0.018, 0.43, height * 0.38, 0.018);
   for (const s of [-1, 1]) B(M.trim, x + s * 0.225, bottom + height * 0.70, z + 0.035, 0.025, height * 0.42, 0.025);
-  B(M.brass, x, bottom + height * 0.40, z + 0.037, 0.38, 0.026, 0.018);
+  B(M.brass, x, bottom + height * 0.40, z + 0.035, 0.38, 0.026, 0.022);
+  C(M.brass, x + 0.25, bottom + height * 0.39, z + 0.032, 0.017, 0.035, 'z', 8);
   C(M.gold, x + 0.25, bottom + height * 0.39, z + 0.055, 0.022, 0.018, 'z', 8);
-  const stepD = Math.min(0.20, row.d / 2 - z - 0.035);
-  soft(M.stone, x, 0.055, z + 0.025, 0.98, 0.11, Math.max(0.10, stepD), 0.025);
-  B(M.trim, x, 0.13, z - 0.025, 0.9, 0.035, 0.11);
+  const stepFront = z + Math.min(0.13, row.d / 2 - z - 0.02);
+  soft(M.stone, x, 0.055, (front + stepFront) / 2, 0.98, 0.11, stepFront - front, 0.025);
+  B(M.trim, x, 0.145, z - 0.025, 0.9, 0.07, 0.11);
   // Number plaque and a warm wall lamp, each separated from the wall face.
+  B(M.brass, x + 0.62, 1.57, front + 0.015, 0.28, 0.11, 0.03);
   soft(M.signBase, x + 0.62, 1.57, front + 0.045, 0.38, 0.17, 0.065, 0.014);
   atlas(M.labels, x + 0.62, 1.57, front + 0.081, 0.34, 0.13, [169, 201, 166, 45]);
+  B(M.brass, x - 0.58, canopyY - 0.28, front + 0.025, 0.10, 0.14, 0.05);
   soft(M.gold, x - 0.58, canopyY - 0.28, front + 0.07, 0.12, 0.22, 0.10, 0.018);
   soft(M.light, x - 0.58, canopyY - 0.29, front + 0.125, 0.105, 0.13, 0.045, 0.018);
   B(M.brass, x - 0.58, canopyY - 0.39, front + 0.13, 0.15, 0.022, 0.09);
@@ -161,6 +171,7 @@ function sign(M, x, y, front, width, panel) {
 function plant(M, x, z, variant = false) {
   C(variant ? M.clay : M.peach, x, 0.13, z, 0.12, 0.26, 'y', 9);
   C(M.soil, x, 0.265, z, 0.103, 0.012, 'y', 9);
+  C(M.leaf, x, 0.34, z, 0.035, 0.16, 'y', 8);
   for (let i = 0; i < 5; i++) {
     const a = i * Math.PI * 0.8, lx = x + Math.cos(a) * 0.055, lz = z + Math.sin(a) * 0.055;
     B(i % 2 ? M.leaf : M.accent, lx, 0.40 + (i % 2) * 0.035, lz, 0.07, 0.22, 0.045);
@@ -174,16 +185,16 @@ function streetDetails(M, row, front, shellX, shellW, variant, kind) {
   // A compact U-shaped bicycle rail at the edge of the covered storefront.
   const rackX = -edge + 0.66, rackZ = porchZ - 0.12;
   for (const dx of [-0.15, 0.15]) {
-    C(M.metal, rackX + dx, 0.23, rackZ, 0.018, 0.38, 'y', 8);
-    C(M.metal, rackX + dx, 0.42, rackZ, 0.018, 0.24, 'z', 8);
+    C(M.metal, rackX + dx, 0.285, rackZ, 0.018, 0.57, 'y', 8);
+    C(M.metal, rackX + dx, 0.018, rackZ, 0.04, 0.036, 'y', 8);
   }
   C(M.metal, rackX, 0.57, rackZ, 0.018, 0.30, 'x', 8);
   // Recycling bin and a small sidewalk display, kept within the original footprint.
   const binX = edge - 0.42, binZ = porchZ - 0.12;
-  soft(M.teal, binX, 0.28, binZ, 0.25, 0.48, 0.18, 0.025);
-  B(M.trim, binX, 0.535, binZ, 0.27, 0.055, 0.20);
+  soft(M.teal, binX, 0.24, binZ, 0.25, 0.48, 0.18, 0.025);
+  B(M.trim, binX, 0.495, binZ, 0.27, 0.055, 0.20);
   B(M.dark, binX, 0.31, binZ + 0.095, 0.12, 0.11, 0.012);
-  atlas(M.labels, binX, 0.31, binZ + 0.104, 0.11, 0.07, [8, 201, 150, 45]);
+  atlas(M.labels, binX, 0.31, binZ + 0.104, 0.11, 0.07, [344, 201, 160, 45]);
   const ax = edge - 0.92, az = porchZ - 0.14;
   for (const s of [-1, 1]) {
     const leg = B(M.wood, ax + s * 0.17, 0.30, az, 0.035, 0.58, 0.04);
@@ -230,12 +241,13 @@ function rearAndUtilities(M, row, shellX, shellW, shellD, back, variant, kind, t
     for (let i = 0; i < 4; i++) B(M.metal, acX + 0.066, 1.10 + i * 0.075, row.entrance.z - 0.92, 0.012, 0.018, 0.42);
   } else {
     soft(M.trim, acX, 1.28, back - 0.06, acW, 0.42, 0.12, 0.025);
-    C(M.metal, acX - acW * 0.17, 1.28, back - 0.132, Math.min(0.13, acW * 0.19), 0.018, 'z', 12);
-    for (let i = 0; i < 4; i++) B(M.metal, acX + acW * 0.28, 1.16 + i * 0.07, back - 0.132, acW * 0.25, 0.016, 0.012);
+    C(M.metal, acX - acW * 0.17, 1.28, back - 0.127, Math.min(0.13, acW * 0.19), 0.018, 'z', 12);
+    for (let i = 0; i < 4; i++) B(M.metal, acX + acW * 0.28, 1.16 + i * 0.07, back - 0.124, acW * 0.25, 0.016, 0.012);
   }
   // A slim drainpipe follows the right rear corner without changing the silhouette.
   const pipeX = sideX - 0.055, pipeZ = back - 0.025, pipeTop = tall ? 4.13 : 2.63;
   C(M.pipe, pipeX, (pipeTop + 0.12) / 2, pipeZ, 0.025, pipeTop - 0.12, 'y', 8);
+  C(M.pipe, pipeX, tall ? 4.13 : 2.60, back - 0.125, 0.025, 0.20, 'z', 8);
   for (const y of [0.28, 1.32, pipeTop - 0.15]) B(M.metal, pipeX, y, pipeZ, 0.08, 0.035, 0.08);
   if (!tall) {
     const vx = shellX + shellW * 0.31, vz = back + 0.60;
@@ -325,7 +337,7 @@ export default async function make(row) {
   } else {
     const deckY = 4.195, bodyTop = 4.13;
     B(M.stone, shellX, 0.10, shellZ, shellW + 0.15, 0.16, shellD + 0.15);
-    B(M.wall, shellX, (0.15 + bodyTop) / 2, shellZ, shellW, bodyTop - 0.15, shellD);
+    B(M.wall, shellX, (0.18 + bodyTop) / 2, shellZ, shellW, bodyTop - 0.18, shellD);
     B(M.flatRoof, shellX, deckY, shellZ, shellW + 0.40, 0.13, shellD + 0.40);
     for (const s of [-1, 1]) {
       B(M.trim, shellX, 4.27, shellZ + s * (shellD / 2 + 0.20), shellW + 0.40, 0.28, 0.10);

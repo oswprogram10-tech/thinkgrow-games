@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { reset, allParts } from '../../kit.mjs';
+import make from './_bundle-bld076.mjs';
 
 const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/bld076';
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -90,7 +92,7 @@ function source() {
   }
 }
 
-function finalAudit() {
+async function finalAudit() {
   let bad = false;
   for (const row of rows()) {
     const file = `${REFINED}/${row.path.split('/').pop()}`, { json, accessor, bytes } = loadGlb(file);
@@ -101,15 +103,38 @@ function finalAudit() {
     const centered = Math.abs(box.min[0] + box.max[0]) < .00001 && Math.abs(box.min[2] + box.max[2]) < .00001;
     const exact = size.every((n, k) => Math.abs(n - expected[k]) < .00001) && Math.abs(box.min[1]) < .00001;
     const textures = json.textures?.length || 0;
-    const pass = exact && centered && points <= 10000 && bytes <= 450 * 1024 && textures <= 6;
+    reset();
+    const { materials } = await make(row), parts = allParts(), source = connectedParts(`${ORIGINALS}/${row.short}.glb`);
+    const close = (a, b) => Math.abs(a - b) < .00001;
+    const sameBox = (a, b) => ['min', 'max'].every(key => a[key].every((v, k) => close(v, b[key][k])));
+    const combine = list => bounds(list.flatMap(p => [p.box.min, p.box.max]));
+    const tall = row.h > 4;
+    const canopyMaterial = materials.findIndex(m => m.name === 'Original canopy colour');
+    const canopies = parts.filter(p => p.material === canopyMaterial);
+    const originalCanopies = source.filter(p => Math.abs(p.color[0] - (tall ? .48515 : .28315)) < .00001);
+    const canopyMatches = sameBox(combine(canopies), combine(originalCanopies));
+    const post = p => close(p.box.max[1] - p.box.min[1], 2.15) && close(p.box.max[0] - p.box.min[0], .10)
+      && close(p.box.max[2] - p.box.min[2], .10);
+    const posts = parts.filter(post), originalPosts = source.filter(post);
+    const postsMatch = posts.length === originalPosts.length && originalPosts.every(p => posts.some(q => sameBox(p.box, q.box)));
+    const rearMaterial = materials.findIndex(m => m.name === 'Original dark green service door');
+    const rearDoor = parts.find(p => p.material === rearMaterial);
+    const originalRearDoor = source.find(p => p.box.max[2] < 0 && close(p.size[0], .65) && close(p.size[1], 1.45));
+    const rearDoorMatches = sameBox(rearDoor.box, originalRearDoor.box);
+    const sign = p => close(p.box.max[0] - p.box.min[0], 1.65) && close(p.box.max[1] - p.box.min[1], .75);
+    const originalSign = source.find(sign), refinedSign = parts.find(sign);
+    const signMatches = sameBox(refinedSign.box, originalSign.box);
+    const pass = exact && centered && canopyMatches && postsMatch && rearDoorMatches && signMatches
+      && points <= 10000 && bytes <= 450 * 1024 && textures <= 6;
     bad ||= !pass;
     console.log(JSON.stringify({ short: row.short, KB: f(bytes / 1024), points, textures,
-      min: box.min.map(f), max: box.max.map(f), size: [size[0], size[2], size[1]].map(f), exact, centered, pass }));
+      min: box.min.map(f), max: box.max.map(f), size: [size[0], size[2], size[1]].map(f), exact, centered,
+      canopyMatches, postsMatch, rearDoorMatches, signMatches, pass }));
   }
   if (bad) process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.argv[2] === 'source') source();
-  else finalAudit();
+  else await finalAudit();
 }

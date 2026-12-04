@@ -95,11 +95,12 @@ function door(x, z, wallZ, small, back = false) {
   const sign = back ? -1 : 1, base = back ? 0.14 : 0.18, height = small ? 1.78 : 1.88, w = small ? 0.62 : 0.65;
   const at = (mat, u, y, n, a, b, d) => box(mat, x + u, y, z + n * sign, a, b, d);
   const reveal = Math.max(0.04, Math.abs(z - wallZ));
-  at(M.dark, 0, base + height / 2, -reveal / 2 - 0.015, w + 0.12, height + 0.1, reveal + 0.03);
+  const revealDepth = Math.max(0.035, reveal - 0.04);
+  at(M.dark, 0, base + height / 2, -0.065 - revealDepth / 2, w + 0.12, height + 0.1, revealDepth);
   at(M.accent, 0, base + height / 2, -0.035, w, height, 0.07);
   for (const u of [-w / 2 - 0.035, w / 2 + 0.035]) at(M.trim, u, base + height / 2, -0.005, 0.065, height + 0.13, 0.07);
   at(M.trim, 0, base + height + 0.04, -0.005, w + 0.14, 0.075, 0.07);
-  at(M.glass, 0, base + height - 0.35, 0.005, w - 0.14, 0.43, 0.01);
+  at(M.glass, 0, base + height - 0.35, 0.009, w - 0.14, 0.43, 0.01);
   at(M.trim, 0, base + height - 0.585, 0.014, w - 0.1, 0.035, 0.02);
   for (const u of [-w * 0.25, 0, w * 0.25]) at(M.yellow, u, base + 0.43, 0.006, 0.018, 0.66, 0.012);
   at(M.steel, w * 0.28, base + 0.76, 0.028, 0.045, 0.22, 0.038);
@@ -129,7 +130,18 @@ function pot(x, z, size = 0.22, y = 0.18) {
   cylinder(M.pot, x, y + size * 0.55, z, size * 0.55, size * 1.1, { seg: 8, res: 1 });
   cylinder(M.trim, x, y + size * 1.05, z, size * 0.59, 0.05, { seg: 8, res: 1 });
   box(M.dark, x, y + size * 1.1, z, size * 0.7, 0.015, size * 0.7);
-  for (const [dx, dz, dy] of [[-0.24, -0.04, 0.1], [0.25, 0.1, 0.17], [0, 0, 0.36]]) roundedBox(M.green, x + dx * size, y + size * (1.5 + dy), z + dz * size, size * 0.6, size * (0.9 + dy), size * 0.65, size * 0.19, { seg: 1, res: 2 });
+  // Eight small leaf facets per shoot avoid dense bevel grids on little plants.
+  for (const [dx, dz, dy] of [[-0.24, -0.04, 0.1], [0.25, 0.1, 0.17], [0, 0, 0.36]]) {
+    const px = x + dx * size, pz = z + dz * size, py = y + size * (1.5 + dy), radius = size * 0.4, height = size * (0.9 + dy);
+    const ring = Array.from({ length: 4 }, (_, i) => [px + Math.cos(i * Math.PI / 2) * radius, py, pz + Math.sin(i * Math.PI / 2) * radius]);
+    for (let i = 0; i < 4; i++) for (const sign of [-1, 1]) {
+      const a = ring[i], b = ring[(i + 1) % 4], tip = [px, py + sign * height / 2, pz];
+      const verts = sign > 0 ? [tip, b, a] : [tip, a, b];
+      const u = verts[1].map((v, k) => v - tip[k]), v = verts[2].map((n, k) => n - tip[k]);
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], len = Math.hypot(...n);
+      surface(M.green, verts, n.map(value => value / len));
+    }
+  }
 }
 
 function bench(x, z, along = 'x') {
@@ -143,15 +155,14 @@ function bench(x, z, along = 'x') {
   if (along === 'z') for (const p of allParts().slice(start)) transform(p, { rotY: 90, about: [x, 0, z] });
 }
 
-function ac(x, y, z, face = '+x') {
+function ac(x, y, z, face = '+x', depth = 1) {
   const alongX = face.endsWith('z'), sign = face.startsWith('-') ? -1 : 1;
-  const put = (mat, u, v, n, a, b, d) => alongX ? box(mat, x + u, y + v, z + n * sign, a, b, d) : box(mat, x + n * sign, y + v, z + u, d, b, a);
-  for (const u of [-0.29, 0.29]) put(M.steel, u, -0.27, 0.12, 0.05, 0.07, 0.32);
+  const put = (mat, u, v, n, a, b, d) => alongX ? box(mat, x + u, y + v, z + n * sign * depth, a, b, d * depth) : box(mat, x + n * sign * depth, y + v, z + u, d * depth, b, a);
+  for (const u of [-0.29, 0.29]) put(M.steel, u, -0.25, 0.12, 0.05, 0.07, 0.32);
   put(M.trim, 0, 0, 0.17, 0.76, 0.45, 0.29);
-  const p = cylinder(M.dark, alongX ? x - 0.12 : x + sign * 0.323, y, alongX ? z + sign * 0.323 : z - 0.12, 0.153, 0.012, { axis: alongX ? 'z' : 'x', seg: 12, res: 1 });
+  cylinder(M.dark, alongX ? x - 0.12 : x + sign * 0.323 * depth, y, alongX ? z + sign * 0.323 * depth : z - 0.12, 0.153, 0.012 * depth, { axis: alongX ? 'z' : 'x', seg: 12, res: 1 });
   for (const v of [-0.09, -0.03, 0.03, 0.09]) put(M.steel, -0.12, v, 0.336, 0.29, 0.015, 0.015);
   for (const v of [-0.1, 0, 0.1]) put(M.steel, 0.25, v, 0.326, 0.14, 0.02, 0.015);
-  void p;
 }
 
 function workshop(cx, rear, floorY, bay) {
@@ -176,13 +187,13 @@ function workshop(cx, rear, floorY, bay) {
   box(M.yellow, cx + 0.4, floorY + 0.93, z, 0.21, 0.27, 0.2);
 }
 
-function washRig(cx, rear, floorY, top, bay) {
+function washRig(cx, rear, floorY, top, bay, front) {
   // Compact paired brushes and rinse pipe, behind the open track mouth.
-  const z = -0.28 + (bay === 1 ? -0.3 : 0.3), span = 1.24;
+  const z = front - (bay === 1 ? 1.72 : 1.32), span = 1.24;
   for (const dx of [-span / 2, span / 2]) {
     box(M.steel, cx + dx, floorY + 1.16, z, 0.07, 2.32, 0.07);
     box(M.accent, cx + dx, floorY + 0.06, z, 0.24, 0.12, 0.31);
-    cylinder(M.blue, cx + dx, floorY + 1.03, z, 0.19, 1.7, { seg: 8, res: 3 });
+    cylinder(M.blue, cx + dx, floorY + 1.03, z, 0.19, 1.7, { seg: 8, res: 3, caps: false });
     for (const y of [floorY + 0.24, floorY + 1.82]) cylinder(M.trim, cx + dx, y, z, 0.201, 0.07, { seg: 8, res: 3 });
     for (let i = 0; i < 3; i++) {
       const a = i * Math.PI * 2 / 3;
@@ -235,6 +246,7 @@ export default async function make(row) {
   for (const x of [l + 0.168, r - 0.168]) box(M.inner, x, 1.66, cz - 0.03, 0.012, 2.96, md - 0.16);
   for (let i = 0; i < 4; i++) box(M.trim, l + i * pitch, (top + 0.18) / 2, f - 0.07, 0.14, top - 0.18, 0.14);
   box(M.wall, cx, top - 0.105, f - 0.05, mw, 0.45, 0.15);
+  box(M.steel, cx, top - 0.04, -0.55, mw - 0.12, 0.075, 0.095);
   for (let i = 0; i < 3; i++) {
     const x = l + (i + 0.5) * pitch;
     for (const y of [top - 0.155, top - 0.275, top - 0.395]) box(M.roof, x, y, f + 0.03, pitch - 0.25, 0.07, 0.07);
@@ -247,12 +259,12 @@ export default async function make(row) {
       box(M.dark, railX + dx, 0.2175, cz, 0.04, 0.035, md - 0.1);
       box(M.steel, railX + dx, 0.238, cz, 0.055, 0.008, md - 0.1);
     }
-    for (let j = 0; j < 6; j++) box(M.dark, railX, 0.196, b + 0.52 + j * (md - 1) / 5, 0.75, 0.025, 0.1);
-    box(M.yellow, x, 0.203, cz, 0.06, 0.02, md - 0.35);
-    box(M.yellow, railX - 0.4, 0.202, cz + 0.1, 0.035, 0.012, md - 0.55);
+    for (let j = 0; j < 6; j++) box(M.dark, railX, 0.1925, b + 0.52 + j * (md - 1) / 5, 0.75, 0.025, 0.1);
+    decal(M.yellow, x, 0.181, cz, 0.06, md - 0.35, 'up');
+    decal(M.yellow, railX - 0.4, 0.181, cz + 0.1, 0.035, md - 0.55, 'up');
     box(M.floor, railX - 0.3, 0.16, b + 0.12, 0.16, 0.32, 0.2);
     if (wash) box(M.floor, railX - 0.06, 0.1775, b + 0.12, 0.16, 0.355, 0.2);
-    if (wash) washRig(railX, b + 0.16, 0.18, top, i);
+    if (wash) washRig(railX, b + 0.16, 0.18, top, i, f);
     else {
       workshop(x, b + 0.17, 0.18, i);
       if (i > 0) {
@@ -273,11 +285,12 @@ export default async function make(row) {
   if (big) {
     barrel(W, D);
     const ex = entrance.x, ez = entrance.z, officeD = 2 * ez - 0.02, officeC = -0.065, frontWall = ez - 0.15, rearWall = -ez + 0.02;
+    box(M.floor, ex, 0.01, officeC, 1.55, 0.02, officeD);
     box(M.floor, ex, 0.1, officeC, 1.55, 0.16, officeD);
     for (const x of [ex - 0.7, ex + 0.7]) box(M.wall, x, 1.28, officeC, 0.15, 2.2, officeD - 0.15);
     box(M.wall, ex, 1.28, rearWall, 1.55, 2.2, 0.15);
     for (const x of [ex - 0.58, ex + 0.58]) box(M.wall, x, 1.28, frontWall - 0.075, 0.39, 2.2, 0.15);
-    box(M.wall, ex, 2.265, frontWall - 0.075, 1.55, 0.23, 0.15);
+    box(M.wall, ex, 2.21, frontWall - 0.075, 1.55, 0.34, 0.15);
     box(M.roof, ex, 2.405, officeC, 1.8, 0.06, 2 * ez + 0.17);
     for (const x of [ex - 0.9, ex + 0.9]) box(M.wall, x, 2.52, officeC, 0.1, 0.28, 2 * ez + 0.28);
     for (const z of [-ez - 0.18, ez + 0.05]) box(M.wall, ex, 2.52, z, 1.8, 0.28, 0.1);
@@ -297,7 +310,7 @@ export default async function make(row) {
     door(entrance.x, entrance.z, f + 0.05, false);
     panel(wash ? 4 : 3, entrance.x, 2.61, f + 0.057, 0.34, 0.23);
     for (const z of [-1.8, 0.45]) windowFrame(r, 2.3, z, 0.9, 0.62, '+x', true);
-    ac(r - 0.16, 1.48, -2.45, '-x');
+    ac(r, 1.48, -2.45, '+x', 0.42);
     pot(l + 0.3, f - 0.5, 0.19);
   }
   signboard({ cx, front: f, top, wash, big, D });
@@ -308,6 +321,7 @@ export default async function make(row) {
   const pipeX = l + 0.23;
   cylinder(M.steel, pipeX, (top + 0.2) / 2, b - 0.055, 0.035, top - 0.2, { seg: 8, res: 5 });
   beam(M.steel, [pipeX, top - 0.02, b - 0.055], [pipeX, top - 0.02, -D / 2 + 0.055], 0.07);
+  if (big) beam(M.steel, [pipeX, top - 0.02, -D / 2 + 0.055], [l - 0.115, top - 0.02, -D / 2 + 0.055], 0.07);
   for (const y of [0.65, 2.45]) box(M.accent, pipeX, y, b - 0.013, 0.11, 0.045, 0.11);
   const backDoorX = cx - mw * 0.22, backZ = b - 0.052;
   door(backDoorX, backZ, b - 0.015, true, true);
@@ -319,12 +333,12 @@ export default async function make(row) {
     box(M.accent, r - 0.29, 1.06, f - 2.0, 0.24, 1.75, 0.69);
     box(M.trim, r - 0.419, 1.06, f - 2.0, 0.022, 1.58, 0.57);
     panel(13, r - 0.438, 1.25, f - 2.0, 0.31, 0.47, '-x');
-    cylinder(M.pot, l + pitch + 0.17, 0.61, f - 0.26, 0.09, 0.55, { seg: 8, res: 2 });
-    box(M.dark, l + pitch + 0.17, 0.92, f - 0.26, 0.13, 0.075, 0.065);
+    cylinder(M.pot, l + pitch + 0.17, 0.455, f - 0.26, 0.09, 0.55, { seg: 8, res: 2 });
+    box(M.dark, l + pitch + 0.17, 0.7675, f - 0.26, 0.13, 0.075, 0.065);
   }
   const binX = l + 0.41, binZ = big ? f - 0.25 : f - 1.2;
-  box(M.accent, binX, 0.49, binZ, 0.38, 0.6, 0.34);
-  box(M.trim, binX, 0.81, binZ, 0.42, 0.055, 0.38);
+  box(M.accent, binX, 0.48, binZ, 0.38, 0.6, 0.34);
+  box(M.trim, binX, 0.8075, binZ, 0.42, 0.055, 0.38);
   box(M.dark, binX, 0.765, binZ + 0.19, 0.18, 0.055, 0.012);
   panel(15, binX, 0.53, binZ + 0.179, 0.27, 0.17);
 
