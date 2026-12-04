@@ -204,7 +204,7 @@ function entrance(row, c, config) {
 
   // Roof fascia sign: a small textured board touches the front edge, leaving the workshop open below.
   const panelRight = row.entrance.x - 0.53, sx = (c.left + panelRight) / 2;
-  const sy = 2.51, signW = Math.min(0.84, panelRight - c.left - 0.08), signH = 0.42;
+  const sy = 2.51, signW = Math.min(0.84, panelRight - c.left - 0.12), signH = 0.42;
   B(M.roofLine, sx, sy, c.front + 0.035, signW + 0.10, signH + 0.08, 0.07);
   B(M.trim, sx, sy, c.front + 0.076, signW, signH, 0.012);
   atlas(config.kind, sx, sy, c.front + 0.084, signW - 0.03, signH - 0.03);
