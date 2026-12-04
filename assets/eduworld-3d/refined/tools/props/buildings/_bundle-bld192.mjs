@@ -25,6 +25,26 @@ function pendant(material, x, y, z) {
     box: { min: [x - 0.14, y - 0.075, z - 0.14], max: [x + 0.14, y + 0.075, z + 0.14] } });
 }
 
+function roofCurb(material, x, z, w, d, roofY, top) {
+  // The underside follows the existing rear roof plane; the level top carries
+  // the low exhaust without a floating rear edge or a buried front edge.
+  const corners = [-1, 1].flatMap(level => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => {
+    const pz = z + sz * d / 2;
+    return [x + sx * w / 2, level < 0 ? roofY(pz) : top, pz];
+  }));
+  const positions = [], normals = [], uvs = [], indices = [];
+  for (const face of [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [3, 2, 6, 7], [0, 3, 7, 4], [1, 5, 6, 2]]) {
+    const a = corners[face[0]], b = corners[face[1]], c = corners[face[2]];
+    const u = b.map((v, k) => v - a[k]), v = c.map((n, k) => n - a[k]);
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const len = Math.hypot(...n), start = positions.length / 3;
+    for (const i of face) { positions.push(...corners[i]); normals.push(...n.map(k => k / len)); uvs.push(0, 0); }
+    indices.push(start, start + 1, start + 2, start, start + 2, start + 3);
+  }
+  allParts().push({ material, positions, normals, uvs, indices,
+    box: { min: [x - w / 2, roofY(z - d / 2), z - d / 2], max: [x + w / 2, top, z + d / 2] } });
+}
+
 export async function makeShop(row, kind) {
   const bedding = kind === 'bedding', expanded = /-b-v1$/.test(row.short || row.id);
   const original = sourceParts(row.short || row.id.replace('model:ew3d-', ''));
@@ -128,6 +148,7 @@ export async function makeShop(row, kind) {
   box(M.brass, ex - 0.57, 1.47, front + 0.055, 0.26, 0.15, 0.1);
   notice(bedding ? 3 : 2, ex - 0.57, 1.47, front + 0.108, 0.24, 0.12);
   box(M.metal, ex, 1.81, ez - 0.045, 0.22, 0.13, 0.15);
+  box(M.metal, ex, 1.76, ez - 0.08, 0.08, 0.12, 0.04);
   box(M.linen, ex, 1.79, ez + 0.033, 0.15, 0.075, 0.012);
 
   // Signboard: keep the original position and dimensions; add touching brackets,
@@ -170,10 +191,10 @@ export async function makeShop(row, kind) {
     const x = cx - cw / 2 + 0.23 + i * (cw - 0.46) / Math.max(1, stripes - 1);
     box(M.trim, x, canopy.box.max[1] + 0.003, cz, 0.095, 0.006, cd - 0.02);
   }
-  box(M.canopy, cx, canopy.box.min[1] - 0.045, canopyFront - 0.015, cw, 0.09, 0.03);
+  box(M.canopy, cx, canopy.box.min[1] - 0.045, canopyFront - 0.025, cw, 0.09, 0.03);
   for (let i = 0; i < stripes; i++) {
     const x = cx - cw / 2 + 0.23 + i * (cw - 0.46) / Math.max(1, stripes - 1);
-    box(M.trim, x, canopy.box.min[1] - 0.045, canopyFront - 0.034, 0.095, 0.085, 0.006);
+    box(M.trim, x, canopy.box.min[1] - 0.045, canopyFront - 0.006, 0.095, 0.085, 0.006);
   }
   if (!bedding) {
     for (const pane of panes.filter(p => dimensions(p)[0] > dimensions(p)[2] && centre(p)[1] < 2)) {
@@ -191,9 +212,9 @@ export async function makeShop(row, kind) {
   for (let i = 0; i < 3; i++) box(M.wood, bx, 0.449, bz + 0.04 + i * 0.12, 0.76, 0.018, 0.095);
   if (bedding) {
     roundedBox(M.fabric, bx, 0.49, bz + 0.15, 0.58, 0.065, 0.24, 0.022, soft);
-    box(M.linen, bx, 0.527, bz + 0.15, 0.035, 0.007, 0.23);
-    roundedBox(M.linen, bx - 0.1, 0.565, bz + 0.13, 0.34, 0.075, 0.21, 0.025, soft);
-    box(M.fabric, bx - 0.1, 0.606, bz + 0.13, 0.045, 0.007, 0.2);
+    box(M.linen, bx, 0.526, bz + 0.15, 0.035, 0.007, 0.23);
+    roundedBox(M.linen, bx - 0.1, 0.559, bz + 0.13, 0.34, 0.075, 0.21, 0.025, soft);
+    box(M.fabric, bx - 0.1, 0.6, bz + 0.13, 0.045, 0.007, 0.2);
   }
 
   function plant(x, z, scale = 1) {
@@ -215,6 +236,7 @@ export async function makeShop(row, kind) {
     transform(box(M.wood, boardX + side * 0.205, 0.39, boardZ, 0.035, 0.78, 0.07),
       { rotX: -11, about: [boardX + side * 0.205, 0.39, boardZ] });
     box(M.wood, boardX + side * 0.205, 0.31, boardZ - 0.2, 0.035, 0.62, 0.045);
+    box(M.wood, boardX + side * 0.205, 0.61, boardZ - 0.1, 0.035, 0.035, 0.23);
   }
   box(M.signBase, boardX, 0.48, boardZ + 0.035, 0.43, 0.51, 0.04);
   notice(bedding ? 5 : 4, boardX, 0.5, boardZ + 0.06, 0.39, 0.195);
@@ -275,8 +297,14 @@ export async function makeShop(row, kind) {
   } else {
     // Low exhaust boxes rest on the rear roof slope and stay below its ridge.
     const vx = left + 0.8, vz = back + 0.28;
-    box(M.roofEdge, vx, 2.92, vz, 0.54, 0.24, 0.28);
-    box(M.steel, vx, 3.055, vz, 0.59, 0.03, 0.32);
+    const roof = retained.find(p => p.material === M.roof && p.box.max[1] > 3.3);
+    const ridgeZ = (roof.box.min[2] + roof.box.max[2]) / 2;
+    const slope = (roof.box.max[1] - roof.box.min[1]) / (ridgeZ - roof.box.min[2]);
+    const roofY = z => roof.box.min[1] + (z - roof.box.min[2]) * slope;
+    const curbTop = roofY(vz + 0.14) + 0.03;
+    roofCurb(M.roofEdge, vx, vz, 0.54, 0.28, roofY, curbTop);
+    box(M.roofEdge, vx, curbTop + 0.09, vz, 0.54, 0.18, 0.28);
+    box(M.steel, vx, curbTop + 0.195, vz, 0.59, 0.03, 0.32);
   }
 
   return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };

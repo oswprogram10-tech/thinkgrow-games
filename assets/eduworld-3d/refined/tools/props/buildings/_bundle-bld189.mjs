@@ -304,5 +304,5 @@ export default async function make(row) {
   const entryLeaf = built.find(p => p.material === M.door && near(p.box.max[0] - p.box.min[0], 0.65));
   if (!entryLeaf || Math.abs((entryLeaf.box.min[0] + entryLeaf.box.max[0]) / 2 - dx) > 0.001 || Math.abs(entryLeaf.box.max[2] - row.entrance.z) > 0.001 || row.entrance.nx !== 0 || row.entrance.nz !== 1) throw Error('Catalog entrance mismatch');
   if (allParts().reduce((sum, p) => sum + p.positions.length / 3, 0) > 10000) throw Error('Bundle point budget exceeded');
-  return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };
+  return { materials, textures: await bundleTextures(), bake: { strength: 0.03 } };
 }
