@@ -420,7 +420,8 @@ function automatedStorage(c, k) {
 function neighborhood(c, k) {
   const { B, print, plant, bench } = k;
   const x = c.cx + 0.03, z = c.front - 0.35;
-  if (c.title !== 1) bench(c.title === 3 ? c.cx - 1.95 : x - 0.40, z);
+  if (c.title === 1) bench(c.cx + 0.20, c.back + 0.60);
+  else bench(c.title === 3 ? c.cx - 1.95 : x - 0.40, z);
   plant(c.cx + (c.title === 1 ? 1.90 : 0.84), c.front - 0.30);
   plant(c.cx - c.bw / 2 + 0.42, c.front - 0.25);
   for (let i = 0; i < 2; i++) {
