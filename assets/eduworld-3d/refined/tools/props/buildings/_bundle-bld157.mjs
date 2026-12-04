@@ -28,7 +28,7 @@ function addMesh(material, quads) {
   allParts().push({ material, positions, normals, uvs, indices, box: bounds });
 }
 
-function createMaterials(airport, expanded) {
+async function createMaterials(airport, expanded) {
   const M = {}, materials = [];
   const add = (key, color, extra = {}) => {
     M[key] = materials.length;
@@ -268,8 +268,8 @@ function entryDoor(M, s, airport, expanded) {
   roundedBox(M.light, x + 0.60, 2.52, f + 0.071, 0.085, 0.12, 0.025, 0.012, soft);
   box(M.signBacking, x, 2.51, f + 0.035, 0.50, 0.24, 0.07);
   decal(M.number, x, 2.51, f + 0.073, 0.45, 0.19, '+z');
-  box(M.primary, x - 0.57, 1.04, f + 0.04, 0.20, 0.28, 0.16);
-  box(M.trim, x - 0.57, 1.17, f + 0.125, 0.13, 0.035, 0.015);
+  box(M.primary, x - 0.52, 1.04, f + 0.04, 0.20, 0.28, 0.16);
+  box(M.trim, x - 0.52, 1.17, f + 0.125, 0.13, 0.035, 0.015);
 }
 
 function loadingBays(M, s, bayW, bayX, airport, expanded) {
@@ -322,13 +322,13 @@ function sideUnit(M, s, airport, side) {
   box(M.trim, x, y, z, 0.22, 0.58, 0.82);
   box(M.primary, x + side * 0.07, y, z, 0.08, 0.48, 0.70);
   cylinder(M.dark, side * (s.w / 2 - 0.025), y, z - 0.12, 0.16, 0.025, { ...tube, axis: 'x' });
-  cylinder(M.metal, side * (s.w / 2 - 0.008), y, z - 0.12, 0.055, 0.018, { ...tube, axis: 'x' });
+  cylinder(M.metal, side * (s.w / 2 - 0.020), y, z - 0.12, 0.055, 0.018, { ...tube, axis: 'x' });
   for (let i = 0; i < 4; i++) box(M.trim, side * (s.w / 2 - 0.012), y - 0.18 + i * 0.12, z + 0.24, 0.018, 0.025, 0.30);
-  for (const dz of [-0.30, 0.30]) box(M.metal, side * (s.w / 2 - 0.11), y - 0.34, z + dz, 0.32, 0.06, 0.07);
+  for (const dz of [-0.30, 0.30]) box(M.metal, side * (s.w / 2 - 0.16), y - 0.34, z + dz, 0.32, 0.06, 0.07);
   // Rain pipe at the rear corner, kept inside the original envelope.
   const pz = s.back + 0.18, py = (s.eave + 0.25) / 2;
   cylinder(M.primary, side * (s.w / 2 - 0.045), py, pz, 0.035, s.eave - 0.25, tube);
-  for (const yy of [0.55, 1.75, s.eave - 0.25]) box(M.metal, side * (s.w / 2 - 0.025), yy, pz, 0.07, 0.035, 0.10);
+  for (const yy of [0.55, 1.75, s.eave - 0.25]) box(M.metal, side * (s.w / 2 - 0.035), yy, pz, 0.07, 0.035, 0.10);
 }
 
 function pot(M, x, z, scale = 1) {
@@ -362,7 +362,7 @@ function streetDetails(M, s, airport, expanded) {
   pot(M, s.w * 0.44, f + (outer - f) * 0.78, 0.82);
 
   // A compact, distinctly useful cargo detail sits under the eave at the far side of the entry.
-  const cx = s.w * 0.27, cz = f + 0.48;
+  const cx = s.w * 0.27, cz = f + 0.30;
   for (const dx of [-0.25, 0.25]) box(M.wood, cx + dx, 0.07, cz, 0.10, 0.14, 0.48);
   for (const dz of [-0.16, 0, 0.16]) box(M.wood, cx, 0.15, cz + dz, 0.67, 0.04, 0.12);
   for (const [dx, y, mat] of [[-0.15, 0.39, M.crate1], [0.16, 0.35, M.crate2], [0.10, 0.67, M.crate1]]) {

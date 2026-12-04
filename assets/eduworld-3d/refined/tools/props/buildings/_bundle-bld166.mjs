@@ -198,8 +198,8 @@ function rooftopDetails(row, m, eaveY) {
 export default async function make(row) {
   const isChocolate = row.name.includes('초콜릿');
   const variantB = row.name.includes('B ·') || row.name.includes('B · 확장');
-  const wallColor = isChocolate ? (variantB ? [225, 190, 145] : [237, 220, 180]) : (variantB ? [240, 208, 160] : [234, 224, 176]);
-  const roofColor = variantB ? [83, 105, 116] : [91, 111, 118];
+  const wallColor = isChocolate ? (variantB ? [236, 195, 141] : [247, 218, 155]) : (variantB ? [247, 208, 128] : [246, 222, 140]);
+  const roofColor = variantB ? [58, 119, 130] : [66, 137, 146];
   const signName = isChocolate ? (variantB ? '초콜릿 공방' : '초콜릿 가게') : (variantB ? '과자 상점' : '과자 전문점');
   const signPaper = isChocolate ? '#f2d59a' : '#fff0aa';
   const wallTex = await plasterTexture(wallColor, { seed: isChocolate ? 164 : 166, size: 256 });
@@ -219,9 +219,9 @@ export default async function make(row) {
     { name: 'shop wood', texture: 2 },
     { name: 'deep saturated door', color: isChocolate ? (variantB ? [0.30, 0.20, 0.30, 1] : [0.10, 0.34, 0.34, 1]) : (variantB ? [0.39, 0.20, 0.18, 1] : [0.28, 0.34, 0.17, 1]) },
     { name: 'door inset', color: isChocolate ? [0.44, 0.27, 0.20, 1] : [0.48, 0.30, 0.19, 1] },
-    { name: 'awning colour', color: isChocolate ? (variantB ? [0.72, 0.31, 0.21, 1] : [0.43, 0.61, 0.36, 1]) : (variantB ? [0.79, 0.35, 0.20, 1] : [0.48, 0.66, 0.38, 1]) },
+    { name: 'awning colour', color: isChocolate ? (variantB ? [0.72, 0.29, 0.21, 1] : [0.23, 0.54, 0.43, 1]) : (variantB ? [0.48, 0.33, 0.66, 1] : [0.88, 0.54, 0.18, 1]) },
     { name: 'awning stripe', color: [0.97, 0.87, 0.65, 1] },
-    { name: 'sign board', color: isChocolate ? [0.14, 0.35, 0.32, 1] : [0.30, 0.39, 0.25, 1] },
+    { name: 'sign board', color: isChocolate ? [0.12, 0.34, 0.33, 1] : [0.72, 0.31, 0.16, 1] },
     { name: 'printed sign', texture: 3 },
     { name: 'aged metal', color: [0.34, 0.39, 0.40, 1] },
     { name: 'lamp glow', color: [1.0, 0.82, 0.42, 1] },
@@ -233,7 +233,7 @@ export default async function make(row) {
   const m = { wall: 0, roof: 1, trim: 2, frame: 3, glass: 4, wood: 5, door: 6, doorInset: 7, awning: 8, awningAlt: 9,
     sign: 10, signInk: 11, metal: 12, lamp: 13, product: 14, accent: 8, leaf: 15, leaf2: 16, tank: 17 };
   const textures = [wallTex, roofTex, woodTex, signTex];
-  const frontZ = row.entrance.z, bodyD = Math.min(row.d - 0.26, frontZ * 2), bodyW = row.w - 0.42;
+  const frontZ = row.entrance.z, bodyD = frontZ * 2, bodyW = row.w - 0.42;
   const wallThick = 0.20, wallBottom = 0.16, wallTop = variantB ? 4.45 : 2.66;
   const bodyTop = wallTop, bodyH = bodyTop - wallBottom;
 
@@ -259,7 +259,7 @@ export default async function make(row) {
   // Cut side windows are visually framed on the near side; two modest rear openings retain the service-door feel.
   const sideX = bodyW / 2 - wallThick / 2;
   addSideWindow(sideX, variantB ? 1.28 : 1.34, -0.60, 0.92, 0.82, 1, m);
-  addSideWindow(sideX, variantB ? 3.30 : 1.34, 0.75, 0.92, 0.82, 1, m);
+  if (variantB) addSideWindow(sideX, 3.30, 0.75, 0.92, 0.82, 1, m);
 
   // Door frame, inset panels, hardware, and a low entry step aligned to the catalog entrance.
   addDoor(row, m, doorH);
@@ -291,7 +291,9 @@ export default async function make(row) {
     // Raised roof hut: its eaves and ridge stay within the catalog height.
     const hutW = row.w * 0.47, hutD = row.d * 0.43, hutZ = -0.08, hutEave = 5.02, hutBase = 4.68;
     box(m.wall, 0, (hutBase + hutEave) / 2, hutZ, hutW, hutEave - hutBase, hutD, { res: 0.45 });
-    prism(m.roof, m.wall, 0, hutEave, hutZ, hutW + 0.20, hutD + 0.18, row.h - hutEave - 0.05, { ridge: 'x', slab: 0.10, res: 0.45, uv: 1.1 });
+    const roofRun = (hutD + 0.18) / 2;
+    const roofRise = row.h - hutEave - 0.05 * Math.cos(Math.atan((row.h - hutEave) / roofRun));
+    prism(m.roof, m.wall, 0, hutEave, hutZ, hutW + 0.20, hutD + 0.18, roofRise, { ridge: 'x', slab: 0.10, res: 0.45, uv: 1.1 });
     rooftopDetails(row, m, eaveY);
     addAwning(row, true, m);
     const sz = frontZ + 0.07, sy = 2.76;
