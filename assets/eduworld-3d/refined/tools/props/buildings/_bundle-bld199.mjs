@@ -112,12 +112,27 @@ function bookCart(m, x, z, stationery) {
     box(m.paper, bx, y + h - 0.005, z + 0.13, 0.052, 0.017, 0.008);
   }
   box(m.wood, x, 0.93, z, 1.1, 0.06, d);
+  if (stationery) {
+    cylinder(m.canopy, x - 0.3, 1.05, z, 0.075, 0.18, { seg: 8, res: 2 });
+    for (let i = 0; i < 5; i++) {
+      const bx = x - 0.34 + (i % 3) * 0.038, bz = z - 0.025 + Math.floor(i / 3) * 0.045;
+      box(m.books[i], bx, 1.16 + (i % 2) * 0.025, bz, 0.018, 0.3, 0.018);
+      box(m.paper, bx, 1.318 + (i % 2) * 0.025, bz, 0.013, 0.016, 0.013);
+    }
+    box(m.books[3], x + 0.2, 0.983, z, 0.35, 0.045, 0.24);
+    box(m.paper, x + 0.2, 1.01, z + 0.01, 0.31, 0.01, 0.21);
+  } else {
+    for (let i = 0; i < 3; i++) {
+      box(m.books[i + 2], x + 0.17 + i * 0.012, 0.982 + i * 0.044, z, 0.34, 0.044, 0.24);
+      box(m.paper, x + 0.17 + i * 0.012, 0.982 + i * 0.044, z + 0.122, 0.29, 0.024, 0.008);
+    }
+  }
   label(m.sign, stationery ? 'stationeryCart' : 'bookCart', x, 0.49, z + 0.155, 0.8, 0.24);
   for (const s of [-1, 1]) cylinder(m.metal, x + s * 0.4, 0.075, z + 0.01, 0.075, 0.045, { axis: 'z', seg: 8, res: 4 });
 }
 
 function planter(m, x, z, size = 0.23) {
-  cylinder(m.pot, x, 0.16, z, size, 0.3, { seg: 8, res: 2 });
+  cylinder(m.pot, x, 0.15, z, size, 0.3, { seg: 8, res: 2 });
   cylinder(m.pot, x, 0.3, z, size + 0.018, 0.045, { seg: 8, res: 2 });
   cylinder(m.soil, x, 0.325, z, size - 0.025, 0.012, { seg: 8, res: 2 });
   cylinder(m.wood, x, 0.48, z, 0.022, 0.31, { seg: 6, res: 2 });
@@ -125,6 +140,17 @@ function planter(m, x, z, size = 0.23) {
     const a = i * 2.1;
     roundedBox(m.leaves, x + Math.cos(a) * size * 0.45, 0.53 + i * 0.07, z + Math.sin(a) * size * 0.45,
       size * 1.25, 0.23, size * 1.15, 0.06, soft);
+  }
+}
+
+function flowerBox(m, x, z, stationery) {
+  box(m.pot, x, 3.035, z + 0.1, 0.68, 0.15, 0.2);
+  box(m.soil, x, 3.114, z + 0.1, 0.61, 0.012, 0.15);
+  for (const s of [-1, 1]) box(m.metal, x + s * 0.24, 2.96, z + 0.07, 0.035, 0.035, 0.14);
+  for (let i = 0; i < 5; i++) {
+    const bx = x - 0.25 + i * 0.125;
+    box(m.leaves, bx, 3.17 + (i % 2) * 0.01, z + 0.1, 0.09, 0.1 + (i % 2) * 0.02, 0.095);
+    box(m.books[stationery ? 2 : 0], bx, 3.232 + (i % 2) * 0.02, z + 0.1, 0.07, 0.055, 0.07);
   }
 }
 
@@ -161,10 +187,10 @@ function downpipe(m, x, back, top) {
 }
 
 function bin(m, x, z) {
-  roundedBox(m.door, x, 0.28, z, 0.31, 0.5, 0.29, 0.035, soft);
-  box(m.metal, x, 0.54, z, 0.33, 0.055, 0.31);
-  box(m.mat, x, 0.47, z + 0.151, 0.16, 0.055, 0.014);
-  label(m.sign, 'bookReturn', x, 0.3, z + 0.151, 0.24, 0.09);
+  roundedBox(m.door, x, 0.25, z, 0.31, 0.5, 0.29, 0.035, soft);
+  box(m.metal, x, 0.51, z, 0.33, 0.055, 0.31);
+  box(m.mat, x, 0.44, z + 0.151, 0.16, 0.055, 0.014);
+  label(m.sign, 'paperBin', x, 0.27, z + 0.151, 0.24, 0.09);
 }
 
 export default async function make(row) {
@@ -207,11 +233,16 @@ export default async function make(row) {
   const shopXs = tall ? [cx - bw * 0.31, cx + bw * 0.3] : [-1.581, 1.53];
   const shopW = tall ? bw * 0.24 + 0.13 : 1.354;
   shopXs.forEach((x) => window(m, x, wallFront, 0, 1.155, shopW, 1.21, stationery ? 1 : 0));
+  for (const x of shopXs) {
+    box(m.trim, x, 1.855, wallFront + 0.06, shopW + 0.055, 0.12, 0.12);
+    box(m.stone, x, 1.805, wallFront + 0.124, shopW - 0.04, 0.014, 0.008);
+  }
   const sideZs = tall ? [cz - bd * 0.27, cz + bd * 0.22] : [-1.1979, 0.4044];
   sideZs.forEach((z) => window(m, right, z, 90, 1.14, 0.78, 0.98, stationery ? 1 : 0));
 
   if (tall) {
     for (const x of [shopXs[0], cx, shopXs[1]]) window(m, x, wallFront, 0, 3.555, bw * 0.2 + 0.13, 0.75);
+    shopXs.forEach((x) => flowerBox(m, x, wallFront, stationery));
     // Original parapet, roof deck, and the full-sized rear-left rooftop gable.
     box(m.roofEdge, cx, 4.195, cz, bw + 0.4, 0.13, bd + 0.4);
     for (const s of [-1, 1]) {
@@ -221,6 +252,8 @@ export default async function make(row) {
     const rw = bw * 0.36, rd = bd * 0.55, rx = cx - bw * 0.25, rz = cz - bd * 0.2;
     box(m.stone, rx, 4.22, rz, rw + 0.15, 0.16, rd + 0.15);
     box(m.wall, rx, 4.625, rz, rw, 0.65, rd);
+    box(m.metal, rx, 4.61, rz + rd / 2 + 0.012, 0.52, 0.23, 0.024);
+    for (let i = 0; i < 4; i++) box(m.steel, rx, 4.53 + i * 0.05, rz + rd / 2 + 0.03, 0.45, 0.014, 0.012);
     prism(m.roof, m.roofEdge, rx, 4.95, rz, rw + 0.4, rd + 0.4, 0.7, { ridge: 'x', slab: 0.11, uv: 1.8, res: 0 });
     for (const s of [-1, 1]) box(m.roofEdge, rx, 4.895, rz + s * (rd / 2 + 0.2), rw + 0.4, 0.11, 0.09);
     cylinder(m.roofEdge, rx, 5.65, rz, H - 5.65, rw + 0.4, { axis: 'x', seg: 8, res: 8 });
@@ -264,6 +297,7 @@ export default async function make(row) {
   label(m.sign, tall ? 'addressB' : 'addressA', row.entrance.x + 0.58, 1.79, wallFront + 0.022, 0.24, 0.09);
   label(m.sign, 'hours', row.entrance.x - 0.64, 1.86, wallFront + 0.023, 0.29, 0.145);
   box(m.metal, row.entrance.x + 0.59, 1.62, wallFront + 0.07, 0.16, 0.2, 0.12);
+  box(m.metal, row.entrance.x + 0.59, 1.62, wallFront + 0.009, 0.1, 0.14, 0.018);
   box(m.light, row.entrance.x + 0.59, 1.61, wallFront + 0.137, 0.1, 0.115, 0.018);
 
   return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };

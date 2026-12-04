@@ -11,7 +11,7 @@ export const REGIONS = {
   bookA: [0, 0, 256, 96], bookB: [256, 0, 256, 96],
   stationery: [0, 96, 256, 96], open: [256, 96, 128, 48],
   addressA: [384, 96, 128, 48], addressB: [384, 144, 128, 48],
-  bookReturn: [256, 144, 128, 48], hours: [0, 192, 128, 64],
+  paperBin: [256, 144, 128, 48], hours: [0, 192, 128, 64],
   bookCart: [128, 192, 128, 64], stationeryCart: [256, 192, 128, 64],
   delivery: [384, 192, 128, 64],
 };
@@ -37,7 +37,7 @@ export async function bundleTextures() {
     smallPanel('open', ['영업중'], '#e4c98e', '#314f45') +
     smallPanel('addressA', ['12-3'], '#355e58', paper) +
     smallPanel('addressB', ['12-5'], '#354c70', paper) +
-    smallPanel('bookReturn', ['책 반납함'], '#e8d5aa') +
+    smallPanel('paperBin', ['종이 수거함'], '#e8d5aa') +
     smallPanel('hours', ['오늘도 열려요', '10:00 — 19:00']) +
     smallPanel('bookCart', ['골목의 헌책', '한 권의 발견'], '#e6d39d') +
     smallPanel('stationeryCart', ['새 학기 준비', '연필 · 공책'], '#b2decd') +

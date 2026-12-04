@@ -31,16 +31,36 @@ function polygon(material, points, lift = 0, reverse = false) {
   allParts().push({ material, positions, normals, uvs, indices, box: { min, max } });
 }
 
-function roofHip(M, w, d, eave, ridge, eaveY, ridgeY) {
+function roofHip(M, w, d, centerZ, ridge, eaveY, ridgeY) {
   const x = w / 2, z = d / 2, rx = ridge / 2;
   const back = [[-x, eaveY, -z], [-rx, ridgeY, 0], [rx, ridgeY, 0], [x, eaveY, -z]];
   const front = [[-x, eaveY, z], [x, eaveY, z], [rx, ridgeY, 0], [-rx, ridgeY, 0]];
   const left = [[-x, eaveY, -z], [-x, eaveY, z], [-rx, ridgeY, 0]];
   const right = [[x, eaveY, -z], [rx, ridgeY, 0], [x, eaveY, z]];
   for (const face of [front, back, left, right]) {
-    polygon(M.ROOF, face);
-    polygon(M.ROOF, face, -0.075, true);
+    const placed = face.map(([px, py, pz]) => [px, py, pz + centerZ]);
+    polygon(M.ROOF, placed);
+    polygon(M.ROOF, placed, -0.075, true);
   }
+}
+
+function joinWallParts(M, start) {
+  // One plaster shell avoids independent occlusion stripes along the window cuts.
+  const parts = allParts(), walls = parts.slice(start).filter((part) => part.material === M.WALL);
+  const joined = { material: M.WALL, positions: [], normals: [], uvs: [], indices: [] };
+  for (const wall of walls) {
+    const offset = joined.positions.length / 3;
+    joined.positions.push(...wall.positions);
+    joined.normals.push(...wall.normals);
+    joined.uvs.push(...wall.uvs);
+    joined.indices.push(...wall.indices.map((index) => index + offset));
+  }
+  joined.box = {
+    min: [0, 1, 2].map((axis) => Math.min(...walls.map((part) => part.box.min[axis]))),
+    max: [0, 1, 2].map((axis) => Math.max(...walls.map((part) => part.box.max[axis]))),
+  };
+  for (let i = parts.length - 1; i >= start; i--) if (parts[i].material === M.WALL) parts.splice(i, 1);
+  parts.push(joined);
 }
 
 function segmentedWall({ M, axis, lo, hi, plane, thickness, yMax, openings, material }) {
@@ -66,15 +86,14 @@ function segmentedWall({ M, axis, lo, hi, plane, thickness, yMax, openings, mate
 
 function wallWindow(M, { axis, face, plane, u, y, w, h, trim }) {
   const n = face === '+z' ? [0, 1] : face === '-z' ? [0, -1] : face === '+x' ? [1, 0] : [-1, 0];
-  const frameOffset = face === '+z' ? 0.025 : -0.035;
-  const front = (depth) => plane + n[0] * depth;
+  const frameOffset = 0.025;
   const side = (depth) => plane + n[0] * depth;
   const boxH = (mat, uc, yc, dep, wu, hh, thick) => {
     if (axis === 'x') floorBox(mat, uc, yc, plane + n[1] * dep, wu, hh, thick);
     else floorBox(mat, side(dep), yc, uc, thick, hh, wu);
   };
   // The solid pane sits inside a true wall opening; its frame stands just proud of the plaster.
-  boxH(M.GLASS, u, y, -0.045, w - 0.10, h - 0.10, 0.025);
+  boxH(M.GLASS, u, y, -0.025, w - 0.10, h - 0.10, 0.025);
   const f = 0.055, frameDepth = 0.07;
   boxH(M.TRIM, u - w / 2 + f / 2, y, frameOffset, f, h + 0.02, frameDepth);
   boxH(M.TRIM, u + w / 2 - f / 2, y, frameOffset, f, h + 0.02, frameDepth);
@@ -83,9 +102,9 @@ function wallWindow(M, { axis, face, plane, u, y, w, h, trim }) {
   // Four clear panes, with a slim centre muntin and a generous exterior sill.
   boxH(M.TRIM, u, y, frameOffset + 0.008, 0.027, h - 0.04, 0.05);
   boxH(M.TRIM, u, y, frameOffset + 0.008, w - 0.04, 0.027, 0.05);
-  boxH(M.TRIM, u, y - h / 2 - 0.045, frameOffset, w + 0.06, 0.065, 0.07);
+  boxH(M.TRIM, u, y - h / 2 - 0.025, 0.030, w + 0.09, 0.070, 0.190);
   // A dark, warm shadow line beneath the sill gives the frame depth at street scale.
-  boxH(M.WOOD, u, y - h / 2 - 0.091, frameOffset - 0.018, w + 0.04, 0.018, 0.05);
+  boxH(M.WOOD, u, y - h / 2 - 0.066, 0.025, w + 0.04, 0.015, 0.170);
   void trim;
 }
 
@@ -101,7 +120,7 @@ function addSideWindow(M, plane, sign, z, y, w, h) {
 
 function makeDoor(M, row, front, canopyFront, mats) {
   const { x: ex, z: ez } = row.entrance;
-  const width = 0.92, clearWidth = 1.04, openingH = 2.12, leafH = 1.97, leafY = 1.035, depth = Math.max(0.08, front - ez);
+  const width = 0.92, clearWidth = 1.04, openingH = 2.12, leafH = 1.97, leafY = 1.125, depth = Math.max(0.06, front - ez);
   // Inset reveal returns connect the outer wall opening to the catalog entrance coordinate.
   for (const s of [-1, 1]) {
     floorBox(M.TRIM, ex + s * clearWidth / 2, openingH / 2, ez + depth / 2, 0.07, openingH, depth);
@@ -125,26 +144,26 @@ function makeDoor(M, row, front, canopyFront, mats) {
   floorBox(M.BRASS, ex - 0.72, 2.045, front + 0.09, 0.19, 0.045, 0.13);
   floorBox(M.MAIL, ex + 0.76, 0.91, front + 0.075, 0.35, 0.47, 0.13);
   floorBox(M.METAL, ex + 0.76, 1.02, front + 0.145, 0.19, 0.025, 0.014);
-  floorBox(M.PLATE, ex + 0.62, 1.83, front + 0.065, 0.34, 0.19, 0.075);
+  floorBox(M.TRIM, ex + 0.62, 1.83, front + 0.065, 0.34, 0.19, 0.075);
   mats.numberDecal(ex + 0.62, 1.83, front + 0.105, 0.30, 0.15);
 }
 
 function addCanopy(M, row, front, canopyFront, mats, look) {
   const ez = row.entrance.z, ex = row.entrance.x;
-  const d = canopyFront - ez, centerZ = (canopyFront + ez) / 2;
-  softBox(M.AWNING, ex, 2.18, centerZ, 3.16, 0.14, d, 0.025);
-  floorBox(M.TRIM, ex, 2.14, canopyFront - 0.035, 3.16, 0.075, 0.065);
+  const canopyBack = ez - 0.14, d = canopyFront - canopyBack, centerZ = (canopyFront + canopyBack) / 2;
+  const width = look.expanded ? 3.266 : 2.916;
+  softBox(M.AWNING, ex, 2.165, centerZ, width, 0.13, d, 0.018);
+  floorBox(M.AWNING, ex, 2.135, canopyFront - 0.025, width - 0.02, 0.060, 0.050);
   // A few narrow tonal ribs on the canopy top preserve its broad original silhouette.
-  for (let i = -2; i <= 2; i++) floorBox(M.AWNING_LIGHT, ex + i * 0.48, 2.254, centerZ, 0.035, 0.012, Math.max(0.16, d - 0.08));
+  for (let i = -2; i <= 2; i++) floorBox(M.AWNING_LIGHT, ex + i * 0.46, 2.232, centerZ + 0.05, 0.020, 0.008, Math.max(0.16, d - 0.16));
   // Two compact wall brackets; they meet the fascia and remain under its lower face.
   for (const s of [-1, 1]) {
     floorBox(M.BRASS, ex + s * 1.30, 2.02, front + 0.06, 0.11, 0.10, 0.22);
     floorBox(M.BRASS, ex + s * 1.30, 1.965, front + 0.13, 0.11, 0.11, 0.20);
   }
-  const boardY = 2.53;
-  softBox(M.SIGN, ex, boardY, front + 0.055, 1.78, 0.39, 0.11, 0.025);
-  mats.signDecal(ex, boardY, front + 0.116, 1.68, 0.31);
-  void look;
+  const boardY = 2.46;
+  softBox(M.SIGN_BACK, ex, boardY, front + 0.055, 1.80, 0.46, 0.11, 0.020);
+  mats.signDecal(ex, boardY, front + 0.116, 1.72, 0.39);
 }
 
 function addAC(M, x, front, y) {
@@ -192,49 +211,53 @@ function addFrontFurniture(M, row, front, bounds, look) {
 }
 
 function addWindows(M, cfg) {
-  const { width, depth, back, front, bodyH, rows, wallT = 0.18, windowW = 0.76, windowH = 0.72 } = cfg;
+  const { width, back, front, bodyH, rows, wallT = 0.18, windowW = 0.76, windowH = 0.72 } = cfg;
+  const start = allParts().length;
+  const frontX = cfg.frontX ?? 1.62, sideZ = cfg.sideZ ?? [-1.27, 0.17];
   const frontWindows = [];
-  for (const y of rows) for (const x of [-1.62, 1.62]) frontWindows.push({ u: x, width: windowW, y0: y - windowH / 2, y1: y + windowH / 2 });
+  for (const y of rows) for (const x of [-frontX, frontX]) frontWindows.push({ u: x, width: windowW, y0: y - windowH / 2, y1: y + windowH / 2 });
   const door = cfg.row.entrance;
   frontWindows.push({ u: door.x, width: 1.04, y0: 0, y1: 2.12 });
   segmentedWall({ M, axis: 'x', lo: -width / 2, hi: width / 2, plane: front - wallT / 2, thickness: wallT, yMax: bodyH, openings: frontWindows, material: M.WALL });
 
   const sideWindows = [];
-  for (const y of rows) for (const z of [-1.27, 0.17]) sideWindows.push({ u: z, width: 0.70, y0: y - windowH / 2, y1: y + windowH / 2 });
+  for (const y of rows) for (const z of sideZ) sideWindows.push({ u: z, width: 0.70, y0: y - windowH / 2, y1: y + windowH / 2 });
   for (const sign of [-1, 1]) segmentedWall({ M, axis: 'z', lo: back + wallT, hi: front - wallT, plane: sign * (width / 2 - wallT / 2), thickness: wallT, yMax: bodyH, openings: sideWindows, material: M.WALL });
 
   const backWindows = [];
-  for (const y of rows) for (const x of [-1.62, 1.62]) backWindows.push({ u: x, width: windowW, y0: y - windowH / 2, y1: y + windowH / 2 });
+  const backX = frontX * 0.893, backY = 1.22, backH = 0.78;
+  for (const x of [-backX, backX]) backWindows.push({ u: x, width: 0.73, y0: backY - backH / 2, y1: backY + backH / 2 });
   segmentedWall({ M, axis: 'x', lo: -width / 2, hi: width / 2, plane: back + wallT / 2, thickness: wallT, yMax: bodyH, openings: backWindows, material: M.WALL });
+  joinWallParts(M, start);
 
-  for (const y of rows) for (const x of [-1.62, 1.62]) {
+  for (const y of rows) for (const x of [-frontX, frontX]) {
     addFrontWindow(M, front, x, y, windowW, windowH);
-    addBackWindow(M, back, x, y, windowW, windowH);
   }
-  for (const y of rows) for (const z of [-1.27, 0.17]) {
+  for (const x of [-backX, backX]) addBackWindow(M, back, x, backY, 0.73, backH);
+  for (const y of rows) for (const z of sideZ) {
     addSideWindow(M, -width / 2, -1, z, y, 0.70, windowH);
     addSideWindow(M, width / 2, 1, z, y, 0.70, windowH);
   }
 }
 
 function buildA(row, mats, look) {
-  const width = 5.23, wallT = 0.18, back = -2.195, front = 1.70, bodyH = 2.98;
-  const roofW = row.w, roofD = row.d, roofEdgeY = 2.98;
-  addWindows(mats.M, { row, width, back, front, bodyH, rows: [0.92, 2.43], wallT, windowW: 0.76, windowH: 0.67 });
+  const width = row.w - 0.25, wallT = 0.18, back = -row.d / 2 + 0.125, front = row.entrance.z + 0.06, bodyH = 2.98;
+  const roofW = row.w, roofD = 3.77, roofZ = -0.375, roofEdgeY = 2.98;
+  addWindows(mats.M, { row, width, back, front, bodyH, rows: [1.145, 2.545], wallT, windowW: 0.77, windowH: 0.83, frontX: 1.3608, sideZ: [-1.2579, 0.5079] });
   // A restrained masonry plinth, not a surrounding paved base.
-  floorBox(mats.M.STONE, 0, 0.12, (back + front) / 2, width + 0.04, 0.24, (front - back) - 0.02);
-  makeDoor(mats.M, row, front, roofD / 2, mats);
-  addCanopy(mats.M, row, front, roofD / 2, mats, look);
+  floorBox(mats.M.STONE, 0, 0.09, (back + front) / 2, width + 0.04, 0.18, (front - back) - 0.02);
+  makeDoor(mats.M, row, front, row.d / 2, mats);
+  addCanopy(mats.M, row, front, row.d / 2, mats, look);
   addDrainpipes(mats.M, width, front, bodyH);
   addAC(mats.M, 2.22, front, 2.35);
-  addFrontFurniture(mats.M, row, front, { front: roofD / 2 }, look);
+  addFrontFurniture(mats.M, row, front, { front: row.d / 2 }, look);
 
   // Original low hipped slate roof: four pitched faces and a narrow dark eave edge.
-  roofHip(mats.M, roofW, roofD, 5.36, 4.20, roofEdgeY, row.h);
-  floorBox(mats.M.ROOF_EDGE, 0, 2.985, -roofD / 2 + 0.0425, roofW, 0.13, 0.085);
-  floorBox(mats.M.ROOF_EDGE, 0, 2.985, roofD / 2 - 0.0425, roofW, 0.13, 0.085);
-  floorBox(mats.M.ROOF_EDGE, -roofW / 2 + 0.0425, 2.985, 0, 0.085, 0.13, roofD);
-  floorBox(mats.M.ROOF_EDGE, roofW / 2 - 0.0425, 2.985, 0, 0.085, 0.13, roofD);
+  roofHip(mats.M, roofW - 0.10, roofD - 0.10, roofZ, 2.63, roofEdgeY, row.h);
+  floorBox(mats.M.ROOF_EDGE, 0, 2.98, roofZ - roofD / 2 + 0.05, roofW - 0.10, 0.12, 0.10);
+  floorBox(mats.M.ROOF_EDGE, 0, 2.98, roofZ + roofD / 2 - 0.05, roofW - 0.10, 0.12, 0.10);
+  floorBox(mats.M.ROOF_EDGE, -roofW / 2 + 0.05, 2.98, roofZ, 0.10, 0.12, roofD - 0.10);
+  floorBox(mats.M.ROOF_EDGE, roofW / 2 - 0.05, 2.98, roofZ, 0.10, 0.12, roofD - 0.10);
   // A short roof vent on the back slope, with a shallow cowl rather than a tall chimney.
   floorBox(mats.M.ROOF_EDGE, -1.42, 3.34, -1.28, 0.42, 0.12, 0.30);
   floorBox(mats.M.METAL, -1.42, 3.43, -1.28, 0.32, 0.10, 0.22);
@@ -242,10 +265,10 @@ function buildA(row, mats, look) {
 }
 
 function buildB(row, mats, look) {
-  const width = 5.9432, wallT = 0.18, back = -2.14555, front = 1.58555, bodyH = 4.25;
-  const roofW = 5.8432, roofD = row.d, roofFront = roofD / 2;
-  addWindows(mats.M, { row, width, back, front, bodyH, rows: [0.92, 3.28], wallT, windowW: 0.78, windowH: 0.74 });
-  floorBox(mats.M.STONE, 0, 0.13, (back + front) / 2, width - 0.04, 0.26, (front - back) - 0.02);
+  const width = row.w - 0.25, wallT = 0.18, back = -row.d / 2 + 0.125, front = row.entrance.z + 0.06, bodyH = 4.48;
+  const roofW = width, roofD = front - back, roofZ = (back + front) / 2, roofFront = row.d / 2;
+  addWindows(mats.M, { row, width, back, front, bodyH, rows: [1.1533, 2.5867, 4.0200], wallT, windowW: 0.78, windowH: 0.83, frontX: 1.5241, sideZ: [-1.1961, 0.4461] });
+  floorBox(mats.M.STONE, 0, 0.09, roofZ, width - 0.04, 0.18, roofD - 0.02);
   makeDoor(mats.M, row, front, roofFront, mats);
   addCanopy(mats.M, row, front, roofFront, mats, look);
   addDrainpipes(mats.M, width, front, bodyH);
@@ -253,46 +276,42 @@ function buildB(row, mats, look) {
   addFrontFurniture(mats.M, row, front, { front: roofFront }, look);
 
   // Preserve the high, straight rooftop parapet and the compact raised rooftop service box.
-  const deckY = 4.74, parapetTop = 5.12, capY = 5.12, xEdge = roofW / 2, zEdge = roofD / 2;
-  floorBox(mats.M.ROOF, 0, deckY, 0, roofW - 0.34, 0.08, roofD - 0.34);
+  const deckY = 4.545, parapetTop = 4.76, xEdge = roofW / 2, zEdge = roofD / 2, rimT = 0.10;
+  floorBox(mats.M.ROOF, 0, deckY, roofZ, roofW - 0.02, 0.13, roofD - 0.02);
   const parapetH = parapetTop - bodyH;
   const parapetY = (parapetTop + bodyH) / 2;
-  floorBox(mats.M.WALL, 0, parapetY, -zEdge + wallT / 2, roofW, parapetH, wallT);
-  floorBox(mats.M.WALL, 0, parapetY, zEdge - wallT / 2, roofW, parapetH, wallT);
-  floorBox(mats.M.WALL, -xEdge + wallT / 2, parapetY, 0, wallT, parapetH, roofD - 2 * wallT);
-  floorBox(mats.M.WALL, xEdge - wallT / 2, parapetY, 0, wallT, parapetH, roofD - 2 * wallT);
-  floorBox(mats.M.TRIM, 0, capY, -zEdge + wallT / 2, roofW, 0.16, wallT);
-  floorBox(mats.M.TRIM, 0, capY, zEdge - wallT / 2, roofW, 0.16, wallT);
-  floorBox(mats.M.TRIM, -xEdge + wallT / 2, capY, 0, wallT, 0.16, roofD - 2 * wallT);
-  floorBox(mats.M.TRIM, xEdge - wallT / 2, capY, 0, wallT, 0.16, roofD - 2 * wallT);
-  // Low rooftop ventilation cabinet, kept below the original parapet top.
-  softBox(mats.M.TRIM, -1.60, 4.965, -0.75, 0.90, 0.35, 0.68, 0.035);
-  floorBox(mats.M.METAL, -1.60, 4.965, -0.395, 0.64, 0.24, 0.025);
-  for (let i = -2; i <= 2; i++) floorBox(mats.M.AC_DARK, -1.60 + i * 0.11, 4.965, -0.377, 0.025, 0.19, 0.018);
-  floorBox(mats.M.TRIM, -1.60, 5.1175, -0.75, 0.98, 0.045, 0.76);
+  floorBox(mats.M.TRIM, 0, parapetY, roofZ - zEdge + rimT / 2, roofW, parapetH, rimT);
+  floorBox(mats.M.TRIM, 0, parapetY, roofZ + zEdge - rimT / 2, roofW, parapetH, rimT);
+  floorBox(mats.M.TRIM, -xEdge + rimT / 2, parapetY, roofZ, rimT, parapetH, roofD - 2 * rimT);
+  floorBox(mats.M.TRIM, xEdge - rimT / 2, parapetY, roofZ, rimT, parapetH, roofD - 2 * rimT);
+  // The original raised service cabinet remains at its full height in the back-right corner.
+  floorBox(mats.M.METAL, 1.633, 4.65, -0.9832, 0.78, 0.10, 0.49);
+  softBox(mats.M.TRIM, 1.633, 4.95, -0.9832, 0.90, 0.50, 0.585, 0.025);
+  floorBox(mats.M.METAL, 1.633, 4.96, -0.682, 0.74, 0.37, 0.030);
+  for (let i = 0; i < 4; i++) floorBox(mats.M.AC_DARK, 1.633, 4.80 + i * 0.1067, -0.660, 0.72, 0.040, 0.020);
   void look;
 }
 
 export default async function make(row, variant) {
   const isB = variant === 'b';
   const look = isB ? {
-    wall: PALETTE.peach, trim: PALETTE.ivory, canopy: [191, 116, 91], canopyLight: [219, 154, 122], door: [74, 78, 91],
-    sign: [121, 75, 69], stone: [204, 169, 142],
+    wall: PALETTE.peach, trim: PALETTE.ivory, canopy: [141, 172, 119], canopyLight: [160, 186, 136], door: [56, 74, 100],
+    sign: [65, 108, 92], stone: [204, 169, 142], expanded: true,
   } : {
     wall: PALETTE.cream, trim: PALETTE.ivory, canopy: [157, 175, 125], canopyLight: [205, 214, 164], door: [42, 94, 92],
-    sign: [79, 111, 102], stone: [210, 199, 175],
+    sign: [65, 108, 92], stone: [210, 199, 175], expanded: false,
   };
   const M = {
     WALL: 0, TRIM: 1, ROOF: 2, AWNING: 3, GLASS: 4, DOOR: 5, DOOR_INSET: 6, WOOD: 7,
     METAL: 8, LEAF: 9, LEAF_LIGHT: 10, BRASS: 11, LAMP: 12, STONE: 13, SIGN: 14, PLATE: 15,
-    MAIL: 16, AC: 17, AC_DARK: 18, AWNING_LIGHT: 19, ROOF_EDGE: 20, POT: 21,
+    MAIL: 16, AC: 17, AC_DARK: 18, AWNING_LIGHT: 19, ROOF_EDGE: 20, POT: 21, SIGN_BACK: 22,
   };
   const materials = [
     { name: 'Warm plaster', color: rgb(look.wall) },
     { name: 'Ivory painted frames and sills', color: rgb(look.trim) },
-    { name: 'Deep slate roof', color: rgb(isB ? [103, 119, 123] : [118, 135, 140]) },
+    { name: 'Deep slate roof', color: rgb([98, 117, 124]) },
     { name: 'Entry canopy', color: rgb(look.canopy) },
-    { name: 'Flat sea-glass panes', color: rgb(isB ? [112, 178, 184] : [110, 190, 183]) },
+    { name: 'Flat sea-glass panes', color: rgb([159, 207, 197]) },
     { name: 'Saturated entrance door', color: rgb(look.door) },
     { name: 'Door recessed panels', color: rgb(isB ? [52, 58, 70] : [29, 72, 71]) },
     { name: 'Oiled wood bench', color: rgb(isB ? [154, 104, 75] : [164, 126, 83]) },
@@ -310,13 +329,14 @@ export default async function make(row, variant) {
     { name: 'Canopy highlight', color: rgb(look.canopyLight) },
     { name: 'Roof edge and parapet coping', color: rgb(isB ? [83, 94, 95] : [79, 97, 101]) },
     { name: 'Painted flower pot', color: rgb(isB ? [188, 133, 109] : [150, 173, 130]) },
+    { name: 'Green signboard backing', color: rgb(look.sign) },
   ];
   const textures = [
     await labelTexture([
-      { text: '등대 관리동', size: 44, color: isB ? '#fff3df' : '#fff8e7' },
-      { text: '당직실 · 해안길 12-3', size: 22, color: isB ? '#f3d7bf' : '#e8d9b5' },
-    ], { width: 420, height: 104, paper: isB ? '#795149' : '#4f6f66', border: isB ? '#d9a587' : '#d0d9b7', radius: 10, out: [256, 64] }),
-    await labelTexture([{ text: '12-3', size: 43, color: isB ? '#754d43' : '#41665e' }], { width: 180, height: 90, paper: '#f6edda', border: isB ? '#c69176' : '#a9c1a6', radius: 8, out: [96, 48] }),
+      { text: '등대 관리동', size: 49, color: '#fff8e7' },
+      { text: '당직실 · 해안길 12-3', size: 22, color: '#e8d9b5' },
+    ], { width: 420, height: 112, paper: '#416c5c', border: '#d0d9b7', radius: 8, out: [256, 64] }),
+    await labelTexture([{ text: '12-3', size: 43, color: '#41665e' }], { width: 180, height: 90, paper: '#f6edda', border: '#a9c1a6', radius: 8, out: [96, 48] }),
   ];
   const mats = {
     M,
