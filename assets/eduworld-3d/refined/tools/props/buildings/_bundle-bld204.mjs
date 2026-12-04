@@ -299,8 +299,9 @@ export default async function make(row) {
     m[key] = materials.length;
     materials.push({ name, ...(color ? { color } : {}), ...(texture !== undefined ? { texture } : {}) });
   };
-  const wallColor = wet ? (B ? mix(PALETTE.butter, PALETTE.peach, .7) : mix(PALETTE.butter, PALETTE.sage, .16))
-    : (B ? mix(PALETTE.peach, PALETTE.clay, .3) : mix(PALETTE.butter, WOODS.oak.base, .32));
+  // The originals' ochre render; the renderer pales colours, so these are saturated on purpose.
+  const wallColor = wet ? (B ? [212, 160, 115] : [214, 175, 96])
+    : (B ? [219, 185, 108] : [211, 171, 86]);
   mat('wall', 'Clear warm flat nature-center render', linear(wallColor));
   mat('trim', 'Original cream 65 mm window joinery', [.9473, .8714, .7084, 1]);
   mat('stone', 'Original warm stone plinth and steps', [.5776, .521, .4125, 1]);
