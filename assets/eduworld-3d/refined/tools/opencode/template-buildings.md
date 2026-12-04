@@ -38,6 +38,8 @@ form), with clearly different colours and details. Read every row first.
 - Entrance landmarks stay: a slanted slate canopy over a door stays slanted (same angle and length); a round
   entrance drum keeps its height and its own domed roof; a front entablature on columns stays a deep portico on its
   columns; a projecting entrance block keeps its own roof and parapet. Doors stay dark and saturated, never pale.
+- A low-pitched gable (warehouses, hangars, terminals) is still a gable: keep its ridge line, both slopes and the
+  triangular gable ends; never flatten it into one slab. Low wide rooftop units stay low wide boxes, not chimneys.
 - Podiums, end walls and gable ends keep a colour as clear as the original cream or clearer, never off-white or grey.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 
