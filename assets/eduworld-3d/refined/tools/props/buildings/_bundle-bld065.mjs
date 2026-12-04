@@ -1,7 +1,5 @@
-// SKY-21..24: compact refinements of the four landmark silhouettes.  The
-// deliberately simple structural solids keep the original stepped, boat,
-// loop and bow profiles legible at town distance while the shared materials
-// give the bundle one Korean neighbourhood finish.
+// SKY-21..24 bundle entry. SKY-21 is the accepted stepped tower; the measured
+// restorations of SKY-22..24 and their shared textures live in landmarks.mjs.
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE, plasterTexture, glassTexture, paintTexture, metalTexture, labelTexture, roofTexture } from '../../style.mjs';
 import makeRestoredLandmark from './_bundle-bld065-landmarks.mjs';
@@ -22,32 +20,6 @@ const bounds = (positions) => {
 };
 const soft = (mat, x, y, z, w, h, d, r = 0.035) => roundedBox(mat, x, y, z, w, h, d,
   Math.min(r, w / 2 - 0.002, h / 2 - 0.002, d / 2 - 0.002), { seg: 1, res: 0.42 });
-
-// A low-poly tapered rectangular solid is enough for the leaning towers and
-// legs, and avoids turning the landmark into a generic vertical box.
-function tapered(mat, bottom, top, wb, db, wt, dt) {
-  const [bx, by, bz] = bottom, [tx, ty, tz] = top;
-  const P = [
-    [bx - wb / 2, by, bz - db / 2], [bx + wb / 2, by, bz - db / 2],
-    [bx + wb / 2, by, bz + db / 2], [bx - wb / 2, by, bz + db / 2],
-    [tx - wt / 2, ty, tz - dt / 2], [tx + wt / 2, ty, tz - dt / 2],
-    [tx + wt / 2, ty, tz + dt / 2], [tx - wt / 2, ty, tz + dt / 2],
-  ];
-  const faces = [
-    [[0, 3, 2, 1], [0, -1, 0]], [[4, 5, 6, 7], [0, 1, 0]],
-    [[0, 1, 5, 4], [0, 0, -1]], [[3, 7, 6, 2], [0, 0, 1]],
-    [[1, 2, 6, 5], [1, 0, 0]], [[0, 4, 7, 3], [-1, 0, 0]],
-  ];
-  const positions = [], normals = [], uvs = [], indices = [];
-  for (const [face, normal] of faces) {
-    const start = positions.length / 3;
-    for (const i of face) { positions.push(...P[i]); normals.push(...normal); uvs.push(P[i][0], P[i][1]); }
-    indices.push(start, start + 1, start + 2, start, start + 2, start + 3);
-  }
-  const part = { material: mat, positions, normals, uvs, indices, box: bounds(positions) };
-  allParts().push(part);
-  return part;
-}
 
 function beam(mat, a, b, thickness = 0.035, depth = thickness) {
   const delta = b.map((v, k) => v - a[k]);
@@ -147,19 +119,6 @@ function sharedMaterials(name) {
 
 function base(mat, row) { box(M.cream, 0, 0.08, 0, row.w, 0.16, row.d); }
 
-function ovalCylinder(material, cx, cy, cz, rx, rz, length, segments = 32) {
-  const p = cylinder(material, cx, cy, cz, 1, length, { seg: segments, res: 3.6 });
-  for (let i = 0; i < p.positions.length; i += 3) {
-    p.positions[i] = cx + (p.positions[i] - cx) * rx;
-    p.positions[i + 2] = cz + (p.positions[i + 2] - cz) * rz;
-    const nx = p.normals[i], nz = p.normals[i + 2], n = Math.hypot(nx / rx, nz / rz) || 1;
-    p.normals[i] = (nx / rx) / n;
-    p.normals[i + 2] = (nz / rz) / n;
-  }
-  p.box = bounds(p.positions);
-  return p;
-}
-
 function build21(row, mat) {
   base(mat, row);
   const tiers = [
@@ -193,157 +152,6 @@ function build21(row, mat) {
   streetBin(mat, 3.10, -2.85);
 }
 
-function towerPoint(tower, y) {
-  const f = Math.max(0, Math.min(1, (y - 0.16) / 14.0));
-  return [tower.bx + (tower.tx - tower.bx) * f, tower.bz + (tower.tz - tower.bz) * f,
-    tower.db + (tower.dt - tower.db) * f];
-}
-
-function build22(row, mat) {
-  base(mat, row);
-  const towers = [
-    { bx: -4.00, bz: -0.62, tx: -3.62, tz: -0.15, wb: 2.12, wt: 1.84, db: 1.62, dt: 1.30 },
-    { bx: 0.00, bz: -0.38, tx: 0.08, tz: 0.12, wb: 2.40, wt: 2.04, db: 1.72, dt: 1.34 },
-    { bx: 4.00, bz: -0.72, tx: 3.63, tz: -0.20, wb: 2.12, wt: 1.84, db: 1.62, dt: 1.30 },
-  ];
-  towers.forEach((t, ti) => {
-    tapered(M.wall, [t.bx, 0.16, t.bz], [t.tx, 14.16, t.tz], t.wb, t.db, t.wt, t.dt);
-    for (let floor = 0; floor < 7; floor++) {
-      const y = 1.12 + floor * 1.80, [x, z, d] = towerPoint(t, y);
-      const width = ti === 1 ? 1.62 : 1.42;
-      box(M.glass, x, y, z + d / 2 + 0.022, width, 0.62, 0.04, { uv: 1.1 });
-      box(M.cream, x, y - 0.36, z + d / 2 + 0.035, width + 0.08, 0.045, 0.055);
-      box(M.cream, x, y + 0.36, z + d / 2 + 0.035, width + 0.08, 0.045, 0.055);
-    }
-    const [x, z, d] = towerPoint(t, 8.2);
-    box(M.metal, x + (ti - 1) * 0.35, 8.2, z - d / 2 - 0.025, 0.45, 0.34, 0.04);
-  });
-  // The shallow curved-looking sky park is a rounded boat, not a new roof.
-  soft(M.cream, 0, 14.39, -0.46, 14.20, 0.48, 4.28, 0.42);
-  soft(M.roof, 0, 14.67, -0.46, 13.60, 0.14, 3.48, 0.34);
-  box(M.cream, 0, 14.78, -0.46, 12.80, 0.07, 0.24);
-  // A transparent entry vestibule bridges the setback between the central
-  // tower and the specified street-side door.
-  box(M.glass, 0, 1.18, 1.34, 1.48, 2.04, 1.70);
-  for (const x of [-0.78, 0.78]) box(M.cream, x, 1.18, 1.34, 0.07, 2.10, 1.72);
-  door(row, mat, '마리나 베이 샌즈', { width: 1.00, signWidth: 1.86 });
-  acUnit(mat, -5.05, 1.20, 0.18);
-  plant(mat, -5.45, 2.36, 0.16, 1.0);
-  bench(mat, 5.30, 2.30, 0.16, 1.0);
-  for (const x of [-5.55, 5.55]) box(M.metal, x, 0.86, 0.98, 0.06, 1.40, 0.06);
-  for (const x of [-5.65, 5.65]) {
-    box(M.cream, x, 14.7725, -0.45, 0.34, 0.065, 0.34);
-    box(M.dark, x, 14.8075, -0.45, 0.40, 0.015, 0.40);
-  }
-  streetBin(mat, 6.35, -2.65);
-}
-
-function legFront(t, y) {
-  const f = Math.max(0, Math.min(1, (y - 0.16) / (t.topY - 0.16)));
-  return [t.bx + (t.tx - t.bx) * f, t.bz + (t.tz - t.bz) * f, t.db + (t.dt - t.db) * f];
-}
-
-function build23(row, mat) {
-  base(mat, row);
-  const left = { bx: -3.15, bz: -1.40, tx: -1.95, tz: -0.80, db: 2.78, dt: 2.55, topY: 22.97 };
-  const right = { bx: 3.15, bz: 1.38, tx: 1.95, tz: 0.78, db: 2.72, dt: 2.50, topY: 22.97 };
-  tapered(M.wall, [left.bx, 0.16, left.bz], [left.tx, left.topY, left.tz], 2.72, left.db, 2.56, left.dt);
-  tapered(M.wall, [right.bx, 0.16, right.bz], [right.tx, right.topY, right.tz], 2.72, right.db, 2.56, right.dt);
-  for (const [t, side] of [[left, -1], [right, 1]]) {
-    for (let floor = 0; floor < 9; floor++) {
-      const y = 1.15 + floor * 2.02, [x, z, d] = legFront(t, y);
-      box(M.glass, x, y, z + d / 2 + 0.024, 1.98, 0.68, 0.04, { uv: 1.1 });
-      box(M.cream, x, y - 0.40, z + d / 2 + 0.042, 2.08, 0.05, 0.06);
-      for (const dx of [-0.92, 0.92]) box(M.cream, x + dx, y, z + d / 2 + 0.045, 0.05, 0.76, 0.055);
-    }
-    const [x0, z0, d0] = legFront(t, 0.75), [x1, z1, d1] = legFront(t, 18.0);
-    beam(M.cream, [x0 - 1.12, 0.52, z0 + d0 / 2 + 0.06], [x1 - 1.05, 18.0, z1 + d1 / 2 + 0.06], 0.042, 0.06);
-    beam(M.cream, [x0 + 1.12, 0.52, z0 + d0 / 2 + 0.06], [x1 + 1.05, 18.0, z1 + d1 / 2 + 0.06], 0.042, 0.06);
-    const [serviceX, serviceZ, serviceD] = legFront(t, 4.0);
-    box(M.metal, serviceX + side * 0.90, 4.0, serviceZ + serviceD / 2 + 0.09, 0.06, 0.45, 0.14);
-  }
-  // The high bridge closes the original CCTV loop and leaves the large centre void.
-  tapered(M.wall, [0, 18.55, 0], [0, 22.96, 0], 6.55, 4.22, 6.22, 3.84);
-  for (const x of [-2.35, -1.18, 0, 1.18, 2.35]) {
-    box(M.glass, x, 20.62, 2.14, 0.82, 2.15, 0.045, { uv: 0.9 });
-    box(M.cream, x, 20.62, 2.18, 0.055, 2.26, 0.055);
-  }
-  // The original's roof-side diagonal accents are slim, separate members on
-  // the front face of the bridge, rather than a solid replacement canopy.
-  for (let i = 0; i < 7; i++) {
-    const x0 = -3.00 + i * 0.98, x1 = x0 + (i % 2 ? -0.62 : 0.62);
-    beam(M.cream, [x0, 18.86, 2.17], [x1, 22.82, 1.96], 0.052, 0.062);
-  }
-  box(M.cream, 0, 22.9891, 0, 6.25, 0.074, 3.86);
-  // The right-side catalog entrance is reached through a short glass lobby
-  // attached directly to the nearest tower face.
-  box(M.glass, 3.25, 1.18, 2.97, 1.55, 2.04, 0.47);
-  for (const x of [2.44, 4.06]) box(M.cream, x, 1.18, 2.97, 0.07, 2.10, 0.49);
-  door(row, mat, 'CCTV 본사', { width: 1.02, signWidth: 1.60 });
-  frontLabel(M.sign, 0, 21.82, 2.18, 2.10, 0.40);
-  acUnit(mat, 2.20, 1.35, 2.75);
-  box(M.metal, -2.10, 1.16, -0.02, 0.055, 2.0, 0.055);
-  for (const y of [0.60, 1.34, 2.08]) box(M.metal, -2.10, y, -0.02, 0.15, 0.045, 0.08);
-  plant(mat, 2.42, 3.28, 0.16, 0.88);
-  bench(mat, -2.55, 3.16, 0.16, 0.92);
-  for (const x of [-2.68, 2.68]) {
-    box(M.cream, x, 22.81, -1.72, 0.34, 0.282, 0.38);
-    box(M.dark, x, 22.96, -1.72, 0.40, 0.018, 0.43);
-  }
-  streetBin(mat, -4.78, -2.72);
-}
-
-function build24(row, mat) {
-  base(mat, row);
-  // The source is a single narrow, bowed glass sail.  An elliptical shell
-  // retains its long curved face rather than breaking it into flat towers.
-  ovalCylinder(M.wall, 0, 11.68, 0, 4.60, 1.70, 23.04, 32);
-  for (let floor = 0; floor < 7; floor++) {
-    const y = 1.35 + floor * 3.18;
-    for (let col = -3; col <= 3; col++) {
-      const x = col * 0.96, z = 1.70 * Math.sqrt(Math.max(0, 1 - (x / 4.60) ** 2));
-      box(M.glass, x, y, z + 0.032, 0.70, 1.36, 0.035, { uv: 1.1 });
-      for (const dx of [-0.365, 0.365]) box(M.cream, x + dx, y, z + 0.058, 0.035, 1.44, 0.04);
-      box(M.cream, x, y - 0.72, z + 0.058, 0.75, 0.04, 0.04);
-    }
-  }
-  // A few clean ribbon joints follow the bow on the otherwise uninterrupted back.
-  for (const x of [-3.45, -2.30, -1.15, 0, 1.15, 2.30, 3.45]) {
-    const z = -1.70 * Math.sqrt(Math.max(0, 1 - (x / 4.60) ** 2));
-    box(M.cream, x, 11.65, z - 0.028, 0.035, 22.60, 0.045);
-  }
-  // Rear bow trusses stay separate from the curved glazed wall.
-  for (const side of [-1, 1]) {
-    const edge = side * 4.55, z = -0.40;
-    box(M.cream, edge, 11.50, z, 0.11, 22.30, 0.11);
-    for (let bay = 0; bay < 6; bay++) {
-      const low = 0.40 + bay * 3.70, high = low + 3.70;
-      beam(M.cream, [edge - side * 0.27, low, z], [edge + side * 0.27, high, z], 0.075, 0.075);
-      beam(M.cream, [edge + side * 0.27, low, z + 0.01], [edge - side * 0.27, high, z + 0.01], 0.075, 0.075);
-    }
-    const xA = side * 3.75, xB = side * 4.48;
-    const back = (x) => -1.70 * Math.sqrt(Math.max(0, 1 - (x / 4.60) ** 2)) - 0.045;
-    for (let bay = 0; bay < 6; bay++) {
-      const low = 0.36 + bay * 3.72, high = low + 3.72;
-      beam(M.cream, [xA, low, back(xA)], [xB, high, back(xB)], 0.055, 0.06);
-      beam(M.cream, [xB, low, back(xB)], [xA, high, back(xA)], 0.055, 0.06);
-    }
-  }
-  // Make the top finish echo the original narrow oval roof garden.
-  ovalCylinder(M.cream, 0, 23.08, 0, 4.55, 1.62, 0.24, 32);
-  ovalCylinder(M.roof, 0, 23.1825, 0, 4.15, 1.35, 0.035, 32);
-  // A small glass foyer projects from the curved front to the catalog door.
-  box(M.glass, 0, 1.18, 2.08, 1.58, 2.04, 1.10);
-  for (const x of [-0.83, 0.83]) box(M.cream, x, 1.18, 2.08, 0.07, 2.10, 1.12);
-  door(row, mat, '더 보우', { width: 1.03, signWidth: 1.58 });
-  acUnit(mat, 4.35, 1.25, 0.62);
-  box(M.metal, -4.40, 2.0, -0.24, 0.06, 3.4, 0.06);
-  for (const y of [0.68, 1.50, 2.30]) box(M.metal, -4.40, y, -0.24, 0.16, 0.045, 0.08);
-  plant(mat, 3.90, 2.65, 0.16, 0.9);
-  bench(mat, -3.78, 2.63, 0.16, 0.92);
-  streetBin(mat, 4.48, -2.65);
-}
-
 export default async function make(row) {
   const number = Number(row.short.match(/sky-(\d+)/)?.[1]);
   const names = { 21: '56 레너드 스트리트', 22: '마리나 베이 샌즈', 23: 'CCTV 본사', 24: '더 보우' };
@@ -363,9 +171,6 @@ export default async function make(row) {
     { name: 'Terracotta pots', color: linear(PALETTE.clay) },
   ];
   const mat = { pot: 8, cream: M.cream, metal: M.metal, warm: M.warm, roof: M.roof, dark: M.dark };
-  if (number === 21) build21(row, mat);
-  else if (number === 22) build22(row, mat);
-  else if (number === 23) build23(row, mat);
-  else build24(row, mat);
+  build21(row, mat);
   return { materials, textures, bake: { strength: 0.15 } };
 }

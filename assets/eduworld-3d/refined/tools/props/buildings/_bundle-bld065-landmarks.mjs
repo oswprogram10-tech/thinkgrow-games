@@ -41,8 +41,8 @@ function solid(material, rings) {
     const k = (j + 1) % 4;
     quad(material, rings[i][j], rings[i + 1][j], rings[i + 1][k], rings[i][k]);
   }
-  quad(material, ...[...rings[0]].reverse());
-  quad(material, ...rings.at(-1));
+  quad(material, ...rings[0]);
+  quad(material, ...[...rings.at(-1)].reverse());
 }
 function rectRing(x, y, z, w, d) {
   return [[x - w / 2, y, z - d / 2], [x + w / 2, y, z - d / 2],
@@ -113,9 +113,10 @@ function ac(x, y, z, facing = '-z') {
   cylinder(M.dark, x + nx * 0.29, y, z + nz * 0.29, 0.16, 0.025, { axis: nx ? 'x' : 'z', seg: 12, res: 3 });
   for (let i = -2; i <= 2; i++) box(M.metal, x + nx * 0.31 + (nx ? 0 : i * 0.06), y, z + nz * 0.31 + (nx ? i * 0.06 : 0), nx ? 0.012 : 0.018, 0.31, nx ? 0.018 : 0.012);
 }
-function vent(x, y, z, w = 0.65, h = 0.34) {
+function vent(x, y, z, w = 0.65, h = 0.34, facing = '+z') {
   box(M.metal, x, y, z, w, h, 0.48);
-  for (let i = -2; i <= 2; i++) box(M.dark, x, y + i * h / 7, z + 0.246, w * 0.78, h / 15, 0.014);
+  const sign = facing === '-z' ? -1 : 1;
+  for (let i = -2; i <= 2; i++) box(M.dark, x, y + i * h / 7, z + sign * 0.246, w * 0.78, h / 15, 0.014);
 }
 
 function entrance(row, number, width, rear, arch = true) {
@@ -126,8 +127,9 @@ function entrance(row, number, width, rear, arch = true) {
   box(M.trim, x, 1.205, z + 0.024, 0.045, 1.95, 0.045);
   for (const s of [-1, 1]) {
     box(M.trim, x + s * side, (top + 0.18) / 2, z - 0.035, 0.15, top - 0.18, 0.15);
-    quad(M.clear, [x + s * side, floor, back], [x + s * side, floor, z - 0.105],
-      [x + s * side, top, z - 0.105], [x + s * side, top, back]);
+    const pane = [[x + s * side, floor, back], [x + s * side, floor, z - 0.105],
+      [x + s * side, top, z - 0.105], [x + s * side, top, back]];
+    quad(M.clear, ...(s > 0 ? pane.reverse() : pane));
     beam(M.trim, [x + s * side, top - 0.02, back], [x + s * side, top - 0.02, z - 0.035], 0.10);
     box(M.metal, x + s * 0.15, 1.16, z + 0.045, 0.026, 0.40, 0.035);
     box(M.metal, x + s * side, 1.94, z + 0.073, 0.11, 0.21, 0.06);
@@ -175,7 +177,7 @@ function marina(row) {
     for (const dx of [-1.4, -0.47, 0.47, 1.4]) for (const s of [-1, 1]) {
       for (let i = 0; i < 5; i++) {
         const y0 = 0.19 + 13.94 * i / 5, y1 = 0.19 + 13.94 * (i + 1) / 5;
-        beam(M.ivory, [x + dx, y0, marinaZ(y0) + s * 1.916], [x + dx, y1, marinaZ(y1) + s * 1.916], 0.055);
+        beam(M.ivory, [x + dx, y0, marinaZ(y0) + s * 1.916], [x + dx, y1, marinaZ(y1) + s * 1.916], 0.07);
       }
     }
     // Rear service pipe follows the curved wall instead of disappearing into it.
@@ -192,7 +194,7 @@ function marina(row) {
   ac(6, 1.42, 0.35, '+x');
   pot(-2.25, 2.20, 1.0); pot(2.25, 2.20, 1.0);
   bench(-5.15, 2.85); bin(6.38, 2.55);
-  for (const x of [-4.65, 4.65]) vent(x, 14.775, -1.25, 0.56, 0.08);
+  for (const x of [-4.65, 4.65]) vent(x, 14.7975, -1.25, 0.56, 0.035);
 }
 
 const legs = [
@@ -245,24 +247,27 @@ function bow(row) {
       const t = -Math.PI / 2 + Math.PI * k / 18; return normal([Math.sin(t) / 4.6, 0, Math.cos(t) / 2.8]);
     });
     quad(M.glass, a, b, c, d, [ns[0], ns[1], ns[1], ns[0]]);
-    quad(M.glass, f, e, h, g);
+    // Original rear: eight central glazed panels and five inward-facing
+    // panels at either end. Those side openings expose the structural cage.
+    if (i < 5 || i >= 13) quad(M.glass, e, f, g, h);
+    else quad(M.glass, f, e, h, g);
     quad(M.glass, d, c, g, h);
     quad(M.glass, e, f, b, a);
   }
-  // Separate original-thickness diamond members follow both curved skins.
-  for (const back of [false, true]) for (const direction of [-1, 1]) for (let band = -3; band <= 6; band++) {
+  // Original lattice lies on the outer arc and remains visible from the rear.
+  for (const direction of [-1, 1]) for (let band = -3; band <= 6; band++) {
     for (let i = 0; i < 18; i++) {
       const ya = 0.3 + band * 6.4 + direction * i * 3.2 / 3;
       const yb = ya + direction * 3.2 / 3;
       if (Math.min(ya, yb) < 0.3 - 1e-5 || Math.max(ya, yb) > 22.7 + 1e-5) continue;
-      beam(M.trim, bowPoint(i, ya, back, back ? -0.055 : 0.055), bowPoint(i + 1, yb, back, back ? -0.055 : 0.055), 0.14);
+      beam(M.trim, bowPoint(i, ya, false, 0.055), bowPoint(i + 1, yb, false, 0.055), 0.14);
     }
   }
   entrance(row, 24, 1.50, 1.97965);
-  ac(2.4, 1.40, 0.02);
+  ac(2.4, 1.40, 0.073);
   pot(-1.90, 2.80); bench(2.95, 2.85, 1.30); bin(-4.30, 1.85);
   beam(M.metal, [-4.30, 0.24, -0.46], [-4.30, 2.75, -0.46], 0.05);
-  vent(0.8, 22.86, 0.44, 0.55, 0.24);
+  vent(0.8, 22.86, -0.052, 0.55, 0.24, '-z');
 }
 
 export default async function makeRestoredLandmark(row) {

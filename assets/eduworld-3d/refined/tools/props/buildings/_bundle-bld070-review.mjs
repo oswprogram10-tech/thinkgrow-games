@@ -32,10 +32,13 @@ function verify(row) {
 for (const row of rows) verify(row);
 if (process.argv.includes('--render')) {
   const out = join(RUN, 'cmp.png');
-  const args = rows.flatMap((r) => [`${r.name} 원본@10.1@2.29=orig-bld/${r.short}.glb`, `${r.name} 개선@10.1@2.29=${join(R, basename(r.path))}`]);
+  const args = rows.flatMap((r) => {
+    const distance = r.short.includes('-b-') ? 12.6 : 10.1;
+    return [`${r.name} 원본@${distance}@2.29=orig-bld/${r.short}.glb`, `${r.name} 개선@${distance}@2.29=${join(R, basename(r.path))}`];
+  });
   const p = spawnSync(process.execPath, [join(REFINE, 'ev.cjs'), out, ...args], { cwd: REFINE, stdio: 'inherit', env: { ...process.env, VIEWS: '[["앞",0.55],["뒤",3.8415926535897933]]' } });
   if (p.status !== 0) process.exit(p.status || 1);
-  const png = readFileSync(out), composite = [], cellHeight = 376;
+  const png = readFileSync(out), composite = [], cellHeight = 378;
   // ev.cjs draws front/back in adjacent columns. Reorder its cells to original/refined columns.
   for (let model = 0; model < rows.length; model++) for (let view = 0; view < 2; view++) for (let refined = 0; refined < 2; refined++) {
     const input = await sharp(png).extract({ left: view * 480, top: (model * 2 + refined) * cellHeight, width: 480, height: cellHeight }).png().toBuffer();

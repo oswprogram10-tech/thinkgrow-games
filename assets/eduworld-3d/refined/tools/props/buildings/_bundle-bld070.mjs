@@ -96,7 +96,7 @@ function frontWindow(M, x, y, z, w, h, content) {
   }
   box(M.trim, x, y, z + 0.121, 0.035, h, 0.024);
   box(M.trim, x, y - 0.0475, z + 0.121, w, 0.035, 0.024);
-  box(M.trim, x, y - h / 2 - 0.07, z + 0.105, w + 0.22, 0.07, 0.19);
+  box(M.trim, x, y - h / 2 - 0.07, z + 0.095, w + 0.22, 0.07, 0.19);
 }
 
 function sideWindow(M, x, y, z, w, h, content) {
@@ -114,7 +114,7 @@ function plant(M, x, y, z, size = 1, flowers = false) {
     box(M.green, xx, y + h + 0.12 * size, zz, 0.022 * size, 0.25 * size, 0.022 * size);
     const leaf = box(M.leaf, xx, y + h + 0.18 * size, zz, 0.15 * size, 0.05 * size, 0.075 * size);
     transform(leaf, { rotY: i * 90, rotZ: i % 2 ? 30 : -30, about: [xx, y + h + 0.18 * size, zz] });
-    if (flowers) box(i % 2 ? M.flower : M.yellow, xx, y + h + 0.29 * size, zz, 0.075 * size, 0.06 * size, 0.07 * size);
+    if (flowers) box(i % 2 ? M.flower : M.yellow, xx, y + h + 0.26 * size, zz, 0.075 * size, 0.06 * size, 0.07 * size);
   }
 }
 
@@ -158,7 +158,7 @@ function workCounter(M, G, furniture) {
     cylinder(M.dark, bx, 0.445, bz, 0.112, 0.014, { seg: 8, res: 10 });
     for (let i = 0; i < 3; i++) {
       const ux = bx + (i - 1) * 0.065;
-      const folded = box([M.yellow, M.flower, M.accent][i], ux, 0.68, bz, 0.055, 0.42, 0.06);
+      const folded = box([M.yellow, M.flower, M.accent][i], ux, 0.68, bz, 0.055, 0.46, 0.06);
       transform(folded, { rotZ: (i - 1) * 8, about: [ux, 0.47, bz] });
       box(M.brass, ux, 0.96, bz, 0.013, 0.16, 0.013);
       box(M.brass, ux + 0.025, 1.045, bz, 0.063, 0.018, 0.018);
@@ -258,8 +258,56 @@ function rearAndUtilities(M, G, B) {
   box(M.wood, lx - 0.025, 0.64, G.cz, 0.035, 0.25, 1.04);
 }
 
+function windowPlanter(M, x, y, z, w, flowers) {
+  // The two L brackets run from the wall to the box, immediately below the sill.
+  for (const s of [-1, 1]) {
+    box(M.metal, x + s * w * 0.35, y - 0.075, z + 0.115, 0.035, 0.035, 0.23);
+    box(M.metal, x + s * w * 0.35, y + 0.005, z + 0.018, 0.035, 0.16, 0.035);
+  }
+  box(M.wood, x, y, z + 0.18, w, 0.16, 0.19, { uv: 1.1 });
+  box(M.soil, x, y + 0.085, z + 0.18, w - 0.05, 0.015, 0.14);
+  for (let i = 0; i < 5; i++) {
+    const px = x - w * 0.38 + i * w * 0.19;
+    box(M.green, px, y + 0.16, z + 0.18, 0.018, 0.15, 0.018);
+    const leaf = box(M.leaf, px, y + 0.20 + (i % 2) * 0.025, z + 0.18, 0.115, 0.07, 0.09);
+    transform(leaf, { rotZ: i % 2 ? 25 : -25, about: [px, y + 0.20 + (i % 2) * 0.025, z + 0.18] });
+    if (flowers) box(i % 2 ? M.flower : M.yellow, px, y + 0.255, z + 0.18, 0.065, 0.055, 0.06);
+  }
+}
+
+function shopSideDetails(M, G, furniture, B) {
+  const start = allParts().length;
+  // A small board over the existing wall-side bench, made in a local +z frame then turned to the left wall.
+  box(M.wood, 0, 1.48, 0.025, 0.87, 0.62, 0.05, { uv: 1.2 });
+  box(M.trim, 0, 1.48, 0.055, 0.78, 0.53, 0.01);
+  if (furniture) {
+    box(M.accent, -0.23, 1.44, 0.074, 0.035, 0.30, 0.026);
+    box(M.metal, -0.23, 1.60, 0.079, 0.18, 0.065, 0.036);
+    box(M.wood, 0.04, 1.50, 0.077, 0.055, 0.28, 0.026);
+    box(M.metal, 0.04, 1.36, 0.081, 0.070, 0.11, 0.035);
+    const saw = box(M.metal, 0.24, 1.46, 0.079, 0.075, 0.27, 0.028);
+    transform(saw, { rotZ: -14, about: [0.24, 1.46, 0.079] });
+    box(M.accent, 0.28, 1.63, 0.083, 0.12, 0.07, 0.036);
+  } else {
+    box(M.brass, 0, 1.69, 0.075, 0.64, 0.025, 0.035);
+    for (let i = 0; i < 3; i++) {
+      const x = (i - 1) * 0.235;
+      box(M.brass, x, 1.60, 0.09, 0.018, 0.17, 0.018);
+      box([M.yellow, M.flower, M.accent][i], x, 1.39, 0.092, 0.085, 0.30, 0.045);
+      box(M.dark, x, 1.245, 0.094, 0.040, 0.045, 0.035);
+    }
+  }
+  for (const p of allParts().slice(start)) transform(p, { rotY: -90, move: [G.cx - G.w / 2, 0, G.cz] });
+  if (B) {
+    for (const dx of [-0.31, 0.30]) windowPlanter(M, G.cx + G.w * dx, 3.045, G.front, G.w * 0.16, !furniture);
+  } else {
+    windowPlanter(M, G.cx + G.w * 0.30, 0.41, G.front, G.w * 0.18, !furniture);
+  }
+}
+
 function rooftop(M, G, row, B) {
   if (!B) {
+    box(M.trim, G.cx, 2.61, G.cz, G.w + 0.40, 0.04, G.d + 0.40);
     hipRoof(M.roof, G.cx, G.cz, G.w + 0.40, G.d + 0.40);
     const z = G.cz - 0.65, y = 2.63 + 0.70 * (1 - 0.65 / ((G.d + 0.40) / 2));
     cylinder(M.metal, G.cx + 0.75, y + 0.055, z, 0.08, 0.16, { seg: 8, res: 10 });
@@ -302,7 +350,7 @@ async function make(row, furniture) {
   const M = R.id;
   const G = { cx: B ? -0.1375 : 0, cz: B ? -0.5375 : -0.3225, w: row.w - (B ? 0.775 : 0.50), d: row.d - (B ? 1.575 : 1.145), top: B ? 4.13 : 2.63 };
   G.front = G.cz + G.d / 2;
-  box(M.stone, G.cx, 0.10, G.cz, G.w + 0.15, 0.16, G.d + 0.15);
+  box(M.stone, G.cx, 0.09, G.cz, G.w + 0.15, 0.18, G.d + 0.15);
   box(M.wall, G.cx, (G.top + 0.18) / 2, G.cz, G.w, G.top - 0.18, G.d, { res: 0.9 });
   box(M.trim, G.cx, 0.30, G.front + 0.025, G.w, 0.20, 0.05);
   for (const s of [-1, 1]) box(M.trim, G.cx + s * (G.w / 2 - 0.045), (G.top + 0.18) / 2, G.front + 0.02, 0.09, G.top - 0.18, 0.04);
@@ -318,6 +366,7 @@ async function make(row, furniture) {
   workCounter(M, G, furniture);
   plant(M, G.cx + G.w * 0.40, 0, G.front + 0.49, 1, !furniture);
   rearAndUtilities(M, G, B);
+  shopSideDetails(M, G, furniture, B);
   return { materials: R.materials, textures: await sharedTextures(), bake: { strength: 0.15 } };
 }
 
