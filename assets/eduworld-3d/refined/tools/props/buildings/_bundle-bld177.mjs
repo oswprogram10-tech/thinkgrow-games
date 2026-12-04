@@ -237,7 +237,7 @@ export default async function makeTheatre(row, kind) {
   for (const sx of [-1, 1]) block(M.wall, e.x + sx * (portalHalf - 0.07), (portalBottom + portalTop) / 2, portalCenterZ, 0.14, portalTop - portalBottom, portalDepth);
   block(M.wall, e.x, portalTop - 0.10, portalCenterZ, portalW, 0.20, portalDepth);
   const face = portalFront + 0.02, panelD = 0.10, panelZ = portalFront - panelD / 2;
-  const paneY = 1.165, paneW = puppet ? (isB ? 1.296 : 1.037) : (isB ? 1.234 : 0.907), paneH = 1.10;
+  const paneY = 1.165, paneW = puppet ? (isB ? 1.296 : 1.037) : (isB ? 1.234 : 0.995), paneH = 1.10;
   const paneOffset = puppet ? (isB ? 1.691 : 1.183) : (isB ? 1.610 : 1.129);
   const paneBottom = paneY - paneH / 2, paneTop = paneY + paneH / 2;
   const doorY = 1.34, doorH = 2.16, doorW = 1.13, doorBottom = doorY - doorH / 2, doorTop = doorY + doorH / 2;
