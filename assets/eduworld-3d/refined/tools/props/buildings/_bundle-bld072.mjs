@@ -1,7 +1,11 @@
-import { allParts, box, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE as P, concreteTexture, drawing, roofTexture } from '../../style.mjs';
+import { allParts, box, cylinder, decal, prism, roundedBox, transform } from '../../kit.mjs';
+import { PALETTE as P, concreteTexture, drawing, roofTexture, woodTexture } from '../../style.mjs';
 
-const rgb = (c, k = 1) => [...c.map(v => (v * k) / 255), 1];
+const rgb = (c, k = 1) => [...c.map(v => {
+  const s = v / 255;
+  return (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4) * k;
+}), 1];
+const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
 const hex = c => `#${c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 const FONT = 'WenQuanYi Zen Hei';
 
@@ -9,7 +13,8 @@ function shopArt(kind) {
   const kids = kind === 'kids';
   const garment = (x, y, c, scale = 1, number = '') =>
     `<g transform="translate(${x} ${y}) scale(${scale})"><path d="M-10 0 -22 10 -17 21 -10 17 -10 47 10 47 10 17 17 21 22 10 10 0 5 5 -5 5Z" fill="${hex(c)}" stroke="#45616b" stroke-width="1.5"/><path d="M-5 5Q0 14 5 5M-8 40H8" fill="none" stroke="#fff8e9" stroke-width="2"/>${number ? `<text x="0" y="31" text-anchor="middle" font-family="${FONT}" font-size="12" font-weight="bold" fill="#fff8e9">${number}</text>` : ''}</g>`;
-  const panel = (x, y, content) => `<g transform="translate(${x} ${y})"><rect width="128" height="128" fill="#c5e1e8"/><rect x="5" y="5" width="118" height="116" fill="#bbd9e2" stroke="#7e9da4" stroke-width="3"/><path d="M12 15H116M15 20V112M113 20V112" fill="none" stroke="#eaf3ec" stroke-width="2" opacity=".8"/><path d="M13 13 42 13 18 72 12 72Z" fill="#fff" opacity=".25"/>${content}<rect x="7" y="102" width="114" height="14" fill="#d8c7a7"/><path d="M7 100H121" stroke="#806e5a" stroke-width="3"/></g>`;
+  // Keep the original flat mint glass; the small drawings read as stock behind it.
+  const panel = (x, y, content) => `<g transform="translate(${x} ${y})"><rect width="128" height="128" fill="#9fcfc5"/>${content}<rect x="7" y="110" width="114" height="8" fill="#d8c7a7"/><path d="M7 109H121" stroke="#806e5a" stroke-width="2"/></g>`;
   let cells;
   if (kids) {
     const shirts = [P.blush, P.sky, P.butter, P.mint];
@@ -100,14 +105,20 @@ function faceDecal(mat, face, u, y, offset, w, h, plane, rect = null) {
   return rect ? atlasDecal(mat, x, y, z, w, h, face, rect) : decal(mat, x, y, z, w, h, face);
 }
 
-function windowOnFace(M, face, plane, u, y, w, h, cell, { sill = true, shutter = true, mullion = true } = {}) {
-  faceBox(M.dark, face, u, y, 0.025, w + 0.12, h + 0.12, 0.045, plane);
-  faceDecal(M.glass, face, u, y, 0.052, w, h, plane, [(cell % 2) * 128, Math.floor(cell / 2) * 128, 128, 128]);
-  for (const s of [-1, 1]) faceBox(M.trim, face, u + s * (w / 2 + 0.035), y, 0.088, 0.07, h + 0.14, 0.06, plane);
-  for (const s of [-1, 1]) faceBox(M.trim, face, u, y + s * (h / 2 + 0.035), 0.088, w + 0.14, 0.07, 0.06, plane);
-  if (mullion) faceBox(M.trim, face, u, y, 0.092, 0.038, h, 0.04, plane);
-  faceBox(M.trim, face, u, y + h * 0.06, 0.093, w, 0.035, 0.04, plane);
-  if (sill) faceBox(M.stone, face, u, y - h / 2 - 0.085, 0.085, w + 0.24, 0.11, 0.18, plane);
+function windowOnFace(M, face, plane, u, y, w, h, cell, { sill = true, shutter = true, mullion = true, display = true } = {}) {
+  faceBox(M.dark, face, u, y, 0.035, w + 0.13, h + 0.13, 0.06, plane);
+  faceDecal(M.glass, face, u, y, 0.072, w, h, plane);
+  if (display) faceDecal(M.display, face, u, y, 0.078, w * 0.94, h * 0.94, plane,
+    [(cell % 2) * 128, Math.floor(cell / 2) * 128, 128, 128]);
+  else for (const s of [-1, 1]) {
+    faceBox(M.ivory, face, u + s * w * 0.40, y, 0.085, w * 0.12, h * 0.96, 0.012, plane);
+    faceBox(M.wood, face, u + s * w * 0.40, y - h * 0.12, 0.096, w * 0.13, 0.018, 0.009, plane);
+  }
+  for (const s of [-1, 1]) faceBox(M.trim, face, u + s * (w / 2 + 0.0325), y, 0.106, 0.065, h + 0.13, 0.045, plane);
+  for (const s of [-1, 1]) faceBox(M.trim, face, u, y + s * (h / 2 + 0.0325), 0.106, w, 0.065, 0.045, plane);
+  if (mullion) faceBox(M.trim, face, u, y, 0.111, 0.035, h, 0.024, plane);
+  faceBox(M.trim, face, u, y - h * 0.044, 0.111, w, 0.035, 0.024, plane);
+  if (sill) faceBox(M.stone, face, u, y - h / 2 - 0.070, 0.105, w + 0.22, 0.07, 0.19, plane);
   if (shutter) {
     faceBox(M.metal, face, u, y + h / 2 + 0.13, 0.065, w + 0.20, 0.15, 0.13, plane);
     for (let i = 0; i < 3; i++) faceBox(M.dark, face, u, y + h / 2 + 0.09 + i * 0.035, 0.137, w + 0.12, 0.014, 0.014, plane);
@@ -116,15 +127,15 @@ function windowOnFace(M, face, plane, u, y, w, h, cell, { sill = true, shutter =
 
 function frontDoor(M, x, y, z, w = 0.88, h = 2.03, facing = '+z') {
   const dir = facing === '+z' ? 1 : -1, face = facing;
-  box(M.trim, x, y + h / 2, z - dir * 0.032, w + 0.14, h + 0.13, 0.075);
-  box(M.door, x, y + h / 2, z - dir * 0.008, w, h, 0.06);
-  decal(M.glass, x, y + h * 0.69, z + dir * 0.031, w * 0.72, h * 0.38, face);
-  box(M.trim, x, y + h * 0.69, z + dir * 0.052, 0.035, h * 0.39, 0.025);
-  box(M.trim, x, y + h * 0.50, z + dir * 0.052, w * 0.72, 0.035, 0.025);
-  box(M.doorDark, x, y + 0.23, z + dir * 0.032, w * 0.82, 0.26, 0.025);
-  box(M.brass, x + w * 0.31, y + h * 0.47, z + dir * 0.06, 0.035, 0.22, 0.035);
-  cylinder(M.brass, x + w * 0.31, y + h * 0.47, z + dir * 0.086, 0.034, 0.028, { axis: 'z', seg: 8, res: 5 });
-  box(M.ivory, x, y + h + 0.075, z - dir * 0.032, w + 0.16, 0.10, 0.075);
+  box(M.trim, x, y + h / 2, z - dir * 0.051, w + 0.14, h + 0.13, 0.09);
+  box(M.door, x, y + h / 2, z - dir * 0.030, w, h, 0.06);
+  decal(M.glass, x, y + h * 0.69, z + dir * 0.006, w * 0.72, h * 0.38, face);
+  box(M.trim, x, y + h * 0.69, z + dir * 0.021, 0.035, h * 0.39, 0.016);
+  box(M.trim, x, y + h * 0.50, z + dir * 0.021, w * 0.72, 0.035, 0.016);
+  box(M.doorDark, x, y + 0.23, z + dir * 0.016, w * 0.82, 0.26, 0.018);
+  for (const dx of [-w * 0.30, w * 0.30]) box(M.brass, x + dx, y + h * 0.42, z + dir * 0.033, 0.035, 0.035, 0.055);
+  box(M.brass, x, y + h * 0.42, z + dir * 0.063, w * 0.66, 0.035, 0.03);
+  box(M.ivory, x, y + h + 0.035, z - dir * 0.051, w + 0.16, 0.06, 0.09);
 }
 
 function plant(M, x, z, scale = 1) {
@@ -164,7 +175,6 @@ function garmentRack(M, x, z, sporty) {
     cylinder(M.metal, x + s * 0.51, 0.74, z, 0.022, 1.38, { seg: 8, res: 5 });
   }
   cylinder(M.metal, x, railY, z, 0.026, 1.12, { axis: 'x', seg: 8, res: 5 });
-  const clothes = sporty ? [P.sky, P.blush, P.butter, P.mint] : [P.blush, P.butter, P.sky, P.lilac];
   for (let i = 0; i < 4; i++) {
     const cx = x - 0.38 + i * 0.255, m = M.clothes[i];
     rod(M.wood, [cx, railY - 0.02, z], [cx - 0.075, 1.35, z], 0.012);
@@ -181,48 +191,42 @@ function garmentRack(M, x, z, sporty) {
 
 function makeSign(M, x, y, frontZ, w, h, image) {
   const boardZ = frontZ - 0.035;
-  box(M.brand, x, y, boardZ - 0.005, w + 0.13, h + 0.12, 0.08);
+  roundedBox(M.brand, x, y, boardZ - 0.005, w + 0.13, h + 0.12, 0.08, 0.018, { seg: 1, res: 10 });
   box(M.ivory, x, y, boardZ + 0.039, w + 0.04, h + 0.045, 0.012);
   atlasDecal(image, x, y, boardZ + 0.048, w, h, '+z', [0, 0, 512, 116], 512, 256);
 }
 
 function entranceExtras(M, row, front, entrance, signMat, big) {
-  const { w: W, d: D } = row, x = entrance.x, z = entrance.z;
-  const porchDepth = Math.max(0.28, z - front), porchMid = front + porchDepth / 2;
+  const { d: D } = row, x = entrance.x, z = entrance.z;
+  const porchDepth = z - front, porchMid = (front + z) / 2;
+  const doorH = big ? 1.94 : 1.74, porchTop = big ? 2.15 : 1.95;
   for (const s of [-1, 1]) {
-    box(M.wall, x + s * 0.53, 1.10, porchMid, 0.10, 2.12, porchDepth);
-    box(M.trim, x + s * 0.59, 1.10, porchMid, 0.045, 2.15, porchDepth + 0.02);
+    box(M.wall, x + s * 0.54, (porchTop + 0.18) / 2, porchMid, 0.10, porchTop - 0.18, porchDepth);
+    box(M.trim, x + s * 0.58, (porchTop + 0.18) / 2, porchMid, 0.04, porchTop - 0.18, porchDepth);
   }
-  box(M.awningA, x, 2.20, porchMid, 1.20, 0.12, porchDepth + 0.18);
-  frontDoor(M, x, 0.07, z, 0.90, 2.02, '+z');
+  box(M.ivory, x, 0.09, porchMid, 1.16, 0.18, porchDepth + 0.10);
+  frontDoor(M, x, 0.14, z, 0.88, doorH, '+z');
   const stepMax = D / 2 - 0.025;
   const stepFront = Math.min(stepMax, z + 0.20);
-  box(M.stone, x, 0.055, (z + stepFront) / 2, 1.22, 0.11, Math.max(0.12, stepFront - z + 0.04));
-  box(M.ivory, x, 0.13, z + 0.015, 1.04, 0.06, 0.22);
-  // The little operating placard and house number sit on the entry return wall.
-  const plateX = x - 0.70;
-  box(M.ivory, plateX, 1.78, front + 0.05, 0.33, 0.20, 0.07);
-  atlasDecal(signMat, plateX, 1.78, front + 0.091, 0.29, 0.15, '+z', [136, 124, 120, 124], 512, 256);
-  box(M.dark, x + 0.68, 2.02, front + 0.09, 0.18, 0.29, 0.09);
-  box(M.butter, x + 0.68, 1.99, front + 0.143, 0.12, 0.19, 0.025);
-  box(M.ivory, x + 0.68, 1.70, front + 0.09, 0.31, 0.17, 0.09);
-  atlasDecal(signMat, x + 0.68, 1.70, front + 0.14, 0.27, 0.13, '+z', [136, 124, 120, 124], 512, 256);
-  // Wall mounted number plate, screwed to the front wall beside the porch.
-  box(M.dark, x - 0.75, 1.91, front + 0.045, 0.34, 0.22, 0.08);
-  atlasDecal(signMat, x - 0.75, 1.91, front + 0.09, 0.30, 0.18, '+z', [136, 124, 120, 124], 512, 256);
-  if (big) {
-    for (const s of [-1, 1]) box(M.ivory, x + s * 0.56, 1.18, z - 0.025, 0.08, 2.12, 0.09);
-  }
+  roundedBox(M.stone, x, 0.045, (z + stepFront) / 2, 1.20, 0.09, stepFront - z + 0.04, 0.012, { seg: 1, res: 10 });
+  box(M.stone, x, 0.11, z - 0.005, 1.02, 0.06, 0.18);
+  box(M.ivory, x, 0.14 + doorH * 0.61, z + 0.022, 0.34, 0.23, 0.018);
+  atlasDecal(signMat, x, 0.14 + doorH * 0.61, z + 0.036, 0.30, 0.19, '+z', [0, 124, 128, 124], 512, 256);
+  box(M.dark, x + 0.69, 1.70, front + 0.04, 0.14, 0.24, 0.08);
+  box(M.butter, x + 0.69, 1.70, front + 0.092, 0.09, 0.16, 0.024);
+  box(M.brand, x - 0.68, 1.73, front + 0.035, 0.25, 0.20, 0.07);
+  atlasDecal(signMat, x - 0.68, 1.73, front + 0.076, 0.22, 0.16, '+z', [136, 124, 120, 124], 512, 256);
 }
 
 function addAC(M, right, back) {
-  const z = back + 0.68;
-  box(M.metal, right + 0.07, 1.57, z, 0.12, 0.08, 0.86);
-  box(M.ivory, right + 0.15, 1.94, z, 0.38, 0.66, 0.78);
-  cylinder(M.dark, right + 0.354, 1.94, z, 0.225, 0.035, { axis: 'x', seg: 12, res: 5 });
-  cylinder(M.metal, right + 0.378, 1.94, z, 0.183, 0.025, { axis: 'x', seg: 12, res: 5 });
-  for (let i = -2; i <= 2; i++) box(M.dark, right + 0.394, 1.94 + i * 0.055, z, 0.018, 0.022, 0.31);
-  for (const dz of [-0.30, 0.30]) box(M.metal, right + 0.10, 1.57, z + dz, 0.28, 0.05, 0.07);
+  const x = right - 0.63, z = back - 0.105;
+  for (const dx of [-0.25, 0.25]) box(M.metal, x + dx, 1.62, back - 0.10, 0.055, 0.06, 0.20);
+  box(M.ivory, x, 1.91, z, 0.70, 0.52, 0.21);
+  cylinder(M.dark, x - 0.10, 1.91, back - 0.217, 0.185, 0.02, { axis: 'z', seg: 12, res: 5 });
+  cylinder(M.metal, x - 0.10, 1.91, back - 0.231, 0.154, 0.012, { axis: 'z', seg: 12, res: 5 });
+  for (let i = -2; i <= 2; i++) box(M.dark, x - 0.10, 1.91 + i * 0.048, back - 0.241, 0.25, 0.015, 0.008);
+  for (let i = 0; i < 4; i++) box(M.metal, x + 0.23, 1.80 + i * 0.07, back - 0.216, 0.12, 0.015, 0.008);
+  rod(M.ivory, [x + 0.31, 1.70, back - 0.10], [x + 0.31, 0.45, back - 0.10], 0.018);
 }
 
 function addDrain(M, x, z, height, side = 1) {
@@ -234,13 +238,15 @@ function addDrain(M, x, z, height, side = 1) {
 async function makeCommon(row, kind) {
   const { w: W, d: D, h: H } = row, entry = row.entrance || { x: 0, z: D / 2, nx: 0, nz: 1 };
   const tall = H > 4, kids = kind === 'kids';
-  const wallC = kids ? (tall ? [240, 226, 198] : [242, 232, 207]) : (tall ? [230, 233, 211] : [235, 239, 216]);
-  const awningC = kids ? (tall ? [191, 115, 88] : P.sage) : (tall ? [194, 99, 76] : [111, 174, 205]);
-  const accentC = kids ? [65, 125, 117] : [52, 102, 146];
-  const doorC = kids ? [65, 119, 115] : [53, 91, 130];
+  const wallC = tall ? mix(P.butter, P.cream, kids ? 0.65 : 0.50) : P.cream;
+  const awningC = tall ? (kids ? P.clay : mix(P.clay, P.peach, 0.15)) : mix(P.sage, P.butter, 0.15);
+  const accentC = kids ? P.teal : P.navy;
+  const doorC = kids ? P.teal : P.navy;
   const displayTexture = await drawing(shopArt(kind), 256, 256);
   const signTexture = await drawing(signArt(kind), 512, 256);
-  const textures = [await roofTexture(P.navy, { rows: 7, seed: 101, size: 128 }), await concreteTexture(P.sand, { joint: 0, seed: 121, size: 128 }), displayTexture, signTexture];
+  const textures = [await roofTexture(mix(P.navy, P.teal, 0.25), { rows: 7, seed: 101, size: 128 }),
+    await concreteTexture(P.sand, { joint: 0, seed: 121, size: 128 }), displayTexture, signTexture,
+    await woodTexture('oak', { size: 128, seed: 3, marks: false })];
   const materials = [];
   const color = (name, c, k = 1) => materials.push({ name, color: rgb(c, k) }) - 1;
   const tex = (name, i) => materials.push({ name, texture: i }) - 1;
@@ -248,43 +254,42 @@ async function makeCommon(row, kind) {
     wall: color('Warm pastel shop plaster', wallC),
     roof: tex('Blue slate roof tiles', 0),
     stone: tex('Sand stone sill and threshold', 1),
-    glass: tex(kids ? 'Children clothing shop windows' : 'Sportswear window displays', 2),
+    glass: materials.push({ name: 'Original clean opaque mint glass', color: [0.347, 0.624, 0.558, 1] }) - 1,
+    display: tex(kids ? 'Children clothing behind the glass' : 'Sportswear behind the glass', 2),
     sign: tex(kids ? 'Korean children clothing sign atlas' : 'Korean sportswear sign atlas', 3),
     trim: color('Ivory window and door trim', P.ivory),
-    ivory: color('Warm ivory painted details', [246, 240, 222]),
-    dark: color('Deep blue grey recesses', [67, 84, 96]),
-    flatRoof: color('Blue grey flat rooftop', [36, 55, 60]),
-    roofEdge: color('Slate roof edging', [55, 72, 82]),
-    awningA: color('Shop awning fabric', awningC),
-    awningB: color('Cream awning stripe', kids ? [244, 228, 190] : [245, 222, 165]),
+    ivory: color('Warm ivory painted details', P.ivory),
+    dark: color('Deep blue grey recesses', P.charcoal),
+    flatRoof: color('Blue grey flat rooftop', mix(P.navy, P.teal, 0.25)),
+    roofEdge: color('Slate roof edging', mix(P.navy, P.charcoal, 0.25)),
+    awningA: color('Original green or terracotta canopy', awningC, tall ? 1 : 0.70),
+    awningB: color('Cream awning stripe', P.cream),
     brand: color('Painted shop sign surround', accentC),
     door: color('Painted shop door', doorC),
-    doorDark: color('Door kick plate', kids ? [75, 100, 100] : [57, 76, 96]),
-    brass: color('Brass handles and fittings', [190, 151, 83]),
-    metal: color('Muted blue grey metal', [132, 151, 158]),
-    wood: color('Warm oak street furniture', [194, 155, 111]),
-    pot: color('Terracotta plant pots', [184, 116, 85]),
-    soil: color('Dark potting soil', [104, 82, 62]),
-    leaf: color('Fresh sage leaves', [119, 169, 105]),
-    leaf2: color('Mint leaves', [157, 195, 128]),
-    leafStem: color('Green plant stems', [88, 127, 78]),
-    flower: color('Blush flowers', kids ? [226, 145, 164] : [230, 160, 112]),
-    butter: color('Warm shop lamps', [243, 207, 104]),
-    bin: color('Recycling bin teal', kids ? [83, 138, 130] : [69, 123, 157]),
-    sportStripe: color('Sports shirt stripes', [245, 240, 221]),
+    doorDark: color('Door kick plate', doorC, 0.70),
+    brass: color('Brass handles and fittings', P.brass),
+    metal: color('Muted blue grey metal', P.steel, 0.65),
+    wood: tex('Shared oak street furniture', 4),
+    pot: color('Terracotta plant pots', P.clay),
+    soil: color('Dark potting soil', P.charcoal),
+    leaf: color('Fresh sage leaves', P.sage, 0.70),
+    leaf2: color('Mint leaves', P.mint, 0.65),
+    leafStem: color('Green plant stems', P.teal, 0.45),
+    flower: color('Blush flowers', kids ? P.blush : P.peach),
+    butter: color('Warm shop lamps', P.butter),
+    bin: color('Recycling bin teal', accentC),
+    sportStripe: color('Sports shirt stripes', P.ivory),
     clothes: [P.blush, P.butter, P.sky, P.mint].map((c, i) => color(`Hanging garment ${i + 1}`, kids ? c : [P.sky, P.blush, P.butter, P.teal][i])),
   };
-  return { W, D, H, entry, tall, kids, wallC, awningC, accentC, doorC, textures, materials, M, signTexture };
+  return { W, D, H, entry, tall, kids, textures, materials, M };
 }
 
 async function makeShop(row, kind) {
-  const S = await makeCommon(row, kind), { W, D, H, entry, tall, kids, M, signTexture } = S;
-  const { x: ex, z: ez } = entry;
-  if (tall) makeTallShop(S, row);
+  const S = await makeCommon(row, kind);
+  if (S.tall) makeTallShop(S, row);
   else makeLowShop(S, row);
-  streetDetails(S, row, M.sign);
-  // All base materials stay bright; keep the bake gentle around the many touching shop details.
-  return { materials: S.materials, textures: S.textures, bake: { rays: 48, far: 1.0, strength: 0.18 } };
+  streetDetails(S, row, S.M.sign);
+  return { materials: S.materials, textures: S.textures, bake: { rays: 48, far: 1.0, strength: 0.15 } };
 }
 
 function shopShell(M, cx, bodyW, bodyD, front, back, top, doorX, doorW = 1.02, doorH = 2.15) {
@@ -302,126 +307,137 @@ function shopShell(M, cx, bodyW, bodyD, front, back, top, doorX, doorW = 1.02, d
 }
 
 function makeLowShop(S, row) {
-  const { W, D, H, entry, M, kids, signTexture } = S, ex = entry.x, ez = entry.z;
-  const bodyW = W * 0.82, bodyD = D * 0.73, front = ez - 0.72, back = front - bodyD, centerZ = (front + back) / 2;
+  const { W, D, H, entry, M } = S, ex = entry.x, ez = entry.z;
+  const bodyW = W - 0.50, bodyD = D - 1.13, front = ez - 0.65, back = front - bodyD, centerZ = (front + back) / 2;
+  S.bodyW = bodyW; S.front = front; S.back = back;
   const eaveY = H - 0.70;
-  box(M.stone, 0, 0.09, centerZ, bodyW + 0.12, 0.18, bodyD + 0.12);
+  box(M.stone, 0, 0.09, centerZ, bodyW + 0.15, 0.18, bodyD + 0.15);
   shopShell(M, 0, bodyW, bodyD, front, back, eaveY, ex);
-  box(M.ivory, 0, 0.30, centerZ, bodyW + 0.08, 0.10, bodyD + 0.08);
-  hipRoof(M.roof, 0, 0, W, D, eaveY, H, W * 0.20);
-  for (const z of [-D / 2 + 0.035, D / 2 - 0.035]) box(M.roofEdge, 0, eaveY - 0.015, z, W, 0.10, 0.07);
-  for (const x of [-W / 2 + 0.035, W / 2 - 0.035]) box(M.roofEdge, x, eaveY - 0.015, 0, 0.07, 0.10, D - 0.07);
-  // A continuous front rain gutter and its downpipe follow the original low hipped eaves.
-  box(M.roofEdge, 0, eaveY - 0.055, D / 2 - 0.055, W - 0.08, 0.095, 0.11);
+  box(M.ivory, 0, 0.28, centerZ, bodyW + 0.04, 0.065, bodyD + 0.04);
+  const roofD = bodyD + 0.50;
+  hipRoof(M.roof, 0, centerZ, W, roofD, eaveY, H, W * 0.49);
+  for (const z of [centerZ - roofD / 2 + 0.025, centerZ + roofD / 2 - 0.025]) box(M.roofEdge, 0, eaveY - 0.01, z, W, 0.10, 0.05);
+  for (const x of [-W / 2 + 0.025, W / 2 - 0.025]) box(M.roofEdge, x, eaveY - 0.01, centerZ, 0.05, 0.10, roofD - 0.10);
+  box(M.roofEdge, 0, eaveY - 0.065, front + 0.20, W - 0.12, 0.06, 0.10);
   const right = bodyW / 2, left = -right;
-  const lowerY = 1.42;
-  windowOnFace(M, '+z', front, -1.25, lowerY, 1.18, 1.22, 0, { shutter: true });
-  windowOnFace(M, '+z', front, 1.27, lowerY, 1.42, 1.27, 1, { shutter: true });
-  windowOnFace(M, '+x', right, 0.10, 1.40, 0.96, 1.05, 2, { shutter: false });
-  windowOnFace(M, '+x', right, 1.30, 1.40, 0.92, 1.05, 3, { shutter: false });
-  windowOnFace(M, '-x', left, -0.42, 1.42, 1.08, 1.08, 2, { shutter: false });
-  frontDoor(M, ex, 0.07, back, 0.88, 2.02, '-z');
+  windowOnFace(M, '+z', front, -bodyW * 0.31, 1.155, bodyW * 0.24, 1.08, 0);
+  windowOnFace(M, '+z', front, bodyW * 0.30, 1.155, bodyW * 0.24, 1.08, 1);
+  for (const [i, f] of [0.23, 0.72].entries()) windowOnFace(M, '+x', right, -(back + bodyD * f), 1.14, 0.65, 0.85, i + 2, { shutter: false });
+  frontDoor(M, -bodyW * 0.29, 0.14, back - 0.13, 0.65, 1.45, '-z');
   entranceExtras(M, row, front, entry, M.sign, false);
   makeCanopy(S, row, front, bodyW, false);
-  makeSign(M, ex, 2.94, D / 2 - 0.03, Math.min(2.70, W * 0.56), 0.55, M.sign);
-  // A small sage air vent remains on the back roof slope, below the original ridge.
-  const vx = 0.72, vz = -D * 0.40, slopeY = eaveY + (H - eaveY) * (1 - Math.abs(vz) / (D / 2));
-  box(M.roofEdge, vx, slopeY + 0.018, vz, 0.32, 0.045, 0.30);
-  cylinder(M.metal, vx, slopeY + 0.12, vz, 0.085, 0.20, { seg: 8, res: 5 });
-  box(M.roofEdge, vx, slopeY + 0.235, vz, 0.21, 0.035, 0.20);
+  makeSign(M, ex, 2.545, ez - 0.08, 1.92, 0.63, M.sign);
+  for (const dx of [-0.48, 0.48]) box(M.brand, ex + dx, 2.16, ez - 0.11, 0.045, 0.24, 0.06);
+  // The compact vent sits on a flashing against the back slope, below the ridge.
+  const vx = 0.72, vz = centerZ - roofD * 0.36;
+  const slopeY = eaveY + (H - eaveY) * 0.28;
+  box(M.roofEdge, vx, slopeY, vz, 0.24, 0.10, 0.22);
+  cylinder(M.metal, vx, slopeY + 0.13, vz, 0.070, 0.22, { seg: 8, res: 5 });
+  box(M.roofEdge, vx, slopeY + 0.25, vz, 0.18, 0.03, 0.16);
   addAC(M, right, back);
   addDrain(M, right - 0.08, back + 0.09, eaveY - 0.12, 1);
-  // A compact side notice for hemming and new arrivals.
-  faceBox(M.ivory, '+x', 0.10, 2.18, 0.07, 0.64, 0.24, 0.065, right);
-  faceDecal(M.sign, '+x', 0.10, 2.18, 0.109, 0.58, 0.19, right, [264, 124, 120, 124]);
+  faceBox(M.ivory, '+x', -centerZ, 2.17, 0.03, 0.56, 0.22, 0.06, right);
+  faceDecal(M.sign, '+x', -centerZ, 2.17, 0.066, 0.50, 0.18, right, [264, 124, 120, 124]);
 }
 
 function makeTallShop(S, row) {
-  const { W, D, H, entry, M, signTexture } = S, ex = entry.x, ez = entry.z;
-  const bodyW = W * 0.82, bodyD = D * 0.70, front = ez - 0.78, back = front - bodyD, centerZ = (front + back) / 2;
-  const right = ex + bodyW / 2, left = ex - bodyW / 2, wallTop = 4.20, deckY = 4.23;
-  box(M.stone, ex, 0.09, centerZ, bodyW + 0.10, 0.18, bodyD + 0.10);
+  const { W, D, H, entry, M } = S, ex = entry.x, ez = entry.z;
+  const bodyW = W - 0.775, bodyD = D - 1.575, front = ez - 0.90, back = front - bodyD, centerZ = (front + back) / 2;
+  S.bodyW = bodyW; S.front = front; S.back = back;
+  const right = ex + bodyW / 2, left = ex - bodyW / 2, wallTop = 4.13;
+  box(M.stone, ex, 0.09, centerZ, bodyW + 0.15, 0.18, bodyD + 0.15);
   shopShell(M, ex, bodyW, bodyD, front, back, wallTop, ex);
-  box(M.ivory, ex, 0.32, centerZ, bodyW + 0.08, 0.10, bodyD + 0.08);
-  // The broad original flat roof and its cream parapet remain the B form's landmark.
-  box(M.flatRoof, 0, deckY, 0, W, 0.12, D);
-  for (const z of [-D / 2 + 0.06, D / 2 - 0.06]) box(M.ivory, 0, 4.40, z, W, 0.24, 0.12);
-  for (const x of [-W / 2 + 0.06, W / 2 - 0.06]) box(M.ivory, x, 4.40, 0, 0.12, 0.24, D - 0.24);
-  // The original offset rooftop room keeps its low hipped cap and short ridge.
-  const towerX = -0.67, towerZ = -0.58, towerW = 1.88, towerD = 1.96;
-  box(M.stone, towerX, 4.33, towerZ, towerW + 0.12, 0.10, towerD + 0.12);
-  box(M.wall, towerX, 4.65, towerZ, towerW, 0.64, towerD);
-  box(M.ivory, towerX, 4.99, towerZ + towerD / 2 - 0.02, towerW + 0.04, 0.08, 0.09);
-  hipRoof(M.roof, towerX, towerZ, towerW + 0.18, towerD + 0.18, 5.00, H, 0.55);
-  for (let i = 0; i < 4; i++) box(M.roofEdge, towerX - 0.29 + i * 0.19, 4.56 + i * 0.065, towerZ + towerD / 2 + 0.078, 0.10, 0.025, 0.025);
+  box(M.ivory, ex, 0.28, centerZ, bodyW + 0.04, 0.065, bodyD + 0.04);
+  // Original deck: a 13 cm slab, 20 cm overhang, and separate 10 cm parapet walls.
+  const deckW = bodyW + 0.40, deckD = bodyD + 0.40;
+  box(M.flatRoof, ex, 4.195, centerZ, deckW, 0.13, deckD);
+  for (const x of [ex - deckW / 2, ex + deckW / 2]) box(M.wall, x, 4.27, centerZ, 0.10, 0.28, deckD);
+  for (const z of [centerZ - deckD / 2, centerZ + deckD / 2]) box(M.wall, ex, 4.27, z, deckW, 0.28, 0.10);
 
-  // Two shop windows and a recessed porch retain the ground floor layout.
-  windowOnFace(M, '+z', front, ex - 1.50, 1.42, 1.18, 1.20, 0, { shutter: true });
-  windowOnFace(M, '+z', front, ex + 1.52, 1.42, 1.24, 1.20, 1, { shutter: true });
-  // Three smaller upper windows read clearly above the street sign fascia.
-  for (const [i, dx] of [-1.55, 0, 1.55].entries()) windowOnFace(M, '+z', front, ex + dx, 3.48, 0.92, 0.78, i % 4, { sill: true, shutter: false });
-  for (const u of [0.0, 1.30]) windowOnFace(M, '+x', right, u, 1.45, 0.92, 1.06, u === 0 ? 2 : 3, { shutter: false });
-  for (const u of [0.05, 1.28]) windowOnFace(M, '-x', left, u, 1.45, 0.92, 1.06, u === 0.05 ? 3 : 2, { shutter: false });
-  frontDoor(M, ex, 0.07, back, 0.90, 2.02, '-z');
+  // The penthouse stays at its original back-left position, with a true two-slope gable along x.
+  const towerW = bodyW * 0.36, towerD = bodyD * 0.55;
+  const towerX = ex - bodyW * 0.25, towerZ = centerZ - bodyD * 0.20;
+  box(M.stone, towerX, 4.28, towerZ, towerW + 0.15, 0.04, towerD + 0.15);
+  box(M.wall, towerX, 4.625, towerZ, towerW, 0.65, towerD);
+  const roofW = towerW + 0.40, roofD = towerD + 0.40, roofRise = 0.70, slab = 0.11;
+  const upperOffset = slab / 2 * (roofD / 2) / Math.hypot(roofD / 2, roofRise);
+  const ridgeY = H - upperOffset;
+  prism(M.roof, M.roofEdge, towerX, ridgeY - roofRise, towerZ, roofW, roofD, roofRise, { ridge: 'x', slab, uv: 1, res: 0 });
+  box(M.roofEdge, towerX, H - 0.017, towerZ, roofW, 0.034, 0.10);
+  windowOnFace(M, '+z', towerZ + towerD / 2, towerX, 4.66, 0.46, 0.29, 0, { shutter: false, sill: false, display: false });
+
+  windowOnFace(M, '+z', front, ex - bodyW * 0.31, 1.155, bodyW * 0.24, 1.08, 0);
+  windowOnFace(M, '+z', front, ex + bodyW * 0.30, 1.155, bodyW * 0.24, 1.08, 1);
+  for (const [i, dx] of [-0.31, 0, 0.30].entries()) windowOnFace(M, '+z', front, ex + bodyW * dx, 3.555, bodyW * 0.20, 0.62, i, { shutter: false, display: false });
+  for (const [i, f] of [0.23, 0.72].entries()) windowOnFace(M, '+x', right, -(back + bodyD * f), 1.14, 0.65, 0.85, i + 2, { shutter: false });
+  frontDoor(M, ex - bodyW * 0.29, 0.14, back - 0.13, 0.65, 1.45, '-z');
   entranceExtras(M, row, front, entry, M.sign, true);
   makeCanopy(S, row, front, bodyW, true);
-  makeSign(M, ex, 2.78, front + 0.035, Math.min(2.88, W * 0.54), 0.59, M.sign);
+  const signZ = front + 0.46;
+  for (const dx of [-0.55, 0.55]) box(M.brand, ex + dx, 2.68, front + 0.22, 0.045, 0.09, 0.44);
+  makeSign(M, ex, 2.705, signZ, 2.15, 0.63, M.sign);
   addAC(M, right, back);
   addDrain(M, right - 0.08, back + 0.09, wallTop - 0.10, 1);
   addDrain(M, left + 0.08, back + 0.09, wallTop - 0.10, -1);
-  // A modest rooftop tank and paired vents sit on the flat terrace, below the raised hip roof.
-  box(M.metal, 1.48, 4.34, -0.55, 0.74, 0.12, 0.72);
-  for (const dx of [-0.25, 0.25]) for (const dz of [-0.23, 0.23]) cylinder(M.metal, 1.48 + dx, 4.40, -0.55 + dz, 0.025, 0.12, { seg: 8, res: 5 });
-  cylinder(M.ivory, 1.48, 4.70, -0.55, 0.31, 0.56, { seg: 12, res: 5 });
-  cylinder(M.awningA, 1.48, 4.99, -0.55, 0.33, 0.06, { seg: 12, res: 5 });
-  cylinder(M.metal, 1.48, 5.08, -0.55, 0.055, 0.13, { seg: 8, res: 5 });
-  for (const x of [-2.05, 2.10]) {
-    cylinder(M.dark, x, 4.48, 1.05, 0.11, 0.10, { seg: 8, res: 5 });
-    cylinder(M.metal, x, 4.70, 1.05, 0.065, 0.36, { seg: 8, res: 5 });
-    box(M.dark, x, 4.90, 1.05, 0.21, 0.035, 0.18);
+  // Small terrace services stay well below the original gable ridge.
+  const tankX = ex + 1.45, tankZ = centerZ - 0.30;
+  box(M.metal, tankX, 4.31, tankZ, 0.58, 0.10, 0.58);
+  cylinder(M.metal, tankX, 4.62, tankZ, 0.26, 0.52, { seg: 12, res: 5 });
+  cylinder(M.awningA, tankX, 4.90, tankZ, 0.28, 0.04, { seg: 12, res: 5 });
+  for (const y of [4.45, 4.69, 4.85]) cylinder(M.ivory, tankX, y, tankZ, 0.265, 0.025, { seg: 12, res: 5 });
+  cylinder(M.metal, tankX, 4.98, tankZ, 0.045, 0.12, { seg: 8, res: 5 });
+  for (const dx of [-bodyW * 0.36, bodyW * 0.36]) {
+    const x = ex + dx, z = front - 0.16;
+    cylinder(M.dark, x, 4.29, z, 0.10, 0.06, { seg: 8, res: 5 });
+    cylinder(M.metal, x, 4.44, z, 0.055, 0.24, { seg: 8, res: 5 });
+    box(M.dark, x, 4.575, z, 0.18, 0.03, 0.16);
   }
 }
 
 function makeCanopy(S, row, bodyFront, bodyW, big) {
-  const { W, D, entry, M } = S, ex = entry.x;
-  const outerZ = D / 2 - 0.14, backZ = bodyFront - 0.10, depth = outerZ - backZ, centerZ = (outerZ + backZ) / 2;
-  const aw = W * (big ? 0.90 : 0.92), y = big ? 2.27 : 2.21;
-  box(M.awningA, ex, y, centerZ, aw, 0.12, depth);
-  const count = 12, sw = aw / count;
+  const { D, entry, M, back } = S, ex = entry.x;
+  const outerZ = D / 2, backZ = bodyFront - (big ? 0.025 : 0.020), depth = outerZ - backZ, centerZ = (outerZ + backZ) / 2;
+  const aw = bodyW + (big ? 0.45 : 0.20), y = big ? 2.215 : 2.015;
+  box(M.awningA, ex, y, centerZ, aw, 0.13, depth);
+  // Keep the full original green canopy visible on A; stripes are a narrow fabric front valance.
+  const count = big ? 14 : 16, sw = aw / count;
   for (let i = 0; i < count; i++) {
     const x = ex - aw / 2 + (i + 0.5) * sw;
-    box(i % 2 ? M.awningB : M.awningA, x, y + 0.066, centerZ, sw + 0.003, 0.022, depth - 0.03);
-    box(i % 2 ? M.awningB : M.awningA, x, y - 0.012, outerZ - 0.035, sw + 0.003, 0.13, 0.07);
+    if (big) box(i % 2 ? M.awningB : M.awningA, x, y + 0.073, centerZ, sw - 0.004, 0.014, depth - 0.02);
+    box(i % 2 ? M.awningB : M.awningA, x, y - 0.02, outerZ - 0.012, sw - 0.004, 0.10, 0.024);
   }
-  for (const x of [ex - aw * 0.34, ex, ex + aw * 0.34]) rod(M.brand, [x, y - 0.02, backZ + 0.03], [x, y - 0.03, outerZ - 0.06], 0.018);
   if (big) {
-    // The broad second-storey porch returns around the original right side and stands on square timber posts.
-    const retW = 0.72, retD = D * 0.72 + 0.10;
-    const bodyBack = bodyFront - D * 0.72, rx = W / 2 - retW / 2, rz = (bodyFront + bodyBack) / 2;
-    box(M.awningA, rx, y, rz, retW, 0.12, retD);
-    for (const z of [outerZ - 0.08, bodyBack + 0.12]) {
-      const px = ex + aw / 2 - 0.12;
-      box(M.wood, px, 1.17, z, 0.11, 2.20, 0.11);
-      box(M.stone, px, 0.065, z, 0.18, 0.13, 0.18);
-      box(M.wood, rx + retW / 2 - 0.10, 1.17, z, 0.11, 2.20, 0.11);
-      box(M.stone, rx + retW / 2 - 0.10, 0.065, z, 0.18, 0.13, 0.18);
+    const right = ex + bodyW / 2, retW = 0.65, retBack = back - 0.125, retFront = bodyFront + 0.125;
+    box(M.awningA, right + 0.20, y, (retBack + retFront) / 2, retW, 0.13, retFront - retBack);
+    // The original two slim square front posts remain 10 cm thick.
+    for (const x of [ex - aw / 2 + 0.10, ex + aw / 2 - 0.10]) {
+      box(M.wood, x, 1.075, outerZ - 0.10, 0.10, 2.15, 0.10);
+      box(M.stone, x, 0.03, outerZ - 0.10, 0.13, 0.06, 0.13);
     }
-    for (const x of [ex - aw / 2 + 0.12, ex + aw / 2 - 0.12]) box(M.wood, x, 2.21, centerZ, 0.11, 0.09, depth);
+  } else {
+    for (const x of [ex - aw * 0.35, ex + aw * 0.35]) rod(M.brand, [x, y - 0.20, bodyFront + 0.02], [x, y - 0.067, bodyFront + 0.36], 0.017);
   }
 }
 
 function streetDetails(S, row, signMat) {
-  const { W, D, entry, M, kids, tall } = S, ex = entry.x;
-  const lineZ = D / 2 - 0.49;
-  garmentRack(M, ex - 1.48, lineZ, !kids);
-  bench(M, ex + 0.95, lineZ - 0.03);
-  recyclingBin(M, ex + 1.83, lineZ - 0.01);
-  plant(M, ex - W * 0.41, lineZ - 0.02, 0.92);
-  plant(M, ex + W * 0.41, lineZ - 0.02, 0.88);
-  // A small wall-mounted sale card sits beside the door, clear of the glass and the canopy sign.
-  const front = entry.z - (tall ? 0.78 : 0.72);
-  box(M.brand, ex + 1.93, 1.72, front + 0.04, 0.48, 0.40, 0.07);
-  atlasDecal(signMat, ex + 1.93, 1.72, front + 0.079, 0.42, 0.34, '+z', [264, 124, 120, 124], 512, 256);
+  const { D, entry, M, kids, tall, bodyW, front } = S, ex = entry.x;
+  garmentRack(M, ex - bodyW * 0.32, front + 0.58, !kids);
+  bench(M, ex + 1.10, D / 2 - 0.35);
+  recyclingBin(M, ex + bodyW / 2 - 0.18, D / 2 - 0.25);
+  plant(M, ex - bodyW / 2 + 0.12, D / 2 - 0.25, 0.76);
+  plant(M, ex + bodyW / 2 - 0.23, front + 0.25, 0.68);
+  const cardX = ex + bodyW * 0.37;
+  box(M.brand, cardX, 1.77, front + 0.04, 0.35, 0.27, 0.07);
+  atlasDecal(signMat, cardX, 1.77, front + 0.081, 0.30, 0.22, '+z', [264, 124, 120, 124], 512, 256);
+  if (tall && !kids) {
+    // A side rack distinguishes the larger sports shop without extending the footprint.
+    const right = ex + bodyW / 2;
+    for (const z of [front - 0.40, front - 0.74]) {
+      box(M.metal, right + 0.26, 0.21, z, 0.07, 0.42, 0.06);
+      box(M.metal, right + 0.26, 0.44, z, 0.07, 0.04, 0.06);
+    }
+    box(M.metal, right + 0.26, 0.46, front - 0.57, 0.07, 0.04, 0.40);
+  }
 }
 
 export async function makeKids(row) { return makeShop(row, 'kids'); }

@@ -4,8 +4,8 @@ import { PALETTE as P, roofTexture, woodTexture, drawing } from '../../style.mjs
 const linear = (c) => [...c.map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }), 1];
 const mix = (a, b, t) => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
 const B = (m, x, y, z, w, h, d, options) => box(m, x, y, z, w, h, d, options);
-const C = (m, x, y, z, r, h, axis = 'y', seg = 10) => cylinder(m, x, y, z, r, h, { axis, seg, res: 0.12 });
-const soft = (m, x, y, z, w, h, d, r = 0.02) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 0.16 });
+const C = (m, x, y, z, r, h, axis = 'y', seg = 10) => cylinder(m, x, y, z, r, h, { axis, seg, res: 10 });
+const soft = (m, x, y, z, w, h, d, r = 0.02) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 10 });
 
 let sharedTextures;
 async function getTextures() {
@@ -66,8 +66,8 @@ function hipRoof(M, x, y, zFront, zBack, width, peakY) {
   surface(M.roof, [[eR, y, zBack], [eL, y, zBack], [rL, peakY, ridgeZ], [rR, peakY, ridgeZ]]);
   surface(M.roof, [[eL, y, zBack], [eL, y, zFront], [rL, peakY, ridgeZ]]);
   surface(M.roof, [[eR, y, zFront], [eR, y, zBack], [rR, peakY, ridgeZ]]);
-  for (const z of [zFront, zBack]) B(M.roofEdge, x, y - 0.015, z, width, 0.12, 0.09);
-  for (const s of [-1, 1]) B(M.roofEdge, x + s * (half - 0.035), y - 0.015, ridgeZ, 0.09, 0.12, run);
+  for (const z of [zFront, zBack]) B(M.roofEdge, x, y, z, width, 0.12, 0.10);
+  for (const s of [-1, 1]) B(M.roofEdge, x + s * half, y, ridgeZ, 0.10, 0.12, run);
 }
 
 function frontWindow(M, x, y, z, w, h, kind, variant, upper = false) {
@@ -124,6 +124,11 @@ function sideWindow(M, wallX, y, z, kind, variant) {
 function door(M, row, front, canopyY, panel) {
   const { x, z } = row.entrance, bottom = 0.15, top = canopyY - 0.24, height = top - bottom, centerY = (top + bottom) / 2;
   const leafZ = z - 0.045;
+  // The catalog entrance is on the porch. Connect its jambs and lintel back
+  // to the original recessed shop wall instead of leaving a floating door.
+  const revealD = leafZ - front, revealZ = (leafZ + front) / 2;
+  for (const s of [-1, 1]) B(M.trim, x + s * 0.42, centerY, revealZ, 0.07, height + 0.10, revealD);
+  B(M.trim, x, top + 0.02, revealZ, 0.91, 0.07, revealD);
   B(M.trim, x, centerY, leafZ, 0.91, height + 0.1, 0.10);
   B(M.door, x, centerY, leafZ + 0.009, 0.77, height, 0.085);
   for (const s of [-1, 1]) B(M.wood, x + s * 0.31, centerY, z + 0.012, 0.027, height - 0.09, 0.022);
@@ -191,35 +196,45 @@ function streetDetails(M, row, front, shellX, shellW, variant, kind) {
 
 function rearAndUtilities(M, row, shellX, shellW, shellD, back, variant, kind, tall) {
   const sideX = shellX + shellW / 2;
-  const serviceX = shellX + shellW * 0.28;
-  const rearDoorZ = back + 0.025;
-  B(M.trim, serviceX, 0.95, rearDoorZ, 0.78, 1.55, 0.10);
-  B(M.door, serviceX, 0.92, back + 0.02, 0.64, 1.42, 0.07);
-  B(M.brass, serviceX + 0.23, 0.96, back + 0.01, 0.035, 0.1, 0.025);
-  B(M.stone, serviceX, 0.06, back - 0.06, 0.84, 0.12, 0.08);
+  const serviceX = shellX - shellW * 0.29;
+  // Original rear door: 65 x 145 cm, on the negative-x end of the rear
+  // wall. Its leaf and battens project outward beyond the cream surround.
+  B(M.trim, serviceX, 0.965, back - 0.040, 0.81, 1.57, 0.08);
+  B(M.rearDoor, serviceX, 0.905, back - 0.105, 0.65, 1.45, 0.06);
+  for (const s of [-1, 0, 1]) B(M.wood, serviceX + s * 0.195, 0.905, back - 0.144, 0.018, 1.25, 0.012);
+  C(M.gold, serviceX - 0.1885, 0.9225, back - 0.180, 0.027, 0.054, 'z', 8);
+  B(M.stone, serviceX, 0.055, back - 0.155, 0.84, 0.11, 0.17);
   const acW = Math.min(0.70, shellW * 0.14);
-  const acX = variant && tall ? sideX + 0.06 : serviceX + 0.42 + acW / 2;
+  const acX = variant && tall ? sideX + 0.06 : serviceX + 0.55 + acW / 2;
   if (variant && tall) {
     soft(M.trim, acX, 1.24, row.entrance.z - 0.92, 0.12, 0.48, 0.64, 0.025);
     C(M.metal, acX + 0.066, 1.24, row.entrance.z - 0.92, 0.14, 0.02, 'x', 12);
     for (let i = 0; i < 4; i++) B(M.metal, acX + 0.066, 1.10 + i * 0.075, row.entrance.z - 0.92, 0.012, 0.018, 0.42);
   } else {
-    soft(M.trim, acX, 1.28, back - 0.03, acW, 0.42, 0.12, 0.025);
-    C(M.metal, acX - acW * 0.17, 1.28, back - 0.085, Math.min(0.13, acW * 0.19), 0.018, 'z', 12);
-    for (let i = 0; i < 4; i++) B(M.metal, acX + acW * 0.28, 1.16 + i * 0.07, back - 0.085, acW * 0.25, 0.016, 0.012);
+    soft(M.trim, acX, 1.28, back - 0.06, acW, 0.42, 0.12, 0.025);
+    C(M.metal, acX - acW * 0.17, 1.28, back - 0.132, Math.min(0.13, acW * 0.19), 0.018, 'z', 12);
+    for (let i = 0; i < 4; i++) B(M.metal, acX + acW * 0.28, 1.16 + i * 0.07, back - 0.132, acW * 0.25, 0.016, 0.012);
   }
   // A slim drainpipe follows the right rear corner without changing the silhouette.
-  const pipeX = sideX - 0.055, pipeZ = back + 0.13, pipeTop = tall ? 4.02 : 2.55;
+  const pipeX = sideX - 0.055, pipeZ = back - 0.025, pipeTop = tall ? 4.13 : 2.63;
   C(M.pipe, pipeX, (pipeTop + 0.12) / 2, pipeZ, 0.025, pipeTop - 0.12, 'y', 8);
   for (const y of [0.28, 1.32, pipeTop - 0.15]) B(M.metal, pipeX, y, pipeZ, 0.08, 0.035, 0.08);
-  if (!tall) C(M.metal, shellX + shellW * 0.31, 2.90, row.entrance.z - 1.05, 0.06, 0.24, 'y', 8);
+  if (!tall) {
+    const vx = shellX + shellW * 0.31, vz = back + 0.60;
+    const roofHalfW = (row.w - 0.10) / 2, roofHalfD = (shellD + 0.40) / 2;
+    const roofY = 2.63 + 0.70 * Math.min(1 - Math.abs(vz - (back + shellD / 2)) / roofHalfD,
+      (roofHalfW - Math.abs(vx)) / (roofHalfW / 2));
+    C(M.metal, vx, roofY + 0.09, vz, 0.06, 0.24, 'y', 8);
+    C(M.roofEdge, vx, roofY + 0.21, vz, 0.10, 0.035, 'y', 8);
+  }
   void shellD; void kind;
 }
 
-function upperRoofRoom(M, row) {
-  const x = row.entrance.x - row.w * 0.22, z = -row.d * 0.245;
-  const roomW = Math.min(2.65, row.w * 0.39), roomD = Math.min(2.32, row.d * 0.46);
-  const roofW = roomW + 0.28, roofD = Math.min(roomD + 0.24, 2 * (z + row.d / 2) - 0.01), baseY = 4.20, eaveY = 4.96;
+function upperRoofRoom(M, row, shellX, shellW, shellD, back) {
+  const x = shellX - shellW * 0.25, z = back + shellD * 0.30;
+  const roomW = shellW * 0.36, roomD = shellD * 0.55;
+  const roofW = roomW + 0.40, roofD = roomD + 0.40, baseY = 4.30, eaveY = 4.95;
+  B(M.stone, x, 4.22, z, roomW + 0.15, 0.16, roomD + 0.15);
   B(M.wall, x, (baseY + eaveY) / 2, z, roomW, eaveY - baseY, roomD);
   B(M.trim, x, 4.31, z + roomD / 2 + 0.018, roomW, 0.08, 0.04);
   B(M.trim, x, 4.31, z - roomD / 2 - 0.018, roomW, 0.08, 0.04);
@@ -227,13 +242,12 @@ function upperRoofRoom(M, row) {
   B(M.trim, x, paneY, frontZ + 0.025, 0.58, 0.40, 0.06);
   B(M.glass, x, paneY, frontZ + 0.06, 0.46, 0.27, 0.018);
   for (let i = 0; i < 4; i++) B(M.wood, x, paneY - 0.095 + i * 0.06, frontZ + 0.077, 0.45, 0.018, 0.012);
-  const slab = 0.004;
-  let ridgeY = row.h;
-  for (let i = 0; i < 3; i++) ridgeY = row.h - (slab / 2) * (roofD / 2) / Math.hypot(roofD / 2, ridgeY - eaveY);
-  prism(M.roof, M.gable, x, eaveY, z, roofW, roofD, ridgeY - eaveY, { ridge: 'x', slab, uv: 1.5, res: 0.9 });
+  prism(M.roof, M.gable, x, eaveY, z, roofW, roofD, 0.70, { ridge: 'x', slab: 0.08, uv: 1.5, res: 0 });
+  for (const s of [-1, 1]) B(M.roofEdge, x, 4.90, z + s * roofD / 2, roofW, 0.12, 0.09);
+  C(M.roofEdge, x, row.h - 0.05, z, 0.05, roofW, 'x', 10);
   // Rooftop water tank on the open side of the roof deck.
   const tx = Math.min(row.w / 2 - 0.48, row.entrance.x + row.w * 0.27), tz = 0.32;
-  for (const s of [-1, 1]) B(M.metal, tx + s * 0.16, 4.33, tz, 0.045, 0.26, 0.34);
+  for (const s of [-1, 1]) B(M.metal, tx + s * 0.16, 4.335, tz, 0.045, 0.15, 0.34);
   C(M.tank, tx, 4.57, tz, 0.27, 0.48, 'y', 12);
   for (const y of [4.37, 4.77]) C(M.trim, tx, y, tz, 0.282, 0.035, 'y', 12);
   C(M.metal, tx, 4.83, tz, 0.13, 0.06, 'y', 10);
@@ -242,10 +256,10 @@ function upperRoofRoom(M, row) {
 export default async function make(row) {
   const short = row.short || row.id || '';
   const variant = short.includes('-b-'), kind = short.includes('-11-') ? 'accessories' : 'hat';
-  const tall = variant, front = row.entrance.z - (variant ? 0.27 : 0.02);
-  const back = variant ? -row.d / 2 + 0.10 : -row.d / 2 + 0.17;
-  const shellX = variant ? row.entrance.x : 0.06;
-  const shellW = row.w - (variant ? 0.275 : 0.23), shellD = front - back;
+  const tall = variant, front = row.entrance.z - (variant ? 0.90 : 0.65);
+  const back = -row.d / 2 + 0.25;
+  const shellX = variant ? row.entrance.x : 0;
+  const shellW = row.w - (variant ? 0.775 : 0.50), shellD = front - back;
   const shellZ = (front + back) / 2;
   const palette = kind === 'hat'
     ? (variant ? { wall: mix(P.sky, P.teal, 0.16), awning: P.clay, accent: P.teal, door: mix(P.navy, P.teal, 0.25) } : { wall: mix(P.cream, P.sand, 0.10), awning: P.sage, accent: P.teal, door: mix(P.navy, P.teal, 0.28) })
@@ -258,7 +272,11 @@ export default async function make(row) {
     add('wall', palette.wall); add('innerWall', mix(P.ivory, P.cream, 0.25)); add('trim', P.ivory);
     add('stone', P.sand); add('roof', null, 0); add('roofEdge', P.navy);
     add('flatRoof', mix(P.navy, P.warmGrey, 0.12)); add('wood', null, 1);
-    add('glass', [146, 207, 198]); add('door', palette.door); add('awning', palette.awning); add('awningStripe', P.ivory);
+    M.glass = materials.push({ name: 'Original clean green glass', color: [0.34670, 0.62396, 0.55834, 1] }) - 1;
+    add('door', palette.door);
+    M.rearDoor = materials.push({ name: 'Original dark green service door', color: [0.13843, 0.26225, 0.22697, 1] }) - 1;
+    M.awning = materials.push({ name: 'Original canopy colour', color: variant ? [0.48515, 0.15896, 0.08866, 1] : [0.28315, 0.36625, 0.18116, 1] }) - 1;
+    add('awningStripe', P.ivory);
     add('signBase', palette.accent); add('signInk', P.ivory); add('labels', null, 2);
   add('brass', P.brass); add('gold', mix(P.brass, P.peach, 0.12)); add('metal', mix(P.steel, P.warmGrey, 0.20));
   add('pipe', mix(P.steel, P.warmGrey, 0.4)); add('peach', P.peach); add('teal', P.teal); add('navy', P.navy);
@@ -266,21 +284,19 @@ export default async function make(row) {
   add('light', P.butter); add('dark', P.charcoal); add('tank', mix(P.sky, P.ivory, 0.3)); add('gable', palette.wall);
 
   if (!variant) {
-    B(M.stone, shellX, 0.17, shellZ, shellW + 0.08, 0.18, shellD + 0.08);
+    B(M.stone, shellX, 0.10, shellZ, shellW + 0.15, 0.16, shellD + 0.15);
     B(M.wall, shellX, 1.405, shellZ, shellW, 2.45, shellD);
     for (const s of [-1, 1]) B(M.trim, shellX + s * (shellW / 2 - 0.04), 1.40, front + 0.015, 0.08, 2.38, 0.035);
-    const roofFront = front - 0.43, roofBack = -row.d / 2 + 0.05;
+    const roofFront = front + 0.20, roofBack = back - 0.20;
     hipRoof(M, 0, 2.63, roofFront, roofBack, row.w - 0.10, row.h);
-    // The original's narrow rear eave strip stays separate from the broad hipped roof.
-    B(M.roofEdge, 0, 2.63, -row.d / 2 + 0.05, row.w - 0.10, 0.12, 0.10);
-    const canopyY = 2.19, canopyD = 0.58, porchZ = row.d / 2;
-    B(M.awning, 0, canopyY, porchZ - canopyD / 2, row.w, 0.14, canopyD);
+    const canopyY = 2.015, canopyD = 0.90, canopyW = row.w - 0.30, porchZ = row.d / 2;
+    B(M.awning, 0, canopyY, porchZ - canopyD / 2, canopyW, 0.13, canopyD);
     for (let i = 0; i < 14; i++) if (i % 2 === 0) {
-      const sw = row.w / 14;
-      B(M.awningStripe, -row.w / 2 + sw * (i + 0.5), canopyY + 0.076, porchZ - canopyD / 2, sw * 0.72, 0.012, canopyD - 0.06);
-      B(M.awningStripe, -row.w / 2 + sw * (i + 0.5), canopyY - 0.015, porchZ - 0.035, sw * 0.72, 0.13, 0.025);
+      const sw = canopyW / 14;
+      B(M.awningStripe, -canopyW / 2 + sw * (i + 0.5), canopyY + 0.071, porchZ - canopyD / 2, sw * 0.52, 0.012, canopyD - 0.06);
+      B(M.awningStripe, -canopyW / 2 + sw * (i + 0.5), canopyY - 0.015, porchZ - 0.018, sw * 0.52, 0.10, 0.025);
     }
-    sign(M, 0.06, 2.50, front, Math.min(1.65, row.w * 0.35), kind === 'hat' ? 0 : 2);
+    sign(M, 0, 2.545, front, Math.min(1.65, row.w * 0.35), kind === 'hat' ? 0 : 2);
     const windowW = shellW * 0.25;
     for (const s of [-1, 1]) frontWindow(M, shellX + s * shellW * 0.28, 1.32, front, windowW, 1.02, kind, false);
     const sideX = shellX + shellW / 2;
@@ -289,22 +305,27 @@ export default async function make(row) {
     streetDetails(M, row, front, shellX, shellW, false, kind);
     rearAndUtilities(M, row, shellX, shellW, shellD, back, false, kind, false);
   } else {
-    const deckY = 4.15, bodyTop = 4.12;
-    B(M.stone, shellX, 0.16, shellZ, shellW, 0.16, shellD);
+    const deckY = 4.195, bodyTop = 4.13;
+    B(M.stone, shellX, 0.10, shellZ, shellW + 0.15, 0.16, shellD + 0.15);
     B(M.wall, shellX, (0.15 + bodyTop) / 2, shellZ, shellW, bodyTop - 0.15, shellD);
-    B(M.flatRoof, 0, deckY, 0, row.w, 0.12, row.d);
+    B(M.flatRoof, shellX, deckY, shellZ, shellW + 0.40, 0.13, shellD + 0.40);
     for (const s of [-1, 1]) {
-      B(M.trim, 0, 4.29, s * (row.d / 2 - 0.06), row.w, 0.22, 0.12);
-      B(M.trim, s * (row.w / 2 - 0.06), 4.29, 0, 0.12, 0.22, row.d - 0.12);
+      B(M.trim, shellX, 4.27, shellZ + s * (shellD / 2 + 0.20), shellW + 0.40, 0.28, 0.10);
+      B(M.trim, shellX + s * (shellW / 2 + 0.20), 4.27, shellZ, 0.10, 0.28, shellD + 0.40);
     }
-    const canopyY = 2.22, canopyD = 0.84, porchZ = row.d / 2;
-    B(M.awning, 0, canopyY, porchZ - canopyD / 2, row.w, 0.16, canopyD);
+    const canopyY = 2.215, canopyD = 1.35, canopyW = shellW + 0.45, porchZ = row.d / 2;
+    B(M.awning, shellX, canopyY, porchZ - canopyD / 2, canopyW, 0.13, canopyD);
+    // Keep the original right-hand canopy wing. Adjacent slabs meet without
+    // overlapping top faces at the L-shaped corner.
+    const sideX = shellX + shellW / 2, sideBack = back - 0.125, sideFront = front - 0.025;
+    B(M.awning, sideX + 0.20, canopyY, (sideBack + sideFront) / 2, 0.65, 0.13, sideFront - sideBack);
+    B(M.awning, sideX + 0.375, canopyY, front + 0.0625, 0.30, 0.13, 0.175);
     for (let i = 0; i < 16; i++) if (i % 2 === 0) {
-      const sw = row.w / 16;
-      B(M.awningStripe, -row.w / 2 + sw * (i + 0.5), canopyY + 0.087, porchZ - canopyD / 2, sw * 0.75, 0.012, canopyD - 0.08);
-      B(M.awningStripe, -row.w / 2 + sw * (i + 0.5), canopyY - 0.018, porchZ - 0.04, sw * 0.75, 0.15, 0.025);
+      const sw = canopyW / 16;
+      B(M.awningStripe, shellX - canopyW / 2 + sw * (i + 0.5), canopyY + 0.071, porchZ - canopyD / 2, sw * 0.60, 0.012, canopyD - 0.08);
+      B(M.awningStripe, shellX - canopyW / 2 + sw * (i + 0.5), canopyY - 0.018, porchZ - 0.018, sw * 0.60, 0.10, 0.025);
     }
-    for (const s of [-1, 1]) B(M.wood, s * (row.w / 2 - 0.075), 1.16, porchZ - 0.075, 0.15, 2.32, 0.15);
+    for (const s of [-1, 1]) B(M.wood, shellX + s * (shellW / 2 + 0.125), 1.075, porchZ - 0.10, 0.10, 2.15, 0.10);
     sign(M, shellX, 2.72, front, Math.min(1.65, row.w * 0.31), kind === 'hat' ? 1 : 3);
     const windowW = Math.min(1.38, shellW * 0.22);
     for (const s of [-1, 1]) frontWindow(M, shellX + s * shellW * 0.30, 1.30, front, windowW, 1.0, kind, true);
@@ -317,7 +338,7 @@ export default async function make(row) {
     door(M, row, front, canopyY, kind === 'hat' ? 1 : 3);
     streetDetails(M, row, front, shellX, shellW, true, kind);
     rearAndUtilities(M, row, shellX, shellW, shellD, back, true, kind, true);
-    upperRoofRoom(M, row);
+    upperRoofRoom(M, row, shellX, shellW, shellD, back);
   }
   return { materials, textures: await getTextures(), bake: { strength: 0.15 } };
 }
