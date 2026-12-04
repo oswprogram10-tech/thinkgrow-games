@@ -1,5 +1,5 @@
 import { box, roundedBox, cylinder, decal, transform, allParts } from '../../kit.mjs';
-import { PALETTE as P, roofTexture, brickTexture, drawing } from '../../style.mjs';
+import { PALETTE as P, brickTexture, drawing } from '../../style.mjs';
 
 const mix = (a, b, t) => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
 const lin = (v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -25,7 +25,6 @@ async function bundleTextures() {
     return `<g transform="translate(${x},${y})"><rect width="128" height="64" fill="${bg}"/><rect x="3" y="3" width="122" height="58" rx="4" fill="none" stroke="#f6e9c9" stroke-width="2"/><text x="64" y="41" text-anchor="middle" font-family="WenQuanYi Zen Hei,Noto Sans CJK KR,sans-serif" font-size="${t.length > 4 ? 17 : 20}" fill="#fff8e8">${t}</text></g>`;
   }).join('')}</svg>`;
   textureCache = [
-    await roofTexture([100, 137, 141], { rows: 4, seed: 125, size: 256 }),
     await brickTexture([184, 126, 100], { rows: 9, mortar: [233, 220, 195], seed: 125, size: 128 }),
     await drawing(signSvg, 512, 256),
   ];
@@ -115,25 +114,30 @@ function windowUnit(F, M, u, y, w, h, badgeIndex = 2, exhibit = false) {
 }
 
 function doorUnit(F, M, width = 1.02, height = 2.18, setback = 0) {
-  // A real, inset leaf, glazed upper panel, jambs, push rail and stone step.
+  // A real, inset double leaf with separate glazed lights, jambs, push rail and stone step.
   const z = (v) => v + setback;
   F.box(M.trim, -width / 2 - 0.045, height / 2 + 0.05, z(0.055), 0.085, height, 0.12);
   F.box(M.trim, width / 2 + 0.045, height / 2 + 0.05, z(0.055), 0.085, height, 0.12);
   F.box(M.trim, 0, height + 0.05, z(0.055), width + 0.18, 0.10, 0.12);
-  F.round(M.door, 0, height / 2, z(-0.015), width, height, 0.085, 0.018);
-  F.box(M.glass, 0, height * 0.70, z(0.039), width * 0.68, height * 0.37, 0.015);
-  F.box(M.frame, 0, height * 0.70, z(0.052), 0.035, height * 0.36, 0.025);
-  F.box(M.brass, width * 0.32, height * 0.43, z(0.044), 0.035, 0.26, 0.035);
+  const leafW = width / 2 - 0.012;
+  for (const s of [-1, 1]) {
+    const x = s * width / 4;
+    F.round(M.door, x, height / 2, z(-0.015), leafW, height, 0.085, 0.018);
+    F.box(M.glass, x, height * 0.70, z(0.039), leafW * 0.68, height * 0.37, 0.015);
+    F.box(M.frame, x, height * 0.70, z(0.052), 0.028, height * 0.36, 0.025);
+    for (const sY of [-1, 1]) F.box(M.frame, x, height * 0.70 + sY * height * 0.19, z(0.052), leafW * 0.68, 0.026, 0.025);
+    F.box(M.brass, x - s * leafW * 0.36, height * 0.43, z(0.054), 0.026, 0.22, 0.035);
+  }
   F.box(M.brass, 0, height * 0.34, z(0.047), width * 0.72, 0.045, 0.03);
   F.box(M.stone, 0, 0.075, z(0.02), width + 0.34, 0.15, 0.20);
   F.box(M.dark, width * 0.72, height * 0.86, z(0.06), 0.10, 0.19, 0.07);
   F.round(M.light, width * 0.72, height * 0.86, z(0.085), 0.065, 0.13, 0.045, 0.012);
 }
 
-function signboard(F, M, variant, y, w = 2.75) {
-  F.round(M.trim, 0, y, 0.105, w + 0.12, 0.52, 0.13, 0.035);
-  F.box(M.signBacking, 0, y, 0.18, w, 0.43, 0.022);
-  F.decal(M.sign, 0, y, 0.193, w - 0.06, 0.39, [variant * 256, 0, 256, 128]);
+function signboard(F, M, variant, y, w = 2.75, zOffset = 0.105) {
+  F.round(M.trim, 0, y, zOffset, w + 0.12, 0.52, 0.13, 0.035);
+  F.box(M.signBacking, 0, y, zOffset + 0.075, w, 0.43, 0.022);
+  F.decal(M.sign, 0, y, zOffset + 0.088, w - 0.06, 0.39, [variant * 256, 0, 256, 128]);
 }
 
 function numberPlate(F, M, variant, u, y) {
@@ -187,17 +191,17 @@ function bikeRack(M, x, z) {
 
 function materialsFor(variant) {
   const walls = variant === 0 ? mix(P.cream, P.butter, 0.22) : mix(P.mint, P.sky, 0.34);
-  const door = variant === 0 ? mix(P.teal, P.navy, 0.12) : mix(P.navy, P.teal, 0.18);
+  const door = variant === 0 ? mix(P.teal, P.navy, 0.58) : mix(P.navy, P.teal, 0.18);
   const mats = [
     { name: variant ? 'B pastel blue-green museum render' : 'A warm cream museum render', color: rgba(walls) },
     { name: 'sandstone threshold', color: rgba(P.sand) },
     { name: 'warm ivory trim', color: rgba(P.ivory) },
-    { name: 'slate teal roof tile', texture: 0 },
+    { name: 'plain blue slate roof', color: rgba([92, 119, 124]) },
     { name: 'clean flat blue-green glazing', color: rgba([128, 190, 189]) },
     { name: 'jade window frames', color: rgba(P.teal) },
     { name: 'deep sign and recess', color: rgba(P.navy) },
-    { name: 'terracotta brick plinth', texture: 1 },
-    { name: 'Korean museum sign artwork', texture: 2 },
+    { name: 'terracotta brick plinth', texture: 0 },
+    { name: 'Korean museum sign artwork', texture: 1 },
     { name: 'oak bench and exhibit shelf', color: rgba(P.sand) },
     { name: 'painted steel details', color: rgba(mix(P.warmGrey, P.charcoal, 0.12)) },
     { name: 'mint fascia and green details', color: rgba(variant ? P.peach : P.mint) },
@@ -211,11 +215,12 @@ function materialsFor(variant) {
     { name: 'signboard backing', color: rgba(variant ? P.clay : P.teal) },
     { name: 'brass push bar', color: rgba(P.brass) },
     { name: 'flower accents', color: rgba(variant ? P.butter : P.blush) },
-    { name: 'flat slate roof and pavilion cap', color: rgba([92, 123, 126]) },
+    { name: 'flat slate roof and pavilion cap', color: rgba([92, 119, 124]) },
   ];
   const M = { wall: 0, stone: 1, trim: 2, roof: 3, glass: 4, frame: 5, dark: 6, brick: 7, sign: 8, wood: 9, metal: 10,
     accent: 11, leaf: 12, leafLight: 13, light: 14, soil: 15, display: 16, door: 17, roofEdge: 18, signBacking: 19, brass: 20,
     flower: 21, pot: 11, roofFlat: 22 };
+  M.roof = M.roofFlat;
   return { mats, M };
 }
 
@@ -257,12 +262,11 @@ function buildA(row, M) {
   for (const u of [-1.45, 1.45]) windowUnit(face(-wallW / 2, midZ, -90), M, u, 1.50, 1.10, 0.94, 4);
 
   // Deep front porch, full-width original canopy, and its four square support posts.
-  const canopyZ = d / 2 - 0.38, canopyY = 2.63;
-  box(M.accent, 0, canopyY, canopyZ, w - 0.45, 0.15, 0.76);
-  box(M.trim, 0, canopyY - 0.095, canopyZ, w - 0.48, 0.045, 0.76);
-  for (let i = -3; i <= 3; i++) box(i % 2 ? M.trim : M.accent, i * (w - 0.8) / 7, canopyY + 0.08, canopyZ, 0.075, 0.012, 0.66);
+  const canopyZ = d / 2 - 0.38, canopyY = 2.82;
+  box(M.trim, 0, canopyY, canopyZ, w - 0.45, 0.28, 0.76);
+  box(M.stone, 0, canopyY - 0.17, canopyZ, w - 0.52, 0.045, 0.76);
   for (const x of [-3.48, -1.62, 1.62, 3.48]) {
-    box(M.trim, x, 1.34, canopyZ + 0.25, 0.13, 2.58, 0.13);
+    box(M.trim, x, 1.38, canopyZ + 0.25, 0.13, 2.60, 0.13);
     box(M.stone, x, 0.12, canopyZ + 0.25, 0.24, 0.24, 0.23);
   }
   // Short side returns make the porch read as the source's sheltered entrance, not a floating door.
@@ -273,7 +277,7 @@ function buildA(row, M) {
 
   // The Korean fascia sign, number plate, open-hours badge and service lamp touch the facade.
   const F = face(0, front);
-  signboard(F, M, 0, 2.50, 2.84);
+  signboard(F, M, 0, 2.82, 2.84, d / 2 - front - 0.10);
   numberPlate(F, M, 0, 3.12, 2.30);
   F.decal(M.sign, -3.00, 2.24, 0.12, 0.66, 0.26, [128, 128, 128, 64]);
   F.box(M.dark, 3.20, 2.36, 0.07, 0.13, 0.23, 0.10);
@@ -282,6 +286,7 @@ function buildA(row, M) {
   // Rain chain and original low hip silhouette. All roof edges terminate at the catalogue box.
   hipRoof(M, 0, 0, w, d, roofEave, h);
   for (const x of [-wallW / 2 + 0.10, wallW / 2 - 0.10]) drainPipe(M, x, back + 0.10, wallTop, x < 0 ? -1 : 1);
+  airConditioner(face(0, back + 0.18, 180), M, 0, 2.10);
   const ventX = w * 0.31, roofAtVent = roofEave + (h - roofEave) * (1 - (Math.abs(ventX) - (w - d) / 2) / (w / 2 - (w - d) / 2));
   cylinder(M.metal, ventX, roofAtVent - 0.12, -0.25, 0.09, 0.26, { seg: 8, res: 0.25 });
   box(M.metal, ventX, roofAtVent + 0.015, -0.25, 0.25, 0.045, 0.24);
@@ -325,32 +330,31 @@ function buildB(row, M) {
   const pavilionW = 4.25, pavilionD = 3.95, pavilionZ = -1.10, pavilionFront = pavilionZ + pavilionD / 2, pavilionBack = pavilionZ - pavilionD / 2;
   box(M.stone, 0, 4.10, pavilionZ, pavilionW + 0.12, 0.14, pavilionD + 0.12);
   const roofOpen = [{ u: -1.30, y: 4.54, w: 1.00, h: 0.55 }, { u: 1.30, y: 4.54, w: 1.00, h: 0.55 }];
-  wallGrid(face(0, pavilionFront), M, pavilionW, 4.17, 5.19, roofOpen, 0.18);
-  wallGrid(face(0, pavilionBack, 180), M, pavilionW, 4.17, 5.19, roofOpen, 0.18);
-  const upperSide = [{ u: 0, y: 4.55, w: 1.34, h: 0.56 }];
-  wallGrid(face(pavilionW / 2, pavilionZ, 90), M, pavilionD, 4.17, 5.19, upperSide, 0.18);
-  wallGrid(face(-pavilionW / 2, pavilionZ, -90), M, pavilionD, 4.17, 5.19, upperSide, 0.18);
-  for (const u of [-1.30, 1.30]) windowUnit(face(0, pavilionFront), M, u, 4.54, 1.00, 0.55, 6, true);
-  for (const u of [-1.30, 1.30]) windowUnit(face(0, pavilionBack, 180), M, u, 4.54, 1.00, 0.55, 6);
-  for (const u of [-0.45, 0.45]) windowUnit(face(pavilionW / 2, pavilionZ, 90), M, u, 4.55, 0.56, 0.55, 6);
-  for (const u of [-0.45, 0.45]) windowUnit(face(-pavilionW / 2, pavilionZ, -90), M, u, 4.55, 0.56, 0.55, 6);
-  box(M.roofFlat, 0, 5.27, pavilionZ, pavilionW + 0.16, 0.16, pavilionD + 0.16);
-  box(M.roofEdge, 0, 5.18, pavilionZ + pavilionD / 2 + 0.035, pavilionW + 0.16, 0.045, 0.07);
-  box(M.roofEdge, 0, 5.18, pavilionZ - pavilionD / 2 - 0.035, pavilionW + 0.16, 0.045, 0.07);
-  box(M.roofEdge, pavilionW / 2 + 0.045, 5.18, pavilionZ, 0.07, 0.045, pavilionD + 0.16);
-  box(M.roofEdge, -pavilionW / 2 - 0.045, 5.18, pavilionZ, 0.07, 0.045, pavilionD + 0.16);
+  wallGrid(face(0, pavilionFront), M, pavilionW, 4.17, 4.65, roofOpen, 0.18);
+  wallGrid(face(0, pavilionBack, 180), M, pavilionW, 4.17, 4.65, roofOpen, 0.18);
+  const upperSide = [{ u: 0, y: 4.40, w: 1.34, h: 0.44 }];
+  wallGrid(face(pavilionW / 2, pavilionZ, 90), M, pavilionD, 4.17, 4.65, upperSide, 0.18);
+  wallGrid(face(-pavilionW / 2, pavilionZ, -90), M, pavilionD, 4.17, 4.65, upperSide, 0.18);
+  for (const u of [-1.30, 1.30]) windowUnit(face(0, pavilionFront), M, u, 4.40, 1.00, 0.44, 6, true);
+  for (const u of [-1.30, 1.30]) windowUnit(face(0, pavilionBack, 180), M, u, 4.40, 1.00, 0.44, 6);
+  for (const u of [-0.45, 0.45]) windowUnit(face(pavilionW / 2, pavilionZ, 90), M, u, 4.40, 0.56, 0.44, 6);
+  for (const u of [-0.45, 0.45]) windowUnit(face(-pavilionW / 2, pavilionZ, -90), M, u, 4.40, 0.56, 0.44, 6);
+  hipRoof(M, 0, pavilionZ, pavilionW + 0.16, pavilionD + 0.16, 4.65, h);
 
   // Full-width covered entry apron, striped soft awning fascia, and four posts as in the original.
-  const canopyDepth = d / 2 - 0.12 - front, canopyY = 3.20;
-  box(M.accent, 0, canopyY, (front + d / 2 - 0.10) / 2, w - 0.55, 0.17, canopyDepth);
-  for (let i = -4; i <= 4; i++) box(i % 2 ? M.trim : M.accent, i * (w - 0.9) / 9, canopyY + 0.094, (front + d / 2 - 0.10) / 2, 0.085, 0.014, canopyDepth - 0.08);
+  const canopyDepth = d / 2 - 0.16 - front, canopyAngle = 10;
+  const canopy = box(M.roofFlat, 0, 0, 0, 3.55, 0.16, canopyDepth);
+  transform(canopy, { rotX: canopyAngle, move: [0, 2.95, front + canopyDepth / 2] });
+  const entablatureZ = front + 0.18, entablatureY = 3.40;
+  box(M.trim, 0, entablatureY, entablatureZ, w - 0.58, 0.36, 0.42);
+  box(M.stone, 0, entablatureY - 0.205, entablatureZ, w - 0.66, 0.05, 0.43);
   for (const x of [-3.75, -1.30, 1.30, 3.75]) {
-    box(M.trim, x, 1.58, d / 2 - 0.66, 0.15, 3.14, 0.15);
-    box(M.stone, x, 0.12, d / 2 - 0.66, 0.26, 0.24, 0.25);
+    box(M.trim, x, 1.62, entablatureZ, 0.15, 3.16, 0.15);
+    box(M.stone, x, 0.12, entablatureZ, 0.26, 0.24, 0.25);
   }
   doorUnit(face(0, front), M, 1.15, 2.18);
   const F = face(0, front);
-  signboard(F, M, 1, 3.02, 3.05);
+  signboard(F, M, 1, 3.62, 3.05, 0.40);
   numberPlate(F, M, 1, 3.20, 2.42);
   F.decal(M.sign, -3.12, 2.54, 0.12, 0.72, 0.27, [128, 128, 128, 64]);
   F.box(M.dark, 3.20, 2.57, 0.07, 0.13, 0.23, 0.10);
