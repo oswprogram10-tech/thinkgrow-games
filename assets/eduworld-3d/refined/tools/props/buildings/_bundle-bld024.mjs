@@ -484,5 +484,7 @@ export default async function makeFactory(row, n) {
   if (n === 13) { rack(m, -4.464, -.01); rollerTable(m, 4.092, .269); extruder(m); }
   if (n === 14) wirePlant(m);
   utilities(m, c, row, n);
-  return { materials, textures: await textures() };
+  // The comparison render showed excessive darkening inside the open factories
+  // with the default .55 bake, especially where tank bands and roof fins meet.
+  return { materials, textures: await textures(), bake: { strength: .15 } };
 }
