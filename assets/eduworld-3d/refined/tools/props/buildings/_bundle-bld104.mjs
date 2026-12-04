@@ -136,6 +136,10 @@ function pipe(m,x,backZ,yTop) {
   cylinder(m.slate,x,yTop/2,backZ-0.055,0.032,yTop,{seg:8,res:10});
   for(const y of [0.35,yTop*0.5,yTop-0.15]) box(m.metal,x,y,backZ-0.033,0.1,0.04,0.065);
   cylinder(m.slate,x,0.065,backZ-0.095,0.032,0.09,{axis:'z',seg:8,res:10});
+  box(m.slate,x,yTop-0.005,backZ-0.055,0.115,0.12,0.1);
+}
+function awningStripes(m,w,front,y,depth) {
+  for(let i=-3;i<=3;i++) box(m.trim,i*w/8,y+0.004,front-depth/2,0.12,0.006,depth-0.09);
 }
 function paneDetails(m,p,index) {
   const s=size(p),at=center(p),axis=s[0]<s[2]?0:2, facing=axis===0?(at[0]>0?'+x':'-x'):(at[2]>0?'+z':'-z');
@@ -165,6 +169,7 @@ function inns(row,m,model,b) {
   const wallZ=row.d/2-1,backZ=-row.d/2+0.245,frontZ=row.d/2;
   const roofY=b?4.43:3.18;
   board(m,[2,2,508,68],0,2.32,wallZ+0.15,1.72,0.29);
+  awningStripes(m,b?4.4344:4.044,frontZ,2.13,1);
   lamp(m,-0.65,1.56,wallZ+0.02);
   board(m,[2,146,124,52],0.75,1.35,wallZ+0.055,0.34,0.18,m.trim);
   sign(m,[258,146,124,52],0,1.27,wallZ+0.166,0.3,0.12);
@@ -179,6 +184,7 @@ function inns(row,m,model,b) {
   bin(m,-row.w/2+0.51,wallZ+0.5);
   pipe(m,-row.w/2+0.42,backZ,roofY-0.08);
   pipe(m,row.w/2-0.42,backZ,roofY-0.08);
+  for(const x of [-row.w/2+0.42,row.w/2-0.42]) cylinder(m.slate,x,roofY-0.08,backZ-0.12,0.032,0.16,{axis:'z',seg:8,res:10});
   ac(m,0.65,b?2.7:2.05,backZ);
   // A small back service door remains a proper framed leaf, sill and light.
   box(m.trim,-0.55,0.98,backZ-0.025,0.88,1.67,0.05);
@@ -202,9 +208,16 @@ function towerRooms(m,tower,b) {
   for(let f=0;f<floors;f++) for(let c=0;c<4;c++) {
     const x=lo[0]+fw*(c+0.5),y=lo[1]+fh*(f+0.5),z=hi[2]+0.006;
     box(m.trim,x-fw*0.33,y,z,0.1,fh*0.69,0.012);
+    box(m.trim,x+fw*0.33,y,z,0.065,fh*0.69,0.012);
+    box(m.trim,x-fw*0.25,y+fh*0.33,z+0.008,fw*0.25,0.055,0.012);
+    box(m.wood,x+fw*0.1,y-fh*0.25,z+0.009,fw*0.43,0.055,0.016);
     if((c+f)%2===0) {
-      box(m.wood,x+fw*0.1,y-fh*0.25,z+0.009,fw*0.43,0.055,0.016);
       box(m.light,x+fw*0.11,y-fh*0.11,z+0.022,0.15,0.2,0.017);
+    } else {
+      for(let book=0;book<3;book++) {
+        const h=0.13+book*0.025;
+        box([m.accent,m.flower,m.light][book],x+fw*0.03+book*0.065,y-fh*0.25+0.03+h/2,z+0.022,0.047,h,0.014);
+      }
     }
   }
   for(const side of [-1,1]) for(let f=0;f<floors;f++) {
@@ -224,6 +237,7 @@ function guesthouses(row,m,model,b) {
   const wallZ=row.d/2-1.4,backZ=-row.d/2+0.25;
   const canopyFront=row.d/2;
   board(m,[2,74,508,68],0,2.36,canopyFront-0.037,b?3.9:3.55,0.35,m.terracotta);
+  awningStripes(m,b?4.3996:4.018,canopyFront,2.28,1.5);
   board(m,[130,146,124,52],0.76,1.4,wallZ+0.05,0.35,0.18,m.trim);
   lamp(m,0.72,1.85,wallZ+0.006);
   sign(m,[258,146,124,52],0,1.28,wallZ+0.069,0.33,0.13);
