@@ -100,6 +100,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const positions = data.parts.flatMap((p) => p.positions), b = bounds(positions);
     console.log(JSON.stringify({ short, KB: +(data.bytes / 1024).toFixed(2), points: data.json.meshes.reduce((n, m) => n + m.primitives.reduce((v, p) => v + data.json.accessors[p.attributes.POSITION].count, 0), 0),
       size: [b.max[0] - b.min[0], b.max[2] - b.min[2], b.max[1] - b.min[1]].map((v) => +v.toFixed(6)), min: b.min, max: b.max, textures: data.json.textures?.length || 0,
-      ...(audit ? {} : { materials: data.json.materials, parts: data.parts.flatMap((p) => detail ? components(p) : [p]).map((p, i) => ({ i, name: p.name, mat: p.material, color: p.sourceColor?.map((v) => +v.toFixed(4)), points: p.positions.length / 3, min: p.box.min.map((v) => +v.toFixed(4)), max: p.box.max.map((v) => +v.toFixed(4)) })) }) }, null, detail ? 1 : 0));
+      ...(audit || detail ? {} : { materials: data.json.materials, parts: data.parts.map((p, i) => ({ i, name: p.name, mat: p.material, points: p.positions.length / 3, min: p.box.min.map((v) => +v.toFixed(4)), max: p.box.max.map((v) => +v.toFixed(4)) })) }) }));
+    if (detail) data.parts.flatMap(components).forEach((p, i) => console.log(JSON.stringify({ i, mat: p.material, color: p.sourceColor.map((v) => +v.toFixed(4)), points: p.positions.length / 3, min: p.box.min.map((v) => +v.toFixed(4)), max: p.box.max.map((v) => +v.toFixed(4)) })));
   }
 }
