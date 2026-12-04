@@ -97,14 +97,14 @@ function gable(M, g) {
   face(M.inside, [[xl, 3.265, zb], [xr, 3.265, zb], [xr, 4.065, cz], [xl, 4.065, cz]], [0, -1 / l, slope / l]);
   for (const [x, side] of [[xl, -1], [xr, 1]]) {
     const v = [[x, 3.23, zb], [x, 3.23, zf], [x, 4.13, cz]];
-    face(M.roof, side > 0 ? v : v.reverse(), [side, 0, 0]);
+    face(M.roof, side > 0 ? v.reverse() : v, [side, 0, 0]);
   }
   for (const z of [zb, zf]) box(M.seam, cx, 3.28, z, rw, 0.12, 0.09);
   // The original hexagonal ridge cap fixes the woodworking A height at 4.1983 m.
   const profile = [[0.05, 4.155], [0.025, 4.1117], [-0.025, 4.1117], [-0.05, 4.155], [-0.025, 4.1983], [0.025, 4.1983]];
   for (let i = 0; i < 6; i++) {
     const a = profile[i], b = profile[(i + 1) % 6], dy = b[1] - a[1], dz = b[0] - a[0], n = Math.hypot(dy, dz);
-    face(M.seam, [[xl, a[1], cz + a[0]], [xr, a[1], cz + a[0]], [xr, b[1], cz + b[0]], [xl, b[1], cz + b[0]]], [0, -dz / n, dy / n]);
+    face(M.seam, [[xl, b[1], cz + b[0]], [xr, b[1], cz + b[0]], [xr, a[1], cz + a[0]], [xl, a[1], cz + a[0]]], [0, dz / n, -dy / n]);
   }
   const angle = Math.atan2(0.8, rd / 2) * 180 / Math.PI;
   for (let x = xl + 0.38; x < xr - 0.2; x += 0.66) for (const side of [-1, 1]) {
@@ -156,8 +156,13 @@ function plant(M, x, z, floor = 0.18, size = 1) {
   cylinder(M.walnut, x, floor + 0.278 * size, z, 0.113 * size, 0.012 * size, { seg: 8, res: 1 });
   box(M.leafDark, x, floor + 0.44 * size, z, 0.025 * size, 0.35 * size, 0.025 * size);
   for (const [dx, dy, dz, a] of [[-0.08, 0.39, 0, -35], [0.07, 0.46, 0.02, 35], [-0.03, 0.57, -0.01, -10]]) {
-    const p = roundedBox(M.leaf, x + dx * size, floor + dy * size, z + dz * size, 0.17 * size, 0.115 * size, 0.075 * size, 0.035 * size, soft);
-    transform(p, { rotZ: a, about: [x + dx * size, floor + dy * size, z + dz * size] });
+    const at = [x + dx * size, floor + dy * size, z + dz * size];
+    const edge = [[-0.085, 0, 0], [0, 0.0575, 0], [0.085, 0, 0], [0, -0.0575, 0]];
+    for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const v = [edge[i], edge[(i + 1) % 4], [0, 0, side * 0.0375]].map((p) => p.map((c, k) => at[k] + c * size));
+      const p = face(M.leaf, side > 0 ? v.reverse() : v, [0, 0, side]);
+      transform(p, { rotZ: a, about: at });
+    }
   }
 }
 
@@ -273,14 +278,17 @@ function shell(M, row, expanded, glass) {
   image(M.sign, g.cx, sy, row.d / 2 - 0.003, sw - 0.055, sh - 0.055, '+z', [0, glass ? 128 : 0, 512, 128], [512, 256]);
   // Back windows add readable habitation without altering any original opening.
   for (const x of [g.cx - g.fw * 0.24, g.cx + g.fw * 0.24]) window(M, x, 1.92, g.back - 0.081, 0.98, 0.86, '-z');
+  // Side windows remain inside the existing overhang; the B office sits below the high window.
+  window(M, g.right + 0.004, expanded ? 3.03 : 1.88, g.cz + 0.18, 1.02, expanded ? 0.66 : 0.88, '+x');
+  window(M, g.left - 0.004, 1.94, g.cz - 0.2, 1.02, 0.88, '-x');
   box(M.accent, g.cx, 2.75, g.back - 0.091, 0.52, 0.36, 0.025);
   sticker(M, glass ? 5 : 4, g.cx, 2.75, g.back - 0.108, 0.48, 0.32, '-z');
   if (glass) {
     g.chimneyX = g.cx - g.fw * 0.3; g.chimneyZ = g.cz - g.fd * 0.2;
     box(M.brick, g.chimneyX, 4.375, g.chimneyZ, 0.25, 0.75, 0.3, { uv: 0.55 });
     box(M.trim, g.chimneyX, 4.79, g.chimneyZ, 0.36, 0.08, 0.4);
-  } else {
-    const vz = g.cz - g.rd * 0.32, base = expanded ? 4.05 : 3.58;
+  } else if (!expanded) {
+    const vz = g.cz - g.rd * 0.32, base = 3.58;
     cylinder(M.metal, g.cx + g.fw * 0.3, base + 0.14, vz, 0.11, 0.36, { seg: 8, res: 2 });
     cylinder(M.seam, g.cx + g.fw * 0.3, base + 0.34, vz, 0.16, 0.06, { seg: 8, res: 2 });
   }
@@ -321,18 +329,18 @@ function shelf(M, x, z, w = 1.55) {
 
 function vessel(M, x, y, z, r, h, mat) {
   // Small faceted art-glass silhouette: body, narrow neck and lip, no overlapping panes.
-  const profile = [[r * 0.65, 0], [r, h * 0.2], [r * 0.85, h * 0.62], [r * 0.4, h * 0.78], [r * 0.4, h]];
-  for (let j = 0; j < profile.length - 1; j++) for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4, b = (i + 1) * Math.PI / 4, [ra, ya] = profile[j], [rb, yb] = profile[j + 1];
+  const profile = [[r * 0.65, 0], [r, h * 0.2], [r * 0.4, h * 0.78], [r * 0.4, h]];
+  for (let j = 0; j < profile.length - 1; j++) for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3, b = (i + 1) * Math.PI / 3, [ra, ya] = profile[j], [rb, yb] = profile[j + 1];
     const n = [Math.cos((a + b) / 2), (ra - rb) / (yb - ya), Math.sin((a + b) / 2)], len = Math.hypot(...n);
     face(mat, [[x + ra * Math.cos(a), y + ya, z + ra * Math.sin(a)], [x + rb * Math.cos(a), y + yb, z + rb * Math.sin(a)],
       [x + rb * Math.cos(b), y + yb, z + rb * Math.sin(b)], [x + ra * Math.cos(b), y + ya, z + ra * Math.sin(b)]], n.map((v) => v / len));
   }
-  cylinder(M.brass, x, y + h + 0.008, z, r * 0.44, 0.016, { seg: 8, res: 2 });
+  cylinder(M.brass, x, y + h + 0.008, z, r * 0.44, 0.016, { seg: 6, res: 2 });
 }
 
 function woodworking(M, g, expanded) {
-  const z = g.cz + 0.08, left = g.cx - g.fw * 0.235, right = g.cx + g.fw * 0.235;
+  const z = g.cz + 0.53, left = g.cx - g.fw * 0.235, right = g.cx + g.fw * 0.235;
   workbench(M, left, z); workbench(M, right, z - 0.15);
   pegboard(M, g.cx + 0.58, g.back + 0.16, expanded ? 2.3 : 1.9);
   shelf(M, g.left + 1.16, g.back + 0.36, 1.3);
@@ -368,19 +376,21 @@ function woodworking(M, g, expanded) {
 }
 
 function glassworks(M, g, expanded) {
-  const fx = g.chimneyX, fz = g.chimneyZ + 0.08;
+  const fx = g.chimneyX, fz = g.chimneyZ + 0.58;
   box(M.brick, fx, 0.88, fz, 1.05, 1.4, 0.95, { uv: 1.2 });
   roundedBox(M.pot, fx, 1.64, fz, 1.14, 0.16, 1.04, 0.025, soft);
   roundedBox(M.dark, fx, 0.96, fz + 0.49, 0.78, 0.81, 0.04, 0.1, soft);
   roundedBox(M.light, fx, 0.99, fz + 0.516, 0.57, 0.55, 0.018, 0.09, soft);
   box(M.pot, fx, 0.715, fz + 0.54, 0.67, 0.09, 0.04);
   box(M.metal, fx, 0.6, fz + 0.64, 1.2, 0.055, 0.3);
-  cylinder(M.metal, fx, 2.79, g.chimneyZ, 0.105, 2.22, { seg: 10, res: 10 });
+  cylinder(M.metal, fx, 2.195, fz, 0.105, 0.95, { seg: 8, res: 10 });
+  beam(M.metal, [fx, 2.65, fz], [fx, 3.25, g.chimneyZ], 0.21, 0.21);
+  cylinder(M.metal, fx, 3.575, g.chimneyZ, 0.105, 0.69, { seg: 8, res: 10 });
   box(M.metal, fx, 3.93, g.chimneyZ, 0.25, 0.13, 0.3);
   box(M.accent, fx + 0.66, 1.1, fz + 0.15, 0.23, 0.38, 0.2);
   box(M.light, fx + 0.66, 1.19, fz + 0.256, 0.14, 0.09, 0.015);
   sticker(M, 14, fx, 1.45, fz + 0.481, 0.25, 0.2);
-  const wx = g.cx + g.fw * 0.23, wz = g.cz + 0.16;
+  const wx = g.cx + g.fw * 0.23, wz = g.cz + 0.6;
   workbench(M, wx, wz, 1.8);
   for (let i = 0; i < 3; i++) beam(M.metal, [wx - 0.6, 1.125, wz - 0.24 + i * 0.17], [wx + 0.62, 1.125, wz - 0.24 + i * 0.17], 0.018);
   vessel(M, wx + 0.6, 1.11, wz + 0.18, 0.12, 0.34, M.sky);
@@ -432,5 +442,5 @@ export async function makeWorkshop(row, kind) {
   const g = shell(M, row, expanded, glass);
   if (glass) glassworks(M, g, expanded); else woodworking(M, g, expanded);
   finishing(M, g, expanded, glass);
-  return { materials, textures: await textures() };
+  return { materials, textures: await textures(), bake: { strength: 0.15 } };
 }

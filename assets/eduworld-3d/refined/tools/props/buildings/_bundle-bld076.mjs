@@ -192,20 +192,21 @@ function streetDetails(M, row, front, shellX, shellW, variant, kind) {
 function rearAndUtilities(M, row, shellX, shellW, shellD, back, variant, kind, tall) {
   const sideX = shellX + shellW / 2;
   const serviceX = shellX + shellW * 0.28;
-  const rearDoorZ = back + 0.05;
+  const rearDoorZ = back + 0.025;
   B(M.trim, serviceX, 0.95, rearDoorZ, 0.78, 1.55, 0.10);
-  B(M.door, serviceX, 0.92, back + 0.035, 0.64, 1.42, 0.07);
-  B(M.brass, serviceX + 0.23, 0.96, back + 0.075, 0.035, 0.1, 0.025);
-  B(M.stone, serviceX, 0.06, back + 0.08, 0.84, 0.12, 0.16);
-  const acX = variant && tall ? sideX + 0.06 : serviceX + 0.85;
+  B(M.door, serviceX, 0.92, back + 0.02, 0.64, 1.42, 0.07);
+  B(M.brass, serviceX + 0.23, 0.96, back + 0.01, 0.035, 0.1, 0.025);
+  B(M.stone, serviceX, 0.06, back - 0.06, 0.84, 0.12, 0.08);
+  const acW = Math.min(0.70, shellW * 0.14);
+  const acX = variant && tall ? sideX + 0.06 : serviceX + 0.42 + acW / 2;
   if (variant && tall) {
     soft(M.trim, acX, 1.24, row.entrance.z - 0.92, 0.12, 0.48, 0.64, 0.025);
     C(M.metal, acX + 0.066, 1.24, row.entrance.z - 0.92, 0.14, 0.02, 'x', 12);
     for (let i = 0; i < 4; i++) B(M.metal, acX + 0.066, 1.10 + i * 0.075, row.entrance.z - 0.92, 0.012, 0.018, 0.42);
   } else {
-    soft(M.trim, acX, 1.28, back + 0.06, 0.70, 0.42, 0.12, 0.025);
-    C(M.metal, acX - 0.12, 1.28, back + 0.13, 0.13, 0.018, 'z', 12);
-    for (let i = 0; i < 4; i++) B(M.metal, acX + 0.19, 1.16 + i * 0.07, back + 0.13, 0.18, 0.016, 0.012);
+    soft(M.trim, acX, 1.28, back - 0.03, acW, 0.42, 0.12, 0.025);
+    C(M.metal, acX - acW * 0.17, 1.28, back - 0.085, Math.min(0.13, acW * 0.19), 0.018, 'z', 12);
+    for (let i = 0; i < 4; i++) B(M.metal, acX + acW * 0.28, 1.16 + i * 0.07, back - 0.085, acW * 0.25, 0.016, 0.012);
   }
   // A slim drainpipe follows the right rear corner without changing the silhouette.
   const pipeX = sideX - 0.055, pipeZ = back + 0.13, pipeTop = tall ? 4.02 : 2.55;
@@ -218,7 +219,7 @@ function rearAndUtilities(M, row, shellX, shellW, shellD, back, variant, kind, t
 function upperRoofRoom(M, row) {
   const x = row.entrance.x - row.w * 0.22, z = -row.d * 0.245;
   const roomW = Math.min(2.65, row.w * 0.39), roomD = Math.min(2.32, row.d * 0.46);
-  const roofW = roomW + 0.28, roofD = roomD + 0.24, baseY = 4.20, eaveY = 4.96;
+  const roofW = roomW + 0.28, roofD = Math.min(roomD + 0.24, 2 * (z + row.d / 2) - 0.01), baseY = 4.20, eaveY = 4.96;
   B(M.wall, x, (baseY + eaveY) / 2, z, roomW, eaveY - baseY, roomD);
   B(M.trim, x, 4.31, z + roomD / 2 + 0.018, roomW, 0.08, 0.04);
   B(M.trim, x, 4.31, z - roomD / 2 - 0.018, roomW, 0.08, 0.04);
@@ -226,7 +227,10 @@ function upperRoofRoom(M, row) {
   B(M.trim, x, paneY, frontZ + 0.025, 0.58, 0.40, 0.06);
   B(M.glass, x, paneY, frontZ + 0.06, 0.46, 0.27, 0.018);
   for (let i = 0; i < 4; i++) B(M.wood, x, paneY - 0.095 + i * 0.06, frontZ + 0.077, 0.45, 0.018, 0.012);
-  prism(M.roof, M.gable, x, eaveY, z, roofW, roofD, row.h - eaveY, { ridge: 'x', slab: 0.075, uv: 1.5, res: 0.9 });
+  const slab = 0.004;
+  let ridgeY = row.h;
+  for (let i = 0; i < 3; i++) ridgeY = row.h - (slab / 2) * (roofD / 2) / Math.hypot(roofD / 2, ridgeY - eaveY);
+  prism(M.roof, M.gable, x, eaveY, z, roofW, roofD, ridgeY - eaveY, { ridge: 'x', slab, uv: 1.5, res: 0.9 });
   // Rooftop water tank on the open side of the roof deck.
   const tx = Math.min(row.w / 2 - 0.48, row.entrance.x + row.w * 0.27), tz = 0.32;
   for (const s of [-1, 1]) B(M.metal, tx + s * 0.16, 4.33, tz, 0.045, 0.26, 0.34);
@@ -239,7 +243,7 @@ export default async function make(row) {
   const short = row.short || row.id || '';
   const variant = short.includes('-b-'), kind = short.includes('-11-') ? 'accessories' : 'hat';
   const tall = variant, front = row.entrance.z - (variant ? 0.27 : 0.02);
-  const back = variant ? -row.d / 2 : -row.d / 2 + 0.17;
+  const back = variant ? -row.d / 2 + 0.10 : -row.d / 2 + 0.17;
   const shellX = variant ? row.entrance.x : 0.06;
   const shellW = row.w - (variant ? 0.275 : 0.23), shellD = front - back;
   const shellZ = (front + back) / 2;
@@ -299,7 +303,7 @@ export default async function make(row) {
       B(M.awningStripe, -row.w / 2 + sw * (i + 0.5), canopyY + 0.087, porchZ - canopyD / 2, sw * 0.75, 0.012, canopyD - 0.08);
       B(M.awningStripe, -row.w / 2 + sw * (i + 0.5), canopyY - 0.018, porchZ - 0.04, sw * 0.75, 0.15, 0.025);
     }
-    for (const s of [-1, 1]) B(M.wood, s * (row.w / 2 - 0.075), 1.16, porchZ - 0.045, 0.15, 2.32, 0.15);
+    for (const s of [-1, 1]) B(M.wood, s * (row.w / 2 - 0.075), 1.16, porchZ - 0.075, 0.15, 2.32, 0.15);
     sign(M, shellX, 2.72, front, Math.min(1.65, row.w * 0.31), kind === 'hat' ? 1 : 3);
     const windowW = Math.min(1.38, shellW * 0.22);
     for (const s of [-1, 1]) frontWindow(M, shellX + s * shellW * 0.30, 1.30, front, windowW, 1.0, kind, true);
