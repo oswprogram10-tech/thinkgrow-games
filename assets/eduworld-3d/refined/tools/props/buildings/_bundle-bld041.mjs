@@ -129,19 +129,19 @@ function shell(row, c) {
   B(M.trim, (left + leftPanelEnd) / 2, wallTop - 0.035, front - wallT / 2, panelW, 0.07, wallT + 0.025);
 
   // A sturdy flat roof slab covers the rear production room, ending at the source doorway plane.
-  const roofBack = back + config.roofBackInset, roofFront = front - config.roofFrontInset;
-  const roofDepth = roofFront - roofBack, roofW = row.w - config.roofWidthInset;
-  B(M.roof, config.roofCX, roofY, (roofBack + roofFront) / 2, roofW, roofT, roofDepth);
-  B(M.roofLine, config.roofCX, roofY - 0.015, roofBack + 0.035, roofW - 0.24, 0.045, 0.07);
-  B(M.roofLine, config.roofCX - roofW / 2 + 0.045, roofY - 0.015, (roofBack + roofFront) / 2, 0.09, 0.045, roofDepth - 0.10);
-  B(M.roofLine, config.roofCX + roofW / 2 - 0.045, roofY - 0.015, (roofBack + roofFront) / 2, 0.09, 0.045, roofDepth - 0.10);
+  const roofBack = back + c.roofBackInset, roofFront = front - c.roofFrontInset;
+  const roofDepth = roofFront - roofBack, roofW = row.w - c.roofWidthInset;
+  B(M.roof, c.roofCX, roofY, (roofBack + roofFront) / 2, roofW, roofT, roofDepth);
+  B(M.roofLine, c.roofCX, roofY - 0.015, roofBack + 0.035, roofW - 0.24, 0.045, 0.07);
+  B(M.roofLine, c.roofCX - roofW / 2 + 0.045, roofY - 0.015, (roofBack + roofFront) / 2, 0.09, 0.045, roofDepth - 0.10);
+  B(M.roofLine, c.roofCX + roofW / 2 - 0.045, roofY - 0.015, (roofBack + roofFront) / 2, 0.09, 0.045, roofDepth - 0.10);
   // The original has two lower roof housings over the right hand production wing.
-  const extensionZ = front - config.extensionOffset;
+  const extensionZ = front - c.extensionOffset;
   for (const x of [right - 2.015, right - 0.775]) B(M.roof, x, 3.24, extensionZ, 0.93, 0.28, 1.01);
 
   // Preserve the broad low teal loading step in front of the open production bay.
-  B(M.roof, config.entryDeckX, 0.09, front + config.entryDeckZOffset,
-    config.entryDeckW, 0.18, config.entryDeckD);
+  B(M.roof, c.entryDeckX, 0.09, front + c.entryDeckZOffset,
+    c.entryDeckW, 0.18, c.entryDeckD);
 
   // An interior skirting line gives the exposed wall edges a finished, readable profile.
   B(M.accent, 0, 0.30, back + wallT + 0.025, row.w - 0.24, 0.10, 0.035);
@@ -310,11 +310,11 @@ function fillLine(row, c, config) {
     B(M.metal, x + dx, 2.08, z - 0.22, 0.045, 0.045, 0.36);
   }
   // A compact operator panel with physical buttons and a flat blue display.
-  B(M.roofLine, x + 1.23, 1.66, z + 0.06, 0.07, 1.00, 0.08);
-  B(M.machine2, x + 1.23, 1.66, z + 0.12, 0.54, 0.78, 0.12);
-  B(M.dark, x + 1.23, 1.78, z + 0.19, 0.37, 0.26, 0.014);
-  B(M.glass, x + 1.23, 1.78, z + 0.201, 0.32, 0.20, 0.012);
-  for (let i = 0; i < 3; i++) cyl(i === 0 ? M.accent : M.light, x + 1.14 + i * 0.12, 1.45, z + 0.205, 0.035, 0.025, 'z', 8);
+  B(M.roofLine, x + 0.96, 1.66, z + 0.06, 0.07, 1.00, 0.08);
+  B(M.machine2, x + 0.96, 1.66, z + 0.12, 0.54, 0.78, 0.12);
+  B(M.dark, x + 0.96, 1.78, z + 0.19, 0.37, 0.26, 0.014);
+  B(M.glass, x + 0.96, 1.78, z + 0.201, 0.32, 0.20, 0.012);
+  for (let i = 0; i < 3; i++) cyl(i === 0 ? M.accent : M.light, x + 0.87 + i * 0.12, 1.45, z + 0.205, 0.035, 0.025, 'z', 8);
 }
 
 function deviceAssembly(row, c, config) {

@@ -105,16 +105,36 @@ function curvedStrip(mat, cx, bz) {
     box: { min: [cx-3.6,2.955,bz], max: [cx+3.6,3.75,bz+2.208] } });
 }
 
+function roofSeams(mat, cx, bz) {
+  // Raised metal seams follow the existing 12-facet arch. At the apex they
+  // taper to zero rise, so the source roof's height and radius remain exact.
+  for (const z of [bz+.56,bz+1.66]) {
+    const positions=[],normals=[],uvs=[],indices=[];
+    for (let i=0;i<12;i++) {
+      const a=i*Math.PI/12,b=(i+1)*Math.PI/12;
+      const x0=cx+3.6*Math.cos(a),x1=cx+3.6*Math.cos(b);
+      const y0=3+.75*Math.sin(a)+.008*Math.cos(a)**2;
+      const y1=3+.75*Math.sin(b)+.008*Math.cos(b)**2;
+      const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy),base=positions.length/3;
+      positions.push(x0,y0,z-.012,x1,y1,z-.012,x1,y1,z+.012,x0,y0,z+.012);
+      for (let k=0;k<4;k++) normals.push(dy/l,-dx/l,0);
+      uvs.push(0,0,1,0,1,1,0,1);indices.push(base,base+1,base+2,base,base+2,base+3);
+    }
+    allParts().push({material:mat,positions,normals,uvs,indices,
+      box:{min:[cx-3.6,3.008,z-.012],max:[cx+3.6,3.75,z+.012]}});
+  }
+}
+
 export default async function make(row, type) {
   const theme = THEMES[type], cx = row.entrance.x + 2.448, bz = row.entrance.z - 5.19;
   const front = bz + 4.6, floor = .128;
   const M = { wall:0, inside:1, frame:2, accent:3, roof:4, trim:5, glass:6, dark:7, steel:8, wood:9, tile:10, atlas:11, carton:12, tape:13, green:14, leaf:15, pot:16, lamp:17, screen:18 };
   const materials = [
-    { name: 'Flat warm render', color: rgb(mix(P.cream, P.sand, .38)) },
+    { name: 'Original warm flat plaster', color: [.863,.776,.604,1] },
     { name: 'Light cutaway interior', color: rgb(P.ivory) },
-    { name: 'Ivory frames and shelves', color: rgb(P.cream) },
-    { name: 'Service enamel', color: rgb(theme.accent, .78) },
-    { name: 'Original curved blue metal roof', color: rgb(theme.roof, .57) },
+    { name: 'Original warm ivory frames and shelves', color: [.947,.871,.708,1] },
+    { name: 'Service enamel', color: type===403||type===405 ? [.144,.287,.342,1] : rgb(theme.accent,.78) },
+    { name: 'Original curved blue metal roof', color: [.144,.287,.342,1] },
     { name: 'Colour-coded trim', color: rgb(theme.trim, .94) },
     // All source panes are opaque, nonmetallic, and this exact clean flat colour.
     { name: 'Original clean green glazing', color: [.347,.624,.558,1] },
@@ -123,7 +143,7 @@ export default async function make(row, type) {
     { name: 'Oak slats', texture: 1 },
     { name: 'Warm tiled work floor', texture: 2 },
     { name: 'Shared Korean signs and equipment labels', texture: 0 },
-    { name: 'Kraft transport cartons', color: rgb(P.brass, .82) },
+    { name: 'Kraft transport cartons', color: [...P.brass.map(v=>(v/255)**2.2),1] },
     { name: 'Packing tape', color: rgb(P.butter) },
     { name: 'Plant sage', color: rgb(P.sage, .68) },
     { name: 'Plant teal', color: rgb(P.teal, .64) },
@@ -173,6 +193,7 @@ export default async function make(row, type) {
     B('trim',x,1.62,front+.006,.19,3,.028);
   }
   curvedStrip(M.roof,cx,bz);
+  roofSeams(M.accent,cx,bz);
 
   // Three source windows retain pane colour, 35 mm muntins and original sills.
   for (const wx of [cx-1.656,cx,cx+1.656]) {
@@ -416,6 +437,43 @@ export default async function make(row, type) {
   A(cell(6,7),ex,.61,ez+.19,.11,.18);
   B('trim',cx+1.02,1.06,bz+.215,.42,.51,.035);
   A(cell(7,7),cx+1.02,1.06,bz+.238,.37,.45);
+
+  if (type===403) {
+    // Cooling slots occupy the power cart's side, clear of its connected cable.
+    const pz=bz+5.1819;
+    for (let i=0;i<5;i++) B('dark',cx+.936,.36+i*.12,pz-.12,.012,.035,.60);
+    B('steel',cx+.938,1.45,pz-.09,.017,.23,.44);
+    // Put the label beyond the small mounting plate, not on the cart's plane.
+    A(cell(5,6),cx+.950,1.45,pz-.09,.39,.19,'+x');
+  } else if (type===404) {
+    // Painted approach chevrons remain on the original floor, inside the arch.
+    const x=cx+2.4552;
+    for (let i=0;i<3;i++) {
+      const z=bz+3.35+i*.31;
+      for (const s of [-1,1]) {
+        const p=B('trim',x+s*.10,.136,z,.24,.012,.045);
+        transform(p,{rotY:s*32,about:[x+s*.10,.136,z]});
+      }
+    }
+    B('accent',x-.98,2.22,bz+2.934,.31,.42,.055);
+    A(cell(1,7),x-.98,2.22,bz+2.967,.28,.35);
+  } else if (type===405) {
+    const x=cx+2.4552,z=bz+2.829;
+    R('accent',x-1.3175,1.70,z+1.107,.20,.34,.065,.012);
+    A(cell(3,5),x-1.3175,1.71,z+1.145,.17,.23);
+    for (const y of [1.336,1.496]) {
+      B('frame',x-.48,y,z+.34,.24,.16,.20);
+      B('trim',x-.48,y+.004,z+.447,.20,.065,.012);
+      A(cell(2,7),x-.48,y,z+.457,.17,.13);
+    }
+  } else {
+    const z=bz+5.1819;
+    C('steel',cx+1.30,1.80,z+.8525,.035,.10);
+    C('trim',cx+1.30,1.93,z+.8525,.065,.16);
+    C('frame',cx+1.30,2.016,z+.8525,.068,.023);
+    B('accent',cx+.72,1.60,bz+.215,.42,.38,.038);
+    A(cell(3,4),cx+.72,1.60,bz+.239,.33,.30);
+  }
 
   // Exact catalog bounds, centred on x/z, floor y=0. The fitted source extremes
   // are its own equipment and window sills, not a new ground/base plate.
