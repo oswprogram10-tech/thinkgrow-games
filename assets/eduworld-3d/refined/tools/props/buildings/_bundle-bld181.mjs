@@ -59,13 +59,13 @@ function atlas(M, rect, x, y, z, w, h, facing = '+z') {
 }
 
 function window(M, axis, normal, along, plane, y0, y1, width, display = false) {
-  const cy = mid(y0, y1), h = y1 - y0, frame = plane + normal * .046, pane = plane + normal * .025;
+  const cy = mid(y0, y1), h = y1 - y0, frame = plane + normal * .046, pane = plane + normal * .066;
   const horizontal = (mat, y, w, t, at = frame, depth = .075) => axis === 'z'
     ? box(mat, along, y, at, w, t, depth)
     : box(mat, at, y, along, depth, t, w);
-  const vertical = (mat, a, y, hh, t, at = frame) => axis === 'z'
-    ? box(mat, a, y, at, t, hh, .075)
-    : box(mat, at, y, a, .075, hh, t);
+  const vertical = (mat, a, y, hh, t, at = frame, depth = .075) => axis === 'z'
+    ? box(mat, a, y, at, t, hh, depth)
+    : box(mat, at, y, a, depth, hh, t);
   if (axis === 'z') box(M.glass, along, cy, pane, width - .13, h - .13, .024);
   else box(M.glass, pane, cy, along, .024, h - .13, width - .13);
   if (display) {
@@ -74,12 +74,12 @@ function window(M, axis, normal, along, plane, y0, y1, width, display = false) {
   }
   for (const side of [-1, 1]) vertical(M.trim, along + side * (width / 2 - .0325), cy, h, .065);
   horizontal(M.trim, y0 + .0325, width, .065); horizontal(M.trim, y1 - .0325, width, .065);
-  vertical(M.trim, along, cy, h - .13, .035, plane + normal * .100);
-  horizontal(M.trim, y0 + h * .46, width - .13, .035, plane + normal * .101);
+  vertical(M.trim, along, cy, h - .13, .035, plane + normal * .095, .024);
+  horizontal(M.trim, y0 + h * .46, width - .13, .035, plane + normal * .095, .024);
   horizontal(M.stone, y0 - .005, width + .09, .07, plane + normal * .10, .19);
   if (!display) {
     // Curtain edges behind the glazing's frame; the central glass stays a single clean aqua pane.
-    for (const side of [-1, 1]) vertical(M.curtain, along + side * (width / 2 - .13), cy, h - .16, .075, plane + normal * .041);
+    for (const side of [-1, 1]) vertical(M.curtain, along + side * (width / 2 - .13), cy, h - .16, .075, plane + normal * .082, .012);
   }
 }
 
@@ -87,15 +87,17 @@ function door(M, x, plane, normal, back = false) {
   const width = back ? .81 : .88, leafWidth = width - .16, y0 = .18, top = back ? 1.75 : 1.70;
   // The leaf's outward face is exactly on the supplied entrance plane.
   box(M.door, x, mid(y0, top - .12), plane - normal * .03, leafWidth, top - y0 - .12, .06);
-  for (const s of [-1, 1]) box(M.trim, x + s * (width / 2 - .04), mid(y0, top), plane - normal * .012, .08, top - y0, .08);
-  box(M.trim, x, top - .04, plane - normal * .012, width, .08, .08);
+  const framePlane = plane - normal * (back ? .04 : .012), frameDepth = back ? .16 : .08;
+  for (const s of [-1, 1]) box(M.trim, x + s * (width / 2 - .04), mid(y0, top), framePlane, .08, top - y0, frameDepth);
+  box(M.trim, x, top - .04, framePlane, width, .08, frameDepth);
   for (const offset of [-.18, 0, .18]) box(M.brass, x + offset, .89, plane + normal * .005, .018, 1.16, .009);
   box(M.doorPanel, x, .35, plane + normal * .012, leafWidth - .10, .20, .014);
   const handleX = x + leafWidth * .31;
   box(M.brass, handleX, .91, plane + normal * .030, .035, .12, .05);
   cylinder(M.brass, handleX, .91, plane + normal * .058, .025, .024, { seg: 8, axis: 'z', res: 1 });
-  box(M.stone, x, .065, plane + normal * .10, width + .16, .13, .24);
-  box(M.stone, x, .04, plane + normal * .20, width + .22, .08, .22);
+  const stepPlane = back ? plane - normal * .12 : plane;
+  box(M.stone, x, .065, stepPlane + normal * .08, width + .16, .13, .24);
+  box(M.stone, x, .04, stepPlane + normal * (back ? .14 : .11), width + .22, .08, back ? .18 : .22);
   if (!back) atlas(M, [131, 3, 122, 58], x, 1.35, plane + normal * .013, .35, .16);
 }
 
@@ -158,6 +160,7 @@ function streetDetails(M, g, type, isB, E) {
   const { cx, front, left, right, D } = g;
   const crateX = g.lower[0].a, crateZ = front + .56;
   box(M.wood, crateX, .29, crateZ, 1.04, .50, .43, { uv: .65 });
+  for (const side of [-1, 1]) box(M.wood, crateX + side * .39, .04, crateZ, .10, .08, .35, { uv: .65 });
   box(M.soil, crateX, .545, crateZ, .94, .015, .34);
   for (const side of [-1, 1]) box(M.wood, crateX + side * .52, .58, crateZ, .045, .10, .43, { uv: .65 });
   for (const side of [-1, 1]) box(M.wood, crateX, .58, crateZ + side * .20, 1.04, .10, .035, { uv: .65 });
@@ -185,8 +188,8 @@ function streetDetails(M, g, type, isB, E) {
   box(M.metal, E.x + .50, 1.50, E.z - .025, .025, .26, .025);
   box(M.brass, E.x + .50, 1.62, E.z + .014, .105, .14, .075);
   box(M.light, E.x + .50, 1.62, E.z + .057, .075, .095, .012);
-  box(M.sign, E.x + .49, 1.15, E.z + .006, .26, .17, .035);
-  atlas(M, [3, 3, 122, 58], E.x + .49, 1.15, E.z + .026, .24, .13);
+  box(M.sign, E.x + .49, 1.15, E.z - .015, .26, .17, .035);
+  atlas(M, [3, 3, 122, 58], E.x + .49, 1.15, E.z + .0055, .24, .13);
   const posterX = g.lower[1].a - g.lower[1].width / 2 - .24;
   box(M.wood, posterX, .99, front + .025, .29, .43, .05);
   atlas(M, [3, 132, 120, 120], posterX, .99, front + .053, .25, .38);
