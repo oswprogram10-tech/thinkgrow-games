@@ -144,12 +144,14 @@ export default async function make(row) {
   for (const x of [benchX - 0.44, benchX + 0.44]) b('door', x, 0.56, benchZ - 0.16, 0.045, 0.43, 0.045);
   for (const y of [0.58, 0.72]) b('wood', benchX, y, benchZ - 0.16, 1.16, 0.105, 0.045);
   const mx = ex + 0.82, mz = front + 0.64;
+  const menuCenterY = 0.43 * Math.cos(Math.PI / 15) + 0.0225 * Math.sin(Math.PI / 15);
   for (const dz of [-0.12, 0.12]) {
-    const p = b('wood', mx, 0.44, mz + dz, 0.48, 0.86, 0.045);
-    transform(p, { rotX: dz < 0 ? -12 : 12, about: [mx, 0.44, mz + dz] });
+    const p = b('wood', mx, menuCenterY, mz + dz, 0.48, 0.86, 0.045);
+    transform(p, { rotX: dz < 0 ? 12 : -12, about: [mx, menuCenterY, mz + dz] });
   }
-  const menu = art(mx, 0.55, mz + 0.15, 0.42, 0.54, '+z', gelato ? LABEL_TILES.gelatoMenu : LABEL_TILES.iceMenu);
-  transform(menu, { rotX: 12, about: [mx, 0.44, mz + 0.12] });
+  b('brass', mx, menuCenterY + 0.41, mz, 0.49, 0.035, 0.10);
+  const menu = art(mx, menuCenterY + 0.11, mz + 0.15, 0.42, 0.54, '+z', gelato ? LABEL_TILES.gelatoMenu : LABEL_TILES.iceMenu);
+  transform(menu, { rotX: -12, about: [mx, menuCenterY, mz + 0.12] });
 
   function plant(x, z, scale = 1, baseY = 0) {
     tube('pot', x, baseY + 0.13 * scale, z, 0.15 * scale, 0.26 * scale, 'y', 10);
@@ -196,16 +198,19 @@ export default async function make(row) {
   }
   for (let i = 0; i < 5; i++) b('dark', acX + 0.23, acY - 0.15 + i * 0.065, back - 0.215, 0.19, 0.016, 0.01);
   tube('trim', acX + 0.46, acY - 0.24, back - 0.07, 0.025, 0.48);
+  b('metal', acX + 0.445, acY - 0.20, back - 0.07, 0.10, 0.05, 0.05);
   tube('metal', acX + 0.48, (acY - 0.49 + 0.16) / 2, back - 0.043, 0.018, acY - 0.65);
+  for (const y of [0.33, acY - 0.56]) b('metal', acX + 0.48, y, back - 0.04, 0.065, 0.025, 0.08);
   const bx = ex + 0.39;
-  soft('door', bx, 0.26, back - 0.105, 0.39, 0.49, 0.18, 0.02);
-  b('metal', bx, 0.51, back - 0.105, 0.43, 0.045, 0.21);
-  art(bx, 0.29, back - 0.199, 0.34, 0.12, '-z', LABEL_TILES.return);
+  soft('door', bx, 0.245, back - 0.105, 0.39, 0.49, 0.18, 0.02);
+  b('metal', bx, 0.495, back - 0.105, 0.43, 0.045, 0.21);
+  art(bx, 0.275, back - 0.199, 0.34, 0.12, '-z', LABEL_TILES.return);
   // Meter cabinet and cable sit to the side of the service doorway, clear of its leaf.
   const meterX = ex - 0.52;
   b('metal', meterX, 1.06, back - 0.065, 0.24, 0.34, 0.13);
   tube('dark', meterX, 1.11, back - 0.138, 0.068, 0.012, 'z', 10);
   tube('metal', meterX, 0.59, back - 0.032, 0.017, 0.60);
+  for (const y of [0.34, 0.82]) b('metal', meterX, y, back - 0.033, 0.055, 0.025, 0.066);
   b('brass', meterX + 0.076, 0.98, back - 0.14, 0.018, 0.045, 0.018);
 
   if (B) {

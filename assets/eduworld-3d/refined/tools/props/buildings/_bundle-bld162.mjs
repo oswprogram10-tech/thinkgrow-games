@@ -1,7 +1,7 @@
 // C05 coffee shop A and the paired tea houses. The measured original shells,
 // hipped roofs, veranda, parapets and offset rooftop gable stay in place.
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE as P, WOODS, drawing, woodTexture, brickTexture, roofTexture } from '../../style.mjs';
+import { PALETTE as P, drawing, woodTexture, brickTexture, roofTexture } from '../../style.mjs';
 
 const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
 const scale = (c, k) => c.map(v => v * k);
@@ -277,7 +277,7 @@ function canopyAndSign(g, tea, expanded) {
   for (let i = 0; i < num; i++) {
     const x = g.cx-w/2+(i+0.5)*w/num, sw = w/num*0.22;
     box(M.stripe, x, y+0.068, (front+back)/2, sw, 0.006, front-back-0.02);
-    box(M.stripe, x, y, front+0.003, sw, 0.12, 0.006);
+    box(M.stripe, x, y, front-0.003, sw, 0.12, 0.006);
   }
   if (expanded) {
     // Exact 650mm side canopy and original 100mm posts.
@@ -349,9 +349,9 @@ function rearServices(g, tea, expanded) {
     box(M.joinery, px, roofY-0.035, pz+0.07, 0.07, 0.07, 0.18);
   }
   const bx = g.cx+1.44;
-  roundedBox(M.joinery, bx, 0.28, z-0.13, 0.38, 0.56, 0.24, 0.02, { seg: 1, res: 9 });
-  box(M.dark, bx, 0.575, z-0.13, 0.41, 0.05, 0.26);
-  picture('recycle', bx, 0.36, z-0.253, 0.29, 0.18, '-z');
+  roundedBox(M.joinery, bx, 0.28, z-0.115, 0.38, 0.56, 0.24, 0.02, { seg: 1, res: 9 });
+  box(M.dark, bx, 0.575, z-0.115, 0.41, 0.05, 0.25);
+  picture('recycle', bx, 0.36, z-0.238, 0.29, 0.18, '-z');
   box(M.metal, g.cx-0.20, 1.03, z-0.055, 0.25, 0.38, 0.11);
   box(M.dark, g.cx-0.20, 1.10, z-0.115, 0.14, 0.085, 0.014);
   cylinder(M.metal, g.cx-0.20, 0.34, z-0.045, 0.016, 0.68, { seg: 6, res: 9 });
@@ -392,7 +392,7 @@ export default async function make(row) {
     const x = tea ? -1.506 : -1.338, z = tea ? -0.993 : -1.049;
     box(M.clay, x, 3.075, z, 0.25, 0.75, 0.30);
     box(M.trim, x, row.h-0.04, z, 0.36, 0.08, 0.40);
-    box(M.dark, x, row.h+0.002, z, 0.18, 0.004, 0.20);
+    box(M.dark, x, row.h-0.002, z, 0.18, 0.004, 0.20);
   }
   for (const x of g.windowXs) windowAt(x, 1.155, g.front, g.windowW, 1.08, '+z', tea ? 'teaShelf' : 'coffeeShelf');
   for (const z of g.sideZs) windowAt(g.right, 1.14, z, 0.65, 0.85, '+x', tea ? 'teaShelf' : 'coffeeShelf');
