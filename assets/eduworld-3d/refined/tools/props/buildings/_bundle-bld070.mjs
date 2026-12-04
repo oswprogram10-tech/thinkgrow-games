@@ -127,7 +127,8 @@ function chair(M, x, z) {
 }
 
 function umbrella(M, x, y, z, radius = 0.32) {
-  cylinder(M.brass, x, y - 0.17, z, 0.012, 0.54, { seg: 8, res: 10 });
+  const base = 0.81, tip = y + 0.18;
+  cylinder(M.brass, x, (tip + base) / 2, z, 0.012, tip - base, { seg: 8, res: 10 });
   for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4, b = (i + 1) * Math.PI / 4;
     face(i % 2 ? M.yellow : M.flower, [[x, y + 0.17, z], [x + Math.cos(b) * radius, y, z + Math.sin(b) * radius], [x + Math.cos(a) * radius, y, z + Math.sin(a) * radius]]);
@@ -151,7 +152,7 @@ function workCounter(M, G, furniture) {
     box(M.dark, x + 0.27, 0.923, z - 0.05, 0.14, 0.018, 0.14);
     box(M.wood, x - 0.20, 0.84, z + 0.02, 0.30, 0.04, 0.20);
   } else {
-    umbrella(M, x, 1.39, z - 0.02);
+    umbrella(M, x, 1.22, z - 0.02);
     const bx = G.cx - G.w / 2 + 0.25, bz = G.front + 0.53;
     cylinder(M.accent, bx, 0.22, bz, 0.135, 0.44, { seg: 8, res: 10 });
     cylinder(M.dark, bx, 0.445, bz, 0.112, 0.014, { seg: 8, res: 10 });
@@ -275,7 +276,7 @@ function rooftop(M, G, row, B) {
   const rw = G.w * 0.36, rd = G.d * 0.55, rx = G.cx - G.w * 0.25, rz = G.cz - G.d * 0.20;
   box(M.stone, rx, 4.22, rz, rw + 0.15, 0.16, rd + 0.15);
   box(M.wall, rx, 4.625, rz, rw, 0.65, rd);
-  prism(M.roof, M.wall, rx, 4.95, rz, rw + 0.40, rd + 0.40, 0.70, { ridge: 'x', slab: 0.08, uv: 1.8, res: 1 });
+  prism(M.roof, M.roof, rx, 4.95, rz, rw + 0.40, rd + 0.40, 0.70, { ridge: 'x', slab: 0.08, uv: 1.8, res: 1 });
   cylinder(M.roof, rx, row.h - 0.05, rz, 0.05, rw + 0.40, { axis: 'x', seg: 12, res: 10 });
   for (const s of [-1, 1]) box(M.roof, rx, 4.90, rz + s * (rd / 2 + 0.20), rw + 0.40, 0.12, 0.09);
   const tx = G.cx + G.w * 0.25, tz = G.cz - 0.30;
@@ -317,7 +318,7 @@ async function make(row, furniture) {
   workCounter(M, G, furniture);
   plant(M, G.cx + G.w * 0.40, 0, G.front + 0.49, 1, !furniture);
   rearAndUtilities(M, G, B);
-  return { materials: R.materials, textures: await sharedTextures() };
+  return { materials: R.materials, textures: await sharedTextures(), bake: { strength: 0.15 } };
 }
 
 export const makeFurniture = (row) => make(row, true);
