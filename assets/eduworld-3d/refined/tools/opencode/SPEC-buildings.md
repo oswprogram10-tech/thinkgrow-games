@@ -67,6 +67,13 @@ Your buildings are listed in your prompt.
 ## For each building
 1. Render the original and study it: its massing (floors, wings, roof form), its front, where the door is and what
    kind of building it is (its `name`). Keep the massing recognisable. Refine it, do not reinvent it.
+   - **Keep open cut-aways open.** Many originals are open dioramas: the front wall (and on some, part of a side
+     wall) is missing, so you look straight into the rooms. Never close such a face with a facade. Leave out every
+     wall the original leaves out (a low sill, a cut wall edge showing its thickness and the floor slab are fine).
+     Inside, show the rooms: a floor finish, an inner wall tone lighter than the outside, a ceiling light, and the
+     original's interior pieces refined in place (equipment, shelves, benches, stairs), plus small life (monitor,
+     chair, boxes, a plant). Put the signboard on the fascia or the wall left above the opening, and street details
+     (awning, bins, bench, bicycle) beside the opening.
 2. Write the script. Build it. Render original and refined side by side. Improve at least twice:
    - right size;
    - door at the front;

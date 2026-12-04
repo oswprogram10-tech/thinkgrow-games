@@ -13,9 +13,22 @@ form), with clearly different colours and details. Read every row first.
 - Originals: {{S}}/refine/orig-bld/<short>.glb. A render of them (front and back): {{dir}}/orig.png. Look at it first.
   Keep each building's massing (floors, wings, roof form, canopies, towers, signs' places) recognisable; refine it, do
   not reinvent it. Reviewers reject a changed roof form or a lost landmark most often.
+- Keep open cut-aways open: where the original has no front wall (or no part of a side wall), leave it out and show
+  the rooms and the original's equipment inside, refined (see "Keep open cut-aways open" in the spec). Closing an open
+  original with a facade is rejected.
 - A Korean neighbourhood: a Korean signboard with the building's name, framed windows with things behind the glass,
   awnings, a door with light and steps, AC unit, drainpipes, rooftop water tank or vents, plants, bins, a bench or
   bicycle rack, a number plate. Keep colours as clear as the original's or clearer; never greyer or paler.
+- Brightness: the build bakes shade into the colours (strength 0.55). Overlapping or nested parts get very dark. If the
+  refined building is darker than the original in cmp.png, return `bake: { strength: 0.15 }` from make() instead of
+  changing colours. Metal materials (original metallicFactor above 0.3) render almost white here: darken them by about
+  (1 - metallic) so they look like the original grey.
+- Glass: windows, glass doors and glass roofs stay clean flat glass in the original colour; a translucent original
+  (alpha < 1, BLEND) stays a translucent pane `{ color: [r, g, b, a], alpha: 'blend' }`, never an edge-only frame.
+  Never put two surfaces in the same plane (frame and glass, a sign flush on a wall): offset the front one by a few
+  millimetres along its normal, or it streaks like cracked glass. Big walls keep a flat colour, no speckle noise.
+- Parts: posts, columns, rails and frames keep the original thickness; nothing floats or is buried; separate original
+  parts stay separate; signs, awnings, lamps and AC units touch the wall they hang on.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 
 Work:
