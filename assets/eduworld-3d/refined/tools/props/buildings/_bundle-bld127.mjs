@@ -182,12 +182,19 @@ export async function makeOffices(row, cowork) {
   // flat, opaque glazing: quiet blinds, desks, laptop screens, books and plants.
   function vignette(x, y, z, office, flip = false) {
     const made = allParts().length;
+    for (const dx of [-0.25, 0.25]) box(METAL, x + dx, y + 0.215, z + 0.015, 0.025, 0.43, 0.012);
     box(WOOD, x, y + 0.45, z + 0.009, 0.63, 0.045, 0.014);
     box(DARK, x - 0.08, y + 0.61, z + 0.019, 0.25, 0.21, 0.01);
     box(office ? BLUE : LIGHT, x - 0.08, y + 0.62, z + 0.026, 0.205, 0.16, 0.004);
     box(METAL, x - 0.08, y + 0.49, z + 0.022, 0.05, 0.05, 0.012);
     box(POT, x + 0.22, y + 0.52, z + 0.018, 0.12, 0.11, 0.016);
     box(LEAF2, x + 0.22, y + 0.635, z + 0.02, 0.16, 0.14, 0.014);
+    // Second review: support the desktops and give the rooms a recognizable
+    // seated work area, rather than isolated screen silhouettes in the glass.
+    box(ACCENT, x + 0.39, y + 0.14, z + 0.018, 0.035, 0.28, 0.018);
+    box(ACCENT, x + 0.39, y + 0.305, z + 0.02, 0.21, 0.05, 0.014);
+    box(office ? BOOK : BLUE, x + 0.39, y + 0.465, z + 0.018, 0.21, 0.27, 0.012);
+    box(office ? ACCENT : BOOK, x + 0.075, y + 0.498, z + 0.02, 0.15, 0.05, 0.012);
     if (flip) for (const p of allParts().slice(made)) transform(p, { rotY: 180, about: [x, 0, z] });
   }
   for (let f = 0; f < floors; f++) {
@@ -195,8 +202,11 @@ export async function makeOffices(row, cowork) {
     const gap = (tw - 0.3) / 4;
     vignette(tx - gap * 1.5, y, tf, cowork);
     vignette(tx + gap * 0.5, y, tf, cowork);
-    // A few rolled blinds leave the jade panes legible as the dominant surface.
-    box(PAPER, tx + gap * 1.5, y + 1.28, tf + 0.012, gap * 0.72, 0.1, 0.012);
+    // Shallow, partially lowered blinds leave most of the clean glass visible.
+    const blindX = tx + gap * 1.5, blindH = f % 2 ? 0.2 : 0.3;
+    const blindY = y + 1.35 - blindH / 2;
+    box(PAPER, blindX, blindY, tf + 0.012, gap * 0.72, blindH, 0.012);
+    for (const dy of [-0.055, 0.055]) box(STONE, blindX, blindY + dy, tf + 0.022, gap * 0.72, 0.014, 0.006);
     if (f % 2 === 0) vignette(tx + gap * 0.5, y, tb, cowork, true);
   }
 
@@ -246,7 +256,7 @@ export async function makeOffices(row, cowork) {
   window(logoX, 1.475, front, 1.1, 0.75);
   atlasFace(SIGN, logoX, 1.485, front + 0.027, 0.72, 0.44, [0, 440, 128, 72]);
   window(bw * 0.29, 1.35, front, 1.12, 0.84);
-  vignette(bw * 0.29, 0.96, front + 0.024, cowork);
+  vignette(bw * 0.29, 0.93, front + 0.024, cowork);
 
   // A framed information board and the original compact front sign occupy
   // the quieter wall areas around, rather than across, the door opening.
@@ -284,6 +294,20 @@ export async function makeOffices(row, cowork) {
     atlasFace(SIGN, x, 0.28, front + 0.44, 0.2, 0.15, [384, 340, 128, 96]);
   }
 
+  if (cowork && tall) {
+    // B has a freestanding tenant welcome board below its original emblem.
+    const ax = logoX, az = front + 0.51;
+    for (const dx of [-0.235, 0.235]) for (const s of [-1, 1]) {
+      const a = Math.atan2(0.14, 0.86), length = Math.hypot(0.86, 0.14);
+      const leg = box(WOOD, ax + dx, 0.45, az + s * 0.07, 0.035, length, 0.035, { uv: 0.5 });
+      transform(leg, { rotX: -s * a * 180 / Math.PI, about: [ax + dx, 0.45, az + s * 0.07] });
+      box(ACCENT, ax + dx, 0.01, az + s * 0.14, 0.05, 0.02, 0.065);
+    }
+    box(METAL, ax, 0.88, az, 0.59, 0.04, 0.06);
+    box(ACCENT, ax, 0.62, az + 0.054, 0.59, 0.38, 0.04);
+    atlasFace(SIGN, ax, 0.62, az + 0.078, 0.53, 0.32, [128, 440, 128, 72]);
+  }
+
   // Back entrance is a real door with a sill, jambs, leaf, handle and lamp.
   const rearX = tall ? side * 0.52 : side * 0.4;
   box(ACCENT, rearX, 1.02, back - 0.024, 0.87, 1.8, 0.048);
@@ -295,7 +319,16 @@ export async function makeOffices(row, cowork) {
   box(LIGHT, rearX, 2.12, back - 0.118, 0.12, 0.07, 0.025);
   atlasFace(SIGN, rearX, 1.63, back - 0.051, 0.32, 0.2, [256, 340, 128, 96], '-z');
   window(-side * 0.34, 1.43, back, 1.25, 0.72, '-z');
-  vignette(-side * 0.34, 1.04, back - 0.024, cowork, true);
+  vignette(-side * 0.34, 1.07, back - 0.024, cowork, true);
+  if (!cowork) {
+    // Headquarters A has one letter box; the expanded B has separate tenant
+    // boxes. They contact the back wall, with clearly offset slot faces.
+    for (let i = 0; i < (tall ? 2 : 1); i++) {
+      const x = -side + 0.52, y = 1.14 + i * 0.36;
+      roundedBox(ACCENT, x, y, back - 0.06, 0.33, 0.28, 0.12, 0.015, SOFT);
+      box(BRASS, x, y + 0.055, back - 0.126, 0.23, 0.025, 0.012);
+    }
+  }
 
   // Right side AC sits on two brackets, with a circular fan and a louvred half.
   const acz = -0.52, acy = 1.61;

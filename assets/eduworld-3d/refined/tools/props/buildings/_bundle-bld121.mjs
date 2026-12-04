@@ -5,7 +5,8 @@ import { PALETTE as P, drawing, woodTexture, tileTexture } from '../../style.mjs
 
 const rgb = (c) => [...c.map((v) => v / 255), 1];
 const css = (c) => `rgb(${c.join(',')})`;
-const GLASS = [0.347, 0.624, 0.558, 1]; // Original opaque mint glazing, including the roof.
+const GLASS = [0.347, 0.624, 0.558, 0.40]; // Clean mint glazing; the plants remain visible behind it.
+const DEEP_GREEN = P.teal.map((v, i) => Math.round(v * [0.35, 0.58, 0.36][i]));
 const RIB = 0.0432;
 
 function mesh(material, positions, normals, indices, uvs) {
@@ -56,7 +57,7 @@ async function sharedTextures() {
   const text = (x, y, s, content, fill = css(P.navy)) => `<text x="${x}" y="${y}" font-family="WenQuanYi Zen Hei" font-size="${s}" text-anchor="middle" fill="${fill}">${content}</text>`;
   const names = ['고산식물 온실', '수생식물 온실'];
   const captions = ['바위틈에 피는 작은 정원', '수련 · 연꽃 · 습지 식물'];
-  const identity = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128">${names.map((name, i) => `<rect x="0" y="${i * 64}" width="256" height="64" fill="${css(P.ivory)}"/>${text(154, i * 64 + 30, 25, name)}${text(154, i * 64 + 50, 11, captions[i])}`).join('')}</svg>`;
+  const identity = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128">${names.map((name, i) => `<rect x="2" y="${i * 64 + 2}" width="252" height="60" rx="5" fill="${css(DEEP_GREEN)}" stroke="${css(P.sage)}" stroke-width="3"/>${text(154, i * 64 + 30, 25, name, css(P.ivory))}${text(154, i * 64 + 50, 11, captions[i], css(P.cream))}`).join('')}</svg>`;
   const labels = ['관람중', '18-04', '18-05', '관리실', '빗물 재사용', '식물 관찰', '분리수거', '어서오세요'];
   let atlas = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="${css(P.ivory)}"/>`;
   labels.forEach((s, i) => {
@@ -170,6 +171,43 @@ function windowBox(M, W, z, aquatic, B) {
   }
 }
 
+function interiorBeds(M, front, aquatic, B) {
+  // Low growing beds sit behind the glazing, flanking a clear visitor path.
+  const xs = [-1, 1].map((s) => s * (B ? 2.18 : 2.02));
+  const zs = [front - 1.05, front - 2.90, front - 4.75];
+  for (const x of xs) for (const z of zs) {
+    box(M.pot, x, 0.32, z, 1.10, 0.28, 1.18);
+    box(M.potRim, x, 0.465, z, 1.15, 0.035, 1.23);
+    if (aquatic) {
+      box(M.water, x, 0.488, z, 0.98, 0.012, 1.06);
+      for (const s of [-1, 0, 1]) {
+        const px = x + s * 0.27, pz = z + (s % 2 ? 0.18 : -0.22);
+        cylinder(M.green, px, 0.505, pz, 0.17, 0.018, { seg: 10, res: 5 });
+        leaf(M.leaf, px, 0.505, pz, 0.32, 0.075, s * 31, -18);
+        leaf(M.green, px, 0.505, pz, 0.26, 0.07, 90 + s * 27, 12);
+      }
+      for (const s of [-1, 1]) {
+        const px = x + s * 0.33;
+        box(M.green, px, 0.69, z + 0.20, 0.018, 0.38, 0.018);
+        leaf(M.leaf, px, 0.50, z + 0.20, 0.42, 0.065, s * 20, s * 12);
+      }
+      flower(M, x, 0.57, z, 0.13, true);
+    } else {
+      box(M.soil, x, 0.487, z, 0.98, 0.018, 1.06);
+      for (const s of [-1, 0, 1]) {
+        const px = x + s * 0.29, pz = z + (s % 2 ? 0.18 : -0.20);
+        for (const a of [-24, 0, 24]) leaf(s % 2 ? M.green : M.leaf, px, 0.50, pz, 0.38 + (s === 0 ? 0.12 : 0), 0.075, a, a * 0.55);
+        box(M.green, px, 0.72, pz, 0.014, 0.43, 0.014);
+        flower(M, px, 0.93, pz, 0.14, false);
+      }
+      for (const s of [-1, 1]) cylinder(M.stone, x + s * 0.37, 0.55, z + 0.34, 0.11, 0.12, { seg: 7, res: 5 });
+    }
+  }
+  // A subdued tile walk preserves a legible open aisle through the room.
+  box(M.stone, 0, 0.194, front - 3.0, 0.92, 0.025, 5.95);
+  for (let i = 0; i < 8; i++) box(M.tile, 0, 0.211, front - 0.56 - i * 0.70, 0.80, 0.012, 0.56, { uv: 0.60 });
+}
+
 function endCap(material, radius, eave, rise, z, facing) {
   const positions = [0, eave, z], normals = [0, 0, facing], indices = [];
   for (let i = 0; i <= 16; i++) {
@@ -228,7 +266,7 @@ function serviceDetails(M, W, eave, front, back, B, aquatic) {
   const rearX = B ? 0.65 : 0.2, rearFace = back + 0.21;
   for (const s of [-1, 1]) box(M.frame, rearX + s * 0.43, 0.99, rearFace - 0.015, 0.065, 1.74, 0.06);
   box(M.frame, rearX, 1.86, rearFace - 0.015, 0.925, 0.065, 0.06);
-  box(M.trim, rearX, 0.99, rearFace - 0.004, 0.80, 1.68, 0.035);
+  box(M.door, rearX, 0.99, rearFace - 0.004, 0.80, 1.68, 0.035);
   box(M.glass, rearX, 1.37, rearFace - 0.028, 0.58, 0.60, 0.02);
   box(M.frame, rearX, 1.05, rearFace - 0.043, 0.62, 0.045, 0.025);
   box(M.gold, rearX + 0.28, 0.92, rearFace - 0.052, 0.035, 0.17, 0.035);
@@ -254,11 +292,12 @@ async function greenhouse(row, aquatic) {
   const { w: W, d: D, h: H } = row, B = /(?:·\s*B\s*·)|-b-/.test(row.name + row.short);
   const materials = [], textures = await sharedTextures(), M = {};
   const color = (key, value) => M[key] = materials.push({ name: key, color: rgb(value) }) - 1;
-  M.glass = materials.push({ name: 'Original clean opaque mint glazing', color: GLASS }) - 1;
+  M.glass = materials.push({ name: 'Clean translucent mint greenhouse glazing', color: GLASS, alpha: 'blend' }) - 1;
   color('frame', B ? aquatic ? P.lilac : P.peach : P.cream);
-  color('fascia', B ? aquatic ? P.lilac : P.peach : P.cream);
+  color('fascia', P.cream);
   color('trim', B ? aquatic ? P.teal : P.clay : P.teal);
   color('dark', P.navy); color('ivory', P.ivory); color('steel', P.steel);
+  color('door', DEEP_GREEN); color('doorPanel', P.teal.map((v) => Math.round(v * 0.36)));
   color('gold', P.brass); color('stone', P.sand); color('pot', B ? P.peach : P.clay);
   color('potRim', B ? P.clay : P.peach); color('soil', P.charcoal);
   color('green', P.teal); color('leaf', P.sage); color('petal', aquatic ? B ? P.blush : P.lilac : B ? P.blush : P.butter);
@@ -274,7 +313,7 @@ async function greenhouse(row, aquatic) {
   box(M.stone, 0, 0.09, (back + 0.025 + front + 0.025) / 2, W - 0.05, 0.18, front - back);
   box(M.tile, row.entrance.x, 0.07, D / 2 - 0.17, 1.18, 0.14, 0.34, { uv: 0.68 });
   box(M.stone, row.entrance.x, 0.035, D / 2 - 0.035, 1.28, 0.07, 0.07);
-  // Opaque panes follow the original material, with actual separated frames.
+  // Clean mint glass panes sit behind the independent frame grid.
   for (const s of [-1, 1]) box(M.glass, s * (W / 2 - 0.125), 0.18 + wallH / 2, (wallFront + wallBack) / 2, 0.05, wallH, wallFront - wallBack);
   const sideWidth = wallW / 2 - 0.54;
   for (const s of [-1, 1]) box(M.glass, s * (0.54 + sideWidth / 2), 0.18 + wallH / 2, wallFront - 0.015, sideWidth, wallH, 0.05);
@@ -300,15 +339,24 @@ async function greenhouse(row, aquatic) {
     for (const s of [-1, 1]) box(M.frame, s * (0.57 + (wallW / 2 - 0.57) / 2), 1.15, z, wallW / 2 - 0.57, 0.045, 0.06);
   }
   roof(M, W, H, eave, front, back, B);
-  // Main entrance face is exactly row.entrance, facing +z.
+  // Main double entrance is exactly row.entrance, facing +z.
   const doorZ = row.entrance.z, doorX = row.entrance.x;
-  box(M.trim, doorX, 1.075, doorZ - 0.025, 1.02, 1.79, 0.05);
-  box(M.glass, doorX, 1.21, doorZ + 0.002, 0.84, 1.28, 0.018);
-  for (const dx of [-0.49, 0, 0.49]) box(M.frame, doorX + dx, 1.075, doorZ + 0.017, dx ? 0.055 : 0.036, 1.79, 0.028);
-  for (const y of [0.19, 0.54, 1.97]) box(M.frame, doorX, y, doorZ + 0.017, 1.06, 0.055, 0.028);
-  box(M.gold, doorX + 0.17, 1.02, doorZ + 0.06, 0.032, 0.28, 0.032);
-  for (const y of [0.91, 1.13]) box(M.gold, doorX + 0.17, y, doorZ + 0.032, 0.032, 0.028, 0.055);
-  cell(M.labels, doorX - 0.22, 1.48, doorZ + 0.034, 0.29, 0.19, '+z', 0, 0, 0.25, 0.25);
+  box(M.frame, doorX, 1.075, doorZ - 0.025, 1.02, 1.79, 0.05);
+  for (const s of [-1, 1]) {
+    const leafX = doorX + s * 0.22;
+    box(M.door, leafX, 1.075, doorZ + 0.014, 0.425, 1.66, 0.035);
+    box(M.doorPanel, leafX, 0.99, doorZ + 0.035, 0.31, 0.48, 0.012);
+    box(M.doorPanel, leafX, 1.53, doorZ + 0.035, 0.31, 0.48, 0.012);
+  }
+  for (const dx of [-0.49, 0, 0.49]) box(M.frame, doorX + dx, 1.075, doorZ + 0.043, dx ? 0.055 : 0.026, 1.79, 0.028);
+  for (const y of [0.19, 0.54, 1.97]) box(M.frame, doorX, y, doorZ + 0.043, 1.06, 0.055, 0.028);
+  for (const s of [-1, 1]) {
+    const handleX = doorX + s * 0.075;
+    box(M.gold, handleX, 1.02, doorZ + 0.062, 0.024, 0.22, 0.028);
+    box(M.gold, handleX, 0.92, doorZ + 0.053, 0.07, 0.026, 0.025);
+    box(M.gold, handleX, 1.12, doorZ + 0.053, 0.07, 0.026, 0.025);
+  }
+  cell(M.labels, doorX - 0.22, 1.48, doorZ + 0.059, 0.29, 0.19, '+z', 0, 0, 0.25, 0.25);
   // Small fabric rain hood below, not in place of, the original flower plaque.
   const hoodBack = wallFront + 0.025;
   box(M.trim, 0, 2.025, (hoodBack + doorZ + 0.08) / 2, 1.25, 0.055, doorZ + 0.08 - hoodBack);
@@ -350,6 +398,7 @@ async function greenhouse(row, aquatic) {
   box(M.frame, binX, 0.515, D / 2 - 0.15, 0.25, 0.035, 0.26);
   box(M.dark, binX, 0.43, D / 2 - 0.025, 0.13, 0.055, 0.012);
   for (const z of [front - 1.27, front - 4.60]) windowBox(M, W, z, aquatic, B);
+  interiorBeds(M, front, aquatic, B);
   serviceDetails(M, W, eave, front, back, B, aquatic);
   return { materials, textures, bake: { strength: 0.15 } };
 }

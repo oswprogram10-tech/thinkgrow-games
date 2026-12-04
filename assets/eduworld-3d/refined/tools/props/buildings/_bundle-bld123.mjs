@@ -4,7 +4,7 @@ import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit
 import { PALETTE as P, drawing } from '../../style.mjs';
 
 const M = { wall: 0, trim: 1, roof: 2, stone: 3, glass: 4, exhibit: 5, wood: 6,
-  metal: 7, dark: 8, accent: 9, light: 10, leaf: 11, soil: 12, sign: 13 };
+  metal: 7, dark: 8, accent: 9, light: 10, leaf: 11, soil: 12, sign: 13, door: 14 };
 const rgb = (c, k = 1) => [...c.map(v => v * k / 255), 1];
 const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 const soft = { seg: 1, res: 18 };
@@ -254,6 +254,7 @@ export default async function make(row) {
     { name: 'Neighbourhood planting', color: rgb(aquarium ? P.sage : P.teal) },
     { name: 'Potting soil', color: rgb([99, 86, 67]) },
     { name: 'Korean building signage', texture: 0 },
+    { name: 'Deep teal entrance enamel', color: rgb([52, 92, 100]) },
   ];
 
   const sign = await signTexture(type, expanded, colors);
@@ -286,7 +287,7 @@ export default async function make(row) {
     bodyBack = backWall;
     bodyDepth = frontWall - bodyBack;
     bodyCenter = (frontWall + bodyBack) / 2;
-    doorZ = entryFront - .015;
+    doorZ = entryFront - .15;
   }
 
   // The narrow foundation follows the enclosed hall only; no surrounding plaza is added.
@@ -350,7 +351,7 @@ export default async function make(row) {
   }
 
   if (!expanded || aquarium) {
-    door(E.x, doorZ, aquarium ? .98 : 1.02, M.accent, entryFront);
+    door(E.x, doorZ, aquarium ? .98 : 1.02, M.door, entryFront);
   } else {
     // Faceted vertical lobby and its broad, low domed cap retain the zoo B landmark.
     cylinder(M.wall, 0, 1.36, lobbyZ, lobbyRadius, 2.38, { seg: 16, res: 3 });
@@ -369,7 +370,7 @@ export default async function make(row) {
       }
     }
     cylinder(M.roof, 0, baseY + .015, lobbyZ, lobbyRadius + .04, .12, { seg: 16, res: 3 });
-    door(E.x, doorZ, 1.00, M.accent, entryFront - .22, 2.20);
+    door(E.x, doorZ, 1.00, M.door, entryFront - .22, 2.20);
     // Curved lobby windows flank the door, following the front tangent of the cylinder.
     for (const s of [-1, 1]) {
       const x = s * .83, z = lobbyZ + Math.sqrt(lobbyRadius * lobbyRadius - x * x) + .025;
