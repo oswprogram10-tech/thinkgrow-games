@@ -43,6 +43,6 @@ export async function sharedTextures() {
     await drawing(svg, 256, 256),
     await tileTexture(P.ivory, { count: 4, grout: P.sand, size: 128, seed: 146 }),
     await woodTexture('oak', { size: 128, marks: false, seed: 146 }),
-    await roofTexture(P.navy.map((v, i) => v * 0.65 + P.charcoal[i] * 0.35), { rows: 6, size: 128, seed: 146 }),
+    await roofTexture(P.navy.map((v, i) => v * 0.75 + P.steel[i] * 0.25), { rows: 6, size: 128, seed: 146 }),
   ];
 }

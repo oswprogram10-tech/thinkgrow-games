@@ -134,10 +134,10 @@ function hipRoof(w, d, eave, top, ridgeHalf) {
     const half = x - (x - ridgeHalf) * t - 0.08;
     const y = eave + rise * t + 0.012;
     const zz = z * (1 - t);
-    for (const sign of [-1, 1]) b('roofEdge', 0, y, sign * zz, half * 2, 0.018, 0.025);
+    for (const sign of [-1, 1]) b('roof', 0, y, sign * zz, half * 2, 0.018, 0.025);
     const zhalf = z * (1 - t) - 0.06;
     const xx = x - (x - ridgeHalf) * t;
-    for (const sign of [-1, 1]) b('roofEdge', sign * xx, y, 0, 0.025, 0.018, zhalf * 2);
+    for (const sign of [-1, 1]) b('roof', sign * xx, y, 0, 0.025, 0.018, zhalf * 2);
   }
 }
 
@@ -356,7 +356,7 @@ function saunaVariant(row) {
     entranceDoor(0, doorZ, { width: 0.88, height: 2.05, glassLite: true,
       number: [329, 181, 86, 72], stepZ: d / 2 - 0.14 });
     bathCanopy(w, front, 2.58);
-    signboard(0, 2.96, front + 0.12, 3.65, 0.48, [0, 0, 512, 88]);
+    signboard(0, 2.96, front + 0.37, 3.65, 0.48, [0, 0, 512, 88]);
     badge(-2.45, 2.75, front + 0.09, 0.15);
     light(-0.72, 2.34, doorZ - 0.04);
     windowAt(shell.sideX - 0.02, 1.65, -0.55, 1.06, 0.92, '+x', true);
@@ -375,10 +375,10 @@ function saunaVariant(row) {
     for (let i = 0; i < 4; i++) b('dark', 2.25, ventY + 0.08 + i * 0.045, ventZ + 0.21, 0.34, 0.018, 0.02);
     downpipes(w, d, eave - 0.02);
     // Street furniture tucks within the roof's footprint edge.
-    bench(2.43, d / 2 - 0.42, 1.24);
-    plant(-w / 2 + 0.43, d / 2 - 0.43, 0.78, true);
-    plant(w / 2 - 0.43, d / 2 - 0.43, 0.78, true);
-    bin(-2.55, d / 2 - 0.42, true);
+    bench(2.20, d / 2 - 0.18, 1.10);
+    plant(-w / 2 + 0.43, d / 2 - 0.25, 0.78, true);
+    plant(w / 2 - 0.43, d / 2 - 0.25, 0.78, true);
+    bin(-2.55, d / 2 - 0.22, true);
     // House number and a little wall-mounted towel rack by the side entrance.
     b('trim', -1.13, 2.20, front + 0.03, 0.40, 0.23, 0.05);
     stamp(-1.13, 2.20, front + 0.06, 0.36, 0.19, [329, 181, 86, 72]);
@@ -400,7 +400,7 @@ function pavilionRoof(cx, cz, w, d, eave, top, ridgeHalf) {
   b('roofEdge', cx, top - 0.018, cz, ridgeHalf * 2, 0.036, 0.065);
   for (const t of [0.24, 0.48, 0.72]) {
     const half = x - (x - ridgeHalf) * t - 0.07, y = eave + rise * t + 0.012, zz = z * (1 - t);
-    for (const s of [-1, 1]) b('roofEdge', cx, y, cz + s * zz, half * 2, 0.018, 0.024);
+    for (const s of [-1, 1]) b('roof', cx, y, cz + s * zz, half * 2, 0.018, 0.024);
   }
 }
 
@@ -432,7 +432,7 @@ function saunaExpanded(row) {
   entranceDoor(0, doorZ, { width: 0.90, height: 2.06, glassLite: true,
     number: [329, 181, 86, 72], stepZ: d / 2 - 0.14 });
   bathCanopy(w, front, 2.60);
-  signboard(0, 3.02, front + 0.12, 3.76, 0.48, [0, 91, 512, 83]);
+  signboard(0, 3.02, front + 0.37, 3.76, 0.48, [0, 91, 512, 83]);
   badge(-2.55, 2.77, front + 0.09, 0.15);
   light(-0.74, 2.37, doorZ - 0.04);
   windowAt(shell.sideX - 0.02, 1.66, -0.54, 1.06, 0.92, '+x', true);
@@ -455,10 +455,10 @@ function saunaExpanded(row) {
   b('roofEdge', ventX, 3.94, ventZ, 0.46, 0.04, 0.40);
   for (let i = 0; i < 4; i++) b('dark', ventX, 3.78 + i * 0.04, ventZ + 0.18, 0.30, 0.016, 0.02);
   // Front corner planting and waiting seat remain inside the original roof edge.
-  bench(2.65, d / 2 - 0.43, 1.28);
-  plant(-w / 2 + 0.44, d / 2 - 0.43, 0.80, true);
-  plant(w / 2 - 0.44, d / 2 - 0.43, 0.80, true);
-  bin(-2.72, d / 2 - 0.42, true);
+  bench(2.52, d / 2 - 0.18, 1.08);
+  plant(-w / 2 + 0.44, d / 2 - 0.25, 0.80, true);
+  plant(w / 2 - 0.44, d / 2 - 0.25, 0.80, true);
+  bin(-2.72, d / 2 - 0.22, true);
   b('trim', -1.20, 2.24, front + 0.03, 0.40, 0.23, 0.05);
   stamp(-1.20, 2.24, front + 0.06, 0.36, 0.19, [329, 181, 86, 72]);
 }
@@ -488,11 +488,11 @@ function laundry(row) {
       stepZ: Math.min(d / 2 - 0.14, doorZ + 0.13) });
     b('trim', x, 2.22, front + 0.085, 0.31, 0.20, 0.055);
     b('brass', x, 2.22, front + 0.12, 0.11, 0.12, 0.025);
-    light(x, 2.13, front + 0.13);
     b('trim', x, 0.67, doorZ + 0.11, 0.22, 0.16, 0.05);
     if (i === 0) stamp(x, 0.67, doorZ + 0.14, 0.20, 0.14, [423, 181, 86, 72]);
   }
-  signboard(0.07, 2.48, front + 0.13, 2.90, 0.40, [3, 181, 318, 72]);
+  signboard(0.07, 2.40, front + 0.13, 2.90, 0.34, [3, 181, 318, 72]);
+  light(2.10, 2.23, front + 0.12);
   // Side glazing gives a clear view of the community washers without changing
   // the source's solid three-door street elevation.
   windowAt(w / 2 - 0.17, 1.86, -0.72, 1.02, 0.92, '+x', true);
@@ -510,20 +510,20 @@ function laundry(row) {
   }
   downpipes(w, d, eave - 0.02);
   aircon(w / 2 - 0.17, 1.10, 1.00, '+x');
-  b('steel', 0.56, 2.35, back - 0.14, 0.34, 0.23, 0.10);
-  for (let i = 0; i < 4; i++) b('dark', 0.44 + i * 0.08, 2.35, back - 0.20, 0.025, 0.15, 0.018);
+  b('steel', 0.56, 2.35, back - 0.06, 0.34, 0.23, 0.10);
+  for (let i = 0; i < 4; i++) b('dark', 0.44 + i * 0.08, 2.35, back - 0.12, 0.025, 0.15, 0.018);
   // Two capped roof vents echo the original rear plumbing detail and stay low.
   for (const x of [-1.82, 1.78]) {
     const z = -d / 2 + 0.72;
     const roofY = eave + (h - eave) * (0.72 / (d / 2));
     b('steel', x, roofY + 0.10, z, 0.30, 0.18, 0.28);
     b('roofEdge', x, roofY + 0.20, z, 0.36, 0.035, 0.34);
-    tube('steel', x, roofY + 0.31, z, 0.055, 0.22, { seg: 8 });
+    tube('steel', x, roofY + 0.267, z, 0.055, 0.12, { seg: 8 });
   }
   // Bins, a bench and pots are close to the wall but do not obstruct the doors.
-  bin(-2.28, d / 2 - 0.45, false);
-  plant(2.25, d / 2 - 0.43, 0.72, true);
-  bench(2.05, d / 2 - 0.42, 0.98);
+  bin(-2.28, d / 2 - 0.22, false);
+  plant(2.52, d / 2 - 0.22, 0.50, true);
+  bench(2.12, d / 2 - 0.16, 0.55);
   b('trim', 1.95, 2.12, front + 0.08, 0.42, 0.23, 0.06);
   stamp(1.95, 2.12, front + 0.115, 0.38, 0.19, [423, 181, 86, 72]);
 }

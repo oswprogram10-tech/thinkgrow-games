@@ -17,8 +17,8 @@ function palette(wall, accent) {
   };
   return { materials,
     wall: add('Smooth pastel render', wall), trim: add('Ivory stone frames', P.ivory),
-    accent: add('Painted joinery', accent), dark: add('Graphite fittings', P.charcoal.map(v => v * 0.5)),
-    roof: add('Slate hip roof', null, 3), roofEdge: add('Slate eaves', mix(P.navy, P.charcoal, 0.6).map(v => v * 0.45)),
+    accent: add('Painted joinery', accent), canopy: add('Sage green canvas', P.sage.map(v => v * 0.62)), dark: add('Graphite fittings', P.charcoal.map(v => v * 0.5)),
+    roof: add('Slate hip roof', null, 3), roofEdge: add('Slate eaves', mix(P.navy, P.charcoal, 0.6).map(v => v * 0.55)),
     tile: add('Glazed ceramic dado', mix(P.ivory, accent, 0.3), 1),
     wood: add('Oak bench slats', null, 2), brass: add('Brass door hardware', P.brass),
     metal: add('Painted service metal', P.steel), green: add('Shrub leaves', mix(P.sage, P.teal, 0.4)),
@@ -179,23 +179,22 @@ function services(m, w, d, cz, top, { bath = false } = {}) {
     box(m.metal, xx, 0.15, back - 0.10, 0.065, 0.08, 0.13);
   }
   // An outdoor condenser on the rear wall, two brackets and one uninterrupted refrigerant conduit.
-  const ax = bath ? right - 0.95 : 0.55, az = back - 0.17, ay = bath ? 1.25 : 1.2;
+  const ax = bath ? right - 0.95 : 0.55, az = back - 0.065, ay = bath ? 1.25 : 1.2;
   roundedBox(m.trim, ax, ay, az, 0.76, 0.49, 0.28, 0.02, soft);
   cylinder(m.dark, ax - 0.13, ay, az - 0.148, 0.17, 0.018, { seg: 12, axis: 'z', res: 1 });
   cylinder(m.metal, ax - 0.13, ay, az - 0.163, 0.14, 0.012, { seg: 12, axis: 'z', res: 1 });
   for (const dx of [-0.1, 0, 0.1]) box(m.dark, ax - 0.13 + dx, ay, az - 0.173, 0.012, 0.27, 0.012);
   for (let i = 0; i < 4; i++) box(m.dark, ax + 0.23, ay - 0.12 + i * 0.075, az - 0.151, 0.13, 0.022, 0.012);
-  for (const sx of [-1, 1]) box(m.metal, ax + sx * 0.25, ay - 0.28, back - 0.13, 0.055, 0.055, 0.27);
+  for (const sx of [-1, 1]) box(m.metal, ax + sx * 0.25, ay - 0.28, back - 0.07, 0.055, 0.055, 0.27);
   box(m.trim, ax + 0.43, ay + 0.23, back - 0.038, 0.045, 0.94, 0.076);
   box(m.trim, ax + 0.39, ay - 0.15, back - 0.085, 0.09, 0.04, 0.17);
   window(m, -0.45, bath ? 2.38 : 1.9, back - 0.004, 1.05, 0.4, { facing: '-z' });
-  door(m, -right + 0.75, back - 0.07, { w: 0.62, h: 1.6, facing: '-z', step: true });
   lamp(m, -right + 1.22, 1.86, back - 0.018, '-z');
   plate(m, 'service', -right + 0.75, 1.96, back - 0.038, 0.64, 0.14, '-z');
 }
 
 export async function restroom(row) {
-  const b = B(row), m = palette(b ? mix(P.peach, P.butter, 0.15) : mix(P.cream, P.butter, 0.4), b ? mix(P.navy, P.teal, 0.55) : mix(P.teal, P.sage, 0.22));
+  const b = B(row), m = palette(b ? mix(P.peach, P.butter, 0.38) : mix(P.butter, P.sand, 0.4), b ? mix(P.navy, P.teal, 0.55).map(v => v * 0.72) : mix(P.teal, P.sage, 0.22).map(v => v * 0.68));
   const w = row.w - 0.5, d = b ? 3.6663 : 3.8664, cz = b ? 0.12645 : 0.1459;
   const front = cz + d / 2, back = cz - d / 2, roofW = w + 0.4, roofD = d + 0.4;
   roundedBox(m.trim, 0, 0.09, cz, w + 0.15, 0.18, d + 0.15, 0.018, soft);
@@ -213,16 +212,16 @@ export async function restroom(row) {
   // Keep the small original central stoop, with individual thresholds also serving the side doors.
   plate(m, 'wc', 0, 2.16, front + 0.065, 2.25, 0.39);
   plate(m, 'wcNumber', w / 2 - 0.4, 1.72, front + 0.025, 0.35, 0.10);
-  window(m, w / 2 + 0.004, 1.84, cz + 0.55, 1.18, 0.42, { facing: '+x' });
-  window(m, -w / 2 - 0.004, 1.84, cz + 0.4, 0.95, 0.42, { facing: '-x' });
+  window(m, w / 2 + 0.004, 1.84, cz + 0.55, 1.18, 0.42, { facing: '+x', curtain: true });
+  window(m, -w / 2 - 0.004, 1.84, cz + 0.4, 0.95, 0.42, { facing: '-x', curtain: true });
   services(m, w, d, cz, 2.4);
-  bench(m, w / 2 + 0.13, cz + 0.15, b ? 1.3 : 1.1, { facing: '+x' });
+  bench(m, w / 2 + 0.1, cz + 0.15, b ? 1.3 : 1.1, { facing: '+x' });
   plant(m, w / 2 - 0.25, front + 0.24);
   plant(m, -w / 2 + 0.22, front + 0.24);
   bins(m, -w / 2 + 0.12, back - 0.25, -row.d / 2);
   // A small drip edge above all three doors: remains below and within the original roof silhouette.
   box(m.accent, 0, 1.99, front + 0.11, 3.62, 0.055, 0.24);
-  return { materials: m.materials, textures: await sharedTextures() };
+  return { materials: m.materials, textures: await sharedTextures(), bake: { strength: 0.15 } };
 }
 
 function bathSign(m, front) {
@@ -238,7 +237,7 @@ function bathSign(m, front) {
 }
 
 export async function bathhouse(row) {
-  const b = B(row), m = palette(b ? mix(P.mint, P.cream, 0.15) : mix(P.cream, P.butter, 0.15), b ? mix(P.navy, P.teal, 0.55) : mix(P.teal, P.sage, 0.18));
+  const b = B(row), m = palette(b ? mix(P.mint, P.cream, 0.15) : mix(P.butter, P.cream, 0.5), b ? mix(P.navy, P.teal, 0.55).map(v => v * 0.72) : mix(P.teal, P.sage, 0.18).map(v => v * 0.68));
   const w = row.w - 0.5, d = row.d - 1.2, cz = -0.35, wallTop = b ? 3.08 : 3.28;
   const front = cz + d / 2, back = cz - d / 2;
   roundedBox(m.trim, 0, 0.09, cz, w + 0.15, 0.18, d + 0.15, 0.018, soft);
@@ -259,7 +258,7 @@ export async function bathhouse(row) {
     for (const yy of [3.45, 3.83]) cylinder(m.trim, 1.9, yy, -1.3, 0.327, 0.028, { seg: 12, res: 1 });
     box(m.metal, 2.19, 3.42, -1.3, 0.045, 0.42, 0.045);
   } else hip(m, 0, 3.28, cz, w + 0.4, d + 0.4, 1);
-  const dz = front + 0.165;
+  const dz = row.entrance.z - 1.025;
   door(m, row.entrance.x, dz, { w: 0.9, h: 1.65, step: true });
   plate(m, 'open', 0, 1.52, dz + 0.06, 0.29, 0.25);
   plate(m, 'bathNumber', 0.77, 1.79, front + 0.025, 0.35, 0.10);
@@ -269,19 +268,18 @@ export async function bathhouse(row) {
   for (const sx of [-1, 1]) window(m, sx * wx, 1.44, front + 0.05, ww, 1.65, { original: true, cross: true, curtain: true });
   // The original canopy's depth, height, colour family and width are retained exactly.
   const canopyW = w * 0.55;
-  box(m.accent, 0, 2.215, front + 0.45, canopyW, 0.13, 1);
-  box(m.trim, 0, 2.155, front + 0.948, canopyW, 0.09, 0.025);
-  for (let i = 0; i < 11; i += 2) box(m.trim, -canopyW / 2 + canopyW * (i + 0.5) / 11, 2.283, front + 0.45, canopyW / 11, 0.006, 0.96);
+  box(m.canopy, 0, 2.215, front + 0.45, canopyW, 0.13, 1);
+  box(m.trim, 0, 2.155, front + 0.9375, canopyW, 0.09, 0.025);
   for (const sx of [-1, 1]) {
-    box(m.accent, sx * (canopyW / 2 - 0.22), 2.09, front + 0.22, 0.055, 0.25, 0.45);
+    box(m.canopy, sx * (canopyW / 2 - 0.22), 2.09, front + 0.22, 0.055, 0.25, 0.45);
     plant(m, sx * (w / 2 - 0.33), front + 0.3);
   }
   bathSign(m, front);
   plate(m, 'hours', -0.8, 1.58, front + 0.025, 0.43, 0.12);
   window(m, w / 2 + 0.004, 2.12, -0.6, 1.34, 0.58, { facing: '+x', curtain: true });
   services(m, w, d, cz, wallTop - 0.05, { bath: true });
-  bench(m, w / 2 + 0.13, 0.8, 1.35, { facing: '+x' });
-  bins(m, -w / 2 + 0.3, back - 0.16);
-  plant(m, w / 2 + 0.1, -1.55, { wide: false });
-  return { materials: m.materials, textures: await sharedTextures() };
+  bench(m, w / 2 + 0.05, 0.8, 1.35, { facing: '+x' });
+  bins(m, -w / 2 + 0.3, back + 0.26);
+  plant(m, w / 2 - 0.23, -1.55, { wide: false });
+  return { materials: m.materials, textures: await sharedTextures(), bake: { strength: 0.15 } };
 }
