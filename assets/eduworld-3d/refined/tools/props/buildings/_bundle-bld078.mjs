@@ -169,7 +169,7 @@ function plant(M, x, z, floor = 0.18, size = 1) {
 function bench(M, x, z) {
   for (const dz of [-0.095, 0.095]) roundedBox(M.wood, x, 0.67, z + dz, 1.03, 0.075, 0.15, 0.018, soft);
   for (const dx of [-0.38, 0.38]) {
-    box(M.accent, x + dx, 0.405, z, 0.06, 0.45, 0.29);
+    box(M.accent, x + dx, 0.40625, z, 0.06, 0.4525, 0.29);
     box(M.accent, x + dx, 0.91, z - 0.15, 0.05, 0.52, 0.05);
   }
   box(M.wood, x, 1.02, z - 0.15, 1.03, 0.17, 0.055);
@@ -182,19 +182,19 @@ function ac(M, wallX, y, z, depth) {
   for (const dz of [-0.105, 0, 0.105]) box(M.metal, front + 0.006, y, z - 0.11 + dz, 0.009, 0.285, 0.014);
   for (const dy of [-0.1, 0, 0.1]) box(M.metal, front + 0.01, y + dy, z - 0.11, 0.012, 0.014, 0.3);
   for (const dy of [-0.12, -0.04, 0.04, 0.12]) box(M.seam, front + 0.004, y + dy, z + 0.245, 0.007, 0.018, 0.13);
-  for (const dz of [-0.23, 0.23]) box(M.metal, wallX + depth / 2, y - 0.265, z + dz, depth + 0.01, 0.05, 0.045);
+  for (const dz of [-0.23, 0.23]) box(M.metal, wallX + depth / 2, y - 0.255, z + dz, depth + 0.01, 0.05, 0.045);
   box(M.trim, wallX + 0.025, y - 0.59, z + 0.32, 0.04, 0.73, 0.035);
 }
 
 function drain(M, x, z, top) {
   cylinder(M.seam, x, (top + 0.2) / 2, z, 0.035, top - 0.2, { seg: 8, res: 10 });
-  for (const y of [0.6, 1.65, top - 0.2]) box(M.metal, x - 0.025, y, z, 0.09, 0.035, 0.09);
+  for (const y of [0.6, 1.65, top - 0.2]) box(M.metal, x - 0.028, y, z, 0.09, 0.035, 0.09);
   box(M.seam, x, 0.22, z + 0.055, 0.07, 0.07, 0.15);
 }
 
 function door(M, g, row, expanded, glass) {
   const x = row.entrance.x, z = row.entrance.z, bottom = 0.18, h = expanded ? 1.84 : 1.92, w = expanded ? 0.57 : 0.65;
-  const wallZ = expanded ? g.officeFront : g.front + 0.05;
+  const wallZ = expanded ? g.officeFront : g.front + 0.12;
   if (!expanded) box(M.wall, x, 1.53, g.front + 0.03, 1.06, 2.7, 0.18);
   // Full-depth jambs connect the door and canopy to the retained wall/reveal.
   const depth = z - wallZ + 0.04, mid = z - depth / 2;
@@ -215,7 +215,7 @@ function door(M, g, row, expanded, glass) {
   box(M.accent, x, ay - 0.05, wallZ + ad - 0.012, aw, 0.09, 0.025);
   box(M.metal, x + 0.49, expanded ? 1.97 : 2.32, wallZ + 0.045, 0.13, 0.055, 0.09);
   box(M.light, x + 0.49, expanded ? 1.9 : 2.25, wallZ + 0.045, 0.09, 0.1, 0.07);
-  box(M.accent, x - 0.48, expanded ? 1.6 : 1.97, wallZ + 0.022, 0.23, 0.23, 0.035);
+  box(M.accent, x - 0.48, expanded ? 1.6 : 1.97, wallZ + 0.0175, 0.23, 0.23, 0.035);
   sticker(M, (glass ? 10 : 8) + (expanded ? 1 : 0), x - 0.48, expanded ? 1.6 : 1.97, wallZ + 0.043, 0.21, 0.21);
 }
 
@@ -268,7 +268,7 @@ function shell(M, row, expanded, glass) {
     ac(M, g.right, 2.3, g.back + 0.76, 0.125);
   }
   door(M, g, row, expanded, glass);
-  drain(M, g.right + (expanded ? 0.02 : 0.073), g.back + 0.3, g.top - 0.05);
+  drain(M, g.right + 0.073, g.back + 0.3, g.top - 0.05);
   // Name stays on the original central signboard above the two open bays.
   const sy = expanded ? 3.855 : 3.355, sz = row.d / 2 - 0.055, sw = 2.9, sh = 0.725;
   box(M.accent, g.cx, sy, sz - 0.025, sw, sh, 0.14);
@@ -299,7 +299,7 @@ function workbench(M, x, z, w = 1.65) {
   roundedBox(M.wood, x, 1.04, z, w, 0.11, 0.78, 0.025, soft);
   for (const dx of [-w / 2 + 0.13, w / 2 - 0.13]) for (const dz of [-0.27, 0.27]) box(M.accent, x + dx, 0.585, z + dz, 0.075, 0.81, 0.075);
   box(M.wood, x, 0.4, z, w - 0.12, 0.055, 0.62);
-  box(M.wood, x, 0.89, z + 0.35, w - 0.12, 0.18, 0.04);
+  box(M.wood, x, 0.895, z + 0.35, w - 0.12, 0.2, 0.04);
   for (const dx of [-0.35, 0.35]) box(M.brass, x + dx, 0.89, z + 0.379, 0.12, 0.018, 0.035);
 }
 
@@ -352,12 +352,12 @@ function woodworking(M, g, expanded) {
   box(M.seam, left - 0.52, 1.04, z + 0.42, 0.3, 0.16, 0.07);
   cylinder(M.brass, left - 0.52, 0.98, z + 0.48, 0.019, 0.33, { axis: 'x', seg: 6, res: 2 });
   box(M.wood, left - 0.16, 1.14, z + 0.05, 0.66, 0.09, 0.22);
-  box(M.walnut, left + 0.43, 1.15, z - 0.07, 0.25, 0.09, 0.13);
-  box(M.brass, left + 0.43, 1.22, z - 0.07, 0.05, 0.06, 0.09);
+  box(M.walnut, left + 0.43, 1.14, z - 0.07, 0.25, 0.09, 0.13);
+  box(M.brass, left + 0.43, 1.215, z - 0.07, 0.05, 0.06, 0.09);
   box(M.brass, left + 0.21, 1.102, z + 0.28, 0.43, 0.015, 0.02);
   // Guarded bench saw: pedestal, separate grey table, blade and visible safety hood.
-  box(M.mint, right, 1.28, z - 0.15, 0.8, 0.35, 0.55);
-  box(M.metal, right, 1.485, z - 0.15, 0.95, 0.06, 0.63);
+  box(M.mint, right, 1.27, z - 0.15, 0.8, 0.35, 0.55);
+  box(M.metal, right, 1.475, z - 0.15, 0.95, 0.06, 0.63);
   cylinder(M.metal, right + 0.07, 1.49, z - 0.15, 0.16, 0.025, { axis: 'x', seg: 12, res: 2 });
   box(M.butter, right + 0.07, 1.655, z - 0.15, 0.105, 0.08, 0.31);
   box(M.seam, right - 0.28, 1.54, z - 0.15, 0.035, 0.08, 0.63);
@@ -386,15 +386,15 @@ function glassworks(M, g, expanded) {
   cylinder(M.metal, fx, 2.195, fz, 0.105, 0.95, { seg: 8, res: 10 });
   beam(M.metal, [fx, 2.65, fz], [fx, 3.25, g.chimneyZ], 0.21, 0.21);
   cylinder(M.metal, fx, 3.575, g.chimneyZ, 0.105, 0.69, { seg: 8, res: 10 });
-  box(M.metal, fx, 3.93, g.chimneyZ, 0.25, 0.13, 0.3);
-  box(M.accent, fx + 0.66, 1.1, fz + 0.15, 0.23, 0.38, 0.2);
-  box(M.light, fx + 0.66, 1.19, fz + 0.256, 0.14, 0.09, 0.015);
+  box(M.metal, fx, 3.93, g.chimneyZ, 0.25, 0.14, 0.3);
+  box(M.accent, fx + 0.625, 1.1, fz + 0.15, 0.23, 0.38, 0.2);
+  box(M.light, fx + 0.625, 1.19, fz + 0.256, 0.14, 0.09, 0.015);
   sticker(M, 14, fx, 1.45, fz + 0.481, 0.25, 0.2);
   const wx = g.cx + g.fw * 0.23, wz = g.cz + 0.6;
   workbench(M, wx, wz, 1.8);
-  for (let i = 0; i < 3; i++) beam(M.metal, [wx - 0.6, 1.125, wz - 0.24 + i * 0.17], [wx + 0.62, 1.125, wz - 0.24 + i * 0.17], 0.018);
-  vessel(M, wx + 0.6, 1.11, wz + 0.18, 0.12, 0.34, M.sky);
-  vessel(M, wx - 0.35, 1.11, wz + 0.19, 0.1, 0.26, M.mint);
+  for (let i = 0; i < 3; i++) beam(M.metal, [wx - 0.6, 1.104, wz - 0.24 + i * 0.17], [wx + 0.62, 1.104, wz - 0.24 + i * 0.17], 0.018);
+  vessel(M, wx + 0.6, 1.095, wz + 0.18, 0.12, 0.34, M.sky);
+  vessel(M, wx - 0.35, 1.095, wz + 0.19, 0.1, 0.26, M.mint);
   const sx = g.cx + g.fw * 0.23, sz = g.back + 0.38;
   shelf(M, sx, sz, expanded ? 1.95 : 1.7);
   const colors = [M.sky, M.peach, M.mint, M.lilac];
@@ -402,7 +402,7 @@ function glassworks(M, g, expanded) {
   box(M.accent, g.cx - 0.1, 2.03, g.back + 0.12, 0.82, 0.7, 0.055);
   sticker(M, 5, g.cx - 0.1, 2.03, g.back + 0.152, 0.73, 0.61);
   crate(M, wx + 0.26, g.front - 0.78, 0.34, 0.48);
-  vessel(M, wx + 0.26, 0.55, g.front - 0.78, 0.13, 0.35, M.peach);
+  vessel(M, wx + 0.26, 0.52, g.front - 0.78, 0.13, 0.35, M.peach);
 }
 
 function finishing(M, g, expanded, glass) {

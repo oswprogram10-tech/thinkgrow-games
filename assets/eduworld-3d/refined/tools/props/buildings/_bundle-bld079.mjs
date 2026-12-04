@@ -90,9 +90,9 @@ async function finishes(craft, expanded) {
   await tex('labels', drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">` +
     signs.map(([title, sub, c], i) => {
       const x = i % 2 * 256, y = Math.floor(i / 2) * 64;
-      return `<rect x="${x}" y="${y}" width="256" height="64" fill="${css(c)}"/>` +
+      return `<rect x="${x}" y="${y}" width="256" height="64" fill="${css(c.map(v => Math.round(v * 0.65)))}"/>` +
         `<rect x="${x + 4}" y="${y + 4}" width="248" height="56" rx="3" fill="none" stroke="${css(P.cream)}"/>` +
-        `<text x="${x + 128}" y="${y + 31}" font-family="WenQuanYi Zen Hei" font-size="27" text-anchor="middle" fill="${css(P.ivory)}">${title}</text>` +
+        `<text x="${x + 128}" y="${y + 32}" font-family="WenQuanYi Zen Hei" font-size="29" text-anchor="middle" fill="${css(P.ivory)}">${title}</text>` +
         `<text x="${x + 128}" y="${y + 49}" font-family="WenQuanYi Zen Hei" font-size="10" text-anchor="middle" fill="${css(P.cream)}">${sub}</text>`;
     }).join('') + tags.map((t, i) => {
       const x = i % 4 * 128, y = 128 + Math.floor(i / 4) * 64;
@@ -143,7 +143,8 @@ function barrel(row, M, cx, roofW, front, back) {
   for (let i = 0; i < segments; i++) {
     const x0 = -a + i / segments * roofW, x1 = -a + (i + 1) / segments * roofW;
     const y0 = y(x0), y1 = y(x1);
-    polygon(M.roof, [[cx + x0, y0, back], [cx + x0, y0, front], [cx + x1, y1, front], [cx + x1, y1, back]], n((x0 + x1) / 2));
+    const top = polygon(M.roof, [[cx + x0, y0, back], [cx + x0, y0, front], [cx + x1, y1, front], [cx + x1, y1, back]], n((x0 + x1) / 2));
+    top.normals = [...n(x0), ...n(x0), ...n(x1), ...n(x1)];
     polygon(M.roof, [[cx + x0, y0 - 0.08, front], [cx + x0, y0 - 0.08, back], [cx + x1, y1 - 0.08, back], [cx + x1, y1 - 0.08, front]], [0, -1, 0]);
     for (const z of [back, front]) {
       let pts = [[cx + x0, 3.75, z], [cx + x1, 3.75, z], [cx + x1, y1 - 0.012, z], [cx + x0, y0 - 0.012, z]];
@@ -279,7 +280,7 @@ function loom(M, x, z, expanded) {
   }
   for (const yy of [0.58, 1.98]) tube(M.wood, x, yy, z, 0.075, w + 0.16, 'x');
   box(M.woven, x, 1.07, z + 0.024, w - 0.16, 0.85, 0.025, { uv: 0.6 });
-  for (let i = 0; i < 15; i++) box(M.trim, x - w * 0.43 + i * w * 0.86 / 14, 1.71, z + 0.035, 0.012, 0.53, 0.012);
+  for (let i = 0; i < 11; i++) box(M.trim, x - w * 0.43 + i * w * 0.86 / 10, 1.71, z + 0.035, 0.012, 0.53, 0.012);
   box(M.wood, x, 1.45, z + 0.10, w + 0.04, 0.06, 0.08);
   box(M.brass, x + 0.20, 1.07, z + 0.065, 0.29, 0.045, 0.05);
   for (const sx of [-1, 1]) box(M.wood, x + sx * 0.22, 0.38, z + 0.28, 0.12, 0.065, 0.45);
@@ -298,7 +299,7 @@ function weavingInterior(M, cx, bodyW, front, back, expanded) {
   const colors = [M.mint, M.peach, M.sky, M.lilac, M.blush, M.light];
   for (let i = 0; i < 9; i++) {
     const xx = cx - 0.73 + (i % 3) * 0.73, yy = 0.57 + Math.floor(i / 3) * 0.56;
-    tube(M.wood, xx, yy + 0.18, sz + 0.17, 0.10, 0.36);
+    tube(M.wood, xx, yy + 0.18, sz + 0.17, 0.10, 0.36, 'y', 6);
     tube(colors[i % colors.length], xx, yy + 0.15, sz + 0.17, 0.16, 0.23);
   }
   for (let i = 0; i < (expanded ? 3 : 2); i++) {
@@ -338,7 +339,9 @@ function services(row, M, cx, bodyW, front, back, wallH, expanded, craft) {
   const left = cx - bodyW / 2;
   // Drainpipes remain under the eaves, with visible wall brackets.
   for (const x of [left + 0.12, right - 0.12]) {
-    tube(M.accent, x, 1.77, back - 0.045, 0.037, 3.04);
+    const top = wallH - 0.07;
+    tube(M.accent, x, (top + 0.25) / 2, back - 0.045, 0.037, top - 0.25);
+    tube(M.accent, x, top - 0.035, back - 0.095, 0.037, 0.10, 'z');
     for (const yy of [0.56, 1.65, 2.78]) box(M.steel, x, yy, back - 0.015, 0.11, 0.045, 0.10);
     tube(M.accent, x, 0.27, back - 0.065, 0.037, 0.12, 'z');
   }
@@ -358,6 +361,21 @@ function services(row, M, cx, bodyW, front, back, wallH, expanded, craft) {
     box(M.trim, cx + dx, wallH - 0.59, back + 1.30, 0.58, 0.055, 0.22);
     box(M.light, cx + dx, wallH - 0.623, back + 1.30, 0.49, 0.012, 0.16);
   }
+  // A short capped vent follows the existing roof surface. The forge duct
+  // meets its underside, and every cap remains below the original ridge.
+  const vx = cx + bodyW * 0.24, vz = back + 0.65;
+  let roofY;
+  if (expanded) {
+    const a = (bodyW + 0.3) / 2, radius = (a * a + 0.81) / 1.8;
+    roofY = row.h - radius + Math.sqrt(radius * radius - (vx - cx) ** 2);
+  } else {
+    const rear = -row.d / 2 + 0.045, ridge = -0.046;
+    roofY = 3.33 + (row.h - 0.0683 - 3.33) * (vz - rear) / (ridge - rear);
+  }
+  const ventH = expanded ? 0.11 : 0.28;
+  tube(M.steel, vx, roofY + ventH / 2 - 0.025, vz, 0.12, ventH + 0.05);
+  tube(M.dark, vx, roofY + ventH + 0.018, vz, 0.17, 0.045);
+  if (craft === 'metal') tube(M.steel, vx, (3.0 + roofY) / 2, vz, 0.12, roofY - 3.0);
   const px = expanded ? left + 0.43 : right - 0.38;
   plant(M, px, front - 0.38, 0.84);
   bench(M, expanded ? left + 1.16 : right - 1.10, front - 0.30, 1.05);
@@ -421,5 +439,5 @@ export async function makeWorkshop(row, craft) {
   if (craft === 'metal') metalInterior(M, cx, bodyW, front, back, expanded);
   else weavingInterior(M, cx, bodyW, front, back, expanded);
   services(row, M, cx, bodyW, front, back, wallH, expanded, craft);
-  return { materials, textures };
+  return { materials, textures, bake: { strength: 0.15 } };
 }

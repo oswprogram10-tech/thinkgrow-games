@@ -253,7 +253,7 @@ async function makeCommon(row, kind) {
     trim: color('Ivory window and door trim', P.ivory),
     ivory: color('Warm ivory painted details', [246, 240, 222]),
     dark: color('Deep blue grey recesses', [67, 84, 96]),
-    flatRoof: color('Blue grey flat rooftop', [58, 77, 87]),
+    flatRoof: color('Blue grey flat rooftop', [36, 55, 60]),
     roofEdge: color('Slate roof edging', [55, 72, 82]),
     awningA: color('Shop awning fabric', awningC),
     awningB: color('Cream awning stripe', kids ? [244, 228, 190] : [245, 222, 165]),
