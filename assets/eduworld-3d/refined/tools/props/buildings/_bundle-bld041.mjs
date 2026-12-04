@@ -250,13 +250,13 @@ function rearRoofUnits(row, c, config) {
 }
 
 function shelfAndCartons(row, c, config) {
-  const x = -0.92 + config.rackOffset, z = row.entrance.z - 0.91, w = 2.36, depth = 0.82;
-  const levels = [0.53, 1.39, 2.25];
+  const x = config.rackX, z = row.entrance.z + config.rackZ, w = 2.36, depth = 0.93;
+  const levels = [0.34, 1.13, 1.92];
   B(M.floor, x, 0.205, z - 0.10, w + 0.10, 0.17, depth + 0.12);
   for (const dx of [-w / 2 + 0.07, w / 2 - 0.07]) {
-    B(M.machine2, x + dx, 1.47, z - 0.035, 0.11, 2.50, 0.12);
-    B(M.roofLine, x + dx, 1.47, z + 0.04, 0.14, 2.50, 0.055);
-    B(M.trim, x + dx, 1.52, z + depth / 2 + 0.015, 0.16, 2.55, 0.045);
+    B(M.machine2, x + dx, 1.34, z - 0.035, 0.11, 2.44, 0.12);
+    B(M.roofLine, x + dx, 1.34, z + 0.04, 0.14, 2.44, 0.055);
+    B(M.trim, x + dx, 1.34, z + depth / 2 + 0.015, 0.16, 2.44, 0.045);
   }
   for (let tier = 0; tier < levels.length; tier++) {
     const y = levels[tier];
@@ -272,12 +272,12 @@ function shelfAndCartons(row, c, config) {
       if (j === 0 && tier !== 1) B(M.trim, cx + 0.10, bottom + cartonH * 0.61, z + cartonD / 2 + 0.011, 0.22, 0.12, 0.014);
     }
   }
-  B(M.roofLine, x, 2.76, z + depth / 2 + 0.04, w, 0.055, 0.07);
-  atlas(config.kind, x, 2.78, z + depth / 2 + 0.08, 0.78, 0.20);
+  B(M.roofLine, x, 2.57, z + depth / 2 + 0.04, w, 0.055, 0.07);
+  atlas(config.kind, x, 2.59, z + depth / 2 + 0.08, 0.78, 0.20);
 }
 
 function fillLine(row, c, config) {
-  const x = 1.50, z = row.entrance.z + config.machineZ, w = 2.34, d = 0.90;
+  const x = config.machineX, z = config.machineZ, w = 2.34, d = 0.90;
   // Keep the open-front automated filler recognizable: two tall housings flank the original machine zone.
   B(M.metal, x, 0.80, z - 0.03, w, 0.12, d);
   B(M.dark, x, 0.875, z + 0.03, w - 0.12, 0.035, d - 0.16);
@@ -289,26 +289,26 @@ function fillLine(row, c, config) {
     B(M.machine2, x + dx, 1.45, z + 0.314, 0.25, 0.43, 0.014);
     B(M.metal, x + dx, 0.55, z + 0.35, 0.50, 0.055, 0.07);
   }
-  B(M.machine, x, 2.22, z - 0.07, 2.02, 0.20, 0.78);
-  B(M.trim, x, 2.34, z - 0.07, 1.78, 0.08, 0.66);
-  for (const dx of [-0.68, 0.68]) B(M.metal, x + dx, 2.46, z - 0.07, 0.065, 0.22, 0.07);
-  B(M.metal, x, 2.55, z - 0.07, 1.40, 0.055, 0.10);
+  B(M.machine, x, 2.02, z - 0.07, 2.02, 0.16, 0.78);
+  B(M.trim, x, 2.13, z - 0.07, 1.78, 0.08, 0.66);
+  for (const dx of [-0.68, 0.68]) B(M.metal, x + dx, 2.22, z - 0.07, 0.065, 0.18, 0.07);
+  B(M.metal, x, 2.30, z - 0.07, 1.40, 0.055, 0.10);
   for (let i = 0; i < 5; i++) {
     const bx = x - 0.56 + i * 0.28;
-    cyl(M.glass, bx, 1.04, z + 0.16, 0.082, 0.31, 'y', 10);
-    cyl(M.paper, bx, 1.21, z + 0.16, 0.09, 0.055, 'y', 8);
-    cyl(M.roofLine, bx, 1.40, z + 0.16, 0.025, 0.34, 'y', 8);
+    cyl(M.glass, bx, 1.45, z, 0.11, 0.34, 'y', 10);
+    cyl(M.paper, bx, 1.64, z, 0.12, 0.055, 'y', 8);
+    cyl(M.roofLine, bx, 1.84, z, 0.025, 0.36, 'y', 8);
   }
   for (let i = 0; i < 5; i++) {
     const nx = x - 0.56 + i * 0.28;
-    cyl(M.metal, nx, 2.12, z - 0.08, 0.026, 0.30, 'y', 8);
-    cyl(M.accent, nx, 1.94, z - 0.08, 0.052, 0.045, 'y', 8);
+    cyl(M.metal, nx, 1.98, z - 0.08, 0.026, 0.25, 'y', 8);
+    cyl(M.accent, nx, 1.84, z - 0.08, 0.052, 0.045, 'y', 8);
   }
   // Touching stainless transfer pipes lead from the rear wall into the fill heads.
-  B(M.metal, x, 2.70, z - 0.40, 1.55, 0.055, 0.055);
+  B(M.metal, x, 2.36, z - 0.40, 1.55, 0.055, 0.055);
   for (const dx of [-0.58, 0, 0.58]) {
-    B(M.metal, x + dx, 2.56, z - 0.40, 0.045, 0.27, 0.045);
-    B(M.metal, x + dx, 2.43, z - 0.22, 0.045, 0.045, 0.36);
+    B(M.metal, x + dx, 2.22, z - 0.40, 0.045, 0.27, 0.045);
+    B(M.metal, x + dx, 2.08, z - 0.22, 0.045, 0.045, 0.36);
   }
   // A compact operator panel with physical buttons and a flat blue display.
   B(M.roofLine, x + 1.23, 1.66, z + 0.06, 0.07, 1.00, 0.08);

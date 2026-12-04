@@ -6,7 +6,7 @@ import { PALETTE as P, concreteTexture, woodTexture, drawing } from '../../style
 
 const M = { wall: 0, inside: 1, roof: 2, trim: 3, frame: 4, glass: 5, floor: 6,
   steel: 7, dark: 8, door: 9, accent: 10, carton: 11, tape: 12, wood: 13,
-  leaf: 14, pot: 15, lamp: 16, sign: 17, ui: 18, white: 19, blue: 20, silo: 21 };
+  leaf: 14, pot: 15, lamp: 16, sign: 17, ui: 18, white: 19, blue: 20, silo: 21, product: 22 };
 const tint = c => [...c.map(v => {
   const s = v / 255;
   return s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4;
@@ -38,8 +38,15 @@ async function textures() {
     <rect x="3" y="194" width="122" height="58" rx="4" fill="#f8f4e8" stroke="#78b2b0" stroke-width="3"/><text x="64" y="220" font-size="15" fill="#405566">검사 완료</text><path d="M28 236h72" stroke="#6a929e" stroke-width="4"/>
     <rect x="131" y="194" width="122" height="58" rx="4" fill="#f8f4e8" stroke="#ce9678" stroke-width="3"/><text x="192" y="220" font-size="15" fill="#405566">냉장 보관</text><path d="M158 236h68" stroke="#ce9678" stroke-width="4"/>
   </svg>`, 256, 256);
+  const products = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" font-family="WenQuanYi Zen Hei,sans-serif" text-anchor="middle">
+    <rect width="256" height="256" fill="#f8f4e8"/>
+    <g transform="translate(0 0)"><rect x="5" y="5" width="118" height="118" rx="6" fill="#f8f4e8" stroke="#ce9678" stroke-width="4"/><path d="M64 23v57M64 40L46 28M64 53L43 40M64 66L43 55M64 40L82 28M64 53L85 40M64 66L85 55" stroke="#ceaf70" stroke-width="9" stroke-linecap="round"/><text x="64" y="106" font-size="22" fill="#405566">우리 곡물</text></g>
+    <g transform="translate(128 0)"><rect x="5" y="5" width="118" height="118" rx="6" fill="#f8f4e8" stroke="#78b2b0" stroke-width="4"/><path d="M42 33h44l7 46H35z" fill="#b2decd" stroke="#6a929e" stroke-width="4"/><path d="M48 49h32M48 61h32" stroke="#6a929e" stroke-width="5"/><text x="64" y="106" font-size="22" fill="#405566">안전 배합</text></g>
+    <g transform="translate(0 128)"><rect x="5" y="5" width="118" height="118" rx="6" fill="#f8f4e8" stroke="#ce9678" stroke-width="4"/><rect x="31" y="29" width="66" height="52" rx="8" fill="#ecc0c4" stroke="#ce9678" stroke-width="4"/><path d="M45 42h38M45 55h38M45 68h26" stroke="#f8f4e8" stroke-width="5"/><text x="64" y="106" font-size="22" fill="#405566">냉장 보관</text></g>
+    <g transform="translate(128 128)"><rect x="5" y="5" width="118" height="118" rx="6" fill="#f8f4e8" stroke="#6a929e" stroke-width="4"/><path d="M29 55q30-36 61 0-31 36-61 0L17 39v32z" fill="#78b2b0"/><circle cx="77" cy="51" r="4" fill="#405566"/><path d="M30 82h68" stroke="#b0d0e0" stroke-width="5"/><text x="64" y="106" font-size="22" fill="#405566">동해 수산</text></g>
+  </svg>`, 256, 256);
   return [await concreteTexture(P.sand, { size: 128, joint: .8, seed: 3401 }),
-    await woodTexture('oak', { size: 128, marks: false, seed: 3402 }), signs, ui];
+    await woodTexture('oak', { size: 128, marks: false, seed: 3402 }), signs, ui, products];
 }
 
 function materials(type) {
@@ -68,6 +75,7 @@ function materials(type) {
     { name: 'Ivory work surfaces', color: tint(P.ivory) },
     { name: 'Blue machinery enamel', color: tint(P.teal) },
     { name: 'Original cream silo enamel', color: tint([249, 240, 219]) },
+    { name: 'Shared grain feed chilled food and fish labels', texture: 4 },
   ];
 }
 
@@ -82,6 +90,10 @@ function notice(cell, x, y, z, w = .38, h = .18, facing = '+z') {
 function sign(type, x, y, z, w, h = .32) {
   B(M.frame, x, y, z - .026, w + .10, h + .06, .06);
   atlas(M.sign, [0, (type - 61) / 4, 1, (type - 60) / 4], x, y, z + .010, w, h);
+}
+function product(type, x, y, z, w, h) {
+  const kind = type - 61, u = kind % 2 * .5, v = Math.floor(kind / 2) * .5;
+  atlas(M.product, [u, v, u + .5, v + .5], x, y, z, w, h);
 }
 
 function cone(mat, x, y, z, r, h, seg = 16) {
@@ -203,6 +215,7 @@ function entry(row, type, c) {
   B(M.floor, x, .0225, z + .24, 1.50, .045, .55);
   B(M.trim, x, .060, z + .24, 1.15, .03, .30);
   B(M.trim, x, .100, z + .10, 1.02, .05, .16);
+  for (const dz of [.26, .34]) B(M.roof, x, .078, z + dz, 1.04, .006, .018);
 }
 
 function planter(x, z, floor = .12, scale = 1) {
@@ -229,24 +242,28 @@ function bench(x, z, floor = .12, w = 1.20) {
   for (let i = 0; i < 3; i++) B(M.wood, x, floor + .435, z - .12 + i * .12, w, .055, .105);
   B(M.wood, x, floor + .68, z - .15, w, .10, .045);
 }
-function carton(x, y, z, w = .5425, h = .527, d = .651) {
+function carton(type, x, y, z, w = .5425, h = .527, d = .651) {
   B(M.carton, x, y, z, w, h, d);
   B(M.tape, x, y + h / 2 + .005, z, .045, .01, d - .02);
   B(M.tape, x, y, z + d / 2 + .006, .045, h - .02, .012);
   B(M.white, x + w * .16, y, z + d / 2 + .014, w * .37, h * .30, .012);
-  notice(2, x + w * .16, y, z + d / 2 + .024, w * .33, h * .23);
+  product(type, x + w * .16, y, z + d / 2 + .024, w * .33, h * .23);
 }
 
 // This is the source's 2.48 m packing rack and local loading plinth, not a
 // pavement around the building. Preserve the 10.85 cm posts and 3 carton tiers.
-function packingRack(x, z, frontEdge) {
-  B(M.floor, x, .19375, z + .5425, 2.48, .3875, 2.015);
+function packingRack(type, x, z, frontEdge) {
+  // Retain the loading plinth's outer silhouette, with a shallow recess under
+  // the rack so the bottom shelf and cartons are not swallowed by solid paving.
+  B(M.floor, x, .10, z + .5425, 2.48, .20, 2.015);
+  B(M.floor, x, .29375, z + 1.025, 2.48, .1875, 1.05);
+  for (const dx of [-1.19, 1.19]) B(M.floor, x + dx, .29375, z + .0175, .10, .1875, .965);
   for (const dx of [-1.085, 1.085]) B(M.frame, x + dx, 1.27875, z, .1085, 2.5575, .93);
   for (let j = 0; j < 3; j++) {
     const sy = .28675 + j * .93;
     B(M.trim, x, sy, z, 2.17, .1085, .93);
     B(M.frame, x, sy - .035, z + .479, 2.17, .045, .035);
-    for (let i = 0; i < 3; i++) carton(x + (i - 1) * .6076, .62 + j * .93, z);
+    for (let i = 0; i < 3; i++) carton(type, x + (i - 1) * .6076, .6045 + j * .93, z);
   }
   B(M.roof, x, .50375, frontEdge - .31, 1.705, .2325, .62);
   for (const dx of [-.80, .80]) B(M.trim, x + dx, .632, frontEdge - .31, .025, .025, .57);
@@ -320,6 +337,7 @@ function mill(row, type) {
   for (let i = 0; i < 2; i++) {
     soft(grain ? M.trim : M.accent, 1.42 + i * .40, .55, .20, .34, .58, .52, .035);
     B(M.tape, 1.42 + i * .40, .55, .468, .20, .15, .012);
+    product(type, 1.42 + i * .40, .55, .479, .17, .13);
   }
   bench(.70, c.front - .40, .12, 1.20);
   planter(c.right - .42, c.front - .42, .12, .80);
@@ -333,8 +351,8 @@ function weighingStation() {
   B(M.wall, x, 1.054, z - .93, 2.325, 1.86, .124);
   B(M.trim, x, 1.18575, z, 1.395, .1395, 1.054);
   for (const dx of [-.558, .558]) B(M.frame, x + dx, .558, z, .1085, 1.116, .837);
-  B(M.frame, x, 1.61975, z - .279, 1.1625, .6975, .124);
-  B(M.glass, x, 1.581, z - .183, .93, .465, .03875);
+  B(M.frame, x, 1.60425, z - .279, 1.1625, .6975, .124);
+  B(M.glass, x, 1.581, z - .197625, .93, .465, .03875);
   B(M.steel, x + .20, 1.29, z + .20, .56, .07, .42);
   B(M.accent, x - .44, 1.34, z + .21, .30, .22, .32);
   B(M.white, x - .44, 1.34, z + .379, .20, .07, .014);
@@ -353,11 +371,11 @@ function prepBay() {
   }
   B(M.trim, x, 1.18575, z, 1.55, .1395, 1.054);
   for (const dx of [-.62, .62]) B(M.frame, x + dx, .558, z, .1085, 1.116, .837);
-  B(M.frame, x, 1.736, z - .3875, 1.085, .93, .093);
+  B(M.frame, x, 1.7205, z - .3875, 1.085, .93, .093);
   for (const dx of [-.465, 0, .465]) {
-    C(M.glass, x + dx, 1.457, z, .1395, .372, 'y', 10);
-    C(M.trim, x + dx, 1.659, z, .144, .032, 'y', 10);
-    B(M.white, x + dx, 1.46, z + .139, .16, .10, .012);
+    C(M.glass, x + dx, 1.4415, z, .1395, .372, 'y', 10);
+    C(M.trim, x + dx, 1.6435, z, .144, .032, 'y', 10);
+    B(M.white, x + dx, 1.4445, z + .139, .16, .10, .012);
   }
   roomLight(x, 2.752, z + .25, 1.10);
   notice(0, x, 2.945, z + 1.094, .54, .17);
@@ -380,7 +398,7 @@ function meatPlant(row) {
   rearServices(c);
   weighingStation();
   prepBay();
-  packingRack(0, c.front + .15325, row.d / 2);
+  packingRack(63, 0, c.front + .15325, row.d / 2);
   B(M.floor, 2.632, .15, c.front, 1.80, .30, .70);
   B(M.trim, 2.632, .307, c.front + .15, 1.65, .014, .04);
   planter(-4.27, c.front - .45, .12, .83);
@@ -410,8 +428,8 @@ function cannery(row) {
   for (const y of [2.27, 3.32]) C(M.steel, -3.0566, y, -.44125, .211, .035, 'y', 12);
   for (const dx of [-.558, .558]) B(M.frame, -3.8316 + dx, .50375, 1.57375, .1395, 1.0075, .992);
   B(M.roof, -3.8316, 1.1005, 1.57375, 1.395, .186, .961);
-  for (let i = 0; i < 7; i++) B(M.trim, -4.43145 + i * .19995, 1.23225, 1.57375, .155, .0465, .93);
-  packingRack(3.5123, -.17, 1.6125);
+  for (let i = 0; i < 7; i++) B(M.trim, -4.43145 + i * .19995, 1.21675, 1.57375, .155, .0465, .93);
+  packingRack(64, 3.5123, -.17, 1.6125);
   B(M.floor, 2.884, .15, 2.105, 1.80, .30, .70);
   // A compact can-seaming line adds readable life in the open central work bay.
   for (const dx of [-1.0, 1.0]) B(M.frame, -.35 + dx, .57, .29, .08, .90, .64);
