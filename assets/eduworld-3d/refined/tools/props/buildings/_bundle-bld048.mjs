@@ -183,6 +183,7 @@ function portal(row, C, id) {
   box(M.steel, x + .285, .73, 2.663, .032, .27, .012);
   label(5, x, 1.095, 2.662, .24, .19);
   box(M.roof, x, 1.75, 2.39, 1.35, .10, .54);
+  for (const dx of [-.52, -.26, 0, .26, .52]) box(M.ivory, x + dx, 1.803, 2.39, .10, .006, .51);
   box(M.accent, x, 1.716, 2.39, 1.30, .032, .52);
   box(M.lamp, x, 1.69, 2.44, .58, .020, .12);
   // Number plate on the canopy fascia is attached rather than floating in
@@ -253,6 +254,20 @@ function streets(C, id) {
   // A noticeboard fixes to the right cut wall, beside the open entrance.
   box(M.accent, C + 3.414, 1.40, 1.41, .036, .66, .48);
   label(12, C + 3.389, 1.40, 1.41, .42, .56, '-x');
+  label(15, C, .124, .87, .46, .32, 'up');
+  // Paint on the existing cut slab; no surrounding pavement or apron.
+  for (const dx of [-2.75, -1.65, -.55, .55, 1.65, 2.75]) box(M.butter, C + dx, .122, 2.06, .52, .004, .025);
+}
+
+function dispatchClock(C) {
+  const x = C + .828, y = 2.67, z = -2.195;
+  cylinder(M.accent, x, y, z, .225, .105, { seg: 16, axis: 'z', res: 3 });
+  cylinder(M.ivory, x, y, z + .057, .193, .018, { seg: 16, axis: 'z', res: 3 });
+  for (const [dx, dy, w, h] of [[0, .155, .018, .038], [0, -.155, .018, .038], [-.155, 0, .038, .018], [.155, 0, .038, .018]]) {
+    box(M.accent, x + dx, y + dy, z + .072, w, h, .008);
+  }
+  beam(M.dark, [x, y, z + .078], [x - .10, y + .055, z + .078], .017);
+  beam(M.dark, [x, y, z + .083], [x + .035, y + .128, z + .083], .012);
 }
 
 function office(C) {
@@ -310,6 +325,10 @@ function bulk(C) {
     label(i === 0 ? 13 : i === 1 ? 6 : 7, s.x, Math.min(1.23, s.top - .35), s.z + s.r + .029, .30, .26);
   });
   for (const x of [C - 3.3759, C - 1.9809]) box(M.roof, x, .73625, .0275, .124, 1.1625, .124);
+  const ladderX = C - 2.6784;
+  for (const dx of [-.18, .18]) cylinder(M.steel, ladderX + dx, 1.70, .79, .018, 3.028, { seg: 6, res: 4 });
+  for (let i = 0; i < 9; i++) box(M.steel, ladderX, .32 + i * .34, .79, .38, .026, .030);
+  for (const y of [.6975, 1.705, 2.7125]) for (const dx of [-.18, .18]) box(M.steel, ladderX + dx, y, .747, .028, .045, .12);
   // A discharge manifold, valves and gauge make the original tanks usable.
   cylinder(M.steel, C + .70, .34, .45, .055, 1.06, { axis: 'x', seg: 8, res: 4 });
   cylinder(M.steel, C + 1.20, .62, .45, .055, .56, { seg: 8, res: 4 });
@@ -341,6 +360,7 @@ function deck(x, z, piggyback) {
   }
   box(M.accent, x, .646, z + .940, 2.91, .17, .020);
   label(piggyback ? 6 : 7, x, .646, z + .953, .30, .14);
+  for (const dx of [-1.29, -1.06, 1.06, 1.29]) box(M.butter, x + dx, .646, z + .955, .075, .15, .008);
   for (let i = -3; i <= 3; i++) box(M.steel, x + i * .43, .814, z, .032, .016, 1.70);
   if (piggyback) {
     for (const dz of [-.57, .57]) {
@@ -394,6 +414,10 @@ function underground(C) {
   box(M.accent, C - .88, 1.0, -2.16, .49, .65, .18);
   label(9, C - .88, 1.10, -2.064, .36, .28);
   label(11, C - .88, .84, -2.064, .20, .15);
+  box(M.dark, x + 1.0075, 2.45, z + .865, .15, .45, .08);
+  for (const [dy, mat] of [[-.135, M.green], [0, M.butter], [.135, M.peach]]) {
+    cylinder(mat, x + 1.0075, 2.45 + dy, z + .916, .043, .028, { seg: 8, axis: 'z', res: 2 });
+  }
   for (const dz of [-.27, .27]) box(M.steel, C + .85, .54, -.65 + dz, 1.78, .10, .065);
   for (const dx of [-.72, .72]) for (const dz of [-.27, .27]) box(M.steel, C + .85 + dx, .32, -.65 + dz, .055, .40, .055);
   for (let i = -4; i <= 4; i++) cylinder(M.ivory, C + .85 + i * .19, .60, -.65, .045, .52, { seg: 8, axis: 'z', res: 2 });
@@ -447,7 +471,10 @@ export async function makeFacility(row, id) {
   streets(C, id);
   if (id === 415) bulk(C);
   if (id === 416) swap(C);
-  if (id === 417) deck(C - 2.6784, .0275, true);
+  if (id === 417) {
+    deck(C - 2.6784, .0275, true);
+    dispatchClock(C);
+  }
   if (id === 418) underground(C);
   fitCatalog(row);
   return { materials, textures: await textures(), bake: { strength: .15 } };

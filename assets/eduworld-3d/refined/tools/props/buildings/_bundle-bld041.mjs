@@ -182,7 +182,7 @@ function windowsAndService(c, row) {
   }
 
   // The back view keeps the original right-end staff door visible beside the three windows.
-  const rearDoorX = c.bodyRight - 0.66;
+  const rearDoorX = c.bodyLeft + 0.66;
   B(M.trim, rearDoorX, 0.90, c.bodyBack - 0.035, 0.96, 1.80, 0.07);
   B(M.machine2, rearDoorX, 0.91, c.bodyBack - 0.025, 0.82, 1.58, 0.05);
   B(M.glass, rearDoorX - 0.08, 1.25, c.bodyBack - 0.099, 0.48, 0.52, 0.018);

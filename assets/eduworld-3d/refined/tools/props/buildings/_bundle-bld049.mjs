@@ -36,7 +36,7 @@ async function textures() {
           <text x="${x + 64}" y="${y + 38}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${i === 4 ? 13 : 20}" font-weight="bold" fill="${i >= 8 && i <= 11 ? PAPER : INK}">${name}</text>`; }).join('')}
     </svg>`, 512, 512),
     woodTexture('birch', { size: 128, marks: false }),
-    tileTexture(PALETTE.cream, { size: 128, count: 4, grout: PALETTE.sand }),
+    tileTexture(PALETTE.cream, { size: 128, count: 3, grout: PALETTE.cream }),
   ]);
   return sharedTextures;
 }
@@ -389,6 +389,14 @@ function automatedStorage(c, k) {
   }
   B('roof', x, 0.50375, 0.9575, 1.705, 0.2325, 0.62);
   print(x, 0.51, 1.2775, 1.20, 0.16, 2);
+  // Preserve the original tall teal service feature on the left outside face.
+  // Its shallow brackets meet the wall, and the panel keeps the original post
+  // thickness rather than disappearing inside the replacement shell.
+  const left = c.cx - c.bw / 2;
+  B('roof', left - 0.163, 1.33875, z, 0.1085, 2.4375, 0.93);
+  for (const y of [0.30, 2.35]) B('metal', left - 0.0545, y, z, 0.109, 0.045, 0.83);
+  for (const y of [0.52, 1.35, 2.18]) B('trim', left - 0.225, y, z + 0.28, 0.018, 0.055, 0.13);
+  print(left - 0.2225, 1.84, z, 0.52, 0.18, 2, '-x');
   // A bicycle on the automatic transfer rail makes the catalog role legible,
   // while the original three levels of nine storage cassettes remain in place.
   B('metal', c.cx + 1.47, 0.17, 0.56, 2.15, 0.10, 0.52);
@@ -438,5 +446,5 @@ export default async function make(row) {
     k.rod('dark', [c.cx - 0.10, 0.77, c.back + 0.28], [c.cx + 0.18, 0.20, c.back + 0.55], 0.035);
   }
   neighborhood(c, k);
-  return { materials: k.materials, textures: tex };
+  return { materials: k.materials, textures: tex, bake: { strength: 0.15 } };
 }

@@ -48,7 +48,7 @@ async function sharedTextures() {
   const names = ['의약품 저온 물류센터', '위험물 전용 물류창고', '리튬배터리 전용 물류창고', '생체시료 운송 집하소'];
   const subtitles = ['저온 보관 · 안심 배송', '안전 보관 · 꼼꼼한 관리', '배터리 보관 · 상태 확인', '시료 접수 · 신속 운송'];
   const inks = [P.teal, P.clay, P.navy, P.teal];
-  const signs = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${names.map((name, i) => `<g transform="translate(0 ${i * 64})"><rect width="512" height="64" fill="${css(inks[i])}"/><rect x="3" y="3" width="506" height="58" rx="5" fill="none" stroke="${css(P.ivory)}" stroke-width="2"/><text x="256" y="33" font-family="WenQuanYi Zen Hei" font-size="29" text-anchor="middle" fill="${css(P.ivory)}">${name}</text><text x="256" y="53" font-family="WenQuanYi Zen Hei" font-size="12" text-anchor="middle" fill="${css(P.ivory)}">${subtitles[i]}</text></g>`).join('')}</svg>`, 512, 256);
+  const signs = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${names.map((name, i) => `<g transform="translate(0 ${i * 64})"><rect width="512" height="64" fill="${css(inks[i])}"/><rect x="3" y="3" width="506" height="58" rx="5" fill="none" stroke="${css(P.ivory)}" stroke-width="2"/><text x="256" y="34" font-family="WenQuanYi Zen Hei" font-size="33" text-anchor="middle" fill="${css(P.ivory)}">${name}</text><text x="256" y="54" font-family="WenQuanYi Zen Hei" font-size="12" text-anchor="middle" fill="${css(P.ivory)}">${subtitles[i]}</text></g>`).join('')}</svg>`, 512, 256);
   const text = ['47-1', '47-2', '47-3', '47-4', '운영중', '재활용', '2~8°C', '취급주의'];
   const icon = i => {
     if (i < 8) return `<rect x="3" y="5" width="58" height="54" rx="4" fill="${css(i < 4 ? P.navy : P.ivory)}" stroke="${css(P.teal)}" stroke-width="2"/><text x="32" y="37" font-family="WenQuanYi Zen Hei" font-size="${i === 7 ? 12 : 16}" text-anchor="middle" fill="${css(i < 4 ? P.ivory : P.navy)}">${text[i]}</text>`;
@@ -103,8 +103,8 @@ function shell(look, m) {
     box(m.ivory, cx + dx, top + 0.375, roofZ + s * 0.842, 0.034, 0.45, 0.024);
   }
   const signZ = back + 2.255, signY = top - 0.11;
-  roundedBox(m.ivory, cx, signY, signZ, 4.87, 0.51, 0.09, 0.022, SOFT);
-  atlas(m.sign, cx, signY, signZ + 0.049, 4.74, 0.43, '+z', look.index, 1, 4);
+  roundedBox(m.ivory, cx, signY, signZ, 4.87, 0.60, 0.09, 0.022, SOFT);
+  atlas(m.sign, cx, signY, signZ + 0.049, 4.74, 0.52, '+z', look.index, 1, 4);
   for (const dx of [-2.20, 2.20]) {
     box(m.roof, cx + dx, top + 0.03, signZ - 0.07, 0.07, 0.31, 0.13);
     box(m.navy, cx + dx, top + 0.18, signZ, 0.26, 0.065, 0.15);
@@ -220,7 +220,7 @@ function workstation(look, m) {
   box(m.trim, x - 1.1625, y + 1.054, z, 0.124, 1.86, 1.86);
   box(m.wall, x, y + 1.054, z - 0.93, 2.325, 1.86, 0.124);
   roundedBox(m.ivory, x, y + 1.18575, z, 1.395, 0.1395, 1.054, 0.018, SOFT);
-  for (const s of [-1, 1]) box(m.roof, x + s * 0.558, y + 0.558, z, 0.1085, 1.116, 0.837);
+  for (const s of [-1, 1]) box(m.roof, x + s * 0.558, y + 0.620, z, 0.1085, 0.992, 0.837);
   box(m.roof, x, y + 1.61975, z - 0.279, 1.1625, 0.6975, 0.124);
   box(m.roof, x, y + 1.26325, z - 0.279, 0.28, 0.0155, 0.124);
   box(m.glass, x, y + 1.581, z - 0.186, 0.93, 0.465, 0.03875);
@@ -243,7 +243,8 @@ function batteryMast(look, m) {
   // Status box and cable are fixed to the retained full-height mast.
   box(m.ivory, x, 1.47, z + 0.126, 0.42, 0.56, 0.12);
   atlas(m.labels, x, 1.50, z + 0.190, 0.33, 0.33, '+z', 14);
-  for (const [dy, mat] of [[0, m.mint], [0.09, m.butter], [0.18, m.clay]]) cylinder(mat, x + 0.17, 2.18 + dy, z + 0.13, 0.032, 0.018, { axis: 'z' });
+  box(m.navy, x + 0.13, 2.27, z + 0.102, 0.19, 0.30, 0.09);
+  for (const [dy, mat] of [[0, m.mint], [0.09, m.butter], [0.18, m.clay]]) cylinder(mat, x + 0.17, 2.18 + dy, z + 0.154, 0.032, 0.018, { axis: 'z' });
   pipe(m.navy, [x + 0.08, 0.14, z + 0.115], [x + 0.08, 1.19, z + 0.115], 0.016);
 }
 
@@ -312,6 +313,21 @@ function coldEquipment(look, m) {
   for (let i = 0; i < 4; i++) box(m.navy, x, rise + 0.25 + i * 0.04, z + 0.338, 0.70, 0.012, 0.012);
 }
 
+function dispatchTrolley(look, m) {
+  const x = look.cx + 0.60, z = look.back + 3.65;
+  // Four small wheels touch the existing floor, with a fixed cold-chain box.
+  for (const dx of [-0.25, 0.25]) for (const dz of [-0.22, 0.22]) {
+    cylinder(m.charcoal, x + dx, 0.19, z + dz, 0.07, 0.07, { axis: 'x' });
+  }
+  box(m.roof, x, 0.29, z, 0.66, 0.08, 0.60);
+  roundedBox(m.sky, x, 0.55, z, 0.56, 0.44, 0.48, 0.023, SOFT);
+  box(m.ivory, x, 0.795, z, 0.60, 0.05, 0.52);
+  box(m.steel, x, 0.75, z + 0.252, 0.11, 0.11, 0.025);
+  atlas(m.labels, x, 0.52, z + 0.246, 0.27, 0.24, '+z', 12);
+  for (const dx of [-0.25, 0.25]) box(m.steel, x + dx, 0.55, z - 0.265, 0.03, 0.50, 0.03);
+  box(m.navy, x, 0.81, z - 0.265, 0.55, 0.04, 0.04);
+}
+
 function hazardEquipment(look, m) {
   const { cx, back } = look;
   // Bunded fire cabinet and extinguisher beside the loading aisle.
@@ -322,6 +338,7 @@ function hazardEquipment(look, m) {
   box(m.navy, x + 0.22, 0.56, z + 0.257, 0.026, 0.19, 0.025);
   for (let i = 0; i < 3; i++) box(m.clay, x, 0.32 + i * 0.047, z + 0.250, 0.45, 0.016, 0.009);
   cylinder(m.clay, cx + 1.14, 0.43, back + 0.44, 0.105, 0.62);
+  cylinder(m.steel, cx + 1.14, 0.755, back + 0.44, 0.026, 0.030);
   box(m.navy, cx + 1.14, 0.78, back + 0.44, 0.14, 0.06, 0.07);
   pipe(m.navy, [cx + 1.20, 0.78, back + 0.44], [cx + 1.27, 0.35, back + 0.44], 0.018);
 }
@@ -335,6 +352,7 @@ function sampleEquipment(look, m) {
   for (const [dx, mat] of [[-0.39, m.sky], [0.39, m.mint]]) {
     roundedBox(mat, x + dx, 0.6125, z, 0.56, 0.40, 0.48, 0.023, SOFT);
     box(m.ivory, x + dx, 0.835, z, 0.59, 0.045, 0.50);
+    box(m.steel, x + dx, 0.79, z + 0.249, 0.10, 0.12, 0.020);
     atlas(m.labels, x + dx, 0.6125, z + 0.246, 0.25, 0.23, '+z', 15);
   }
   box(m.navy, x - 0.36, 1.18, z + 0.08, 0.61, 0.10, 0.28);
@@ -378,7 +396,7 @@ export async function makeLogistics(row, type) {
   rack(look, m, type === 'medicine');
   if (type !== 'samples') workstation(look, m);
   if (type === 'battery') batteryMast(look, m);
-  if (type === 'medicine') coldEquipment(look, m);
+  if (type === 'medicine') { coldEquipment(look, m); dispatchTrolley(look, m); }
   if (type === 'hazardous') hazardEquipment(look, m);
   if (type === 'samples') sampleEquipment(look, m);
   if (type === 'medicine' || type === 'hazardous') {
