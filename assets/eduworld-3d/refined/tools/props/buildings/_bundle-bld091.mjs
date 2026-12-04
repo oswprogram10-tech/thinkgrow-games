@@ -250,6 +250,12 @@ function canopyDetails(M, canopy, sideCanopy, extended) {
 function signDetails(M, row, sign, canopy, shell, seafood, extended) {
   const b = sign.box, x = middle(sign, 0), y = middle(sign, 1);
   label(M, seafood ? 'seafood' : 'fish', x, y, b.max[2] + .006, span(sign, 0) - .075, span(sign, 1) - .065);
+  label(M, seafood ? 'seafood' : 'fish', x, y, b.min[2] - .006,
+    span(sign, 0) - .075, span(sign, 1) - .065, '-z');
+  // The sign light's arm and backplate touch the original signboard.
+  box(M.accent, x, b.max[1] - .045, b.max[2] + .015, .22, .08, .03);
+  box(M.accent, x, b.max[1] + .005, b.max[2] + .065, .20, .03, .13);
+  box(M.ice, x, b.max[1] - .017, b.max[2] + .075, .16, .014, .07);
   for (const s of [-1, 1]) {
     const sx = x + s * .56;
     box(M.steel, sx, (canopy.box.max[1] + b.min[1]) / 2, b.min[2] + .035,
@@ -336,11 +342,12 @@ function services(M, row, shell, rearDoor, extended) {
     box(M.accent, x, .12, rear - .062, .054, .054, .09);
     box(M.accent, x, top - .045, rear - .025, .054, .054, .10);
     const roofRear = -row.d / 2 + (extended ? .055 : .035), pipeZ = rear - .045;
-    box(M.accent, x, top - .05, (roofRear + pipeZ) / 2, .054, .054, pipeZ - roofRear + .025);
-    if (extended) box(M.accent, x, top + .035, roofRear, .054, .17, .054);
+    box(M.accent, x, top - (extended ? .05 : .115), (roofRear + pipeZ) / 2,
+      .054, .054, pipeZ - roofRear + .025);
+    if (extended) box(M.accent, x, top - .075, roofRear, .054, .15, .054);
   }
   // Gutters overlap the existing eave/parapet edges by a few millimetres.
-  box(M.accent, (left + right) / 2, top - (extended ? -.085 : .04),
+  box(M.accent, (left + right) / 2, top - (extended ? .0275 : .0875),
     -row.d / 2 + (extended ? .055 : .035), right - left + .10, .055, .055);
   const x = middle(rearDoor, 0), dz = rearDoor.box.min[2];
   box(M.base, x, .06, (dz - row.d / 2) / 2, .83, .12, dz + row.d / 2 - .012);
@@ -362,6 +369,20 @@ function services(M, row, shell, rearDoor, extended) {
     box(M.steel, vx, bottom + .105, vz, .24, .21, .24);
     box(M.accent, vx, bottom + .225, vz, .34, .04, .34);
     for (let i = 0; i < 3; i++) box(M.dark, vx, bottom + .06 + i * .045, vz - .124, .18, .018, .012);
+  }
+}
+
+function hipSeams(M, roof) {
+  const b = roof.box, center = middle(roof, 2), halfRidge = span(roof, 0) / 4;
+  const rise = span(roof, 1);
+  // Thin standing seams lie on the original front/back hip planes. They stop
+  // before the ridge, retaining its exact original height and roof silhouette.
+  for (let i = -2; i <= 2; i++) for (const side of [-1, 1]) {
+    const edge = side < 0 ? b.min[2] : b.max[2], run = Math.abs(edge - center);
+    const x = i * halfRidge * .40;
+    const z0 = edge - side * .07, z1 = center + side * .11;
+    const surface = z => b.max[1] - Math.abs(z - center) / run * rise + .004;
+    rod(M.accent, [x, surface(z0), z0], [x, surface(z1), z1], .006, 4);
   }
 }
 
@@ -446,6 +467,7 @@ export default async function make(row) {
     for (let i = 0; i < 4; i++) box(i % 2 ? M.mint : M.leaf, px + (i - 1.5) * .13, 3.36, pz, .10, .16, .10);
   }
   services(M, row, shell, rearDoor, extended);
+  if (!extended) hipSeams(M, source.find(p => p.positions.length === 42));
   ensureBounds(row);
   return { materials, textures: await sharedTextures(), bake: { strength: .15 } };
 }
