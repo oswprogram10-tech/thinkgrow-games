@@ -109,8 +109,11 @@ export default async function make(row) {
     for (const x of [-rx, rx]) box(PAINT, x, 2.63, -.315, .1, .12, 3.67);
     box(CANVAS, 0, 2.015, 1.75, row.w - .3, .13, .9);
     for (const x of [left + .22, right - .22]) {
-      box(PAINT, x, 1.91, front + .08, .045, .16, .16);
-      transform(box(PAINT, x, 1.85, front + .28, .04, .045, .49), { rotX: -22, about: [x, 1.85, front + .28] });
+      box(PAINT, x, 1.855, front + .025, .045, .21, .065);
+      const bz = front + .3225;
+      transform(box(PAINT, x, 1.85, bz, .04, .045, Math.hypot(.615, .2)), {
+        rotX: -Math.atan2(.2, .615) * 180 / Math.PI, about: [x, 1.85, bz],
+      });
     }
     // Short flashed vent follows the rear roof slope and stays below its ridge.
     const vx = wallW * .31, vz = -1.55;
@@ -125,7 +128,7 @@ export default async function make(row) {
     for (const z of [back - .2, front + .2]) box(WALL, cx, 4.27, z, wallW + .4, .28, .1);
     for (const x of [left - .2, right + .2]) box(TRIM, x, 4.403, cz, .1, .014, wallD + .4);
     const px = cx - wallW * .25, pz = back + wallD * .3, pw = wallW * .36, pd = wallD * .55;
-    box(BRICK, px, 4.22, pz, pw + .15, .16, pd + .15);
+    box(BRICK, px, 4.28, pz, pw + .15, .04, pd + .15);
     box(WALL, px, 4.625, pz, pw, .65, pd);
     prism(ROOF, PAINT, px, 4.95, pz, pw + .4, pd + .4, .7, { ridge: 'x', slab: .08, res: 0, uv: 1.2 });
     for (const z of [pz - (pd + .4) / 2, pz + (pd + .4) / 2]) box(PAINT, px, 4.9, z, pw + .4, .12, .09);
@@ -140,7 +143,18 @@ export default async function make(row) {
     cyl(TRIM, tx, 4.9, tz, .27, .045, 'y', 10);
     for (const y of [4.5, 4.78]) cyl(TRIM, tx, y, tz, .255, .026, 'y', 10);
     box(CANVAS, cx, 2.215, front + .65, wallW + .45, .13, 1.35);
-    box(CANVAS, right + .2, 2.215, cz, .65, .13, wallD + .25);
+    // Three adjoining rectangles reproduce the original L footprint without
+    // doubled faces at the corner of the original two intersecting slabs.
+    const sideBack = back - .125, sideFront = front - .025;
+    box(CANVAS, right + .2, 2.215, (sideBack + sideFront) / 2, .65, .13, sideFront - sideBack);
+    box(CANVAS, right + .375, 2.215, front + .05, .3, .13, .15);
+    const sideCount = Math.floor((sideFront - sideBack) / .34);
+    for (let i = 0; i < sideCount; i++) {
+      const z = sideBack + (i + .5) * (sideFront - sideBack) / sideCount;
+      box(TRIM, right + .2, 2.283, z, .65, .006, .13);
+      box(TRIM, right + .512, 2.116, z, .024, .07, .13);
+    }
+    box(CANVAS, right + .4965, 2.118, (sideBack + sideFront) / 2, .05, .064, sideFront - sideBack);
     for (const x of [left - .125, right + .125]) {
       box(WOOD, x, 1.075, row.d / 2 - .1, .1, 2.15, .1);
       box(PAINT, x, .09, row.d / 2 - .1, .108, .18, .108);
@@ -160,7 +174,7 @@ export default async function make(row) {
     box(TRIM, x, canopyBottom + .133, tall ? front + .65 : 1.75, .13, .006, tall ? 1.35 : .9);
     box(TRIM, x, canopyBottom - .034, canopyFront - .012, .13, .07, .024);
   }
-  box(CANVAS, cx, canopyBottom - .032, canopyFront - .025, canopyW, .064, .05);
+  box(CANVAS, cx, canopyBottom - .032, canopyFront - .0285, canopyW, .064, .05);
 
   // The main sign is in the original place; brackets connect it to the wall.
   const signY = tall ? 2.705 : 2.545, signZ = front + .395;
@@ -212,7 +226,18 @@ export default async function make(row) {
   }
   for (const x of [cx - wallW * .31, cx + wallW * .3]) windowAt(x, 1.155, front, wallW * .24, 1.08);
   for (const z of [back + wallD * .23, back + wallD * .72]) windowAt(right, 1.14, z, .65, .85, '+x');
-  if (tall) for (const x of [cx - wallW * .31, cx, cx + wallW * .3]) windowAt(x, 3.555, front, wallW * .2, .62, '+z', false, true);
+  if (tall) {
+    for (const x of [cx - wallW * .31, cx, cx + wallW * .3]) windowAt(x, 3.555, front, wallW * .2, .62, '+z', false, true);
+    for (const x of [cx - wallW * .31, cx + wallW * .3]) {
+      for (const dx of [-.24, .24]) box(PAINT, x + dx, 3, front + .08, .04, .06, .2);
+      box(WOOD, x, 3.07, front + .13, .72, .11, .16);
+      box(TRIM, x, 3.126, front + .13, .75, .018, .18);
+      for (const dx of [-.23, 0, .23]) {
+        box(GREEN, x + dx, 3.18, front + .13, .12, .13, .095);
+        cyl(OTHER, x + dx, 3.26, front + .15, .039, .035, 'y', 6);
+      }
+    }
+  }
 
   // The given entrance is the outer face of the door. A shallow vestibule joins
   // the measured original wall to that location beneath its existing canopy.
@@ -238,6 +263,7 @@ export default async function make(row) {
   box(TRIM, ex, .04, (ez + stepEnd) / 2, 1.04, .08, stepEnd - ez);
   box(TRIM, ex, .105, ez + .018, .9, .07, .1);
   // Door light, number, and small letter box are all attached to the jambs.
+  box(DARK, ex + .455, 1.66, ez - .045, .13, .065, .065);
   box(DARK, ex + .53, 1.66, ez - .045, .12, .21, .08);
   soft(LIGHT, ex + .53, 1.66, ez + .013, .09, .13, .045, .008);
   box(PAINT, ex + .53, 1.765, ez, .17, .035, .15);
@@ -306,5 +332,5 @@ export default async function make(row) {
   cyl(STEEL, pipeX, top - .08, pipeZ + .055, .032, .17, 'z');
   cyl(STEEL, pipeX, .12, pipeZ - .015, .032, .1, 'z');
 
-  return { materials, textures: await sharedTextures() };
+  return { materials, textures: await sharedTextures(), bake: { strength: .15 } };
 }

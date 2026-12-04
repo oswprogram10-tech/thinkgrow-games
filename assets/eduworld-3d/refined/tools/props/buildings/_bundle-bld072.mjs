@@ -107,7 +107,7 @@ function windowOnFace(M, face, plane, u, y, w, h, cell, { sill = true, shutter =
   for (const s of [-1, 1]) faceBox(M.trim, face, u, y + s * (h / 2 + 0.035), 0.088, w + 0.14, 0.07, 0.06, plane);
   if (mullion) faceBox(M.trim, face, u, y, 0.092, 0.038, h, 0.04, plane);
   faceBox(M.trim, face, u, y + h * 0.06, 0.093, w, 0.035, 0.04, plane);
-  if (sill) faceBox(M.stone, face, u, y - h / 2 - 0.085, 0.085, w + 0.24, 0.11, 0.22, plane);
+  if (sill) faceBox(M.stone, face, u, y - h / 2 - 0.085, 0.085, w + 0.24, 0.11, 0.18, plane);
   if (shutter) {
     faceBox(M.metal, face, u, y + h / 2 + 0.13, 0.065, w + 0.20, 0.15, 0.13, plane);
     for (let i = 0; i < 3; i++) faceBox(M.dark, face, u, y + h / 2 + 0.09 + i * 0.035, 0.137, w + 0.12, 0.014, 0.014, plane);
@@ -303,7 +303,7 @@ function shopShell(M, cx, bodyW, bodyD, front, back, top, doorX, doorW = 1.02, d
 
 function makeLowShop(S, row) {
   const { W, D, H, entry, M, kids, signTexture } = S, ex = entry.x, ez = entry.z;
-  const bodyW = W * 0.82, bodyD = D * 0.76, front = ez - 0.72, back = front - bodyD, centerZ = (front + back) / 2;
+  const bodyW = W * 0.82, bodyD = D * 0.73, front = ez - 0.72, back = front - bodyD, centerZ = (front + back) / 2;
   const eaveY = H - 0.70;
   box(M.stone, 0, 0.09, centerZ, bodyW + 0.12, 0.18, bodyD + 0.12);
   shopShell(M, 0, bodyW, bodyD, front, back, eaveY, ex);
@@ -338,10 +338,10 @@ function makeLowShop(S, row) {
 
 function makeTallShop(S, row) {
   const { W, D, H, entry, M, signTexture } = S, ex = entry.x, ez = entry.z;
-  const bodyW = W * 0.86, bodyD = D * 0.72, front = ez - 0.78, back = front - bodyD, centerZ = (front + back) / 2;
+  const bodyW = W * 0.82, bodyD = D * 0.72, front = ez - 0.78, back = front - bodyD, centerZ = (front + back) / 2;
   const right = ex + bodyW / 2, left = ex - bodyW / 2, wallTop = 4.20, deckY = 4.23;
   box(M.stone, ex, 0.09, centerZ, bodyW + 0.10, 0.18, bodyD + 0.10);
-  box(M.wall, ex, (0.18 + wallTop) / 2, centerZ, bodyW, wallTop - 0.18, bodyD);
+  shopShell(M, ex, bodyW, bodyD, front, back, wallTop, ex);
   box(M.ivory, ex, 0.32, centerZ, bodyW + 0.08, 0.10, bodyD + 0.08);
   // The broad original flat roof and its cream parapet remain the B form's landmark.
   box(M.flatRoof, 0, deckY, 0, W, 0.12, D);
@@ -364,9 +364,9 @@ function makeTallShop(S, row) {
   for (const u of [0.05, 1.28]) windowOnFace(M, '-x', left, u, 1.45, 0.92, 1.06, u === 0.05 ? 3 : 2, { shutter: false });
   windowOnFace(M, '-z', back, -ex - 1.20, 1.47, 0.88, 0.78, 2, { shutter: false });
   windowOnFace(M, '-z', back, -ex + 0.60, 3.48, 0.90, 0.76, 1, { sill: true, shutter: false });
-  entranceExtras(M, row, front, entry, signTexture, true);
+  entranceExtras(M, row, front, entry, M.sign, true);
   makeCanopy(S, row, front, bodyW, true);
-  makeSign(M, ex, 2.78, D / 2 - 0.14, Math.min(2.88, W * 0.54), 0.59, signTexture);
+  makeSign(M, ex, 2.78, front + 0.035, Math.min(2.88, W * 0.54), 0.59, M.sign);
   addAC(M, right, back);
   addDrain(M, right - 0.08, back + 0.09, wallTop - 0.10, 1);
   addDrain(M, left + 0.08, back + 0.09, wallTop - 0.10, -1);
@@ -397,21 +397,21 @@ function makeCanopy(S, row, bodyFront, bodyW, big) {
   for (const x of [ex - aw * 0.34, ex, ex + aw * 0.34]) rod(M.brand, [x, y - 0.02, backZ + 0.03], [x, y - 0.03, outerZ - 0.06], 0.018);
   if (big) {
     // The broad second-storey porch returns around the original right side and stands on square timber posts.
-    const retW = 0.72, retD = bodyFront - (bodyFront - (D * 0.72)) + 0.10;
-    const bodyBack = bodyFront - D * 0.72, rx = ex + bodyW / 2 + 0.10, rz = (bodyFront + bodyBack) / 2;
+    const retW = 0.72, retD = D * 0.72 + 0.10;
+    const bodyBack = bodyFront - D * 0.72, rx = W / 2 - retW / 2, rz = (bodyFront + bodyBack) / 2;
     box(M.awningA, rx, y, rz, retW, 0.12, retD);
     for (const z of [outerZ - 0.08, bodyBack + 0.12]) {
       const px = ex + aw / 2 - 0.12;
       box(M.wood, px, 1.17, z, 0.11, 2.20, 0.11);
       box(M.stone, px, 0.065, z, 0.18, 0.13, 0.18);
-      box(M.wood, rx + retW / 2 - 0.08, 1.17, z, 0.11, 2.20, 0.11);
-      box(M.stone, rx + retW / 2 - 0.08, 0.065, z, 0.18, 0.13, 0.18);
+      box(M.wood, rx + retW / 2 - 0.10, 1.17, z, 0.11, 2.20, 0.11);
+      box(M.stone, rx + retW / 2 - 0.10, 0.065, z, 0.18, 0.13, 0.18);
     }
     for (const x of [ex - aw / 2 + 0.12, ex + aw / 2 - 0.12]) box(M.wood, x, 2.21, centerZ, 0.11, 0.09, depth);
   }
 }
 
-function streetDetails(S, row, signTexture) {
+function streetDetails(S, row, signMat) {
   const { W, D, entry, M, kids, tall } = S, ex = entry.x;
   const lineZ = D / 2 - 0.49;
   garmentRack(M, ex - 1.48, lineZ, !kids);
@@ -422,7 +422,7 @@ function streetDetails(S, row, signTexture) {
   // A small wall-mounted sale card sits beside the door, clear of the glass and the canopy sign.
   const front = entry.z - (tall ? 0.78 : 0.72);
   box(M.brand, ex + 1.93, 1.72, front + 0.04, 0.48, 0.40, 0.07);
-  atlasDecal(signTexture, ex + 1.93, 1.72, front + 0.079, 0.42, 0.34, '+z', [264, 124, 120, 124], 512, 256);
+  atlasDecal(signMat, ex + 1.93, 1.72, front + 0.079, 0.42, 0.34, '+z', [264, 124, 120, 124], 512, 256);
 }
 
 export async function makeKids(row) { return makeShop(row, 'kids'); }
