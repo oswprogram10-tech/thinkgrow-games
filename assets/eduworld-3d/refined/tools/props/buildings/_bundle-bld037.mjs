@@ -169,15 +169,15 @@ export default async function make(row) {
   // Individually sized feet meet the curved surface without altering its form.
   if (variant >= 2) {
     const vx = variant === 2 ? 4.55 : 3.8, vz = -1.35;
-    const baseY = Math.max(roofAt(vx - 0.23, vz, true), roofAt(vx + 0.23, vz, true)) + 0.045;
+    const baseY = Math.max(roofAt(vx - 0.23, vz, true), roofAt(vx + 0.23, vz, true)) + 0.025;
     for (const dx of [-0.23, 0.23]) for (const dz of [-0.15, 0.15]) {
       const bottom = roofAt(vx + dx, vz + dz, true) - 0.006, top = baseY - 0.01;
       C(m.metal, vx + dx, (bottom + top) / 2, vz + dz, 0.024, top - bottom, 'y', 6);
     }
     B(m.metal, vx, baseY, vz, 0.6, 0.03, 0.46);
-    B(m.accent, vx, baseY + 0.105, vz, 0.48, 0.18, 0.36);
-    roundedBox(m.ivory, vx, baseY + 0.215, vz, 0.62, 0.05, 0.48, 0.018, { seg: 1, res: 10 });
-    for (let j = 0; j < 3; j++) decal(m.navy, vx, baseY + 0.065 + j * 0.042, vz + 0.183, 0.35, 0.016, '+z');
+    B(m.accent, vx, baseY + 0.065, vz, 0.48, 0.1, 0.36);
+    roundedBox(m.ivory, vx, baseY + 0.13, vz, 0.62, 0.05, 0.48, 0.018, { seg: 1, res: 10 });
+    for (let j = 0; j < 2; j++) decal(m.navy, vx, baseY + 0.045 + j * 0.035, vz + 0.183, 0.35, 0.013, '+z');
   }
 
   function consoleAt(x, z, y = 0.12) {
