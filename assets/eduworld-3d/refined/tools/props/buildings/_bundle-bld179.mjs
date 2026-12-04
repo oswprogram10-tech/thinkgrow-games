@@ -17,8 +17,7 @@ async function textures() {
     brickTexture([165, 77, 57], { rows: 14, mortar: [197, 132, 109], seed: 179, size: 256 }),
     labelTexture([
       { text: '다목적 공연장', size: 58, color: '#fff6dc' },
-      { text: '공연 · 문화', size: 24, color: '#e9d69e' },
-    ], { width: 512, height: 160, paper: '#285448', border: '#f0dca8', radius: 12, out: [512, 160] }),
+    ], { width: 512, height: 96, paper: '#285448', border: '#f0dca8', radius: 10, out: [512, 96] }),
     labelTexture([{ text: '12-3', size: 48, color: '#36525b' }], {
       width: 160, height: 88, paper: '#f5e8c8', border: '#b97855', radius: 12, out: [160, 88],
     }),
@@ -144,11 +143,11 @@ function entrance(m, row, variant, mats) {
 
   // The main signboard is on the front face above the canopy.
   const signW = variant ? 3.35 : 2.85, faceZ = front + 0.01;
-  // Project the signboard clear of the parapet roof edge so it reads from the
-  // street. Short ivory arms tie it back to the entrance block above the awning.
-  const signZ = faceZ + 0.29;
-  for (const side of [-1, 1]) box(m.trim, x + side * (signW / 2 - 0.16), 2.45, faceZ + 0.15, 0.075, 0.055, 0.28);
-  signFace(m, mats.sign, x, 2.45, signZ, signW, 0.34, m.signBack);
+  // The Korean name sits on the canopy's forward fascia, clear of the main
+  // roof eave and parapet cap, so the lettering stays visible from the street.
+  const fasciaY = 2.105, fasciaZ = front + 0.425;
+  box(m.signBack, x, fasciaY, fasciaZ, signW + 0.08, 0.18, 0.052);
+  decal(mats.sign, x, fasciaY, front + 0.454, signW, 0.14, '+z');
 
   // Double-leaf dark, saturated doors at the catalog entrance coordinate.
   const doorY = 1.08, doorH = 1.88, doorW = 0.98, doorFace = front + 0.035;
@@ -164,7 +163,7 @@ function entrance(m, row, variant, mats) {
   const offset = variant ? 2.03 : 1.34, paneW = variant ? 1.16 : 0.91, paneH = variant ? 1.17 : 1.12;
   for (const side of [-1, 1]) windowUnit(m, '+z', x + side * offset, 1.48, faceZ, paneW, paneH, variant);
   // A small number plaque and warm entrance sconces touch the block face.
-  signFace(m, mats.number, x + entryW * 0.36, 2.42, signZ, 0.40, 0.20, m.trim);
+  signFace(m, mats.number, x + entryW / 2 - 0.23, 1.75, faceZ + 0.05, 0.24, 0.16, m.trim);
   for (const side of [-1, 1]) {
     const lx = x + side * (entryW / 2 - 0.16);
     directedBox(m.trim, '+z', lx, 1.91, faceZ, 0.12, 0.20, 0.08, 0.04);
