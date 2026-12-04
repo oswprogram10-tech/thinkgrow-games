@@ -46,6 +46,7 @@ function hippedRoof(roofMat, trimMat, W, D, eaveY, topY, ridgeW, ridgeD) {
   quad(roofMat, [[x, eaveY, -z], [-x, eaveY, -z], [-rx, topY, -rz], [rx, topY, -rz]], 2);
   quad(roofMat, [[-x, eaveY, -z], [-x, eaveY, z], [-rx, topY, rz], [-rx, topY, -rz]], 1.5);
   quad(roofMat, [[x, eaveY, z], [x, eaveY, -z], [rx, topY, -rz], [rx, topY, rz]], 1.5);
+  box(roofMat, 0, topY - 0.04, 0, ridgeW, 0.08, ridgeD, { uv: 0.55 });
   box(trimMat, 0, eaveY - 0.035, -z + 0.045, W, 0.09, 0.09, { uv: 0.45 });
   box(trimMat, 0, eaveY - 0.035, z - 0.045, W, 0.09, 0.09, { uv: 0.45 });
   box(trimMat, -x + 0.045, eaveY - 0.035, 0, 0.09, 0.09, D, { uv: 0.45 });
@@ -139,6 +140,23 @@ function smallStreetLife(mats, x, z, variant = 0) {
   if (variant) box(mats.trim, x + 0.18, 0.22, z + 0.14, 0.12, 0.28, 0.12, { uv: 0.25 });
 }
 
+function bench(mats, x, z, alongX = true) {
+  if (alongX) {
+    box(mats.trim, x, 0.36, z, 0.72, 0.11, 0.25, { uv: 0.35 });
+    box(mats.metal, x - 0.26, 0.18, z, 0.055, 0.30, 0.18, { uv: 0.2 });
+    box(mats.metal, x + 0.26, 0.18, z, 0.055, 0.30, 0.18, { uv: 0.2 });
+  } else {
+    box(mats.trim, x, 0.36, z, 0.25, 0.11, 0.72, { uv: 0.35 });
+    box(mats.metal, x, 0.18, z - 0.26, 0.18, 0.30, 0.055, { uv: 0.2 });
+    box(mats.metal, x, 0.18, z + 0.26, 0.18, 0.30, 0.055, { uv: 0.2 });
+  }
+}
+
+function wallLamp(mats, x, y, z) {
+  box(mats.metal, x, y, z + 0.025, 0.18, 0.05, 0.08, { uv: 0.2 });
+  box(mats.ac, x, y + 0.08, z + 0.035, 0.11, 0.12, 0.08, { uv: 0.2 });
+}
+
 async function textures(theme, labelLines) {
   return Promise.all([
     plasterTexture(theme.wall, { seed: theme.seed, size: 256 }),
@@ -165,7 +183,7 @@ function materials(theme) {
 }
 
 const CREW_A = {
-  wall: [242, 222, 181], roof: [86, 108, 116], glass: [143, 204, 205], trim: [154, 188, 116], metal: [190, 194, 198],
+  wall: [242, 222, 181], roof: [86, 108, 116], glass: [143, 204, 205], trim: [128, 164, 112], metal: [190, 194, 198],
   door: [35, 67, 58], equipment: [112, 132, 123], plant: [86, 142, 86], paper: '#f8efcf', border: '#6d996f', seed: 187,
 };
 const CREW_B = {
@@ -173,7 +191,7 @@ const CREW_B = {
   door: [38, 70, 91], equipment: [200, 135, 78], plant: [70, 137, 92], paper: '#fff1d5', border: '#398e8b', seed: 197,
 };
 const REPAIR_A = {
-  wall: [242, 234, 214], roof: [78, 99, 107], glass: [149, 201, 207], trim: [100, 137, 137], metal: [174, 181, 184],
+  wall: [242, 234, 214], roof: [78, 99, 107], glass: [149, 201, 207], trim: [88, 126, 131], metal: [174, 181, 184],
   door: [40, 78, 82], equipment: [212, 160, 92], plant: [78, 136, 91], paper: '#f7edcf', border: '#40777b', seed: 207,
 };
 const REPAIR_B = {
@@ -212,6 +230,7 @@ export async function makeCrew(row) {
   sign({ back: M.door, label: M.label }, '예선 승무원동', 0, isB ? 2.50 : 2.48, canopyFront - 0.0075, isB ? 2.70 : 2.52, 0.38);
   decal(M.label, 0.50, 0.64, e.z + 0.045, 0.38, 0.18, '+z');
   box(M.metal, -0.42, 1.73, e.z + 0.02, 0.16, 0.08, 0.08, { uv: 0.2 });
+  wallLamp({ ac: M.ac, metal: M.metal }, e.x, 1.76, e.z + 0.025);
 
   acUnit({ ac: M.ac, metal: M.metal }, bodyHalf - 0.22, isB ? 3.30 : 1.92, -0.62, 0.70, 0.42, 0.34);
   pipe(M.metal, bodyHalf + 0.12, top - 0.12, -1.78);
@@ -222,11 +241,13 @@ export async function makeCrew(row) {
       box(M.metal, x, H - 0.06, -0.42, 0.25, 0.06, 0.25, { uv: 0.2 });
     }
     smallStreetLife({ ac: M.ac, metal: M.metal, plant: M.plant, trim: M.trim }, -bodyHalf + 0.36, front + 0.24, 1);
+    bench({ trim: M.trim, metal: M.metal }, bodyHalf - 0.56, back + 0.04);
   } else {
     // B keeps the original high rooftop service block, with readable louvers.
     acUnit({ ac: M.ac, metal: M.metal }, 1.56, H - 0.28, -0.92, 0.90, 0.56, 0.58);
     box(M.trim, 1.56, H - 0.55, -0.92, 1.02, 0.06, 0.68, { uv: 0.3 });
     smallStreetLife({ ac: M.ac, metal: M.metal, plant: M.plant, trim: M.trim }, -bodyHalf + 0.38, front + 0.24, 1);
+    bench({ trim: M.trim, metal: M.metal }, bodyHalf - 0.62, back + 0.04);
   }
   return { materials: materials(t), textures: await textures(t, [{ text: '예선 승무원동', size: 42 }, { text: isB ? '확장 승무원동' : '승무원 휴게실', size: 25, color: '#35655d' }]), bake: { strength: 0.15 } };
 }
@@ -245,7 +266,8 @@ export async function makeRepair(row) {
   for (const x of [-3.06, 0, 3.06]) rollerDoor(M.door, M.trim, M.metal, x, doorFront, 1.40, 0.55, 1.80);
   // Service door is the actual catalog entrance at the left-hand edge of the hall.
   frontDoor(M.door, M.trim, M.metal, e.x, e.z - 0.05, 0.18, 0.66, 1.50, 0.25);
-  sign({ back: M.door, label: M.label }, '선박 수리작업동', 0, isB ? 3.72 : 3.02, doorFront + 0.055, 3.45, 0.42);
+  sign({ back: M.door, label: M.label }, '선박 수리작업동', 0, isB ? 3.76 : 3.04, doorFront + 0.055, 3.85, 0.50);
+  wallLamp({ ac: M.ac, metal: M.metal }, e.x, isB ? 2.05 : 1.98, e.z + 0.025);
   decal(M.label, 3.65, 2.62, doorFront + 0.055, 0.46, 0.20, '+z');
 
   // High framed panes, tool notices and small service life break up the long side wall.
@@ -264,6 +286,7 @@ export async function makeRepair(row) {
     acUnit({ ac: M.ac, metal: M.metal }, 3.55, H - 0.07, -0.90, 0.60, 0.14, 0.42);
   }
   smallStreetLife({ ac: M.ac, metal: M.metal, plant: M.plant, trim: M.trim }, 4.22, doorFront - 0.03, isB ? 1 : 0);
+  bench({ trim: M.trim, metal: M.metal }, 4.05, doorFront - 0.12);
   box(M.equipment ?? M.ac, -4.18, 0.28, doorFront - 0.10, 0.42, 0.46, 0.34, { uv: 0.3 });
   box(M.metal, -4.18, 0.54, doorFront - 0.10, 0.30, 0.035, 0.23, { uv: 0.2 });
   return { materials: materials(t), textures: await textures(t, [{ text: '선박 수리작업동', size: 39 }, { text: isB ? '대형 정비 베이' : '정비 · 안전 제일', size: 25, color: '#385e68' }]), bake: { strength: 0.15 } };

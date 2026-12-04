@@ -86,7 +86,7 @@ export async function makeShop(row, kind) {
   mat('parapet', 'Original cream parapet and rooftop room', [0.86316, 0.77582, 0.60383, 1]);
   mat('stone', 'Sandstone foundation and separate entrance steps', rgba(PALETTE.sand));
   mat('door', 'Dark saturated shop and service door enamel', big
-    ? rgba(mix(PALETTE.charcoal, grocery ? PALETTE.blush : PALETTE.navy, grocery ? 0.34 : 0.48), 0.78)
+    ? rgba(grocery ? [113, 48, 66] : [43, 58, 111])
     : GREEN);
   mat('canopy', big ? 'Solid terracotta canopy with right return' : 'Solid full-width sage green canopy', big
     ? [0.48515, 0.15896, 0.08866, 1] : [0.28315, 0.36625, 0.18116, 1]);
@@ -94,6 +94,7 @@ export async function makeShop(row, kind) {
   mat('slate', 'Original dark slate fascias, roof deck and gable ends', SLATE);
   mat('timber', 'Oiled oak shop joinery', [1, 1, 1, 1], 2);
   mat('metal', 'Matte graphite brackets and rainwater fittings', rgba(PALETTE.charcoal, 0.83));
+  mat('steel', 'Matte shaded steel fan blades and fixture covers', rgba(mix(PALETTE.steel, PALETTE.charcoal, 0.45)));
   mat('brass', 'Warm brass door and shop hardware', rgba(PALETTE.brass));
   mat('green', 'Leaf green plants and display goods', rgba(PALETTE.sage, 0.70));
   mat('mint', 'Fresh mint tips', rgba(PALETTE.mint, 0.88));
@@ -181,8 +182,8 @@ export async function makeShop(row, kind) {
   box(m.metal, ex, 1.90, ez - 0.10, 0.20, 0.10, 0.20);
   box(m.light, ex, 1.847, ez - 0.045, 0.15, 0.018, 0.17);
   box(m.metal, ex, (canopyY + 1.94) / 2, ez - 0.13, 0.055, canopyY - 1.94, 0.055);
-  box(m.signBase, ex + 0.65, 1.57, front + 0.035, 0.29, 0.24, 0.07);
-  label('number', ex + 0.65, 1.57, front + 0.077, 0.265, 0.21);
+  box(m.signBase, ex + 0.65, 1.57, front + 0.035, 0.35, 0.24, 0.07);
+  label('number', ex + 0.65, 1.57, front + 0.077, 0.32, 0.21);
 
   // Separate rear service door, frame, leaf, hardware, threshold and wall lamp.
   box(m.door, rearX, 0.905, back - 0.105, 0.65, 1.45, 0.06);
@@ -271,6 +272,8 @@ export async function makeShop(row, kind) {
     // A separate slatted produce crate distinguishes the grocer's street display.
     const x = counterX + 0.81, z = front + 0.55;
     box(m.timber, x, 0.025, z, 0.40, 0.05, 0.34);
+    // Produce underneath supports the six visible pieces at the top of the crate.
+    box(m.gold, x, 0.135, z, 0.31, 0.175, 0.25);
     for (const side of [-1, 1]) {
       box(m.timber, x + side * 0.18, 0.15, z, 0.04, 0.25, 0.34);
       for (const y of [0.10, 0.22]) box(m.timber, x, y, z + side * 0.15, 0.32, 0.055, 0.04);
@@ -319,6 +322,12 @@ export async function makeShop(row, kind) {
   box(m.stone, acX, acY, acZ, 0.22, 0.40, 0.66);
   C(m.soil, acX + 0.12, acY, acZ, 0.137, 0.02, { axis: 'x', seg: 10 });
   C(m.metal, acX + 0.136, acY, acZ, 0.108, 0.015, { axis: 'x', seg: 10 });
+  const fan = [acX + 0.149, acY, acZ];
+  for (const angle of [0, 120, 240]) {
+    const blade = box(m.steel, fan[0], fan[1], fan[2] + 0.045, 0.012, 0.025, 0.105);
+    transform(blade, { rotX: angle, about: fan });
+  }
+  C(m.steel, acX + 0.151, acY, acZ, 0.028, 0.014, { axis: 'x' });
   for (const dz of [-0.085, 0, 0.085]) box(m.stone, acX + 0.15, acY, acZ + dz, 0.012, 0.26, 0.014);
   for (const s of [-1, 1]) box(m.metal, right + 0.09, acY - 0.225, acZ + s * 0.24, 0.25, 0.055, 0.055);
   box(m.trim, right + 0.018, acY - 0.43, acZ - 0.25, 0.036, 0.55, 0.036);
@@ -351,6 +360,7 @@ export async function makeShop(row, kind) {
   }
   box(m.stone, cx + bw * 0.20, 1.18, back - 0.045, 0.27, 0.34, 0.08);
   C(m.metal, cx + bw * 0.20, 1.18, back - 0.09, 0.07, 0.02, { axis: 'z' });
+  box(m.steel, cx + bw * 0.20, 1.18, back - 0.104, 0.075, 0.035, 0.008);
 
   if (big) {
     const x = upperWindows[2].x;
