@@ -113,7 +113,7 @@ function sideWindow(M, wallX, y, z, kind, variant) {
     const zz = z + (i - 1) * 0.19;
     if (kind === 'hat') {
       B(variant ? M.clay : M.teal, wallX + 0.045, y + 0.12, zz, 0.02, 0.16, 0.14);
-      B(M.wood, wallX + 0.052, y + 0.04, zz, 0.018, 0.025, 0.19);
+      B(M.wood, wallX + 0.038, y + 0.04, zz, 0.014, 0.025, 0.19);
     } else {
       C(M.gold, wallX + 0.06, y + 0.06, zz, 0.06, 0.018, 'x', 8);
       B(M.peach, wallX + 0.06, y + 0.18, zz, 0.025, 0.08, 0.08);
