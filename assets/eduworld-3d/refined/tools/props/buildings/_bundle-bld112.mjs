@@ -72,6 +72,8 @@ function importSource(row, mats, look) {
   const sourceRoof = [];
   for (const p of src) {
     const c = p.sourceColor, size = dimensions(p), at = center(p), r = c[0];
+    // The paired original door-step slabs are rebuilt below at the placed door.
+    if (Math.abs(r - .57758) < .004 && size[0] < 1.5 && size[1] < .15 && at[1] < .2 && at[2] > 0) continue;
     if (Math.abs(r - .86316) < .004 && size[0] > 5 && size[1] > 2) { p.material = mats.wall; wall ||= p; }
     else if (Math.abs(r - .57758) < .004) p.material = mats.stone;
     else if (Math.abs(r - .94731) < .004) p.material = mats.trim;
@@ -103,9 +105,7 @@ function moveFrontDoor(parts, row, wall, mats) {
       const c = center(p), col = p.sourceColor?.[0];
       const nearbyTrim = Math.abs(c[0] - at[0]) < .52 && Math.abs(c[1] - at[1]) < .33 && Math.abs(c[2] - at[2]) < .15 &&
         (Math.abs(col - .61721) < .004 || Math.abs(col - .65837) < .004);
-      const nearbyStep = Math.abs(col - .57758) < .004 && dimensions(p)[0] > .7 && dimensions(p)[1] < .13 &&
-        Math.abs(c[0] - at[0]) < .5 && Math.abs(c[2] - at[2]) < .24;
-      if (p === door || nearbyTrim || nearbyStep) {
+      if (p === door || nearbyTrim) {
         for (let i = 2; i < p.positions.length; i += 3) p.positions[i] += shift;
         p.box.min[2] += shift; p.box.max[2] += shift;
       }
@@ -115,22 +115,22 @@ function moveFrontDoor(parts, row, wall, mats) {
 }
 
 function placedWindow(m, side, wallAt, u, y, w, h, variant) {
-  const front = side === '+z' ? wallAt + .006 : side === '-z' ? wallAt - .006 : side === '+x' ? wallAt + .006 : wallAt - .006;
-  const orient = { '+z': 0, '-z': 180, '+x': 90, '-x': -90 }[side];
-  const start = allParts().length;
-  box(m.glass, u, y, front, w - .14, h - .14, .016);
-  box(m.recess, u, y, front - (side === '-z' ? -.018 : .018), w - .08, h - .08, .012);
+  const normal = side === '+x' || side === '+z' ? 1 : -1;
+  const xAxis = side.endsWith('x'), paneOffset = .014;
+  const part = (mat, u0, y0, offset, du, dy, depth) => xAxis
+    ? box(mat, wallAt + normal * offset, y0, u0, depth, dy, du)
+    : box(mat, u0, y0, wallAt + normal * offset, du, dy, depth);
+  part(m.recess, u, y, .003, w - .08, h - .08, .012);
+  part(m.glass, u, y, paneOffset, w - .14, h - .14, .016);
   for (const s of [-1, 1]) {
-    box(m.trim, u + s * (w / 2 - .035), y, front + .028, .07, h + .02, .06);
-    box(m.trim, u, y + s * (h / 2 - .035), front + .028, w, .07, .06);
+    part(m.trim, u + s * (w / 2 - .035), y, .05, .07, h + .02, .065);
+    part(m.trim, u, y + s * (h / 2 - .035), .05, w, .07, .065);
   }
-  box(m.trim, u, y - .035, front + .035, w - .15, .032, .026);
-  box(m.stone, u, y - h / 2 - .06, front + .04, w + .13, .075, .15);
-  // A simple sill display, set toward the wall side of the opaque pane.
-  box(variant % 2 ? m.curtain : m.wood, u - w * .31, y + .015, front - .012, .12, h - .22, .012);
-  for (let i = 0; i < 3; i++) box([m.artifact, m.brass, m.wood][(i + variant) % 3], u + (i - 1) * .11, y - .22, front - .01, .07, .13 + (i % 2) * .06, .012);
-  for (const p of allParts().slice(start)) transform(p, { rotY: orient, about: [u, y, front] });
-  // Rotation about the face origin leaves the sill and muntins square to it.
+  part(m.trim, u, y - .035, .054, w - .15, .032, .026);
+  part(m.stone, u, y - h / 2 - .06, .055, w + .13, .075, .15);
+  // Thin interior silhouettes read as exhibit material behind the flat pane.
+  part(variant % 2 ? m.curtain : m.wood, u - w * .31, y + .015, -.006, .12, h - .22, .008);
+  for (let i = 0; i < 3; i++) part([m.artifact, m.brass, m.wood][(i + variant) % 3], u + (i - 1) * .11, y - .22, -.004, .07, .13 + (i % 2) * .06, .008);
 }
 
 function addDoor(m, door, row, type) {
@@ -164,7 +164,7 @@ function signboard(m, row, kind, front, y = 3.0, w = 2.82) {
   atlas(m.sign, [0, kind * 64, 512, 64], 0, y, z - .008, w - .06, .31);
   for (const x of [-w * .36, w * .36]) {
     box(m.brass, x, y + .26, z - .03, .035, .12, .08);
-    box(m.light, x, y + .32, z - .004, .11, .035, .04);
+    box(m.light, x, y + .32, z - .025, .11, .035, .04);
   }
 }
 
@@ -226,7 +226,7 @@ function serviceDetails(m, row, wall, variant) {
   box(m.stone, 0, .04, rear - .29, 1.2, .08, .20);
   // AC cabinet, fan hub, slatted grille, brackets and condensate line on the
   // side wall; the casing touches the rendered wall, no floating hardware.
-  const x = sideX + .01, z = midZ - .75;
+  const x = sideX + .01, z = midZ;
   roundedBox(m.trim, x, 2.52, z, .22, .72, .88, .035, soft);
   cylinder(m.metal, x + .13, 2.52, z, .23, .022, { axis: 'x', seg: 10, res: 8 });
   cylinder(m.steel, x + .15, 2.52, z, .17, .018, { axis: 'x', seg: 10, res: 8 });
@@ -260,7 +260,8 @@ export default async function make(row) {
   add('wall', 'Pastel museum plaster', look.wall);
   add('trim', 'Warm ivory trim', look.trim);
   add('stone', 'Sandstone plinth and sills', P.sand);
-  add('glass', 'Original clean flat jade glass', [.3467040658, .6239603758, .5583403707]);
+  M.glass = materials.length;
+  materials.push({ name: 'Original clean flat jade glass', color: [.3467040658, .6239603758, .5583403707, 1] });
   add('roof', 'Original roof form with soft tile texture', look.roof, 0);
   add('roofEdge', 'Roof edge', mix(look.roof, P.charcoal, .18));
   add('wood', 'Museum woodwork', null, 1);

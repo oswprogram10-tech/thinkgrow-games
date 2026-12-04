@@ -190,7 +190,7 @@ export default async function makeC17(row) {
     const length = Math.hypot(run, rise) - .13;
     for (const s of [-1, 1]) for (let x = -w / 2 + .16; x <= w / 2 - .15; x += .24) {
       const p = box(M.roof, 0, 0, 0, .025, .014, length);
-      transform(p, { rotX: s * angle, move: [x, eave + rise / 2 + .052 * Math.cos(angle), s * (run / 2 + .052 * Math.sin(angle))] });
+      transform(p, { rotX: s * angle * 180 / Math.PI, move: [x, eave + rise / 2 + .052 * Math.cos(angle), s * (run / 2 + .052 * Math.sin(angle))] });
     }
   }
   // Continuous narrow gutters remain inside the roof eaves; the rain leaders touch the side walls.

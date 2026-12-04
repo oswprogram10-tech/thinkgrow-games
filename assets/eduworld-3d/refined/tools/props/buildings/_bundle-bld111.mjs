@@ -1,7 +1,7 @@
 // City life and agriculture museums. A retains the low hipped roof and full
 // front veranda; B keeps the parapet roof pavilion and its distinct entry form.
 import { allParts, box, roundedBox, cylinder, decal, transform, prism } from '../../kit.mjs';
-import { PALETTE as P, drawing } from '../../style.mjs';
+import { PALETTE as P, drawing, woodTexture } from '../../style.mjs';
 
 const linear = c => [...c.map(v => {
   const s = v / 255;
@@ -11,6 +11,28 @@ const css = c => `rgb(${c.join(',')})`;
 const soft = { seg: 1, res: 100 };
 
 let atlasPromise;
+let displayPromise;
+let woodPromise;
+function displayAtlas() {
+  displayPromise ??= drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128">
+    <rect width="256" height="128" fill="rgb(159,207,197)"/>
+    <g fill="${css(P.ivory)}" opacity=".65"><path d="M0 0h9v128H0zM119 0h9v128h-9zM128 0h9v128h-9zM247 0h9v128h-9z"/></g>
+    <g stroke="${css(P.teal)}" stroke-width="2" opacity=".8">
+      <path d="M15 103h98v8H15z" fill="${css(P.clay)}"/>
+      <path d="M22 65h17v36H22z" fill="${css(P.peach)}"/><path d="M42 72h13v29H42z" fill="${css(P.butter)}"/>
+      <path d="M58 57h17v44H58z" fill="${css(P.lilac)}"/><path d="M78 69h11v32H78z" fill="${css(P.ivory)}"/>
+      <path d="M92 61h13v40H92z" fill="${css(P.sky)}"/>
+      <path d="M29 49V32h21v17m-25-17 15-13 15 13" fill="${css(P.sand)}"/>
+      <path d="M35 39h8v10h-8" fill="${css(P.mint)}"/>
+      <path d="M142 103h100v8H142z" fill="${css(P.clay)}"/>
+      <path d="M152 82h32l-5 20h-22zM202 85h26l-4 17h-18z" fill="${css(P.butter)}"/>
+      <path d="M168 84V34m-8 48-5-35m22 35 7-37M215 86V51m-5 35-8-25m19 25 8-29" fill="none"/>
+      <g fill="${css(P.butter)}"><ellipse cx="168" cy="40" rx="5" ry="12"/><ellipse cx="155" cy="50" rx="5" ry="10"/><ellipse cx="183" cy="47" rx="5" ry="11"/><ellipse cx="215" cy="55" rx="5" ry="10"/><ellipse cx="203" cy="63" rx="5" ry="10"/><ellipse cx="228" cy="59" rx="5" ry="10"/></g>
+    </g>
+  </svg>`, 256, 128);
+  return displayPromise;
+}
+
 function museumAtlas() {
   atlasPromise ??= drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
     <rect width="512" height="512" fill="${css(P.ivory)}"/>
@@ -64,7 +86,7 @@ function hipRoof(M, cx, z0, z1, width, eaveY, peakY, ridgeRatio = 0.46) {
   polygon(M.roof, [[x1, eaveY, z1], [x1, eaveY, z0], [rx1, peakY, cz]], [1, 1, 0]);
   for (const z of [z0, z1]) box(M.roofEdge, cx, eaveY - 0.015, z + (z0 === z ? 0.045 : -0.045), width, 0.12, 0.09);
   for (const x of [x0 + 0.045, x1 - 0.045]) box(M.roofEdge, x, eaveY - 0.015, cz, 0.09, 0.12, d - 0.08);
-  box(M.roofEdge, cx, peakY - 0.025, cz, width * ridgeRatio, 0.05, 0.06);
+  box(M.roof, cx, peakY - 0.025, cz, width * ridgeRatio, 0.05, 0.06);
 }
 
 function roundDome(M, cx, cz, radius, eaveY, topY) {
@@ -93,6 +115,7 @@ function frontWindow(M, x, faceZ, w, h = 1.12, cy = 1.82, facing = 1) {
   const start = allParts().length;
   box(M.trim, x, cy, faceZ + 0.037, w + 0.16, h + 0.16, 0.075);
   box(M.glass, x, cy, faceZ + 0.086, w - 0.08, h - 0.08, 0.026);
+  atlasDecal(M.display, [M.farm ? 256 : 0, 0, 256, 512], x, cy, faceZ + 0.103, w - 0.10, h - 0.10);
   const railZ = faceZ + 0.116;
   for (const s of [-1, 1]) box(M.ivory, x + s * (w / 2 - 0.025), cy, railZ, 0.07, h + 0.15, 0.055);
   for (const s of [-1, 1]) box(M.ivory, x, cy + s * (h / 2 - 0.025), railZ, w + 0.15, 0.07, 0.055);
@@ -106,6 +129,7 @@ function sideWindow(M, sideX, z, w = 0.94, h = 1.05, cy = 1.85) {
   const s = Math.sign(sideX), x = sideX + s * 0.035;
   box(M.trim, x, cy, z, 0.075, h + 0.15, w + 0.15);
   box(M.glass, x + s * 0.048, cy, z, 0.026, h - 0.08, w - 0.08);
+  atlasDecal(M.display, [M.farm ? 256 : 0, 0, 256, 512], x + s * 0.064, cy, z, w - 0.10, h - 0.10, s > 0 ? '+x' : '-x');
   for (const t of [-1, 1]) box(M.ivory, x + s * 0.084, cy, z + t * (w / 2 - 0.025), 0.055, h + 0.14, 0.07);
   for (const t of [-1, 1]) box(M.ivory, x + s * 0.084, cy + t * (h / 2 - 0.025), z, 0.055, 0.07, w + 0.14);
   box(M.trim, x + s * 0.112, cy, z, 0.035, h - 0.08, 0.04);
@@ -127,7 +151,8 @@ function sign(M, x, y, z, width, type, variant) {
 function door(M, x, faceZ, { width = 1.18, height = 2.02, signY = 2.52, nameWidth = 3.0, type, variant, farm } = {}) {
   // Outer face stays on the entrance line. Separate jamb, leaf, glass and pulls
   // leave visible depth at the threshold instead of a single flat panel.
-  box(M.trim, x, height / 2 + 0.18, faceZ - 0.025, width + 0.20, height + 0.12, 0.12);
+  for (const sx of [-1, 1]) box(M.trim, x + sx * (width / 2 + 0.055), height / 2 + 0.18, faceZ - 0.025, 0.11, height + 0.12, 0.12);
+  box(M.trim, x, height + 0.20, faceZ - 0.025, width, 0.12, 0.12);
   box(M.door, x, height / 2 + 0.18, faceZ - 0.012, width, height, 0.075);
   for (const sx of [-1, 1]) {
     box(M.glass, x + sx * width * 0.23, 1.42, faceZ + 0.033, width * 0.34, 0.78, 0.018);
@@ -136,12 +161,13 @@ function door(M, x, faceZ, { width = 1.18, height = 2.02, signY = 2.52, nameWidt
   }
   box(M.ivory, x, 1.42, faceZ + 0.051, 0.035, 0.81, 0.024);
   box(M.brass, x, 0.19, faceZ - 0.03, width + 0.18, 0.07, 0.12);
-  sign(M, x, signY, faceZ - 0.13, nameWidth, type, variant);
+  sign(M, x, signY, faceZ - 0.03, nameWidth, type, variant);
+  box(M.trim, x - width * 0.85, 1.62, faceZ - 0.10, 0.64, 0.36, 0.10);
   address(M, x - width * 0.85, 1.62, faceZ - 0.03, farm);
   // A warm wall lamp beside the door, with a short hood and a glowing lens.
-  box(M.metal, x + width * 0.72, 2.10, faceZ - 0.04, 0.16, 0.24, 0.08);
-  box(M.butter, x + width * 0.72, 2.08, faceZ + 0.014, 0.105, 0.13, 0.035);
-  box(M.metal, x + width * 0.72, 2.19, faceZ + 0.005, 0.20, 0.035, 0.095);
+  box(M.metal, x + width * 0.59, 2.10, faceZ - 0.04, 0.16, 0.24, 0.08);
+  box(M.butter, x + width * 0.59, 2.08, faceZ + 0.014, 0.105, 0.13, 0.035);
+  box(M.metal, x + width * 0.59, 2.19, faceZ + 0.005, 0.20, 0.035, 0.095);
 }
 
 function pot(M, x, z, scale = 1, flower = false) {
@@ -191,7 +217,8 @@ function guttersAndPipes(M, row, body, flat = false) {
   for (const sx of [-1, 1]) {
     const x = sx * (side - 0.08), z = back - 0.055;
     cylinder(M.metal, x, (body.wallTop + 0.22) / 2, z, 0.035, body.wallTop - 0.22, { seg: 8, res: 0.3 });
-    for (const y of [0.58, 1.72, body.wallTop - 0.22]) box(M.ivory, x, y, z, 0.10, 0.035, 0.10);
+    for (const y of [0.58, 1.72, body.wallTop - 0.22]) box(M.ivory, x, y, z + 0.015, 0.10, 0.035, 0.14);
+    if (!flat) box(M.metal, x, body.eaveY - 0.09, (z + body.roofBack + 0.045) / 2, 0.07, 0.07, z - body.roofBack + 0.025);
   }
 }
 
@@ -203,6 +230,39 @@ function airConditioner(M, x, wallZ, y = 1.26) {
   cylinder(M.steel, x + 0.169, y, wallZ, 0.14, 0.014, { axis: 'x', seg: 10, res: 0.2 });
   for (let i = -2; i <= 2; i++) box(M.metal, x + 0.184, y + i * 0.045, wallZ, 0.014, 0.012, 0.32);
   box(M.metal, x + 0.13, y + 0.20, wallZ, 0.04, 0.04, 0.87);
+}
+
+function museumArtifacts(M, body, type) {
+  if (type === 'city') {
+    // A station-style clock recalls the museum's everyday-city collection.
+    const x = body.sideX + 0.06, y = 2.58, z = body.bodyZ;
+    cylinder(M.brass, x, y, z, 0.29, 0.12, { axis: 'x', seg: 16, res: 1 });
+    cylinder(M.ivory, x + 0.068, y, z, 0.25, 0.02, { axis: 'x', seg: 16, res: 1 });
+    box(M.door, x + 0.085, y + 0.065, z, 0.012, 0.14, 0.025);
+    box(M.door, x + 0.087, y, z - 0.06, 0.012, 0.025, 0.14);
+    for (const s of [-1, 1]) {
+      box(M.brass, x + 0.085, y + s * 0.215, z, 0.012, 0.035, 0.025);
+      box(M.brass, x + 0.085, y, z + s * 0.215, 0.012, 0.025, 0.035);
+    }
+  } else {
+    // A real open-spoked harvest wheel hangs on a hub fixed into the side wall.
+    const x = body.sideX + 0.07, y = 2.59, z = body.bodyZ, outer = 0.36, inner = 0.29;
+    cylinder(M.brass, x, y, z, outer, 0.07, { axis: 'x', seg: 12, caps: false, res: 1 });
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2, b = (i + 1) / 12 * Math.PI * 2;
+      polygon(M.wood, [[x + 0.035, y + Math.cos(a) * inner, z + Math.sin(a) * inner],
+        [x + 0.035, y + Math.cos(a) * outer, z + Math.sin(a) * outer],
+        [x + 0.035, y + Math.cos(b) * outer, z + Math.sin(b) * outer],
+        [x + 0.035, y + Math.cos(b) * inner, z + Math.sin(b) * inner]], [1, 0, 0]);
+    }
+    for (const angle of [0, 60, 120]) {
+      const spoke = box(M.wood, x + 0.018, y, z, 0.04, 0.04, inner * 2 + 0.025);
+      transform(spoke, { rotX: angle, about: [x, y, z] });
+    }
+    cylinder(M.brass, body.sideX + 0.058, y, z, 0.065, 0.116, { axis: 'x', seg: 8, res: 1 });
+    box(M.wood, body.sideX + 0.04, y - 0.46, z, 0.08, 0.12, 0.62);
+    box(M.ivory, body.sideX + 0.087, y - 0.46, z, 0.014, 0.075, 0.53);
+  }
 }
 
 function frontFacade(M, row, layout) {
@@ -218,7 +278,7 @@ function frontFacade(M, row, layout) {
       roundDome(M, row.entrance.x, zc, r + 0.12, 2.81, 3.56);
       const faceZ = doorZ;
       box(M.wall, row.entrance.x, 1.44, faceZ - 0.25, 1.58, 2.56, 0.42);
-    door(M, row.entrance.x, faceZ, { width: 1.24, height: 2.01, signY: 2.38, nameWidth: 2.6, type, variant, farm });
+    door(M, row.entrance.x, faceZ, { width: 1.24, height: 2.01, signY: 2.48, nameWidth: 1.85, type, variant, farm });
       for (const sx of [-1, 1]) {
         const theta = sx * 47 * Math.PI / 180;
         const wx = row.entrance.x + Math.sin(theta) * r, wz = zc + Math.cos(theta) * r;
@@ -322,6 +382,10 @@ function materialsFor(type, variant) {
   // Original opaque museum glazing, kept as a clean, flat mint pane.
   materials[M.glass].color = [0.347, 0.624, 0.558, 1];
   M.atlas = materials.push({ name: 'Korean museum signs and visitor labels', texture: 0 }) - 1;
+  M.display = materials.push({ name: 'Museum exhibits behind clean opaque mint glazing', texture: 1 }) - 1;
+  materials[M.wood].color = [1, 1, 1, 1];
+  materials[M.wood].texture = 2;
+  M.farm = type === 'farm';
   return { materials, M };
 }
 
@@ -395,7 +459,7 @@ function makeB(M, row, type, body) {
   const { w, d, h } = row, base = flatRoof(M, row, type, body);
   if (type === 'city') {
     const roundZ = base.frontZ + 0.20, roundR = 1.8801;
-    const doorZ = row.entrance.z;
+    const doorZ = Math.min(row.entrance.z, d / 2 - 0.08);
     frontFacade(M, row, { ...base, type, variant: true, farm: false, doorZ, roundZ, roundR });
     // Two low steps meet the rounded pavilion door without extending the model.
     box(M.stone, 0, 0.08, doorZ - 0.15, 1.52, 0.16, 0.28);
@@ -437,15 +501,18 @@ async function makeMuseum(row, type) {
   sharedStreetDetails(M, row, bounds);
   // An AC unit, conduit and service meter enliven the right hand elevation.
   const acX = body.sideX + 0.025;
-  airConditioner(M, acX, body.backZ + 1.9, 1.27);
-  box(M.metal, body.sideX - 0.05, 0.74, body.backZ + 2.83, 0.045, 0.42, 0.32);
-  for (let i = 0; i < 4; i++) box(M.ivory, body.sideX + 0.02, 0.62 + i * 0.065, body.backZ + 2.83, 0.025, 0.018, 0.27);
+  airConditioner(M, acX, body.backZ + 1.9, 0.65);
+  box(M.metal, body.sideX + 0.05, 0.74, body.backZ + 2.83, 0.10, 0.42, 0.32);
+  for (let i = 0; i < 4; i++) box(M.ivory, body.sideX + 0.113, 0.62 + i * 0.065, body.backZ + 2.83, 0.025, 0.018, 0.27);
+  box(M.metal, body.sideX + 0.03, 0.67, body.backZ + 2.49, 0.05, 0.04, 0.40);
+  museumArtifacts(M, body, type);
   // A narrow bicycle hoop and a low museum collection crate sit clear of the door.
   if (variant) {
     roundedBox(M.wood, row.entrance.x - 2.05, 0.17, bounds.streetZ, 0.54, 0.34, 0.42, 0.035, soft);
     for (let i = 0; i < 3; i++) box(M.brass, row.entrance.x - 2.22 + i * 0.17, 0.34, bounds.streetZ, 0.04, 0.18, 0.30);
   }
-  return { materials, textures: [await museumAtlas()] };
+  woodPromise ??= woodTexture('oak', { size: 128, marks: false });
+  return { materials, textures: [await museumAtlas(), await displayAtlas(), await woodPromise], bake: { strength: 0.15 } };
 }
 
 export const cityMuseum = row => makeMuseum(row, 'city');
