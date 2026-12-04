@@ -1,5 +1,5 @@
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE as P, drawing } from '../../style.mjs';
+import { PALETTE as P, drawing, woodTexture } from '../../style.mjs';
 
 const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
 const linear = (c) => [...c.map((v) => {
@@ -7,7 +7,7 @@ const linear = (c) => [...c.map((v) => {
   return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 }), 1];
 
-// Both wrappers use the same three drawings, including both nameboards.
+// Both wrappers use the same drawings and oak texture, including both nameboards.
 async function bundleTextures() {
   const sign = (expanded) => {
     const ink = expanded ? '#355c7f' : '#386f5e';
@@ -18,7 +18,7 @@ async function bundleTextures() {
       <ellipse cx="59" cy="56" rx="16" ry="23" transform="rotate(28 59 56)" fill="none" stroke="${ink}" stroke-width="4"/>
       <path d="M48 77 38 98M46 47l24 13M43 56l24 13M48 65l15-24M56 70l15-24" stroke="${ink}" stroke-width="3"/>
       <circle cx="81" cy="86" r="8" fill="#e2cf69"/>
-      <text x="304" y="64" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="44" fill="#fff9e9">테니스센터 본관</text>
+      <text x="304" y="65" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="50" fill="#fff9e9">테니스센터 본관</text>
       <text x="304" y="103" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="#f4dfad">${expanded ? '클럽하우스 · 코트예약' : '레슨 · 대여 · 코트예약'}</text>
     </svg>`;
   };
@@ -43,7 +43,10 @@ async function bundleTextures() {
     <text x="192" y="218" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="13" fill="#fff6dd">09:00 – 21:00</text>
     <text x="192" y="239" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="13" fill="#fff6dd">안내데스크 접수</text>
   </svg>`;
-  return [await drawing(sign(false), 512, 128), await drawing(sign(true), 512, 128), await drawing(atlas, 256, 256)];
+  return [
+    await drawing(sign(false), 512, 128), await drawing(sign(true), 512, 128),
+    await drawing(atlas, 256, 256), await woodTexture('oak', { size: 128, marks: false }),
+  ];
 }
 
 function materials(expanded) {
@@ -62,7 +65,7 @@ function materials(expanded) {
   add('glass', { color: [0.3467, 0.6240, 0.5583, 1] });
   add('canopy', { color: [0.2831, 0.3663, 0.1812, 1] });
   add('door', { color: [0.1384, 0.2623, 0.2270, 1] });
-  paint('wood', mix(P.sand, P.clay, expanded ? 0.55 : 0.35));
+  add('wood', { texture: 3, color: expanded ? [1, 0.95, 0.9, 1] : [1, 1, 1, 1] });
   paint('metal', mix(P.steel, P.charcoal, 0.22));
   paint('dark', P.charcoal);
   paint('light', P.butter);
@@ -203,7 +206,8 @@ function framedWindow(M, x, y, z, w, h, facing) {
   }
   part(M.glass, 0, 0, 0.083, w - frame * 2, h - frame * 2, 0.026);
   part(M.trim, 0, 0, 0.115, 0.035, h - frame * 2, 0.024);
-  part(M.trim, 0, -h * 0.04, 0.115, w - frame * 2, 0.035, 0.024);
+  const halfRail = (w - frame * 2 - 0.035) / 2;
+  for (const s of [-1, 1]) part(M.trim, s * (0.035 + halfRail) / 2, -h * 0.04, 0.115, halfRail, 0.035, 0.024);
   part(M.trim, 0, -h / 2 - 0.005, 0.10, w + 0.09, 0.07, 0.19);
 
   // Reception shelves and ball baskets are physically behind the original opaque panes.
@@ -275,8 +279,9 @@ function entranceBlock(M, row, expanded, D) {
   box(M.door, ex, 1.055, ez - 0.035, doorW, 1.75, 0.07);
   box(M.glass, ex, 1.43, ez + 0.014, 0.56, 0.64, 0.018);
   box(M.trim, ex, 1.43, ez + 0.033, 0.035, 0.68, 0.02);
-  box(M.trim, ex, 1.43, ez + 0.033, 0.60, 0.035, 0.02);
+  for (const s of [-1, 1]) box(M.trim, ex + s * 0.15875, 1.43, ez + 0.033, 0.2825, 0.035, 0.02);
   box(M.wood, ex, 0.35, ez + 0.008, 0.64, 0.22, 0.016);
+  for (const y of [0.97, 1.13]) box(M.metal, ex + 0.28, y, ez + 0.025, 0.045, 0.035, 0.05);
   box(M.metal, ex + 0.28, 1.05, ez + 0.052, 0.035, 0.20, 0.035);
   box(M.metal, ex + 0.24, 1.05, ez + 0.069, 0.11, 0.035, 0.035);
   box(M.base, ex, 0.04, ez + 0.10, 0.98, 0.08, 0.28);
@@ -289,33 +294,44 @@ function entranceBlock(M, row, expanded, D) {
     box(M.entry, ex, 2.42, D.entryCZ + s * D.entryRoofD / 2, D.entryRoofW, 0.28, 0.10);
   }
   box(M.canopy, ex, 2.115, ez + 0.10, D.entryW + 0.25, 0.13, 0.70);
-  for (const x of windows) box(M.trim, x, 2.039, ez + 0.05, 0.43, 0.018, 0.11);
+  for (const x of windows) {
+    box(M.dark, x, 2.041, ez + 0.05, 0.45, 0.018, 0.12);
+    box(M.light, x, 2.027, ez + 0.05, 0.38, 0.012, 0.075);
+  }
 
   const signW = expanded ? 4.35 : 3.55, signY = 2.79;
   box(M.trim, ex, signY, ez - 0.082, signW + 0.10, 0.60, 0.09);
   decal(expanded ? M.signB : M.signA, ex, signY, ez - 0.031, signW, 0.50, '+z');
   const numberX = right - 0.24;
-  box(M.trim, numberX, 1.89, D.entryFront + 0.047, 0.36, 0.18, 0.07);
-  atlasDecal(M, expanded ? 4 : 0, numberX, 1.89, D.entryFront + 0.089, 0.30, 0.14);
+  box(M.trim, numberX, 1.89, D.entryFront + 0.035, 0.36, 0.18, 0.07);
+  atlasDecal(M, expanded ? 4 : 0, numberX, 1.89, D.entryFront + 0.077, 0.30, 0.14);
   const lampX = ex + 0.64;
   box(M.dark, lampX, 1.84, D.entryFront + 0.045, 0.06, 0.19, 0.09);
   box(M.light, lampX, 1.85, D.entryFront + 0.125, 0.14, 0.14, 0.10);
   box(M.dark, lampX, 1.94, D.entryFront + 0.125, 0.18, 0.045, 0.14);
-  atlasDecal(M, expanded ? 5 : 1, ex - 0.64, 1.39, D.entryFront + 0.013, 0.22, 0.19);
+  atlasDecal(M, expanded ? 5 : 1, ex - 0.64, 1.39, D.entryFront + 0.006, 0.22, 0.19);
   return { left, right };
 }
 
-function services(M, row, D) {
+function services(M, row, expanded, D) {
   const right = D.cx + D.mainW / 2, left = D.cx - D.mainW / 2;
   for (const x of [left + 0.07, right - 0.07]) {
     cylinder(M.gutter, x, (D.eave + 0.17) / 2, D.front + 0.04, 0.032, D.eave - 0.33, { seg: 8, res: 10 });
     for (const y of [0.52, 2.45]) box(M.gutter, x, y, D.front + 0.021, 0.09, 0.035, 0.045);
-    box(M.gutter, x, D.eave - 0.16, D.front + 0.09, 0.064, 0.064, 0.18);
+    box(M.gutter, x, D.eave - 0.08, D.front + 0.09, 0.064, 0.064, 0.18);
+    if (!expanded) {
+      const sign = x < D.cx ? -1 : 1, gutterX = D.cx + sign * (D.roofW / 2 - 0.045);
+      box(M.gutter, (x + gutterX) / 2, D.eave - 0.08, D.roofFront - 0.04, Math.abs(gutterX - x) + 0.064, 0.064, 0.064);
+    }
   }
   const acX = right - 0.73, acY = 2.45;
   box(M.trim, acX, acY, D.front + 0.145, 0.82, 0.51, 0.29);
   cylinder(M.dark, acX - 0.14, acY, D.front + 0.300, 0.17, 0.018, { axis: 'z', seg: 12, res: 1 });
   cylinder(M.metal, acX - 0.14, acY, D.front + 0.313, 0.137, 0.012, { axis: 'z', seg: 12, res: 1 });
+  for (const angle of [0, 60, 120]) {
+    const spoke = box(M.gutter, acX - 0.14, acY, D.front + 0.324, 0.25, 0.018, 0.01);
+    transform(spoke, { rotZ: angle, about: [acX - 0.14, acY, D.front + 0.324] });
+  }
   for (let i = -2; i <= 2; i++) box(M.dark, acX + 0.24, acY + i * 0.073, D.front + 0.298, 0.19, 0.020, 0.015);
   for (const s of [-1, 1]) box(M.metal, acX + s * 0.27, acY - 0.29, D.front + 0.14, 0.055, 0.07, 0.29);
   box(M.trim, D.cx, 2.42, D.back - 0.018, 0.72, 0.34, 0.036);
@@ -332,6 +348,44 @@ function plant(M, x, z, expanded) {
     transform(leaf, { rotZ: -dx * 200, about: [x + dx, 0.31, z + dz] });
   }
   if (expanded) cylinder(M.flower, x, 0.64, z, 0.052, 0.04, { seg: 8, res: 1 });
+}
+
+function racket(M, x, y, z, accent) {
+  const segments = 12, rx = 0.125, ry = 0.175, rim = 0.015, depth = 0.018;
+  for (let i = 0; i < segments; i++) {
+    const a = i * Math.PI * 2 / segments, b = (i + 1) * Math.PI * 2 / segments;
+    const point = (angle, inner, front) => [x + Math.cos(angle) * (rx - inner * rim), y + Math.sin(angle) * (ry - inner * rim), z + front * depth / 2];
+    for (const front of [-1, 1]) quad(accent, [point(a, 0, front), point(b, 0, front), point(b, 1, front), point(a, 1, front)], [0, 0, front], front < 0);
+    quad(accent, [point(a, 0, -1), point(b, 0, -1), point(b, 0, 1), point(a, 0, 1)], [Math.cos((a + b) / 2), Math.sin((a + b) / 2), 0]);
+    quad(accent, [point(a, 1, 1), point(b, 1, 1), point(b, 1, -1), point(a, 1, -1)], [-Math.cos((a + b) / 2), -Math.sin((a + b) / 2), 0]);
+  }
+  for (const offset of [-0.055, 0, 0.055]) {
+    box(M.trim, x + offset, y, z, 0.006, 0.263, 0.005);
+    box(M.trim, x, y + offset * 1.5, z + 0.005, 0.19, 0.006, 0.005);
+  }
+  box(accent, x, y - ry - 0.10, z, 0.028, 0.23, 0.025);
+  box(M.wood, x, y - ry - 0.19, z + 0.001, 0.038, 0.12, 0.03);
+}
+
+function tennisRack(M, expanded, D, entry) {
+  const x = entry.right + 0.58, z = D.front + 0.22;
+  // A low ball basket stands on its feet, with rackets hung from an attached wall rail.
+  for (const s of [-1, 1]) box(M.metal, x + s * 0.23, 0.22, z, 0.045, 0.44, 0.30);
+  box(M.accent, x, 0.28, z, 0.57, 0.055, 0.34);
+  for (const side of [-1, 1]) {
+    box(M.accent, x + side * 0.265, 0.405, z, 0.04, 0.22, 0.34);
+    box(M.accent, x, 0.515, z + side * 0.16, 0.57, 0.04, 0.025);
+    box(M.accent, x, 0.34, z + side * 0.16, 0.57, 0.025, 0.025);
+  }
+  for (const dx of [-0.17, 0, 0.17]) {
+    box(M.accent, x + dx, 0.43, z + 0.16, 0.018, 0.17, 0.025);
+    cylinder(M.ball, x + dx, 0.505, z - 0.015, 0.069, 0.095, { seg: 8, res: 1 });
+  }
+  box(M.wood, x, 1.28, D.front + 0.035, 0.66, 0.09, 0.07);
+  for (const s of [-1, 1]) {
+    box(M.metal, x + s * 0.16, 1.25, D.front + 0.10, 0.025, 0.05, 0.13);
+    racket(M, x + s * 0.16, 1.11, D.front + 0.16, s > 0 && expanded ? M.wood : M.accent);
+  }
 }
 
 function streetDetails(M, row, expanded, D, entry) {
@@ -356,13 +410,18 @@ function streetDetails(M, row, expanded, D, entry) {
 
   const infoX = entry.right + 0.80, infoZ = ez + 0.01;
   for (const s of [-1, 1]) {
-    const leg = box(M.wood, infoX + s * 0.25, 0.47, infoZ, 0.045, 0.94, 0.06);
-    transform(leg, { rotX: -10, about: [infoX, 0.47, infoZ] });
+    for (const lean of [-1, 1]) {
+      const leg = box(M.wood, infoX + s * 0.25, 0.47, infoZ, 0.045, 0.94, 0.06);
+      transform(leg, { rotX: lean * 10, about: [infoX, 0.47, infoZ] });
+      box(M.metal, infoX + s * 0.25, 0.015, infoZ - lean * 0.082, 0.07, 0.03, 0.12);
+    }
   }
+  box(M.wood, infoX, 0.85, infoZ, 0.56, 0.045, 0.20);
   box(M.trim, infoX, 0.70, infoZ + 0.045, 0.60, 0.73, 0.06);
   const poster = decal(M.labels, infoX, 0.70, infoZ + 0.082, 0.52, 0.65, '+z');
   const u = expanded ? 0.5 : 0;
   poster.uvs = [u, 1, u + 0.5, 1, u + 0.5, 0.5, u, 0.5];
+  tennisRack(M, expanded, D, entry);
 }
 
 function rooftopDetails(M, row, expanded, D, roof) {
@@ -374,6 +433,15 @@ function rooftopDetails(M, row, expanded, D, roof) {
     transform(hatch, { rotX: -angle, move: [x, y + 0.005, z] });
     const lid = box(M.entry, 0, 0.099, 0, 0.72, 0.018, 0.43);
     transform(lid, { rotX: -angle, move: [x, y + 0.005, z] });
+    // A smaller front-slope access cover accompanies the original rear hatch.
+    const frontZ = 2 * roof.center - z, frontY = roof.topAt(frontZ);
+    const frontAngle = -Math.atan(roof.derivative(frontZ)) * 180 / Math.PI;
+    const frontHatch = box(M.trim, 0, 0.035, 0, 0.68, 0.07, 0.45);
+    transform(frontHatch, { rotX: frontAngle, move: [x, frontY + 0.005, frontZ] });
+    for (let i = -1; i <= 1; i++) {
+      const louvre = box(M.gutter, 0, 0.076, i * 0.09, 0.49, 0.012, 0.025);
+      transform(louvre, { rotX: frontAngle, move: [x, frontY + 0.005, frontZ] });
+    }
   }
   const x = expanded ? 3.80 : 3.85, z = -3.50;
   const q = roof.alongX ? z : x, y = roof.topAt(q);
@@ -389,7 +457,7 @@ export default async function make(row) {
   mainHall(M, row, expanded, D);
   const entry = entranceBlock(M, row, expanded, D);
   const roof = roofShell(M, row, expanded, D);
-  services(M, row, D);
+  services(M, row, expanded, D);
   streetDetails(M, row, expanded, D, entry);
   rooftopDetails(M, row, expanded, D, roof);
 

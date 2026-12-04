@@ -1,11 +1,10 @@
 // Paired airport control towers: retain the tall cream shaft and shallow hip
 // roof; the B form adds its open-topped equipment wing beside the shaft.
 import { box, roundedBox, cylinder, decal, allParts, transform } from '../../kit.mjs';
-import { PALETTE as P, WOODS, roofTexture, drawing } from '../../style.mjs';
+import { PALETTE as P, WOODS, drawing } from '../../style.mjs';
 
 const srgb = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 const rgba = (c) => [...c.map(srgb), 1];
-const multiply = (a, b, k = 1) => a.map((v, i) => v * k / b[i]);
 const soft = { seg: 1, res: 8 };
 const tube = { seg: 8, res: 8 };
 
@@ -45,7 +44,6 @@ function signArt() {
 let cachedTextures;
 async function textures() {
   if (!cachedTextures) cachedTextures = [
-    await roofTexture(P.navy, { size: 128, rows: 7, seed: 154 }),
     await signArt(),
   ];
   return cachedTextures;
@@ -178,10 +176,9 @@ export default async function make(row) {
   const { w: W, d: D, h: H } = row;
   const is04 = row.short.includes('04'), expanded = row.short.includes('-b-');
   const wallColor = is04 ? (expanded ? P.peach : P.cream) : (expanded ? P.mint : P.sky);
-  const roofColor = expanded ? [112, 130, 140] : [106, 124, 134];
+  const roofColor = expanded ? [122, 141, 148] : [114, 133, 141];
   const doorColor = is04 ? (expanded ? P.navy : P.teal) : (expanded ? [119, 73, 62] : P.navy);
   const trimColor = is04 ? P.ivory : (expanded ? P.cream : P.white);
-  const roofBase = P.navy;
   const M = {
     wall: 0, roof: 1, glass: 2, ivory: 3, sand: 4, stone: 5, dark: 6,
     door: 7, sign: 8, steel: 9, wood: 10, leaf: 11, leaf2: 12,
@@ -189,14 +186,14 @@ export default async function make(row) {
   };
   const materials = [
     { name: `Soft ${is04 ? 'sand' : 'sky'} tower plaster`, color: rgba(wallColor) },
-    { name: 'Shallow slate hip roof', texture: 0, color: multiply(rgba(roofColor).slice(0, 3), rgba(roofBase).slice(0, 3)) },
+    { name: 'Smooth slate hip roof', color: rgba(roofColor) },
     { name: 'Clean original sea-glass cabin glazing', color: [0.3467040658, 0.6239603758, 0.5583403707, 1] },
     { name: 'Porcelain cabin frames', color: rgba(trimColor) },
     { name: 'Warm sandstone ledges', color: rgba(P.sand) },
     { name: 'Concrete steps and thresholds', color: rgba([204, 192, 168]) },
     { name: 'Deep recesses and rubber', color: rgba(P.charcoal) },
     { name: 'Saturated tower entrance doors', color: rgba(doorColor) },
-    { name: 'Korean control tower signage', texture: 1 },
+    { name: 'Korean control tower signage', texture: 0 },
     { name: 'Brushed aluminium details', color: rgba([124, 137, 143]) },
     { name: 'Oak bench and console trim', color: rgba(WOODS.oak.base) },
     { name: 'Sage foliage', color: rgba(P.sage) },
@@ -216,7 +213,9 @@ export default async function make(row) {
   const coreD = expanded ? D - 0.86 : D - 2.01;
   const coreX = expanded ? row.entrance.x + 0.10 : 0;
   const coreZ = expanded ? -0.43 : 0;
-  const low = H - 1.37, baseTop = 0.18;
+  // Keep the original shaft/cab split: the shaft stops under the cabin floor,
+  // while the glazed room occupies the band below the roof.
+  const low = H - 2.62, baseTop = 0.18;
   const coreFront = coreZ + coreD / 2, coreBack = coreZ - coreD / 2;
   const coreLeft = coreX - coreW / 2, coreRight = coreX + coreW / 2;
   const footingZ = expanded ? coreZ + 0.075 : coreZ;
@@ -258,9 +257,10 @@ export default async function make(row) {
   const cabD = expanded ? D - 0.69 : D - 0.56;
   const cabX = expanded ? row.entrance.x : 0;
   const cabZ = expanded ? 0.075 : 0;
-  const paneY = low + 0.66, paneH = 1.12;
+  const paneY = low + 0.625, paneH = 1.25;
   const front = cabZ + cabD / 2, back = cabZ - cabD / 2, left = cabX - cabW / 2, right = cabX + cabW / 2;
-  box(M.sand, cabX, low - 0.025, cabZ, cabW + 0.20, 0.16, cabD + 0.20);
+  // Cream floor slab sits directly between the shaft and clear teal panes.
+  box(M.sand, cabX, low - 0.10, cabZ, cabW + 0.20, 0.20, cabD + 0.20);
   windowFrame(M, '+z', cabX, paneY, front - 0.012, cabW - 0.05, paneH, false);
   windowFrame(M, '-z', cabX, paneY, back + 0.012, cabW - 0.05, paneH, false);
   windowFrame(M, '+x', cabZ, paneY, right - 0.012, cabD - 0.05, paneH, false);
@@ -273,8 +273,8 @@ export default async function make(row) {
     box(M.ivory, right + 0.042, paneY, cabZ + u * (cabD - 0.05), 0.055, paneH + 0.07, 0.055);
     box(M.ivory, left - 0.042, paneY, cabZ + u * (cabD - 0.05), 0.055, paneH + 0.07, 0.055);
   }
-  for (const z of [front + 0.045, back - 0.045]) box(M.ivory, cabX, low + 0.08, z, cabW + 0.10, 0.12, 0.10);
-  for (const x of [right + 0.045, left - 0.045]) box(M.ivory, x, low + 0.08, cabZ, 0.10, 0.12, cabD + 0.10);
+  for (const z of [front + 0.045, back - 0.045]) box(M.ivory, cabX, low + 0.02, z, cabW + 0.10, 0.06, 0.10);
+  for (const x of [right + 0.045, left - 0.045]) box(M.ivory, x, low + 0.02, cabZ, 0.10, 0.06, cabD + 0.10);
   // Ledge-mounted signal lamps and two camera housings are attached to the fascia.
   for (const x of [cabX - 0.62, cabX + 0.62]) {
     box(M.steel, x, low + 0.015, front + 0.10, 0.10, 0.18, 0.12);
@@ -292,7 +292,7 @@ export default async function make(row) {
   }
 
   // Original shallow four-sided hip roof: exact catalog eaves, narrow raised ridge.
-  const eave = H - 0.22, peak = H - 0.025, hx = W / 2, hz = D / 2;
+  const eave = H - 1.37, peak = H - 0.82, hx = W / 2, hz = D / 2;
   box(M.roof, 0, eave - 0.055, 0, W, 0.13, D);
   const ridgeHalf = Math.max(0.08, (W - D) / 2 - 0.08);
   const a = [-hx, eave, -hz], b = [hx, eave, -hz], c = [hx, eave, hz], d = [-hx, eave, hz];
@@ -302,13 +302,15 @@ export default async function make(row) {
   for (const sz of [-1, 1]) box(M.navy, 0, eave - 0.02, sz * (hz - 0.04), W - 0.02, 0.065, 0.08);
   for (const sx of [-1, 1]) box(M.navy, sx * (hx - 0.04), eave - 0.02, 0, 0.08, 0.065, D - 0.10);
   box(M.steel, 0, peak - 0.05, 0, ridgeHalf * 2 + 0.18, 0.055, 0.10);
-  // The original roof mast remains the highest point and keeps its slender silhouette.
-  cylinder(M.steel, 0.12, (H - 0.64 + H) / 2, -0.08, 0.018, 0.64, { ...tube, seg: 8 });
-  roundedBox(M.navy, 0.12, H - 0.58, -0.08, 0.16, 0.07, 0.16, 0.015, soft);
-  // Two short rooftop exhaust caps sit behind the roof ridge.
+  // The slender antenna stands on the ridge; B's ridge and antenna retain the
+  // entrance-aligned offset of its original altered structure.
+  cylinder(M.steel, cabX, (peak + H) / 2, cabZ, 0.018, H - peak, { ...tube, seg: 8 });
+  // Vents rise just above the rear roof slope, rather than hovering over it.
+  const ventZ = -hz * 0.42;
+  const ventRoofY = eave + (peak - eave) * (1 - Math.abs(ventZ) / hz);
   for (const x of [-0.44, 0.50]) {
-    cylinder(M.steel, x, H - 0.12, -hz * 0.42, 0.055, 0.20, { ...tube, seg: 8 });
-    cylinder(M.ivory, x, H - 0.02, -hz * 0.42, 0.082, 0.035, { ...tube, seg: 8 });
+    cylinder(M.steel, x, ventRoofY + 0.09, ventZ, 0.055, 0.18, { ...tube, seg: 8 });
+    cylinder(M.ivory, x, ventRoofY + 0.19, ventZ, 0.082, 0.035, { ...tube, seg: 8 });
   }
 
   // Downpipes, clips and a side AC condenser make the tall shaft serviceable.
