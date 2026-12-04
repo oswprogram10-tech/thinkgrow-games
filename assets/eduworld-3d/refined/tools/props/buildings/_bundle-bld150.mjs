@@ -314,12 +314,12 @@ function engineStand(M, x, z) {
 }
 
 function interior(M, row, type, isB, center, coreLeft, coreRight, frontZ, rearZ, roofAt) {
-  const floorY = 0.19;
-  for (const x of [center - 2.35, center + 2.35]) {
-    box(M.floorLine, x, floorY + 0.008, 0.45, 0.045, 0.015, Math.min(5.9, frontZ - rearZ - 0.5));
-    box(M.floorLine, x, floorY + 0.009, frontZ - 0.32, 0.06, 0.016, 0.40);
+  const floorY = 0.181, bay = (coreRight - coreLeft - 0.30) / 4;
+  for (const x of [center - bay, center + bay]) {
+    decal(M.floorLine, x, floorY, (frontZ + rearZ) / 2, 0.045, frontZ - rearZ - 0.35, 'up');
+    decal(M.floorLine, x, floorY + 0.001, frontZ - 0.175, 0.18, 0.04, 'up');
   }
-  box(M.floorLine, center, floorY + 0.008, rearZ + 1.40, 0.06, 0.015, 1.5);
+  decal(M.floorLine, center, floorY, rearZ + 1.40, 0.06, 1.5, 'up');
 
   // Interior columns and shallow roof purlins frame, but do not close, the opening.
   const rows = isB ? [-2.7, 0.05, 2.75] : [-2.45, 0.25, 2.90];
@@ -360,12 +360,12 @@ function serviceDesk(M, x, z) {
   box(M.wood, x, 1.02, z, 1.04, 0.08, 0.56);
   for (const dx of [-0.42, 0.42]) for (const dz of [-0.19, 0.19])
     box(M.steel, x + dx, 0.59, z + dz, 0.045, 0.82, 0.045);
-  box(M.steel, x + 0.10, 1.10, z - 0.06, 0.19, 0.08, 0.16);
+  box(M.steel, x + 0.10, 1.12, z - 0.06, 0.19, 0.12, 0.16);
   box(M.dark, x + 0.10, 1.31, z - 0.06, 0.44, 0.31, 0.065);
   decal(M.glass, x + 0.10, 1.31, z - 0.023, 0.36, 0.23, '+z');
   box(M.light, x + 0.01, 1.32, z - 0.018, 0.12, 0.018, 0.005);
   box(M.light, x + 0.06, 1.26, z - 0.018, 0.22, 0.018, 0.005);
-  box(M.steel, x + 0.10, 1.07, z + 0.15, 0.36, 0.018, 0.13);
+  box(M.steel, x + 0.10, 1.069, z + 0.15, 0.36, 0.018, 0.13);
   box(M.accent2, x - 0.32, 1.13, z, 0.19, 0.14, 0.23);
   box(M.light, x - 0.32, 1.205, z, 0.14, 0.012, 0.17);
   for (const dx of [-0.13, 0.13]) for (const dz of [-0.12, 0.12])
@@ -523,6 +523,8 @@ function buildA(row, M, type, index, atlasIndex, roofY) {
   for (const y of [2.935, 3.055, 3.175]) {
     for (const side of [-1, 1]) box(M.roof, side * ((W - 0.55) / 4 + 0.0625), y, frontZ + 0.03, (W - 0.55) / 2, 0.07, 0.07);
   }
+  box(M.accent, W / 2 - 1.15, 3.29, frontZ + 0.04, 1.40, 0.12, 0.035);
+  atlasDecal(M.sign, W / 2 - 1.15, 3.29, frontZ + 0.0625, 1.32, 0.095, '+z', [140, atlasIndex * 128 + 94, 364, 27]);
 
   // Original far-left personnel wall; the rest of the front remains open.
   box(M.wall, row.entrance.x, 1.53, row.entrance.z - 0.24, 1.06, 2.70, 0.26);
@@ -556,6 +558,8 @@ function buildB(row, M, type, index, atlasIndex, roofY) {
   for (const y of [3.435, 3.555, 3.675]) {
     for (const side of [-1, 1]) box(M.roof, coreCenter + side * ((right - left - 0.55) / 4 + 0.0625), y, frontZ + 0.03, (right - left - 0.55) / 2, 0.07, 0.07);
   }
+  box(M.accent, right - 1.15, 3.79, frontZ + 0.04, 1.40, 0.12, 0.035);
+  atlasDecal(M.sign, right - 1.15, 3.79, frontZ + 0.0625, 1.32, 0.095, '+z', [140, atlasIndex * 128 + 94, 364, 27]);
   curvedRibs(M, roof, -D / 2 + 0.36, D / 2 - 0.36);
 
   // Measured low office annex, with its opaque slate roof and cream parapet.
