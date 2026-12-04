@@ -357,7 +357,7 @@ function rooftopAC(M, s, side) {
   const xRatio = s.airport ? (s.expanded ? 0.375 : 0.378) : 0.370;
   const x = side * s.w * xRatio, z = -1.50;
   const contactY = roofY(s, x, z), width = s.airport ? 1.00 : 0.75, depth = 0.50;
-  const baseH = s.expanded ? 0.03 : 0.025, bodyH = s.expanded ? 0.17 : 0.168, lidH = s.expanded ? 0.03 : 0.035;
+  const baseH = s.expanded ? 0.03 : 0.025, bodyH = s.expanded ? 0.17 : 0.168;
   let rotX = 0, rotZ = 0, slope = 0;
   if (s.expanded) {
     slope = -(s.h - s.eave) * x / ((s.w / 2) ** 2 * Math.max(0.12, Math.sqrt(1 - (x / (s.w / 2)) ** 2)));
@@ -367,6 +367,8 @@ function rooftopAC(M, s, side) {
     rotX = Math.atan(-slope) * 180 / Math.PI;
   }
   const angle = (s.expanded ? rotZ : rotX) * Math.PI / 180;
+  const lidH = s.expanded ? 0.03
+    : (s.h - contactY - depth / 2 * Math.abs(Math.sin(angle))) / Math.cos(angle) - baseH - bodyH;
   const origin = [x, contactY, z];
   const place = part => transform(part, { rotX, rotZ, about: origin });
   const partBox = (material, lx, ly, lz, w, h, d, rounded = false) => {
