@@ -1,7 +1,7 @@
 // Paired airport control towers: retain the tall cream shaft and shallow hip
 // roof; the B form adds its open-topped equipment wing beside the shaft.
 import { box, roundedBox, cylinder, decal, allParts, transform } from '../../kit.mjs';
-import { PALETTE as P, WOODS, plasterTexture, roofTexture, drawing } from '../../style.mjs';
+import { PALETTE as P, WOODS, roofTexture, drawing } from '../../style.mjs';
 
 const srgb = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 const rgba = (c) => [...c.map(srgb), 1];
@@ -45,7 +45,6 @@ function signArt() {
 let cachedTextures;
 async function textures() {
   if (!cachedTextures) cachedTextures = [
-    await plasterTexture(P.white, { size: 128, seed: 151 }),
     await roofTexture(P.navy, { size: 128, rows: 7, seed: 154 }),
     await signArt(),
   ];
@@ -179,10 +178,10 @@ export default async function make(row) {
   const { w: W, d: D, h: H } = row;
   const is04 = row.short.includes('04'), expanded = row.short.includes('-b-');
   const wallColor = is04 ? (expanded ? P.peach : P.cream) : (expanded ? P.mint : P.sky);
-  const roofColor = expanded ? [69, 91, 105] : [76, 93, 103];
+  const roofColor = expanded ? [112, 130, 140] : [106, 124, 134];
   const doorColor = is04 ? (expanded ? P.navy : P.teal) : (expanded ? [119, 73, 62] : P.navy);
   const trimColor = is04 ? P.ivory : (expanded ? P.cream : P.white);
-  const signBase = [255, 255, 255], roofBase = P.navy;
+  const roofBase = P.navy;
   const M = {
     wall: 0, roof: 1, glass: 2, ivory: 3, sand: 4, stone: 5, dark: 6,
     door: 7, sign: 8, steel: 9, wood: 10, leaf: 11, leaf2: 12,
@@ -190,14 +189,14 @@ export default async function make(row) {
   };
   const materials = [
     { name: `Soft ${is04 ? 'sand' : 'sky'} tower plaster`, color: rgba(wallColor) },
-    { name: 'Shallow slate hip roof', texture: 1, color: multiply(rgba(roofColor).slice(0, 3), rgba(roofBase).slice(0, 3)) },
+    { name: 'Shallow slate hip roof', texture: 0, color: multiply(rgba(roofColor).slice(0, 3), rgba(roofBase).slice(0, 3)) },
     { name: 'Clean original sea-glass cabin glazing', color: [0.3467040658, 0.6239603758, 0.5583403707, 1] },
     { name: 'Porcelain cabin frames', color: rgba(trimColor) },
     { name: 'Warm sandstone ledges', color: rgba(P.sand) },
     { name: 'Concrete steps and thresholds', color: rgba([204, 192, 168]) },
     { name: 'Deep recesses and rubber', color: rgba(P.charcoal) },
     { name: 'Saturated tower entrance doors', color: rgba(doorColor) },
-    { name: 'Korean control tower signage', texture: 2 },
+    { name: 'Korean control tower signage', texture: 1 },
     { name: 'Brushed aluminium details', color: rgba([124, 137, 143]) },
     { name: 'Oak bench and console trim', color: rgba(WOODS.oak.base) },
     { name: 'Sage foliage', color: rgba(P.sage) },
@@ -300,8 +299,8 @@ export default async function make(row) {
   const r0 = [-ridgeHalf, peak, 0], r1 = [ridgeHalf, peak, 0];
   quad(M.roof, [d, c, r1, r0]); quad(M.roof, [b, a, r0, r1]);
   quad(M.roof, [a, d, r0]); quad(M.roof, [b, c, r1]);
-  for (const sz of [-1, 1]) box(M.ivory, 0, eave - 0.02, sz * (hz - 0.04), W - 0.02, 0.065, 0.08);
-  for (const sx of [-1, 1]) box(M.ivory, sx * (hx - 0.04), eave - 0.02, 0, 0.08, 0.065, D - 0.10);
+  for (const sz of [-1, 1]) box(M.navy, 0, eave - 0.02, sz * (hz - 0.04), W - 0.02, 0.065, 0.08);
+  for (const sx of [-1, 1]) box(M.navy, sx * (hx - 0.04), eave - 0.02, 0, 0.08, 0.065, D - 0.10);
   box(M.steel, 0, peak - 0.05, 0, ridgeHalf * 2 + 0.18, 0.055, 0.10);
   // The original roof mast remains the highest point and keeps its slender silhouette.
   cylinder(M.steel, 0.12, (H - 0.64 + H) / 2, -0.08, 0.018, 0.64, { ...tube, seg: 8 });
