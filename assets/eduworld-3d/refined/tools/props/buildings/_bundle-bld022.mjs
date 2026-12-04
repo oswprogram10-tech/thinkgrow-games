@@ -32,9 +32,8 @@ async function texturesFor(row, look) {
   ]);
   const common = await sharedTextures;
   const sign = await labelTexture([
-    { text: row.name, size: 42, color: '#f8f4e8' },
-    { text: look.subtitle, size: 19, color: '#b2decd' },
-  ], { width: 720, height: 128, paper: '#456c78', border: '#b2decd', radius: 8, out: [512, 92] });
+    { text: row.name, size: 46, color: '#f8f4e8' },
+  ], { width: 720, height: 82, paper: '#456c78', border: '#b2decd', radius: 8, out: [512, 64] });
   return [...common, sign];
 }
 
@@ -303,5 +302,5 @@ export default async function make(row) {
     }
     p.box = bounds(p.positions);
   }
-  return { materials, textures: await texturesFor(row, look) };
+  return { materials, textures: await texturesFor(row, look), bake: { strength: 0.15 } };
 }

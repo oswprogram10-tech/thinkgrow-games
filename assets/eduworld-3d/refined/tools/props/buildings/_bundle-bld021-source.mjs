@@ -107,6 +107,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       continue;
     }
     const source = loadGlb(`${ORIGINALS}/${short}.glb`), parts = sourceParts(source);
+    if(process.argv.includes('--structure')) {
+      const walls=sourceComponents(source).filter(c=>Math.abs(c.color[0]-.8632)<.003);
+      console.log(JSON.stringify({short,walls:walls.flatMap(c=>Array.from({length:3},(_,j)=>{const P=c.positions.slice(j*108,j*108+108);return {min:[0,1,2].map(k=>Math.min(...P.filter((_,i)=>i%3===k))),max:[0,1,2].map(k=>Math.max(...P.filter((_,i)=>i%3===k)))};}))}));
+      continue;
+    }
     const groups = [];
     for (const part of parts) {
       const byColor = new Map(), stride = part.sourceColors.length / (part.positions.length/3);
