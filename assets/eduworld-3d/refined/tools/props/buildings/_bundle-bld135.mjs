@@ -68,13 +68,6 @@ export default async function make(row) {
     return part;
   }
   const label = (x, y, z, w, h, uv, facing = '+z') => atlas(M.label, x, y, z, w, h, uv, facing);
-  function rod(mat, a, b, radius = 0.025) {
-    const length = Math.hypot(...a.map((v, i) => b[i] - v));
-    const p = cylinder(mat, 0, length / 2, 0, radius, length, { seg: 8, res: 10 });
-    const dy = b[1] - a[1], dx = b[0] - a[0], dz = b[2] - a[2];
-    transform(p, { rotZ: -Math.atan2(dx, Math.hypot(dy, dz)) * 180 / Math.PI, rotX: Math.atan2(dz, dy) * 180 / Math.PI, move: a });
-    return p;
-  }
   function plant(x, z, size = 1, floor = 0) {
     cylinder(M.pot, x, floor + 0.14 * size, z, 0.17 * size, 0.28 * size, { seg: 8, res: 10 });
     cylinder(M.ivory, x, floor + 0.27 * size, z, 0.18 * size, 0.035 * size, { seg: 8, res: 10 });
@@ -192,6 +185,14 @@ export default async function make(row) {
       box(M.ivory, x, eave - 0.49, back - 0.035, 0.66, 0.43, 0.075);
       for (let i = 0; i < 4; i++) box(M.metal, x, eave - 0.63 + i * 0.085, back - 0.08, 0.52, 0.027, 0.025);
     }
+    // Stable identity remains visible from the street along the long elevation.
+    const bannerZ = (front + back) / 2, bannerY = eave - 0.33;
+    box(M.ivory, right + 0.04, bannerY, bannerZ, 0.08, 0.40, 2.75);
+    atlas(M.sign, right + 0.086, bannerY, bannerZ, 2.65, 0.32, [0, 0, 1, 0.5], '+x');
+    // Two solid treads form a mounting block beside, and clear of, the entry steps.
+    box(M.wood, ex - 0.76, 0.06, ez + 0.20, 0.45, 0.12, 0.34, { uv: 0.7 });
+    box(M.accent, ex - 0.86, 0.20, ez + 0.20, 0.25, 0.16, 0.34);
+    box(M.ivory, ex - 0.86, 0.285, ez + 0.20, 0.25, 0.01, 0.34);
   } else {
     plant(-1.88, ez + 0.43, variantB ? 1.1 : 0.92);
     plant(2.19, front + 0.37, variantB ? 0.86 : 1.05);
@@ -216,6 +217,38 @@ export default async function make(row) {
       box(M.ivory, (left + right) / 2, y, front + 0.027, right - left, 0.055, 0.055);
       box(M.ivory, right + 0.027, y, (front + back) / 2, 0.055, 0.055, front - back);
       box(M.ivory, left - 0.027, y, (front + back) / 2, 0.055, 0.055, front - back);
+    }
+    // A mounted, five-colour archery target sits between the original window rows.
+    const targetY = variantB ? 1.89 : 1.84, targetZ = (front + back) / 2;
+    const targetColors = [M.ivory, M.metal, matte('target sky blue', PALETTE.sky), M.pot, M.butter];
+    for (let i = 0; i < 5; i++) cylinder(targetColors[i], right + 0.018 + i * 0.014, targetY, targetZ,
+      [0.30, 0.245, 0.19, 0.13, 0.065][i], i === 0 ? 0.036 : 0.014,
+      { axis: 'x', seg: 16, res: 10 });
+    if (variantB) {
+      // B has a sheltered arrow stand and upper-front window boxes.
+      const ax = -1.45, az = front + 0.67;
+      cylinder(M.wood, ax, 0.17, az, 0.13, 0.34, { seg: 8, res: 10 });
+      for (let i = 0; i < 4; i++) {
+        const x = ax - 0.07 + i * 0.045;
+        cylinder(M.metal, x, 0.59, az, 0.009, 0.60, { seg: 6, res: 10 });
+        box(i % 2 ? M.butter : M.peach, x, 0.86, az, 0.025, 0.09, 0.045);
+      }
+      for (const x of [-1.424, 1.424]) {
+        box(M.accent, x, 3.34, front + 0.08, 0.68, 0.14, 0.16);
+        for (let i = 0; i < 3; i++) {
+          box(M.green, x - 0.22 + i * 0.22, 3.45, front + 0.09, 0.18, 0.09, 0.12);
+          box(M.peach, x - 0.22 + i * 0.22, 3.50, front + 0.09, 0.07, 0.04, 0.07);
+        }
+      }
+    } else {
+      // A's flower boxes occupy the clear side-wall strips below the second storey.
+      for (const z of [-1.277, 0.527]) {
+        box(M.accent, right + 0.09, 1.91, z, 0.18, 0.13, 0.65);
+        for (let i = 0; i < 3; i++) {
+          box(M.green, right + 0.09, 2.015, z - 0.21 + i * 0.21, 0.12, 0.08, 0.18);
+          box(M.butter, right + 0.09, 2.06, z - 0.21 + i * 0.21, 0.07, 0.025, 0.07);
+        }
+      }
     }
   }
   return { materials, textures, bake: { strength: 0.15 } };
