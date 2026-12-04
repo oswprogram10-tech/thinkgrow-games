@@ -92,15 +92,15 @@ function windowFrame(M, axis, normal, along, y0, y1, span, plane, products=true,
 }
 
 function door(M, axis, normal, along, plane, floorY, width, height, back=false) {
-  const face=plane+normal*0.035,yc=floorY+height/2;
+  const face=plane+normal*0.035,yc=floorY+height/2,frame=plane+normal*(back?0.025:0.049),detail=face+normal*(back?0.005:0.035);
   if(axis==='z'){
     box(M.door,along,yc,plane+normal*0.018,width-0.13,height,0.055);
-    for(const s of [-1,1])box(M.trim,along+s*(width/2-0.015),floorY+height/2,plane+normal*0.049,0.075,height+0.06,0.09);
-    box(M.trim,along,floorY+height+0.025,plane+normal*0.049,width+0.08,0.09,0.09);
-    box(M.doorPanel,along,yc-0.39,face+normal*0.035,width-0.27,height*0.30,0.025);
-    box(M.doorPanel,along,yc-0.86,face+normal*0.035,width-0.27,height*0.18,0.025);
-    box(M.brass,along+normal*0+width*0.28,yc-0.02,face+normal*0.062,0.045,0.12,0.035);
-    cylinder(M.brass,along+width*0.28,yc-0.02,face+normal*0.085,0.032,0.018,{axis:'y',seg:8,res:0.2});
+    for(const s of [-1,1])box(M.trim,along+s*(width/2-0.015),floorY+height/2,frame,0.12,height+0.06,0.09);
+    box(M.trim,along,floorY+height+0.025,frame,width+0.08,0.12,0.09);
+    box(M.doorPanel,along,yc-0.39,detail,width-0.27,height*0.30,0.025);
+    box(M.doorPanel,along,yc-0.86,detail,width-0.27,height*0.18,0.025);
+    box(M.brass,along+width*0.28,yc-0.02,face+normal*(back?0.01:0.062),0.045,0.12,0.035);
+    cylinder(M.brass,along+width*0.28,yc-0.02,face+normal*(back?0:0.085),0.032,0.018,{axis:'y',seg:8,res:0.2});
     if(!back) box(M.glass,along,yc+height*0.31,face+normal*0.052,width*0.31,0.23,0.018);
     box(M.sill,along,floorY+0.055,plane-normal*0.08,width+0.12,0.07,0.22);
   }
@@ -118,8 +118,8 @@ function hipRoof(M,W,D,eave,topY) {
   solidQuad(M.roof,right,0.075,[1,1,0],[0,eave,0]);
   box(M.roof,0,topY-0.035,0,rw,0.07,rd);
   // Fine fascia, gutters and downspout ends follow the original broad hipped eaves.
-  box(M.roof,0,eave-0.035,z,W,0.07,0.065);box(M.roof,0,eave-0.035,-z,W,0.07,0.065);
-  box(M.roof,-x,eave-0.035,0,0.065,0.07,D);box(M.roof,x,eave-0.035,0,0.065,0.07,D);
+  box(M.roof,0,eave-0.035,z-0.035,W,0.07,0.07);box(M.roof,0,eave-0.035,-z+0.035,W,0.07,0.07);
+  box(M.roof,-x+0.035,eave-0.035,0,0.07,0.07,D);box(M.roof,x-0.035,eave-0.035,0,0.07,0.07,D);
 }
 
 function gableRoof(M,W,D,eave,topY) {
@@ -213,7 +213,8 @@ export default async function makeShop(row,type='organic'){
   }
   for(const w of lowerWins)windowFrame(M,'z',1,w.a,w.y0,w.y1,w.width,faceZ,true,type);
   door(M,'z',1,E.x,E.z-0.018,0.14,lowerDoor.width,lowerDoor.y1-lowerDoor.y0,false);
-  door(M,'z',-1,backOpening.a,backZ+wallT,0.14,backOpening.width,backOpening.y1-backOpening.y0,true);
+  door(M,'z',-1,backOpening.a,backZ+0.07,0.14,backOpening.width,backOpening.y1-backOpening.y0,true);
+  box(M.sill,0,0.07,backZ+0.08,1.06,0.14,0.16);
 
   // Flat two-step entry, a wall-touching hanging sign, light, house number and narrow striped canopy.
   box(M.sill,E.x,0.055,E.z+0.11,1.08,0.11,0.20);
@@ -223,7 +224,7 @@ export default async function makeShop(row,type='organic'){
   box(M.trim,E.x+0.60,1.88,faceZ+0.055,0.16,0.22,0.07);
   box(M.brass,E.x+0.60,1.88,faceZ+0.096,0.075,0.115,0.015);
   const canopyW=W,canopyD=isB?0.66:0.58,canopyY=isB?2.47:2.28,canopyH=0.18,canopyZ=D/2-canopyD/2;
-  const signW=1.55,signH=0.48,signD=0.12,signY=canopyY+canopyH/2+signH/2+0.025,signZ=D/2-signD/2;
+  const signW=1.55,signH=0.48,signD=0.12,signY=canopyY+canopyH/2+signH/2+0.025,signZ=D/2-signD/2-0.003;
   roundedBox(M.sign,0,signY,signZ,signW,signH,signD,0.04,{seg:2,res:0.2});
   decal(M.signMat,0,signY,signZ+signD/2+0.003,signW-0.12,signH-0.10,'+z');
   for(const x of [-0.58,0.58])box(M.wood,x,mid(signY-signH/2,canopyY+canopyH/2),signZ,0.035,signY-signH/2-(canopyY+canopyH/2)+0.03,0.045);
@@ -237,8 +238,8 @@ export default async function makeShop(row,type='organic'){
   if(isB){
     for(const x of [-W/2+0.11,W/2-0.11]){
       box(M.wood,x,canopyY/2,canopyZ+canopyD/2-0.06,0.10,canopyY,0.10);
-      box(M.trim,x,0.10,canopyZ+canopyD/2-0.06,0.16,0.20,0.16);
-      box(M.wood,x,canopyY-0.16,canopyZ+canopyD/2-0.06,0.17,0.055,0.16);
+      box(M.trim,x,0.10,canopyZ+canopyD/2-0.10,0.16,0.20,0.16);
+      box(M.wood,x,canopyY-0.16,canopyZ+canopyD/2-0.10,0.17,0.055,0.16);
     }
   }
   // Twin crates, a recycling bin and leafy pots sit close to the facade, never on a broad extra base.
@@ -264,7 +265,7 @@ export default async function makeShop(row,type='organic'){
     await labelTexture([{text:'12-3',size:48,color:'#526243'}],{width:180,height:100,paper:'#fff4d9',border:'#aebc86',radius:8,out:[128,64]}),
   ];
   else textures=[
-    await labelTexture([{text:'수입식품',size:42,color:isB?'#284879':'#783d42'},{text:'세계과자 · 커피',size:25,color:'#76583f'}],{paper:'#fff0cc',border:isB?'#738eb5':'#d8a268',radius:12,out:[256,128]}),
+    await labelTexture([{text:'수입식품',size:42,color:'#414e77'},{text:'세계과자 · 커피',size:25,color:'#76583f'}],{paper:'#fff0cc',border:'#9b8e9e',radius:12,out:[256,128]}),
     await labelTexture([{text:'12-3',size:48,color:'#47577b'}],{width:180,height:100,paper:'#fff4d9',border:'#879db5',radius:8,out:[128,64]}),
   ];
 
@@ -296,7 +297,7 @@ export default async function makeShop(row,type='organic'){
     box(M.roof,0,4.96,mid(topBack,topFront),roofHalf*2,0.12,roofD);
     const parapetY=5.105,parapetH=0.22;
     box(M.trim,0,parapetY,topFront-0.04,roofHalf*2,parapetH,0.12);
-    box(M.trim,0,parapetY,topBack+0.04,roofHalf*2,parapetH,0.12);
+    box(M.trim,0,parapetY,topBack+0.065,roofHalf*2,parapetH,0.12);
     box(M.trim,-roofHalf+0.06,parapetY,mid(topBack,topFront),0.12,parapetH,roofD-0.2);
     box(M.trim,roofHalf-0.06,parapetY,mid(topBack,topFront),0.12,parapetH,roofD-0.2);
     const hutW=2.25,hutD=1.58,hutEave=5.20,hutZ=mid(topBack,topFront)+0.03;

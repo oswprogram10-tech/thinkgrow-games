@@ -236,7 +236,9 @@ export default async function makeVenue(row, type) {
     // Terminate gutters inside the arched end faces so their caps cannot fight the cream infill.
     for (const sx of [-1, 1]) put(MAT.roof, cx + sx * (bodyW / 2 + 0.11), wallTop - 0.035, cz, 0.08, 0.11, bodyD + 0.26);
   } else {
-    prism(MAT.roof, MAT.cream, cx, wallTop, cz, bodyW + 0.10, bodyD + 0.30, 0.70, { ridge: 'x', slab: 0.10, res: 0 });
+    const roof = prism(MAT.roof, MAT.cream, cx, wallTop, cz, bodyW + 0.10, bodyD + 0.30, 0.70, { ridge: 'x', slab: 0.10, res: 0 });
+    // The triangular infill sits 4 mm inside the roof edge instead of sharing its end plane.
+    for (const end of roof.slice(2)) transform(end, { move: [-end.normals[0] * 0.004, 0, 0] });
     cylinder(MAT.roof, cx, 4.2483, cz, 0.05, bodyW + 0.10, { axis: 'x', seg: 8, res: 20 });
     for (const sz of [-1, 1]) put(MAT.roof, cx, 3.48, cz + sz * (bodyD / 2 + 0.15), bodyW + 0.10, 0.12, 0.09);
     const run = (bodyD + 0.30) / 2, slope = Math.atan2(0.70, run), length = Math.hypot(run, 0.70);

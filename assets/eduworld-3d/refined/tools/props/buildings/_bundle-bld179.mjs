@@ -80,14 +80,17 @@ function barrelRoof(mat, row, eave, rise) {
   addMesh(mat, positions, normals, uvs, indices);
 }
 
-function archedEndWall(mat, row, z, facing, eave, rise, baseY = 0.02) {
+function archedEndWall(mat, row, z, facing, eave, rise, baseY = 0.02, entryCut = null) {
   const half = row.w / 2, slices = 40, positions = [], normals = [], uvs = [], indices = [];
   // Stop at the final valid interval; an extra loop created an out-of-bounds
   // end wall and widened the B variant beyond its catalog footprint.
   for (let i = 0; i < slices; i++) {
     const x0 = -half + (2 * half * i) / slices, x1 = -half + (2 * half * (i + 1)) / slices;
-    const y0 = archY(x0, half, eave, rise), y1 = archY(x1, half, eave, rise), base = positions.length / 3;
-    positions.push(x0, baseY, z, x1, baseY, z, x1, y1, z, x0, y0, z);
+    const y0 = archY(x0, half, eave, rise), y1 = archY(x1, half, eave, rise);
+    const low0 = entryCut && x1 > entryCut.minX && x0 < entryCut.maxX ? Math.min(y0, entryCut.top) : baseY;
+    const low1 = entryCut && x1 > entryCut.minX && x0 < entryCut.maxX ? Math.min(y1, entryCut.top) : baseY;
+    const base = positions.length / 3;
+    positions.push(x0, low0, z, x1, low1, z, x1, y1, z, x0, y0, z);
     for (let n = 0; n < 4; n++) normals.push(0, 0, facing);
     uvs.push(x0, baseY, x1, baseY, x1, y1, x0, y0);
     indices.push(...(facing > 0 ? [base, base + 1, base + 2, base, base + 2, base + 3] : [base, base + 2, base + 1, base, base + 3, base + 2]));
@@ -141,7 +144,11 @@ function entrance(m, row, variant, mats) {
 
   // The main signboard is on the front face above the canopy.
   const signW = variant ? 3.35 : 2.85, faceZ = front + 0.01;
-  signFace(m, mats.sign, x, 2.59, faceZ + 0.045, signW, 0.43, m.signBack);
+  // Project the signboard clear of the parapet roof edge so it reads from the
+  // street. Short ivory arms tie it back to the entrance block above the awning.
+  const signZ = faceZ + 0.29;
+  for (const side of [-1, 1]) box(m.trim, x + side * (signW / 2 - 0.16), 2.45, faceZ + 0.15, 0.075, 0.055, 0.28);
+  signFace(m, mats.sign, x, 2.45, signZ, signW, 0.34, m.signBack);
 
   // Double-leaf dark, saturated doors at the catalog entrance coordinate.
   const doorY = 1.08, doorH = 1.88, doorW = 0.98, doorFace = front + 0.035;
@@ -157,7 +164,7 @@ function entrance(m, row, variant, mats) {
   const offset = variant ? 2.03 : 1.34, paneW = variant ? 1.16 : 0.91, paneH = variant ? 1.17 : 1.12;
   for (const side of [-1, 1]) windowUnit(m, '+z', x + side * offset, 1.48, faceZ, paneW, paneH, variant);
   // A small number plaque and warm entrance sconces touch the block face.
-  signFace(m, mats.number, x + entryW * 0.36, 2.42, faceZ + 0.05, 0.40, 0.20, m.trim);
+  signFace(m, mats.number, x + entryW * 0.36, 2.42, signZ, 0.40, 0.20, m.trim);
   for (const side of [-1, 1]) {
     const lx = x + side * (entryW / 2 - 0.16);
     directedBox(m.trim, '+z', lx, 1.91, faceZ, 0.12, 0.20, 0.08, 0.04);
@@ -257,16 +264,22 @@ function mainBody(m, row, variant) {
     // Ridge runs left-right parallel to the front; the gable triangles remain on both sides.
     // The sloped slab projects slightly past its centreline; inset the run so
     // the finished roof remains exactly inside the catalog depth.
-    prism(m.roof, m.wall, 0, eave, 0, row.w, row.d - 0.034, 1.30, { ridge: 'x', slab: 0.12, uv: 1.3, res: 1.4 });
+    prism(m.roof, m.wall, 0, eave, 0, row.w - 0.002, row.d - 0.034, 1.30, { ridge: 'x', slab: 0.12, uv: 1.3, res: 1.4 });
   } else {
     // The B end walls fill the original arch at both ends, while the barrel stays flush.
-    archedEndWall(m.wall, row, row.d / 2, 1, eave, 1.75);
+    const entryWidth = (variant ? 5.777 : 4.12) + 0.18;
+    archedEndWall(m.wall, row, row.d / 2, 1, eave, 1.75, 0.02, {
+      minX: row.entrance.x - entryWidth / 2, maxX: row.entrance.x + entryWidth / 2, top: 3.05,
+    });
     archedEndWall(m.wall, row, -row.d / 2, -1, eave, 1.75);
     barrelRoof(m.roof, row, eave, 1.75);
   }
 
   // Three framed jade windows continue along the visible right-hand elevation.
-  const sideWindowPlane = row.w / 2 - 0.09;
+  // directedBox treats plane as the inner edge of its extrusion. The window
+  // sill is 0.15 m deep, so place that edge far enough inboard for its outer
+  // face to finish at the catalog side plane.
+  const sideWindowPlane = row.w / 2 - 0.17;
   const sidePlantPlane = row.w / 2 - 0.15;
   for (const [i, z] of [2.12, -0.25, -2.58].entries()) {
     windowUnit(m, '+x', z, 1.42, sideWindowPlane, variant ? 1.02 : 0.92, variant ? 0.94 : 1.00, variant);
