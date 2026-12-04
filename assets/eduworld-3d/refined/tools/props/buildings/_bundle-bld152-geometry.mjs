@@ -24,12 +24,28 @@ export function mesh(material, faces) {
 
 export const face = (points, normal) => ({ points, normal });
 
+export function compactGeometry() {
+  // The kit repeats the centre of each cylinder cap for every segment. Welding
+  // identical vertices saves points without thinning posts or changing shapes.
+  for (const part of allParts()) {
+    const positions = [], normals = [], uvs = [], remap = [], seen = new Map();
+    for (let i = 0; i < part.positions.length / 3; i++) {
+      const p = part.positions.slice(i * 3, i * 3 + 3), n = part.normals.slice(i * 3, i * 3 + 3), uv = part.uvs.slice(i * 2, i * 2 + 2);
+      const key = [...p, ...n, ...uv].map((v) => v.toFixed(9)).join(',');
+      if (!seen.has(key)) { seen.set(key, positions.length / 3); positions.push(...p); normals.push(...n); uvs.push(...uv); }
+      remap.push(seen.get(key));
+    }
+    part.positions = positions; part.normals = normals; part.uvs = uvs;
+    part.indices = part.indices.map((i) => remap[i]);
+  }
+}
+
 export function beam(material, a, b, thickness = 0.04, depth = thickness) {
   const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
   const center = a.map((v, i) => (v + b[i]) / 2);
   const p = box(material, ...center, Math.hypot(dx, dy, dz), thickness, depth);
-  transform(p, { rotZ: Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI,
-    rotY: -Math.atan2(dz, dx) * 180 / Math.PI, about: center });
+  transform(p, { rotZ: Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI, about: center });
+  transform(p, { rotY: -Math.atan2(dz, dx) * 180 / Math.PI, about: center });
   return p;
 }
 
@@ -88,7 +104,7 @@ export function framedWindow(M, facing, plane, u, y, w, h, crossbar = true) {
   }
   part(M.trim, 0, y, 0.049, 0.028, h, 0.026);
   if (crossbar) part(M.trim, 0, y - 0.045, 0.049, w, 0.028, 0.026);
-  part(M.sand, 0, y - h / 2 - 0.080, 0.072, w + 0.16, 0.065, 0.17);
+  part(M.sand, 0, y - h / 2 - 0.080, 0.058, w + 0.16, 0.065, 0.15);
 }
 
 export function gableRoof(M, s) {
