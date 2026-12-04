@@ -1,5 +1,5 @@
 // Four T11 aviation-maintenance buildings.  The main workshop stays open at
-// the street end; A keeps its mono-pitch roof, while B keeps its barrel roof
+// the street end; A keeps its measured low gable, while B keeps its barrel roof
 // and attached low office wing.
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P, drawing } from '../../style.mjs';
@@ -66,23 +66,33 @@ function mesh(material, faces) {
 function face(points, normal) { return { points, normal }; }
 function quad(a, b, c, d, normal) { return face([a, b, c, d], normal); }
 
-function monoRoof(material, w, d, top, frontY, thickness) {
-  const x0 = -w / 2, x1 = w / 2, z0 = -d / 2, z1 = d / 2;
-  const topPts = [[x0, top, z0], [x1, top, z0], [x1, frontY, z1], [x0, frontY, z1]];
-  const lowPts = topPts.map(([x, y, z]) => [x, y - thickness, z]);
-  const slope = (top - frontY) / d, n = norm([0, 1, slope]);
-  mesh(material, [
-    quad(topPts[0], topPts[3], topPts[2], topPts[1], n),
-    quad(lowPts[0], lowPts[1], lowPts[2], lowPts[3], [0, -1, -slope]),
-    quad(topPts[0], topPts[1], lowPts[1], lowPts[0], [0, 0, -1]),
-    quad(topPts[3], lowPts[3], lowPts[2], topPts[2], [0, 0, 1]),
-    quad(topPts[0], lowPts[0], lowPts[3], topPts[3], [-1, 0, 0]),
-    quad(topPts[1], topPts[2], lowPts[2], lowPts[1], [1, 0, 0]),
-  ]);
+function gableRoof(M, row) {
+  // The source POSITION coordinates put the ridge along x at z=-0.046.
+  // Its roof rise is 0.8 m; the small raised ridge cap reaches catalog height.
+  const W = row.w, z0 = -row.d / 2 + 0.045, z1 = row.d / 2 - 0.137;
+  const cz = (z0 + z1) / 2, peak = row.h - 0.0683, eave = 3.33, thickness = 0.10;
+  for (const z of [z0, z1]) {
+    const upper = [[-W / 2, eave, z], [W / 2, eave, z], [W / 2, peak, cz], [-W / 2, peak, cz]];
+    const lower = upper.map(([x, y, zz]) => [x, y - thickness, zz]);
+    const n = norm([0, 1, (peak - eave) / (z - cz)]);
+    mesh(M.roof, [
+      quad(...upper, n), quad(...lower, n.map((v) => -v)),
+      quad(upper[0], upper[1], lower[1], lower[0], [0, 0, Math.sign(z - cz)]),
+      quad(upper[0], lower[0], lower[3], upper[3], [-1, 0, 0]),
+      quad(upper[1], upper[2], lower[2], lower[1], [1, 0, 0]),
+    ]);
+  }
+  extrudedPolygon(M.roof, [
+    [-W / 2, row.h - 0.0866, cz - 0.05],
+    [-W / 2, row.h - 0.0866, cz + 0.05],
+    [-W / 2, row.h, cz],
+  ], [W, 0, 0]);
+  for (const z of [z0, z1]) box(M.roof, 0, 3.28, z, W, 0.12, 0.09);
+  return { z0, z1, cz, peak, eave, yAt: (z) => peak - (peak - eave) * Math.abs(z - cz) / ((z1 - z0) / 2) };
 }
 
 function barrelRoof(material, left, right, z0, z1, eave, peak, thickness) {
-  const cx = (left + right) / 2, rx = (right - left) / 2, ry = peak - eave, segments = 18;
+  const cx = (left + right) / 2, rx = (right - left) / 2, ry = peak - eave, segments = 16;
   const point = (a, z, lower = false) => [
     cx + rx * Math.cos(a),
     eave + ry * Math.sin(a) - (lower ? thickness : 0),
@@ -104,7 +114,7 @@ function barrelRoof(material, left, right, z0, z1, eave, peak, thickness) {
     ]);
   }
   return { cx, rx, ry, eave, yAt(x) {
-    const u = Math.max(-0.999, Math.min(0.999, (x - cx) / rx));
+    const u = Math.max(-1, Math.min(1, (x - cx) / rx));
     return eave + ry * Math.sqrt(1 - u * u);
   } };
 }
@@ -160,9 +170,9 @@ function plant(M, x, y, z, scale = 1) {
 function windowAt(M, side, xFace, y, z, w, h) {
   // On side elevations, window width runs along z.  The clean pane sits a few
   // millimetres proud of its backing, with the separate painted frame outside it.
-  const out = side * 0.035, frame = M.trim;
+  const out = 0.035, frame = M.trim;
   box(M.dark, xFace + side * 0.012, y, z, 0.035, h + 0.12, w + 0.12);
-  decal(M.glass, xFace + side * 0.039, y, z, h * 0.95, w * 0.95, side > 0 ? '+x' : '-x');
+  decal(M.glass, xFace + side * 0.039, y, z, w * 0.95, h * 0.95, side > 0 ? '+x' : '-x');
   box(frame, xFace + side * out, y - h / 2 - 0.045, z, 0.055, 0.055, w + 0.11);
   box(frame, xFace + side * out, y + h / 2 + 0.045, z, 0.055, 0.055, w + 0.11);
   for (const s of [-1, 1]) box(frame, xFace + side * out, y, z + s * (w / 2 + 0.045), 0.055, h + 0.055, 0.055);
@@ -184,9 +194,9 @@ function makeMaterials(look) {
   const add = (key, color) => { M[key] = materials.length; materials.push({ name: key, color: linear(color) }); };
   add('wall', mix(P.cream, P.sand, 0.12));
   add('wallLight', P.ivory);
-  add('roof', mix(P.navy, P.teal, 0.30));
-  add('roofUnder', mix(P.navy, P.sky, 0.28));
-  add('roofRib', mix(P.navy, P.sky, 0.45));
+  add('roof', mix(P.charcoal, P.teal, 0.32));
+  add('roofUnder', mix(P.charcoal, P.teal, 0.32));
+  add('roofRib', mix(P.charcoal, P.teal, 0.37));
   add('floor', mix(P.sand, P.cream, 0.18));
   add('floorLine', P.butter);
   add('trim', P.ivory);
@@ -206,60 +216,65 @@ function makeMaterials(look) {
   add('rubber', P.charcoal);
   add('light', P.ivory);
   add('sign', [255, 255, 255]);
+  // Original opaque green panes, kept flat and free of reflection streaks.
+  materials[M.glass].color = [0.3467, 0.62396, 0.55834, 1];
+  materials[M.door].color = [0.13843, 0.26225, 0.22697, 1];
   return { materials, M };
 }
 
-function addDoor(M, row, index, signRegion, canopyLimit) {
+function addDoor(M, row, isB, signRegion) {
   const { x: ex, z: ez } = row.entrance;
-  const plane = ez - 0.07;
-  const dw = index === 1 ? 0.82 : 0.76;
-  box(M.dark, ex, 1.155, plane + 0.02, dw + 0.16, 2.15, 0.09);
-  box(M.trim, ex, 1.13, plane + 0.052, dw + 0.10, 2.16, 0.045);
-  box(M.door, ex, 1.12, plane + 0.03, dw, 2.04, 0.035);
-  // Upper light and lower enamel panels stay distinct from the dark, saturated leaf.
-  box(M.trim, ex, 1.68, plane + 0.052, dw - 0.15, 0.77, 0.025);
-  decal(M.glass, ex, 1.68, ez - 0.004, dw - 0.23, 0.65, '+z');
-  box(M.accent2, ex, 0.52, plane + 0.052, dw - 0.16, 0.36, 0.025);
-  cylinder(M.brass, ex + dw * 0.29, 1.06, ez - 0.015, 0.025, 0.05, { axis: 'z', seg: 8, res: 0.1 });
-  for (const dx of [-1, 1]) box(M.trim, ex + dx * (dw / 2 + 0.08), 1.13, plane + 0.045, 0.08, 2.22, 0.08);
-  box(M.trim, ex, 2.25, plane + 0.045, dw + 0.20, 0.09, 0.08);
-  box(M.floor, ex, 0.055, ez - 0.17, 1.08, 0.11, 0.28);
-  box(M.floor, ex, 0.12, ez - 0.22, 0.96, 0.12, 0.18);
+  const dw = isB ? 0.42 : 0.65, dh = isB ? 1.40 : 1.60, bottom = 0.18, mid = bottom + dh / 2;
+  // Frames are separate jambs. A full cream rectangle used to cover the leaf.
+  box(M.dark, ex, mid + 0.025, ez - 0.105, dw + 0.15, dh + 0.14, 0.10);
+  box(M.door, ex, mid, ez - 0.037, dw, dh, 0.05);
+  for (const side of [-1, 1]) box(M.trim, ex + side * (dw / 2 + 0.04), mid + 0.02, ez - 0.07, 0.07, dh + 0.12, 0.17);
+  box(M.trim, ex, bottom + dh + 0.06, ez - 0.07, dw + 0.15, 0.08, 0.17);
+  box(M.trim, ex, bottom + 0.02, ez - 0.07, dw + 0.15, 0.04, 0.17);
+  const glassY = bottom + dh - 0.30;
+  decal(M.glass, ex, glassY, ez - 0.006, dw - 0.17, 0.28, '+z');
+  for (const dx of [-0.22, 0, 0.22]) box(M.brass, ex + dx * dw, bottom + 0.51, ez - 0.004, 0.014, 0.72, 0.012);
+  box(M.steel, ex + dw * 0.29, mid, ez - 0.012, 0.07, 0.11, 0.016);
+  cylinder(M.brass, ex + dw * 0.29, mid, ez + 0.020, 0.027, 0.054, { axis: 'z', seg: 8, res: 0.1 });
+  const stepZ = isB ? ez + 0.15 : ez - 0.10;
+  box(M.floor, ex, 0.05, stepZ, 0.90, 0.10, 0.28);
+  box(M.floor, ex, 0.14, stepZ - 0.08, 0.80, 0.08, 0.20);
 
-  const canopyZ = Math.min(ez - 0.11, canopyLimit - 0.24);
-  const canopyY = 2.48;
-  box(M.accent, ex, canopyY, canopyZ, 1.18, 0.10, 0.42);
-  box(M.accent2, ex, canopyY - 0.077, canopyZ + 0.145, 1.18, 0.045, 0.09);
-  for (let i = 0; i < 6; i++) box(i % 2 ? M.trim : M.accent2, ex - 0.48 + i * 0.192, canopyY - 0.08, canopyZ + 0.17, 0.095, 0.035, 0.08);
-  for (const dx of [-0.43, 0.43]) {
-    const brace = box(M.steel, ex + dx, 2.34, canopyZ - 0.07, 0.035, 0.23, 0.035);
-    transform(brace, { rotX: -34, about: [ex + dx, 2.34, canopyZ - 0.07] });
+  const canopyZ = ez - 0.19, canopyY = isB ? 1.95 : 2.18, canopyW = isB ? 0.85 : 1.04;
+  box(M.accent, ex, canopyY, canopyZ, canopyW, 0.08, 0.45);
+  box(M.accent2, ex, canopyY - 0.055, canopyZ + 0.18, canopyW, 0.035, 0.08);
+  for (let i = 0; i < 6; i++) box(i % 2 ? M.trim : M.accent2, ex + (i - 2.5) * canopyW / 6, canopyY - 0.08, canopyZ + 0.18, canopyW / 12, 0.025, 0.08);
+  for (const dx of [-canopyW * 0.38, canopyW * 0.38]) {
+    const brace = box(M.steel, ex + dx, canopyY - 0.12, canopyZ - 0.07, 0.025, 0.20, 0.025);
+    transform(brace, { rotX: -34, about: [ex + dx, canopyY - 0.12, canopyZ - 0.07] });
   }
-  box(M.dark, ex - 0.52, 2.13, ez - 0.065, 0.11, 0.20, 0.05);
-  box(M.light, ex - 0.52, 2.13, ez - 0.036, 0.075, 0.13, 0.012);
-  const plateX = ex < 0 ? ex + 0.57 : ex - 0.57;
-  box(M.accent, plateX, 1.80, ez - 0.035, 0.53, 0.30, 0.05);
-  atlasDecal(M.sign, plateX, 1.80, ez - 0.005, 0.49, 0.13, '+z', signRegion);
-  box(M.dark, plateX, 2.02, ez - 0.035, 0.18, 0.07, 0.05);
-  box(M.light, plateX, 2.02, ez - 0.004, 0.12, 0.035, 0.012);
+  const lampY = isB ? 1.80 : 2.01, lampX = ex - (isB ? 0.48 : 0.44);
+  box(M.dark, lampX, lampY, ez - 0.11, 0.10, 0.16, 0.10);
+  box(M.light, lampX, lampY, ez - 0.053, 0.065, 0.10, 0.014);
+  const plateY = isB ? 2.23 : 2.57;
+  box(M.accent, ex, plateY, ez - 0.135, 0.62, 0.22, 0.065);
+  atlasDecal(M.sign, ex, plateY, ez - 0.097, 0.57, 0.13, '+z', signRegion);
 }
 
-function bench(M, x, z) {
+function bench(M, x, z, floorY = 0.18) {
+  const start = allParts().length;
   for (const dx of [-0.39, 0.39]) for (const dz of [-0.14, 0.14])
     box(M.steel, x + dx, 0.29, z + dz, 0.055, 0.54, 0.055);
   for (let i = 0; i < 3; i++) box(M.wood, x, 0.57, z + (i - 1) * 0.105, 0.90, 0.065, 0.09);
   for (const dx of [-0.39, 0.39]) box(M.wood, x + dx, 0.78, z - 0.14, 0.055, 0.45, 0.055);
   box(M.wood, x, 0.82, z - 0.14, 0.90, 0.08, 0.055);
+  for (const p of allParts().slice(start)) transform(p, { move: [0, floorY - 0.02, 0] });
 }
 
-function bin(M, x, z, tint) {
-  const body = roundedBox(tint, x, 0.29, z, 0.32, 0.52, 0.34, 0.025, { seg: 1, res: 10 });
-  box(M.trim, x, 0.56, z, 0.35, 0.055, 0.37);
-  box(M.dark, x, 0.59, z + 0.04, 0.13, 0.018, 0.10);
+function bin(M, x, z, tint, floorY = 0.18) {
+  const body = roundedBox(tint, x, floorY + 0.26, z, 0.32, 0.52, 0.34, 0.025, { seg: 1, res: 10 });
+  box(M.trim, x, floorY + 0.53, z, 0.35, 0.055, 0.37);
+  box(M.dark, x, floorY + 0.56, z + 0.04, 0.13, 0.018, 0.10);
   return body;
 }
 
 function airframeTrolley(M, x, z) {
+  const start = allParts().length;
   // A low towable inspection stand leaves the clear central floor stripe open.
   for (const sx of [-0.52, 0.52]) {
     cylinder(M.rubber, x + sx, 0.28, z, 0.16, 0.11, { axis: 'x', seg: 10, res: 0.2 });
@@ -270,13 +285,14 @@ function airframeTrolley(M, x, z) {
   box(M.trim, x, 0.93, z - 0.05, 1.12, 0.08, 0.78);
   box(M.accent2, x, 1.12, z - 0.10, 0.72, 0.30, 0.18);
   box(M.dark, x, 1.31, z - 0.10, 0.44, 0.06, 0.17);
+  for (const p of allParts().slice(start)) transform(p, { move: [0, 0.06, 0] });
 }
 
 function engineStand(M, x, z) {
   const y = 0.93;
   box(M.steel, x, 0.22, z - 0.06, 1.25, 0.07, 0.82);
   for (const sx of [-0.48, 0.48]) for (const sz of [-0.28, 0.28])
-    cylinder(M.rubber, x + sx, 0.25, z + sz, 0.12, 0.09, { axis: 'x', seg: 8, res: 0.2 });
+    cylinder(M.rubber, x + sx, 0.30, z + sz, 0.12, 0.09, { axis: 'x', seg: 8, res: 0.2 });
   for (const sx of [-0.34, 0.34]) box(M.accent, x + sx, 0.60, z, 0.07, 0.70, 0.07);
   cylinder(M.engine, x, y, z, 0.49, 0.90, { axis: 'z', seg: 14, res: 0.2 });
   cylinder(M.dark, x, y, z + 0.46, 0.40, 0.07, { axis: 'z', seg: 14, res: 0.2 });
@@ -335,11 +351,14 @@ function interior(M, row, type, isB, center, coreLeft, coreRight, frontZ, rearZ,
   else engineStand(M, center + 0.85, frontZ - 3.20);
 }
 
-function sideRoofRibs(M, w, d, frontY, rearY) {
-  const angle = Math.atan2(rearY - frontY, d) * 180 / Math.PI;
-  for (let x = -w / 2 + 0.44; x <= w / 2 - 0.42; x += 0.64) {
-    const rib = box(M.roofRib, x, (frontY + rearY) / 2 - 0.02, 0, 0.027, 0.025, d - 0.24);
-    transform(rib, { rotX: angle, about: [x, (frontY + rearY) / 2 - 0.02, 0] });
+function gableRibs(M, w, roof) {
+  for (let x = -w / 2 + 0.44; x <= w / 2 - 0.42; x += 0.70) {
+    for (const zEnd of [roof.z0 + 0.10, roof.z1 - 0.10]) {
+      const z = (zEnd + roof.cz) / 2, y = roof.yAt(z) + 0.008;
+      const rise = roof.peak - roof.yAt(zEnd), run = roof.cz - zEnd;
+      const rib = box(M.roofRib, x, y, z, 0.018, 0.012, Math.hypot(run, rise));
+      transform(rib, { rotX: -Math.atan(rise / run) * 180 / Math.PI, about: [x, y, z] });
+    }
   }
 }
 
@@ -365,26 +384,26 @@ function roofVent(M, x, z, baseY) {
 }
 
 function exteriorUtilities(M, row, isB, coreLeft, coreRight, roofAt) {
-  const W = row.w, D = row.d, sideTop = isB ? 3.73 : 3.18;
-  const pipes = isB ? [[coreLeft + 0.10, -D / 2 + 0.36, sideTop], [W / 2 - 0.08, -D / 2 + D * 0.17, 2.34]]
-    : [[-W / 2 + 0.12, -D / 2 + 0.36, sideTop], [W / 2 - 0.12, -D / 2 + 0.36, sideTop]];
+  const W = row.w, D = row.d, sideTop = isB ? 3.73 : 3.28;
+  const pipes = isB ? [[coreLeft + 0.10, -D / 2 + 0.36, sideTop], [W / 2 - 0.20, -row.entrance.z + 0.40, 2.46]]
+    : [[-W / 2 + 0.10, -D / 2 + 0.36, sideTop], [W / 2 - 0.10, -D / 2 + 0.36, sideTop]];
   for (const [x, z, top] of pipes) {
     const bottom = 0.28, h = top - bottom;
     cylinder(M.steel, x, (top + bottom) / 2, z, 0.035, h, { seg: 8, res: 0.2 });
     for (const y of [0.56, 1.55, top - 0.32]) box(M.accent2, x, y, z + 0.035, 0.12, 0.045, 0.11);
     box(M.steel, x, 0.24, z + 0.09, 0.045, 0.08, 0.24);
   }
-  // Fan-coil unit is fixed to the right wall and held within the catalog envelope.
-  const acX = W / 2 - 0.29, acZ = isB ? -1.45 : -1.55;
-  box(M.trim, acX, 1.16, acZ, 0.44, 0.68, 0.83);
-  box(M.wallLight, acX + 0.015, 1.16, acZ, 0.42, 0.54, 0.73);
-  cylinder(M.dark, W / 2 - 0.065, 1.16, acZ, 0.20, 0.035, { axis: 'x', seg: 12, res: 0.2 });
-  cylinder(M.steel, W / 2 - 0.04, 1.16, acZ, 0.065, 0.025, { axis: 'x', seg: 10, res: 0.2 });
-  for (let i = 0; i < 4; i++) box(M.steel, W / 2 - 0.045, 0.94 + i * 0.105, acZ + 0.30, 0.025, 0.028, 0.18);
-  for (const z of [acZ - 0.28, acZ + 0.28]) box(M.steel, acX, 0.78, z, 0.31, 0.06, 0.06);
+  // Rear mounting fits between the original wall and its roof overhang.
+  // The earlier large side unit was almost completely buried in the side wall.
+  const acX = isB ? row.entrance.x : 3.35, wallZ = isB ? -row.entrance.z + 0.06 : -D / 2 + 0.18;
+  box(M.trim, acX, 1.02, wallZ - 0.075, 0.86, 0.60, 0.14);
+  cylinder(M.dark, acX - 0.15, 1.02, wallZ - 0.153, 0.20, 0.018, { axis: 'z', seg: 12, res: 1 });
+  cylinder(M.steel, acX - 0.15, 1.02, wallZ - 0.167, 0.065, 0.018, { axis: 'z', seg: 8, res: 1 });
+  for (let i = 0; i < 4; i++) box(M.steel, acX + 0.26, 0.84 + i * 0.105, wallZ - 0.151, 0.18, 0.025, 0.012);
+  for (const x of [acX - 0.28, acX + 0.28]) box(M.steel, x, 0.69, wallZ - 0.065, 0.055, 0.06, 0.16);
 
   const ventXs = isB ? [coreLeft + 0.70, coreRight - 0.70] : [-2.35, 2.35];
-  const ventZ = isB ? -1.30 : 0.65;
+  const ventZ = isB ? -1.30 : -2.30;
   for (const x of ventXs) {
     const roofY = roofAt(x, ventZ);
     roofVent(M, x, ventZ, roofY - 0.05);
@@ -399,14 +418,15 @@ function outsideLife(M, row, isB, index) {
     bin(M, ex + 2.50, ez - 0.48, M.accent2);
     plant(M, row.w / 2 - 0.60, 0.18, row.d / 2 - 0.55, 0.90);
   } else {
-    bench(M, row.w / 2 - 0.72, 1.32);
-    bin(M, ex - 0.98, ez - 0.42, M.accent);
-    bin(M, ex + 0.68, ez - 0.45, M.accent2);
-    plant(M, row.w / 2 - 0.43, 0.18, Math.min(ez - 0.15, row.d / 2 - 0.72), 0.82);
+    bench(M, -row.w / 2 + 0.85, row.d / 2 - 0.68);
+    bin(M, ex - 0.65, ez + 0.30, M.accent, 0);
+    bin(M, ex + 0.65, ez + 0.30, M.accent2, 0);
+    plant(M, ex + 0.65, 0, ez + 0.76, 0.82);
   }
   // A small steel bicycle hoop sits beside the approach, entirely within the site.
-  const rackX = isB ? row.w / 2 - 0.42 : ex + 2.95;
-  const rackZ = isB ? ez - 0.62 : ez - 0.55;
+  const rackX = isB ? -row.w / 2 + 2.00 : ex + 2.95;
+  const rackZ = isB ? row.d / 2 - 0.79 : ez - 0.55;
+  const start = allParts().length;
   for (const dx of [-0.30, 0.30]) box(M.steel, rackX + dx, 0.22, rackZ, 0.045, 0.42, 0.045);
   box(M.steel, rackX, 0.43, rackZ, 0.64, 0.045, 0.045);
   // A colored wheel and frame make the small rack read as a lived-in workplace.
@@ -414,17 +434,18 @@ function outsideLife(M, row, isB, index) {
   box(M.accent, rackX, 0.67, rackZ + 0.12, 0.50, 0.04, 0.04);
   box(M.accent2, rackX - 0.10, 0.78, rackZ + 0.12, 0.05, 0.25, 0.04);
   if (index === 1) box(M.trim, rackX, 0.90, rackZ + 0.12, 0.08, 0.035, 0.24);
+  for (const p of allParts().slice(start)) transform(p, { move: [0, 0.17, 0] });
 }
 
 function addWindowsAndFurnishings(M, row, isB, coreLeft, coreRight, rearZ) {
-  const xFaceL = isB ? coreLeft + 0.08 : -row.w / 2 + 0.16;
-  const xFaceR = isB ? coreRight - 0.08 : row.w / 2 - 0.16;
+  const xFaceL = coreLeft + 0.15;
+  const xFaceR = coreRight - 0.15;
   const zs = isB ? [-2.55, 0.08, 2.62] : [-2.45, 0.20, 2.70];
   for (const z of [zs[0], zs[2]]) {
     windowAt(M, -1, xFaceL, 2.10, z, 1.22, 0.82);
-    windowAt(M, 1, xFaceR, 2.10, z, 1.22, 0.82);
+    if (!isB) windowAt(M, 1, xFaceR, 2.10, z, 1.22, 0.82);
   }
-  const rearFace = rearZ + (isB ? 0 : -0.08);
+  const rearFace = rearZ - 0.015;
   for (const x of [coreLeft + (coreRight - coreLeft) * 0.24, (coreLeft + coreRight) / 2, coreRight - (coreRight - coreLeft) * 0.24])
     rearWindow(M, rearFace, x, 2.25, 1.18, 0.78);
   // Compact shelves, labeled cases and a row of engine tools are physically
@@ -438,85 +459,84 @@ function addWindowsAndFurnishings(M, row, isB, coreLeft, coreRight, rearZ) {
 }
 
 function buildA(row, M, type, index, atlasIndex, roofY) {
-  const W = row.w, D = row.d, H = row.h, backZ = -D / 2 + 0.16, frontZ = D / 2 - 0.17;
-  const frontY = 3.18;
-  // A monolithic floor inside the walls is the aircraft-bay slab, not a plaza.
-  box(M.floor, 0, 0.09, 0, W, 0.18, D);
-  // Side walls follow the original mono-pitch roof line, leaving the broad
-  // street opening unobstructed.
+  const W = row.w, D = row.d, backZ = -D / 2 + 0.195, frontZ = D / 2 - 0.287;
+  // Only the original enclosed floor, with the eaves overhanging it.
+  box(M.floor, 0, 0.09, -0.046, W - 0.30, 0.18, D - 0.482);
+  const roof = gableRoof(M, row);
   for (const side of [-1, 1]) {
-    const x = side * (W / 2 - 0.16), x0 = x - 0.08;
-    const outline = [[x0, 0.18, backZ], [x0, 0.18, frontZ], [x0, frontY - 0.10, frontZ], [x0, H - 0.16, backZ]];
-    extrudedPolygon(M.wall, outline, [0.16, 0, 0]);
+    const x = side * (W / 2 - 0.15);
+    box(M.wall, x - side * 0.08, 1.755, -0.046, 0.16, 3.15, D - 0.482);
+    extrudedPolygon(M.wall, [[x, 3.33, backZ], [x, 3.33, frontZ], [x, roof.peak - 0.10, roof.cz]], [-side * 0.16, 0, 0]);
   }
-  box(M.wall, 0, (H - 0.18) / 2, backZ, W - 0.32, H - 0.36, 0.16);
-  box(M.wallLight, 0, 0.32, backZ + 0.09, W - 0.48, 0.20, 0.035);
-  monoRoof(M.roof, W, D, H, frontY, 0.09);
-  sideRoofRibs(M, W, D, frontY, H);
-  // Front edge beams and the original slim bay divider read as the open frame.
-  for (const x of [-W / 2 + 0.16, 0, W / 2 - 0.16]) {
-    box(M.trim, x, 1.68, frontZ - 0.10, 0.14, 3.0, 0.15);
-    box(M.accent2, x, 0.42, frontZ - 0.015, 0.19, 0.36, 0.05);
+  box(M.wall, 0, 1.755, backZ + 0.06, W - 0.30, 3.15, 0.15);
+  box(M.wallLight, 0, 0.32, backZ + 0.15, W - 0.62, 0.20, 0.035);
+  gableRibs(M, W, roof);
+  // Source posts stay 140 mm thick, below the restored 450 mm cream beam.
+  for (const x of [-W / 2 + 0.15, 0, W / 2 - 0.15]) {
+    box(M.trim, x, 1.755, frontZ - 0.07, 0.14, 3.15, 0.14);
+    box(M.accent2, x, 0.38, frontZ + 0.01, 0.14, 0.30, 0.035);
   }
-  box(M.trim, 0, 3.05, frontZ - 0.08, W - 0.20, 0.16, 0.14);
-  box(M.roofRib, 0, 3.15, frontZ + 0.015, W - 0.12, 0.045, 0.045);
+  box(M.wall, 0, 3.225, frontZ - 0.05, W - 0.30, 0.45, 0.15);
+  for (const y of [2.935, 3.055, 3.175]) {
+    for (const side of [-1, 1]) box(M.roof, side * ((W - 0.55) / 4 + 0.0625), y, frontZ + 0.03, (W - 0.55) / 2, 0.07, 0.07);
+  }
 
-  // The door is limited to the far-left personnel bay; no front wall is added
-  // across the aircraft opening.
-  addDoor(M, row, index, [0, atlasIndex * 128 + 94, 122, 27], D / 2);
-  const signZ = frontZ + 0.105;
-  box(M.accent, 0, 3.46, signZ - 0.028, 4.18, 0.68, 0.095);
-  atlasDecal(M.sign, 0, 3.46, signZ + 0.024, 4.04, 0.64, '+z', [0, atlasIndex * 128 + 3, 506, 80]);
+  // Original far-left personnel wall; the rest of the front remains open.
+  box(M.wall, row.entrance.x, 1.53, row.entrance.z - 0.24, 1.06, 2.70, 0.26);
+  addDoor(M, row, false, [0, atlasIndex * 128 + 94, 122, 27]);
+  const signZ = frontZ + 0.13;
+  box(M.accent, 0, 3.36, signZ, 3.72, 0.68, 0.095);
+  atlasDecal(M.sign, 0, 3.36, signZ + 0.0525, 3.58, 0.61, '+z', [0, atlasIndex * 128 + 3, 506, 80]);
 
-  addWindowsAndFurnishings(M, row, false, -W / 2 + 0.16, W / 2 - 0.16, backZ);
-  interior(M, row, type, false, 0, -W / 2 + 0.16, W / 2 - 0.16, frontZ, backZ, roofY);
-  exteriorUtilities(M, row, false, -W / 2 + 0.16, W / 2 - 0.16, roofY);
+  addWindowsAndFurnishings(M, row, false, -W / 2, W / 2, backZ);
+  interior(M, row, type, false, 0, -W / 2, W / 2, frontZ, backZ, roofY);
+  exteriorUtilities(M, row, false, -W / 2, W / 2, roofY);
   outsideLife(M, row, false, index);
 }
 
 function buildB(row, M, type, index, atlasIndex, roofY) {
-  const W = row.w, D = row.d, H = row.h, left = -W / 2, right = W / 2 - 1.55;
-  const coreCenter = (left + right) / 2, backZ = -D / 2 + 0.15, frontZ = D / 2 - 0.15;
-  const roof = barrelRoof(M.roof, left, right, -D / 2, D / 2, H - 0.90, H, 0.08);
-  box(M.floor, 0, 0.09, 0, W, 0.18, D);
-  const sideLeft = left + 0.16, sideRight = right - 0.16;
-  for (const x of [sideLeft, sideRight]) box(M.wall, x, (0.18 + H - 0.90) / 2, 0, 0.16, H - 0.90 - 0.18, D - 0.34);
-  archEndWall(M.wall, sideLeft + 0.08, sideRight - 0.08, backZ, 0.16, 0.18, roof);
+  const W = row.w, D = row.d, H = row.h, left = -W / 2, right = W / 2 - 1.40;
+  const coreCenter = (left + right) / 2, backZ = -D / 2 + 0.15, frontZ = D / 2 - 0.24;
+  const roof = barrelRoof(M.roof, left, right, -D / 2, D / 2 - 0.09, 3.83, H, 0.08);
+  box(M.floor, coreCenter, 0.09, -0.045, right - left - 0.30, 0.18, D - 0.39);
+  const sideLeft = left + 0.23, sideRight = right - 0.23;
+  for (const x of [sideLeft, sideRight]) box(M.wall, x, 2.005, -0.045, 0.16, 3.65, D - 0.39);
+  archEndWall(M.wall, left + 0.15, right - 0.15, backZ - 0.015, 0.15, 0.18, roof);
+  archEndWall(M.wall, left, right, D / 2 - 0.17, 0.08, 3.74, roof);
   // Open main frontage, with the source's characteristic outer posts and
   // centre support left visible beneath the arch.
-  for (const x of [sideLeft, coreCenter, sideRight]) {
-    box(M.trim, x, 1.99, frontZ - 0.09, 0.15, 3.62, 0.18);
-    box(M.accent2, x, 0.38, frontZ + 0.01, 0.19, 0.30, 0.06);
+  for (const x of [left + 0.15, coreCenter, right - 0.15]) {
+    box(M.trim, x, 2.005, frontZ - 0.07, 0.14, 3.65, 0.14);
+    box(M.accent2, x, 0.38, frontZ + 0.01, 0.14, 0.30, 0.035);
   }
-  box(M.trim, coreCenter, 3.62, frontZ - 0.065, right - left - 0.20, 0.24, 0.16);
+  box(M.wall, coreCenter, 3.725, frontZ - 0.05, right - left - 0.30, 0.45, 0.15);
+  for (const y of [3.435, 3.555, 3.675]) {
+    for (const side of [-1, 1]) box(M.roof, coreCenter + side * ((right - left - 0.55) / 4 + 0.0625), y, frontZ + 0.03, (right - left - 0.55) / 2, 0.07, 0.07);
+  }
   curvedRibs(M, roof, -D / 2 + 0.36, D / 2 - 0.36);
 
-  // Narrow office annex at the right, set back from the open aircraft mouth.
-  const ex = row.entrance.x, ez = row.entrance.z, wingLeft = right - 0.05, wingRight = W / 2 - 0.15;
-  const wingBack = -D / 2 + D * 0.125, wingFront = ez;
+  // Measured low office annex, with its opaque slate roof and cream parapet.
+  const ex = row.entrance.x, ez = row.entrance.z, wingLeft = ex - 0.70, wingRight = ex + 0.70;
+  const wingBack = -ez + 0.06, wingFront = ez - 0.15;
   const wingCx = (wingLeft + wingRight) / 2, wingW = wingRight - wingLeft;
-  box(M.wall, wingLeft + 0.08, 1.25, (wingBack + wingFront) / 2, 0.16, 2.14, wingFront - wingBack);
-  box(M.wall, wingRight - 0.08, 1.25, (wingBack + wingFront) / 2, 0.16, 2.14, wingFront - wingBack);
-  box(M.wall, wingCx, 1.25, wingBack + 0.06, wingW - 0.20, 2.14, 0.12);
-  // Break the office front around the entrance, preserving its own lower roof.
-  const fw = wingW, faceZ = wingFront - 0.045, doorW = 0.82;
-  const doorL = ex - doorW / 2 - 0.13, doorR = ex + doorW / 2 + 0.13;
-  if (doorL > wingLeft) box(M.wall, (wingLeft + doorL) / 2, 1.25, faceZ, doorL - wingLeft, 2.14, 0.12);
-  if (doorR < wingRight) box(M.wall, (doorR + wingRight) / 2, 1.25, faceZ, wingRight - doorR, 2.14, 0.12);
-  box(M.wall, ex, 2.25, faceZ, doorR - doorL, 0.14, 0.12);
-  box(M.accent, wingCx, 0.34, faceZ + 0.07, fw + 0.05, 0.32, 0.12);
-  box(M.trim, wingCx, 0.54, faceZ + 0.075, fw + 0.08, 0.055, 0.13);
-  box(M.roofUnder, wingCx, 2.48, (wingBack + wingFront) / 2, Math.min(1.78, wingW + 0.10), 0.14, wingFront - wingBack + 0.20);
-  box(M.trim, wingLeft + 0.06, 2.48, (wingBack + wingFront) / 2, 0.08, 0.25, wingFront - wingBack + 0.20);
-  box(M.trim, wingRight - 0.04, 2.48, (wingBack + wingFront) / 2, 0.08, 0.25, wingFront - wingBack + 0.20);
+  box(M.floor, wingCx, 0.10, -0.045, 1.55, 0.16, 2 * ez - 0.06);
+  for (const x of [wingLeft + 0.07, wingRight - 0.07]) box(M.wall, x, 1.28, -0.045, 0.14, 2.20, wingFront - wingBack);
+  box(M.wall, wingCx, 1.28, wingBack + 0.07, wingW, 2.20, 0.14);
+  box(M.wall, wingCx, 1.28, wingFront - 0.07, wingW, 2.20, 0.14);
+  box(M.roof, wingCx, 2.445, -0.045, 1.80, 0.13, 2 * ez + 0.19);
+  for (const x of [ex - 0.90, ex + 0.90]) box(M.wall, x, 2.52, -0.045, 0.10, 0.28, 2 * ez + 0.19);
+  for (const z of [-ez - 0.14, ez + 0.05]) box(M.wall, ex, 2.52, z, 1.80, 0.28, 0.10);
+  for (const x of [wingLeft, wingRight]) box(M.accent, x, 0.32, -0.045, 0.035, 0.28, wingFront - wingBack);
   // Office windows and a real framed door; the opening to the main hangar is untouched.
-  const wingSideFace = wingRight;
-  for (const z of [wingBack + 1.55, wingBack + 3.45, wingBack + 5.35])
-    windowAt(M, 1, wingSideFace, 1.45, z, 0.90, 0.76);
-  addDoor(M, row, index, [0, atlasIndex * 128 + 94, 122, 27], D / 2);
-  const signZ = frontZ + 0.075;
-  box(M.accent, coreCenter, 4.02, signZ - 0.06, 4.48, 0.76, 0.11);
-  atlasDecal(M.sign, coreCenter, 4.02, signZ + 0.001, 4.34, 0.70, '+z', [0, atlasIndex * 128 + 3, 506, 80]);
+  for (const z of [-0.045 - (wingFront - wingBack) * 0.27, -0.045 + (wingFront - wingBack) * 0.27])
+    windowAt(M, 1, wingRight, 1.145, z, 0.60, 0.70);
+  for (const x of [ex - 0.35, ex + 0.35]) rearWindow(M, wingBack, x, 1.22, 0.266, 0.65);
+  addDoor(M, row, true, [0, atlasIndex * 128 + 94, 122, 27]);
+  const signZ = D / 2 - 0.10;
+  box(M.accent, coreCenter, 3.86, signZ, 3.94, 0.72, 0.14);
+  atlasDecal(M.sign, coreCenter, 3.86, signZ + 0.075, 3.80, 0.65, '+z', [0, atlasIndex * 128 + 3, 506, 80]);
+  box(M.dark, coreCenter, 4.245, D / 2 - 0.025, 0.60, 0.055, 0.05);
+  box(M.light, coreCenter, 4.215, D / 2 - 0.026, 0.48, 0.018, 0.04);
 
   // Rear room windows and the maintenance fit-out remain visible from the
   // open entrance; the low office wing keeps its long windowed elevation.
@@ -541,11 +561,11 @@ export default async function make(row) {
   materials[M.sign].texture = 0;
   const roofAt = isB
     ? (x) => {
-      const rx = (row.w - 1.55) / 2, cx = (-row.w / 2 + row.w / 2 - 1.55) / 2;
-      const q = Math.max(-0.999, Math.min(0.999, (x - cx) / rx));
+      const rx = (row.w - 1.40) / 2, cx = -0.70;
+      const q = Math.max(-1, Math.min(1, (x - cx) / rx));
       return row.h - 0.90 + 0.90 * Math.sqrt(1 - q * q);
     }
-    : (_x, z) => row.h - ((row.h - 3.18) * (z + row.d / 2)) / row.d;
+    : (_x, z) => row.h - 0.0683 - 0.80 * Math.abs(z + 0.046) / ((row.d - 0.182) / 2);
   if (!row.entrance || row.entrance.nx !== 0 || row.entrance.nz !== 1)
     throw new Error(`Unexpected entrance for ${short}`);
   if (isB) buildB(row, M, type, atlasIndex, atlasIndex, roofAt);

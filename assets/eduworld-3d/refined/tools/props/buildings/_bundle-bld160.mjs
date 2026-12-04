@@ -16,10 +16,14 @@ async function textures() {
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="160">
       <rect width="512" height="160" fill="#f2ead6"/>
       <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="#344858">
-        <text x="256" y="48" font-size="45">냉동물류창고</text>
-        <text x="256" y="70" font-size="15">신선한 온도 그대로 · COLD CHAIN</text>
-        <text x="256" y="127" font-size="42">소형 도시물류거점</text>
-        <text x="256" y="150" font-size="15">우리 동네 빠른 배송 · LOCAL DELIVERY</text>
+        <text x="256" y="53" font-size="54">냉동물류창고</text>
+        <text x="256" y="73" font-size="14">신선한 온도 그대로 · COLD CHAIN</text>
+        <text x="263" y="133" font-size="48">소형 도시물류거점</text>
+        <text x="263" y="153" font-size="14">우리 동네 빠른 배송 · LOCAL DELIVERY</text>
+      </g>
+      <g fill="none" stroke="#78999b" stroke-width="3">
+        <path d="M39 13V51M22 22L56 42M22 42L56 22M34 17L39 22L44 17M34 47L39 42L44 47"/>
+        <path d="M14 106L29 98L44 106V129L29 137L14 129ZM14 106L29 114L44 106M29 114V137"/>
       </g></svg>`, 512, 160),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
       <rect width="256" height="256" fill="#f2ead6"/>
@@ -102,6 +106,8 @@ function barrelRoof(m, g) {
   for (let i = 0; i < count; i++) {
     roof.push([at(i, zb), at(i + 1, zb), at(i + 1, zf), at(i, zf)]);
     roof.push([at(i, zf, 0.075), at(i + 1, zf, 0.075), at(i + 1, zb, 0.075), at(i, zb, 0.075)]);
+    roof.push([at(i, zf), at(i + 1, zf), at(i + 1, zf, 0.075), at(i, zf, 0.075)]);
+    roof.push([at(i + 1, zb), at(i, zb), at(i, zb, 0.075), at(i + 1, zb, 0.075)]);
     for (const [z, reverse] of [[zb, true], [zf, false]]) {
       const a = at(i, z, 0.075), b = at(i + 1, z, 0.075);
       const face = [[a[0], 4.14, z], [b[0], 4.14, z], b, a];
@@ -111,8 +117,8 @@ function barrelRoof(m, g) {
   mesh(m.roof, roof);
   mesh(m.wall, ends);
   // Fine transverse standing seams, including the original front and rear edges.
-  for (let s = 0; s <= 5; s++) {
-    const z = zb + 0.014 + (d - 0.028) * s / 5, faces = [];
+  for (let s = 0; s <= 4; s++) {
+    const z = zb + 0.014 + (d - 0.028) * s / 4, faces = [];
     for (let i = 0; i < count; i++) {
       const a = at(i, z - 0.012), b = at(i + 1, z - 0.012), c = at(i + 1, z + 0.012), e = at(i, z + 0.012);
       for (const p of [a, b, c, e]) p[1] += 0.012;
@@ -127,20 +133,28 @@ function roofVents(m, g) {
   const z = g.cz - g.bodyD * 0.15;
   for (const side of [-1, 1]) {
     const x = g.cx + side * g.bodyW * 0.38;
-    const heightAt = q => g.B
-      ? g.H - 1.1 - 0.012 + 1.1 * Math.sqrt(Math.max(0, 1 - ((q - g.cx) / (g.roofW / 2)) ** 2))
-      : 4.13 - Math.abs(z - g.cz) / (g.roofD / 2) * 0.5;
-    const top = g.B ? Math.min(g.H - 0.08, heightAt(x - side * 0.45) + 0.20) : g.H;
-    const bottom = heightAt(x) - 0.025;
+    const heightAt = (xx, zz = z) => {
+      if (!g.B) return 4.13 - Math.abs(zz - g.cz) / (g.roofD / 2) * 0.5;
+      const t = Math.acos(Math.max(-1, Math.min(1, (xx - g.cx) / (g.roofW / 2)))) * 24 / Math.PI;
+      const i = Math.min(23, Math.floor(t)), f = t - i;
+      return g.H - 1.1 - 0.012 + 1.1 * (Math.sin(i * Math.PI / 24) * (1 - f) + Math.sin((i + 1) * Math.PI / 24) * f);
+    };
+    const top = g.B ? g.H - 0.05 : g.H;
+    const bottom = Math.max(...[-0.45, 0.45].flatMap(dx => [-0.2925, 0.2925].map(dz => heightAt(x + dx, z + dz)))) + 0.015;
+    const curb = [], steps = g.B ? 4 : 1, xl = x - 0.42, xr = x + 0.42, zb = z - 0.26, zf = z + 0.26;
+    curb.push([[xl, bottom, zb], [xl, bottom, zf], [xr, bottom, zf], [xr, bottom, zb]]);
+    for (let i = 0; i < steps; i++) {
+      const a = xl + (xr - xl) * i / steps, b = xl + (xr - xl) * (i + 1) / steps;
+      curb.push([[a, heightAt(a, zf) - 0.004, zf], [b, heightAt(b, zf) - 0.004, zf], [b, bottom, zf], [a, bottom, zf]]);
+      curb.push([[b, heightAt(b, zb) - 0.004, zb], [a, heightAt(a, zb) - 0.004, zb], [a, bottom, zb], [b, bottom, zb]]);
+    }
+    curb.push([[xl, heightAt(xl, zb) - 0.004, zb], [xl, heightAt(xl, zf) - 0.004, zf], [xl, bottom, zf], [xl, bottom, zb]]);
+    curb.push([[xr, heightAt(xr, zf) - 0.004, zf], [xr, heightAt(xr, zb) - 0.004, zb], [xr, bottom, zb], [xr, bottom, zf]]);
+    mesh(m.steel, curb);
     roundedBox(m.trim, x, (bottom + top - 0.035) / 2, z, 0.90, top - bottom - 0.035, 0.585, 0.018, soft);
     box(m.trim, x, top - 0.0175, z, 0.90, 0.035, 0.585);
     const face = z + 0.295;
-    for (let i = 0; i < 3; i++) box(m.dark, x, bottom + 0.07 + i * Math.max(0.045, (top - bottom - 0.12) / 3), face, 0.72, 0.025, 0.024);
-    // Visible curb feet follow the roof instead of the original buried vent boxes.
-    for (const dx of [-0.34, 0.34]) {
-      const roofY = g.B ? heightAt(x + dx) : 4.13 - Math.abs(z - g.cz) / (g.roofD / 2) * 0.5;
-      if (bottom > roofY) box(m.steel, x + dx, (bottom + roofY) / 2, z, 0.055, bottom - roofY + 0.02, 0.42);
-    }
+    for (let i = 0; i < 3; i++) box(m.dark, x, bottom + 0.045 + i * (top - bottom - 0.10) / 3, face, 0.72, 0.025, 0.024);
   }
 }
 
@@ -158,7 +172,7 @@ function window(m, g, z, index) {
   decal(m.glass, x + 0.012, y, z, w - 0.045, h - 0.045, '+x');
   box(m.trim, x + 0.028, y, z, 0.04, h - 0.025, 0.035);
   box(m.base, x + 0.020, y - h / 2 - 0.055, z, 0.10, 0.07, w + 0.15);
-  if (index === 1) cell(m.labels, x + 0.051, y + 0.59, z, 0.36, 0.24, '+x', 9);
+  if (index === 1) cell(m.labels, x + 0.006, y + 0.59, z, 0.36, 0.24, '+x', 9);
 }
 
 function shell(m, g) {
@@ -222,8 +236,10 @@ function frontDoor(m, g, entrance) {
   for (const dx of [-0.39, 0.39]) box(m.steel, x + dx, 1.925, wall + 0.12, 0.035, 0.14, 0.25);
   box(m.dark, x + 0.48, 1.97, wall + 0.045, 0.14, 0.28, 0.085);
   roundedBox(m.light, x + 0.48, 1.97, wall + 0.097, 0.10, 0.17, 0.065, 0.018, soft);
+  box(m.accent, x + 0.52, 1.57, wall + 0.023, 0.31, 0.31, 0.046);
   cell(m.labels, x + 0.52, 1.57, wall + 0.051, 0.27, 0.27, '+z', g.cold ? 5 : 6);
-  cell(m.labels, x, 0.51, z + 0.024, 0.30, 0.27, '+z', 7);
+  box(m.trim, x, 0.51, z + 0.012, 0.32, 0.29, 0.024);
+  cell(m.labels, x, 0.51, z + 0.030, 0.30, 0.27, '+z', 7);
 }
 
 function loadingBays(m, g) {
@@ -242,18 +258,24 @@ function loadingBays(m, g) {
     box(m.base, x, 0.54, z + 0.50, 1.65, 0.18, 0.896);
     for (const dx of [-0.56, 0.56]) box(m.base, x + dx, 0.225, z + 0.35, 0.21, 0.45, 0.54);
     box(m.accent, x, 0.575, z + 0.944, 1.65, 0.09, 0.012);
+    for (let k = 0; k < 6; k++) {
+      const xx = x - 0.63 + k * 0.252;
+      const stripe = decal(k % 2 ? m.tape : m.dark, xx, 0.634, z + 0.82, 0.11, 0.16, 'up');
+      transform(stripe, { rotY: -25, about: [xx, 0.634, z + 0.82] });
+    }
     for (const dx of [-0.64, 0.64]) roundedBox(m.dark, x + dx, 0.35, z + 0.9125, 0.16, 0.20, 0.075, 0.018, soft);
     if (i === 1) {
       box(m.trim, x, 1.31, z + 0.179, 0.82, 1.44, 0.045);
       box(m.door, x, 1.30, z + 0.209, 0.72, 1.34, 0.036);
       for (const dx of [-0.216, 0, 0.216]) box(m.brass, x + dx, 1.30, z + 0.234, 0.018, 1.16, 0.012);
       box(m.steel, x + 0.25, 1.31, z + 0.256, 0.025, 0.23, 0.04);
-      cell(m.labels, x, 1.70, z + 0.234, 0.28, 0.24, '+z', 8);
+      box(m.trim, x, 1.70, z + 0.240, 0.30, 0.26, 0.028);
+      cell(m.labels, x, 1.70, z + 0.260, 0.28, 0.24, '+z', 8);
     }
   }
-  const signY = g.B ? 3.70 : 3.20, signW = g.cold ? 4.95 : 5.30;
-  roundedBox(m.accent, g.cx + 0.15, signY, z + 0.055, signW + 0.15, 0.63, 0.12, 0.027, soft);
-  cell(m.names, g.cx + 0.15, signY, z + 0.122, signW, 0.52, '+z', g.cold ? 0 : 1, 1, 2);
+  const signY = g.B ? 3.70 : 3.13, signW = g.cold ? 4.95 : 5.30;
+  roundedBox(m.accent, g.cx + 0.15, signY, z + 0.055, signW + 0.15, 0.72, 0.12, 0.027, soft);
+  cell(m.names, g.cx + 0.15, signY, z + 0.122, signW, 0.62, '+z', g.cold ? 0 : 1, 1, 2);
   for (const dx of [-signW * 0.36, signW * 0.36]) {
     box(m.steel, g.cx + 0.15 + dx, signY + 0.40, z + 0.095, 0.035, 0.16, 0.19);
     box(m.dark, g.cx + 0.15 + dx, signY + 0.36, z + 0.19, 0.22, 0.06, 0.15);
@@ -281,7 +303,7 @@ function condenser(m, g) {
   for (let i = 0; i < 4; i++) box(m.seal, face - 0.035, 0.28 + i * 0.07, z, 0.026, 0.024, d - 0.20);
   box(m.steel, g.right + 0.04, 1.00, z + d / 2 + 0.10, 0.075, 1.20, 0.07);
   box(m.steel, g.right + 0.21, 0.45, z + d / 2 + 0.10, 0.38, 0.07, 0.07);
-  cell(m.labels, face + 0.005, 1.30, z, 0.44, 0.26, '+x', 3);
+  cell(m.labels, g.right + 0.656, 1.30, z, 0.44, 0.26, '+x', 3);
 }
 
 function rearDoor(m, g) {
@@ -369,7 +391,7 @@ function streetDetails(m, g) {
   box(m.trim, fx, 1.15, z + 0.050, 0.31, 0.58, 0.13);
   box(m.clay, fx, 1.12, z + 0.13, 0.20, 0.38, 0.10);
   box(m.dark, fx, 1.34, z + 0.13, 0.14, 0.05, 0.10);
-  cell(m.labels, fx, 1.62, z + 0.041, 0.30, 0.20, '+z', 14);
+  cell(m.labels, fx, 1.62, z + 0.006, 0.30, 0.20, '+z', 14);
   if (!g.cold) {
     // Shallow rear parcel lockers fit inside the original roof overhang.
     const lx = g.left + 1.20, lz = g.back - 0.055;

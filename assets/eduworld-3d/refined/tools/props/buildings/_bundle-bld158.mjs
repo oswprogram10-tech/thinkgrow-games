@@ -1,23 +1,24 @@
 import { readFileSync } from 'node:fs';
 import { allParts, box, roundedBox, cylinder, decal } from '../../kit.mjs';
-import { PALETTE as P, roofTexture, glassTexture, drawing } from '../../style.mjs';
+import { PALETTE as P, glassTexture, drawing } from '../../style.mjs';
 
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
-const roofBase = [110, 130, 140];
 const rgb = c => c.map(v => v / 255);
+const linearColor = c => c.map(v => {
+  const s = v / 255;
+  return (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4) * 255;
+});
 const hex = c => `#${c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
-const lin = v => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
-const tint = (target, base) => [...target.map((v, i) => lin(v) / lin(base[i])), 1];
 const around = (n, digits = 3) => Number(n.toFixed(digits));
 
 const SETS = {
   '06': {
-    A: { wall: [234, 219, 181], roof: [76, 105, 112], frame: [98, 76, 55], gold: [193, 141, 60], door: [29, 91, 79], sign: [47, 100, 98], paper: [248, 235, 199], trim: [249, 235, 204], pot: [183, 107, 75] },
-    B: { wall: [190, 218, 201], roof: [62, 83, 111], frame: [68, 88, 98], gold: [214, 151, 62], door: [32, 74, 99], sign: [48, 75, 105], paper: [226, 237, 215], trim: [235, 238, 217], pot: [204, 121, 91] },
+    A: { wall: [234, 219, 181], roof: [108, 132, 139], frame: [98, 76, 55], gold: [193, 141, 60], door: [29, 91, 79], sign: [47, 100, 98], paper: [248, 235, 199], trim: [249, 235, 204], pot: [183, 107, 75] },
+    B: { wall: [190, 218, 201], roof: [88, 122, 151], frame: [68, 88, 98], gold: [214, 151, 62], door: [32, 74, 99], sign: [48, 75, 105], paper: [226, 237, 215], trim: [235, 238, 217], pot: [204, 121, 91] },
   },
   '07': {
-    A: { wall: [235, 214, 163], roof: [79, 103, 127], frame: [95, 78, 53], gold: [199, 143, 55], door: [29, 87, 91], sign: [63, 111, 125], paper: [249, 236, 195], trim: [248, 232, 190], pot: [185, 105, 75] },
-    B: { wall: [230, 190, 164], roof: [76, 105, 84], frame: [91, 67, 59], gold: [208, 125, 74], door: [75, 69, 107], sign: [113, 73, 63], paper: [247, 222, 200], trim: [242, 224, 202], pot: [179, 99, 89] },
+    A: { wall: [235, 214, 163], roof: [111, 132, 148], frame: [95, 78, 53], gold: [199, 143, 55], door: [29, 87, 91], sign: [63, 111, 125], paper: [249, 236, 195], trim: [248, 232, 190], pot: [185, 105, 75] },
+    B: { wall: [230, 190, 164], roof: [101, 140, 111], frame: [91, 67, 59], gold: [208, 125, 74], door: [75, 69, 107], sign: [113, 73, 63], paper: [247, 222, 200], trim: [242, 224, 202], pot: [179, 99, 89] },
   },
 };
 
@@ -229,22 +230,22 @@ export default async function makeWarehouse(row, family) {
   const M = {
     wall: 0, foundation: 1, roof: 2, roofEdge: 3, frame: 4, gold: 5, door: 6, shutter: 7,
     dark: 8, ivory: 9, glass: 10, art: 11, metal: 12, wood: 13, light: 14, leaf: 15,
-    pot: 16, bloom: 17,
+    pot: 16, bloom: 17, stone: 1,
   };
   const cmat = (name, color) => ({ name, color: [...rgb(color), 1] });
   const materials = [
     cmat('Flat soft harbour plaster', c.wall),
     cmat('Warm concrete footings', [149, 132, 103]),
-    { name: 'Original roof form · slate finish', texture: 0, color: tint(c.roof, roofBase) },
-    cmat('Roof seams and eaves', c.roof.map(v => v * 0.76)),
+    cmat('Original roof form · painted steel', linearColor(c.roof)),
+    cmat('Roof seams and eaves', linearColor(c.roof.map(v => v * 0.84))),
     cmat('Enamelled timber and structural trim', c.frame),
     cmat('Golden safety edging', c.gold),
     cmat('Deep saturated personnel doors', c.door),
-    cmat('Original ribbed loading shutters', c.roof.map(v => Math.min(255, v * 1.13))),
+    cmat('Original ribbed loading shutters', linearColor(c.roof.map(v => v * 0.72))),
     cmat('Dark recesses and rubber', [52, 58, 59]),
     cmat('Ivory window frames', c.trim),
-    { name: 'Flat opaque reflected glazing', texture: 1 },
-    { name: 'Korean warehouse nameboard and interior display art', texture: 2 },
+    { name: 'Flat opaque reflected glazing', texture: 0 },
+    { name: 'Korean warehouse nameboard and interior display art', texture: 1 },
     cmat('Galvanized hardware', [158, 166, 159]),
     cmat('Oiled wood and crate slats', [151, 105, 67]),
     cmat('Warm entrance lamps', [255, 220, 125]),
@@ -254,7 +255,6 @@ export default async function makeWarehouse(row, family) {
   ];
 
   const textures = [
-    await roofTexture(roofBase, { size: 128, rows: 8, seed: 15802 }),
     await glassTexture({ tint: P.sky, curtain: P.ivory, size: 128, seed: 15803 }),
     await signAtlas(family, variant, c),
   ];
@@ -269,15 +269,10 @@ export default async function makeWarehouse(row, family) {
 
   // Retain every original wall, loading door, and roof triangle; new work is
   // mounted to the existing footprint and leaves the roof silhouette intact.
-  const canopyDepth = Math.min(0.68, depthMargin - 0.10), canopyFront = D / 2 - 0.035;
+  const canopyDepth = Math.min(0.52, depthMargin - 0.10), canopyFront = D / 2 - 0.035;
   const canopyBack = canopyFront - canopyDepth, canopyZ = (canopyFront + canopyBack) / 2;
-  b('frame', 0, canopyY, canopyZ, W - (variant === 'B' ? 1.45 : 1.62), 0.13, canopyDepth);
+  b('roof', 0, canopyY, canopyZ, W - (variant === 'B' ? 1.45 : 1.62), 0.13, canopyDepth);
   b('gold', 0, canopyY - 0.10, canopyFront - 0.035, W - 1.50, 0.12, 0.07);
-  const stripeCount = 14;
-  for (let i = 0; i < stripeCount; i++) {
-    const stripeW = (W - 1.56) / stripeCount, x = -(W - 1.56) / 2 + (i + 0.5) * stripeW;
-    b(i % 2 ? 'ivory' : 'gold', x, canopyY + 0.065, canopyFront - 0.025, stripeW - 0.006, 0.018, 0.065);
-  }
   for (const x of [-1, 1].map(s => s * Math.min(W / 2 - 0.64, variant === 'B' ? 3.56 : 3.35))) {
     b('frame', x, canopyY / 2, canopyFront - 0.07, 0.095, canopyY, 0.095);
     b('gold', x, 0.07, canopyFront - 0.07, 0.19, 0.12, 0.18);

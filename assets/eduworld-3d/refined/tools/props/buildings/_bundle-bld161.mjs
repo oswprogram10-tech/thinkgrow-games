@@ -1,10 +1,14 @@
 // Shared freight-terminal refinement for the shallow-gable A and barrel-roof B.
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import {
-  PALETTE as P, WOODS, plasterTexture, brickTexture, roofTexture, drawing,
+  PALETTE as P, WOODS, plasterTexture, brickTexture, drawing,
 } from '../../style.mjs';
 
 const rgba = (color, scale = 1) => [...color.map((v) => (v * scale) / 255), 1];
+const linearRgba = (color) => [...color.map((v) => {
+  const s = v / 255;
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+}), 1];
 const css = (color) => `rgb(${color.join(',')})`;
 const FONT = 'WenQuanYi Zen Hei';
 
@@ -159,7 +163,7 @@ export async function makeTerminal(row, variant) {
   const backCenter = backFace + shellT / 2;
   const sideX = W / 2 - 0.15;
   const roofBack = -D / 2;
-  const roofFront = D / 2 - (A ? 0.75 : 0.80);
+  const roofFront = D / 2;
 
   const M = {
     wall: 0, brick: 1, roof: 2, trim: 3, concrete: 4, glass: 5, dark: 6,
@@ -169,7 +173,7 @@ export async function makeTerminal(row, variant) {
   const materials = [
     { name: 'Warm pastel terminal render', texture: 0 },
     { name: 'Fired-clay brick splash course', texture: 1 },
-    { name: A ? 'Shallow blue-slate gable roof' : 'Teal barrel-sheet roof', texture: 2 },
+    { name: A ? 'Shallow blue-slate gable roof' : 'Teal barrel-sheet roof', color: linearRgba(A ? [98, 117, 128] : [60, 123, 122]) },
     { name: A ? 'Ivory painted steel trim' : 'Butter-yellow steel trim', color: rgba(A ? P.ivory : P.butter) },
     { name: 'Concrete plinth and entry steps', color: rgba(P.warmGrey, 0.94) },
     { name: 'Flat sky-colour industrial glazing', color: rgba(windowColor, 0.96) },
@@ -181,7 +185,7 @@ export async function makeTerminal(row, variant) {
     { name: 'Sage and mint terminal planters', color: rgba(P.sage, 0.92) },
     { name: 'Warm safety lamps', color: rgba(P.butter) },
     { name: 'Korean terminal fascia board', color: rgba(signColor, 0.96) },
-    { name: 'Korean terminal and bay-number artwork', texture: 3 },
+    { name: 'Korean terminal and bay-number artwork', texture: 2 },
     { name: 'Painted cargo crates', color: rgba(A ? P.clay : P.mint, 0.94) },
   ];
   const b = (m, x, y, z, w, h, d, options) => box(M[m], x, y, z, w, h, d, options);
@@ -219,7 +223,6 @@ export async function makeTerminal(row, variant) {
   b('concrete', 0, 0.09, (slabBack + slabFront) / 2, W - 0.16, 0.18, slabFront - slabBack, { uv: 2 });
   b('wall', 0, wallTop / 2 + 0.09, frontCenter, W - 0.30, wallTop - 0.18, shellT, { uv: 1.4, res: 1.15 });
   b('wall', 0, wallTop / 2 + 0.09, backCenter, W - 0.30, wallTop - 0.18, shellT, { uv: 1.4, res: 1.15 });
-  b('wall', 0, wallTop / 2 + 0.09, (backFace + frontFace) / 2, W - 0.30, wallTop - 0.18, shellT, { uv: 1.5, res: 1.1 });
 
   // Three clerestory windows are real openings in each side wall; shelves and cartons sit just inside.
   const windowZs = [-2.65, -0.45, 1.72];
@@ -247,7 +250,7 @@ export async function makeTerminal(row, variant) {
       decal(M.glass, glassX, (winBottom + winTop) / 2, z, winW - 0.08, winH - 0.08, s > 0 ? '+x' : '-x');
       for (const zz of [z - winW / 2, z + winW / 2]) b('trim', frameX, (winBottom + winTop) / 2, zz, 0.045, winH + 0.08, 0.06);
       for (const yy of [winBottom - 0.035, winTop + 0.035]) b('trim', frameX, yy, z, 0.045, 0.07, winW + 0.08);
-      b('steel', s * (sideX + 0.12), winBottom - 0.10, z, 0.08, 0.07, winW + 0.22);
+      b('steel', s * (sideX + 0.09), winBottom - 0.10, z, 0.08, 0.07, winW + 0.22);
       b('trim', s * (sideX + 0.10), (winBottom + winTop) / 2, z, 0.035, winH - 0.10, 0.035);
       // Compact stock shelf and parcels in the room behind the glass.
       const insideX = s * (sideX - 0.28);
@@ -350,14 +353,20 @@ export async function makeTerminal(row, variant) {
   pedestrianDoor(e.x, e.z, 0.70, true);
   pedestrianDoor(secondDoorX, frontFace + 0.16, 0.66, false);
 
-  // Long Korean fascia is above the doors, on the street face, and offset from its backing board.
-  const signY = wallTop - (A ? 0.47 : 0.50);
+  // Korean nameboard: A hangs from the long front eave; B sits on its arched gable wall.
+  const signY = A ? wallTop - 0.47 : wallTop + 0.40;
   const signW = W * 0.57;
-  b('sign', 0, signY, frontFace + 0.105, signW, 0.64, 0.12);
-  stamp(M.art, 0, signY, frontFace + 0.171, signW - 0.13, 0.53, '+z', [0, 0, 512, 128]);
-  const plateX = W * 0.43;
-  b('sign', plateX, wallTop - 0.78, frontFace + 0.11, 0.62, 0.37, 0.11);
-  stamp(M.art, plateX, wallTop - 0.78, frontFace + 0.171, 0.55, 0.30, '+z', [390, 135, 116, 112]);
+  const signZ = A ? roofFront - 0.06 : frontFace + 0.06;
+  b('sign', 0, signY, signZ, signW, 0.64, 0.12);
+  stamp(M.art, 0, signY, signZ + 0.062, signW - 0.13, 0.53, '+z', [0, 0, 512, 128]);
+  if (A) {
+    const hangerH = Math.max(0.08, wallTop - signY - 0.27);
+    for (const x of [-1, 1]) b('steel', x * signW * 0.42, signY + 0.32 + hangerH / 2,
+      roofFront - 0.075, 0.04, hangerH, 0.10);
+  }
+  const plateX = e.x + 0.76, plateY = 2.30, plateZ = frontFace + 0.06;
+  b('sign', plateX, plateY, plateZ, 0.62, 0.37, 0.12);
+  stamp(M.art, plateX, plateY, plateZ + 0.062, 0.55, 0.30, '+z', [390, 135, 116, 112]);
 
   // Side-mounted AC, external service meters, and two properly clipped drainpipes.
   const acSide = 1, acZ = -1.45, acX = acSide * (W / 2 - 0.23);
@@ -430,7 +439,6 @@ export async function makeTerminal(row, variant) {
     textures: [
       await plasterTexture(wallColor, { size: 256, seed: A ? 43 : 47 }),
       await brickTexture(A ? P.clay : P.clay, { size: 256, rows: 9, mortar: P.sand, seed: A ? 53 : 59 }),
-      await roofTexture(roofColor, { size: 256, rows: A ? 10 : 8, seed: A ? 61 : 67 }),
       atlas,
     ],
     bake: { rays: 48, far: 0.8, strength: 0.15 },
