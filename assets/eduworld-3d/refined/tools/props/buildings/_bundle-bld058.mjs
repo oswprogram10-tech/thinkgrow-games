@@ -125,6 +125,10 @@ function shell(C, type) {
   }
   windows(C);
   services(C);
+  // A small wall-mounted role marker is readable from the adjoining street.
+  const markerX = cx + W / 2;
+  box(M.ivory, markerX + .020, 1.82, .43, .040, .50, .62);
+  art([0, 3, 14, 15][TYPES.indexOf(type)], markerX + .044, 1.82, .43, .54, .43, '+x');
 }
 
 function windows(C) {
@@ -184,15 +188,16 @@ function entrance(row, C, index) {
   box(M.roof, x, .795, z + .025, .85, 1.50, .045);
   // Clean glass upper panel and the source's three warm vertical strips.
   box(M.glass, x, 1.125, z + .052, .65, .56, .012);
-  for (const s of [-1, 1]) box(M.ivory, x + s * .343, 1.125, z + .063, .028, .62, .018);
-  box(M.ivory, x, .82, z + .064, .71, .035, .018);
+  for (const s of [-1, 1]) box(M.ivory, x + s * .343, 1.125, z + .061, .028, .62, .030);
+  box(M.ivory, x, .82, z + .065, .71, .035, .040);
   for (const dx of [-.25, 0, .25]) box(M.wood, x + dx, .43, z + .052, .028, .63, .018, { uv: .5 });
   box(M.butter, x + .27, .79, edge - .017, .045, .20, .026);
+  box(M.steel, x + .27, .79, edge - .043, .035, .16, .028);
   box(M.ivory, x, 1.66, z - .035, 1.01, .08, .08);
   box(M.roof, x, 1.75, edge - .31, 1.35, .10, .50);
   for (let i = 0; i < 6; i++) box(i % 2 ? M.ivory : M.accent, x - .555 + i * .222, 1.807, edge - .31, .213, .014, .47);
   box(M.accent, x, 1.69, edge - .063, 1.35, .055, .024);
-  box(M.steel, x + .58, 1.48, z - .015, .12, .12, .09);
+  box(M.steel, x + .58, 1.48, z - .015, .18, .12, .09);
   box(M.light, x + .58, 1.47, z + .039, .09, .075, .025);
   box(M.roof, x + .58, 1.27, z - .002, .26, .21, .045);
   label(index, x + .58, 1.27, z + .025, .24, .19);
@@ -200,8 +205,8 @@ function entrance(row, C, index) {
   box(M.ivory, x - .49, 1.02, z + .025, .13, .22, .09);
   box(M.mint, x - .49, 1.025, z + .077, .09, .14, .025);
   label(4, x - .49, 1.02, z + .093, .075, .075);
-  box(M.ivory, x + .69, .94, z - .01, .24, .30, .045);
-  label(index === 3 ? 15 : 5, x + .69, .94, z + .016, .21, .26);
+  box(M.ivory, x + .61, .94, z - .01, .24, .30, .045);
+  label(index === 3 ? 15 : 5, x + .61, .94, z + .016, .21, .26);
 }
 
 function sterilizer(C) {
@@ -237,6 +242,7 @@ function sterilizer(C) {
   box(M.glass, 2.2326, .97, .695, .70, 1.70, .15);
   for (const y of [.15, .88, 1.79]) box(M.ivory, 2.2326, y, .785, .72, .045, .03);
   box(M.ivory, 2.2326, .97, .787, .035, 1.60, .03);
+  box(M.ivory, 2.2326, 1.57, .784, .52, .27, .034);
   art(1, 2.2326, 1.57, .807, .48, .23);
   for (const sx of [-1, 1]) box(M.steel, 2.2326 + sx * .08, 1.04, .814, .023, .26, .03);
   label(13, 1.11, 1.78, C.back + .202, .56, .42);
@@ -270,8 +276,8 @@ function pharmacy(C) {
   soft(M.roof, -.5425, 1.581, 1.919, .465, .620, .465, .016);
   box(M.steel, -.5425, 1.26325, 1.919, .465, .0155, .465);
   art(11, -.5425, 1.608, 2.157, .37, .39);
-  box(M.mint, -.5425, 1.294, 2.22, .55, .055, .18);
-  for (let k = 0; k < 5; k++) box(M.ivory, -.7425 + k * .10, 1.325, 2.22, .065, .008, .11);
+  box(M.mint, -.5425, 1.283, 2.22, .55, .055, .18);
+  for (let k = 0; k < 5; k++) box(M.ivory, -.7425 + k * .10, 1.3145, 2.22, .065, .008, .11);
   cylinder(M.butter, .465, 1.395, 1.919, .31, .248, { seg: 16, res: 8 });
   box(M.steel, .465, 1.26325, 1.919, .64, .0155, .64);
   cylinder(M.wood, .465, 1.526, 1.919, .317, .018, { seg: 16, res: 8 });
@@ -341,7 +347,10 @@ function laundry(C) {
 function hospice(C) {
   const x = -1.88175;
   soft(M.roof, x, .6975, -.01, 1.1625, .279, 2.2475, .018);
-  for (const dx of [-.465, .465]) for (const z of [-.94, .92]) box(M.roof, x + dx, .372, z, .0775, .465, .0775);
+  for (const dx of [-.465, .465]) for (const z of [-.94, .92]) {
+    box(M.roof, x + dx, .372, z, .0775, .465, .0775);
+    box(M.dark, x + dx, .12975, z, .10, .0195, .10);
+  }
   box(M.wood, x, .8525, -.01, 1.07, .031, 2.06, { uv: .8 });
   soft(M.linen, x, .95325, -.01, 1.054, .1705, 2.046, .035);
   soft(M.butter, x, 1.12375, -.6765, .868, .1705, .496, .035);
@@ -360,10 +369,12 @@ function hospice(C) {
   soft(M.ivory, 1.39805, 1.18575, .269, 1.395, .1395, 1.054, .022);
   for (const dx of [-.558, .558]) box(M.roof, 1.39805 + dx, .558, .269, .1085, 1.116, .837);
   soft(M.roof, 1.39805, 1.61975, -.01, 1.1625, .6975, .124, .016);
+  box(M.steel, 1.39805, 1.26325, -.01, 1.1625, .0155, .124);
+  box(M.ivory, 1.39805, 1.581, .058, .97, .505, .012);
   box(M.glass, 1.39805, 1.581, .083, .93, .465, .03875);
   art(5, 1.39805, 1.581, .107, .89, .425);
-  box(M.ivory, 1.39805, 1.288, .48, .77, .05, .22);
-  for (let i = 0; i < 6; i++) box(M.roof, 1.11 + i * .10, 1.318, .48, .06, .009, .12);
+  box(M.ivory, 1.39805, 1.2805, .48, .77, .05, .22);
+  for (let i = 0; i < 6; i++) box(M.roof, 1.11 + i * .10, 1.31, .48, .06, .009, .12);
   art(2, 1.86, 1.268, .38, .23, .31, 'up');
   box(M.wood, -.69, .405, -.60, .49, .57, .53, { uv: .8 });
   box(M.ivory, -.69, .7075, -.60, .53, .035, .57);
@@ -402,7 +413,7 @@ export default async function make(row) {
       { name: 'Butter enamel', color: rgb('butter') }, { name: 'Peach paint and quilt', color: rgb('peach') },
       { name: 'Sage leaves', color: rgb('sage') }, { name: 'Potting soil', color: rgb('charcoal') },
       { name: 'Warm light diffuser', color: rgb('white') }, { name: 'Mint fittings', color: rgb('mint') },
-      { name: 'Ivory clean linen', color: rgb('ivory') }, { name: 'Sand sterile cartons', color: rgb('sand') },
+      { name: 'Ivory clean linen', color: rgb('ivory') }, { name: 'Golden sterile cartons', color: rgb('brass') },
       { name: 'Lilac details', color: rgb('lilac') }, { name: 'Sky details', color: rgb('sky') },
     ],
     textures: await makeTextures(),

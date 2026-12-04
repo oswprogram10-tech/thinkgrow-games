@@ -113,7 +113,7 @@ export default async function make(row) {
   box(m.wall, (start + right) / 2, windowY, backZ, right - start, 0.6, 0.18);
 
   function sideWall(x, za, zb) {
-    box(m.wall, x, (0.12 + wallTop) / 2, (za + zb) / 2, 0.18, wallTop - 0.12, zb - za);
+    box(m.wall, x, (0.12 + wallTop - 0.056) / 2, (za + zb) / 2, 0.18, wallTop - 0.176, zb - za);
     box(m.inside, x + (x < cx ? 0.093 : -0.093), (0.19 + wallTop - 0.03) / 2, (za + zb) / 2,
       0.006, wallTop - 0.22, zb - za - 0.02);
     box(m.stone, x, 0.2, (za + zb) / 2, 0.19, 0.16, zb - za);
@@ -122,13 +122,13 @@ export default async function make(row) {
   if (nurse) {
     // The source care station and shelving cross the side wall planes. Leave
     // working openings around those separate parts so they are not buried.
-    sideWall(left + 0.09, rear, -1.04);
+    sideWall(left + 0.09, rear + 0.18, -1.04);
     sideWall(left + 0.09, 1.19, front);
-    sideWall(right - 0.09, rear, -0.51);
+    sideWall(right - 0.09, rear + 0.18, -0.51);
     sideWall(right - 0.09, 0.47, front);
   } else {
-    sideWall(left + 0.09, rear, front);
-    sideWall(right - 0.09, rear, front);
+    sideWall(left + 0.09, rear + 0.18, front);
+    sideWall(right - 0.09, rear + 0.18, front);
   }
   // Keep the entire front open: no facade, lintel or new roof over the cutaway.
   for (const x of xs) {
@@ -139,7 +139,7 @@ export default async function make(row) {
       box(m.trim, x, windowY + s * 0.3325, frameZ, 0.7, 0.065, 0.16);
     }
     box(m.trim, x, windowY, rear - 0.143, 0.035, 0.6, 0.024);
-    box(m.trim, x, windowY - 0.0475, rear - 0.143, 0.7, 0.035, 0.024);
+    for (const s of [-1, 1]) box(m.trim, x + s * 0.18375, windowY - 0.0475, rear - 0.143, 0.3325, 0.035, 0.024);
     box(m.trim, x, windowY - 0.37, rear - 0.13, 0.92, 0.07, 0.19);
     // Curtains and a book on the room side, visible through the open front.
     for (const s of [-1, 1]) box(m.accent, x + s * 0.278, windowY, rear + 0.204, 0.1, 0.57, 0.035);
@@ -236,8 +236,15 @@ export default async function make(row) {
     for (const x of [1.24, 2.34]) box(m.brass, x, 0.73, 1.452, 0.1, 0.22, 0.09);
     box(m.brass, 1.7887, 0.84, 1.452, 1.2, 0.045, 0.08);
     atlas(m.signs, 1.7887, 0.49, 1.769, 0.7, 0.17, 5);
-    plant(2.10, 2.2, 0.9);
+    plant(0.10, 2.18, 0.9);
     plant(-1.64, -1.4, 0.8);
+    // A compact timber waiting bench fits beside the left entrance wall.
+    for (const x of [-2.70, -2.31]) for (const z of [1.57, 2.29]) {
+      box(m.dark, x, 0.22, z, 0.055, 0.44, 0.055);
+    }
+    for (const x of [-2.68, -2.51, -2.34]) box(m.wood, x, 0.47, 1.93, 0.15, 0.06, 0.95);
+    for (const z of [1.57, 2.29]) box(m.dark, -2.31, 0.62, z, 0.055, 0.36, 0.055);
+    for (const y of [0.67, 0.81]) box(m.wood, -2.31, y, 1.93, 0.055, 0.10, 0.95);
   } else {
     // Original consultation table, upright display and two large lounge chairs.
     roundedBox(m.wood, 0, 1.18575, 0.989, 1.705, 0.1395, 1.054, 0.035, cheapRound);
@@ -260,7 +267,7 @@ export default async function make(row) {
     for (const x of [-1.32, 1.32]) box(m.wood, x, 0.62, -0.81, 0.06, 0.28, 0.08);
     box(m.white, 0.39, 1.276, 1.16, 0.22, 0.04, 0.15);
     box(m.peach, 0.39, 1.301, 1.16, 0.09, 0.012, 0.04);
-    plant(2.26, 0.55, 1.0);
+    plant(2.30, 1.72, 1.0);
     plant(-2.20, -1.3, 0.85);
   }
 
@@ -292,11 +299,11 @@ export default async function make(row) {
   box(m.seam, nurse ? -0.55 : 2.10, ventY + 0.18, nurse ? -2.20 : -1.237, 0.27, 0.03, 0.27);
 
   // Compact waste bin by the cut edge; no surrounding pavement or plaza.
-  const binX = nurse ? 2.12 : 2.25, binZ = nurse ? 1.01 : -0.05;
+  const binX = nurse ? 2.12 : 2.33, binZ = nurse ? 1.01 : 1.03;
   roundedBox(m.mint, binX, 0.38, binZ, 0.30, 0.50, 0.30, 0.025, cheapRound);
   box(m.dark, binX, 0.64, binZ, 0.32, 0.035, 0.32);
   box(m.charcoal, binX, 0.662, binZ, 0.18, 0.012, 0.12);
   atlas(m.signs, binX, 0.41, binZ + 0.156, 0.24, 0.112, 6);
 
-  return { materials, textures };
+  return { materials, textures, bake: { strength: 0.15 } };
 }
