@@ -203,7 +203,7 @@ export async function makeTerminal(row, variant) {
     <rect x="3" y="3" width="506" height="122" rx="12" fill="${atlasColor}" stroke="${accentCss}" stroke-width="7"/>
     <path d="M18 103h476" stroke="${accentCss}" stroke-width="3" opacity=".9"/>
     <g font-family="${FONT}" text-anchor="middle" fill="${lightCss}">
-      <text x="274" y="58" font-size="39" font-weight="bold">화물자동차터미널</text>
+      <text x="278" y="58" font-size="43" font-weight="bold">화물자동차터미널</text>
       <text x="274" y="94" font-size="20">${A ? '동네 물류 · 배차 안내' : '확장 물류동 · 화물 접수'}</text>
     </g>
     <circle cx="61" cy="61" r="34" fill="${lightCss}"/>
@@ -248,18 +248,19 @@ export async function makeTerminal(row, variant) {
     }
     wallBox(cursor, zHi, 0.18, wallTop);
     for (const z of centers) {
-      const glassX = s * (sideX + 0.094);
+      const glassX = s * (sideX - 0.085);
       const frameX = s * (sideX + 0.112);
       decal(M.glass, glassX, (winBottom + winTop) / 2, z, winW - 0.08, winH - 0.08, s > 0 ? '+x' : '-x');
       for (const zz of [z - winW / 2, z + winW / 2]) b('trim', frameX, (winBottom + winTop) / 2, zz, 0.045, winH + 0.08, 0.06);
       for (const yy of [winBottom - 0.035, winTop + 0.035]) b('trim', frameX, yy, z, 0.045, 0.07, winW + 0.08);
       b('steel', s * (sideX + 0.09), winBottom - 0.10, z, 0.08, 0.07, winW + 0.22);
       b('trim', s * (sideX + 0.10), (winBottom + winTop) / 2, z, 0.035, winH - 0.10, 0.035);
-      // Compact stock shelf and parcels in the room behind the glass.
-      const insideX = s * (sideX - 0.28);
-      b('wood', insideX, 1.62, z, 0.10, 0.045, 0.70);
-      b(A ? 'crate' : 'leaves', insideX, 1.80, z - 0.20, 0.18, 0.30, 0.20);
-      b('crate', insideX, 1.80, z + 0.16, 0.17, 0.30, 0.22);
+      // Recessed opaque glass backs the miniature stock display inside the frame.
+      const insideX = s * (sideX - 0.005);
+      b('wood', insideX, 2.205, z, 0.11, 0.045, 0.70);
+      b(A ? 'crate' : 'leaves', insideX, 2.37, z - 0.20, 0.10, 0.28, 0.20);
+      b('crate', insideX, 2.34, z + 0.16, 0.10, 0.22, 0.22);
+      b('trim', s * (sideX + 0.049), 2.37, z - 0.20, 0.012, 0.15, 0.024);
     }
     // The lower fired-brick band is a distinct material, with its trim kept flush to the wall.
     b('brick', s * (sideX + 0.097), 0.40, (zLo + zHi) / 2, 0.025, 0.44, sideLen - 0.08, { uv: 1.2 });
@@ -329,6 +330,7 @@ export async function makeTerminal(row, variant) {
     stamp(M.art, x, bayTop + 0.31, frontFace + 0.179, 0.40, 0.25, '+z', [i * 128 + 4, 132, 120, 116]);
     // Original loading platforms project 0.90 m and define the front footprint.
     b('concrete', x, 0.54, D / 2 - 0.45, 1.65, 0.18, 0.90);
+    for (const dx of [-0.62, 0.62]) b('concrete', x + dx, 0.225, D / 2 - 0.37, 0.18, 0.45, 0.55);
     for (const dx of [-0.70, 0.70]) b('dark', x + dx, 0.35, frontFace + 0.19, 0.10, 0.38, 0.12);
     b('trim', x, 0.636, D / 2 - 0.065, 1.43, 0.012, 0.055);
   }
@@ -336,7 +338,7 @@ export async function makeTerminal(row, variant) {
   // Matched personnel doors, with the catalog entrance leaf exactly at the supplied front point.
   const secondDoorX = 0;
   function pedestrianDoor(x, faceZ, width, main = false) {
-    const doorH = 1.94, bottom = 0.18, y = bottom + doorH / 2;
+    const doorH = main ? 1.94 : 1.65, bottom = main ? 0.18 : 0.63, y = bottom + doorH / 2;
     const frameDepth = faceZ - frontFace + 0.035;
     const frameZ = frontFace + frameDepth / 2 - 0.008;
     b('dark', x, y, faceZ - 0.075, width + 0.17, doorH + 0.12, 0.11);
@@ -344,13 +346,14 @@ export async function makeTerminal(row, variant) {
     b('trim', x, bottom + doorH + 0.022, frameZ, width + 0.11, 0.065, frameDepth);
     b('door', x, y, faceZ - 0.034, width - 0.035, doorH - 0.035, 0.068);
     // Solid saturated leaf, a small clean glazed vision pane, and a substantial push handle.
-    b('door', x, 0.78, faceZ + 0.010, width - 0.17, 0.60, 0.016);
-    b('door', x, 1.74, faceZ + 0.010, width - 0.17, 0.27, 0.016);
-    b('glass', x - width * 0.18, 1.57, faceZ + 0.022, width * 0.29, 0.38, 0.018);
-    b('steel', x + width * 0.26, 1.03, faceZ + 0.024, 0.035, 0.23, 0.035);
-    b('concrete', x, 0.205, faceZ + 0.025, width + 0.08, 0.05, 0.14);
-    b('dark', x, 2.24, faceZ + 0.04, 0.13, 0.18, 0.09);
-    b('light', x, 2.24, faceZ + 0.091, 0.075, 0.11, 0.018);
+    b('door', x, main ? 0.78 : 1.17, faceZ + 0.010, width - 0.17, main ? 0.60 : 0.46, 0.016);
+    b('door', x, main ? 1.74 : 2.06, faceZ + 0.010, width - 0.17, 0.27, 0.016);
+    b('glass', x - width * 0.18, main ? 1.57 : 1.88, faceZ + 0.022, width * 0.29, 0.38, 0.018);
+    b('steel', x + width * 0.26, main ? 1.03 : 1.46, faceZ + 0.024, 0.035, 0.23, 0.035);
+    b('concrete', x, bottom + 0.025, faceZ + 0.025, width + 0.08, 0.05, 0.14);
+    const lampY = bottom + doorH + 0.12;
+    b('dark', x, lampY, faceZ + 0.04, 0.13, 0.18, 0.09);
+    b('light', x, lampY, faceZ + 0.091, 0.075, 0.11, 0.018);
     if (main) {
       soft('roof', x, 2.43, faceZ + 0.125, width + 0.40, 0.12, 0.55, 0.025);
       for (const dx of [-1, 1]) {
@@ -369,34 +372,35 @@ export async function makeTerminal(row, variant) {
   const signW = W * 0.57;
   const signZ = frontFace + 0.12;
   b('sign', 0, signY, signZ, signW, 0.64, 0.12);
-  stamp(M.art, 0, signY, signZ + 0.062, signW - 0.13, 0.53, '+z', [0, 0, 512, 128]);
+  stamp(M.art, 0, signY, signZ + 0.065, signW - 0.13, 0.53, '+z', [0, 0, 512, 128]);
   for (const side of [-1, 1]) {
     const x = side * signW * 0.42;
+    b('steel', x, signY, frontFace + 0.06, 0.10, 0.14, 0.13);
     const lowerY = signY + 0.32;
-      const upperY = A ? wallTop - 0.07 : roofSurface(x) - 0.16;
+    const upperY = A ? wallTop - 0.07 : roofSurface(x) - 0.16;
     const hangerH = Math.max(0.035, upperY - lowerY);
     b('steel', x, lowerY + hangerH / 2, frontFace + 0.10, 0.04, hangerH, 0.10);
   }
   const plateX = e.x + 0.76, plateY = 2.30, plateZ = frontFace + 0.06;
   b('sign', plateX, plateY, plateZ, 0.62, 0.37, 0.12);
-  stamp(M.art, plateX, plateY, plateZ + 0.062, 0.55, 0.30, '+z', [390, 135, 116, 112]);
+  stamp(M.art, plateX, plateY, plateZ + 0.065, 0.55, 0.30, '+z', [390, 135, 116, 112]);
 
-  // Side-mounted AC, external service meters, and two properly clipped drainpipes.
-  const acSide = 1, acZ = -1.45, acX = acSide * (W / 2 - 0.23);
-  soft('trim', acX, 1.55, acZ, 0.34, 0.60, 0.82, 0.035);
-  tube('dark', W / 2 - 0.045, 1.55, acZ, 0.19, 0.025, 'x', 12);
-  tube('steel', W / 2 - 0.025, 1.55, acZ, 0.125, 0.018, 'x', 10);
-  for (const y of [1.40, 1.47, 1.54, 1.61, 1.68]) b('steel', W / 2 - 0.018, y, acZ, 0.018, 0.018, 0.31);
-  for (const z of [acZ - 0.30, acZ + 0.30]) b('steel', W / 2 - 0.20, 1.20, z, 0.28, 0.04, 0.05);
+  // The complete AC enclosure projects from the front wall, clear of the last bay.
+  const acX = W / 2 - 0.55, acZ = frontFace + 0.17;
+  soft('rooftop', acX, 1.55, acZ, 0.78, 0.60, 0.36, 0.035);
+  tube('dark', acX, 1.55, frontFace + 0.364, 0.19, 0.028, 'z', 12);
+  tube('steel', acX, 1.55, frontFace + 0.384, 0.125, 0.018, 'z', 10);
+  for (const y of [1.40, 1.47, 1.54, 1.61, 1.68]) b('steel', acX, y, frontFace + 0.397, 0.31, 0.018, 0.018);
+  for (const x of [acX - 0.28, acX + 0.28]) b('steel', x, 1.235, frontFace + 0.17, 0.05, 0.04, 0.36);
   for (const s of [-1, 1]) {
-    const x = s * (W / 2 - 0.105);
-    const z = s < 0 ? roofBack + 0.34 : roofFront - 0.30;
-    tube('steel', x, (wallTop + 0.20) / 2, z, 0.028, wallTop - 0.20, 'y', 8);
+    const x = s * (W / 2 - 0.029);
+    const z = s < 0 ? roofBack + 0.34 : frontFace - 0.12;
+    tube('steel', x, (wallTop + 0.105) / 2, z, 0.028, wallTop - 0.105, 'y', 8);
     tube('steel', x, 0.105, z + (s < 0 ? -0.08 : 0.08), 0.025, 0.16, 'z', 8);
-    for (const y of [0.48, wallTop * 0.52, wallTop - 0.35]) b('trim', x, y, z, 0.07, 0.035, 0.10);
+    for (const y of [0.48, wallTop * 0.52, wallTop - 0.35]) b('trim', s * (W / 2 - 0.041), y, z, 0.078, 0.035, 0.10);
   }
-  b('steel', W / 2 - 0.105, 1.15, -2.72, 0.05, 0.46, 0.30);
-  b('light', W / 2 - 0.073, 1.15, -2.72, 0.02, 0.24, 0.16);
+  b('steel', W / 2 - 0.035, 1.15, -2.72, 0.05, 0.46, 0.30);
+  b('light', W / 2 - 0.007, 1.15, -2.72, 0.012, 0.24, 0.16);
 
   // Preserve the two original cream rooftop landmarks and their original locations.
   if (A) {
@@ -431,22 +435,23 @@ export async function makeTerminal(row, variant) {
     b('steel', x, 0.018, rackZ, 0.09, 0.035, 0.12);
   }
   tube('steel', rackX, 0.49, rackZ, 0.022, 0.36, 'x');
-  const crateX = W * 0.42, crateZ = e.z + 0.25;
-  b('wood', crateX, 0.07, crateZ - 0.04, 0.76, 0.14, 0.42);
+  const crateX = W / 2 - 0.40, crateZ = e.z + 0.25;
+  b('wood', crateX, 0.07, crateZ - 0.04, 0.62, 0.14, 0.42);
   for (let i = 0; i < 2; i++) {
-    const x = crateX + (i - 0.5) * 0.34;
-    soft('crate', x, 0.38, crateZ, 0.32, 0.48, 0.34, 0.025);
+    const x = crateX + (i - 0.5) * 0.30;
+    soft('crate', x, 0.38, crateZ, 0.28, 0.48, 0.34, 0.025);
     for (const y of [0.23, 0.38, 0.53]) b('wood', x, y, crateZ + 0.176, 0.28, 0.025, 0.025);
   }
-  for (const [i, x] of [-W * 0.34, -W * 0.27].entries()) {
-    soft('crate', x, 0.24, e.z + 0.28, 0.38, 0.46, 0.34, 0.025);
-    b(i ? 'trim' : 'steel', x, 0.49, e.z + 0.28, 0.40, 0.045, 0.36);
+  for (const [i, x] of [-1.65, -1.16].entries()) {
+    soft('crate', x, 0.23, e.z + 0.28, 0.34, 0.46, 0.34, 0.025);
+    b(i ? 'trim' : 'steel', x, 0.48, e.z + 0.28, 0.36, 0.045, 0.36);
+    b('dark', x, 0.34, e.z + 0.458, 0.17, 0.04, 0.018);
   }
-  const potX = W * 0.37, potZ = e.z + 0.25;
-  for (const x of [potX, -W * 0.37]) {
-    tube('brick', x, 0.18, potZ, 0.19, 0.32, 'y', 10);
-    tube('dark', x, 0.345, potZ, 0.17, 0.025, 'y', 10);
-    tube('leaves', x, 0.54, potZ, 0.035, 0.40, 'y', 8);
+  for (const potZ of [frontFace + 0.23, D / 2 - 0.22]) {
+    const x = 1.18;
+    tube('brick', x, 0.16, potZ, 0.19, 0.32, 'y', 10);
+    tube('dark', x, 0.325, potZ, 0.17, 0.025, 'y', 10);
+    tube('leaves', x, 0.52, potZ, 0.035, 0.40, 'y', 8);
     for (let i = 0; i < 5; i++) {
       const a = i * Math.PI * 2 / 5;
       const leaf = b(i % 2 ? 'leaves' : 'trim', x + Math.cos(a) * 0.085, 0.59 + (i % 3) * 0.055, potZ + Math.sin(a) * 0.085, 0.20, 0.055, 0.09);

@@ -7,7 +7,7 @@ const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
 const scale = (c, k) => c.map(v => v * k);
 const rgba = c => [...c.map(v => v / 255), 1];
 const css = c => `rgb(${c.map(Math.round).join(',')})`;
-const GREEN = scale(mix(P.teal, P.sage, 0.28), 0.43);
+const GREEN = [P.teal[0]*0.294, P.teal[1]*0.375, P.teal[2]*0.329];
 const WINE = scale(mix(P.clay, P.charcoal, 0.25), 0.58);
 const SLATE = mix(mix(P.navy, P.teal, 0.22), P.charcoal, 0.16);
 const LEAF = scale(mix(P.teal, P.sage, 0.65), 0.70);
@@ -130,8 +130,10 @@ function gabledRoom(g, H) {
   box(M.wall, x, 4.625, z, 2.024, 0.65, 1.7084);
   face(M.roof, [[x-w/2,y,z+d/2],[x+w/2,y,z+d/2],[x+w/2,ry,z],[x-w/2,ry,z]], 1.3);
   face(M.roof, [[x+w/2,y,z-d/2],[x-w/2,y,z-d/2],[x-w/2,ry,z],[x+w/2,ry,z]], 1.3);
-  face(M.roofEdge, [[x-w/2,4.85,z-d/2],[x-w/2,4.85,z+d/2],[x-w/2,ry,z]], 1.3);
-  face(M.roofEdge, [[x+w/2,4.85,z+d/2],[x+w/2,4.85,z-d/2],[x+w/2,ry,z]], 1.3);
+  face(M.roofEdge, [[x-w/2,4.85,z-d/2],[x-w/2,4.85,z+d/2],
+    [x-w/2,y,z+d/2],[x-w/2,ry,z],[x-w/2,y,z-d/2]], 1.3);
+  face(M.roofEdge, [[x+w/2,4.85,z+d/2],[x+w/2,4.85,z-d/2],
+    [x+w/2,y,z-d/2],[x+w/2,ry,z],[x+w/2,y,z+d/2]], 1.3);
   for (const zz of [z-d/2, z+d/2]) box(M.roofEdge, x, 4.90, zz, w, 0.12, 0.09);
   const ridgeY = H - 0.05 * Math.cos(Math.PI / 6);
   const ridge = cylinder(M.roofEdge, x, ridgeY, z, 0.05, w, { axis: 'x', seg: 6, res: 9 });
@@ -420,7 +422,10 @@ export default async function make(row) {
   rearServices(g, tea, expanded);
 
   const wall = expanded ? mix(P.peach, P.butter, 0.64) : tea ? P.butter : mix(P.butter, P.cream, 0.52);
-  const canopy = expanded ? mix(P.clay, P.peach, 0.10) : mix(P.sage, P.teal, tea ? 0.12 : 0.02);
+  // The originals use linear vertex colours. These palette-derived values retain
+  // their clear green (.283/.366/.181) and terracotta (.485/.159/.089) canopy hues.
+  const canopy = expanded ? [P.clay[0]*0.60,P.clay[1]*0.27,P.clay[2]*0.19]
+    : [P.sage[0]*0.389,P.sage[1]*0.457,P.sage[2]*0.275];
   return {
     materials: [
       { name: 'Flat warm painted render', color: rgba(wall) },
@@ -445,5 +450,6 @@ export default async function make(row) {
     textures: [await roofTexture(SLATE, { size: 128, rows: 6, seed: 162 }),
       await woodTexture('oak', { size: 128, marks: false, seed: 162 }), await atlas(),
       await brickTexture(P.sand, { size: 128, mortar: P.cream, rows: 8, seed: 162 })],
+    bake: { strength: 0.15 },
   };
 }
