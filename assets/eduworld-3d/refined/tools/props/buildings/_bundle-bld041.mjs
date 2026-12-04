@@ -172,17 +172,17 @@ function entrance(row, c, config) {
   const { x, z } = row.entrance;
   const leafY = 0.86, leafH = 1.62, leafW = 0.82;
   // The doorway is centred on the catalog entrance coordinate and faces +z.
-  B(M.trim, x, 0.89, z + 0.025, 1.04, 1.80, 0.085);
-  B(M.machine2, x, leafY, z + 0.076, leafW, leafH, 0.048);
-  B(M.glass, x - 0.08, 1.23, z + 0.105, 0.47, 0.57, 0.014);
-  B(M.trim, x - 0.08, 1.23, z + 0.119, 0.035, 0.57, 0.02);
-  B(M.trim, x - 0.08, 1.23, z + 0.119, 0.47, 0.035, 0.02);
-  B(M.paper, x + 0.17, 0.46, z + 0.108, 0.34, 0.30, 0.016);
-  B(M.metal, x + 0.27, 0.86, z + 0.142, 0.035, 0.25, 0.035);
-  B(M.metal, x + 0.25, 0.86, z + 0.165, 0.08, 0.035, 0.035);
-  B(M.metal, x - 0.50, 0.88, z + 0.055, 0.065, 1.76, 0.11);
-  B(M.metal, x + 0.50, 0.88, z + 0.055, 0.065, 1.76, 0.11);
-  B(M.trim, x, 1.80, z + 0.055, 1.07, 0.08, 0.11);
+  B(M.trim, x, 0.89, z - 0.025, 1.04, 1.80, 0.085);
+  B(M.machine2, x, leafY, z - 0.025, leafW, leafH, 0.048);
+  B(M.glass, x - 0.08, 1.23, z + 0.005, 0.47, 0.57, 0.014);
+  B(M.trim, x - 0.08, 1.23, z + 0.020, 0.035, 0.57, 0.02);
+  B(M.trim, x - 0.08, 1.23, z + 0.020, 0.47, 0.035, 0.02);
+  B(M.paper, x + 0.17, 0.46, z + 0.018, 0.34, 0.30, 0.016);
+  B(M.metal, x + 0.27, 0.86, z + 0.052, 0.035, 0.25, 0.035);
+  B(M.metal, x + 0.25, 0.86, z + 0.075, 0.08, 0.035, 0.035);
+  B(M.metal, x - 0.50, 0.88, z - 0.035, 0.065, 1.76, 0.11);
+  B(M.metal, x + 0.50, 0.88, z - 0.035, 0.065, 1.76, 0.11);
+  B(M.trim, x, 1.80, z - 0.035, 1.07, 0.08, 0.11);
 
   // Roof fascia sign: a small textured board touches the front edge, leaving the workshop open below.
   const sx = 0.58, sy = 2.96, signW = 2.48, signH = 0.44;
@@ -201,8 +201,8 @@ function entrance(row, c, config) {
   }
   B(M.dark, x + 0.64, 1.79, z + 0.10, 0.18, 0.22, 0.07);
   B(M.light, x + 0.64, 1.79, z + 0.142, 0.13, 0.14, 0.02);
-  B(M.trim, x - 0.65, 1.52, z + 0.10, 0.34, 0.17, 0.035);
-  atlas(config.address, x - 0.65, 1.52, z + 0.121, 0.31, 0.14);
+  B(M.trim, x - 0.65, 1.52, z + 0.01, 0.34, 0.17, 0.035);
+  atlas(config.address, x - 0.65, 1.52, z + 0.032, 0.31, 0.14);
 
   // Tread and level approach fill the original long front landing to the catalog footprint edge.
   const apronD = row.d / 2 - z;
@@ -294,11 +294,11 @@ function fillLine(row, c, config) {
     B(M.metal, x + dx, 2.43, z - 0.22, 0.045, 0.045, 0.36);
   }
   // A compact operator panel with physical buttons and a flat blue display.
-  B(M.roofLine, x - 1.23, 1.66, z + 0.06, 0.07, 1.00, 0.08);
-  B(M.machine2, x - 1.23, 1.66, z + 0.12, 0.54, 0.78, 0.12);
-  B(M.dark, x - 1.23, 1.78, z + 0.19, 0.37, 0.26, 0.014);
-  B(M.glass, x - 1.23, 1.78, z + 0.201, 0.32, 0.20, 0.012);
-  for (let i = 0; i < 3; i++) cyl(i === 0 ? M.accent : M.light, x - 1.32 + i * 0.12, 1.45, z + 0.205, 0.035, 0.025, 'z', 8);
+  B(M.roofLine, x + 1.23, 1.66, z + 0.06, 0.07, 1.00, 0.08);
+  B(M.machine2, x + 1.23, 1.66, z + 0.12, 0.54, 0.78, 0.12);
+  B(M.dark, x + 1.23, 1.78, z + 0.19, 0.37, 0.26, 0.014);
+  B(M.glass, x + 1.23, 1.78, z + 0.201, 0.32, 0.20, 0.012);
+  for (let i = 0; i < 3; i++) cyl(i === 0 ? M.accent : M.light, x + 1.14 + i * 0.12, 1.45, z + 0.205, 0.035, 0.025, 'z', 8);
 }
 
 function deviceAssembly(row, c, config) {
