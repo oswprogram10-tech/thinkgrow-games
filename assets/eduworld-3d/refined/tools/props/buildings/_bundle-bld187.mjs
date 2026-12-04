@@ -46,10 +46,10 @@ function hippedRoof(roofMat, trimMat, W, D, eaveY, topY, ridgeW, ridgeD) {
   quad(roofMat, [[x, eaveY, -z], [-x, eaveY, -z], [-rx, topY, -rz], [rx, topY, -rz]], 2);
   quad(roofMat, [[-x, eaveY, -z], [-x, eaveY, z], [-rx, topY, rz], [-rx, topY, -rz]], 1.5);
   quad(roofMat, [[x, eaveY, z], [x, eaveY, -z], [rx, topY, -rz], [rx, topY, rz]], 1.5);
-  box(trimMat, 0, eaveY - 0.035, -z, W, 0.09, 0.09, { uv: 0.45 });
-  box(trimMat, 0, eaveY - 0.035, z, W, 0.09, 0.09, { uv: 0.45 });
-  box(trimMat, -x, eaveY - 0.035, 0, 0.09, 0.09, D, { uv: 0.45 });
-  box(trimMat, x, eaveY - 0.035, 0, 0.09, 0.09, D, { uv: 0.45 });
+  box(trimMat, 0, eaveY - 0.035, -z + 0.045, W, 0.09, 0.09, { uv: 0.45 });
+  box(trimMat, 0, eaveY - 0.035, z - 0.045, W, 0.09, 0.09, { uv: 0.45 });
+  box(trimMat, -x + 0.045, eaveY - 0.035, 0, 0.09, 0.09, D, { uv: 0.45 });
+  box(trimMat, x - 0.045, eaveY - 0.035, 0, 0.09, 0.09, D, { uv: 0.45 });
 }
 
 function gableRoof(roofMat, gableMat, trimMat, W, D, eaveY, topY, ridgeZ = 0) {
@@ -58,8 +58,8 @@ function gableRoof(roofMat, gableMat, trimMat, W, D, eaveY, topY, ridgeZ = 0) {
   quad(roofMat, [[x, eaveY, -z], [-x, eaveY, -z], [-x, topY, ridgeZ], [x, topY, ridgeZ]], 2.4);
   tri(gableMat, [[-x, eaveY, -z], [-x, eaveY, z], [-x, topY, ridgeZ]], 1.4);
   tri(gableMat, [[x, eaveY, z], [x, eaveY, -z], [x, topY, ridgeZ]], 1.4);
-  box(trimMat, 0, eaveY - 0.035, -z, W, 0.09, 0.09, { uv: 0.45 });
-  box(trimMat, 0, eaveY - 0.035, z, W, 0.09, 0.09, { uv: 0.45 });
+  box(trimMat, 0, eaveY - 0.035, -z + 0.045, W, 0.09, 0.09, { uv: 0.45 });
+  box(trimMat, 0, eaveY - 0.035, z - 0.045, W, 0.09, 0.09, { uv: 0.45 });
 }
 
 // The expanded workshop retains its original broad arched roof, with a low-poly curved profile.
@@ -209,7 +209,7 @@ export async function makeCrew(row) {
   box(M.trim, 0, 2.08, (canopyBack + canopyFront) / 2, canopyW, 0.13, canopyFront - canopyBack, { uv: 0.7 });
   box(M.trim, 0, 2.00, canopyFront - 0.035, canopyW, 0.16, 0.07, { uv: 0.25 });
   for (const x of [-canopyW / 2 + 0.12, canopyW / 2 - 0.12]) box(M.metal, x, 1.10, canopyBack + 0.05, 0.055, 1.7, 0.055, { uv: 0.2 });
-  sign({ back: M.door, label: M.label }, '예선 승무원동', 0, isB ? 2.50 : 2.48, canopyFront + 0.035, isB ? 2.70 : 2.52, 0.38);
+  sign({ back: M.door, label: M.label }, '예선 승무원동', 0, isB ? 2.50 : 2.48, canopyFront - 0.0075, isB ? 2.70 : 2.52, 0.38);
   decal(M.label, 0.50, 0.64, e.z + 0.045, 0.38, 0.18, '+z');
   box(M.metal, -0.42, 1.73, e.z + 0.02, 0.16, 0.08, 0.08, { uv: 0.2 });
 
@@ -253,8 +253,8 @@ export async function makeRepair(row) {
   for (const z of [-2.75, -0.90, 0.95]) sideWindow(M.glass, M.trim, -bodyHalf, 2.62, z, 0.88, 0.72, -1);
   pipe(M.metal, bodyHalf - 0.05, top - 0.10, back + 0.38);
   pipe(M.metal, -bodyHalf + 0.05, top - 0.10, front - 0.30);
-  acUnit({ ac: M.ac, metal: M.metal }, -3.55, isB ? 4.98 : 4.18, -1.38, 0.74, 0.34, 0.42);
-  acUnit({ ac: M.ac, metal: M.metal }, 3.55, isB ? 4.98 : 4.18, -1.38, 0.74, 0.34, 0.42);
+  acUnit({ ac: M.ac, metal: M.metal }, -3.55, isB ? 4.98 : 4.13, -1.38, 0.74, 0.34, 0.42);
+  acUnit({ ac: M.ac, metal: M.metal }, 3.55, isB ? 4.98 : 4.13, -1.38, 0.74, 0.34, 0.42);
   if (isB) {
     // Low rooftop vents follow the arched shell rather than becoming chimneys.
     acUnit({ ac: M.ac, metal: M.metal }, -3.72, 4.78, 1.22, 0.46, 0.20, 0.30);

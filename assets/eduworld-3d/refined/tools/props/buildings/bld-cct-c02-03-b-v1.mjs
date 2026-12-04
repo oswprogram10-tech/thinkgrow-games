@@ -1,5 +1,1 @@
-import { makeShop } from './_bundle-bld180.mjs';
-
-export default async function make(row) {
-  return makeShop(row, 'grocery');
-}
+export { default } from './bld-cct-c02-03-a-v1.mjs';
