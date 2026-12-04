@@ -288,7 +288,8 @@ async function storefront(c, row, isHoney, isTwoStorey) {
     frontWindow(c, win.x, win.y, win.w, win.h, frontZ, 1);
     productDisplay(isHoney, win.x, win.y, win.w, frontZ, isB ? 1 : 0);
   }
-  for (const win of upper) frontWindow(c, win.x, win.y, win.w, win.h, frontZ, 1, true);
+  // No flower box under the middle window: it would cover the signboard below it.
+  for (const win of upper) frontWindow(c, win.x, win.y, win.w, win.h, frontZ, 1, Math.abs(win.x) > 0.3);
   sideOpenings.forEach((win) => {
     sideWindow(c, 1, sideX, win.z, win.y, win.w, win.h);
     sideWindow(c, -1, -sideX, win.z, win.y, win.w, win.h);

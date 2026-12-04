@@ -13,15 +13,15 @@ const steelwork = { seg: 8, res: 0.16 };
 const SCHEMES = {
   convenience: {
     title: '동네 편의점', sub: '24시 · 간편식 · 생활용품', promo: ['24시', '영업중'],
-    wallA: [242, 222, 181], wallB: [227, 236, 205], roof: [72, 94, 105],
-    roofEdge: [48, 68, 78], canopyA: [117, 157, 84], canopyB: [196, 95, 65],
+    wallA: [242, 222, 181], wallB: [227, 236, 205], roof: [110, 130, 137],
+    roofEdge: [60, 79, 86], canopyA: [117, 157, 84], canopyB: [196, 95, 65],
     canopyLight: [247, 224, 165], signA: [53, 104, 83], signB: [50, 79, 119],
     doorA: [24, 91, 73], doorB: [43, 58, 111], trim: [250, 241, 212],
   },
   grocery: {
     title: '신선 식료품', sub: '우리 동네 신선가게', promo: ['오늘', '산지직송'],
-    wallA: [240, 219, 172], wallB: [241, 211, 167], roof: [66, 95, 88],
-    roofEdge: [43, 68, 62], canopyA: [72, 151, 99], canopyB: [43, 137, 146],
+    wallA: [240, 219, 172], wallB: [241, 211, 167], roof: [96, 125, 117],
+    roofEdge: [55, 82, 76], canopyA: [72, 151, 99], canopyB: [43, 137, 146],
     canopyLight: [249, 222, 155], signA: [49, 111, 75], signB: [42, 79, 94],
     doorA: [37, 94, 70], doorB: [113, 48, 66], trim: [252, 239, 205],
   },
@@ -66,7 +66,7 @@ function makeTextures(scheme, kind, variant) {
   const signSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="128"><rect width="512" height="128" rx="12" fill="#${bg.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('')}"/><rect x="7" y="7" width="498" height="114" rx="9" fill="none" stroke="#fff1cf" stroke-width="5"/><circle cx="58" cy="64" r="34" fill="#f4d57c"/><path d="M43 49h30v31H43zM49 42h18v7H49z" fill="#fff9e9"/><text x="304" y="70" font-family="WenQuanYi Zen Hei" font-size="49" font-weight="bold" fill="#fff8e7" text-anchor="middle">${scheme.title}</text><text x="303" y="104" font-family="WenQuanYi Zen Hei" font-size="20" fill="#f5dfac" text-anchor="middle">${scheme.sub}</text></svg>`;
   const promoSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128"><rect width="256" height="128" rx="12" fill="#f3d574"/><rect x="5" y="5" width="246" height="118" rx="9" fill="none" stroke="#fff6dc" stroke-width="5"/><text x="128" y="55" font-family="WenQuanYi Zen Hei" font-size="34" fill="#9c4d3e" text-anchor="middle">${scheme.promo[0]}</text><text x="128" y="99" font-family="WenQuanYi Zen Hei" font-size="32" font-weight="bold" fill="#77583c" text-anchor="middle">${scheme.promo[1]}</text></svg>`;
   return Promise.all([
-    roofTexture(scheme.roof, { rows: 7, seed: 180, size: 256 }),
+    roofTexture(scheme.roof, { rows: 5, seed: 180, size: 256 }),
     drawing(signSvg, 512, 128),
     drawing(promoSvg, 256, 128),
     labelTexture([{ text: kind === 'grocery' ? '12-5' : '12-3', size: 48, color: '#36575a' }], {
@@ -335,7 +335,7 @@ export async function makeShop(row, kind) {
   solid('baseCourse', 'Warm ivory lower course', scheme.trim);
   textured('roof', 'Blue-slate roofing', 0);
   solid('roofEdge', 'Dark slate roof edge', scheme.roofEdge);
-  solid('roofDeck', 'Matte rooftop deck', [75, 101, 99]);
+  solid('roofDeck', 'Matte rooftop deck', [99, 121, 118]);
   solid('parapet', 'Cream parapet walls', scheme.trim);
   solid('trim', 'Ivory window and door trim', scheme.trim);
   solid('stone', 'Cut-stone sills and entrance steps', [222, 204, 170]);
