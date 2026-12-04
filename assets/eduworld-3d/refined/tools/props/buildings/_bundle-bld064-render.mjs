@@ -1,5 +1,6 @@
 // Preload for the supplied comparison viewer: its 50 m far plane clips this
-// bundle at the requested 56.9 m camera distance. Only the served HTML changes.
+// bundle at the requested 56.9 m camera distance. A 42 degree field of view
+// also leaves room for the complete 33.45 m crown. Only served HTML changes.
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 
@@ -17,7 +18,7 @@ chromium.launch = async (...args) => {
     await page.route('**/ev.html', (route) => route.fulfill({
       contentType: 'text/html',
       body: readFileSync(viewer.replace(/ev\.cjs$/, 'ev.html'), 'utf8')
-        .replace('PerspectiveCamera(32,', 'PerspectiveCamera(38,')
+        .replace('PerspectiveCamera(32,', 'PerspectiveCamera(42,')
         .replace(',.05,50)', ',.05,250)')
         .replace('return true;};', `return true;};
           const drawBundle = window.draw;
