@@ -234,11 +234,11 @@ export default async function make(row) {
   const type = aquarium ? 'aquarium' : 'zoo';
   const colors = aquarium
     ? (expanded
-      ? { wall: P.sky, trim: P.ivory, roof: [65, 106, 122], accent: P.teal, light: P.butter }
-      : { wall: P.cream, trim: P.ivory, roof: [72, 105, 118], accent: P.teal, light: P.butter })
+      ? { wall: P.sky, trim: P.ivory, roof: [50, 73, 82], accent: P.teal, light: P.butter }
+      : { wall: P.cream, trim: P.ivory, roof: [50, 73, 82], accent: P.teal, light: P.butter })
     : (expanded
-      ? { wall: P.sage, trim: P.ivory, roof: [70, 101, 109], accent: P.clay, light: P.butter }
-      : { wall: P.butter, trim: P.ivory, roof: [76, 105, 112], accent: P.teal, light: P.butter });
+      ? { wall: P.sage, trim: P.ivory, roof: [50, 73, 82], accent: P.clay, light: P.butter }
+      : { wall: P.butter, trim: P.ivory, roof: [50, 73, 82], accent: P.teal, light: P.butter });
   const materials = [
     { name: 'Smooth pastel exterior render', color: rgb(colors.wall) },
     { name: 'Ivory architectural trim', color: rgb(colors.trim) },
@@ -254,7 +254,7 @@ export default async function make(row) {
     { name: 'Neighbourhood planting', color: rgb(aquarium ? P.sage : P.teal) },
     { name: 'Potting soil', color: rgb([99, 86, 67]) },
     { name: 'Korean building signage', texture: 0 },
-    { name: 'Deep teal entrance enamel', color: rgb([52, 92, 100]) },
+    { name: 'Deep teal entrance enamel', color: rgb([45, 82, 80]) },
   ];
 
   const sign = await signTexture(type, expanded, colors);

@@ -164,5 +164,5 @@ export default async function make(row) {
   cylinder(M.metal, tankX, 3.31, tankZ, 0.09, 0.04, { seg: 8, res: 5 });
   box(M.metal, tankX, 2.79, tankZ + 0.3, 0.05, 0.16, 0.17);
 
-  return { materials, textures };
+  return { materials, textures, bake: { strength: 0.15 } };
 }
