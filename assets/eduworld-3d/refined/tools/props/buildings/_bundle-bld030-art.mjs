@@ -26,7 +26,7 @@ export function bundleTextures() {
     return [
       await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${signs}</svg>`, 512, 256),
       await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">${details}</svg>`, 256, 256),
-      await tileTexture(PALETTE.ivory, { count: 4, size: 128, grout: PALETTE.sand }),
+      await tileTexture(PALETTE.ivory, { count: 4, size: 128, grout: PALETTE.cream }),
       await woodTexture('oak', { size: 128, marks: false }),
     ];
   })();

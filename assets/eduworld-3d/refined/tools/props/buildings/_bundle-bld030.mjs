@@ -63,6 +63,9 @@ function source(row, c, materials) {
       }
       p.material = colorMaterials.get(key);
     }
+    // One continuous gable has several original colour strips. Their loose AO boxes must not
+    // shadow neighbouring coplanar strips as if solid blocks lay above the roof.
+    if (row.short === 'fac-mf-046-v1' && p.sourceMaterial === 1 && p.start < 252) p.aoGroup = 'lens-gable';
     allParts().push(p);
   }
 }
@@ -99,6 +102,13 @@ function bench(x, z, width = 1.35, floor = 0.12) {
 function monitor(x, y, z, w = 0.58, h = 0.39) {
   soft(M.dark, x, y, z, w, h, 0.055, 0.013);
   atlas(4, x, y, z + 0.031, w - 0.045, h - 0.045);
+}
+
+function tubeBetween(m, a, b, radius) {
+  const delta = b.map((n, i) => n - a[i]), length = Math.hypot(...delta), center = a.map((n, i) => (n + b[i]) / 2);
+  const p = C(m, 0, 0, 0, radius, length, 'y', 8);
+  transform(p, { rotX: Math.asin(delta[2] / length) * 180 / Math.PI,
+    rotZ: -Math.atan2(delta[0], delta[1]) * 180 / Math.PI, move: center });
 }
 
 function worktable(x, z, width = 1.5, top = 0.98) {
@@ -165,6 +175,12 @@ function common(row, c, kind) {
   }
   // A safety placard fixed to the rear wall, visible through the open room.
   atlas(5, left + 0.45, Math.min(c.top - 0.5, 2.3), back + 0.185, 0.32, 0.38);
+  // Small extinguisher on an actual side-wall bracket, beside the original entrance.
+  B(M.steel, left + 0.197, 0.4, front - 0.38, 0.034, 0.25, 0.11);
+  C(M.clay, left + 0.255, 0.4, front - 0.38, 0.065, 0.3, 'y', 8);
+  C(M.brass, left + 0.255, 0.565, front - 0.38, 0.023, 0.03, 'y', 8);
+  B(M.dark, left + 0.255, 0.592, front - 0.365, 0.035, 0.023, 0.1);
+  B(M.dark, left + 0.255, 0.465, front - 0.3, 0.018, 0.25, 0.018);
 }
 
 function electronics(c) {
@@ -236,6 +252,7 @@ function fiber(c) {
   C(M.brass, 1.24, 0.58, 0.67, 0.3, 0.36, 'z', 12);
   for (const z of [0.478, 0.862]) C(M.steel, 1.24, 0.58, z, 0.335, 0.025, 'z', 12);
   C(M.dark, 1.24, 0.58, 0.887, 0.07, 0.025, 'z', 10);
+  tubeBetween(M.brass, [-0.947, 0.9, 0.1], [1.0, 0.73, 0.67], 0.009);
   for (const y of [1.48, 2.96, 4.18]) B(M.accent, c.cx + c.w / 2 + 0.005, y, c.z, 0.01, 0.02, c.d - 0.04);
   bench(1.2, 1.9, 1.15); plant(2.0, 1.01, 0.12, 0.75); bin(-0.35, 1.75);
 }
@@ -286,6 +303,15 @@ function exactSize(row) {
   for (const p of parts) {
     for (let i = 0; i < p.positions.length; i++) p.positions[i] = (p.positions[i] - offsets[i % 3]) * scales[i % 3];
     p.box = bounds(p.positions);
+  }
+  const groups = new Map();
+  for (const p of parts) if (p.aoGroup) {
+    if (!groups.has(p.aoGroup)) groups.set(p.aoGroup, []);
+    groups.get(p.aoGroup).push(p);
+  }
+  for (const group of groups.values()) {
+    const shared = bounds(group.flatMap(p => p.positions));
+    for (const p of group) p.box = shared;
   }
 }
 
