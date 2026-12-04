@@ -288,7 +288,14 @@ function shell(M, C, basic) {
 function portico(M, C, folk, row) {
   const front = C.z + C.wallD / 2, postZ = front + .55;
   const span = C.wallW * .78;
-  box(M.wall, 0, 3.05, front + .35, span, .2, 1.05);
+  const nameX = folk ? 1.72 : 0, nameW = folk ? 1.42 : 2.06;
+  const cutL = nameX - (nameW + .055) / 2, cutR = nameX + (nameW + .055) / 2;
+  for (const [l, r] of [[-span / 2, cutL], [cutR, span / 2]]) {
+    box(M.wall, (l + r) / 2, 3.05, front + .35, r - l, .2, 1.05);
+  }
+  // Recess the short section behind the sign by 35 mm: no coincident faces,
+  // and the original canopy retains its full width, overall depth and height.
+  box(M.wall, nameX, 3.05, front + .3325, nameW + .055, .2, 1.015);
   box(M.trim, 0, 2.962, front + .35, span, .024, 1.05);
   for (const t of [-.3, -.1, .1, .3]) {
     const x = C.wallW * t;
@@ -316,12 +323,11 @@ function portico(M, C, folk, row) {
   door(M, row.entrance.x, doorZ, '+z', { w: .88, h: 1.7 });
   for (const [y, dz, d] of [[.045, .21, .4], [.115, .09, .27]]) box(M.stone, 0, y, doorZ + dz, 1.03, .09, d);
   sign(M, 0, 2.575, front + .1, 1.7, .69, folk);
-  // The original wall sign remains; this second, single-line plaque reads from
-  // the street below the full-width canopy, including the folk roof's right bay.
-  const NF = facade(folk ? 1.72 : 0, 2.86, front + .73);
-  const nw = folk ? 1.42 : 2.06;
-  NF.b(M.wood, 0, 0, 0, nw + .055, .25, .06);
-  NF.label(M.atlas, [folk ? 262 : 6, 7, 244, 34], 0, 0, .034, nw, .195);
+  // Keep the original wall sign and add a readable, single-line canopy fascia.
+  // Its face ends exactly at the original canopy edge, 4 mm ahead of its board.
+  const NF = facade(nameX, 3.1, front + .875);
+  NF.b(M.wood, 0, 0, -.0195, nameW + .055, .25, .031);
+  NF.label(M.atlas, [folk ? 262 : 6, 7, 244, 34], 0, 0, 0, nameW, .195);
   for (const s of [-1, 1]) poster(M, s * 1.6, 1.82, front + .055, folk ? (s < 0 ? 2 : 3) : (s < 0 ? 0 : 1));
   bench(M, C.wallW / 2 - 1, front + .29, 1.1);
   pot(M, -C.wallW / 2 + .52, front + .3);

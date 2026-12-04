@@ -154,6 +154,32 @@ function bin(m, x, z) {
   cell(m.sign, CELLS.recycling, x, 0.33, z + 0.167, 0.27, 0.135);
 }
 
+function potteryDisplay(m, x, z) {
+  box(m.brick, x, 0.19, z, 0.35, 0.38, 0.33);
+  box(m.stone, x, 0.405, z, 0.40, 0.05, 0.38);
+  cylinder(m.exhibit, x, 0.46, z, 0.10, 0.06, tube);
+  cylinder(m.exhibit, x, 0.60, z, 0.155, 0.23, { ...tube, bevel: 0.02 });
+  cylinder(m.exhibit, x, 0.75, z, 0.075, 0.12, tube);
+  cylinder(m.brass, x, 0.815, z, 0.095, 0.025, tube);
+  box(m.accent, x, 0.20, z + 0.173, 0.29, 0.15, 0.016);
+  cell(m.art, [68, 99, 56, 19], x, 0.20, z + 0.185, 0.26, 0.11, '+z', 256, 256);
+}
+
+function bicycleRack(m, x, z) {
+  for (const dz of [-0.11, 0.11]) {
+    for (const dx of [-0.26, 0.26]) cylinder(m.metal, x + dx, 0.25, z + dz, 0.028, 0.5, { ...tube, seg: 6 });
+    cylinder(m.metal, x, 0.5, z + dz, 0.028, 0.55, { ...tube, axis: 'x', seg: 6 });
+  }
+}
+
+function timeline(m, x, y, back) {
+  face('-z', [x, y, back], () => {
+    box(m.accent, 0, 0, 0.025, 1.65, 0.72, 0.05);
+    cell(m.art, [2, 134, 252, 116], 0, 0, 0.055, 1.55, 0.64, '+z', 256, 256);
+    for (const dx of [-0.78, 0.78]) box(m.brass, dx, 0, 0.058, 0.025, 0.59, 0.018);
+  });
+}
+
 function windowLife(m, w, h, index = 0) {
   // Shallow interior silhouettes leave most of the original jade pane clear.
   for (const sx of [-1, 1]) box(m.trim, sx * (w / 2 - 0.05), 0.04, 0.009, 0.045, h - 0.13, 0.01);
@@ -283,6 +309,14 @@ function entrance(m, row, model, local, expanded) {
     box(m.stone, x, 0.075, z, 0.23, 0.15, 0.24);
     box(m.trim, x, 2.91, z, 0.23, 0.08, 0.24);
   }
+  if (model.canopy) {
+    // A small hanging nameboard is ahead of the four original posts. Its
+    // hangers meet the underside of the original canopy; its face is inset
+    // 6 mm from the existing depth limit, with no coincident sign surfaces.
+    const z = model.canopy.box.max[2] - 0.08;
+    plaque(m, local ? CELLS.local : CELLS.modern, [0, 2.70, z], 3.3, 0.38, '+z', 0.07);
+    for (const x of [-1.20, 1.20]) box(m.brass, x, 2.92, z + 0.04, 0.035, 0.08, 0.05);
+  }
   for (const p of model.doors) {
     const [x, y, z] = center(p), sz = dimensions(p);
     // Small door transom, a push bar, and a mounted door light.
@@ -302,18 +336,27 @@ function entrance(m, row, model, local, expanded) {
   bench(m, b.max[0] - 0.72, front + 0.28, 1.16);
   bin(m, b.min[0] + 0.28, front + 0.24);
   if (local && expanded) {
-    pot(m, -1.31, row.d / 2 - 0.55, 0.85);
-    pot(m, 1.31, row.d / 2 - 0.55, 0.85);
+    pot(m, -1.31, row.d / 2 - 0.44, 0.85);
+    pot(m, 1.31, row.d / 2 - 0.44, 0.85);
     // A real shallow threshold meets the retained vestibule door.
     box(m.stone, 0, 0.08, row.d / 2 - 0.18, 1.08, 0.16, 0.29);
   } else {
     pot(m, -1.02, front + 0.42, 0.8);
     pot(m, 1.02, front + 0.42, 0.8);
   }
+  if (local) {
+    potteryDisplay(m, expanded ? -2.35 : -2.98, front + 0.38);
+    if (model.vestibule) {
+      for (const x of [-1.55, -1.10, 1.10, 1.55]) {
+        const z = frontSurface(model.vestibule, x, 1.50);
+        box(m.trim, x, 1.50, z + 0.009, 0.04, 1.95, 0.028);
+      }
+    }
+  } else bicycleRack(m, b.min[0] + 0.95, front + 0.47);
   if (!local && expanded) {
     // The original long gabled entrance cover keeps its exact width, slopes
     // and length; square posts now support its street end.
-    for (const x of [-0.49, 0.49]) for (const z of [2.35, 4.02]) {
+    for (const x of [-0.49, 0.49]) for (const z of [4.02]) {
       box(m.trim, x, 1.57, z, 0.15, 2.84, 0.16);
       box(m.stone, x, 0.075, z, 0.23, 0.15, 0.24);
       box(m.trim, x, 3.015, z, 0.20, 0.05, 0.21);
@@ -337,6 +380,7 @@ export async function museum(row, local) {
   }
   exhibition(m, local ? 0 : 2, b.min[0], 1.60, (front + back) / 2, '-x', 0.78, 1.50);
   serviceDoor(m, back);
+  if (!local) timeline(m, -0.98, 2.77, back);
   ac(m, 1.15, 2.50, back);
   pipe(m, b.min[0] + 0.12, back, expanded ? 3.70 : 3.34);
   pipe(m, b.max[0] - 0.12, back, expanded ? 3.70 : 3.34);
