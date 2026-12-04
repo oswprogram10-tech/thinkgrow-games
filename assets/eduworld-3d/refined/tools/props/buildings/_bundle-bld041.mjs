@@ -252,11 +252,10 @@ function rearRoofUnits(row, c, config) {
 function shelfAndCartons(row, c, config) {
   const x = config.rackX, z = row.entrance.z + config.rackZ, w = 2.36, depth = 0.93;
   const levels = [0.34, 1.13, 1.92];
-  B(M.floor, x, 0.205, z - 0.10, w + 0.10, 0.17, depth + 0.12);
   for (const dx of [-w / 2 + 0.07, w / 2 - 0.07]) {
-    B(M.machine2, x + dx, 1.34, z - 0.035, 0.11, 2.44, 0.12);
-    B(M.roofLine, x + dx, 1.34, z + 0.04, 0.14, 2.44, 0.055);
-    B(M.trim, x + dx, 1.34, z + depth / 2 + 0.015, 0.16, 2.44, 0.045);
+    B(M.machine2, x + dx, 1.37, z - 0.035, 0.11, 2.38, 0.12);
+    B(M.roofLine, x + dx, 1.37, z + 0.04, 0.14, 2.38, 0.055);
+    B(M.trim, x + dx, 1.37, z + depth / 2 + 0.015, 0.16, 2.38, 0.045);
   }
   for (let tier = 0; tier < levels.length; tier++) {
     const y = levels[tier];
@@ -329,8 +328,8 @@ function deviceAssembly(row, c, config) {
     B(M.roofLine, x + dx, 1.48, z + 0.235, 0.19, 0.82, 0.035);
     B(M.paper, x + dx, 0.45, z + 0.05, 0.43, 0.40, 0.62);
   }
-  B(M.machine, x, 2.42, z - 0.04, 2.40, 0.17, 0.64);
-  B(M.metal, x, 2.53, z - 0.04, 2.12, 0.055, 0.72);
+  B(M.machine, x, 2.30, z - 0.04, 2.40, 0.16, 0.64);
+  B(M.metal, x, 2.41, z - 0.04, 2.12, 0.055, 0.72);
   for (let i = 0; i < 4; i++) {
     const bx = x - 0.63 + i * 0.42;
     B(M.paper, bx, 1.05, z + 0.07, 0.30, 0.36, 0.33);
@@ -341,7 +340,7 @@ function deviceAssembly(row, c, config) {
   }
   // Precision camera heads and a suspended inspection lamp hang from the original machine frame.
   for (const dx of [-0.64, 0, 0.64]) {
-    B(M.metal, x + dx, 2.22, z - 0.04, 0.045, 0.43, 0.045);
+    B(M.metal, x + dx, 2.05, z - 0.04, 0.045, 0.35, 0.045);
     B(M.dark, x + dx, 2.00, z + 0.12, 0.19, 0.16, 0.18);
     B(M.light, x + dx, 1.91, z + 0.12, 0.15, 0.025, 0.15);
   }
