@@ -260,7 +260,7 @@ function streets(C, id) {
 }
 
 function dispatchClock(C) {
-  const x = C + .828, y = 2.67, z = -2.195;
+  const x = C + .828, y = 2.67, z = -2.201;
   cylinder(M.accent, x, y, z, .225, .105, { seg: 16, axis: 'z', res: 3 });
   cylinder(M.ivory, x, y, z + .057, .193, .018, { seg: 16, axis: 'z', res: 3 });
   for (const [dx, dy, w, h] of [[0, .155, .018, .038], [0, -.155, .018, .038], [-.155, 0, .038, .018], [.155, 0, .038, .018]]) {

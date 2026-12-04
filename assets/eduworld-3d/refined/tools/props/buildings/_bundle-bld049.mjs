@@ -6,13 +6,13 @@ import { PALETTE, drawing, woodTexture, tileTexture } from '../../style.mjs';
 // loading deck, 108 mm equipment posts, and 35 mm window crossbars.
 const LOOKS = {
   419: { cx: 0.07545, back: -2.445, front: 2.155, bw: 7.2, wall: 3.12,
-    rooflight: true, wallColor: 'cream', accent: 'peach', title: 0, number: 8 },
+    rooflight: true, wallColor: 'sand', accent: 'peach', title: 0, number: 8 },
   420: { cx: 0.2381, back: -2.6618, front: 1.4382, bw: 9.6, wall: 4.22,
     wallColor: 'sand', accent: 'butter', title: 1, number: 9 },
   421: { cx: 0.1142, back: -2.445, front: 2.155, bw: 7.2, wall: 3.12,
-    rooflight: true, wallColor: 'cream', accent: 'sky', title: 2, number: 10 },
+    rooflight: true, wallColor: 'sand', accent: 'sky', title: 2, number: 10 },
   422: { cx: 0.2381, back: -2.195, front: 1.905, bw: 9.6, wall: 3.12,
-    wallColor: 'cream', accent: 'mint', title: 3, number: 11 },
+    wallColor: 'sand', accent: 'mint', title: 3, number: 11 },
 };
 
 const TITLES = ['반품 회수·검수센터', '대형화물 도로 중계기지',
@@ -370,6 +370,15 @@ function loadingDeck(row, c, k) {
   const stripe = allParts().at(-1); transform(stripe, { move: [0, 0, -0.008] });
   print(x, 0.65, row.d / 2 - 0.0005, 1.20, 0.18, 14);
   parcel(x - 0.72, 0.806, z, 0.54, 0.44, 0.54);
+  // Access stairs use the existing gap beside the deck, inside its front edge.
+  for (let step = 0; step < 3; step++) {
+    const width = 0.72 - step * 0.24, height = 0.20 + step * 0.20;
+    const sx = x - 1.705 - width / 2;
+    B('teal', sx, height / 2, z + 0.30, width, height, 0.66);
+    B('wood', sx, height + 0.012, z + 0.30, width, 0.024, 0.66);
+  }
+  for (const [dx, y] of [[-2.355, 0.63], [-1.775, 1.03]]) B('roof', x + dx, y, z + 0.66, 0.05, 0.84, 0.05);
+  k.rod('roof', [x - 2.355, 1.05, z + 0.66], [x - 1.775, 1.45, z + 0.66], 0.05);
 }
 
 function automatedStorage(c, k) {
@@ -411,7 +420,7 @@ function automatedStorage(c, k) {
 function neighborhood(c, k) {
   const { B, print, plant, bench } = k;
   const x = c.cx + 0.03, z = c.front - 0.35;
-  if (c.title !== 1) bench(x - 0.40, z);
+  if (c.title !== 1) bench(c.title === 3 ? c.cx - 1.95 : x - 0.40, z);
   plant(c.cx + (c.title === 1 ? 1.90 : 0.84), c.front - 0.30);
   plant(c.cx - c.bw / 2 + 0.42, c.front - 0.25);
   for (let i = 0; i < 2; i++) {
@@ -440,7 +449,8 @@ export default async function make(row) {
   if (id === 421) automatedStorage(c, k);
   if (id === 422) {
     k.bicycle(c.cx - 0.28, 0.89, { cargo: true, color: 'teal' });
-    k.parcel(c.cx + 0.13, 0.12, -0.55, 0.56, 0.42, 0.50, 3);
+    k.bicycle(c.cx + 0.40, -0.56, { color: 'gold' });
+    k.parcel(c.cx - 1.00, 0.12, -0.55, 0.56, 0.42, 0.50, 3);
     k.B('teal', c.cx - 0.30, 0.63, c.back + 0.27, 0.39, 1.02, 0.24);
     k.print(c.cx - 0.30, 0.82, c.back + 0.397, 0.33, 0.18, 13);
     k.rod('dark', [c.cx - 0.10, 0.77, c.back + 0.28], [c.cx + 0.18, 0.20, c.back + 0.55], 0.035);
