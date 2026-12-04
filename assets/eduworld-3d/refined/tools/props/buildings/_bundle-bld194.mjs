@@ -5,7 +5,7 @@ import { PALETTE as P, drawing, woodTexture, brickTexture, tileTexture } from '.
 
 const M = { wall: 0, trim: 1, slate: 2, canopy: 3, door: 4, glass: 5,
   wood: 6, brass: 7, dark: 8, metal: 9, pot: 10, leaf: 11, sign: 12,
-  display: 13, labels: 14, dado: 15, light: 16, accent: 17 };
+  display: 13, labels: 14, dado: 15, light: 16, accent: 17, masonry: 18 };
 const rgb = (c, k = 1) => [...c.map(v => v / 255 * k), 1];
 const soft = { seg: 1, res: 10 };
 const cyl = { seg: 8, res: 10 };
@@ -296,7 +296,7 @@ export default async function make(row) {
   const top = big ? 4.13 : 2.63, canopyY = big ? 2.15 : 1.95;
   const e = row.entrance;
 
-  box(M.trim, cx, .09, cz, bw + .15, .18, bd + .15);
+  box(M.masonry, cx, .09, cz, bw + .15, .18, bd + .15);
   box(M.wall, cx, (top + .18) / 2, cz, bw, top - .18, bd);
   // A low material band leaves the original broad, clear cream walls intact.
   box(M.dado, cx, .31, front + .012, bw, .25, .024, { uv: .9 });
@@ -312,12 +312,12 @@ export default async function make(row) {
   else {
     const rw = bw + .4, rd = bd + .4;
     box(M.slate, cx, 4.195, cz, rw, .13, rd);
-    for (const x of [cx - rw / 2, cx + rw / 2]) box(M.trim, x, 4.27, cz, .10, .28, rd);
-    for (const z of [cz - rd / 2, cz + rd / 2]) box(M.trim, cx, 4.27, z, rw, .28, .10);
+    for (const x of [cx - rw / 2, cx + rw / 2]) box(M.masonry, x, 4.27, cz, .10, .28, rd);
+    for (const z of [cz - rd / 2, cz + rd / 2]) box(M.masonry, cx, 4.27, z, rw, .28, .10);
     const roomW = bw * .36, roomD = bd * .55;
     const rx = cx - bw * .25, rz = cz - bd * .20;
-    box(M.trim, rx, 4.22, rz, roomW + .15, .16, roomD + .15);
-    box(M.trim, rx, 4.625, rz, roomW, .65, roomD);
+    box(M.masonry, rx, 4.22, rz, roomW + .15, .16, roomD + .15);
+    box(M.masonry, rx, 4.625, rz, roomW, .65, roomD);
     prism(M.slate, M.slate, rx, 4.95, rz, roomW + .4, roomD + .4, .70,
       { ridge: 'x', slab: .08, res: 10 });
     for (const z of [rz - (roomD + .4) / 2, rz + (roomD + .4) / 2])
@@ -407,7 +407,7 @@ export default async function make(row) {
   return {
     materials: [
       { name: 'Clear warm render', color: wall },
-      { name: 'Cream frames and stone', color: rgb(P.cream) },
+      { name: 'Original cream frames and stone', color: [.947, .871, .708, 1] },
       { name: 'Original dark slate', color: [.122, .178, .202, 1] },
       { name: big ? 'Original terracotta canopy' : 'Original leaf-green canopy', color: big ? [.485, .159, .089, 1] : [.283, .366, .181, 1] },
       { name: 'Deep saturated green joinery', color: bath ? [.115, .235, .255, 1] : [.138, .262, .227, 1] },
@@ -424,6 +424,7 @@ export default async function make(row) {
       { name: bath ? 'Glazed lower wall tiles' : 'Brick lower wall band', texture: 4 },
       { name: 'Warm entrance light', color: rgb(P.butter) },
       { name: 'Shop accent and folded towel', color: rgb(big ? P.lilac : P.sky, .85) },
+      { name: 'Clear cream podium, parapet and rooftop room', color: rgb(P.butter, .94) },
     ],
     textures: await texturesFor(bath),
     bake: { strength: .15 },
