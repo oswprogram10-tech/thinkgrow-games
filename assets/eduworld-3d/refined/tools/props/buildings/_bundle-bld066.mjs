@@ -102,13 +102,13 @@ function framedWindow(m, x, y, z, w, h, facing = '+z', display = null) {
     ? box(mat, x + normal, y + v, z - u, depth, b, a)
     : box(mat, x + u, y + v, z + normal, a, b, depth);
   for (const side of [-1, 1]) {
-    local(m.trim, side * (w / 2 + t / 2), 0, 0.02, t, h + 2 * t, 0.075);
-    local(m.trim, 0, side * (h / 2 + t / 2), 0.02, w, t, 0.075);
+    local(m.trim, side * (w / 2 + t / 2), 0, -0.0325, t, h + 2 * t, 0.075);
+    local(m.trim, 0, side * (h / 2 + t / 2), -0.0325, w, t, 0.075);
   }
   const pane = decal(m.glass, x, y, z, w, h, facing);
-  local(m.trim, 0, 0, 0.043, 0.035, h, 0.024);
-  local(m.trim, 0, -h * 0.045, 0.043, w, 0.035, 0.024);
-  local(m.trim, 0, -h / 2 - 0.075, 0.04, w + 0.22, 0.07, 0.19);
+  local(m.trim, 0, 0, 0.010, 0.035, h, 0.024);
+  local(m.trim, 0, -h * 0.045, 0.010, w, 0.035, 0.024);
+  local(m.trim, 0, -h / 2 - 0.075, -0.020, w + 0.22, 0.07, 0.19);
   // Physical stock lives behind the opaque, original-colour glazing; the glass stays completely flat.
   if (display) {
     local(m.wood, 0, -h / 2 + 0.09, -0.17, w * 0.92, 0.045, 0.23);
@@ -197,6 +197,8 @@ function tailoringCounter(m, x, z, landmarkZ) {
   for (let i = 0; i < 3; i++) box([m.soft, m.detail, m.accent][i], x + 0.32, 0.84 + i * 0.045, z, 0.23, 0.04, 0.26);
   // Keep the original large, upright scissors on the front of the work counter.
   for (const side of [-1, 1]) {
+    box(m.brass, x + side * 0.105, 0.735, (z + 0.225 + landmarkZ - 0.025) / 2,
+      0.035, 0.045, landmarkZ - 0.025 - z - 0.225);
     ring(m.brass, x + side * 0.105, 0.80, landmarkZ - 0.025, 0.073, 0.022);
     const blade = box(m.trim, x - side * 0.022, 1.025, landmarkZ - 0.028, 0.045, 0.43, 0.026);
     transform(blade, { rotZ: side * 27, about: [x - side * 0.022, 1.025, landmarkZ - 0.028] });
@@ -217,8 +219,11 @@ function porch(m, cx, wallZ, doorZ, canopyBottom) {
     box(m.glass, cx + side * 0.4075, (floor + 0.40 + top - 0.07) / 2, (wallZ + doorZ) / 2,
       0.024, top - floor - 0.47, extension - 0.06);
   }
-  box(m.accent, cx, floor + 0.24, doorZ - 0.028, 0.72, 0.48, 0.05);
-  box(m.glass, cx, (floor + 0.48 + top - 0.065) / 2, doorZ - 0.019, 0.72, top - floor - 0.545, 0.026);
+  // Front of the door itself lies exactly on the catalog entrance plane, facing +z.
+  box(m.accent, cx, floor + 0.24, doorZ - 0.025, 0.72, 0.48, 0.05);
+  box(m.glass, cx, (floor + 0.48 + top - 0.065) / 2, doorZ - 0.013, 0.72, top - floor - 0.545, 0.026);
+  for (const side of [-1, 1]) box(m.accent, cx + side * 0.3675, (floor + top - 0.065) / 2,
+    doorZ - 0.015, 0.015, top - floor - 0.065, 0.030);
   box(m.trim, cx, top - 0.0325, doorZ - 0.026, width, 0.065, 0.075);
   box(m.trim, cx, floor + 0.48, doorZ + 0.003, 0.72, 0.045, 0.035);
   for (const dx of [-0.29, 0.29]) box(m.brass, cx + dx, 0.98, doorZ + 0.035, 0.025, 0.28, 0.035);
@@ -285,17 +290,19 @@ export async function makeShop(row, kind) {
   const frontCuts = [...frontWindows, ...upperWindows].map((p) => ({ x: p.x, w: p.w + 0.13, y0: p.y - p.h / 2 - 0.065, y1: p.y + p.h / 2 + 0.065 }));
   frontCuts.push({ x: row.entrance.x - cx, w: 0.88, y0: 0.18, y1: 1.94 });
   wall(m.wall, cx, front - 0.06, bw, 0.18, eave, frontCuts);
-  for (const p of [...frontWindows, ...upperWindows]) framedWindow(m, cx + p.x, p.y, front + 0.092, p.w, p.h, '+z', kind);
+  for (const p of [...frontWindows, ...upperWindows]) framedWindow(m, cx + p.x, p.y, front + 0.070, p.w, p.h, '+z', kind);
 
   const sideWindows = [-0.27, 0.22].map((f) => ({ x: bd * f, w: 0.65, y0: 0.65, y1: 1.63 }));
   wall(m.wall, right - 0.06, cz, bd, 0.18, eave, sideWindows.map((p) => ({ ...p, w: 0.78 })), '+x');
-  for (const p of sideWindows) framedWindow(m, right + 0.092, 1.14, cz + p.x, 0.65, 0.85, '+x', kind);
+  for (const p of sideWindows) framedWindow(m, right + 0.070, 1.14, cz + p.x, 0.65, 0.85, '+x', kind);
   box(m.wall, left + 0.06, (0.18 + eave) / 2, cz, 0.12, eave - 0.18, bd);
   box(m.wall, cx, (0.18 + eave) / 2, back + 0.06, bw, eave - 0.18, 0.12);
   for (const x of [left + 0.045, right - 0.045]) box(m.trim, x, (0.18 + eave) / 2, front + 0.008, 0.09, eave - 0.18, 0.03);
   // Front and rear drainpipes meet the gutters, with wall clips and a ground elbow.
   for (const [x, z] of [[right - 0.14, back - 0.06], [left + 0.13, front + 0.04]]) {
     cylinder(m.accent, x, eave / 2, z, 0.035, eave - 0.08, { seg: 8, res: 5 });
+    const gutterZ = z < cz ? back - 0.20 : front + 0.20;
+    box(m.accent, x, eave - 0.025, (z + gutterZ) / 2, 0.07, 0.07, Math.abs(gutterZ - z) + 0.07);
     for (const y of [0.35, 1.65, ...(expanded ? [3.35] : [])]) box(m.hardware, x, y, z, 0.09, 0.025, 0.09);
     box(m.accent, x, 0.065, z + 0.045, 0.07, 0.07, 0.12);
   }
@@ -330,6 +337,7 @@ export async function makeShop(row, kind) {
   porch(m, row.entrance.x, front, row.entrance.z, canopy);
   rearDoor(m, cx - bw * 0.29, back);
   airConditioner(m, cx + bw * 0.25, expanded ? 2.85 : 2.08, back);
+  box(m.accent, row.entrance.x + 0.59, 1.71, front + 0.007, 0.27, 0.145, 0.014);
   atlas(m.atlas, row.entrance.x + 0.59, 1.71, front + 0.018, 0.25, 0.125, [laundry ? 0 : 128, 384, 128, 64]);
 
   const counterX = cx - bw * 0.32, counterZ = front + 0.58;
@@ -343,9 +351,9 @@ export async function makeShop(row, kind) {
   atlas(m.atlas, right + 0.069, 1.76, cz - 0.02, 0.35, 0.48, [laundry ? 128 : 256, 256, 128, 128], '+x');
   for (let i = 0; i < 2; i++) {
     const x = cx + bw * 0.36 + (i - 0.5) * 0.28;
-    box(i ? m.soft : m.accent, x, 0.22, back + 0.16, 0.24, 0.44, 0.24);
-    box(m.hardware, x, 0.45, back + 0.16, 0.25, 0.04, 0.25);
-    atlas(m.atlas, x, 0.28, back + 0.034, 0.20, 0.06, [0, 448, 256, 64], '-z');
+    box(i ? m.soft : m.accent, x, 0.22, back - 0.12, 0.24, 0.44, 0.22);
+    box(m.hardware, x, 0.45, back - 0.12, 0.25, 0.04, 0.23);
+    atlas(m.atlas, x, 0.28, back - 0.234, 0.20, 0.06, [0, 448, 256, 64], '-z');
   }
 
   if (!expanded) {
@@ -362,7 +370,7 @@ export async function makeShop(row, kind) {
     const rx = cx - bw * 0.25, rz = cz - bd * 0.20, rw = bw * 0.36, rd = bd * 0.55;
     box(m.stone, rx, 4.22, rz, rw + 0.15, 0.16, rd + 0.15);
     box(m.inner, rx, 4.625, rz, rw, 0.65, rd);
-    prism(m.roof, m.inner, rx, 4.95, rz, rw + 0.40, rd + 0.40, 0.70, { ridge: 'x', slab: 0.08, uv: 1.8, res: 0 });
+    prism(m.roof, m.roofEdge, rx, 4.95, rz, rw + 0.40, rd + 0.40, 0.70, { ridge: 'x', slab: 0.08, uv: 1.8, res: 0 });
     for (const z of [rz - (rd + 0.49) / 2, rz + (rd + 0.49) / 2]) box(m.roofEdge, rx, 4.90, z, rw + 0.40, 0.12, 0.09);
     roundedBox(m.roofEdge, rx, row.h - 0.05, rz, rw + 0.40, 0.10, 0.10, 0.015, { seg: 1, res: 4 });
     box(m.accent, rx + rw * 0.15, 4.59, rz + rd / 2 + 0.012, 0.36, 0.49, 0.024);
@@ -375,6 +383,16 @@ export async function makeShop(row, kind) {
     box(m.trim, tx + 0.28, 4.57, tz + 0.28, 0.045, 0.66, 0.045);
     plant(m, cx + bw * 0.25, front - 0.12, { y: 4.26, small: true, flowers: true });
     plant(m, cx + bw * 0.37, front - 0.12, { y: 4.26, small: true });
+    // Small roof-mounted drying rail stays below the existing rooftop room, clear of its roof.
+    const lineX = cx + bw * 0.23, lineZ = front - 0.51, lineW = Math.min(1.12, bw * 0.23);
+    for (const side of [-1, 1]) box(m.hardware, lineX + side * lineW / 2, 4.585, lineZ, 0.035, 0.65, 0.035);
+    box(m.steel, lineX, 4.905, lineZ, lineW + 0.04, 0.025, 0.025);
+    for (let i = 0; i < 2; i++) {
+      const x = lineX + (i - 0.5) * 0.42, clothH = laundry ? 0.32 : 0.42;
+      box(i ? m.soft : m.detail, x, 4.88 - clothH / 2, lineZ, 0.29, clothH, 0.018);
+      box(m.trim, x, 4.88 - clothH + 0.025, lineZ + 0.011, 0.28, 0.025, 0.006);
+      for (const dx of [-0.10, 0.10]) box(m.brass, x + dx, 4.887, lineZ, 0.025, 0.055, 0.035);
+    }
   }
-  return { materials, textures: await sharedTextures() };
+  return { materials, textures: await sharedTextures(), bake: { strength: 0.15 } };
 }

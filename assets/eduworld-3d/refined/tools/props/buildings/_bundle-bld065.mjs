@@ -97,6 +97,13 @@ function acUnit(mat, x, y, z, facing = '+z') {
   for (let i = -2; i <= 2; i++) box(mat.metal, x + i * 0.06, y, z + (facing === '+z' ? 0.144 : -0.144), 0.018, 0.20, 0.01);
 }
 
+function streetBin(mat, x, z, floor = 0.16) {
+  soft(M.dark, x, floor + 0.28, z, 0.34, 0.54, 0.31, 0.025);
+  box(M.cream, x, floor + 0.565, z, 0.38, 0.045, 0.34);
+  box(M.dark, x, floor + 0.42, z + 0.163, 0.17, 0.052, 0.015);
+  box(M.metal, x, floor + 0.62, z, 0.22, 0.035, 0.09);
+}
+
 function door(row, mat, name, opts = {}) {
   const x = row.entrance.x, z = row.entrance.z, width = opts.width || 0.95;
   // All four supplied entrances face +z. The outer door plane is exactly on
@@ -127,7 +134,10 @@ function sharedMaterials(name) {
     glassTexture({ tint: [94, 157, 173], curtain: [224, 235, 228], size: 128, seed: 651 }),
     paintTexture(PALETTE.cream, { size: 128, seed: 652, chips: 0.985 }),
     metalTexture(PALETTE.steel, { size: 64, seed: 653 }),
-    labelTexture([{ text: name, size: name.length > 8 ? 29 : 36, color: '#385a68' }], {
+    labelTexture([
+      { text: name, size: name.length > 8 ? 29 : 36, color: '#385a68' },
+      { text: '마천루로 12-3', size: 16, color: '#647b78' },
+    ], {
       width: 420, height: 110, paper: '#f8f4e8', border: '#78b2b0', out: [256, 72],
     }),
     roofTexture([132, 171, 133], { size: 128, rows: 8, seed: 654 }),
@@ -136,10 +146,23 @@ function sharedMaterials(name) {
 
 function base(mat, row) { box(M.cream, 0, 0.08, 0, row.w, 0.16, row.d); }
 
+function ovalCylinder(material, cx, cy, cz, rx, rz, length, segments = 32) {
+  const p = cylinder(material, cx, cy, cz, 1, length, { seg: segments, res: 3.6 });
+  for (let i = 0; i < p.positions.length; i += 3) {
+    p.positions[i] = cx + (p.positions[i] - cx) * rx;
+    p.positions[i + 2] = cz + (p.positions[i + 2] - cz) * rz;
+    const nx = p.normals[i], nz = p.normals[i + 2], n = Math.hypot(nx / rx, nz / rz) || 1;
+    p.normals[i] = (nx / rx) / n;
+    p.normals[i + 2] = (nz / rz) / n;
+  }
+  p.box = bounds(p.positions);
+  return p;
+}
+
 function build21(row, mat) {
   base(mat, row);
   const tiers = [
-    [-0.70, 0.30, 4.10, 4.20], [0.50, -0.40, 4.60, 4.60], [-0.20, 0.70, 5.10, 3.80], [0.80, 0.20, 4.10, 4.20],
+    [-0.70, 0.765, 4.10, 4.20], [0.50, -0.40, 4.60, 4.60], [-0.20, 0.70, 5.10, 3.80], [0.80, 0.20, 4.10, 4.20],
     [-0.90, -0.50, 4.60, 4.60], [0.40, 0.80, 5.10, 3.80], [0.90, -0.40, 4.10, 4.20], [-0.50, -0.80, 4.60, 4.60],
     [0.00, 0.40, 5.10, 3.80], [-0.90, 0.30, 4.10, 4.20], [0.70, -0.70, 4.60, 4.60], [-0.30, 0.80, 5.10, 3.80],
     [0.80, 0.10, 4.10, 4.20], [-0.40, -0.50, 4.60, 4.60],
@@ -159,7 +182,6 @@ function build21(row, mat) {
   box(M.wall, 0, 24.70, 0, 2.30, 1.00, 2.30);
   box(M.cream, 0, 25.31, 0, 2.55, 0.10, 2.55);
   door(row, mat, '56 레너드 스트리트', { width: 0.86, signWidth: 1.68 });
-  frontLabel(M.sign, 0, 2.78, 2.875, 1.70, 0.38);
   acUnit(mat, -1.75, 1.28, 2.70);
   box(M.metal, 2.18, 2.20, 2.36, 0.055, 2.0, 0.055);
   for (const y of [0.62, 1.42, 2.20]) box(M.metal, 2.18, y, 2.36, 0.16, 0.045, 0.09);
@@ -167,6 +189,7 @@ function build21(row, mat) {
   cylinder(M.metal, 0.90, 25.08, 0.32, 0.13, 0.28, { seg: 10, res: 0.1 });
   plant(mat, -2.70, 2.78, 0.16, 0.9);
   bench(mat, 2.32, 2.70, 0.16, 0.95);
+  streetBin(mat, 3.10, -2.85);
 }
 
 function towerPoint(tower, y) {
@@ -198,12 +221,20 @@ function build22(row, mat) {
   soft(M.cream, 0, 14.39, -0.46, 14.20, 0.48, 4.28, 0.42);
   soft(M.roof, 0, 14.67, -0.46, 13.60, 0.14, 3.48, 0.34);
   box(M.cream, 0, 14.78, -0.46, 12.80, 0.07, 0.24);
+  // A transparent entry vestibule bridges the setback between the central
+  // tower and the specified street-side door.
+  box(M.glass, 0, 1.18, 1.34, 1.48, 2.04, 1.70);
+  for (const x of [-0.78, 0.78]) box(M.cream, x, 1.18, 1.34, 0.07, 2.10, 1.72);
   door(row, mat, '마리나 베이 샌즈', { width: 1.00, signWidth: 1.86 });
-  frontLabel(M.sign, 0, 2.62, 2.21, 2.10, 0.40);
   acUnit(mat, -5.05, 1.20, 0.18);
   plant(mat, -5.45, 2.36, 0.16, 1.0);
   bench(mat, 5.30, 2.30, 0.16, 1.0);
   for (const x of [-5.55, 5.55]) box(M.metal, x, 0.86, 0.98, 0.06, 1.40, 0.06);
+  for (const x of [-5.65, 5.65]) {
+    box(M.cream, x, 14.7725, -0.45, 0.34, 0.065, 0.34);
+    box(M.dark, x, 14.8075, -0.45, 0.40, 0.015, 0.40);
+  }
+  streetBin(mat, 6.35, -2.65);
 }
 
 function legFront(t, y) {
@@ -236,7 +267,17 @@ function build23(row, mat) {
     box(M.glass, x, 20.62, 2.14, 0.82, 2.15, 0.045, { uv: 0.9 });
     box(M.cream, x, 20.62, 2.18, 0.055, 2.26, 0.055);
   }
+  // The original's roof-side diagonal accents are slim, separate members on
+  // the front face of the bridge, rather than a solid replacement canopy.
+  for (let i = 0; i < 7; i++) {
+    const x0 = -3.00 + i * 0.98, x1 = x0 + (i % 2 ? -0.62 : 0.62);
+    beam(M.cream, [x0, 18.86, 2.17], [x1, 22.82, 1.96], 0.052, 0.062);
+  }
   box(M.cream, 0, 22.9891, 0, 6.25, 0.074, 3.86);
+  // The right-side catalog entrance is reached through a short glass lobby
+  // attached directly to the nearest tower face.
+  box(M.glass, 3.25, 1.18, 2.97, 1.55, 2.04, 0.47);
+  for (const x of [2.44, 4.06]) box(M.cream, x, 1.18, 2.97, 0.07, 2.10, 0.49);
   door(row, mat, 'CCTV 본사', { width: 1.02, signWidth: 1.60 });
   frontLabel(M.sign, 0, 21.82, 2.18, 2.10, 0.40);
   acUnit(mat, 2.20, 1.35, 2.75);
@@ -244,29 +285,33 @@ function build23(row, mat) {
   for (const y of [0.60, 1.34, 2.08]) box(M.metal, -2.10, y, -0.02, 0.15, 0.045, 0.08);
   plant(mat, 2.42, 3.28, 0.16, 0.88);
   bench(mat, -2.55, 3.16, 0.16, 0.92);
+  for (const x of [-2.68, 2.68]) {
+    box(M.cream, x, 22.81, -1.72, 0.34, 0.282, 0.38);
+    box(M.dark, x, 22.96, -1.72, 0.40, 0.018, 0.43);
+  }
+  streetBin(mat, -4.78, -2.72);
 }
 
 function build24(row, mat) {
   base(mat, row);
-  const panels = [];
-  for (let i = 0; i < 9; i++) {
-    const x = -4.10 + i * 1.025;
-    const z = 1.25 - 0.52 * (Math.abs(x) / 4.10) ** 1.45;
-    const p = box(M.wall, x, 11.50, z, 1.08, 22.40, 2.04, { uv: 2.4 });
-    transform(p, { rotY: x * 2.4, about: [x, 11.50, z] });
-    panels.push({ x, z, p });
-    // Clean glass bays and modest cream floor lines retain the source's smooth skin.
-    for (let floor = 0; floor < 6; floor++) {
-      const y = 1.45 + floor * 3.35;
-      const angle = x * 2.4 * Math.PI / 180;
-      const front = z + 1.03 * Math.cos(angle) + 0.54 * Math.sin(Math.abs(angle));
-      const pane = box(M.glass, x, y, front + 0.022, 0.72, 1.66, 0.035, { uv: 1.2 });
-      transform(pane, { rotY: x * 2.4, about: [x, y, front] });
-      const sill = box(M.cream, x, y - 0.91, front + 0.036, 0.78, 0.045, 0.06);
-      transform(sill, { rotY: x * 2.4, about: [x, y - 0.91, front] });
+  // The source is a single narrow, bowed glass sail.  An elliptical shell
+  // retains its long curved face rather than breaking it into flat towers.
+  ovalCylinder(M.wall, 0, 11.68, 0, 4.60, 1.70, 23.04, 32);
+  for (let floor = 0; floor < 7; floor++) {
+    const y = 1.35 + floor * 3.18;
+    for (let col = -3; col <= 3; col++) {
+      const x = col * 0.96, z = 1.70 * Math.sqrt(Math.max(0, 1 - (x / 4.60) ** 2));
+      box(M.glass, x, y, z + 0.032, 0.70, 1.36, 0.035, { uv: 1.1 });
+      for (const dx of [-0.365, 0.365]) box(M.cream, x + dx, y, z + 0.058, 0.035, 1.44, 0.04);
+      box(M.cream, x, y - 0.72, z + 0.058, 0.75, 0.04, 0.04);
     }
   }
-  // Rear bow trusses are intentionally separate from the curved glazed wall.
+  // A few clean ribbon joints follow the bow on the otherwise uninterrupted back.
+  for (const x of [-3.45, -2.30, -1.15, 0, 1.15, 2.30, 3.45]) {
+    const z = -1.70 * Math.sqrt(Math.max(0, 1 - (x / 4.60) ** 2));
+    box(M.cream, x, 11.65, z - 0.028, 0.035, 22.60, 0.045);
+  }
+  // Rear bow trusses stay separate from the curved glazed wall.
   for (const side of [-1, 1]) {
     const edge = side * 4.55, z = -0.40;
     box(M.cream, edge, 11.50, z, 0.11, 22.30, 0.11);
@@ -275,16 +320,27 @@ function build24(row, mat) {
       beam(M.cream, [edge - side * 0.27, low, z], [edge + side * 0.27, high, z], 0.075, 0.075);
       beam(M.cream, [edge + side * 0.27, low, z + 0.01], [edge - side * 0.27, high, z + 0.01], 0.075, 0.075);
     }
+    const xA = side * 3.75, xB = side * 4.48;
+    const back = (x) => -1.70 * Math.sqrt(Math.max(0, 1 - (x / 4.60) ** 2)) - 0.045;
+    for (let bay = 0; bay < 6; bay++) {
+      const low = 0.36 + bay * 3.72, high = low + 3.72;
+      beam(M.cream, [xA, low, back(xA)], [xB, high, back(xB)], 0.055, 0.06);
+      beam(M.cream, [xB, low, back(xB)], [xA, high, back(xA)], 0.055, 0.06);
+    }
   }
-  box(M.cream, 0, 23.11, 0.80, 9.20, 0.18, 2.55);
-  box(M.roof, 0, 23.1825, 0.80, 8.82, 0.035, 2.15);
+  // Make the top finish echo the original narrow oval roof garden.
+  ovalCylinder(M.cream, 0, 23.08, 0, 4.55, 1.62, 0.24, 32);
+  ovalCylinder(M.roof, 0, 23.1825, 0, 4.15, 1.35, 0.035, 32);
+  // A small glass foyer projects from the curved front to the catalog door.
+  box(M.glass, 0, 1.18, 2.08, 1.58, 2.04, 1.10);
+  for (const x of [-0.83, 0.83]) box(M.cream, x, 1.18, 2.08, 0.07, 2.10, 1.12);
   door(row, mat, '더 보우', { width: 1.03, signWidth: 1.58 });
-  frontLabel(M.sign, 0, 2.77, 2.58, 1.95, 0.39);
   acUnit(mat, 4.35, 1.25, 0.62);
   box(M.metal, -4.40, 2.0, -0.24, 0.06, 3.4, 0.06);
   for (const y of [0.68, 1.50, 2.30]) box(M.metal, -4.40, y, -0.24, 0.16, 0.045, 0.08);
   plant(mat, 3.90, 2.65, 0.16, 0.9);
   bench(mat, -3.78, 2.63, 0.16, 0.92);
+  streetBin(mat, 4.48, -2.65);
 }
 
 export default async function make(row) {
@@ -308,5 +364,5 @@ export default async function make(row) {
   else if (number === 22) build22(row, mat);
   else if (number === 23) build23(row, mat);
   else build24(row, mat);
-  return { materials, textures, bake: { strength: 0.28 } };
+  return { materials, textures, bake: { strength: 0.15 } };
 }

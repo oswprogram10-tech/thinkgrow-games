@@ -1,0 +1,8 @@
+{
+ "model:ew3d-landmark-sky-18-v1": {
+  "file": "ew3d-landmark-sky-18-v1.glb",
+  "refines": "6842e3d4f2fb9ea46f05422d1ff250e3cf34cba260b892a82ee96d25cef75a34",
+  "role": "building",
+  "path": "assets/library/buildings/landmarks-64/SKY-18/ew3d-landmark-sky-18-v1.glb"
+ }
+}
