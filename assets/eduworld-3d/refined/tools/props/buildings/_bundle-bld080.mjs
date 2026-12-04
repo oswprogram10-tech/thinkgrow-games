@@ -61,7 +61,7 @@ function shell(row, M, expanded) {
   const { parts } = source(row), floor = parts[0], back = parts[1];
   const g = { cx: floor.center[0], cz: floor.center[2], fw: floor.size[0], fd: floor.size[2],
     left: floor.box.min[0], right: floor.box.max[0], front: parts[4].center[2],
-    back: back.box.min[2], insideBack: back.box.max[2], top: expanded ? 3.83 : 3.33 };
+    back: back.box.min[2], insideBack: back.box.max[2], top: expanded ? 3.83 : 3.33, panes: [] };
   // Remove only the old flat sign glyphs, inset door leaf and its inlay/knob.
   // The differently coloured roof strips partition the source roof surface;
   // keep every strip, with its original vertices and normals.
@@ -70,6 +70,7 @@ function shell(row, M, expanded) {
     const oldSign = Math.abs(x - g.cx) < 0.3 && y > 3 && z > g.front + 0.15 && (w < 1.8 || p.material === 2);
     const oldDoor = p.material === 1 && Math.abs(x - row.entrance.x) < 0.35 && y < 2 && z > row.entrance.z - 0.12;
     if (oldSign || oldDoor) continue;
+    if (p.material === 2 && p.color[0] < 0.5) g.panes.push(p);
     if (p.material === 0) {
       if (Math.abs(p.color[0] - 0.57758) < 0.01) p.material = h < 0.2 ? M.sand : M.wood;
       else if (p.color[0] > 0.92) p.material = M.trim;
@@ -79,7 +80,7 @@ function shell(row, M, expanded) {
     else p.material = M.glass;
     // The hanji original includes one small tool block, kept in place on the
     // finished floor rather than partly intersecting the structural slab.
-    if (h > 0.3 && h < 0.33 && w < 0.18 && y < 0.2) transform(p, { move: [0, F, 0] });
+    if (h > 0.3 && h < 0.33 && w < 0.18 && y < 0.2) transform(p, { move: [0, F, 0.125] });
     delete p.colors;
     allParts().push(p);
   }
@@ -143,6 +144,26 @@ function signage(row, M, g, craft, expanded) {
     box(M.dark, g.cx + dx, y + 0.42, z - 0.02, 0.18, 0.05, 0.10);
     box(M.light, g.cx + dx, y + 0.389, z - 0.02, 0.14, 0.012, 0.07);
   }
+  for (const [i, dx] of [-g.fw * 0.28, g.fw * 0.28].entries()) {
+    box(M.accent, g.cx + dx, g.top - 0.10, g.front + 0.126, 0.24, 0.20, 0.064);
+    tag(M, 9 + i, g.cx + dx, g.top - 0.10, g.front + 0.164, 0.21, 0.18);
+  }
+}
+
+function originalPaneDetails(M, g, row) {
+  // Keep the source panes flat and green. Small curtains and craft samples sit
+  // within their original deep framed reveals, 5–8 mm clear of the glass.
+  for (const p of g.panes) {
+    const side = p.size[0] < 0.04;
+    const facing = side ? (p.center[0] > row.entrance.x ? '+x' : '-x') : '-z';
+    const w = side ? p.size[2] : p.size[0], h = p.size[1], y = p.center[1];
+    const x = side ? (facing === '+x' ? p.box.max[0] + 0.005 : p.box.min[0] - 0.005) : p.center[0];
+    const z = side ? p.center[2] : p.box.min[2] - 0.005, start = allParts().length;
+    for (const dx of [-w * 0.39, w * 0.39]) decal(M.inside, dx, y + 0.01, 0, w * 0.10, h * 0.91, '+z');
+    decal(M.peach, -w * 0.22, y - h * 0.28, 0.002, w * 0.21, h * 0.15, '+z');
+    decal(M.lilac, w * 0.22, y - h * 0.27, 0.003, w * 0.18, h * 0.17, '+z');
+    for (const part of allParts().slice(start)) transform(part, { rotY: { '+x': 90, '-x': -90, '-z': 180 }[facing], move: [x, 0, z] });
+  }
 }
 
 function windowUnit(M, x, y, z, w, h, facing = '-z', items = true) {
@@ -201,14 +222,14 @@ function shelf(M, x, z, w = 1.55) {
   for (const y of [0.25, 0.82, 1.39, 1.98]) box(M.wood, x, y, z, w, 0.055, 0.38);
 }
 
-function basin(M, x, z, mat, w = 0.93, d = 0.75, top = 1.04) {
+function basin(M, x, z, mat, w = 0.93, d = 0.75, top = 1.04, legs = true) {
   // Separate sides and a visible liquid/pulp surface leave the vessel open.
   const bottom = top - 0.48;
   box(M.steel, x, bottom, z, w, 0.065, d);
   for (const dx of [-w / 2 + 0.035, w / 2 - 0.035]) box(M.steel, x + dx, (bottom + top) / 2, z, 0.07, top - bottom, d);
   for (const dz of [-d / 2 + 0.035, d / 2 - 0.035]) box(M.steel, x, (bottom + top) / 2, z + dz, w - 0.14, top - bottom, 0.07);
   box(mat, x, top - 0.075, z, w - 0.15, 0.016, d - 0.15);
-  for (const dx of [-w * 0.33, w * 0.33]) for (const dz of [-d * 0.3, d * 0.3]) box(M.accent, x + dx, (F + bottom - 0.033) / 2, z + dz, 0.06, bottom - 0.033 - F, 0.06);
+  if (legs) for (const dx of [-w * 0.33, w * 0.33]) for (const dz of [-d * 0.3, d * 0.3]) box(M.accent, x + dx, (F + bottom - 0.033) / 2, z + dz, 0.06, bottom - 0.033 - F, 0.06);
   return top;
 }
 
@@ -237,8 +258,12 @@ function dyeInterior(M, g, expanded) {
     for (const dx of [-0.10, 0.10]) box(M.brass, xx + dx, 2.225, rz + 0.04, 0.028, 0.075, 0.025);
   }
   // Low folding table keeps the open frontage readable beneath the hanging cloth.
-  table(M, right, z + 0.50, 1.60, 0.67, 0.86);
-  for (let i = 0; i < 3; i++) box([M.sky, M.peach, M.mint][i], right - 0.35 + i * 0.3, 0.89 + i * 0.012, z + 0.46, 0.46, 0.045, 0.42);
+  table(M, right, z + 0.30, 1.60, 0.67, 0.86);
+  for (let i = 0; i < 3; i++) {
+    const xx = right - 0.43 + i * 0.43, yy = 0.8825;
+    box([M.sky, M.peach, M.mint][i], xx, yy, z + 0.26, 0.39, 0.045, 0.42);
+    pattern(M, i, xx, yy + 0.026, z + 0.26, 0.36, 0.39, 'up');
+  }
   const sz = g.insideBack + 0.23;
   shelf(M, g.cx - 0.05, sz, 1.70);
   const colors = [M.navy, M.butter, M.pot, M.teal, M.lilac, M.peach];
@@ -250,10 +275,11 @@ function dyeInterior(M, g, expanded) {
   }
   tag(M, 7, g.cx + 0.05, 2.35, g.insideBack + 0.034, 1.06, 0.58);
   const sx = left, sz2 = g.insideBack + 0.39;
-  box(M.accent, sx, 0.58, sz2, 1.18, 0.77, 0.58);
-  basin(M, sx, sz2, M.glass, 1.23, 0.64, 1.02);
-  tube(M.brass, sx, 1.21, sz2 - 0.18, 0.022, 0.36);
-  tube(M.brass, sx, 1.39, sz2 - 0.09, 0.022, 0.18, 'z');
+  const cabinetTop = 1.02 - 0.48 - 0.0325;
+  box(M.accent, sx, (F + cabinetTop) / 2, sz2, 1.18, cabinetTop - F, 0.58);
+  basin(M, sx, sz2, M.glass, 1.23, 0.64, 1.02, false);
+  tube(M.brass, sx, 1.20, sz2 - 0.18, 0.022, 0.36);
+  tube(M.brass, sx, 1.38, sz2 - 0.09, 0.022, 0.18, 'z');
   tag(M, 13, sx, 1.82, g.insideBack + 0.034, 0.48, 0.35);
   if (expanded) {
     table(M, right, g.insideBack + 0.60, 1.45, 0.63, 0.95);
@@ -304,7 +330,7 @@ function hanjiInterior(M, g, expanded) {
     pattern(M, 4 + i, xx, 2.14, g.insideBack + 0.073, 0.54, 0.86);
   }
   // Preserve and refine the original small rear-floor tool box.
-  const tx = g.cx - g.fw * 0.34, tz = g.back + 0.135;
+  const tx = g.cx - g.fw * 0.34, tz = g.back + 0.260;
   box(M.brass, tx, F + 0.30, tz + 0.11, 0.11, 0.025, 0.018);
   if (expanded) {
     table(M, g.cx, g.insideBack + 0.60, 1.18, 0.62, 0.88);
@@ -391,6 +417,7 @@ export async function makeWorkshop(row, craft) {
   const { materials, M } = finishes(craft, expanded), g = shell(row, M, expanded);
   entrance(row, M, g, expanded, craft);
   signage(row, M, g, craft, expanded);
+  originalPaneDetails(M, g, row);
   if (craft === 'dye') dyeInterior(M, g, expanded); else hanjiInterior(M, g, expanded);
   services(row, M, g, expanded, craft);
   street(M, g, craft, expanded);

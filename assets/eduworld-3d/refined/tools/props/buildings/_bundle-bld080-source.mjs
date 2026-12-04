@@ -87,6 +87,11 @@ export function source(row) {
   return { glb, parts: geometry(glb).flatMap(components) };
 }
 
+function triangles(parts) {
+  return parts.flatMap(p => Array.from({ length: p.indices.length / 3 }, (_, i) =>
+    p.indices.slice(i * 3, i * 3 + 3).map(v => p.positions.slice(v * 3, v * 3 + 3).map(n => n.toFixed(5)).join(',')).sort().join('|')));
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const final = process.argv.includes('--final'), round = a => a.map(v => +v.toFixed(5));
   let shared;
@@ -109,17 +114,25 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const image of glb.json.images || []) {
       const view = glb.json.bufferViews[image.bufferView], bytes = glb.bin.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength);
       const meta = await sharp(bytes).metadata();
-      if (meta.width > 512 || meta.height > 256 || (meta.width > 256 && meta.width !== 512)) throw Error('Texture dimensions exceeded');
+      if (meta.width > 256 || meta.height > 256) throw Error('Texture dimensions exceeded');
       hashes.push(createHash('sha256').update(bytes).digest('hex'));
     }
     if (shared && JSON.stringify(shared) !== JSON.stringify(hashes)) throw Error('Bundle textures differ'); shared = hashes;
     const door = parts.find(p => glb.json.materials[p.material].name === 'Entrance door at catalog position');
     if (!door || Math.abs((door.box.min[0] + door.box.max[0]) / 2 - row.entrance.x) > 1e-5 ||
       Math.abs(door.box.max[2] - row.entrance.z) > 1e-5 || row.entrance.nx !== 0 || row.entrance.nz !== 1) throw Error('Entrance mismatch');
+    const original = source(row).parts;
+    const landmarks = original.filter(p => (p.center[1] > 3 && p.size[0] > row.w * 0.6) ||
+      (p.material === 0 && p.size[0] < 0.17 && p.size[1] > 3) || (p.material === 2 && p.color[0] < 0.5));
+    const actualTriangles = new Set(triangles(parts));
+    if (triangles(landmarks).some(t => !actualTriangles.has(t))) throw Error('Original roof, post, side wall or glazing geometry changed');
+    const glass = glb.json.materials.find(m => m.name === 'Original clean opaque green glass');
+    if (!glass || glass.alphaMode === 'BLEND' || glass.pbrMetallicRoughness.baseColorTexture ||
+      glass.pbrMetallicRoughness.baseColorFactor.some((v, i) => Math.abs(v - [0.3467040658, 0.6239603758, 0.5583403707, 1][i]) > 1e-8)) throw Error('Original clean glass changed');
     for (const p of parts) if (p.positions.some(v => !Number.isFinite(v)) || p.normals.some(v => !Number.isFinite(v)) ||
       p.indices.some(i => i < 0 || i >= p.positions.length / 3)) throw Error('Invalid geometry');
     const manifest = JSON.parse(readFileSync(`${REFINED}manifest/building-${row.short}.json`, 'utf8'));
     if (manifest[row.id]?.file !== `ew3d-${row.short}.glb` || manifest[row.id]?.path !== row.path) throw Error('Manifest mismatch');
   }
-  if (final) console.log('PASS: exact sizes, centered, floor y=0, entrance faces, budgets, shared textures, geometry, manifests.');
+  if (final) console.log('PASS: exact sizes, centered, floor y=0, entrance faces, original roof/post/wall/glass triangles, clean glazing, budgets, shared textures, valid geometry, manifests.');
 }

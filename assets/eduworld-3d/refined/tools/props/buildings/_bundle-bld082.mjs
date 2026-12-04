@@ -284,12 +284,17 @@ function cookingRoom(m, g) {
 function door(m, row, big, cooking) {
   const { x, z } = row.entrance, w = big ? 0.42 : 0.65, h = big ? 1.4 : 1.6;
   const surroundW = big ? 0.58 : 0.81;
-  box(m.wall, x, 0.18 + (h + 0.22) / 2, z - 0.12, surroundW + 0.15, h + 0.22, 0.22);
+  // A real opening: keep the workshop's cut-away front open around its narrow entry.
+  // The B door belongs to the annex's front, while the A door sits at the edge of the open bay.
+  const jamb = Math.max(0.055, (surroundW - w) / 2);
+  for (const s of [-1, 1]) box(m.wall, x + s * (w / 2 + jamb / 2), 0.18 + (h + 0.22) / 2, z - 0.12, jamb, h + 0.22, 0.22);
+  box(m.wall, x, 0.18 + h + 0.11, z - 0.12, surroundW, 0.22, 0.22);
   box(m.accent, x, 0.18 + h / 2, z - 0.025, w, h, 0.05);
   for (const s of [-1, 1]) box(m.trim, x + s * (w / 2 + 0.035), 0.18 + h / 2, z + 0.004, 0.06, h + 0.12, 0.07);
   box(m.trim, x, 0.18 + h + 0.035, z + 0.004, w + 0.13, 0.06, 0.07);
-  box(m.glass, x, 0.18 + h * 0.7, z + 0.004, w - 0.13, h * 0.37, 0.012);
-  for (const s of [-1, 1]) box(m.brass, x + s * w * 0.3, 0.18 + h * 0.26, z + 0.004, 0.018, h * 0.38, 0.012);
+  // The source door is an opaque painted leaf, not a glazed panel.
+  for (const s of [-1, 0, 1]) box(m.trim, x + s * w * 0.27, 0.18 + h * 0.55, z + 0.012, 0.018, h * 0.78, 0.012);
+  box(m.trim, x, 0.18 + h * 0.18, z + 0.012, w * 0.58, 0.035, 0.012);
   // The handle ends exactly at the A footprint's front extent.
   const handleD = big ? 0.055 : row.d / 2 - z;
   box(m.brass, x + w * 0.27, 0.18 + h * 0.51, z + handleD / 2, 0.032, 0.17, handleD);
@@ -384,7 +389,6 @@ export async function makeWorkshop(row, kind) {
   for (const dx of [-mainW / 4, mainW / 4]) box(m.brass, cx + dx, 0.203, (back + 0.19 + front - 0.175) / 2, 0.06, 0.014, front - back - 0.365);
   if (big) { barrel(m, cx, row.w - 1.4, row.d, row.h); annex(m, row); }
   else gable(m, row.w, row.d, row.h);
-  if (!big) box(m.wall, row.entrance.x, 1.53, front - 0.04, 1.06, 2.7, 0.18);
   const signY = eave + 0.025, signZ = row.d / 2;
   box(m.accent, cx, signY, signZ - 0.07, 2.3, 0.66, 0.09);
   for (const dx of [-1.13, 1.13]) box(m.brass, cx + dx, signY, signZ - 0.02, 0.04, 0.66, 0.04);
@@ -404,5 +408,5 @@ export async function makeWorkshop(row, kind) {
   if (cooking) cookingRoom(m, g); else leatherRoom(m, g);
   door(m, row, big, cooking);
   services(m, row, g, cooking);
-  return { materials: list, textures: await textures() };
+  return { materials: list, textures: await textures(), bake: { strength: 0.15 } };
 }

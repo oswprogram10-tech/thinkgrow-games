@@ -19,8 +19,10 @@ export async function finishes(craft, expanded) {
   color('wall', print ? (expanded ? P.peach : P.butter) : (expanded ? P.lilac : P.mint), 0.96);
   color('inside', P.ivory);
   color('trim', P.cream);
-  color('roof', print ? (expanded ? P.navy : P.teal) : (expanded ? P.teal : P.navy), 0.60);
-  color('seam', print ? (expanded ? P.navy : P.teal) : (expanded ? P.teal : P.navy), 0.76);
+  const roofColor = print ? (expanded ? P.navy : P.teal) : (expanded ? P.teal : P.navy);
+  const roofTone = print ? (expanded ? 0.41 : 0.32) : (expanded ? 0.34 : 0.40);
+  color('roof', roofColor, roofTone);
+  color('seam', roofColor, roofTone * 1.16);
   color('accent', print ? (expanded ? P.clay : P.teal) : (expanded ? P.navy : P.teal), 0.76);
   color('floor', P.sand, 0.88);
   color('steel', P.steel, 0.62);

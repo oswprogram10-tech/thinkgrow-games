@@ -53,6 +53,8 @@ function gable(row, M) {
       poly(M.roof, x > 0 ? edge.reverse() : edge, [Math.sign(x), 0, 0]);
     }
     box(M.roof, 0, 3.28, z, row.w, 0.12, 0.09);
+    for (let x = -a + 0.40; x < a - 0.20; x += 0.67)
+      beam(M.seam, [x, eave + 0.006, z], [x, top + 0.006, ridge], 0.015);
   }
   tube(M.roof, 0, row.h - 0.045, ridge, 0.045, row.w, 'x');
   for (const x of [-a, a]) {
@@ -69,12 +71,19 @@ function barrel(row, M, S) {
     const x0 = S.cx + a * Math.cos(t0), x1 = S.cx + a * Math.cos(t1);
     const y0 = 3.83 + 0.9 * Math.sin(t0), y1 = 3.83 + 0.9 * Math.sin(t1);
     const nx = Math.cos((t0 + t1) / 2) / a, ny = Math.sin((t0 + t1) / 2) / 0.9, l = Math.hypot(nx, ny);
-    poly(M.roof, [[x1, y1, back], [x1, y1, front], [x0, y0, front], [x0, y0, back]], [nx / l, ny / l, 0]);
+    const top = poly(M.roof, [[x1, y1, back], [x1, y1, front], [x0, y0, front], [x0, y0, back]], [nx / l, ny / l, 0]);
+    const normal = t => {
+      const n = [Math.cos(t) / a, Math.sin(t) / 0.9, 0], len = Math.hypot(...n);
+      return n.map(v => v / len);
+    };
+    top.normals = [...normal(t1), ...normal(t1), ...normal(t0), ...normal(t0)];
     poly(M.roof, [[x0, y0 - 0.07, back], [x0, y0 - 0.07, front], [x1, y1 - 0.07, front], [x1, y1 - 0.07, back]], [0, -1, 0]);
     for (const [z, s] of [[back, -1], [front, 1]]) {
       const q = [[x1, 3.83, z], [x0, 3.83, z], [x0, y0, z], [x1, y1, z]];
       poly(M.trim, s < 0 ? q.reverse() : q, [0, 0, s]);
     }
+    if (i > 0 && i % 2 === 0 && i !== 8)
+      box(M.seam, x0, y0 + 0.005, (front + back) / 2, 0.014, 0.012, front - back);
   }
 }
 
@@ -115,7 +124,7 @@ function door(row, M, expanded, craft) {
   box(M.dark, lx, 1.94, z - 0.11, 0.09, 0.25, 0.23);
   box(M.light, lx, 1.94, z + 0.014, 0.07, 0.16, 0.020);
   const py = expanded ? 1.88 : 2.06;
-  box(M.accent, x, py, z - 0.06, 0.42, 0.20, 0.12);
+  box(M.accent, x, py, z - 0.14, 0.42, 0.20, 0.28);
   atlas(M.labels, x, py, z + 0.006, 0.39, 0.18, tagRect(craft === 'print' ? 2 : 3));
   if (expanded) {
     for (const [yy, zz] of [[0.04, z + 0.03], [0.11, z + 0.14]]) box(M.floor, x, yy, zz, 0.90, 0.08, 0.28);
@@ -153,7 +162,7 @@ function table(M, x, z, w = 1.60, d = 0.76, y = 1.04) {
 
 function stool(M, x, z) {
   tube(M.wood, x, 0.65, z, 0.22, 0.07, 'y', 10);
-  for (const dx of [-0.12, 0.12]) box(M.accent, x + dx, 0.42, z, 0.045, 0.43, 0.30);
+  for (const dx of [-0.12, 0.12]) box(M.accent, x + dx, 0.405, z, 0.045, 0.44, 0.30);
 }
 
 function picture(M, x, y, z, w, h, i, face = '+z') {
@@ -185,6 +194,15 @@ function printing(M, S, expanded) {
   tube(M.dark, right + 0.41, ry + 0.075, z + 0.12, 0.055, 0.25, 'z');
   box(M.wood, right + 0.41, ry + 0.075, z + 0.36, 0.035, 0.035, 0.25);
   for (let i = 0; i < 3; i++) tube([M.brass, M.accent, M.pot][i], right - 0.54 + i * 0.16, ry + 0.07, z - 0.13, 0.055, 0.14);
+  // A table-mounted drying rail brings finished prints into the open bay.
+  for (const dx of [-0.62, 0.62]) box(M.wood, right + dx, (ry + 2.48) / 2, z - 0.18, 0.045, 2.48 - ry, 0.045);
+  box(M.wood, right, 2.45, z - 0.18, 1.30, 0.06, 0.055);
+  for (let i = 0; i < 3; i++) {
+    const xx = right - 0.42 + i * 0.42;
+    box(M.white, xx, 2.0, z - 0.17, 0.35, 0.60, 0.016);
+    atlas(M.art, xx, 2.0, z - 0.156, 0.31, 0.56, artRect(i % 2));
+    box(M.brass, xx, 2.36, z - 0.155, 0.045, 0.18, 0.03);
+  }
   stool(M, right, z + 0.85);
   // Open paper drawers and a wall drying line make the print process readable.
   const rz = S.back + 0.40;
@@ -239,6 +257,12 @@ function jewellery(M, S, expanded) {
     gem(M, xx, ry + 0.13, z + 0.07, 0.10, [M.blush, M.mint, M.sky][i]);
     tube(M.brass, xx, ry + 0.14, z + 0.24, 0.07, 0.025);
   }
+  // The finished necklace sits on a supported bust behind the foreground trays.
+  box(M.wood, right, ry + 0.095, z - 0.18, 0.42, 0.11, 0.27);
+  soft(M.inside, right, ry + 0.395, z - 0.18, 0.35, 0.49, 0.16, 0.055);
+  beam(M.brass, [right - 0.12, ry + 0.53, z - 0.089], [right, ry + 0.29, z - 0.089], 0.018);
+  beam(M.brass, [right, ry + 0.29, z - 0.089], [right + 0.12, ry + 0.53, z - 0.089], 0.018);
+  gem(M, right, ry + 0.29, z - 0.071, 0.055, M.blush);
   // Backlit display shelves hold busts, necklaces, bead jars and ring boxes.
   const rz = S.back + 0.28;
   box(M.accent, right, 1.39, rz, 1.92, 2.02, 0.27);
@@ -285,6 +309,15 @@ function services(row, M, S, expanded, craft) {
     tube(M.accent, x, (S.wallH + 0.18) / 2, S.back - 0.047, 0.035, S.wallH - 0.25);
     for (const yy of [0.55, 1.65, 2.78]) box(M.steel, x, yy, S.back - 0.016, 0.10, 0.045, 0.10);
     tube(M.accent, x, 0.24, S.back - 0.074, 0.035, 0.11, 'z');
+    if (!expanded) tube(M.accent, x, S.wallH - 0.06, S.back - 0.085, 0.035, 0.10, 'z');
+  }
+  if (expanded) {
+    const roofBack = -row.d / 2, roofFront = row.d / 2 - 0.09;
+    for (const s of [-1, 1]) {
+      const edge = s < 0 ? left : right;
+      box(M.roof, edge + s * 0.115, 3.80, (roofBack + roofFront) / 2, 0.07, 0.10, roofFront - roofBack);
+      tube(M.accent, edge + s * 0.015, S.wallH - 0.06, S.back - 0.047, 0.035, 0.27, 'x');
+    }
   }
   box(M.trim, left - 0.055, 1.89, S.back + 1.12, 0.11, 0.46, 0.71);
   tube(M.dark, left - 0.119, 1.89, S.back + 1.12, 0.16, 0.018, 'x', 10);

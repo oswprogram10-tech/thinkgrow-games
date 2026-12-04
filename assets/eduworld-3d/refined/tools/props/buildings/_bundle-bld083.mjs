@@ -146,9 +146,14 @@ export default async function make(row) {
   const signY = B ? 3.855 : 3.355, signZ = B ? row.d / 2 - .05 : 2.605;
   for (const dx of [-.83, .83]) box(M.paint, cx + dx, signY - .13, (front + signZ) / 2, .045, .27, signZ - front);
   soft(M.paint, cx, signY, signZ, 2.75, .75, .09, .018);
-  const signFace = B ? row.d / 2 : signZ + .05;
+  const signFace = B ? row.d / 2 - .001 : signZ + .05;
   atlas(decal(M.sign, cx, signY, signFace, 2.67, .68, '+z'), B ? 1 : 0, 1, 2);
-  if (B) box(M.paint, cx, signY, row.d / 2 - .003, 2.65, .66, .006);
+  if (B) {
+    // Raised border reaches the measured footprint; the artwork is recessed
+    // 1 mm behind it and stands 4 mm in front of its backing, with no overlap.
+    for (const dy of [-.355, .355]) box(M.brass, cx, signY + dy, row.d / 2 - .005, 2.72, .035, .01);
+    for (const dx of [-1.355, 1.355]) box(M.brass, cx + dx, signY, row.d / 2 - .005, .035, .675, .01);
+  }
 
   function jar(x, base, z, r = .22, h = .52, covered = false) {
     vessel(covered ? M.clay : M.brown, x, base, z, r, h);
@@ -174,8 +179,11 @@ export default async function make(row) {
     box(M.wood, sx, y, sz, 2.16, .055, .40);
     for (const [i, dx] of [-.72, 0, .72].entries()) jar(sx + dx, y + .028, sz, .13, .31, i === 1);
   }
-  for (const [i, dx] of [-2.8, -1.9, -.9, .15].entries()) jar(cx + dx, floor, back + .65, .28, i % 2 ? .62 : .73, i % 2 === 1);
-  for (const z of [-.65, .60]) jar(cx + 2.75, floor, z, .30, B ? .85 : .72);
+  for (const [i, dx] of [-2.8, -1.9, -.9, .15].entries()) {
+    const x = !B && i < 2 ? -2.78 : cx + dx, z = !B && i < 2 ? .15 + i * 1.0 : back + .65;
+    jar(x, floor, z, .28, i % 2 ? .62 : .73, i % 2 === 1);
+  }
+  for (const z of B ? [-.65, .60] : [-.65, 1.25]) jar(cx + 2.75, floor, z, .30, B ? .85 : .72);
   // Low visitor bench inside the right bay, and a second table in the extension.
   const benchX = cx + 1.45, benchZ = 1.44;
   for (const dx of [-.58, .58]) box(M.paint, benchX + dx, .385, benchZ, .065, .41, .35);
@@ -231,15 +239,25 @@ export default async function make(row) {
     }
   }
   if (B) {
-    for (const z of [-.9961, .9061]) windowAt(4.5352, 1.145, z, .60, .70, '+x');
+    for (const z of [-.9961, .9061]) {
+      windowAt(4.5352, 1.145, z, .60, .70, '+x');
+      windowAt(3.1352, 1.145, z, .60, .70, '-x');
+    }
     for (const x of [3.4852, 4.1852]) windowAt(x, 1.22, -1.8063, .266, .65, '-z');
-  } else windowAt(right, 1.77, -.05, 1.02, .83, '+x', true);
+  } else {
+    windowAt(right, 1.77, -.05, 1.02, .83, '+x', true);
+    // A shallow herb box rests against the side wall beneath the sill.
+    box(M.clay, right + .07, 1.23, -.05, .14, .13, .72);
+    for (const z of [-.29, -.05, .19]) box(M.leaf, right + .07, 1.37, z, .07, .17, .15);
+  }
   for (const x of [cx - 1.75, cx + .20]) windowAt(x, 1.98, back - .015, 1.04, .76, '-z', true);
 
   // Door face is the catalog entrance plane; the original narrow leaf survives.
   const doorH = B ? 1.40 : 1.60, doorW = B ? .42 : .65;
   if (!B) boundsBox(M.wall, -3.64, .18, 2.304, -2.58, 2.88, 2.484);
   const surroundW = B ? .58 : .81, surroundH = B ? 1.52 : 1.72;
+  const doorWall = B ? 1.7163 : 2.484;
+  boundsBox(M.trim, ex - surroundW / 2, floor, doorWall, ex + surroundW / 2, floor + surroundH, ez - .115);
   box(M.trim, ex, floor + surroundH / 2, ez - .075, surroundW, surroundH, .08);
   box(M.paint, ex, floor + doorH / 2, ez - .03, doorW, doorH, .06);
   for (const dx of [-doorW * .28, 0, doorW * .28]) box(M.brass, ex + dx, floor + doorH / 2, ez + .007, .018, doorH - .22, .012);
@@ -251,8 +269,8 @@ export default async function make(row) {
   for (let i = -2; i <= 2; i++) box(M.trim, ex + i * .12, upper + .038, canopyZ, .055, .006, canopyD - .012);
   for (const dx of [-surroundW * .42, surroundW * .42]) box(M.paint, ex + dx, upper - .14, ez - .11, .035, .24, .035);
   if (B) {
-    box(M.trim, ex, .04, 1.8963, .90, .08, .28);
-    box(M.trim, ex, .10, 2.0163, .90, .08, .28);
+    box(M.trim, ex, .07, 1.8963, .90, .14, .28);
+    box(M.trim, ex, .04, 2.0163, .90, .08, .28);
   } else box(M.trim, ex, .07, ez - .017, .92, .14, .12);
   const lampX = ex + (B ? .45 : .48), lampY = B ? 1.82 : 1.94;
   box(M.dark, lampX, lampY, ez - .17, .13, .23, .12);
@@ -306,9 +324,11 @@ export default async function make(row) {
   const pipeZ = back - .08, pipeX = left + .20;
   cyl(M.metal, pipeX, (top + .10) / 2, pipeZ, .032, top - .10);
   for (const y of [.32, 1.43, top - .22]) box(M.paint, pipeX, y, back - .038, .09, .045, .09);
-  cyl(M.metal, pipeX, .13, pipeZ - .025, .032, .10, 'z');
-  cyl(M.metal, pipeX, top - .09, pipeZ, .032, .22, 'z');
+  cyl(M.metal, pipeX, .13, pipeZ - (B ? .020 : .025), .032, .10, 'z');
+  cyl(M.metal, pipeX, top - .09, pipeZ, .032, B ? .14 : .22, 'z');
+  if (B) box(M.edge, pipeX, top, back - .075, .12, .12, .15);
 
-  // Comparison pass 1: retain the paint colours, lighten the shaded interiors.
+  // Two comparison passes: lighter bake, efficient onggi lids, recessed signs,
+  // visible workshop equipment and all details inside the exact catalog bounds.
   return { materials, textures: await sharedTextures(), bake: { strength: .15 } };
 }
