@@ -57,6 +57,8 @@ export async function look(row, family) {
   add('steel', PALETTE.steel, 0.72);
   add('dark', PALETTE.charcoal);
   add('glass', PALETTE.teal, 0.86);
+  // All original panes in this bundle use this same opaque teal, stored as linear vertex colour.
+  materials[M.glass].color = [0.3467040658, 0.6239603758, 0.5583403707, 1];
   add('base', PALETTE.sand);
   add('yellow', PALETTE.butter);
   add('clay', PALETTE.clay);
@@ -157,19 +159,21 @@ export function wallLamp(M, x, y, z, facing = '+z') {
   });
 }
 
-export function door(M, row, { w, top, wall, plate, step = 0.30 }) {
+export function door(M, row, { w, top, wall, plate, step = 0.30, above = false }) {
   const { x, z } = row.entrance, floor = 0.18, t = 0.08, deep = z - wall + 0.035;
   for (const s of [-1, 1]) box(M.trim, x + s * (w - t) / 2, (floor + top) / 2, wall + deep / 2, t, top - floor, deep);
   box(M.trim, x, top - t / 2, wall + deep / 2, w - t * 2, t, deep);
   box(M.accent, x, (floor + top - t) / 2, z - 0.045, w - 2 * t, top - floor - t, 0.09);
   for (const s of [-1, 0, 1]) box(M.brass, x + s * (w - 2 * t) * 0.3, (floor + top - 0.16) / 2, z + 0.007, 0.015, top - floor - 0.24, 0.014);
-  box(M.steel, x + w * 0.23, 0.91, z + 0.032, 0.032, 0.20, 0.036);
-  box(M.brass, x + w * 0.23, 0.96, z + 0.052, 0.10, 0.025, 0.025);
+  box(M.steel, x + w * 0.23, 0.91, z + 0.024, 0.032, 0.20, 0.028);
+  box(M.brass, x + w * 0.23, 0.96, z + 0.0345, 0.10, 0.025, 0.025);
   box(M.base, x, 0.09, step < 0.1 ? z - 0.09 : z + Math.min(step * 0.20, 0.045), w + 0.08, 0.18, step < 0.1 ? 0.22 : step * 0.56);
   if (step > 0.1) box(M.base, x, 0.045, z + step - 0.085, w + 0.14, 0.09, 0.17);
-  wallLamp(M, x + w / 2 + 0.16, top - 0.13, wall);
-  box(M.accent, x - w / 2 - 0.18, 1.25, wall + 0.016, 0.27, 0.16, 0.032);
-  label(M, plate, x - w / 2 - 0.18, 1.25, wall + 0.035, 0.24, 0.12);
+  wallLamp(M, above ? x : x + w / 2 + 0.16, above ? top + 0.57 : top - 0.13, wall);
+  const plateX = above ? x : x - w / 2 - 0.315 < -row.w / 2 ? x + w / 2 + 0.18 : x - w / 2 - 0.18;
+  const plateY = above ? top + 0.26 : 1.25;
+  box(M.accent, plateX, plateY, wall + 0.016, 0.27, 0.16, 0.032);
+  label(M, plate, plateX, plateY, wall + 0.035, 0.24, 0.12);
 }
 
 export function buildingSign(M, kind, x, y, wallZ, frontZ, w = 1.4) {
@@ -187,7 +191,10 @@ export function buildingSign(M, kind, x, y, wallZ, frontZ, w = 1.4) {
   } else {
     box(M.trim, x, y - 0.09, frontZ + 0.018, 0.27, 0.29, 0.028);
     box(M.glass, x, y - 0.055, frontZ + 0.036, 0.19, 0.11, 0.012);
-    for (const s of [-1, 1]) cylinder(M.dark, x + s * 0.083, y - 0.26, frontZ + 0.047, 0.033, 0.022, { axis: 'z', seg: 8, res: 2 });
+    for (const s of [-1, 1]) {
+      box(M.steel, x + s * 0.083, y - 0.23, frontZ + 0.055, 0.04, 0.07, 0.07);
+      cylinder(M.dark, x + s * 0.083, y - 0.26, frontZ + 0.0875, 0.053, 0.035, { axis: 'z', seg: 8, res: 2 });
+    }
   }
 }
 
@@ -266,7 +273,7 @@ export function bin(M, x, z, floor = 0) {
   box(M.trim, x, floor + 0.33, z + 0.146, 0.13, 0.11, 0.012);
 }
 
-export function finish(row, result, strength = 0.55) {
+export function finish(row, result, strength = 0.15) {
   const parts = allParts();
   const lo = [0, 1, 2].map(k => Math.min(...parts.flatMap(p => p.positions.filter((_, i) => i % 3 === k))));
   const hi = [0, 1, 2].map(k => Math.max(...parts.flatMap(p => p.positions.filter((_, i) => i % 3 === k))));

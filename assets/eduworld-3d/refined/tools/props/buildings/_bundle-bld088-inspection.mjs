@@ -1,4 +1,4 @@
-import { look, box, cylinder, label, windowPane, wallLamp, door, buildingSign, louver, acUnit, drain, bench, plant, bin, profileRoof, finish } from './_bundle-bld088.mjs';
+import { look, box, cylinder, decal, transform, label, windowPane, wallLamp, door, buildingSign, louver, acUnit, drain, bench, plant, bin, profileRoof, finish } from './_bundle-bld088.mjs';
 
 function workbench(M, x, z) {
   for (const s of [-1, 1]) box(M.accent, x + s * 0.51, 0.59, z, 0.055, 0.82, 0.43);
@@ -27,16 +27,17 @@ export default async function make(row) {
   const back = B ? -3.4935 : -3.611, front = B ? 3.2785 : 3.434;
   const top = B ? 3.83 : 3.33;
   box(M.base, cx, 0.09, (floorBack + floorFront) / 2, 2 * half, 0.18, floorFront - floorBack);
-  box(M.inside, cx, (top + 0.18) / 2, back + 0.075, 2 * half, top - 0.18, 0.15, { res: 1.0 });
+  box(M.wall, cx, (top + 0.18) / 2, back + 0.075, 2 * half, top - 0.18, 0.15, { res: 1.0 });
+  decal(M.inside, cx, (top + 0.18) / 2, back + 0.154, 2 * half - 0.30, top - 0.18, '+z');
   for (const s of [-1, 1]) {
     const x = cx + s * (half - 0.075);
     box(M.wall, x, (top + 0.18) / 2, (floorBack + floorFront) / 2, 0.15, top - 0.18, floorFront - floorBack, { res: 1.0 });
     box(M.accent, x + s * 0.078, 0.57, (floorBack + floorFront) / 2, 0.014, 0.78, floorFront - floorBack);
   }
-  box(M.wall, cx, (top + 0.18) / 2, back + 0.012, 2 * half, top - 0.18, 0.024);
   box(M.accent, cx, 0.57, back - 0.008, 2 * half, 0.78, 0.016);
   // Four 14 cm posts and the original full-width open bay header. No front wall is introduced.
   for (let i = 0; i <= 3; i++) box(M.trim, x0 + i * 2 * half / 3, (top + 0.18) / 2, front, 0.14, top - 0.18, 0.14);
+  for (let i = 1; i <= 3; i++) for (const y of [0.41, 0.55, 0.69]) decal(M.yellow, x0 + i * 2 * half / 3, y, front + 0.074, 0.116, 0.065, '+z');
   box(M.wall, cx, top - 0.105, front + 0.02, 2 * half, 0.45, 0.15);
   const bayW = 2 * half / 3;
   for (let i = 0; i < 3; i++) {
@@ -54,7 +55,9 @@ export default async function make(row) {
     label(M, `bay${i + 1}`, bx, top - 0.105, front + 0.102, 0.28, 0.18);
     box(M.steel, bx, top - 0.36, 0.3, 0.055, 0.035, 3.4);
     box(M.light, bx, top - 0.385, 0.3, 0.09, 0.028, 1.25);
-    wallLamp(M, bx + bayW * 0.36, top - 0.48, front + 0.07);
+    const ceiling = B ? 3.75 : 3.23, fixtureTop = top - 0.3425;
+    for (const z of [-0.9, 1.5]) box(M.steel, bx, (ceiling + fixtureTop) / 2, z, 0.022, ceiling - fixtureTop, 0.022);
+    wallLamp(M, x0 + (i + 1) * bayW, top - 0.48, front + 0.07);
   }
   if (B) {
     const profile = [];
@@ -63,11 +66,20 @@ export default async function make(row) {
       profile.push([cx + 4.032 * Math.cos(a), 3.83 + 0.90 * Math.sin(a)]);
     }
     profileRoof(M.roof, M.trim, profile, -3.6285, 3.4985, 3.75);
+    for (const i of [3, 5, 7, 9, 11, 13]) {
+      const [x, y] = profile[i];
+      box(M.seam, x, y + 0.004, -0.065, 0.018, 0.008, 7.127);
+    }
   } else {
     // The A hall has a low gable running across x, with the original small ridge cap.
     profileRoof(M.roof, M.roof, [[-3.746, 3.33], [-0.046, 4.13], [3.654, 3.33]], -3.75, 3.75, 3.23, 'z');
     for (const z of [-3.746, 3.654]) box(M.roof, 0, 3.28, z, 7.5, 0.12, 0.09);
-    cylinder(M.roof, 0, 4.155, -0.046, 0.05, 7.5, { axis: 'x', seg: 6, res: 10 });
+    const ridge = cylinder(M.roof, 0, 4.155, -0.046, 0.05, 7.5, { axis: 'x', seg: 6, res: 10 });
+    transform(ridge, { rotX: 30, about: [0, 4.155, -0.046] });
+    for (const x of [-3.0, -1.5, 0, 1.5, 3.0]) for (const s of [-1, 1]) {
+      const p = box(M.seam, 0, 0, 0, 0.018, 0.012, Math.hypot(3.7, 0.8));
+      transform(p, { rotX: s * Math.atan2(0.8, 3.7) * 180 / Math.PI, move: [x, 3.737, -0.046 + s * 1.85] });
+    }
   }
   buildingSign(M, 'hall', cx, B ? 3.855 : 3.355, front + 0.095, B ? 3.5235 : 3.679, 1.70);
   if (B) {
@@ -92,7 +104,7 @@ export default async function make(row) {
     bin(M, 3.26, 2.87);
   } else {
     box(M.wall, -3.10, 1.53, 3.464, 1.06, 2.70, 0.18);
-    door(M, row, { w: 0.81, top: 1.90, wall: 3.554, plate: 'hallA', step: 0.012 });
+    door(M, row, { w: 0.81, top: 1.90, wall: 3.554, plate: 'hallA', step: 0.012, above: true });
     acUnit(M, 3.60, 1.52, -1.60, '+x', 0.14);
     for (const z of [0.25, 2.05]) windowPane(M, 3.60, 2.18, z, 1.12, 0.66, '+x', true);
     bin(M, -3.22, 3.10, 0.18);
@@ -100,6 +112,13 @@ export default async function make(row) {
   }
   for (const s of [-1, 1]) drain(M, cx + s * (half - 0.16), back, top - 0.05, '-z');
   louver(M, cx, 2.26, back, 1.10, 0.56, '-z');
+  for (const z of [-1.85, 0.05, 1.95]) windowPane(M, x0, B ? 2.54 : 2.18, z, 1.05, 0.60, '-x', true);
+  box(M.trim, cx - 1.93, 1.22, back - 0.045, 0.57, 0.72, 0.09);
+  label(M, 'danger', cx - 1.93, 1.28, back - 0.095, 0.46, 0.23, '-z');
+  cylinder(M.steel, cx - 1.93, 0.51, back - 0.043, 0.018, 0.70, { seg: 6, res: 2 });
+  for (const y of [0.30, 0.73]) box(M.steel, cx - 1.93, y, back - 0.025, 0.065, 0.035, 0.050);
+  box(M.trim, cx + 1.98, 1.56, back - 0.009, 0.70, 0.37, 0.018);
+  label(M, 'safety', cx + 1.98, 1.56, back - 0.022, 0.65, 0.325, '-z');
   // Visible workshop furnishings, backed against the existing rear wall rather than blocking the bays.
   workbench(M, cx - 1.70, back + 0.52);
   workbench(M, cx + 1.38, back + 0.52);
@@ -111,5 +130,9 @@ export default async function make(row) {
   toolCart(M, cx - 0.92, 0.85);
   toolCart(M, x1 - 0.47, 1.82);
   bench(M, x0 + 0.38, -0.05, 1.05, '+x', 0.18);
+  for (const [i, x] of (B ? [-3.3398, -3.0998] : [-2.448, -2.208]).entries()) {
+    box(M.base, x, (0.32 + i * 0.035) / 2, floorBack + 0.12, 0.16, 0.32 + i * 0.035, 0.20);
+    box(M.yellow, x, 0.31 + i * 0.035, floorBack + 0.12, 0.16, 0.02, 0.20);
+  }
   return finish(row, result);
 }
