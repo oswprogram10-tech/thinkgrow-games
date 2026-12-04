@@ -195,7 +195,7 @@ function windows(M, look) {
     box(M.wood, x, wy - 0.33, bz + 0.13, 0.82, 0.04, 0.32);
     if (i === 1) plant(M, x + 0.18, wy - 0.31, bz + 0.19, 0.48);
     else for (let b = 0; b < 3; b++) box([M.accent, M.butter, M.peach][b], x - 0.23 + b * 0.095,
-      wy - 0.20 + b * 0.015, bz + 0.17, 0.07, 0.21 + b * 0.03, 0.14);
+      wy - 0.205 + b * 0.015, bz + 0.17, 0.07, 0.21 + b * 0.03, 0.14);
   }
 }
 
@@ -216,21 +216,22 @@ function entrance(M, row, look) {
   for (const sx of [-1, 1]) box(M.frame, x + sx * 0.45, 1.665, front - 0.32, 0.035, 0.12, 0.24);
   for (let i = 0; i < 5; i++) box(i % 2 ? M.trim : M.accent, x - 0.54 + i * 0.27, 1.687,
     front - 0.025, 0.27, 0.035, 0.045);
-  box(M.frame, x + 0.57, 1.38, doorZ - 0.02, 0.11, 0.20, 0.085);
-  box(M.lamp, x + 0.57, 1.38, doorZ + 0.027, 0.075, 0.14, 0.018);
+  box(M.frame, x + 0.55, 1.38, doorZ - 0.02, 0.11, 0.20, 0.085);
+  box(M.lamp, x + 0.55, 1.38, doorZ + 0.027, 0.075, 0.14, 0.018);
   box(M.frame, x - 0.57, 1.25, doorZ - 0.018, 0.16, 0.18, 0.08);
   atlas(M, 'address' + look.number, x - 0.57, 1.25, doorZ + 0.026, 0.145, 0.16);
+  box(M.trim, x - 0.06, 1.23, doorZ + 0.046, 0.31, 0.25, 0.028);
   atlas(M, 'open', x - 0.06, 1.23, doorZ + 0.064, 0.29, 0.23);
-  box(M.trim, x + 0.56, 0.92, doorZ - 0.01, 0.10, 0.15, 0.07);
-  cheapCylinder(M.brass, x + 0.56, 0.94, doorZ + 0.04, 0.026, 0.015, { axis: 'z' });
+  box(M.trim, x + 0.54, 0.92, doorZ - 0.01, 0.10, 0.15, 0.07);
+  cheapCylinder(M.brass, x + 0.54, 0.94, doorZ + 0.0325, 0.026, 0.015, { axis: 'z' });
 }
 
 function nameBoard(M, look) {
   const front = look.roofZ + look.roofD / 2;
   const width = look.kind === 'workshop' ? 3.46 : Math.min(3.68, look.bw - 0.6);
   const x = look.kind === 'workshop' ? 0.95 : look.cx;
-  box(M.wood, x, look.top - 0.025, front + 0.035, width + 0.08, 0.40, 0.07);
-  decal(M.name, x, look.top - 0.025, front + 0.074, width, 0.34, '+z');
+  box(M.wood, x, look.top - 0.065, front + 0.035, width + 0.08, 0.46, 0.07);
+  decal(M.name, x, look.top - 0.065, front + 0.074, width, 0.40, '+z');
   const back = -0.145 - look.bd / 2;
   box(M.accent, look.cx, look.top - 0.14, back - 0.032, Math.min(3.1, look.bw - 1), 0.24, 0.064);
   decal(M.name, look.cx, look.top - 0.14, back - 0.069, Math.min(3.0, look.bw - 1.1), 0.21, '-z');
@@ -246,7 +247,7 @@ function services(M, row, look) {
     cheapCylinder(M.pipe, x, 0.13, z - 0.055, 0.027, 0.12, { axis: 'z' });
   }
   // A slim outdoor AC cassette on the side, with brackets touching its wall.
-  const room = row.w / 2 - (cx + bw / 2), depth = Math.min(0.12, room - 0.01);
+  const room = row.w / 2 - (cx + bw / 2), depth = Math.min(0.12, room - 0.025);
   const ax = cx + bw / 2 + depth / 2, az = -0.55;
   if (depth > 0.035) {
     softBox(M.trim, ax, 1.08, az, depth, 0.48, 0.67, 0.018);
@@ -262,7 +263,7 @@ function services(M, row, look) {
     const left = cx - bw / 2, outside = -row.w / 2;
     box(M.trim, (outside + left) / 2, 1.12, -0.85, left - outside, 0.51, 0.76);
     for (const z of [-1.10, -0.60]) box(M.frame, (outside + left) / 2, 0.83, z, left - outside, 0.07, 0.08);
-    for (let i = 0; i < 6; i++) box(M.frame, outside - 0.001, 0.96 + i * 0.056, -0.85, 0.002, 0.018, 0.59);
+    for (let i = 0; i < 6; i++) box(M.frame, outside + 0.001, 0.96 + i * 0.056, -0.85, 0.002, 0.018, 0.59);
   }
   // Low roof vents fit under the original maximum height, on the existing strip.
   const vz = look.roofZ + look.roofD / 2 - 0.28;
@@ -298,14 +299,34 @@ function notice(M, x, y, z, cell = 'welcome', facing = '+z') {
   }
 }
 
+function roomDetails(M, look) {
+  const back = -0.145 - look.bd / 2, x = look.cx - look.bw * 0.36, y = look.top - 0.35;
+  // A plain, readable clock mounted on the rear wall, away from the window openings.
+  cheapCylinder(M.frame, x, y, back + 0.20, 0.145, 0.04, { axis: 'z', seg: 12 });
+  cheapCylinder(M.trim, x, y, back + 0.226, 0.121, 0.012, { axis: 'z', seg: 12 });
+  box(M.frame, x, y + 0.037, back + 0.239, 0.012, 0.080, 0.008);
+  box(M.frame, x + 0.025, y, back + 0.239, 0.060, 0.012, 0.008);
+  for (const s of [-1, 1]) {
+    box(M.brass, x + s * 0.096, y, back + 0.239, 0.020, 0.011, 0.008);
+    box(M.brass, x, y + s * 0.096, back + 0.239, 0.011, 0.020, 0.008);
+  }
+  // A wall bracket carries the small extinguisher; the hose and handle stay attached.
+  const left = look.cx - look.bw / 2 + 0.18, z = look.bd / 2 - 1.095;
+  box(M.frame, left + 0.045, 0.36, z, 0.09, 0.24, 0.12);
+  cheapCylinder(M.pot, left + 0.11, 0.37, z, 0.055, 0.32);
+  box(M.brass, left + 0.11, 0.55, z, 0.11, 0.035, 0.035);
+  box(M.dark, left + 0.17, 0.43, z, 0.016, 0.22, 0.025);
+  box(M.trim, left + 0.11, 0.38, z + 0.056, 0.055, 0.10, 0.012);
+}
+
 function workshop(M, row, look) {
   // Three source shelf levels and all nine stock boxes. Original post and shelf thicknesses.
   const x = -1.53, z = 0.0125, w = 2.05;
-  for (const sx of [-1, 1]) box(M.frame, x + sx * (w / 2 + 0.05425), 1.395, z, 0.1085, 2.79, 0.93);
+  for (const sx of [-1, 1]) box(M.frame, x + sx * (w / 2 + 0.05425), 1.455, z, 0.1085, 2.67, 0.93);
   for (const y of [0.28675, 1.21675, 2.14675]) {
     box(M.wood, x, y, z, w, 0.1085, 0.93);
     for (let i = 0; i < 3; i++) {
-      const bx = x + (i - 1) * 0.65, by = y + 0.33325;
+      const bx = x + (i - 1) * 0.65, by = y + 0.31775;
       box(i % 2 ? M.cardboard : M.butter, bx, by, z, 0.5425, 0.527, 0.651);
       box(M.wood, bx, by + 0.27, z, 0.56, 0.035, 0.67);
       box(M.tape, bx, by, z + 0.332, 0.07, 0.52, 0.008);
@@ -318,15 +339,15 @@ function workshop(M, row, look) {
   const tx = 1.49, tz = 0.338, tw = 2.16;
   box(M.wood, tx, 1.18575, tz, tw, 0.1395, 1.054);
   for (const sx of [-1, 1]) box(M.frame, tx + sx * 0.91, 0.618, tz, 0.1085, 0.996, 0.837);
-  box(M.frame, tx, 1.736, -0.0495, 1.085, 0.93, 0.093);
-  box(M.trim, tx, 1.736, 0.001, 0.97, 0.82, 0.008);
+  box(M.frame, tx, 1.7205, -0.0495, 1.085, 0.93, 0.093);
+  box(M.trim, tx, 1.7205, 0.001, 0.97, 0.82, 0.008);
   for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) {
     box(M.frame, tx - 0.39 + i * 0.19, 1.44 + j * 0.18, 0.008, 0.025, 0.025, 0.008);
   }
   for (const dx of [-0.65, 0.03, 0.65]) {
-    cheapCylinder(M.glass, tx + dx, 1.457, tz, 0.1395, 0.372, { seg: 10 });
-    cheapCylinder(M.trim, tx + dx, 1.65, tz, 0.145, 0.025, { seg: 10 });
-    box(M.butter, tx + dx, 1.46, tz + 0.137, 0.12, 0.15, 0.01);
+    cheapCylinder(M.glass, tx + dx, 1.4415, tz, 0.1395, 0.372, { seg: 10 });
+    cheapCylinder(M.trim, tx + dx, 1.64, tz, 0.145, 0.025, { seg: 10 });
+    box(M.butter, tx + dx, 1.44, tz + 0.137, 0.12, 0.15, 0.01);
   }
   box(M.peach, tx - 0.28, 1.281, tz + 0.28, 0.28, 0.05, 0.22);
   box(M.frame, tx + 0.30, 1.29, tz + 0.27, 0.20, 0.035, 0.045);
@@ -347,6 +368,7 @@ function training(M) {
   // Original 11 x 3 raised tactile dots, in their original lane; a thin tile
   // underneath joins the original 155 mm dot height to the 120 mm finished floor.
   box(M.butter, 0, 0.1375, 1.421, 0.80, 0.035, 3.5185);
+  box(M.stone, 0, 0.06, 2.967625, 0.80, 0.12, 0.42525);
   for (let i = 0; i < 11; i++) for (const x of [-0.279, 0, 0.279]) {
     cheapCylinder(M.brass, x, 0.17825, -0.284 + i * 0.341, 0.05425, 0.0465, { seg: 6 });
   }
@@ -356,38 +378,40 @@ function training(M) {
   for (const z of [-0.129, 2.91]) box(M.stone, -1.085, 0.136, z, 0.23, 0.032, 0.23);
   // The original upright practice board and a white cane resting in its bracket.
   box(M.frame, 1.55, 1.085, 0.646, 1.085, 1.86, 0.155);
+  for (const x of [1.20, 1.90]) box(M.frame, x, 0.1375, 0.646, 0.12, 0.035, 0.30);
   box(M.butter, 1.55, 1.085, 0.731, 0.96, 1.72, 0.012);
   atlas(M, 'training', 1.55, 1.47, 0.742, 0.66, 0.68);
   for (let i = 0; i < 4; i++) cheapCylinder(M.brass, 1.25 + i * 0.18, 0.71, 0.754, 0.055, 0.035, { axis: 'z' });
   box(M.trim, 1.72, 0.86, 0.86, 0.026, 1.30, 0.026);
   box(M.peach, 1.72, 0.26, 0.86, 0.032, 0.13, 0.032);
-  box(M.frame, 1.72, 1.48, 0.85, 0.10, 0.07, 0.06);
+  box(M.frame, 1.72, 1.48, 0.80, 0.10, 0.07, 0.155);
   bench(M, 1.40, 2.44, 1.22);
   plant(M, 1.94, 0.12, 1.55, 0.93);
   bin(M, -1.88, 1.80);
   notice(M, -2.197, 1.70, 0.75, 'training', '+x');
   // A tactile map shelf, boxes and a clock under the retained back roof.
-  box(M.wood, -1.65, 0.84, -1.32, 0.78, 0.075, 0.45);
+  box(M.wood, -1.65, 0.8375, -1.32, 0.78, 0.075, 0.45);
   for (const x of [-1.95, -1.35]) box(M.frame, x, 0.46, -1.32, 0.045, 0.68, 0.35);
-  box(M.mint, -1.65, 0.891, -1.32, 0.53, 0.025, 0.31);
-  for (const dx of [-0.16, 0, 0.16]) box(M.brass, -1.65 + dx, 0.917, -1.32, 0.06, 0.025, 0.24);
+  box(M.mint, -1.65, 0.8875, -1.32, 0.53, 0.025, 0.31);
+  for (const dx of [-0.16, 0, 0.16]) box(M.brass, -1.65 + dx, 0.9125, -1.32, 0.06, 0.025, 0.24);
 }
 
 function communication(M, row) {
   // Original desk, two wide chairs, display and tall mint side partition.
   box(M.wood, 0, 1.18575, 1.421, 2.79, 0.1395, 1.054);
   for (const x of [-1.116, 1.116]) box(M.frame, x, 0.618, 1.421, 0.1085, 0.996, 0.837);
-  box(M.frame, 0, 1.61975, 1.142, 1.1625, 0.6975, 0.124);
+  box(M.frame, 0, 1.284, 1.154, 0.38, 0.057, 0.22);
+  box(M.frame, 0, 1.61975, 1.154, 1.1625, 0.6975, 0.124);
   box(M.glass, 0, 1.581, 1.235, 0.93, 0.465, 0.03875);
   // Text and call controls sit in the bezel, leaving the original flat screen clean.
   box(M.mint, 0.40, 1.31, 1.214, 0.065, 0.025, 0.016);
-  box(M.trim, 0, 1.282, 1.69, 0.80, 0.035, 0.19);
-  for (let i = 0; i < 7; i++) box(M.frame, -0.30 + i * 0.10, 1.304, 1.69, 0.065, 0.010, 0.11);
+  box(M.trim, 0, 1.273, 1.69, 0.80, 0.035, 0.19);
+  for (let i = 0; i < 7; i++) box(M.frame, -0.30 + i * 0.10, 1.2955, 1.69, 0.065, 0.010, 0.11);
   for (const x of [-1.085, 1.085]) {
     softBox(M.frame, x, 0.7905, 2.661, 0.93, 0.186, 0.93, 0.035);
     box(M.trim, x, 1.4105, 2.258, 0.93, 1.085, 0.155);
-    softBox(M.accent, x, 1.39, 2.351, 0.78, 0.80, 0.025, 0.01);
-    for (const dx of [-0.372, 0.372]) box(M.frame, x + dx, 0.45725, 2.661, 0.06975, 0.5425, 0.775);
+    softBox(M.accent, x, 1.39, 2.348, 0.78, 0.80, 0.025, 0.01);
+    for (const dx of [-0.372, 0.372]) box(M.frame, x + dx, 0.42425, 2.661, 0.06975, 0.6085, 0.775);
   }
   box(M.mint, 1.86, 1.395, 0.646, 0.155, 2.48, 1.705);
   for (const z of [-0.2065, 1.4985]) box(M.trim, 1.86, 1.395, z, 0.17, 2.48, 0.045);
@@ -395,7 +419,10 @@ function communication(M, row) {
   notice(M, 1.766, 1.55, 0.65, 'welcome', '-x');
   // Original overhead visual notification bar at exactly its original maximum height.
   box(M.brass, 0, row.h - 0.11625, 0.336, 1.085, 0.2325, 0.186);
-  for (const x of [-0.42, 0.42]) box(M.frame, x, 2.43, 0.336, 0.035, 0.72, 0.045);
+  for (const x of [-0.42, 0.42]) {
+    box(M.frame, x, 1.455, 0.336, 0.035, 2.67, 0.045);
+    box(M.frame, x, 0.1375, 0.336, 0.16, 0.035, 0.18);
+  }
   for (let i = 0; i < 5; i++) box(i === 0 ? M.peach : M.lamp, -0.40 + i * 0.20,
     row.h - 0.11625, 0.435, 0.14, 0.11, 0.012);
   box(M.peach, -0.96, 1.279, 1.71, 0.35, 0.045, 0.24);
@@ -410,10 +437,11 @@ function shelter(M) {
   // Keep the original single bed, its position, pillow, four legs and frame thickness.
   const x = -2.976, z = -0.00625;
   box(M.frame, x, 0.6975, z, 1.1625, 0.279, 2.2475);
+  box(M.wood, x, 0.8525, z, 1.08, 0.031, 2.10);
   softBox(M.trim, x, 0.95325, z, 1.054, 0.1705, 2.046, 0.04);
   softBox(M.butter, x, 1.12375, -0.67275, 0.868, 0.1705, 0.496, 0.035);
   for (const dx of [-0.465, 0.465]) for (const dz of [-0.93, 0.93]) {
-    box(M.frame, x + dx, 0.372, z + dz, 0.0775, 0.465, 0.0775);
+    box(M.frame, x + dx, 0.36225, z + dz, 0.0775, 0.4845, 0.0775);
   }
   box(M.blush, x, 1.047, 0.21, 1.04, 0.022, 1.30);
   for (const dx of [-0.38, 0.38]) box(M.peach, x + dx, 1.062, 0.21, 0.055, 0.008, 1.30);
@@ -422,8 +450,8 @@ function shelter(M) {
   box(M.wood, -1.92, 0.43, -0.65, 0.55, 0.62, 0.52);
   box(M.trim, -1.92, 0.75, -0.65, 0.60, 0.045, 0.56);
   box(M.brass, -1.92, 0.55, -0.38, 0.14, 0.025, 0.025);
-  cheapCylinder(M.frame, -1.92, 0.79, -0.65, 0.10, 0.025);
-  box(M.frame, -1.92, 0.95, -0.65, 0.025, 0.30, 0.025);
+  cheapCylinder(M.frame, -1.92, 0.785, -0.65, 0.10, 0.025);
+  box(M.frame, -1.92, 0.945, -0.65, 0.025, 0.30, 0.025);
   cheapCylinder(M.lamp, -1.92, 1.12, -0.65, 0.16, 0.16);
   // The remaining open room holds a small care desk, folded blankets and waiting bench.
   box(M.wood, 1.09, 0.93, -0.45, 1.52, 0.09, 0.65);
@@ -432,7 +460,7 @@ function shelter(M) {
   box(M.glass, 1.09, 1.23, -0.525, 0.48, 0.30, 0.012);
   box(M.frame, 1.09, 1.02, -0.56, 0.10, 0.12, 0.08);
   box(M.trim, 1.09, 0.992, -0.23, 0.52, 0.028, 0.13);
-  for (let i = 0; i < 3; i++) softBox([M.mint, M.peach, M.butter][i], 2.68, 0.24 + i * 0.12,
+  for (let i = 0; i < 3; i++) softBox([M.mint, M.peach, M.butter][i], 2.68, 0.2375 + i * 0.115,
     -0.95, 0.73, 0.115, 0.56, 0.02);
   box(M.wood, 2.68, 0.15, -0.95, 0.80, 0.06, 0.60);
   bench(M, 2.51, 1.27, 1.55);
@@ -506,13 +534,14 @@ export default async function make(row) {
   if (look.kind === 'training') training(M);
   if (look.kind === 'communication') communication(M, row);
   if (look.kind === 'shelter') shelter(M);
+  roomDetails(M, look);
   const textures = [...await sharedTextures(), await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="128">
     <rect width="512" height="128" rx="6" fill="${hex(P.ivory)}"/>
     <rect x="4" y="4" width="504" height="120" rx="5" fill="none" stroke="${hex(look.accent)}" stroke-width="8"/>
     <path d="M21 21 h34 m-17 -8 v16" stroke="${hex(look.roof)}" stroke-width="5"/>
     <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="${hex(look.roof)}">
-      <text x="256" y="65" font-size="35">${row.name}</text>
-      <text x="256" y="101" font-size="19">${look.subtitle}</text>
+      <text x="256" y="66" font-size="44">${row.name}</text>
+      <text x="256" y="103" font-size="18">${look.subtitle}</text>
     </g></svg>`, 512, 128)];
-  return { materials, textures };
+  return { materials, textures, bake: { strength: 0.15 } };
 }
