@@ -32,6 +32,9 @@ form), with clearly different colours and details. Read every row first.
 - Do not add a big paved base plate or plaza around the building, and do not replace the original roof with a bigger
   or different one (gable stays gable, sawtooth stays sawtooth, a narrow back roof strip stays a strip). Tall silos,
   chimneys and towers keep their original height and radius.
+- Shop fronts: keep the original's full-width front canopy (depth, height, colour; on posts where the original has
+  posts) and put the signboard on it or just above it as in the original. Back doors stay real doors (frame, door leaf,
+  step), never a flat panel.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 
 Work:

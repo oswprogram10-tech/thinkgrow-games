@@ -28,16 +28,15 @@ function atlas(part, cell, columns = 2, rows = 4) {
 }
 
 // A lathed, softly bellied onggi uses fewer points than stacked cylinders.
-function vessel(material, x, base, z, radius, height) {
-  const profile = [[.65, 0], [.88, .12], [1, .43], [.96, .68], [.73, .91], [.76, 1]];
+function vessel(material, x, base, z, radius, height, profile = [[.65, 0], [.88, .12], [1, .43], [.96, .68], [.73, .91], [.76, 1]]) {
   const positions = [], normals = [], uvs = [], indices = [], seg = 10;
   for (let j = 0; j < profile.length; j++) {
     const [r, y] = profile[j], prev = profile[Math.max(0, j - 1)], next = profile[Math.min(profile.length - 1, j + 1)];
-    const slope = (next[0] - prev[0]) * radius / ((next[1] - prev[1]) * height), scale = Math.hypot(1, slope);
+    const dr = (next[0] - prev[0]) * radius, dy = (next[1] - prev[1]) * height, scale = Math.hypot(dr, dy) || 1;
     for (let i = 0; i <= seg; i++) {
       const a = i / seg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
       positions.push(x + c * r * radius, base + y * height, z + s * r * radius);
-      normals.push(c / scale, -slope / scale, s / scale); uvs.push(i / seg, 1 - y);
+      normals.push(c * dy / scale, -dr / scale, s * dy / scale); uvs.push(i / seg, 1 - y);
       if (j < profile.length - 1 && i < seg) {
         const k = j * (seg + 1) + i; indices.push(k, k + seg + 2, k + 1, k, k + seg + 1, k + seg + 2);
       }
@@ -122,12 +121,11 @@ export default async function make(row) {
       polygon(M.inside, [[x0, y0 - .09, z0], [x0, y0 - .09, z1], [x1, y1 - .09, z1], [x1, y1 - .09, z0]]);
     }
     for (const z of [z0, z1]) polygon(M.trim, arc.map(([x, y]) => [x, y, z]), z === z0);
-    // Small roof seams follow the same curve without raising the crown height.
-    for (const z of [-1.94, -.94, .06, 1.06, 2.06]) {
-      for (let i = 0; i < 16; i++) {
-        const [x0, y0] = arc[i], [x1, y1] = arc[i + 1];
-        polygon(M.edge, [[x0, Math.min(row.h, y0 + .003), z - .008], [x1, Math.min(row.h, y1 + .003), z - .008], [x1, Math.min(row.h, y1 + .003), z + .008], [x0, Math.min(row.h, y0 + .003), z + .008]]);
-      }
+    // Four raised longitudinal seams avoid coincident faces at the crown.
+    for (const i of [2, 5, 10, 13]) {
+      const [ax, ay] = arc[i], [bx, by] = arc[i + 1], x = (ax + bx) / 2, y = (ay + by) / 2;
+      const span = Math.hypot(bx - ax, by - ay), dx = (bx - ax) / span * .008, dy = (by - ay) / span * .008;
+      polygon(M.edge, [[x - dx, y - dy + .004, z0], [x + dx, y + dy + .004, z0], [x + dx, y + dy + .004, z1], [x - dx, y - dy + .004, z1]]);
     }
     // Low original side annex and its four 10 cm parapets.
     box(M.brick, 3.8352, .10, -.045, 1.55, .16, 3.6726);
@@ -154,8 +152,8 @@ export default async function make(row) {
 
   function jar(x, base, z, r = .22, h = .52, covered = false) {
     vessel(covered ? M.clay : M.brown, x, base, z, r, h);
-    cyl(covered ? M.blush : M.clay, x, base + h + .016, z, r * .82, .032, 'y', 10);
-    cyl(M.brass, x, base + h + .041, z, r * .20, .022, 'y', 8);
+    // A single turned lid includes its rim and knob, saving 65 points per jar.
+    vessel(covered ? M.blush : M.clay, x, base + h, z, r, .054, [[.82, 0], [.82, .6], [.20, .6], [.20, 1], [0, 1]]);
     if (r > .19) label(2, x, base + h * .51, z + r + .004, r * 1.05, h * .23);
   }
 
@@ -189,7 +187,8 @@ export default async function make(row) {
     box(M.wood, cx + 1.65, 1.02, -.37, .34, .03, .33);
   }
   for (const x of [cx - 1.68, cx + 1.60]) {
-    const ceiling = B ? 4.52 : 3.83;
+    const u = B ? Math.acos((x - cx) / 4.0852) * 16 / Math.PI : 0, i = Math.floor(u), t = u - i;
+    const ceiling = B ? 3.83 + .9 * ((1 - t) * Math.sin(i * Math.PI / 16) + t * Math.sin((i + 1) * Math.PI / 16)) - .09 : 4.13 - .8 * Math.abs(-.36 + .046) / 2.63 - .09;
     box(M.metal, x, (ceiling + 2.75) / 2, -.36, .024, ceiling - 2.75, .024);
     cyl(M.paint, x, 2.75, -.36, .22, .075, 'y', 10);
     cyl(M.light, x, 2.704, -.36, .185, .018, 'y', 10);
@@ -218,7 +217,18 @@ export default async function make(row) {
     box(M.trim, 0, y, fz, .035, h, .024);
     box(M.trim, 0, y - h * .065, fz, w, .035, .024);
     const rotY = facing === '+x' ? 90 : facing === '-x' ? -90 : facing === '-z' ? 180 : 0;
-    for (const p of allParts().slice(start)) transform(p, { rotY, move: [x, 0, z] });
+    for (const p of allParts().slice(start)) {
+      if (display) {
+        // Keep the display niche within the original 15 cm roof overhang.
+        for (let k = 2; k < p.positions.length; k += 3) {
+          p.positions[k] *= .54;
+          const n = p.normals.slice(k - 2, k + 1); n[2] /= .54;
+          const length = Math.hypot(...n); p.normals.splice(k - 2, 3, ...n.map(v => v / length));
+        }
+        p.box.min[2] *= .54; p.box.max[2] *= .54;
+      }
+      transform(p, { rotY, move: [x, 0, z] });
+    }
   }
   if (B) {
     for (const z of [-.9961, .9061]) windowAt(4.5352, 1.145, z, .60, .70, '+x');
@@ -279,6 +289,7 @@ export default async function make(row) {
 
   // AC, brackets and pipework meet the back wall rather than floating.
   const acX = cx + 2.63, acY = B ? 2.81 : 2.32;
+  const acStart = allParts().length;
   soft(M.trim, acX, acY, back - .095, .64, .42, .16);
   cyl(M.dark, acX - .13, acY, back - .183, .135, .018, 'z', 10);
   cyl(M.metal, acX - .13, acY, back - .198, .112, .014, 'z', 10);
@@ -287,11 +298,17 @@ export default async function make(row) {
   for (const dx of [-.22, .22]) box(M.metal, acX + dx, acY - .245, back - .095, .045, .07, .17);
   cyl(M.trim, acX + .34, acY - .20, back - .055, .02, .57);
   cyl(M.trim, acX + .21, acY - .475, back - .055, .02, .26, 'x');
+  for (const p of allParts().slice(acStart)) {
+    for (let k = 2; k < p.positions.length; k += 3) p.positions[k] = back + (p.positions[k] - back) * .65;
+    p.box.min[2] = back + (p.box.min[2] - back) * .65;
+    p.box.max[2] = back + (p.box.max[2] - back) * .65;
+  }
   const pipeZ = back - .08, pipeX = left + .20;
   cyl(M.metal, pipeX, (top + .10) / 2, pipeZ, .032, top - .10);
   for (const y of [.32, 1.43, top - .22]) box(M.paint, pipeX, y, back - .038, .09, .045, .09);
   cyl(M.metal, pipeX, .13, pipeZ - .025, .032, .10, 'z');
   cyl(M.metal, pipeX, top - .09, pipeZ, .032, .22, 'z');
 
-  return { materials, textures: await sharedTextures() };
+  // Comparison pass 1: retain the paint colours, lighten the shaded interiors.
+  return { materials, textures: await sharedTextures(), bake: { strength: .15 } };
 }
