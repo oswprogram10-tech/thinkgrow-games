@@ -77,6 +77,7 @@ export default async function make(row) {
     charcoal: mat('Ventilation grilles', PALETTE.charcoal),
     brass: mat('Warm brass door hardware', PALETTE.brass),
     peach: mat('Planters and cushions', PALETTE.peach),
+    rose: mat('Healthcare marker', PALETTE.blush),
     leaf: mat('Plant foliage', PALETTE.sage),
     mint: mat('Clinical accessories', PALETTE.mint),
     white: mat('Clean paper and linen', PALETTE.white),
@@ -156,6 +157,13 @@ export default async function make(row) {
     box(m.roof, 0, 2.62, -0.229, 5.78, 0.12, 0.1);
     for (const x of [-2.89, 2.89]) box(m.roof, x, 2.62, -1.237, 0.1, 0.12, 2.016);
     box(m.inside, 0, 2.59, -1.237, 5.42, 0.06, 1.86);
+    const angle = Math.atan2(0.45, 1.008), seamLength = Math.hypot(0.81, 0.81 * 0.45 / 1.008);
+    for (const x of [-1.28, -0.64, 0, 0.64, 1.28]) for (const side of [-1, 1]) {
+      const y = 3.07 - 0.525 * 0.45 / 1.008 + 0.006 * Math.cos(angle);
+      const z = -1.237 + side * (0.525 + 0.006 * Math.sin(angle));
+      const p = box(m.seam, x, y, z, 0.013, 0.012, seamLength);
+      transform(p, { rotX: side * angle * 180 / Math.PI, about: [x, y, z] });
+    }
   }
 
   // A small sign is fixed directly to the existing front edge of the rear roof.
@@ -189,6 +197,9 @@ export default async function make(row) {
     for (const dx of [-0.255, 0, 0.255]) box(m.brass, x + dx, 0.84, z + 0.049, 0.018, 1.3, 0.012);
     box(m.brass, x + 0.2465, 0.78, z + 0.085, 0.035, 0.25, 0.035);
     box(m.roof, x, 1.75, edge - 0.25, 1.35, 0.1, 0.5);
+    for (const dx of [-0.48, -0.24, 0, 0.24, 0.48]) {
+      box(m.trim, x + dx, 1.804, edge - 0.25, 0.12, 0.008, 0.43);
+    }
     box(m.trim, x, 1.69, edge - 0.22, 1.22, 0.018, 0.38);
     for (const dx of [-0.49, 0.49]) box(m.dark, x + dx, 1.585, z - 0.02, 0.06, 0.22, 0.09);
     box(m.dark, x + 0.64, 1.42, z - 0.09, 0.22, 0.15, 0.13);
@@ -217,6 +228,12 @@ export default async function make(row) {
     cylinder(m.white, -1.1687, 1.525, 0.0725, 0.24, 0.012, { ...lowCylinder, seg: 12 });
     box(m.white, -1.65, 1.267, 0.32, 0.28, 0.023, 0.31);
     box(m.mint, -1.65, 1.285, 0.32, 0.22, 0.012, 0.15);
+    for (const x of [-1.7837, -1.4837]) for (const z of [0.64, 0.94]) {
+      box(m.dark, x, 0.36, z, 0.045, 0.30, 0.045);
+    }
+    roundedBox(m.mint, -1.6337, 0.545, 0.78, 0.42, 0.07, 0.42, 0.018, cheapRound);
+    for (const x of [-1.7837, -1.4837]) box(m.dark, x, 0.70, 0.98, 0.035, 0.25, 0.04);
+    roundedBox(m.mint, -1.6337, 0.82, 1.00, 0.42, 0.40, 0.04, 0.015, cheapRound);
     // Shelving remains the full original height: the top boxes set catalog h.
     box(m.stone, 1.7887, 0.19375, 0.522, 2.48, 0.3875, 2.015);
     for (const x of [0.7037, 2.8737]) box(m.roof, x, 1.27875, -0.0205, 0.1085, 2.5575, 0.93);
@@ -278,6 +295,17 @@ export default async function make(row) {
   box(m.wood, noticeX - 0.08, 1.10, 1.15, 0.19, 0.06, 0.35);
   box(m.mint, noticeX - 0.08, 1.225, 1.15, 0.10, 0.19, 0.11);
   box(m.white, noticeX - 0.08, 1.33, 1.15, 0.04, 0.035, 0.08);
+
+  // Street-facing plaques are mounted onto the existing side wall.
+  if (nurse) {
+    box(m.trim, right + 0.020, 1.68, 1.72, 0.04, 0.52, 0.52);
+    box(m.rose, right + 0.047, 1.68, 1.72, 0.018, 0.33, 0.11);
+    // Split the crossbar at the upright, avoiding coplanar overlapping faces.
+    for (const side of [-1, 1]) box(m.rose, right + 0.047, 1.68, 1.72 + side * 0.11, 0.018, 0.11, 0.11);
+  } else {
+    box(m.dark, right + 0.020, 1.57, 1.42, 0.04, 0.34, 0.62);
+    atlas(m.signs, right + 0.044, 1.57, 1.42, 0.58, 0.28, 3, '+x');
+  }
 
   // AC unit, brackets and drain line all touch the right wall. Keep within w.
   const acDepth = nurse ? 0.30 : 0.10;
