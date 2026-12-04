@@ -179,7 +179,7 @@ function door(c, x, faceZ, face, upperY, rear = false) {
 
 function productDisplay(isHoney, x, y, w, frontZ, variant) {
   // A shallow display immediately inside the framed plane remains visible through this catalog's solid-color glass.
-  const shelfZ = frontZ + 0.14, shelfY = y - 0.30;
+  const shelfZ = frontZ + 0.105, shelfY = y - 0.30;
   B(22, x, shelfY, shelfZ, w - 0.14, 0.065, 0.16);
   const n = variant ? 5 : 4, gap = (w - 0.42) / (n - 1);
   for (let i = 0; i < n; i++) {
