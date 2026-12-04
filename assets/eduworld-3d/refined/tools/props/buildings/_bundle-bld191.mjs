@@ -1,4 +1,4 @@
-import { box, cylinder, decal, allParts } from '../../kit.mjs';
+import { box, roundedBox, cylinder, decal, allParts } from '../../kit.mjs';
 import { PALETTE, labelTexture } from '../../style.mjs';
 
 const rgb = (c) => c.map((v) => {
@@ -6,6 +6,7 @@ const rgb = (c) => c.map((v) => {
   return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
 });
 const floorBox = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d);
+const softBox = (m, x, y, z, w, h, d, r = 0.02) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 0.5 });
 
 function polygon(material, points, lift = 0, reverse = false) {
   let pts = points.map(([x, y, z]) => [x, y + lift, z]);
@@ -107,7 +108,7 @@ function makeDoor(M, row, front, canopyFront, mats) {
     floorBox(M.TRIM, ex + s * (clearWidth / 2 + 0.035), openingH / 2, front + 0.032, 0.055, openingH, 0.075);
   }
   floorBox(M.TRIM, ex, openingH + 0.025, front + 0.032, clearWidth + 0.10, 0.075, 0.075);
-  floorBox(M.DOOR, ex, leafY, ez, width, leafH, 0.065);
+  softBox(M.DOOR, ex, leafY, ez, width, leafH, 0.065, 0.018);
   // Recessed dark panels and a pair of narrow stiles keep the entrance legible, not a flat wall patch.
   for (const s of [-1, 1]) floorBox(M.DOOR_INSET, ex + s * 0.205, leafY + 0.12, ez + 0.039, 0.31, 1.43, 0.014);
   floorBox(M.DOOR_INSET, ex, leafY + 0.82, ez + 0.042, width - 0.10, 0.035, 0.014);
@@ -131,7 +132,7 @@ function makeDoor(M, row, front, canopyFront, mats) {
 function addCanopy(M, row, front, canopyFront, mats, look) {
   const ez = row.entrance.z, ex = row.entrance.x;
   const d = canopyFront - ez, centerZ = (canopyFront + ez) / 2;
-  floorBox(M.AWNING, ex, 2.18, centerZ, 3.16, 0.14, d);
+  softBox(M.AWNING, ex, 2.18, centerZ, 3.16, 0.14, d, 0.025);
   floorBox(M.TRIM, ex, 2.14, canopyFront - 0.035, 3.16, 0.075, 0.065);
   // A few narrow tonal ribs on the canopy top preserve its broad original silhouette.
   for (let i = -2; i <= 2; i++) floorBox(M.AWNING_LIGHT, ex + i * 0.48, 2.254, centerZ, 0.035, 0.012, Math.max(0.16, d - 0.08));
@@ -141,13 +142,13 @@ function addCanopy(M, row, front, canopyFront, mats, look) {
     floorBox(M.BRASS, ex + s * 1.30, 1.965, front + 0.13, 0.11, 0.11, 0.20);
   }
   const boardY = 2.53;
-  floorBox(M.SIGN, ex, boardY, front + 0.055, 1.78, 0.39, 0.11);
+  softBox(M.SIGN, ex, boardY, front + 0.055, 1.78, 0.39, 0.11, 0.025);
   mats.signDecal(ex, boardY, front + 0.116, 1.68, 0.31);
   void look;
 }
 
 function addAC(M, x, front, y) {
-  floorBox(M.AC, x, y, front + 0.10, 0.56, 0.42, 0.20);
+  softBox(M.AC, x, y, front + 0.10, 0.56, 0.42, 0.20, 0.035);
   floorBox(M.METAL, x, y + 0.01, front + 0.207, 0.42, 0.24, 0.015);
   for (let i = -2; i <= 2; i++) floorBox(M.AC_DARK, x + i * 0.067, y + 0.01, front + 0.219, 0.018, 0.23, 0.014);
   floorBox(M.METAL, x, y + 0.22, front + 0.19, 0.45, 0.045, 0.035);
@@ -260,15 +261,15 @@ function buildB(row, mats, look) {
   floorBox(mats.M.WALL, 0, parapetY, zEdge - wallT / 2, roofW, parapetH, wallT);
   floorBox(mats.M.WALL, -xEdge + wallT / 2, parapetY, 0, wallT, parapetH, roofD - 2 * wallT);
   floorBox(mats.M.WALL, xEdge - wallT / 2, parapetY, 0, wallT, parapetH, roofD - 2 * wallT);
-  floorBox(mats.M.ROOF_EDGE, 0, capY, -zEdge + wallT / 2, roofW, 0.16, wallT);
-  floorBox(mats.M.ROOF_EDGE, 0, capY, zEdge - wallT / 2, roofW, 0.16, wallT);
-  floorBox(mats.M.ROOF_EDGE, -xEdge + wallT / 2, capY, 0, wallT, 0.16, roofD - 2 * wallT);
-  floorBox(mats.M.ROOF_EDGE, xEdge - wallT / 2, capY, 0, wallT, 0.16, roofD - 2 * wallT);
+  floorBox(mats.M.TRIM, 0, capY, -zEdge + wallT / 2, roofW, 0.16, wallT);
+  floorBox(mats.M.TRIM, 0, capY, zEdge - wallT / 2, roofW, 0.16, wallT);
+  floorBox(mats.M.TRIM, -xEdge + wallT / 2, capY, 0, wallT, 0.16, roofD - 2 * wallT);
+  floorBox(mats.M.TRIM, xEdge - wallT / 2, capY, 0, wallT, 0.16, roofD - 2 * wallT);
   // Low rooftop ventilation cabinet, kept below the original parapet top.
-  floorBox(mats.M.AC, -1.60, 4.965, -1.32, 0.90, 0.35, 0.68);
-  floorBox(mats.M.METAL, -1.60, 4.965, -0.965, 0.64, 0.24, 0.025);
-  for (let i = -2; i <= 2; i++) floorBox(mats.M.AC_DARK, -1.60 + i * 0.11, 4.965, -0.947, 0.025, 0.19, 0.018);
-  floorBox(mats.M.ROOF_EDGE, -1.60, 5.145, -1.32, 0.98, 0.045, 0.76);
+  softBox(mats.M.TRIM, -1.60, 4.965, -0.75, 0.90, 0.35, 0.68, 0.035);
+  floorBox(mats.M.METAL, -1.60, 4.965, -0.395, 0.64, 0.24, 0.025);
+  for (let i = -2; i <= 2; i++) floorBox(mats.M.AC_DARK, -1.60 + i * 0.11, 4.965, -0.377, 0.025, 0.19, 0.018);
+  floorBox(mats.M.TRIM, -1.60, 5.1175, -0.75, 0.98, 0.045, 0.76);
   void look;
 }
 
