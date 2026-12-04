@@ -4,6 +4,7 @@
 // give the bundle one Korean neighbourhood finish.
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE, plasterTexture, glassTexture, paintTexture, metalTexture, labelTexture, roofTexture } from '../../style.mjs';
+import makeRestoredLandmark from './_bundle-bld065-landmarks.mjs';
 
 const linear = (values) => [...values.map((v) => {
   const s = v / 255;
@@ -347,6 +348,8 @@ export default async function make(row) {
   const number = Number(row.short.match(/sky-(\d+)/)?.[1]);
   const names = { 21: '56 레너드 스트리트', 22: '마리나 베이 샌즈', 23: 'CCTV 본사', 24: '더 보우' };
   if (!names[number]) throw Error(`Unexpected bld065 landmark ${row.short}`);
+  // Preserve the accepted SKY-21 geometry and materials byte for byte.
+  if (number !== 21) return makeRestoredLandmark(row);
   const textures = await sharedMaterials(names[number]);
   const materials = [
     { name: 'Pastel landmark plaster', texture: 0 },
