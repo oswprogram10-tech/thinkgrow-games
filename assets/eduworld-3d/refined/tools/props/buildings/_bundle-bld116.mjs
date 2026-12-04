@@ -150,7 +150,7 @@ export async function restaurant(row, kind) {
   }
 
   if (B) {
-    box(ROOF, cx, 4.195, cz, wallW + .4, .13, wallD + .4);
+    box(EDGE, cx, 4.195, cz, wallW + .4, .13, wallD + .4);
     for (const s of [-1, 1]) box(WALL, cx + s * (half + .2), 4.27, cz, .1, .28, wallD + .4);
     for (const s of [-1, 1]) box(WALL, cx, 4.27, cz + s * (wallD / 2 + .2), wallW + .4, .28, .1);
     const rw = wallW * .36, rd = wallD * .55, rx = cx - wallW * .25, rz = cz - wallD * .2;
@@ -208,12 +208,21 @@ export async function restaurant(row, kind) {
   for (const x of wx) window(x, 1.155, front, ww, 1.21);
   for (const z of [back + wallD * .23, back + wallD * .72]) window(z, 1.14, right, .78, .98, '+x');
   if (B) for (const x of [wx[0], cx, wx[1]]) window(x, 3.555, front, wallW * .2 + .13, .75, '+z', false);
+  if (B) for (const x of [wx[0], wx[1]]) {
+    box(POT, x, 3.03, front + .1, .56, .16, .2);
+    box(TRIM, x, 3.115, front + .1, .59, .035, .22);
+    box(DARK, x, 3.137, front + .1, .5, .009, .15);
+    for (const dx of [-.17, 0, .17]) {
+      roundedBox(LEAF, x + dx, 3.19, front + .11, .17, .12, .14, .035, soft);
+    }
+    for (const dx of [-.19, .19]) box(METAL, x + dx, 2.95, front + .055, .035, .08, .11);
+  }
 
   // A small entry recess joins the original facade to the catalog entrance.
   const entryDepth = ez - front;
   for (const s of [-1, 1]) box(WALL, ex + s * .4275, .99, front + entryDepth / 2, .065, 1.62, entryDepth);
   box(TRIM, ex, 1.775, front + entryDepth / 2, .92, .07, entryDepth);
-  box(ACCENT, ex, .955, ez - .03, .72, 1.55, .06);
+  Object.assign(box(ACCENT, ex, .955, ez - .03, .72, 1.55, .06), { role: 'entrance-door', facing: [0, 0, 1] });
   for (const s of [-1, 1]) box(TRIM, ex + s * .3925, .99, ez + .009, .065, 1.62, .075);
   box(TRIM, ex, 1.7675, ez + .009, .85, .065, .075);
   box(GLASS, ex, 1.215, ez + .006, .54, .7, .012);
@@ -232,6 +241,11 @@ export async function restaurant(row, kind) {
   cylinder(WOOD, bx, .35, bz, .32, .7, { ...cyl, seg: 12 });
   for (const y of [.12, .57]) cylinder(BRASS, bx, y, bz, .324, .025, { ...cyl, seg: 12 });
   cylinder(BASE, bx, .705, bz, .33, .025, { ...cyl, seg: 12 });
+  box(WOOD, bx, .73, bz, .25, .025, .17);
+  for (const [dx, mat, height] of [[-.065, TRIM, .12], [.065, ACCENT, .15]]) {
+    cylinder(mat, bx + dx, .7425 + height / 2, bz, .035, height, { ...cyl, seg: 8 });
+    cylinder(BRASS, bx + dx, .75 + height, bz, .037, .018, { ...cyl, seg: 8 });
+  }
   for (const dx of [-.53, .53]) {
     roundedBox(TRIM, bx + dx, .3, bz, .25, .08, .28, .018, soft);
     for (const sx of [-1, 1]) box(WOOD, bx + dx + sx * .085, .13, bz, .035, .26, .19);
@@ -252,13 +266,17 @@ export async function restaurant(row, kind) {
   for (const z of [-.105, 0, .105]) box(WOOD, seatX, .44, seatZ + z, .91, .055, .1);
   box(WOOD, seatX, .72, seatZ - .14, .91, .2, .045);
   for (const dx of [-.35, .35]) {
-    box(ACCENT, seatX + dx, .23, seatZ, .045, .42, .28);
+    box(ACCENT, seatX + dx, .22, seatZ, .045, .44, .28);
     box(ACCENT, seatX + dx, .62, seatZ - .14, .035, .36, .035);
   }
   plant(right + .09, front - .06, .8);
 
   backDoor();
   aircon(right - .64, B ? 2.75 : 1.68);
+  const ventY = B ? 2.85 : 1.94;
+  box(TRIM, cx + .12, ventY, back - .045, .64, .43, .09);
+  box(DARK, cx + .12, ventY, back - .095, .52, .32, .02);
+  for (let i = 0; i < 5; i++) box(METAL, cx + .12, ventY - .125 + i * .0625, back - .112, .54, .025, .025);
   const pipeX = right - .12, pipeTop = B ? 4.37 : 2.61;
   cylinder(EDGE, pipeX, (pipeTop + .16) / 2, back - .065, .035, pipeTop - .16, { ...cyl, seg: 8 });
   for (const y of [.48, 1.7, pipeTop - .14]) box(METAL, pipeX, y, back - .041, .09, .035, .09);
@@ -271,5 +289,12 @@ export async function restaurant(row, kind) {
 
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 10000) throw Error(`bld116 geometry exceeds budget: ${points}`);
+  const bounds = allParts().filter((p) => !p.decal).map((p) => p.box);
+  const min = [0, 1, 2].map((k) => Math.min(...bounds.map((b) => b.min[k])));
+  const max = [0, 1, 2].map((k) => Math.max(...bounds.map((b) => b.max[k])));
+  const wantedMin = [-W / 2, 0, -D / 2], wantedMax = [W / 2, H, D / 2];
+  if (min.some((v, k) => Math.abs(v - wantedMin[k]) > 1e-7) || max.some((v, k) => Math.abs(v - wantedMax[k]) > 1e-7)) {
+    throw Error(`bld116 catalog bounds mismatch: ${JSON.stringify({ min, max, wantedMin, wantedMax })}`);
+  }
   return { materials, textures: await restaurantTextures(), bake: { strength: .15 } };
 }

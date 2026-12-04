@@ -1,4 +1,4 @@
-import { PALETTE, WOODS, drawing, woodTexture, roofTexture, brickTexture } from '../../style.mjs';
+import { PALETTE, WOODS, drawing, woodTexture, brickTexture } from '../../style.mjs';
 
 const rgb = (c) => `rgb(${c.map(Math.round).join(',')})`;
 const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
@@ -37,12 +37,23 @@ async function displays() {
   return drawing(svg(256, 256, window(0, false) + window(128, true)), 256, 256);
 }
 
+async function roofTiles() {
+  const slate = mix(PALETTE.navy, PALETTE.teal, .35).map((v, k) => v * [1.03, .98, .925][k]);
+  let joints = '';
+  for (let row = 0; row < 16; row++) {
+    joints += `<path d="M0 ${row * 8}H128"/>`;
+    for (let x = row % 2 ? -8 : 0; x < 128; x += 16) joints += `<path d="M${x} ${row * 8}v8"/>`;
+  }
+  // A restrained slate finish follows the source roof planes without painted bevels.
+  return drawing(svg(128, 128, `<rect width="128" height="128" fill="${rgb(slate)}"/><g fill="none" stroke="${rgb(slate.map((v) => v * .9))}" stroke-width=".55">${joints}</g>`), 128, 128);
+}
+
 let textures;
 export async function restaurantTextures() {
   textures ??= Promise.all([
     signs(), labels(), displays(),
     woodTexture('oak', { size: 128, marks: false }),
-    roofTexture(mix(PALETTE.navy, PALETTE.teal, .35), { rows: 7, size: 128, seed: 116 }),
+    roofTiles(),
     brickTexture(PALETTE.clay, { rows: 6, size: 128, seed: 116, mortar: PALETTE.sand }),
   ]);
   return textures;

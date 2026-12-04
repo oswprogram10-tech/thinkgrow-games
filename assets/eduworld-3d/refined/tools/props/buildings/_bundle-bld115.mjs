@@ -37,7 +37,8 @@ function quad(material, points) {
   const length = Math.hypot(...n); n = n.map((v) => v / length);
   const min = [0, 1, 2].map((k) => Math.min(...points.map((p) => p[k])));
   const max = [0, 1, 2].map((k) => Math.max(...points.map((p) => p[k])));
-  const uvs = points.flatMap((p) => [p[0] / 1.3, (p[2] + p[1] * 0.7) / 1.3]);
+  // Wide roof repeats keep the tile pattern calm at the building's street-view scale.
+  const uvs = points.flatMap((p) => [p[0] / 3.2, (p[2] + p[1] * 0.7) / 3.2]);
   allParts().push({ material, positions: points.flat(), normals: points.flatMap(() => n), uvs,
     indices: points.length === 3 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3], box: { min, max } });
 }
@@ -197,14 +198,20 @@ function entrance(M, row, coreFront, expanded, family, signIndex) {
   }
   for (let i = -3; i <= 3; i++) box(M.awningStripe, (expanded ? -0.1375 : 0) + i * row.w / 7.5, canopyY + 0.068, canopyZ, 0.075, 0.006, canopyDepth - 0.035);
   // The sign is backed against the wall and attached to the canopy with short metal hangers.
-  const signY = expanded ? 2.705 : 2.545, signZ = coreFront + (expanded ? 0.395 : 0.395);
-  for (const s of [-1, 1]) {
-    box(M.metal, s * 0.66, signY, coreFront + 0.205, 0.045, 0.30, 0.30);
-    box(M.dark, s * 0.66, signY + 0.31, signZ, 0.10, 0.045, 0.10);
-    box(M.lamp, s * 0.66, signY + 0.28, signZ + 0.04, 0.07, 0.018, 0.06);
+  const signY = expanded ? 2.705 : 2.91;
+  const signZ = expanded ? coreFront + 0.395 : row.d / 2 - 0.03;
+  if (expanded) {
+    for (const s of [-1, 1]) {
+      box(M.metal, s * 0.66, signY, coreFront + 0.205, 0.045, 0.30, 0.30);
+      box(M.dark, s * 0.66, signY + 0.31, signZ, 0.10, 0.045, 0.10);
+      box(M.lamp, s * 0.66, signY + 0.28, signZ + 0.04, 0.07, 0.018, 0.06);
+    }
+  } else {
+    // Short hanger posts meet the canopy top and the sign's lower frame at the front eave.
+    for (const s of [-1, 1]) box(M.metal, s * 0.66, (canopyY + 0.065 + signY - 0.34) / 2, signZ - 0.06, 0.04, signY - 0.34 - canopyY - 0.065, 0.08);
   }
-  round(M.door, 0, signY, signZ, 1.82, 0.68, 0.09, 0.02);
-  cell(M.sign, 0, signY, signZ + 0.052, 1.74, 0.60, '+z', [signIndex % 2 * 256, Math.floor(signIndex / 2) * 64, 256, 64]);
+  round(M.door, 0, signY, signZ, 1.82, 0.68, expanded ? 0.09 : 0.05, 0.02);
+  cell(M.sign, 0, signY, signZ + (expanded ? 0.052 : 0.028), 1.74, 0.60, '+z', [signIndex % 2 * 256, Math.floor(signIndex / 2) * 64, 256, 64]);
 
   // Menu A-board, a Korean earthenware crock, and a low bench keep the frontage lived in.
   const itemZ = Math.min(coreFront + (expanded ? 1.02 : 0.54), row.d / 2 - 0.43);
