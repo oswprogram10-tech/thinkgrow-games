@@ -10,7 +10,7 @@ const soft = (m, x, y, z, w, h, d, r = 0.02) => roundedBox(m, x, y, z, w, h, d, 
 let sharedTextures;
 async function getTextures() {
   sharedTextures ??= Promise.all([
-    roofTexture(P.navy, { size: 128, rows: 8 }),
+    roofTexture(mix(P.navy, P.warmGrey, 0.24), { size: 128, rows: 8 }),
     woodTexture('oak', { size: 128, marks: false }),
     drawing(signAtlas(), 512, 256),
   ]);
@@ -115,8 +115,8 @@ function sideWindow(M, wallX, y, z, kind, variant) {
       B(variant ? M.clay : M.teal, wallX + 0.045, y + 0.12, zz, 0.02, 0.16, 0.14);
       B(M.wood, wallX + 0.038, y + 0.04, zz, 0.014, 0.025, 0.19);
     } else {
-      C(M.gold, wallX + 0.06, y + 0.06, zz, 0.06, 0.018, 'x', 8);
-      B(M.peach, wallX + 0.06, y + 0.18, zz, 0.025, 0.08, 0.08);
+      C(M.gold, wallX + 0.0425, y + 0.06, zz, 0.06, 0.018, 'x', 8);
+      B(M.peach, wallX + 0.0425, y + 0.18, zz, 0.025, 0.08, 0.08);
     }
   }
 }
@@ -256,7 +256,8 @@ export default async function make(row) {
     materials.push({ name: key, ...(color ? { color: linear(color) } : {}), ...(texture !== undefined ? { texture } : {}) });
   };
   add('wall', palette.wall); add('inner wall', mix(P.ivory, P.cream, 0.25)); add('trim', P.ivory);
-  add('stone', P.sand); add('roof', null, 0); add('roof edge', P.navy); add('wood', null, 1);
+    add('stone', P.sand); add('roof', null, 0); add('roof edge', P.navy);
+    add('flat roof', mix(P.navy, P.warmGrey, 0.12)); add('wood', null, 1);
   add('glass', [146, 207, 198]); add('door', palette.door); add('awning', palette.awning); add('awning stripe', P.ivory);
   add('sign base', palette.accent); add('sign ink', P.ivory); add('labels', null, 2);
   add('brass', P.brass); add('gold', mix(P.brass, P.peach, 0.12)); add('metal', mix(P.steel, P.warmGrey, 0.20));
@@ -291,7 +292,7 @@ export default async function make(row) {
     const deckY = 4.15, bodyTop = 4.12;
     B(M.stone, shellX, 0.16, shellZ, shellW, 0.16, shellD);
     B(M.wall, shellX, (0.15 + bodyTop) / 2, shellZ, shellW, bodyTop - 0.15, shellD);
-    B(M.roof, 0, deckY, 0, row.w, 0.12, row.d);
+    B(M['flat roof'], 0, deckY, 0, row.w, 0.12, row.d);
     for (const s of [-1, 1]) {
       B(M.trim, 0, 4.29, s * (row.d / 2 - 0.06), row.w, 0.22, 0.12);
       B(M.trim, s * (row.w / 2 - 0.06), 4.29, 0, 0.12, 0.22, row.d - 0.12);
