@@ -49,8 +49,8 @@ export function originalParts(row, ids, { range, expanded, doorZ }) {
       const min = [0, 1, 2].map((k) => Math.min(...group.map((i) => positions[i][k])));
       const max = [0, 1, 2].map((k) => Math.max(...group.map((i) => positions[i][k])));
       const center = min.map((v, k) => (v + max[k]) / 2), size = min.map((v, k) => max[k] - v);
-      // The old darker roof strips duplicate patches of the same pitched plane.
-      if (material === 1 && Math.abs(c - 0.118) < 0.002) continue;
+      // Both original slate shades form the pitched skin: the alternating
+      // strips are individual roof panels, so retain all of them.
       let id;
       if (material === 0) id = c > 0.9 ? ids.trim : c > 0.8 ? ids.wall : c > 0.6 ? ids.wall :
         size[1] < 0.19 && center[2] < 0 ? ids.brick : ids.stone;

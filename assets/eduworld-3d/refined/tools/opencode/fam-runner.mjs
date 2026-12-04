@@ -35,8 +35,10 @@ async function job(fam, slot) {
   writeFileSync(dir + '/task.md', prompt);
   log(`start ${fam.slug} ${fam.sub} x${rows.length} (slot ${slot})`); const t0 = Date.now();
   let code = await runOnce(prompt, dir, fam.slug);
-  if (code !== 0 && /upstream|stream was interrupted|response\.failed|stalled: no output/i.test(readFileSync(dir + '/log.txt', 'utf8').slice(-4000))) {
-    log(fam.slug + ' upstream error, retrying');
+  for (let tries = 1; tries <= 4 && code !== 0 && /upstream|stream was interrupted|response\.failed|rate_limit|stalled: no output/i.test(readFileSync(dir + '/log.txt', 'utf8').slice(-4000)); tries++) {
+    const wait = /rate_limit/.test(readFileSync(dir + '/log.txt', 'utf8').slice(-4000)) ? 120e3 * tries : 10e3;
+    log(fam.slug + ' upstream error, retrying (' + tries + ', wait ' + Math.round(wait / 1e3) + 's)');
+    await new Promise((res) => setTimeout(res, wait));
     code = await runOnce(prompt + '\n\nNOTE: an earlier attempt stopped part-way (an API error). Continue from its files: finish the missing models, improve, rebuild all.\n', dir, fam.slug);
   }
   const per = []; let ok = 0;

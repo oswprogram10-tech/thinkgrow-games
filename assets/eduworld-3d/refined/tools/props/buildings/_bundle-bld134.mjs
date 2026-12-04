@@ -217,7 +217,7 @@ function clubhouse(row, M, expanded, doorZ) {
   ac(M, expanded ? -2.38 : -2.15, expanded ? 2.35 : 1.98, wallBack);
   for (const s of [-1, 1]) drain(M, s * (wallX - 0.11), roofY - 0.05, wallBack - 0.115);
   box(M.roof, 0, roofY - 0.03, wallBack - 0.13, row.w - 0.15, 0.075, 0.11);
-  plant(M, expanded ? 2.45 : 2.25, 0, wallBack - 0.045, 0.6);
+  plant(M, expanded ? 2.45 : 2.25, 0, wallBack - 0.12, 0.36);
   // Small sloped-roof vent remains below the original roof's apex.
   const ventY = expanded ? 4.04 : 3.39, ventZ = -1.6;
   box(M.steel, -0.9, ventY, ventZ, 0.25, 0.34, 0.25);
@@ -330,5 +330,5 @@ export default async function make(row) {
   exactBounds(row);
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 10000) throw new Error(`bld134 point budget exceeded: ${points}`);
-  return { materials: list, textures: await sharedTextures() };
+  return { materials: list, textures: await sharedTextures(), bake: { strength: 0.15 } };
 }
