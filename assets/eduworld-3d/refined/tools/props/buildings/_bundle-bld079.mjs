@@ -59,8 +59,8 @@ async function finishes(craft, expanded) {
   color('wall', metal ? (expanded ? P.mint : P.butter) : (expanded ? P.lilac : P.peach), 0.94);
   color('inside', P.ivory);
   color('trim', P.cream);
-  color('roof', metal ? (expanded ? P.navy : P.teal) : (expanded ? P.teal : P.clay), 0.62);
-  color('seam', metal ? (expanded ? P.navy : P.teal) : (expanded ? P.teal : P.clay), 0.79);
+  color('roof', metal ? (expanded ? P.navy : P.teal) : (expanded ? P.teal : P.clay), 0.42);
+  color('seam', metal ? (expanded ? P.navy : P.teal) : (expanded ? P.teal : P.clay), 0.55);
   color('accent', metal ? (expanded ? P.clay : P.teal) : (expanded ? P.navy : P.teal), 0.8);
   color('floor', P.sand, 0.85);
   color('steel', P.steel, 0.60);
@@ -168,9 +168,9 @@ function windowUnit(M, x, y, z, w, h, facing = '-z', curtain = false) {
   box(M.trim, 0, y, 0.057, 0.035, h, 0.046);
   box(M.trim, 0, y - h / 2 - 0.055, 0.065, w + 0.18, 0.07, 0.12);
   if (curtain) {
-    for (const xx of [-w * 0.39, w * 0.39]) box(M.inside, xx, y + 0.035, 0.043, w * 0.13, h * 0.87, 0.006);
-    box(M.brass, w * 0.22, y - h * 0.3, 0.045, w * 0.17, h * 0.21, 0.009);
-    box(M.peach, w * 0.29, y - h * 0.34, 0.047, w * 0.12, h * 0.13, 0.009);
+    for (const xx of [-w * 0.39, w * 0.39]) decal(M.inside, xx, y + 0.035, 0.047, w * 0.13, h * 0.87, '+z');
+    decal(M.brass, w * 0.22, y - h * 0.3, 0.048, w * 0.17, h * 0.21, '+z');
+    decal(M.peach, w * 0.29, y - h * 0.34, 0.056, w * 0.12, h * 0.13, '+z');
   }
   const rotY = { '+z': 0, '-z': 180, '+x': 90, '-x': -90 }[facing];
   for (const p of allParts().slice(start)) transform(p, { rotY, move: [x, 0, z] });
@@ -198,6 +198,12 @@ function door(row, M, expanded) {
   box(M.light, lx, 2.02, z + 0.018, 0.07, 0.15, 0.025);
   box(M.accent, x, expanded ? 2.59 : 2.76, z - 0.075, w + 0.24, 0.065, 0.22);
   for (let i = 0; i < 6; i++) box(i % 2 ? M.trim : M.accent, x - (w + 0.24) / 2 + (i + 0.5) * (w + 0.24) / 6, expanded ? 2.54 : 2.71, z + 0.029, (w + 0.24) / 6 - 0.004, 0.07, 0.022);
+  // Shallow letterbox bolted to the original left jamb/annex wall.
+  const mx = x - 0.56;
+  box(M.accent, mx, 1.26, z + 0.015, 0.18, 0.28, 0.030);
+  box(M.trim, mx, 1.41, z + 0.015, 0.18, 0.025, 0.040);
+  box(M.dark, mx, 1.34, z + 0.034, 0.12, 0.022, 0.008);
+  atlas(M.labels, mx, 1.23, z + 0.037, 0.14, 0.07, '+z', tagRect(4));
 }
 
 function plant(M, x, z, size = 1, base = 0.18) {
@@ -222,7 +228,7 @@ function bench(M, x, z, w = 1.25) {
 function worktable(M, x, z, width = 1.65) {
   box(M.wood, x, 1.02, z, width, 0.1, 0.8, { uv: 0.65 });
   for (const sx of [-1, 1]) for (const sz of [-1, 1])
-    box(M.accent, x + sx * (width / 2 - 0.11), 0.6, z + sz * 0.28, 0.07, 0.76, 0.07);
+    box(M.accent, x + sx * (width / 2 - 0.11), 0.58, z + sz * 0.28, 0.07, 0.80, 0.07);
   box(M.wood, x, 0.38, z, width - 0.15, 0.06, 0.62);
   return 1.07;
 }
@@ -281,9 +287,10 @@ function loom(M, x, z, expanded) {
   for (const yy of [0.58, 1.98]) tube(M.wood, x, yy, z, 0.075, w + 0.16, 'x');
   box(M.woven, x, 1.07, z + 0.024, w - 0.16, 0.85, 0.025, { uv: 0.6 });
   for (let i = 0; i < 11; i++) box(M.trim, x - w * 0.43 + i * w * 0.86 / 10, 1.71, z + 0.035, 0.012, 0.53, 0.012);
-  box(M.wood, x, 1.45, z + 0.10, w + 0.04, 0.06, 0.08);
-  box(M.brass, x + 0.20, 1.07, z + 0.065, 0.29, 0.045, 0.05);
-  for (const sx of [-1, 1]) box(M.wood, x + sx * 0.22, 0.38, z + 0.28, 0.12, 0.065, 0.45);
+  box(M.wood, x, 1.45, z + 0.085, w + 0.04, 0.06, 0.10);
+  box(M.brass, x + 0.20, 1.07, z + 0.061, 0.29, 0.045, 0.05);
+  box(M.wood, x, 0.27, z + 0.28, w, 0.08, 0.08);
+  for (const sx of [-1, 1]) box(M.wood, x + sx * 0.22, 0.32, z + 0.28, 0.12, 0.065, 0.45);
   bench(M, x, z + 0.71, w - 0.20);
 }
 
@@ -324,7 +331,10 @@ function annex(row, M, bodyRight, back) {
   box(M.roof, x, 2.435, (front + rear) / 2, 1.8, 0.11, front - rear + 0.15);
   for (const sx of [-1, 1]) box(M.trim, x + sx * 0.90, 2.52, (front + rear) / 2, 0.10, 0.28, front - rear + 0.20);
   for (const zz of [front + 0.025, rear - 0.075]) box(M.trim, x, 2.52, zz, 1.8, 0.28, 0.1);
-  for (const z of [rear + 0.88, front - 0.95]) windowUnit(M, x + 0.775, 1.20, z, 0.60, 0.70, '+x', true);
+  for (const z of [rear + 0.88, front - 0.95]) {
+    windowUnit(M, x + 0.775, 1.20, z, 0.60, 0.70, '+x', true);
+    windowUnit(M, bodyRight - 0.14, 1.20, z, 0.60, 0.70, '-x');
+  }
   for (const xx of [x - 0.35, x + 0.35]) windowUnit(M, xx, 1.25, rear - 0.006, 0.27, 0.65, '-z', true);
   // Familiar rooftop water tank on the annex, rather than a new tower.
   tube(M.steel, x, 2.77, rear + 0.70, 0.27, 0.56, 'y', 10);
@@ -349,15 +359,16 @@ function services(row, M, cx, bodyW, front, back, wallH, expanded, craft) {
   box(M.trim, left - 0.065, 1.92, back + 1.15, 0.12, 0.46, 0.70);
   tube(M.dark, left - 0.132, 1.92, back + 1.15, 0.16, 0.018, 'x', 10);
   for (let i = -2; i <= 2; i++) box(M.steel, left - 0.139, 1.92 + i * 0.055, back + 1.15, 0.013, 0.014, 0.29);
-  for (const z of [back + 0.91, back + 1.39]) box(M.steel, left - 0.055, 1.65, z, 0.14, 0.07, 0.055);
+  for (const z of [back + 0.91, back + 1.39]) box(M.steel, left - 0.055, 1.66, z, 0.14, 0.07, 0.055);
   // Rear glazing and small indoor objects, distinct from the clean flat panes.
   for (const dx of [-bodyW * 0.29, bodyW * 0.04, bodyW * 0.32])
     windowUnit(M, cx + dx, 2.02, back - 0.02, 0.88, 0.74, '-z', true);
   if (!expanded) windowUnit(M, right + 0.007, 1.87, back + 1.36, 0.85, 0.92, '+x', true);
   // Open-front floor retains the two thin original gold work-bay lines.
   for (const x of [cx - bodyW / 4, cx + bodyW / 4]) box(M.brass, x, 0.195, (front + back) / 2, 0.045, 0.012, front - back - 0.38);
+  box(M.wood, cx, wallH - 0.11, back + 1.30, bodyW - 0.30, 0.09, 0.10);
   for (const dx of [-bodyW / 4, bodyW / 4]) {
-    box(M.dark, cx + dx, wallH - 0.38, back + 1.30, 0.025, 0.38, 0.025);
+    box(M.dark, cx + dx, wallH - 0.37, back + 1.30, 0.025, 0.45, 0.025);
     box(M.trim, cx + dx, wallH - 0.59, back + 1.30, 0.58, 0.055, 0.22);
     box(M.light, cx + dx, wallH - 0.623, back + 1.30, 0.49, 0.012, 0.16);
   }
