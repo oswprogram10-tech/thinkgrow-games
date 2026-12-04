@@ -302,5 +302,6 @@ export default async function make(row) {
   cylinder(DOOR, binX, 0.455, binZ, 0.14, 0.035, { seg: 8, res: 10 });
   tag(binX, 0.24, binZ - 0.135, 0.20, 0.105, 0, 3, '-z');
 
-  return { materials, textures: await textures() };
+  // Original/refined comparison: the default 0.55 bake darkened the walls under the roof bounds.
+  return { materials, textures: await textures(), bake: { strength: 0.15 } };
 }
