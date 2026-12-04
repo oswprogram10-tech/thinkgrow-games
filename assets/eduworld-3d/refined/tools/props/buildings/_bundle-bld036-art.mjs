@@ -5,7 +5,7 @@ export function bundleTextures() {
   return shared ??= (async () => {
     const names = ['음료 병입 공장', '제과 제빵 대량생산 공장', '산업 제재소', '합판 제조 공장'];
     const subtitles = ['세척 · 충전 · 포장', '반죽 · 발효 · 굽기', '원목에서 반듯한 목재로', '겹겹이 단단한 우리 목재'];
-    const accents = ['#b2decd', '#f2c4aa', '#bacc a8'.replace(' ', ''), '#b0d0e0'];
+    const accents = ['#b2decd', '#f2c4aa', '#bacca8', '#b0d0e0'];
     const text = (s, y = 35, size = 15, color = '#5c708c') => `<text x="32" y="${y}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${size}" fill="${color}">${s}</text>`;
     const signs = names.map((name, i) => `<g transform="translate(0 ${i * 64})"><rect width="512" height="64" fill="#f8f4e8"/><rect x="4" y="4" width="504" height="56" rx="5" fill="none" stroke="${accents[i]}" stroke-width="5"/><circle cx="30" cy="32" r="18" fill="${accents[i]}"/><path d="M22 21h16v22H22zM22 29h16m-8-8v22" fill="none" stroke="#5c708c" stroke-width="2"/><text x="274" y="32" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${i === 1 ? 27 : 31}" fill="#5c708c">${name}</text><text x="274" y="51" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="12" fill="#5c708c">${subtitles[i]}</text></g>`).join('');
     const tile = (i, svg) => `<g transform="translate(${i % 4 * 64} ${Math.floor(i / 4) * 64})">${svg}</g>`;
@@ -17,7 +17,7 @@ export function bundleTextures() {
     detail += tile(7, `<rect width="64" height="64" fill="#f8f4e8"/>${text('분리수거', 19, 12)}<path d="m32 29 14 21H18Z" stroke="#78b2b0" stroke-width="5" fill="none"/>`);
     detail += tile(8, `<rect width="64" height="64" fill="#f8f4e8"/>${text('방문 안내', 22, 12)}${text('사무실 →', 45, 11)}`);
     detail += tile(9, `<rect width="64" height="64" fill="#f0dea0"/>${text('우리 음료', 20, 13)}<path d="M26 29h12v24H26zm3-7h6v7h-6" fill="#78b2b0"/>`);
-    detail += tile(10, `<rect width="64" height="64" fill="#f8f4e8"/>${text('갓 구운 빵', 19, 12)}<path d="M13 49V36q0-18 19-18t19 18v13Z" fill="#f2c4aa" stroke="#ce966e" stroke-width="2"/><path d="m22 28-3 10m14-12-3 11m14-9-3 10" stroke="#f8f4e8" stroke-width="3"/>`);
+    detail += tile(10, `<rect width="64" height="64" fill="#f8f4e8"/>${text('갓 구운 빵', 19, 12)}<path d="M13 49V36q0-18 19-18t19 18v13Z" fill="#f2c4aa" stroke="#ce9678" stroke-width="2"/><path d="m22 28-3 10m14-12-3 11m14-9-3 10" stroke="#f8f4e8" stroke-width="3"/>`);
     detail += tile(11, `<rect width="64" height="64" fill="#f8f4e8"/>${text('국산 목재', 18, 12)}${text('품질 보증', 33, 11)}<path d="M9 42v15m4-15v15m5-15v15m3-15v15m6-15v15m5-15v15m3-15v15m6-15v15m4-15v15m5-15v15m4-15v15" stroke="#56585c" stroke-width="2"/>`);
     detail += tile(12, `<rect width="64" height="64" fill="#f8f4e8"/>${text('영업중', 27, 18, '#78b2b0')}${text('관계자 출입', 48, 10)}`);
     detail += tile(13, '<rect width="64" height="64" fill="#bec2c6"/>'+Array.from({length:7},(_,i)=>`<rect x="7" y="${7+i*7}" width="50" height="3" rx="1" fill="#56585c"/>`).join(''));
