@@ -236,11 +236,13 @@ export default async function makeTheatre(row, kind) {
   const portalCenterZ = (portalBack + portalFront) / 2;
   for (const sx of [-1, 1]) block(M.wall, e.x + sx * (portalHalf - 0.07), (portalBottom + portalTop) / 2, portalCenterZ, 0.14, portalTop - portalBottom, portalDepth);
   block(M.wall, e.x, portalTop - 0.10, portalCenterZ, portalW, 0.20, portalDepth);
-  const face = e.z + 0.02, panelD = 0.10, panelZ = portalFront - panelD / 2;
-  const paneY = 1.72, paneW = 1.30, paneH = 1.40, paneBottom = paneY - paneH / 2, paneTop = paneY + paneH / 2;
+  const face = portalFront + 0.02, panelD = 0.10, panelZ = portalFront - panelD / 2;
+  const paneY = 1.165, paneW = puppet ? (isB ? 1.296 : 1.037) : (isB ? 1.234 : 0.907), paneH = 1.10;
+  const paneOffset = puppet ? (isB ? 1.691 : 1.183) : (isB ? 1.610 : 1.129);
+  const paneBottom = paneY - paneH / 2, paneTop = paneY + paneH / 2;
   const doorY = 1.34, doorH = 2.16, doorW = 1.13, doorBottom = doorY - doorH / 2, doorTop = doorY + doorH / 2;
   const doorLeft = e.x - doorW / 2 - 0.05, doorRight = e.x + doorW / 2 + 0.05;
-  const leftWindow = e.x - 1.46, rightWindow = e.x + 1.46;
+  const leftWindow = e.x - paneOffset, rightWindow = e.x + paneOffset;
   const leftWindowOuter = leftWindow - paneW / 2, leftWindowInner = leftWindow + paneW / 2;
   const rightWindowInner = rightWindow - paneW / 2, rightWindowOuter = rightWindow + paneW / 2;
   // The projecting block has a solid outer face with real window and door openings; their glass and leaves sit recessed.
@@ -251,7 +253,7 @@ export default async function makeTheatre(row, kind) {
     if (x1 - x0 > 0.015) block(M.wall, (x0 + x1) / 2, (paneBottom + paneTop) / 2, panelZ, x1 - x0, paneTop - paneBottom, panelD);
   block(M.wall, e.x, (paneTop + portalTop) / 2, panelZ, portalW, portalTop - paneTop, panelD);
   for (const sx of [-1, 1]) {
-    const x = e.x + sx * 1.46;
+     const x = e.x + sx * paneOffset;
     block(M.glass, x, paneY, face + 0.006, paneW - 0.12, paneH - 0.12, 0.025);
     for (const dx of [-1, 1]) block(M.frame, x + dx * (paneW / 2 - 0.04), paneY, face + 0.038, 0.08, paneH, 0.08);
     for (const dy of [-1, 1]) block(M.frame, x, paneY + dy * (paneH / 2 - 0.04), face + 0.038, paneW, 0.08, 0.08);
