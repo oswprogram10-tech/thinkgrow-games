@@ -13,14 +13,14 @@ const steelwork = { seg: 8, res: 0.16 };
 const SCHEMES = {
   convenience: {
     title: '동네 편의점', sub: '24시 · 간편식 · 생활용품', promo: ['24시', '영업중'],
-    wallA: [242, 222, 181], wallB: [227, 236, 205], roof: [110, 130, 137],
+    wallA: [242, 222, 181], wallB: [227, 236, 205], roof: [100, 119, 125],
     roofEdge: [60, 79, 86], canopyA: [117, 157, 84], canopyB: [196, 95, 65],
     canopyLight: [247, 224, 165], signA: [53, 104, 83], signB: [50, 79, 119],
     doorA: [24, 91, 73], doorB: [43, 58, 111], trim: [250, 241, 212],
   },
   grocery: {
     title: '신선 식료품', sub: '우리 동네 신선가게', promo: ['오늘', '산지직송'],
-    wallA: [240, 219, 172], wallB: [241, 211, 167], roof: [96, 125, 117],
+    wallA: [240, 219, 172], wallB: [241, 211, 167], roof: [92, 118, 111],
     roofEdge: [55, 82, 76], canopyA: [72, 151, 99], canopyB: [43, 137, 146],
     canopyLight: [249, 222, 155], signA: [49, 111, 75], signB: [42, 79, 94],
     doorA: [37, 94, 70], doorB: [113, 48, 66], trim: [252, 239, 205],
@@ -66,7 +66,7 @@ function makeTextures(scheme, kind, variant) {
   const signSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="128"><rect width="512" height="128" rx="12" fill="#${bg.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('')}"/><rect x="7" y="7" width="498" height="114" rx="9" fill="none" stroke="#fff1cf" stroke-width="5"/><circle cx="58" cy="64" r="34" fill="#f4d57c"/><path d="M43 49h30v31H43zM49 42h18v7H49z" fill="#fff9e9"/><text x="304" y="70" font-family="WenQuanYi Zen Hei" font-size="49" font-weight="bold" fill="#fff8e7" text-anchor="middle">${scheme.title}</text><text x="303" y="104" font-family="WenQuanYi Zen Hei" font-size="20" fill="#f5dfac" text-anchor="middle">${scheme.sub}</text></svg>`;
   const promoSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128"><rect width="256" height="128" rx="12" fill="#f3d574"/><rect x="5" y="5" width="246" height="118" rx="9" fill="none" stroke="#fff6dc" stroke-width="5"/><text x="128" y="55" font-family="WenQuanYi Zen Hei" font-size="34" fill="#9c4d3e" text-anchor="middle">${scheme.promo[0]}</text><text x="128" y="99" font-family="WenQuanYi Zen Hei" font-size="32" font-weight="bold" fill="#77583c" text-anchor="middle">${scheme.promo[1]}</text></svg>`;
   return Promise.all([
-    roofTexture(scheme.roof, { rows: 5, seed: 180, size: 256 }),
+    roofTexture(scheme.roof, { rows: 4, seed: 180, size: 256 }),
     drawing(signSvg, 512, 128),
     drawing(promoSvg, 256, 128),
     labelTexture([{ text: kind === 'grocery' ? '12-5' : '12-3', size: 48, color: '#36575a' }], {
@@ -235,6 +235,12 @@ function addBackDoor(B, F, m, row) {
   const z = -row.d / 2 + 0.20;
   addDoor(B, F, m, row.entrance.x, 1.08, z, '-z', 0.82, 1.98);
   B(m.stone, row.entrance.x, 0.09, z - 0.085, 1.12, 0.14, 0.15);
+  // A compact sorting bin rests beside the rear service door, not as a floor base.
+  const bx = row.w / 2 - 0.67, bz = -row.d / 2 + 0.09;
+  B(m.bin, bx, 0.32, bz, 0.42, 0.64, 0.16);
+  B(m.binLid, bx, 0.66, bz, 0.46, 0.08, 0.17);
+  B(m.binSlot, bx, 0.48, bz - 0.078, 0.22, 0.16, 0.015);
+  B(m.trim, bx, 0.25, bz - 0.078, 0.17, 0.08, 0.015);
 }
 
 function addUtilities(B, C, m, row, variant) {
@@ -262,8 +268,8 @@ function buildA(B, C, m, row, scheme) {
   hipRoof(m.roof, m.roofEdge, 0, 0, row.w, row.d, 2.68, row.h, row.w * 0.70, row.d * 0.63);
   // Two low, wide roof vents, set into the rear slope below the original roof line.
   for (const x of [-0.42, 0.42]) {
-    B(m.vent, x, 2.98, -row.d * 0.34, 0.40, 0.15, 0.30);
-    B(m.ventDark, x, 3.06, -row.d * 0.34, 0.26, 0.025, 0.10);
+    B(m.vent, x, 3.086, -row.d * 0.41, 0.44, 0.18, 0.34);
+    B(m.ventDark, x, 3.191, -row.d * 0.41, 0.30, 0.03, 0.13);
   }
   addShopfront(B, (mi, x, y, z, w, h, f) => decal(mi, x, y, z, w, h, f), C, m, row, scheme, false, m.textures);
   for (const side of [-1, 1]) {
@@ -301,8 +307,9 @@ function buildB(B, C, m, row, scheme) {
   B(m.trim, 0, 5.02, shedZ + shedD / 2 + 0.06, 0.56, 0.035, 0.055);
   // Two low rooftop ventilation boxes stay below the raised room's eaves.
   for (const x of [-1.66, 1.66]) {
-    B(m.vent, x, 4.88, -1.38, 0.54, 0.23, 0.44);
-    B(m.ventDark, x, 5.005, -1.38, 0.34, 0.025, 0.22);
+    for (const dz of [-0.14, 0.14]) B(m.metal, x, 4.84, -1.38 + dz, 0.42, 0.22, 0.045);
+    B(m.vent, x, 5.07, -1.38, 0.54, 0.24, 0.44);
+    B(m.ventDark, x, 5.205, -1.38, 0.34, 0.03, 0.22);
   }
   addShopfront(B, (mi, x, y, z, w, h, f) => decal(mi, x, y, z, w, h, f), C, m, row, scheme, true, m.textures);
   const faceX = wallW / 2 + 0.01;
@@ -361,6 +368,9 @@ export async function makeShop(row, kind) {
   solid('promoPanel', 'Convenience-store basket colour', [79, 141, 155]);
   solid('vend', 'Vending machine body', [48, 95, 106]);
   solid('vendFace', 'Vending display background', [193, 224, 213]);
+  solid('bin', 'Street and service sorting bins', [72, 125, 101]);
+  solid('binLid', 'Bin lid and raised rim', [53, 93, 77]);
+  solid('binSlot', 'Dark sorting slot', [43, 58, 51]);
   solid('pot', 'Terracotta flower pots', [185, 105, 78]);
   solid('soil', 'Potting soil', [92, 68, 48]);
   solid('leaf', 'Leafy street plants', [89, 147, 75]);

@@ -1,7 +1,7 @@
 // Shared dance- and puppet-theatre family.  A keeps the left-right gable; B keeps
 // the deeper front-to-back barrel vault and its solid arched end walls.
 import { allParts, box, cylinder, decal } from '../../kit.mjs';
-import { drawing } from '../../style.mjs';
+import { drawing, plasterTexture, brickTexture, roofTexture, glassTexture } from '../../style.mjs';
 
 const linear = c => [...c.map(v => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }), 1];
 
@@ -94,12 +94,12 @@ export default async function makeTheatre(row, kind) {
     : (isB ? { wall: [186, 219, 228], canopy: [61, 115, 111], door: [32, 79, 90], glass: [121, 187, 205], trim: [248, 235, 204], accent: [229, 177, 110] } : { wall: [239, 225, 185], canopy: [112, 151, 93], door: [34, 103, 99], glass: [120, 190, 195], trim: [255, 241, 205], accent: [223, 173, 105] });
   const M = { wall: 0, gable: 1, roof: 2, tower: 3, trim: 4, glass: 5, frame: 6, door: 7, doorInset: 8, canopy: 9, art: 10, metal: 11, dark: 12, wood: 13, stone: 14, plant: 15, pot: 16, equip: 17, accent: 18 };
   const materials = [
-    { name: 'Flat pastel theatre render', color: linear(look.wall) },
+    { name: 'Flat pastel theatre render', texture: 1 },
     { name: 'Warm gable and arch end walls', color: linear([250, 237, 204]) },
-    { name: 'Deep blue-grey slate roof', color: linear([65, 86, 92]) },
-    { name: 'Tall brick-red stage fly tower', color: linear([178, 91, 69]) },
+    { name: 'Deep blue-grey slate roof', texture: 3 },
+    { name: 'Tall brick-red stage fly tower', texture: 2 },
     { name: 'Cream architectural trim and parapets', color: linear(look.trim) },
-    { name: 'Clean flat turquoise window glass', color: linear(look.glass) },
+    { name: 'Clean flat turquoise window glass', texture: 4 },
     { name: 'Painted window frames', color: linear([246, 231, 197]) },
     { name: 'Dark saturated theatre doors', color: linear(look.door) },
     { name: 'Raised door panels', color: linear(look.accent) },
@@ -115,12 +115,15 @@ export default async function makeTheatre(row, kind) {
     { name: 'Warm brass accents and lamps', color: linear(look.accent) },
   ];
 
-  const wallT = 0.22, xWall = W / 2 - 0.38, frontZ = e.z, backZ = -D / 2 + 0.16;
-  const eaveY = 4.20, ridgeY = 5.02, roofT = 0.16;
+  // The source shell ends behind the lobby. Keeping that setback is what makes
+  // the entrance read as a projecting theatre block rather than a flush door.
+  const wallT = 0.18, xWall = W / 2 - 0.09, frontZ = e.z - 0.88, backZ = -D / 2 + 0.12;
+  const eaveY = isB ? 3.98 : 3.53, ridgeY = isB ? 5.48 : 4.28, roofT = 0.16;
   // The entrance widths follow the original front-wall extents for each A/B shape.
-  const portalW = puppet ? (isB ? 6.135 : 4.442) : (isB ? 5.866 : 4.262);
-  const portalHalf = portalW / 2, portalBack = frontZ - 0.20, portalFront = frontZ + 0.24;
-  const portalDepth = portalFront - portalBack, portalTop = 3.03, portalBottom = 0.20;
+  const portalW = puppet ? (isB ? 5.635 : 3.942) : (isB ? 5.366 : 3.762);
+  const portalHalf = portalW / 2, portalFront = e.z - 0.125;
+  const portalDepth = isB ? 1.65 : 1.10, portalBack = portalFront - portalDepth;
+  const portalTop = 2.28, portalBottom = 0.18;
   const portalX0 = e.x - portalHalf, portalX1 = e.x + portalHalf;
 
   // Low foundation/floor, unpatterned and contained within the original roof footprint.

@@ -90,7 +90,7 @@ export default async function make(row) {
 
   const rects = {
     open: [0, 0, 128, 64], number: [big ? 192 : 128, 0, 64, 64],
-    returns: [0, 64, 128, 64], grain: [128, 64, 64, 64], recycle: [192, 64, 64, 64],
+    returns: [0, 64, 128, 64], weight: [128, 64, 64, 32], recycle: [192, 64, 64, 64],
     menu: [big ? 128 : 0, 128, 128, 128],
   };
   const label = (key, x, y, z, w, h, face = '+z') => {
@@ -131,7 +131,7 @@ export default async function make(row) {
       b(trim, o.x, o.y + s * (o.h / 2 + 0.0325), plane + 0.065, o.w, 0.065, 0.075);
     }
     b(trim, o.x, o.y, plane + 0.143, 0.035, o.h, 0.024);
-    b(trim, o.x, o.y - 0.0475, plane + 0.143, o.w, 0.035, 0.024);
+    for (const s of [-1, 1]) b(trim, o.x + s * (o.w + 0.035) / 4, o.y - 0.0475, plane + 0.143, (o.w - 0.035) / 2, 0.035, 0.024);
     b(trim, o.x, o.y - o.h / 2 - 0.075, plane + 0.10, o.w + 0.22, 0.07, 0.19);
   }
   lowWindows.forEach((o) => window(o, false, true));
@@ -169,7 +169,11 @@ export default async function make(row) {
   box(light, rearX + 0.55, 1.78, back - 0.14, 0.12, 0.12, 0.02);
 
   // The original solid canopy is preserved at its original elevation, depth and width.
-  box(canopy, cx, canopyY + 0.065, front + (big ? 0.65 : 0.43), bw + (big ? 0.45 : 0.20), 0.13, big ? 1.35 : 0.90);
+  if (big) {
+    // Partition the unchanged solid L-shaped outline so no horizontal faces overlap at the corner.
+    box(canopy, cx, 2.215, front + 0.725, bw + 0.45, 0.13, 1.20);
+    box(canopy, cx - 0.175, 2.215, front + 0.05, bw + 0.10, 0.13, 0.15);
+  } else box(canopy, cx, canopyY + 0.065, front + 0.43, bw + 0.20, 0.13, 0.90);
   if (big) {
     box(canopy, right + 0.20, 2.215, cz, 0.65, 0.13, bd + 0.25);
     for (const x of [left - 0.125, right + 0.125]) box(timber, x, 1.075, front + 1.225, 0.10, 2.15, 0.10);
@@ -190,6 +194,7 @@ export default async function make(row) {
     const tx = cx + bw * 0.27, tz = cz - bd * 0.18;
     box(metal, tx, 4.30, tz, 0.57, 0.08, 0.52);
     cylinder(stone, tx, 4.50, tz, 0.23, 0.32, { seg: 10, res: 2 });
+    for (const y of [4.40, 4.58]) cylinder(metal, tx, y, tz, 0.235, 0.025, { seg: 10, caps: false, res: 2 });
     cylinder(metal, tx, 4.68, tz, 0.25, 0.04, { seg: 10, res: 2 });
     box(metal, tx + 0.24, 4.40, tz, 0.045, 0.20, 0.045);
   } else {
@@ -220,6 +225,11 @@ export default async function make(row) {
     box(trim, x, 0.78, counterZ + 0.082, 0.095, 0.06, 0.012);
     box(brass, x + 0.026, 0.89, counterZ, 0.024, 0.06, 0.018);
   }
+  box(metal, counterX, 0.7225, counterZ + 0.15, 0.27, 0.045, 0.16);
+  box(trim, counterX, 0.755, counterZ + 0.15, 0.29, 0.02, 0.17);
+  box(metal, counterX, 0.835, counterZ + 0.19, 0.025, 0.14, 0.025);
+  roundedBox(metal, counterX, 0.92, counterZ + 0.19, 0.20, 0.10, 0.035, 0.008, { seg: 1, res: 10 });
+  label('weight', counterX, 0.923, counterZ + 0.2145, 0.17, 0.07);
 
   function plant(x, z, radius = 0.14) {
     cylinder(clay, x, 0.13, z, radius, 0.26, { seg: 8, res: 2 });
@@ -240,6 +250,8 @@ export default async function make(row) {
   for (const s of [-1, 1]) {
     const leg = box(timber, menuX + s * 0.17, 0.20, menuZ - 0.10, 0.045, 0.40, 0.045);
     transform(leg, { rotX: 18, about: [menuX + s * 0.17, 0.40, menuZ - 0.035] });
+    transform(leg, { move: [0, -leg.box.min[1], 0] });
+    box(timber, menuX + s * 0.17, 0.115, menuZ + 0.02, 0.045, 0.23, 0.045);
   }
 
   // A narrow bench fits against the original blind side without widening the catalog bounds.
@@ -263,7 +275,7 @@ export default async function make(row) {
     const ytop = big ? 4.20 : 2.60, z = back - 0.037;
     cylinder(metal, x, (ytop + 0.15) / 2, z, 0.025, ytop - 0.15, { seg: 8, res: 5 });
     box(metal, x, 0.15, z - 0.035, 0.05, 0.07, 0.12);
-    box(metal, x, ytop - 0.035, back + 0.005, 0.05, 0.07, 0.15);
+    box(metal, x, ytop - 0.035, back - 0.10, 0.05, 0.07, big ? 0.28 : 0.25);
     for (const y of [0.50, 1.65, ...(big ? [3.1] : [])]) box(stone, x, y, back - 0.035, 0.08, 0.045, 0.07);
   }
 
@@ -287,5 +299,5 @@ export default async function make(row) {
     for (const dz of [-0.18, 0, 0.18]) box(dz ? leaf : leafLight, right + 0.16, 0.62, z + dz, 0.11, 0.13, 0.15);
   }
 
-  return { materials, textures };
+  return { materials, textures, bake: { strength: 0.15 } };
 }
