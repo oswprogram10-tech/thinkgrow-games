@@ -86,7 +86,7 @@ function context(c) {
     transform(p, { rotX: Math.acos(v[1] / len) * 180 / Math.PI,
       rotY: 0, about: [0, 0, 0] });
     // The first turn puts the rod in the y/z plane; rotate its z direction to x/z.
-    transform(p, { rotY: Math.atan2(-v[0], -v[2]) * 180 / Math.PI,
+    transform(p, { rotY: Math.atan2(v[0], v[2]) * 180 / Math.PI,
       move: a.map((x, k) => (x + b[k]) / 2) });
     return p;
   }
@@ -194,12 +194,16 @@ function shell(row, c, k) {
     B('trim', x, 0.28, c.front + 0.012, 0.18, 0.32, 0.025);
     B('accent', x, top - 0.025, (c.back + c.front) / 2, 0.185, 0.05, c.front - c.back);
   }
+  for (const [x, facing] of [[left + 0.183, '+x'], [right - 0.183, '-x']]) {
+    decal(k.M.inner, x, (top + 0.12) / 2, (c.back + c.front + 0.18) / 2,
+      c.front - c.back - 0.18, top - 0.12, facing);
+  }
   // Air conditioner fills the same small side projection as the original
   // equipment bounds, while the conveyor/rack now clears the side wall.
   const ext = left + row.w / 2, acx = left - ext / 2;
   R('trim', acx, 1.11, c.back + 0.77, ext, 0.50, 0.77, 0.012);
   C('dark', -row.w / 2 + 0.008, 1.11, c.back + 0.71, 0.17, 0.014, { axis: 'x', seg: 12 });
-  ring('metal', -row.w / 2 + 0.002, 1.11, c.back + 0.71, 0.15, 0.016, '-x', 12);
+  ring('metal', -row.w / 2 + 0.018, 1.11, c.back + 0.71, 0.15, 0.016, '-x', 12);
   for (const dy of [-0.10, 0, 0.10]) B('metal', -row.w / 2 + 0.025, 1.11 + dy, c.back + 0.98, 0.015, 0.025, 0.17);
   for (const dz of [-0.26, 0.26]) B('teal', acx, 0.84, c.back + 0.77 + dz, ext, 0.04, 0.055);
   for (const x of [left + 0.10, right - 0.10]) {
@@ -298,14 +302,14 @@ function desk(k, x, z, width = 1.395, label = 0) {
     B('teal', x + dx, 0.15, z, 0.1085, 0.06, 0.837);
   }
   B('teal', x, 1.62, z - 0.279, 1.1625, 0.6975, 0.124);
-  B('glass', x, 1.581, z - 0.173, 0.93, 0.465, 0.03875);
+  B('glass', x, 1.581, z - 0.198, 0.93, 0.465, 0.03875);
   B('metal', x, 1.29, z - 0.279, 0.10, 0.13, 0.10);
   B('dark', x, 1.28, z + 0.17, 0.56, 0.035, 0.22);
   for (const dx of [-0.17, 0, 0.17]) B('metal', x + dx, 1.301, z + 0.17, 0.13, 0.009, 0.13);
   B('accent', x, 1.05, z + 0.38, width * 0.75, 0.20, 0.035);
   print(x, 1.05, z + 0.403, width * 0.71, 0.16, label);
-  B('mint', x - 0.24, 1.61, z - 0.149, 0.14, 0.20, 0.012);
-  for (const y of [1.50, 1.59, 1.68]) B('trim', x + 0.14, y, z - 0.149, 0.30, 0.024, 0.012);
+  B('mint', x - 0.24, 1.61, z - 0.173, 0.14, 0.20, 0.012);
+  for (const y of [1.50, 1.59, 1.68]) B('trim', x + 0.14, y, z - 0.173, 0.30, 0.024, 0.012);
 }
 
 function returns(c, k) {
@@ -369,7 +373,7 @@ function loadingDeck(row, c, k) {
 }
 
 function automatedStorage(c, k) {
-  const { B, C, print, bicycle, rod } = k, x = c.cx - 2.19, z = -0.515;
+  const { B, C, print, bicycle } = k, x = c.cx - 2.16, z = -0.515;
   B('teal', x, 0.25375, 0.0275, 2.48, 0.2675, 2.0155);
   for (const dx of [-1.085, 1.085]) B('roof', x + dx, 1.33875, z, 0.1085, 2.4375, 0.93);
   for (let level = 0; level < 3; level++) {
