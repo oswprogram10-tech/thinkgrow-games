@@ -124,7 +124,7 @@ function clothes(M, x, y, z, width, height, tailored, color) {
   p.indices = [];
   // Fan around a point inside the garment, preserving the neckline indentation.
   p.positions.push(x, y, z); p.normals.push(0, 0, 1); p.uvs.push(0.5, 0.5);
-  for (let i = 0; i < points.length; i++) p.indices.push(points.length, (i + 1) % points.length, i);
+  for (let i = 0; i < points.length; i++) p.indices.push(points.length, i, (i + 1) % points.length);
   if (tailored) {
     for (const s of [-1, 1]) {
       const q = box(M.trim, x + s * width * 0.105, y + height * 0.18, z + 0.004, width * 0.11, height * 0.38, 0.005);
@@ -313,7 +313,7 @@ export default async function make(row) {
     const sw = canopyW / 15;
     if (i % 2 === 0) {
       decal(M.trim, cx - canopyW / 2 + sw * (i + 0.5), canopyY + 0.0675, canopyZ, sw * 0.83, canopyD - 0.025, 'up');
-      box(M.trim, cx - canopyW / 2 + sw * (i + 0.5), canopyY - 0.055, canopyZ + canopyD / 2 - 0.012, sw * 0.83, 0.13, 0.025);
+      box(M.trim, cx - canopyW / 2 + sw * (i + 0.5), canopyY - 0.055, canopyZ + canopyD / 2 - 0.0135, sw * 0.83, 0.13, 0.025);
     }
   }
   if (B) {
