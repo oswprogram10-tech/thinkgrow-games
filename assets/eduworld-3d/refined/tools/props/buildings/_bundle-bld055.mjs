@@ -75,7 +75,7 @@ export default async function make(row) {
   mat('notice', null, { texture: 4 });
   const b = (m, x, y, z, w, h, d, opt) => box(M[m], x, y, z, w, h, d, opt);
   const r = (m, x, y, z, w, h, d, bevel = 0.02) => roundedBox(M[m], x, y, z, w, h, d, bevel, SOFT);
-  const c = (m, x, y, z, radius, length, axis = 'y', seg = 8, inner) => cylinder(M[m], x, y, z, radius, length, { axis, seg, res: 10, ...(inner ? { inner } : {}) });
+  const c = (m, x, y, z, radius, length, axis = 'y', seg = 8) => cylinder(M[m], x, y, z, radius, length, { axis, seg, res: 10 });
   const face = (m, x, y, z, w, h, side = '+z') => decal(M[m], x, y, z, w, h, side);
   const label = (region, x, y, z, w, h, side = '+z') => {
     const p = face('label', x, y, z, w, h, side);
@@ -142,6 +142,7 @@ export default async function make(row) {
   const careDesk = (x, z) => {
     b('cream', x, 1.18575, z, 0.93, 0.1395, 1.054);
     for (const dx of [-0.372, 0.372]) b('teal', x + dx, 0.558, z, 0.1085, 1.116, 0.837);
+    b('teal', x, 1.265, z - 0.279, 0.24, 0.04, 0.1);
     b('teal', x, 1.61975, z - 0.279, 1.1625, 0.6975, 0.124);
     // Original turquoise care monitor remains a flat, clean pane.
     b('glass', x, 1.581, z - 0.186, 0.93, 0.465, 0.03875);
@@ -156,7 +157,10 @@ export default async function make(row) {
       const floor = floorAt(x + dx, z);
       b('teal', x + dx, (0.7285 + floor) / 2, z, 0.06975, 0.7285 - floor, 0.775);
     }
-    for (const dx of [-0.43, 0.43]) b('teal', x + dx, 1.04, z + 0.05, 0.055, 0.055, 0.66);
+    for (const dx of [-0.43, 0.43]) {
+      b('teal', x + dx, 1.04, z + 0.05, 0.055, 0.055, 0.66);
+      for (const dz of [-0.22, 0.32]) b('teal', x + dx, 0.95, z + dz, 0.035, 0.14, 0.035);
+    }
   };
 
   // Floor and original side walls; never add a front wall or an overall roof.
@@ -275,6 +279,9 @@ export default async function make(row) {
       b('sand', cx, 1.3325, z, 4.05, 0.03, 0.18);
     }
     r('wood', cx, 0.39525, gz, 1.085, 0.3255, 1.085, 0.025);
+    b('cream', cx - 0.12, 0.567, gz, 0.65, 0.018, 0.65);
+    for (let i = 0; i < 6; i++) b(['soft', 'accent', 'teal'][i % 3], cx - 0.29 + (i % 3) * 0.17, 0.581, gz - 0.13 + Math.floor(i / 3) * 0.26, 0.13, 0.01, 0.17);
+    c('cream', cx + 0.36, 0.617, gz - 0.29, 0.065, 0.118);
     for (const x of [cx - 1.47, cx + 1.47]) plant(x, gz - 0.9, gardenFloor, 0.75, true);
     bench(cx, gz - 1.1, gardenFloor, 1.08);
     for (const dz of [0.3, 0.8]) b('sand', cx + 0.95, gardenFloor + 0.008, gz + dz, 0.42, 0.016, 0.31);
@@ -291,9 +298,12 @@ export default async function make(row) {
     r('white', -1.860775, 1.12375, 0.0125, 1.085, 1.0075, 1.0075, 0.025);
     c('roofEdge', -1.860775, 1.24, 0.553, 0.341, 0.093, 'z', 16);
     c('glass', -1.860775, 1.24, 0.604, 0.251, 0.018, 'z', 16);
+    b('cream', -1.57, 1.24, 0.607, 0.05, 0.18, 0.04);
     c('metal', -1.54, 1.53, 0.535, 0.05, 0.025, 'z');
     b('navy', -1.96, 1.55, 0.526, 0.28, 0.07, 0.014);
     for (let i = 0; i < 3; i++) b(i % 2 ? 'soft' : 'accent', -1.87, 1.6475 + i * 0.04, 0.02, 0.62, 0.04, 0.54);
+    b('soft', -2.78, 0.78, -0.37, 0.14, 0.32, 0.16);
+    b('cream', -2.78, 0.96, -0.37, 0.1, 0.04, 0.11);
     smallLabel(2, 1, -3.023275, 1.98, 0.638, 0.4, 0.175);
     bed(1.667025, 0.338);
     b('cream', 2.597025, 1.1625, -0.282, 0.1395, 2.015, 1.085);
@@ -314,16 +324,21 @@ export default async function make(row) {
       b('navy', x, 0.1435, -0.24675, 0.84, 0.023, 0.84);
     }
     // Flat inset sink and a faucet anchored into the countertop.
-    b('metal', -0.87, 1.167, -0.23, 0.64, 0.018, 0.5);
+    b('metal', -0.87, 1.1665, -0.23, 0.64, 0.018, 0.5);
     b('navy', -0.87, 1.179, -0.23, 0.51, 0.008, 0.37);
     b('metal', -0.87, 1.305, -0.56, 0.035, 0.28, 0.035);
     b('metal', -0.87, 1.44, -0.46, 0.035, 0.035, 0.2);
     b('metal', -0.87, 1.41, -0.36, 0.035, 0.07, 0.035);
-    b('navy', 1, 1.173, -0.25, 0.62, 0.02, 0.52);
+    b('navy', 1, 1.172, -0.25, 0.62, 0.02, 0.52);
     for (const x of [0.86, 1.15]) c('metal', x, 1.19, -0.25, 0.1, 0.012);
     c('pot', 1.12, 1.27, -0.25, 0.095, 0.15);
     b('wood', 0.18, 1.174, -0.16, 0.37, 0.024, 0.41);
     b('soft', 0.18, 1.192, -0.16, 0.12, 0.025, 0.13);
+    // Hand towel hangs over a shallow rail fixed to the cabinet face.
+    for (const x of [1.19, 1.4]) b('metal', x, 0.92, 0.254, 0.025, 0.035, 0.04);
+    b('metal', 1.295, 0.92, 0.278, 0.25, 0.026, 0.026);
+    b('soft', 1.295, 0.81, 0.29, 0.17, 0.235, 0.012);
+    b('accent', 1.295, 0.71, 0.298, 0.17, 0.025, 0.006);
     r('soft', 0, 0.34875, 2.07825, 1.55, 0.3875, 1.085, 0.035);
     b('accent', 0, 0.549, 2.07825, 1.45, 0.012, 0.98);
     for (const x of [-0.64, 0.64]) for (const z of [1.65, 2.5]) {

@@ -129,7 +129,18 @@ export default async function make(row) {
     // A cut edge and coping make the missing front wall explicit.
     B(M.trim, cx + side * 2.71, 1.37, 1.962, 0.18, 2.5, 0.014);
     B(M.trim, cx + side * 2.71, 2.627, 0.86, 0.184, 0.014, 2.19);
+    B(M.sand, cx + side * 2.806, 0.285, -0.145, 0.012, 0.30, 4.16);
   }
+  B(M.sand, cx, 0.285, -2.251, 5.6, 0.30, 0.012);
+
+  // The solid right wall carries a framed clinical notice and a low air grille.
+  // All fittings are shallow enough to remain inside the catalog footprint.
+  B(M.navy, cx + 2.816, 1.53, 0.66, 0.032, 0.84, 0.66);
+  art(cx + 2.836, 1.53, 0.66, 0.60, 0.78, variant === 2 ? 2 : 1, '+x');
+  B(M.accent, cx + 2.815, 2.075, 0.66, 0.030, 0.19, 0.92);
+  atlas(M.sign, cx + 2.834, 2.075, 0.66, 0.87, 0.145, [variant * 128, 144, 128, 36], '+x');
+  B(M.trim, cx + 2.815, 0.66, 0.13, 0.030, 0.28, 0.56);
+  for (let i = 0; i < 4; i++) B(M.roof, cx + 2.837, 0.58 + i * 0.05, 0.13, 0.014, 0.016, 0.45);
 
   // Main sign hangs from the existing back roof fascia; nothing spans the open front.
   for (const x of [cx - 1.48, cx + 1.48]) B(M.steel, x, 2.56, -0.27, 0.045, 0.13, 0.055);
@@ -249,7 +260,7 @@ export default async function make(row) {
     const [x, y, z] = booth.center, top = y + booth.size[1] / 2;
     B(M.accent, x, y - 0.10, z + 0.49, 1.26, 0.115, 0.035);
     const display = source.find(p => NEAR(p.size[0], 0.93) && NEAR(p.size[1], 0.465));
-    if (display) art(display.center[0], display.center[1], display.max[2] + 0.004, 0.85, 0.39, 0);
+    if (display) art(display.center[0], display.center[1], display.max[2] + 0.004, 0.85, 0.39, variant === 2 ? 2 : 0);
     bottle(x - 0.43, top, z + 0.20, M.accent, 0.78);
     B(M.white, x + 0.28, top + 0.06, z + 0.14, 0.28, 0.12, 0.22);
     cross(x + 0.28, top + 0.064, z + 0.254, 0.34);
@@ -280,6 +291,18 @@ export default async function make(row) {
     for (const end of [-1, 1]) B(M.accent, bx, 0.92, bz + end * 0.73, 0.82, 0.48, 0.06);
     monitor(cx - 0.57, 1.47, -1.994, 0.48);
     B(M.steel, cx - 0.57, 1.27, -2.023, 0.36, 0.07, 0.07);
+    // Compact IV stand beside the bed, with supported bags and a thin drip line.
+    const ivX = cx + 0.35, ivZ = -0.94;
+    B(M.steel, ivX, 0.15, ivZ, 0.32, 0.04, 0.07);
+    B(M.steel, ivX, 0.15, ivZ, 0.07, 0.04, 0.33);
+    C(M.steel, ivX, 1.005, ivZ, 0.018, 1.67);
+    B(M.steel, ivX, 1.82, ivZ, 0.29, 0.025, 0.025);
+    for (const side of [-1, 1]) {
+      B(M.steel, ivX + side * 0.115, 1.77, ivZ, 0.016, 0.10, 0.016);
+      soft(side < 0 ? M.accent : M.second, ivX + side * 0.115, 1.615, ivZ, 0.115, 0.21, 0.055, 0.012);
+      B(M.white, ivX + side * 0.115, 1.63, ivZ + 0.033, 0.063, 0.09, 0.008);
+    }
+    C(M.steel, ivX - 0.115, 1.15, ivZ, 0.007, 0.72);
     // Refine the original ochre door of the right-hand chamber and canopy.
     const annex = source.find(p => NEAR(p.size[0], 2.635));
     const ax = annex.center[0];
@@ -307,6 +330,18 @@ export default async function make(row) {
       bottle(x + 0.41, 1.024, z + 0.08);
     }
   }
+
+  if (variant === 1) {
+    // Screening thermometer at the edge of the open central aisle.
+    const x = cx + 0.28, z = 0.64;
+    C(M.navy, x, 0.149, z, 0.16, 0.038, 'y', 10);
+    C(M.steel, x, 0.73, z, 0.022, 1.13);
+    soft(M.accent, x, 1.45, z, 0.24, 0.32, 0.12, 0.02);
+    B(M.navy, x, 1.445, z + 0.066, 0.13, 0.13, 0.012);
+    C(M.white, x, 1.53, z + 0.068, 0.028, 0.018, 'z');
+    plate(x, 1.08, z + 0.028, 0.53, 0.15, [128, 144, 128, 36]);
+  }
+  if (variant === 2) stool(booth.center[0], 1.01);
 
   // A fixed sanitiser dispenser attaches to the existing doorway surround.
   B(M.navy, dx - 0.47, 1.11, 2.052, 0.13, 0.21, 0.035);

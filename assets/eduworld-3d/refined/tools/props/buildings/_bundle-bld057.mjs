@@ -235,19 +235,26 @@ function neighborhood(C, index) {
 
 function desk(x, z, width = 1.395, floor = .124) {
   roundedBox(M.wood, x, 1.18575, z, width, .1395, 1.054, .032, { ...SOFT, uv: .9 });
-  const leg = width === 1.395 ? .1085 : .1085, dx = width === 1.395 ? .558 : .372;
-  for (const s of [-1, 1]) box(M.roof, x + s * dx, (1.116 + floor) / 2, z, leg, 1.116 - floor, .837);
+  const dx = width === 1.395 ? .558 : .372;
+  for (const s of [-1, 1]) {
+    const foot = Array.isArray(floor) ? floor[s < 0 ? 0 : 1] : floor;
+    box(M.roof, x + s * dx, (1.116 + foot) / 2, z, .1085, 1.116 - foot, .837);
+  }
   box(M.ivory, x + width * .27, .99, z + .22, width * .27, .24, .37);
   box(M.steel, x + width * .27, .99, z + .412, .13, .023, .014);
   box(M.ivory, x + width * .25, 1.269, z + .27, .31, .027, .31);
   label(10, x + width * .25, 1.286, z + .27, .27, .27, 'up');
+  box(M.steel, x - .26, 1.268, z + .29, .40, .025, .17);
+  for (const ix of [-1, 0, 1]) for (const iz of [-1, 1]) box(M.ivory, x - .26 + ix * .105, 1.283, z + .29 + iz * .037, .075, .005, .044);
 }
 function monitor(x, z) {
   // The original screen and its substantial frame stay exactly the same size.
   box(M.roof, x, 1.61975, z - .279, 1.1625, .6975, .124);
+  box(M.roof, x, 1.581, z - .211, .95, .485, .012);
   box(M.glass, x, 1.581, z - .186, .93, .465, .03875);
-  box(M.steel, x, 1.263, z - .27, .33, .015, .19);
+  box(M.steel, x, 1.26325, z - .27, .33, .0155, .19);
   box(M.light, x + .47, 1.319, z - .209, .022, .022, .016);
+  for (let i = 0; i < 3; i++) box([M.mint, M.butter, M.coral][i], x - .45 + i * .06, 1.319, z - .209, .025, .018, .016);
 }
 function workstation(x, z, sideX, floorWidth = 2.325) {
   box(M.roof, x, .062, z, floorWidth, .124, 1.86);
@@ -261,9 +268,12 @@ function workstation(x, z, sideX, floorWidth = 2.325) {
 }
 function supplyRack(x, z, width, columnHeight, tile, platform = false, number = 0) {
   if (platform) box(M.tile, x, .19375, z + .5425, 2.48, .3875, 2.015, { uv: 1.6 });
-  for (const s of [-1, 1]) box(M.roof, x + s * width / 2, columnHeight / 2, z, .1085, columnHeight, .93);
+  for (const s of [-1, 1]) {
+    const base = platform ? .3875 : s < 0 ? 0 : .12;
+    box(M.roof, x + s * width / 2, (columnHeight + base) / 2, z, .1085, columnHeight - base, .93);
+  }
   for (let tier = 0; tier < 3; tier++) {
-    const shelfY = .28675 + tier * .93, shelfTop = shelfY + .05425;
+    const shelfY = platform && tier === 0 ? .44175 : .28675 + tier * .93, shelfTop = shelfY + .05425;
     box(M.ivory, x, shelfY, z, width, .1085, .93);
     for (let i = 0; i < 3; i++) {
       const bx = x + (i - 1) * width * .28, height = .5425, top = shelfTop + height;
@@ -329,20 +339,21 @@ function donation(row, C) {
   box(M.wall, 2.4579, 1.1625, -.282, .1395, 2.015, 1.085);
   box(M.wood, 2.4579, 2.178, -.282, .16, .016, 1.10, { uv: .8 });
   const deskX = row.w / 2 - .58125;
-  desk(deskX, .958, .93, .12); monitor(deskX, .958);
+  desk(deskX, .958, .93, [.12, 0]); monitor(deskX, .958);
   // Blood bag and a small pump attach to the original privacy wall.
-  box(M.ivory, 2.369, 1.43, -.17, .035, .30, .27);
-  box(M.glass, 2.345, 1.45, -.17, .014, .18, .18);
+  box(M.ivory, 2.37065, 1.43, -.17, .035, .30, .27);
+  box(M.glass, 2.34715, 1.45, -.17, .014, .18, .18);
   cylinder(M.steel, 2.32, 1.92, .34, .016, .50, { seg: 8, res: 8 });
   box(M.steel, 2.365, 1.90, .34, .10, .035, .045);
   beam(M.steel, [2.32, 2.15, .34], [2.15, 2.15, .34], .02);
+  box(M.steel, 2.15, 2.1325, .34, .018, .035, .018);
   box(M.ivory, 2.15, 1.98, .34, .17, .27, .065);
   box(M.coral, 2.15, 1.95, .379, .12, .16, .012);
-  beam(M.ivory, [2.15, 1.84, .34], [2.02, 1.30, .40], .012);
+  beam(M.ivory, [2.15, 1.84, .34], [2.0579, 1.125, .40], .012);
   // A rear water station makes the donor waiting corner lived-in.
   box(M.ivory, C.cx - .40, .57, -1.70, .46, .90, .38);
   label(11, C.cx - .40, .67, -1.504, .33, .32);
-  cylinder(M.glass, C.cx - .40, 1.17, -1.70, .14, .28, { seg: 10, res: 8 });
+  cylinder(M.glass, C.cx - .40, 1.16, -1.70, .14, .28, { seg: 10, res: 8 });
 }
 function tissue(row) {
   const rackX = -row.w / 2 + 1.21675;
