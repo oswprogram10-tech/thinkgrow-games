@@ -62,12 +62,12 @@ function atlas(m, rect, x, y, z, w, h, facing = '+z', size = [512, 256]) {
 }
 
 function face(facing, at, draw) {
-  const start = allParts().length, angle = { '+z': 0, '-z': 180, '+x': 90, '-x': -90 }[facing];
+  const start = allParts().length, angle = typeof facing === 'number' ? facing : { '+z': 0, '-z': 180, '+x': 90, '-x': -90 }[facing];
   draw();
   for (const p of allParts().slice(start)) transform(p, { rotY: angle, move: at });
 }
 
-function importSource(row, mats, look) {
+function importSource(row, mats) {
   const src = pieces(readGlb(`${ORIGINALS}/${row.short}.glb`));
   // Catalog dimensions are rounded independently of the source float buffers.
   // Correct only that sub-millimetre difference, retaining every source form.
@@ -135,7 +135,7 @@ function placedWindow(m, side, wallAt, u, y, w, h, variant) {
   part(m.wood, u, y - .32, .027, w - .25, .035, .012);
 }
 
-function addDoor(m, row, wall, type) {
+function addDoor(m, row, wall, type, src) {
   // The A markers lie 175 mm past their catalog envelope. Keep the entry on
   // that same centerline, at the footprint edge; all door hardware fits inside.
   const x = row.entrance.x, plane = Math.min(row.entrance.z, row.d / 2 - .034);
@@ -151,7 +151,7 @@ function addDoor(m, row, wall, type) {
   box(m.brass, x + w * .32, 1.10, f + .037, .025, .17, .025);
   box(m.brass, x, 1.26, f + .036, w - .12, .028, .025);
   // Short side returns join a projected entry to the source facade.
-  if (f - back > .18 && type !== 1) {
+  if (f - back > .18) {
     const depth = f - back;
     for (const sx of [-1, 1]) {
       box(m.glass, x + sx * (w / 2 + .028), 1.16, back + depth / 2, .024, 1.92, depth);
@@ -167,10 +167,21 @@ function addDoor(m, row, wall, type) {
   const lightX = x - w / 2 - .075;
   box(m.metal, lightX, 1.89, f - .028, .10, .19, .10);
   box(m.light, lightX, 1.89, f + .028, .07, .12, .027);
-  const plateZ = Math.min(row.d / 2 - .008, back + .17);
-  box(m.accent, 1.25, 2.05, plateZ - .025, .38, .25, .05);
-  box(m.trim, 1.25, 2.05, (back + plateZ) / 2, .14, .12, plateZ - back);
-  atlas(m.label, [0, type * 64, 128, 64], 1.25, 2.05, plateZ + .003, .35, .22, '+z', [256, 256]);
+  const plate = (angle, at, rect, w, h) => face(angle, at, () => {
+    box(m.accent, 0, 0, .018, w + .04, h + .04, .065);
+    atlas(m.label, rect, 0, 0, .054, w, h, '+z', [256, 256]);
+  });
+  if (type === 1) {
+    const round = src.find(p => Math.abs(p.sourceColor[0] - .94731) < .004 && dimensions(p)[0] > 4 && dimensions(p)[1] > 2);
+    const c = center(round), r = dimensions(round)[0] / 2;
+    for (const [sign, yy, rect, ww, hh] of [[1, 1.92, [0, type * 64, 128, 64], .35, .22], [-1, 1.75, [128, type * 64, 128, 64], .35, .28]]) {
+      const angle = sign * 25, rad = angle * Math.PI / 180;
+      plate(angle, [c[0] + r * Math.sin(rad), yy, c[2] + r * Math.cos(rad)], rect, ww, hh);
+    }
+  } else {
+    plate(0, [1.25, 2.05, back], [0, type * 64, 128, 64], .35, .22);
+    plate(0, [-.62, 1.82, back], [128, type * 64, 128, 64], .30, .28);
+  }
   return plane;
 }
 
@@ -303,12 +314,51 @@ function serviceDetails(m, row, wall, variant, src) {
     cylinder(m.drain, px, (top + .08) / 2, pz, .035, top - .08, { seg: 8, res: 10 });
     for (const y of [.38, 1.65, top - .22]) box(m.metal, px, y, pz + .045, .10, .035, .095);
   }
-  // A narrow roof vent sits on the upper roof plane, below the original ridge.
-  if (row.short.endsWith('-b-v1')) {
-    const vx = Math.min(row.w / 2 - .55, 3.0), vz = b.min[2] + .75, vy = 3.84;
-    box(m.roofEdge, vx, vy, vz, .42, .07, .40);
-    cylinder(m.metal, vx, vy + .16, vz, .105, .25, { seg: 8, res: 10 });
-    box(m.roofEdge, vx, vy + .30, vz, .30, .035, .28);
+}
+
+function roofSurface(parts, x, z) {
+  let surface;
+  for (const p of parts) for (let i = 0; i < p.indices.length; i += 3) {
+    const [a, b, c] = p.indices.slice(i, i + 3).map(v => p.positions.slice(v * 3, v * 3 + 3));
+    const det = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+    if (Math.abs(det) < 1e-8) continue;
+    const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / det;
+    const v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / det;
+    if (Math.min(u, v, 1 - u - v) < -1e-6) continue;
+    const y = u * a[1] + v * b[1] + (1 - u - v) * c[1];
+    if (surface && y <= surface.y) continue;
+    const ab = b.map((q, k) => q - a[k]), ac = c.map((q, k) => q - a[k]);
+    let n = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]];
+    if (n[1] < 0) n = n.map(q => -q);
+    const length = Math.hypot(...n);
+    surface = { y, normal: n.map(q => q / length) };
+  }
+  return surface;
+}
+
+function roofDetails(m, row, body, variant) {
+  const b = body.wall.box, x = Math.min(row.w / 2 - .60, 3.0), z = b.min[2] + .76;
+  const surface = roofSurface(body.sourceRoof, x, z);
+  if (!surface) throw Error(`Missing roof below museum vent: ${row.short}`);
+  const { y, normal: n } = surface;
+  const at = [x, y + .014, z];
+  const flashing = box(m.roofEdge, ...at, .34, .028, .30);
+  transform(flashing, { about: at, rotX: Math.asin(n[2]) * 180 / Math.PI, rotZ: Math.atan2(-n[0], n[1]) * 180 / Math.PI });
+  cylinder(m.metal, x, y + .125, z, .085, .20, { seg: 8, res: 10 });
+  box(m.roofEdge, x, y + .238, z, .25, .03, .23);
+  if (!variant) return;
+  const upper = body.src.find(p => Math.abs(p.sourceColor[0] - .86316) < .004 && center(p)[1] > 4);
+  const c = center(upper);
+  placedWindow(m, '+z', upper.box.max[2], c[0], c[1] + .05, 1.46, .38, variant);
+  placedWindow(m, '-z', upper.box.min[2], c[0], c[1] + .05, 1.46, .38, variant + 1);
+  if (row.short === 'bld-cct-l02-10-b-v1') {
+    // Keep the entire original long, narrow gable canopy. New supports use the
+    // same 150 x 160 mm section as the four existing portico columns.
+    const end = row.d / 2 - .14;
+    for (const sx of [-1, 1]) {
+      box(m.stone, sx * .55, .03, end, .22, .06, .23);
+      box(m.trim, sx * .55, 1.58, end, .15, 3.04, .16);
+    }
   }
 }
 
@@ -349,11 +399,12 @@ export default async function make(row) {
   add('globe', 'Travel globe', P.sky);
   add('sign', 'Museum Korean sign atlas', null, 3); add('art', 'Exhibit illustrations', null, 4);
   add('label', 'Korean address and visiting hours atlas', null, 5);
-  const body = importSource(row, M, look), variant = /-b-v1$/.test(row.short) ? 1 : 0;
-  const frontWallZ = body.wall.box.max[2], backWallZ = body.wall.box.min[2];
-  const frontForStreet = addDoor(M, row, body.wall, look.kind * 2 + variant);
+  const body = importSource(row, M), variant = /-b-v1$/.test(row.short) ? 1 : 0;
+  const frontWallZ = body.wall.box.max[2];
+  const frontForStreet = addDoor(M, row, body.wall, look.kind * 2 + variant, body.src);
   signboard(M, row, look.kind * 2 + variant, body.src);
   porchLife(M, row, look.kind * 2 + variant, look.art, frontForStreet, frontWallZ, variant);
   serviceDetails(M, row, body.wall, variant, body.src);
+  roofDetails(M, row, body, variant);
   return { materials, textures: await sharedTextures(), bake: { strength: .15 } };
 }

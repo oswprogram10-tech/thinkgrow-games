@@ -46,6 +46,18 @@ function label(material, rect, x, y, z, w, h, facing = '+z') {
   return part;
 }
 
+function foodSurface(material, x, y, z, radius) {
+  const positions = [x, y, z], normals = [0, 1, 0], uvs = [0.5, 0.5], indices = [];
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    positions.push(x + Math.cos(a) * radius, y, z + Math.sin(a) * radius);
+    normals.push(0, 1, 0); uvs.push(0.5 + Math.cos(a) / 2, 0.5 + Math.sin(a) / 2);
+    indices.push(0, (i + 1) % 8 + 1, i + 1);
+  }
+  allParts().push({ material, positions, normals, uvs, indices, decal: true,
+    box: { min: [x - radius, y - 0.001, z - radius], max: [x + radius, y + 0.001, z + radius] } });
+}
+
 // A rectangular wall subdivided only at the original openings. No catalog face is opened up.
 function piercedWall(material, center, width, height, depth, openings, side = false) {
   const lowU = center[0] - width / 2, lowY = center[1] - height / 2;
@@ -146,7 +158,7 @@ export default async function make(row) {
     if (colorIs(part, 0.122, 0.178, 0.202) || colorIs(part, 0.118, 0.172, 0.195)) {
       if (q.h > 0.2 && q.w > 1) {
         part.material = ROOF;
-        part.uvs = part.positions.flatMap((_, i, a) => i % 3 ? [] : [a[i] / 1.4, a[i + 2] / 1.4]);
+        part.uvs = part.positions.flatMap((_, i, a) => i % 3 ? [] : [a[i] / 2.1, a[i + 2] / 2.1]);
       }
     }
     if (q.w > 0.6 && q.w < 0.7 && q.d > 0.6 && q.h > 0.5 && colorIs(part, 0.617, 0.402, 0.165)) part.material = WOOD;
@@ -165,7 +177,12 @@ export default async function make(row) {
   box(WOOD, body.x, 0.19, body.z, body.w - 0.24, 0.035, body.d - 0.24, { uv: 1.8 });
   // Light interior linings and ceiling lights are visible through the jade glass.
   box(CREAM, body.x, 1.34, back + 0.125, body.w - 0.24, 2.20, 0.015);
-  for (const x of [body.x - 1.15, body.x + 1.15]) box(BUTTER, x, 1.89, front - 0.63, 0.45, 0.035, 0.20);
+  if (expanded) box(WOOD, body.x, 2.45, body.z, body.w - 0.24, 0.10, body.d - 0.24, { uv: 1.8 });
+  for (const x of [body.x - 1.15, body.x + 1.15]) {
+    box(BUTTER, x, 1.89, front - 0.63, 0.45, 0.035, 0.20);
+    const ceiling = expanded ? 2.40 : top - 0.09;
+    box(STEEL, x, (ceiling + 1.9075) / 2, front - 0.63, 0.016, ceiling - 1.9075, 0.016);
+  }
 
   const entryDepth = Math.max(0.1, row.entrance.z - 0.06 - front);
   const entryZ = front + entryDepth / 2;
@@ -197,13 +214,14 @@ export default async function make(row) {
 
   function bowl(x, y, z, scale = 1, food = seafood ? PEACH : BUTTER) {
     cylinder(CREAM, x, y + 0.045 * scale, z, 0.095 * scale, 0.09 * scale, simple);
-    cylinder(food, x, y + 0.093 * scale, z, 0.078 * scale, 0.009 * scale, simple);
+    foodSurface(food, x, y + 0.093 * scale, z, 0.078 * scale);
     for (const s of [-1, 1]) box(GREEN, x + s * 0.025 * scale, y + 0.104 * scale, z, 0.035 * scale, 0.012 * scale, 0.014 * scale);
   }
   function pot(x, y, z, scale = 1, flowering = false) {
-    cylinder(CLAY, x, y + 0.12 * scale, z, 0.13 * scale, 0.24 * scale, simple);
-    cylinder(WOOD, x, y + 0.245 * scale, z, 0.115 * scale, 0.014 * scale, simple);
-    cylinder(GREEN, x, y + 0.38 * scale, z, 0.018 * scale, 0.29 * scale, simple);
+    const profile = scale < 0.6 ? { ...simple, seg: 6 } : simple;
+    cylinder(CLAY, x, y + 0.12 * scale, z, 0.13 * scale, 0.24 * scale, profile);
+    cylinder(WOOD, x, y + 0.245 * scale, z, 0.115 * scale, 0.014 * scale, profile);
+    cylinder(GREEN, x, y + 0.38 * scale, z, 0.018 * scale, 0.29 * scale, profile);
     for (let i = 0; i < 4; i++) {
       const a = i * Math.PI / 2, leaf = box(i % 2 ? GREEN : LEAF,
         x + Math.cos(a) * 0.07 * scale, y + (0.38 + (i % 2) * 0.08) * scale, z + Math.sin(a) * 0.07 * scale,
@@ -238,6 +256,14 @@ export default async function make(row) {
 
   // The original round outdoor table and two stools remain in their catalog positions.
   const table = bounds(parts.find((p) => colorIs(p, 0.617, 0.402, 0.165) && bounds(p).w > 0.6 && bounds(p).w < 0.7 && bounds(p).d > 0.6));
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3;
+    box(WOOD, table.x + Math.cos(a) * 0.18, 0.07, table.z + Math.sin(a) * 0.18, 0.07, 0.14, 0.07);
+  }
+  for (const stool of parts.filter((p) => colorIs(p, 0.947, 0.871, 0.708) && near(bounds(p).w, 0.25) && near(bounds(p).h, 0.32) && bounds(p).z > front)) {
+    const q = bounds(stool);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(WOOD, q.x + sx * 0.07, 0.06, q.z + sz * 0.085, 0.04, 0.12, 0.04);
+  }
   cylinder(IVORY, table.x, table.y + table.h / 2 + 0.014, table.z, 0.318, 0.028, { ...simple, seg: 12 });
   bowl(table.x - 0.07, table.y + table.h / 2 + 0.028, table.z, 0.95);
   for (const x of [0.10, 0.135]) box(WOOD, table.x + x, table.y + table.h / 2 + 0.04, table.z + 0.05, 0.012, 0.012, 0.20);
