@@ -73,6 +73,46 @@ function between(m, a, b, radius, seg = 8) {
   return transform(p, { move: a.map((v, k) => (v + b[k]) / 2) });
 }
 
+function cargoContainer(x, y, z) {
+  // The clipped upper corner is the recognisable aircraft ULD profile.
+  const outline = [[-.55,-.28],[.55,-.28],[.55,.28],[-.25,.28],[-.55,.03]];
+  const positions = [], normals = [], uvs = [], indices = [];
+  const face = (points, normal) => {
+    const start = positions.length / 3;
+    positions.push(...points.flat()); normals.push(...points.flatMap(() => normal));
+    uvs.push(...points.flatMap(p => [p[0], p[1]]));
+    for (let i = 1; i < points.length - 1; i++) indices.push(start, start + i, start + i + 1);
+  };
+  for (const side of [-1, 1]) {
+    let points = outline.map(([a, b]) => [x + a, y + b, z + side * .37]);
+    if (side < 0) points = points.reverse();
+    face(points, [0, 0, side]);
+  }
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i], b = outline[(i + 1) % outline.length], dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
+    face([[x+a[0],y+a[1],z+.37], [x+a[0],y+a[1],z-.37], [x+b[0],y+b[1],z-.37], [x+b[0],y+b[1],z+.37]], [dy/length,-dx/length,0]);
+  }
+  allParts().push({ material: M.steel, positions, normals, uvs, indices, box: bounds(positions) });
+  for (const side of [-1, 1]) B('frame', x + side * .39, y - .055, z + .379, .045, .28, .018);
+  B('frame', x + .02, y - .22, z + .379, .93, .035, .018);
+  mark(cell(1, 5), x + .05, y + .02, z + .378, .45, .20);
+  B('dark', x + .38, y - .04, z + .397, .09, .035, .023);
+}
+
+function hoseCoil(x, y, z) {
+  const positions = [], normals = [], uvs = [], indices = [];
+  for (const radius of [.12, .18, .24]) for (let i = 0; i < 16; i++) {
+    const start = positions.length / 3;
+    const angles = [i / 16 * Math.PI * 2, (i + 1) / 16 * Math.PI * 2];
+    for (const [a, r] of [[angles[0],radius-.011], [angles[0],radius+.011], [angles[1],radius+.011], [angles[1],radius-.011]]) {
+      positions.push(x + Math.cos(a) * r, y + Math.sin(a) * r, z);
+      normals.push(0,0,1); uvs.push(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    indices.push(start,start+1,start+2, start,start+2,start+3);
+  }
+  allParts().push({ material: M.trim, positions, normals, uvs, indices, box: bounds(positions) });
+}
+
 // Split the inward face off a wall box: no second surface over a wall, and no
 // nested interior shell to make the ambient-occlusion bake unnecessarily dark.
 function innerFace(part, axis, sign) {
@@ -123,7 +163,7 @@ export default async function make(row, type) {
   const windowRange = type === 408 || type === 409 ? [8, 19] : [5, 16];
   const doorBody = type === 408 || type === 409 ? [5, 6, 7] : [2, 3, 4];
   for (const [i, p] of originals.entries()) {
-    if (i === 1 || doorBody.includes(i) || i >= windowRange[0] && i <= windowRange[1]) continue;
+    if (i === 1 || p.sourceMaterial === 2 || doorBody.includes(i) || i >= windowRange[0] && i <= windowRange[1]) continue;
     const [r, g, b] = p.originalColor, min = p.box.min, max = p.box.max;
     const sourceDoor = Math.abs(r - .138) < .005;
     const doorSlat = Math.abs(r - .617) < .005 && max[2] > front && max[1] < 1.5;
@@ -193,6 +233,16 @@ export default async function make(row, type) {
   // Original roof surfaces remain untouched. Only a narrow folded edge and
   // attached sign are added at the FRONT EDGE OF THE BACK STRIP.
   const roofFront = bz + 2.208, curved = type === 407 || type === 410;
+  if (!curved) {
+    // Thin, projecting frames retain the full original solid-colour glass box.
+    for (const side of [-1, 1]) {
+      const z = bz + 1.104 + side * .838;
+      for (const x of [cx - 1.60, cx - .54, cx + .54, cx + 1.60]) {
+        B('frame', x, 3.495, z, .035, .45, .020);
+      }
+      for (const y of [3.285, 3.705]) B('frame', cx, y, z, 3.24, .03, .020);
+    }
+  }
   if (curved) {
     for (let i = 0; i < 12; i++) {
       const a = i * Math.PI / 12, b = (i + 1) * Math.PI / 12;
@@ -220,7 +270,7 @@ export default async function make(row, type) {
   B('glass', dx, 1.24, dz + .018, .56, .34, .012);
   B('frame', dx, 1.24, dz + .030, .025, .34, .012);
   B('steel', dx + .25, .79, dz + .045, .035, .27, .05);
-  B('steel', dx, .0225, dz - .20, 1.50, .045, .50);
+  B('steel', dx, .0225, dz - .20, 1.50, .045, .55);
   B('frame', dx, .075, dz - .10, 1.16, .06, .24);
   R('accent', dx, 1.75, dz - .19, 1.35, .10, .50, .016);
   for (let i = 0; i < 6; i++) B('trim', dx - .56 + i * .225, 1.754, dz - .19, .11, .103, .48);
@@ -309,6 +359,7 @@ export default async function make(row, type) {
       const a = p.box.min, b = p.box.max, x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, z = (a[2] + b[2]) / 2;
       B('tape', x, b[1] + .004, z, .08, .008, b[2] - a[2] - .02);
       B('tape', x, y, b[2] + .005, .08, b[1] - a[1], .01);
+      B('carton', x, a[1] - .008, z, .41, .016, .53);
       mark(cell(0, 7), x + .12, y, b[2] + .012, .20, .17);
     }
   }
@@ -320,19 +371,22 @@ export default async function make(row, type) {
     for (let i = 0; i < 6; i++) B('steel', cx - 1.18 + i * .47, .812, bz + 5.18, .055, .012, 1.54);
     mark(cell(type === 407 ? 1 : 3, 5), cx, 1.705, bz + 6.094, .72, .075);
     if (type === 407) {
-      R('steel', cx - .28, 1.10, bz + 5.18, 1.10, .56, .74, .035);
-      B('frame', cx - .28, 1.11, bz + 5.56, .96, .44, .025);
-      for (const s of [-1, 1]) B('accent', cx - .28 + s * .38, 1.11, bz + 5.58, .04, .42, .018);
-      mark(cell(1, 5), cx - .28, 1.11, bz + 5.60, .45, .23);
+      cargoContainer(cx - .28, 1.086, bz + 5.18);
     } else {
       // Three original green sample cylinders, with clean caps and paper tags.
       for (const x of [cx - 3.375, cx - 2.6775, cx - 1.98]) {
+        C('steel', x, 1.263, bz + 2.472, .13, .016, 'y', 10);
         C('frame', x, 1.658, bz + 2.472, .145, .03, 'y', 10);
         B('frame', x, 1.44, bz + 2.612, .12, .13, .012);
         mark(cell(2, 7), x, 1.44, bz + 2.624, .10, .10);
       }
       mark(cell(2, 4), cx - 2.6775, 1.78, bz + 2.14, .46, .37);
-      B('accent', cx + .12, .925, bz + 5.20, .70, .22, .51);
+      B('accent', cx + .12, .916, bz + 5.20, .70, .22, .51);
+      B('accent', cx - .13, 1.04, bz + 5.20, .075, .26, .12);
+      C('steel', cx - .37, 1.11, bz + 5.20, .035, .48, 'x');
+      C('dark', cx - .58, 1.11, bz + 5.20, .26, .16, 'x', 12);
+      C('steel', cx - .58, 1.11, bz + 5.20, .15, .175, 'x', 12);
+      C('trim', cx - .58, 1.11, bz + 5.20, .055, .19, 'x');
       screen(cx + .77, 1.12, bz + 4.71, .35, .22);
     }
   }
@@ -344,6 +398,11 @@ export default async function make(row, type) {
     screen(cx + .60, 1.30, bz + 2.30, .42, .27);
     B('wood', cx + 1.14, 1.075, bz + 2.51, .28, .05, .26);
     mark(cell(1, 4), cx + 1.14, 1.104, bz + 2.51, .23, .23, 'up');
+    for (const side of [-1, 1]) {
+      C('dark', cx + .64 + side * .075, 1.117, bz + 2.64, .062, .18, 'z', 10);
+      C('glass', cx + .64 + side * .075, 1.117, bz + 2.733, .050, .012, 'z', 10);
+    }
+    B('steel', cx + .64, 1.15, bz + 2.64, .10, .035, .06);
     R('trim', cx + .85, .63, bz + 3.13, .42, .08, .38, .025);
     B('accent', cx + .85, .36, bz + 3.13, .08, .46, .08);
     B('accent', cx + .85, .145, bz + 3.13, .40, .04, .40);
@@ -367,6 +426,18 @@ export default async function make(row, type) {
     B('frame', cx + 2.25, 1.29, bz + .205, 1.03, .81, .04);
     mark(cell(3, 4), cx + 2.25, 1.38, bz + .232, .45, .47);
     mark(cell(7, 7), cx + 2.25, 1.06, bz + .234, .74, .16);
+    // A compact training hose reel, on a grounded frame beside the tank bay.
+    const hx = cx + 1.18, hz = bz + 3.46;
+    for (const side of [-1, 1]) {
+      B('accent', hx + side * .30, .35, hz, .055, .44, .42);
+      B('accent', hx + side * .30, .15, hz, .13, .045, .48);
+    }
+    C('steel', hx, .66, hz, .28, .36, 'z', 12);
+    for (const side of [-1, 1]) C('accent', hx, .66, hz + side * .19, .32, .045, 'z', 12);
+    C('trim', hx, .66, hz + .22, .09, .035, 'z');
+    hoseCoil(hx, .66, hz + .216);
+    between('trim', [hx + .10, .50, hz + .05], [hx + .36, .20, hz + .18], .035);
+    between('steel', [hx + .36, .20, hz + .18], [hx + .48, .17, hz + .23], .043);
   }
 
   // Wall-mounted extinguisher, inspection clipboard and a small interior plant.
@@ -383,7 +454,7 @@ export default async function make(row, type) {
   // Source dimensions differ from the catalog only in the fifth decimal place.
   // Correct those tiny roundoff errors without moving the entrance or details.
   exactBounds(row);
-  return { materials, textures: await textures() };
+  return { materials, textures: await textures(), bake: { strength: .15 } };
 }
 
 function exactBounds(row) {

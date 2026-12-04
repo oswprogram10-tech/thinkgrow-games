@@ -11,6 +11,8 @@ const C = {
     roofFrontInset: 3.401, roofBackInset: 0.224, roofUnitXs: [-1.68, 0.04, 1.75],
     roofUnitZ: -1.495, extensionOffset: 2.666, windowXs: [-1.755, 0.035, 1.825],
     entryDeckX: 0.04, entryDeckZOffset: 0.0945, entryDeckW: 2.48, entryDeckD: 2.01,
+    bodyLeftInset: 0.23, bodyRightInset: 0.15, leftWingZ: -0.65, leftWingD: 1.86,
+    leftWingTop: 1.98, rightWingZ: -0.225, rightWingD: 2.17, rightWingTop: 2.76,
   },
   device: {
     kind: 1, wall: PALETTE.cream, inside: PALETTE.ivory, roof: PALETTE.navy,
@@ -21,6 +23,8 @@ const C = {
     roofFrontInset: 3.09, roofBackInset: 0.226, roofUnitXs: [-1.51, -0.01, 1.49],
     roofUnitZ: -1.385, extensionOffset: 2.439, windowXs: [-1.575, -0.015, 1.555],
     entryDeckX: -0.01, entryDeckZOffset: 0.016, entryDeckW: 2.48, entryDeckD: 2.01,
+    bodyLeftInset: 0.293, bodyRightInset: 0.313, leftWingZ: -0.63, leftWingD: 0.84,
+    leftWingTop: 1.12, rightWingZ: -0.255, rightWingD: 2.17, rightWingTop: 2.76,
   },
 };
 
@@ -95,38 +99,51 @@ function materials(c) {
 
 function shell(row, c) {
   const left = -row.w / 2, right = row.w / 2, back = -row.d / 2, front = row.entrance.z;
+  const bodyLeft = left + c.bodyLeftInset, bodyRight = right - c.bodyRightInset;
+  const bodyCX = (bodyLeft + bodyRight) / 2, bodyW = bodyRight - bodyLeft;
   const wallBottom = 0.12, wallTop = 3.31, wallH = wallTop - wallBottom;
   const wallY = (wallTop + wallBottom) / 2, wallT = 0.18;
-  const bodyDepth = front - back;
+  const bodyBack = back + c.roofBackInset, bodyFront = front - 0.59;
+  const bodyDepth = bodyFront - bodyBack;
   const roofY = 3.30, roofT = 0.16;
 
   // The roof and rear wall keep the original low, broad, flat-roofed massing.
-  B(M.floor, 0, 0.06, (back + front) / 2, row.w - 0.16, 0.12, bodyDepth - 0.10);
-  B(M.wall, 0, wallY, back + wallT / 2 + 0.025, row.w, wallH, wallT);
-  B(M.inside, 0, 0.40, back + wallT + 0.009, row.w - 0.30, 0.42, 0.018);
+  B(M.floor, bodyCX, 0.06, (bodyBack + bodyFront) / 2, bodyW, 0.12, bodyDepth);
+  B(M.floor, row.entrance.x, 0.06, (bodyFront + front) / 2, 2.20, 0.12, front - bodyFront);
+  B(M.wall, bodyCX, wallY, bodyBack + wallT / 2, bodyW, wallH, wallT);
+  B(M.inside, bodyCX, 0.40, bodyBack + wallT + 0.009, bodyW - 0.30, 0.42, 0.018);
 
   // Return walls define the production rooms while leaving the complete front cut-away open.
   const serviceDoorZ = -0.45, serviceDoorW = 0.92, serviceDoorH = 1.72;
-  for (const x of [left + wallT / 2, right - wallT / 2]) {
-    if (x === right - wallT / 2) {
-      const a = serviceDoorZ - serviceDoorW / 2, b = serviceDoorZ + serviceDoorW / 2;
-      const rearLen = a - (back + wallT / 2), frontLen = (front - wallT / 2) - b;
-      if (rearLen > 0) B(M.wall, x, wallY, (back + wallT / 2 + a) / 2, wallT, wallH, rearLen);
-      if (frontLen > 0) B(M.wall, x, wallY, (b + front - wallT / 2) / 2, wallT, wallH, frontLen);
-      const lintelH = wallTop - wallBottom - serviceDoorH;
-      B(M.wall, x, wallTop - lintelH / 2, serviceDoorZ, wallT, lintelH, serviceDoorW);
-      B(M.trim, x, wallTop - 0.035, (back + front) / 2, wallT, 0.07, bodyDepth - wallT);
-      continue;
-    }
-    B(M.wall, x, wallY, (back + front - wallT) / 2, wallT, wallH, bodyDepth - wallT);
-    B(M.trim, x, wallTop - 0.035, (back + front - wallT) / 2, wallT, 0.07, bodyDepth - wallT);
-  }
+  const doorA = serviceDoorZ - serviceDoorW / 2, doorB = serviceDoorZ + serviceDoorW / 2;
+  const leftX = bodyLeft + wallT / 2, rightX = bodyRight - wallT / 2;
+  B(M.wall, leftX, wallY, (bodyBack + bodyFront) / 2, wallT, wallH, bodyDepth);
+  B(M.trim, leftX, wallTop - 0.035, (bodyBack + bodyFront) / 2, wallT, 0.07, bodyDepth);
+  const rearLen = doorA - bodyBack, frontLen = bodyFront - doorB;
+  if (rearLen > 0) B(M.wall, rightX, wallY, (bodyBack + doorA) / 2, wallT, wallH, rearLen);
+  if (frontLen > 0) B(M.wall, rightX, wallY, (doorB + bodyFront) / 2, wallT, wallH, frontLen);
+  const lintelH = wallTop - wallBottom - serviceDoorH;
+  B(M.wall, rightX, wallTop - lintelH / 2, serviceDoorZ, wallT, lintelH, serviceDoorW);
+  B(M.trim, rightX, wallTop - 0.035, (bodyBack + bodyFront) / 2, wallT, 0.07, bodyDepth);
+
+  // Separate side wings preserve the original offset wall pieces and the little outer service door.
+  B(M.wall, (left + bodyLeft) / 2, (c.leftWingTop + wallBottom) / 2, c.leftWingZ,
+    bodyLeft - left, c.leftWingTop - wallBottom, c.leftWingD);
+  const wingLeft = c.rightWingZ - c.rightWingD / 2, wingRight = c.rightWingZ + c.rightWingD / 2;
+  const outerW = right - bodyRight, outerX = (bodyRight + right) / 2;
+  if (wingLeft < doorA) B(M.wall, outerX, (c.rightWingTop + wallBottom) / 2, (wingLeft + doorA) / 2,
+    outerW, c.rightWingTop - wallBottom, doorA - wingLeft);
+  if (wingRight > doorB) B(M.wall, outerX, (c.rightWingTop + wallBottom) / 2, (doorB + wingRight) / 2,
+    outerW, c.rightWingTop - wallBottom, wingRight - doorB);
+  B(M.wall, outerX, c.rightWingTop - (c.rightWingTop - 1.84) / 2, serviceDoorZ,
+    outerW, c.rightWingTop - 1.84, serviceDoorW);
+  B(M.trim, outerX, c.rightWingTop - 0.035, c.rightWingZ, outerW, 0.07, c.rightWingD);
 
   // Only the short entrance bay has a front wall. The factory floor and equipment remain visible.
-  const e = row.entrance, leftPanelEnd = e.x - 0.53;
-  const panelW = Math.max(0.12, leftPanelEnd - left);
-  B(M.wall, (left + leftPanelEnd) / 2, wallY, front - wallT / 2, panelW, wallH, wallT);
-  B(M.trim, (left + leftPanelEnd) / 2, wallTop - 0.035, front - wallT / 2, panelW, 0.07, wallT + 0.025);
+  const e = row.entrance, panelStart = Math.max(left + 0.10, e.x - 1.40), leftPanelEnd = e.x - 0.53;
+  const panelW = Math.max(0.12, leftPanelEnd - panelStart), panelX = (panelStart + leftPanelEnd) / 2;
+  B(M.wall, panelX, wallY, front - wallT / 2, panelW, wallH, wallT);
+  B(M.trim, panelX, wallTop - 0.035, front - wallT / 2, panelW, 0.07, wallT + 0.025);
 
   // A sturdy flat roof slab covers the rear production room, ending at the source doorway plane.
   const roofBack = back + c.roofBackInset, roofFront = front - c.roofFrontInset;
@@ -144,23 +161,36 @@ function shell(row, c) {
     c.entryDeckW, 0.18, c.entryDeckD);
 
   // An interior skirting line gives the exposed wall edges a finished, readable profile.
-  B(M.accent, 0, 0.30, back + wallT + 0.025, row.w - 0.24, 0.10, 0.035);
-  return { left, right, back, front, wallTop, roofY, roofTop: roofY + roofT / 2, bodyDepth, roofBack, roofFront, roofDepth, roofW };
+  B(M.accent, bodyCX, 0.30, bodyBack + wallT + 0.025, bodyW - 0.24, 0.10, 0.035);
+  return { left, right, bodyLeft, bodyRight, bodyCX, bodyW, bodyBack, bodyFront, back, front, wallTop, roofY,
+    roofTop: roofY + roofT / 2, bodyDepth, roofBack, roofFront, roofDepth, roofW };
 }
 
 function windowsAndService(c, row) {
   const { left, right, back, front } = c;
   const config = row.short === 'fac-mf-099-v1' ? C.pharma : C.device;
+  const paneZ = c.bodyBack - 0.055, frameZ = c.bodyBack - 0.065;
   for (const x of config.windowXs) {
     const y = 2.07, w = 0.83, h = 0.66;
     // Panes sit against the rear wall; all frame bars are proud of the clean flat glass.
-    B(M.glass, x, y, back + 0.020, w, h, 0.010);
-    for (const dx of [-1, 1]) B(M.trim, x + dx * (w / 2 + 0.035), y, back + 0.020, 0.07, h + 0.13, 0.04);
-    for (const dy of [-1, 1]) B(M.trim, x, y + dy * (h / 2 + 0.035), back + 0.020, w + 0.14, 0.07, 0.04);
-    B(M.trim, x, y, back + 0.020, 0.035, h, 0.04);
-    B(M.trim, x, y - 0.045, back + 0.020, w, 0.026, 0.04);
-    B(M.trim, x, y - h / 2 - 0.045, back + 0.09, w + 0.22, 0.075, 0.18);
+    B(M.glass, x, y, paneZ, w, h, 0.11);
+    for (const dx of [-1, 1]) B(M.trim, x + dx * (w / 2 + 0.035), y, frameZ, 0.07, h + 0.13, 0.13);
+    for (const dy of [-1, 1]) B(M.trim, x, y + dy * (h / 2 + 0.035), frameZ, w + 0.14, 0.07, 0.13);
+    B(M.trim, x, y, frameZ, 0.035, h, 0.13);
+    B(M.trim, x, y - 0.045, frameZ, w, 0.026, 0.13);
+    B(M.trim, x, y - h / 2 - 0.045, (back + c.bodyBack) / 2, w + 0.22, 0.075, c.bodyBack - back);
   }
+
+  // The back view keeps the original right-end staff door visible beside the three windows.
+  const rearDoorX = c.bodyRight - 0.66;
+  B(M.trim, rearDoorX, 0.90, c.bodyBack - 0.035, 0.96, 1.80, 0.07);
+  B(M.machine2, rearDoorX, 0.91, c.bodyBack - 0.025, 0.82, 1.58, 0.05);
+  B(M.glass, rearDoorX - 0.08, 1.25, c.bodyBack - 0.099, 0.48, 0.52, 0.018);
+  B(M.trim, rearDoorX - 0.08, 1.25, c.bodyBack - 0.112, 0.035, 0.52, 0.018);
+  B(M.trim, rearDoorX - 0.08, 1.25, c.bodyBack - 0.112, 0.48, 0.035, 0.018);
+  B(M.metal, rearDoorX - 0.29, 0.82, c.bodyBack - 0.105, 0.035, 0.24, 0.035);
+  B(M.trim, rearDoorX - 0.55, 1.56, c.bodyBack - 0.075, 0.24, 0.18, 0.05);
+  atlas(c.kind === 0 ? 2 : 3, rearDoorX - 0.55, 1.56, c.bodyBack - 0.103, 0.21, 0.15, '-z');
 
   // The rear-side service door from the source remains on the right-hand return wall.
   const doorZ = -0.45, doorW = 0.92;
@@ -175,14 +205,14 @@ function windowsAndService(c, row) {
   atlas(c.kind === 0 ? 2 : 3, right, 1.96, doorZ + 0.55, 0.34, 0.20, '+x');
 
   // A compact indoor AC, drain leaders, and cable trunking attach directly to the side and rear walls.
-  const acX = right - 0.22, acZ = back + 1.22;
+  const acX = c.bodyRight - 0.36, acZ = c.bodyBack + 1.22;
   B(M.trim, acX, 0.92, acZ, 0.34, 0.52, 0.82);
-  cyl(M.dark, right - 0.04, 0.92, acZ - 0.12, 0.17, 0.025, 'x', 12);
-  cyl(M.metal, right - 0.022, 0.92, acZ - 0.12, 0.04, 0.03, 'x', 10);
-  for (let i = 0; i < 5; i++) B(M.metal, right - 0.018, 0.76 + i * 0.08, acZ - 0.12, 0.025, 0.018, 0.31);
-  for (const x of [left + 0.27, right - 0.27]) {
-    cyl(M.trim, x, 1.69, back + 0.04, 0.034, 3.02, 'y', 8);
-    for (const y of [0.45, 2.93]) B(M.metal, x, y, back + 0.045, 0.10, 0.045, 0.09);
+  cyl(M.dark, c.bodyRight - 0.185, 0.92, acZ - 0.12, 0.17, 0.025, 'x', 12);
+  cyl(M.metal, c.bodyRight - 0.17, 0.92, acZ - 0.12, 0.04, 0.03, 'x', 10);
+  for (let i = 0; i < 5; i++) B(M.metal, c.bodyRight - 0.17, 0.76 + i * 0.08, acZ - 0.12, 0.025, 0.018, 0.31);
+  for (const x of [c.bodyLeft + 0.27, c.bodyRight - 0.27]) {
+    cyl(M.trim, x, 1.69, c.bodyBack - 0.034, 0.034, 3.02, 'y', 8);
+    for (const y of [0.45, 2.93]) B(M.metal, x, y, c.bodyBack - 0.025, 0.10, 0.045, 0.09);
   }
 }
 
@@ -363,8 +393,8 @@ function roomLife(row, c, config) {
   }
   B(M.metal, 0, 2.94, back + 1.20, 3.30, 0.035, 0.035);
   // Safety notice on the inside of the back wall; the sign face is offset from its backing.
-  B(M.trim, left + 0.46, 2.73, back + 0.115, 0.48, 0.42, 0.06);
-  atlas(config.kind, left + 0.46, 2.73, back + 0.148, 0.43, 0.36);
+  B(M.trim, left + 0.46, 2.73, c.bodyBack + 0.205, 0.48, 0.42, 0.06);
+  atlas(config.kind, left + 0.46, 2.73, c.bodyBack + 0.238, 0.43, 0.36);
 
   // A bench and labeled waste bin sit beside the opening, clear of the machine aisle.
   const bx = right - 1.02, bz = front - 0.57;
