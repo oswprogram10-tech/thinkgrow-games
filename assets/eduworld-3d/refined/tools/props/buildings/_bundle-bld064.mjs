@@ -180,16 +180,23 @@ function lobbyWindows(row, source, M) {
 }
 
 function services(row, source, M) {
-  const x = row.w * .15, y = 1.18, wall = wallZ(source, x, y), z = wall - .115;
+  const x = row.w * .15, y = 1.18;
+  const wallSamples = [-1, 1].flatMap(sx => [-1, 1].map(sy => wallZ(source, x + sx * .32, y + sy * .20)));
+  const unitBack = Math.min(...wallSamples) - .009, z = unitBack - .115;
   soft(M.ivory, x, y, z, .64, .4, .23, .02);
-  for (const s of [-1, 1]) box(M.accent, x + s * .21, y - .24, wall - .09, .04, .12, .18);
+  for (const s of [-1, 1]) {
+    const bx = x + s * .21, outer = unitBack - .12, inner = wallZ(source, bx, y - .24) + .012;
+    box(M.accent, bx, y - .24, (inner + outer) / 2, .04, .12, inner - outer);
+  }
   cyl(M.steel, x - .13, y, z - .122, .146, .019, { axis: 'z', seg: 12 });
   cyl(M.dark, x - .13, y, z - .135, .119, .012, { axis: 'z', seg: 12 });
   for (let i = -2; i <= 2; i++) box(M.ivory, x - .13, y + .041 * i, z - .145, .225, .014, .012);
   for (let i = 0; i < 4; i++) box(M.steel, x + .20, y - .095 + .06 * i, z - .119, .12, .017, .014);
-  const px = -row.w * .16, pz = wallZ(source, px, 1.5) - .027;
-  box(M.accent, px, 1.5, pz, .3, .34, .055);
-  atlas(M.atlas, px, 1.5, pz - .031, .275, .313, [192, 64, 64, 64], '-z');
+  const px = -row.w * .16;
+  const plateWall = [-1, 1].flatMap(sx => [-1, 1].map(sy => wallZ(source, px + sx * .15, 1.5 + sy * .17)));
+  const plateFront = Math.min(...plateWall) - .025, plateBack = Math.max(...plateWall) + .006;
+  box(M.accent, px, 1.5, (plateFront + plateBack) / 2, .3, .34, plateBack - plateFront);
+  atlas(M.atlas, px, 1.5, plateFront - .004, .275, .313, [192, 64, 64, 64], '-z');
   const dx = x + .5;
   const pipeNodes = Array.from({ length: 5 }, (_, i) => {
     const yy = .20 + i * .48;

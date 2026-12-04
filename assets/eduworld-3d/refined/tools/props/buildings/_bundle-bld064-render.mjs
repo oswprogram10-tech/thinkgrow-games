@@ -12,7 +12,7 @@ chromium.launch = async (...args) => {
   const newPage = browser.newPage.bind(browser);
   browser.newPage = async (options) => {
     const page = await newPage({ ...options, viewport: {
-      width: 1920, height: Math.ceil(options.viewport.height / 2),
+      width: 1920, height: Math.ceil(options.viewport.height / 2 * (process.env.BLD064_DETAILS ? 1.5 : 1)),
     } });
     await page.route('**/ev.html', (route) => route.fulfill({
       contentType: 'text/html',
@@ -28,6 +28,9 @@ chromium.launch = async (...args) => {
               for (let i = 0; i < cells.length; i += 4) {
                 for (const j of [0, 2, 1, 3]) if (cells[i + j]) grid.append(cells[i + j]);
               }
+            }
+            if (${Boolean(process.env.BLD064_DETAILS)}) {
+              await drawBundle(list.map(p => ({ ...p, label: p.label + ' · 거리', dist: 13, ly: 1.65, views: [['낮', .18]] })));
             }
           };`),
     }));
