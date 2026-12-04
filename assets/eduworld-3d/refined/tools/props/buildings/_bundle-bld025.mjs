@@ -145,7 +145,7 @@ function bin(m, x, z) {
   atlas(m.label, 6, x, .43, z + .164, .22, .25);
 }
 function extinguisher(m, x, z) {
-  cy(m.clay, x, .325, z, .070, .40, 'y', 8);
+  cy(m.clay, x, .320, z, .070, .40, 'y', 8);
   cy(m.navy, x, .54, z, .028, .055, 'y', 8);
   box(m.steel, x + .02, .58, z, .14, .025, .055);
   box(m.ivory, x, .33, z + .071, .076, .14, .015);
@@ -162,9 +162,9 @@ function stockTrolley(m, x, z) {
   box(m.steel, x, .85, z - .245, .78, .035, .035);
   for (const dx of [-.24, .02, .27]) {
     soft(m.steel, x + dx, .41, z + .025, .20, .085, .44, .012);
-    soft(m.brass, x + dx, .497, z + .025, .18, .085, .40, .012);
+    soft(m.brass, x + dx, .495, z + .025, .18, .085, .40, .012);
   }
-  plate(m, 11, x, .33, z + .315, .30, .13);
+  plate(m, 11, x, .33, z + .311, .30, .13);
 }
 function workbench(m, x, z, width = 1.25) {
   for (const dx of [-width / 2 + .08, width / 2 - .08]) for (const dz of [-.24, .24]) box(m.accent, x + dx, .52, z + dz, .055, .80, .055);
