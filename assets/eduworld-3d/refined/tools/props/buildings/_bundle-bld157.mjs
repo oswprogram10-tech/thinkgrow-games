@@ -354,9 +354,10 @@ function loadingBays(M, s, bayW, bayX, airport, expanded) {
 }
 
 function rooftopAC(M, s, side) {
-  const x = s.expanded ? side * (s.w / 2 - 0.55) : side * s.w * 0.32;
-  const z = s.expanded ? -1.45 : -3.00;
-  const contactY = roofY(s, x, z), width = 0.72, depth = 0.60;
+  const xRatio = s.airport ? (s.expanded ? 0.375 : 0.378) : 0.370;
+  const x = side * s.w * xRatio, z = -1.50;
+  const contactY = roofY(s, x, z), width = s.airport ? 1.00 : 0.75, depth = 0.50;
+  const baseH = s.expanded ? 0.03 : 0.025, bodyH = s.expanded ? 0.17 : 0.168, lidH = s.expanded ? 0.03 : 0.035;
   let rotX = 0, rotZ = 0, slope = 0;
   if (s.expanded) {
     slope = -(s.h - s.eave) * x / ((s.w / 2) ** 2 * Math.max(0.12, Math.sqrt(1 - (x / (s.w / 2)) ** 2)));
@@ -378,17 +379,20 @@ function rooftopAC(M, s, side) {
   // The barrel roof curves away from a flat plinth. Short feet close the small
   // tangent gaps at its corners, keeping each cream unit planted on the roof.
   if (s.expanded) {
-    for (const dx of [-0.28, 0.28]) for (const dz of [-0.22, 0.22]) {
+    for (const dx of [-width * 0.38, width * 0.38]) for (const dz of [-depth * 0.34, depth * 0.34]) {
       const wx = x + dx * Math.cos(angle), wy = contactY + dx * Math.sin(angle), wz = z + dz;
       const roofAtFoot = roofY(s, wx, wz), gap = Math.max(0, wy - roofAtFoot);
       if (gap > 0.006) box(M.metal, wx, roofAtFoot + gap / 2, wz, 0.055, gap + 0.01, 0.055);
     }
   }
 
-  partBox(M.metal, 0, 0.025, 0, width * 0.88, 0.05, depth * 0.88);
-  partBox(M.trim, 0, 0.19, 0, width, 0.28, depth, true);
-  partBox(M.trim, 0, 0.35, 0, width + 0.07, 0.04, depth + 0.06);
-  for (let i = 0; i < 4; i++) partBox(M.roofRib, 0, 0.115 + i * 0.045, depth / 2 + 0.012, width * 0.66, 0.018, 0.018);
+  partBox(M.metal, 0, baseH / 2, 0, width * 0.90, baseH, depth * 0.90);
+  partBox(M.trim, 0, baseH + bodyH / 2, 0, width, bodyH, depth, true);
+  partBox(M.trim, 0, baseH + bodyH + lidH / 2, 0, width, lidH, depth);
+  for (let i = 0; i < 3; i++) {
+    const ly = baseH + bodyH * (0.26 + i * 0.24);
+    partBox(M.roofRib, 0, ly, depth / 2 + 0.007, width * 0.64, 0.014, 0.014);
+  }
 }
 
 function sideUnit(M, s, airport, side) {
