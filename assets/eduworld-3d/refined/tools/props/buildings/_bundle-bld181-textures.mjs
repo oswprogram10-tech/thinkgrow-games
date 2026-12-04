@@ -6,13 +6,13 @@ const text = (x, y, value, size, fill = '#fff2cd', extra = '') => `<text x="${x}
 
 async function shopSign(type) {
   const organic = type === 'organic';
-  const bag = '<path d="M50 85h36l-3 31H54Z" fill="#fff2cd"/><path d="M59 87v-7a9 9 0 0 1 18 0v7" fill="none" stroke="#fff2cd" stroke-width="4"/>';
+  const cup = '<path d="M45 84h42l-4 35H51Z" fill="#fff2cd"/><path d="M87 89h9v18H85" fill="none" stroke="#fff2cd" stroke-width="4"/><path d="M55 68v9m15-13v12" stroke="#fff2cd" stroke-width="4" stroke-linecap="round"/>';
   const emblem = organic
     ? '<path d="M64 102q-14-15 4-16 12 4-4 16m4-9 9-10" fill="#9bbf70" stroke="#9bbf70" stroke-width="2"/>'
     : '<circle cx="68" cy="100" r="10" fill="none" stroke="#64897d" stroke-width="2"/><path d="M58 100h20m-10-10q-8 10 0 20m0-20q8 10 0 20" fill="none" stroke="#64897d" stroke-width="1.4"/>';
   return drawing(svg(
     '<rect width="320" height="144" fill="#64897d"/><rect x="5" y="5" width="310" height="134" rx="3" fill="none" stroke="#c6d3a8" stroke-width="3"/>' +
-    text(160, 54, organic ? '유기농 식품점' : '수입식품점', organic ? 36 : 39) + bag + emblem +
+    text(160, 49, organic ? '유기농 식품점' : '수입식품점', organic ? 40 : 43) + cup + emblem +
     text(193, 103, organic ? '신선한 동네 먹거리' : '세계과자 · 커피', 20), 320, 144), 256, 128);
 }
 

@@ -44,11 +44,20 @@ function wall(mat, axis, plane, normal, a0, a1, y0, y1, openings, thickness = .1
   for (const o of openings) { A.push(o.a - o.width / 2, o.a + o.width / 2); Y.push(o.y0, o.y1); }
   const unique = (a, lo, hi) => [...new Set(a.map((v) => Math.max(lo, Math.min(hi, v))))].sort((a, b) => a - b);
   const aa = unique(A, a0, a1), yy = unique(Y, y0, y1);
-  for (let i = 0; i < aa.length - 1; i++) for (let j = 0; j < yy.length - 1; j++) {
-    const a = mid(aa[i], aa[i + 1]), y = mid(yy[j], yy[j + 1]);
-    if (openings.some((o) => Math.abs(a - o.a) < o.width / 2 - 1e-6 && y > o.y0 && y < o.y1)) continue;
-    if (axis === 'z') box(mat, a, y, plane - normal * thickness / 2, aa[i + 1] - aa[i], yy[j + 1] - yy[j], thickness);
-    else box(mat, plane - normal * thickness / 2, y, a, thickness, yy[j + 1] - yy[j], aa[i + 1] - aa[i]);
+  for (let j = 0; j < yy.length - 1; j++) {
+    const y = mid(yy[j], yy[j + 1]);
+    let start = null;
+    for (let i = 0; i < aa.length; i++) {
+      const a = i < aa.length - 1 ? mid(aa[i], aa[i + 1]) : 0;
+      const open = i === aa.length - 1 || openings.some((o) => Math.abs(a - o.a) < o.width / 2 - 1e-6 && y > o.y0 && y < o.y1);
+      if (!open && start === null) start = aa[i];
+      if (open && start !== null) {
+        const center = mid(start, aa[i]), span = aa[i] - start;
+        if (axis === 'z') box(mat, center, y, plane - normal * thickness / 2, span, yy[j + 1] - yy[j], thickness);
+        else box(mat, plane - normal * thickness / 2, y, center, thickness, yy[j + 1] - yy[j], span);
+        start = null;
+      }
+    }
   }
 }
 
@@ -145,14 +154,17 @@ function canopyAndSign(M, g, isB) {
 }
 
 function plant(M, x, z, scale = 1, flowering = false) {
-  const r = .13 * scale, ph = .23 * scale;
+  const r = .15 * scale, ph = .28 * scale;
   cylinder(M.pot, x, ph / 2, z, r, ph, { seg: 8, res: 1 });
   cylinder(M.soil, x, ph - .018, z, r * .84, .02, { seg: 8, res: 1 });
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2, px = x + .055 * scale * Math.cos(a), pz = z + .055 * scale * Math.sin(a);
-    const leaf = box(M.leaf, px, ph + .12 * scale, pz, .075 * scale, .23 * scale, .10 * scale);
+    const leaf = roundedBox(M.leaf, px, ph + .17 * scale, pz, .10 * scale, .34 * scale, .13 * scale, .035 * scale, { seg: 1, res: 1 });
     transform(leaf, { rotZ: i % 2 ? 18 : -18, rotY: i * 90, about: [px, ph, pz] });
-    if (flowering) cylinder(M.flower, px, ph + .26 * scale, pz, .037 * scale, .04, { seg: 6, res: 1 });
+    if (flowering) {
+      cylinder(M.leaf, px, ph + .16 * scale, pz, .012 * scale, .32 * scale, { seg: 6, res: 1 });
+      cylinder(M.flower, px, ph + .32 * scale, pz, .046 * scale, .04, { seg: 6, res: 1 });
+    }
   }
 }
 
@@ -161,6 +173,8 @@ function streetDetails(M, g, type, isB, E) {
   const crateX = g.lower[0].a, crateZ = front + .56;
   box(M.wood, crateX, .29, crateZ, 1.04, .50, .43, { uv: .65 });
   for (const side of [-1, 1]) box(M.wood, crateX + side * .39, .04, crateZ, .10, .08, .35, { uv: .65 });
+  for (const y of [.20, .46]) box(M.wood, crateX, y, crateZ + .222, 1.04, .045, .015, { uv: .65 });
+  for (const side of [-1, 1]) box(M.wood, crateX + side * .42, .31, crateZ + .233, .045, .43, .018, { uv: .65 });
   box(M.soil, crateX, .545, crateZ, .94, .015, .34);
   for (const side of [-1, 1]) box(M.wood, crateX + side * .52, .58, crateZ, .045, .10, .43, { uv: .65 });
   for (const side of [-1, 1]) box(M.wood, crateX, .58, crateZ + side * .20, 1.04, .10, .035, { uv: .65 });
@@ -169,12 +183,12 @@ function streetDetails(M, g, type, isB, E) {
     cylinder(i % 2 ? M.green : M.orange, px, .64, crateZ, .077, .13, { seg: 8, res: 1 });
     box(M.leaf, px, .715, crateZ, .032, .035, .045);
   }
-  atlas(M, [67, 67, 120, 58], crateX, .37, crateZ + .218, .56, .22);
+  atlas(M, [67, 67, 120, 58], crateX, .34, crateZ + .218, .56, .17);
   const benchX = g.lower[1].a + (isB ? .04 : 0), benchZ = front + .37;
   for (const s of [-1, 1]) box(M.metal, benchX + s * .36, .19, benchZ, .06, .38, .28);
-  roundedBox(M.wood, benchX, .405, benchZ, .96, .075, .30, .012, { seg: 1, res: 1, uv: .65 });
+  for (const s of [-1, 1]) roundedBox(M.wood, benchX, .405, benchZ + s * .078, .96, .075, .14, .012, { seg: 1, res: 1, uv: .65 });
   for (const s of [-1, 1]) box(M.metal, benchX + s * .36, .57, benchZ - .125, .04, .36, .04);
-  box(M.wood, benchX, .65, benchZ - .12, .96, .18, .045, { uv: .65 });
+  for (const y of [.605, .705]) box(M.wood, benchX, y, benchZ - .12, .96, .065, .045, { uv: .65 });
   plant(M, right - .10, D / 2 - .23, .90, type === 'imported');
   const binX = left + .15, binZ = front + .45;
   box(M.bin, binX, .25, binZ, .26, .50, .28);
@@ -193,6 +207,20 @@ function streetDetails(M, g, type, isB, E) {
   const posterX = g.lower[1].a - g.lower[1].width / 2 - .24;
   box(M.wood, posterX, .99, front + .025, .29, .43, .05);
   atlas(M, [3, 132, 120, 120], posterX, .99, front + .053, .25, .38);
+  if (isB) {
+    const herbX = type === 'organic' ? g.lower[0].a : g.lower[1].a, herbZ = front + .13;
+    for (const s of [-1, 1]) {
+      box(M.metal, herbX + s * .30, 3.025, front + .08, .045, .12, .16);
+      box(M.metal, herbX + s * .30, 2.99, front + .17, .045, .035, .25);
+    }
+    box(M.pot, herbX, 3.075, herbZ, .88, .15, .22);
+    box(M.soil, herbX, 3.146, herbZ, .80, .01, .17);
+    for (let i = 0; i < 5; i++) {
+      const x = herbX - .32 + i * .16;
+      roundedBox(M.leaf, x, 3.205, herbZ, .125, .135, .115, .035, { seg: 1, res: 1 });
+      if (type === 'imported') cylinder(M.flower, x, 3.275, herbZ, .038, .035, { seg: 6, res: 1 });
+    }
+  }
 }
 
 function serviceDetails(M, g, isB) {
@@ -212,6 +240,8 @@ function serviceDetails(M, g, isB) {
   door(M, bx, doorPlane, -1, true);
   box(M.metal, bx + .49, 1.53, back - .032, .11, .17, .064);
   box(M.light, bx + .49, 1.53, back - .069, .075, .11, .012);
+  box(M.sign, bx + .49, 1.25, back - .013, .24, .14, .026);
+  atlas(M, [3, 3, 122, 58], bx + .49, 1.25, back - .029, .22, .11, '-z');
   box(M.bin, bx + .67, .75, back - .04, .24, .30, .08);
   box(M.brass, bx + .67, .82, back - .084, .13, .016, .014);
   // The back step is clipped to the retained roof/parapet footprint.
@@ -235,8 +265,8 @@ function expandedRoof(M, g, H) {
   roofSlab(M.slate, [[hx-xx,eave,hz+zz],[hx+xx,eave,hz+zz],[hx+xx,ridge,hz],[hx-xx,ridge,hz]], .10, [0,1,1], [hx,eave,hz]);
   roofSlab(M.slate, [[hx-xx,eave,hz-zz],[hx-xx,ridge,hz],[hx+xx,ridge,hz],[hx+xx,eave,hz-zz]], .10, [0,1,-1], [hx,eave,hz]);
   for (const s of [-1, 1]) {
-    const x = hx + s * hutW / 2;
-    triangle(M.parapet, [[x,eave,hz-hutD/2],[x,eave,hz+hutD/2],[x,ridge,hz]], [s,0,0]);
+    const x = hx + s * rw / 2;
+    triangle(M.roof, [[x,eave-.10,hz-rd/2],[x,eave-.10,hz+rd/2],[x,ridge-.10,hz]], [s,0,0]);
     box(M.roof, hx, 4.90, hz + s * rd / 2, rw, .12, .09);
   }
   cylinder(M.roof, hx, ridge, hz, .0683, rw, { axis: 'x', seg: 8, res: 4 });
@@ -278,7 +308,7 @@ function materialsFor(type, isB) {
     ['flower', 'Flowers outside the import shop', PALETTE.blush],
     ['pot', 'Clay plant pots', PALETTE.clay],
     ['soil', 'Soil and crate interiors', [61,48,30]],
-    ['signImage', 'Korean name and original bag emblem', { texture: 0 }],
+    ['signImage', 'Korean name and original steaming cup emblem', { texture: 0 }],
     ['atlas', 'Shared address, opening hours and service labels', { texture: 1 }],
     ['stone', 'Sandstone threshold and sills', [205,190,149]],
     ['metal', 'Galvanised brackets', [98,113,111]],

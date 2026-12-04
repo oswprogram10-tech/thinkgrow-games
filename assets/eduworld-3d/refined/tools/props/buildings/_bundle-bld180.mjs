@@ -1,7 +1,7 @@
 // Shared corner-shop family for the convenience and fresh-grocery variants.
 // A keeps the original low, four-sided roof; B keeps its two floors, parapet,
 // rooftop room and supported wrap-front awning.
-import { box, cylinder, decal } from '../../kit.mjs';
+import { allParts, box, cylinder, decal } from '../../kit.mjs';
 import { drawing, labelTexture, roofTexture } from '../../style.mjs';
 
 const sRGB = (c) => [...c.map((v) => {
@@ -42,11 +42,7 @@ function roofFace(material, corners) {
   const positions = corners.flat(), normals = corners.flatMap(() => n), uvs = [0, 1, 1, 1, 1, 0, 0, 0];
   // Both windings make these roof planes visible from either side of the thin shell.
   const indices = [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2];
-  const box3 = boundsOf(corners);
-  // Keep a tiny thickness in the shade-test bounds while the visible roof stays planar.
-  for (let k = 0; k < 3; k++) { box3.min[k] -= Math.abs(n[k]) * 0.018; box3.max[k] += Math.abs(n[k]) * 0.018; }
-  const { allParts } = globalThis.__bld180Kit;
-  allParts().push({ material, positions, normals, uvs, indices, box: box3 });
+  allParts().push({ material, positions, normals, uvs, indices, box: boundsOf(corners) });
 }
 
 function hipRoof(mat, edge, cx, cz, w, d, eaveY, topY, ridgeW, ridgeD) {
@@ -97,7 +93,7 @@ function addSideWindow(B, m, side, xFace, y, z, w, h) {
   for (const dz of [-1, 1]) B(m.trim, trimX, y, z + dz * (w / 2 + t / 2), 0.13, h + 0.12, t);
   for (const dy of [-1, 1]) B(m.trim, trimX, y + dy * (h / 2 + t / 2), z, 0.13, t, w + 2 * t);
   B(m.trim, trimX + side * 0.035, y, z, 0.04, h, 0.035);
-  B(m.stone, side * (xFace + 0.10), y - h / 2 - 0.09, z, 0.20, 0.07, w + 0.18);
+  B(m.stone, side * (xFace + 0.06), y - h / 2 - 0.09, z, 0.14, 0.07, w + 0.18);
 }
 
 function addDoor(B, F, m, x, y, plane, facing = '+z', width = 0.88, height = 2.08) {
@@ -196,9 +192,10 @@ function addShopfront(B, F, C, m, row, scheme, variant, textures) {
     for (const [dx, dy, dz] of [[-0.05, 0.42, 0], [0.04, 0.48, 0.03], [0.07, 0.37, -0.04]])
       B(m.leaf, px + dx, dy, pz + dz, 0.14, 0.15, 0.13);
   }
-  for (const dx of [-0.19, 0, 0.19]) {
-    C(m.metal, ex + dx, 0.33, ez + 0.20, 0.018, 0.31, { ...steelwork, axis: 'z' });
-    C(m.metal, ex + dx, 0.48, ez + 0.20, 0.018, 0.31, { ...steelwork, axis: 'z' });
+  for (const dx of [-0.12, 0, 0.12]) {
+    const bikeX = row.w / 2 - 1.05 + dx;
+    C(m.metal, bikeX, 0.33, ez + 0.07, 0.018, 0.24, { ...steelwork, axis: 'z' });
+    C(m.metal, bikeX, 0.48, ez + 0.07, 0.018, 0.24, { ...steelwork, axis: 'z' });
   }
 
   if (scheme === SCHEMES.grocery) {
@@ -224,21 +221,20 @@ function addShopfront(B, F, C, m, row, scheme, variant, textures) {
 }
 
 function addVending(B, F, C, m, row, variant) {
-  const side = 1, wallX = row.w / 2 - 0.19, x = wallX + 0.085, z = -0.98;
-  B(m.vend, x, 1.05, z, 0.17, 1.95, 0.72);
-  B(m.vendFace, x + 0.095, 1.12, z, 0.018, 1.43, 0.58);
+  const wallX = row.w / 2 - 0.19, x = wallX + 0.04, z = -0.98;
+  B(m.vend, x, 1.05, z, 0.14, 1.95, 0.72);
+  B(m.vendFace, x + 0.075, 1.12, z, 0.018, 1.43, 0.58);
   for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
     const c = [m.fruitA, m.fruitB, m.fruitC][(i + j) % 3];
-    B(c, x + 0.109, 0.60 + j * 0.40, z - 0.20 + i * 0.19, 0.026, 0.20, 0.14);
+    B(c, x + 0.087, 0.60 + j * 0.40, z - 0.20 + i * 0.19, 0.026, 0.20, 0.14);
   }
-  B(m.metal, x + 0.105, 0.34, z + 0.24, 0.03, 0.18, 0.08);
+  B(m.metal, x + 0.08, 0.34, z + 0.24, 0.02, 0.18, 0.08);
 }
 
 function addBackDoor(B, F, m, row) {
   const z = -row.d / 2 + 0.20;
   addDoor(B, F, m, row.entrance.x, 1.08, z, '-z', 0.82, 1.98);
-  B(m.stone, row.entrance.x, 0.09, z - 0.10, 1.12, 0.14, 0.18);
-  B(m.stone, row.entrance.x, 0.04, z - 0.20, 1.30, 0.07, 0.10);
+  B(m.stone, row.entrance.x, 0.09, z - 0.085, 1.12, 0.14, 0.15);
 }
 
 function addUtilities(B, C, m, row, variant) {
@@ -249,11 +245,11 @@ function addUtilities(B, C, m, row, variant) {
   for (const y of (variant ? [0.52, 1.8, 3.1, 4.25] : [0.48, 1.30, 2.18]))
     B(m.trim, pipeX, y, pipeZ, 0.08, 0.035, 0.06);
   // Wall-mounted AC condenser with a visible fan and narrow grille slots.
-  const acX = wallX + 0.105, acZ = -row.d / 2 + 1.12, acY = variant ? 1.62 : 1.68;
-  B(m.metal, acX, acY, acZ, 0.20, 0.48, 0.78);
-  C(m.dark, acX + 0.108, acY, acZ, 0.14, 0.025, { ...steelwork, axis: 'x', seg: 10 });
-  for (const dz of [-0.28, -0.14, 0, 0.14, 0.28]) B(m.metal, acX + 0.118, acY, acZ + dz, 0.02, 0.32, 0.022);
-  B(m.metal, wallX + 0.10, acY - 0.27, acZ, 0.26, 0.045, 0.85);
+  const acX = wallX + 0.07, acZ = -row.d / 2 + 1.12, acY = variant ? 1.62 : 1.68;
+  B(m.metal, acX, acY, acZ, 0.14, 0.48, 0.78);
+  C(m.dark, wallX + 0.15, acY, acZ, 0.14, 0.02, { ...steelwork, axis: 'x', seg: 10 });
+  for (const dz of [-0.28, -0.14, 0, 0.14, 0.28]) B(m.metal, wallX + 0.16, acY, acZ + dz, 0.02, 0.32, 0.022);
+  B(m.metal, wallX + 0.07, acY - 0.27, acZ, 0.18, 0.045, 0.85);
 }
 
 function buildA(B, C, m, row, scheme) {
@@ -271,7 +267,7 @@ function buildA(B, C, m, row, scheme) {
   }
   addShopfront(B, (mi, x, y, z, w, h, f) => decal(mi, x, y, z, w, h, f), C, m, row, scheme, false, m.textures);
   for (const side of [-1, 1]) {
-    const fx = side * (wallW / 2 + 0.01);
+    const fx = wallW / 2 + 0.01;
     addSideWindow(B, m, side, fx, 1.40, -0.48, 0.90, 0.98);
     addSideWindow(B, m, side, fx, 1.42, 0.92, 0.90, 0.98);
   }
@@ -291,8 +287,8 @@ function buildB(B, C, m, row, scheme) {
   for (const side of [-1, 1]) {
     B(m.parapet, 0, py, side * (row.d / 2 - t / 2), row.w, ph, t);
     B(m.parapet, side * (row.w / 2 - t / 2), py, 0, t, ph, row.d - 2 * t);
-    B(m.trim, 0, 4.96, side * (row.d / 2 - t / 2), row.w, 0.035, t + 0.025);
-    B(m.trim, side * (row.w / 2 - t / 2), 4.96, 0, t + 0.025, 0.035, row.d - 2 * t);
+    B(m.trim, 0, 4.96, side * (row.d / 2 - t / 2), row.w, 0.035, t);
+    B(m.trim, side * (row.w / 2 - t / 2), 4.96, 0, t, 0.035, row.d - 2 * t);
   }
   // Raised service room, with its own compact four-sided roof and no extra tower height.
   const shedZ = -0.08, shedW = 2.48, shedD = 1.70;
@@ -311,10 +307,9 @@ function buildB(B, C, m, row, scheme) {
   addShopfront(B, (mi, x, y, z, w, h, f) => decal(mi, x, y, z, w, h, f), C, m, row, scheme, true, m.textures);
   const faceX = wallW / 2 + 0.01;
   for (const side of [-1, 1]) {
-    const xFace = side * faceX;
-    addSideWindow(B, m, side, xFace, 1.40, -0.62, 0.92, 0.96);
-    addSideWindow(B, m, side, xFace, 1.42, 0.78, 0.92, 0.96);
-    addSideWindow(B, m, side, xFace, 3.77, -0.42, 0.88, 0.78);
+    addSideWindow(B, m, side, faceX, 1.40, -0.62, 0.92, 0.96);
+    addSideWindow(B, m, side, faceX, 1.42, 0.78, 0.92, 0.96);
+    addSideWindow(B, m, side, faceX, 3.77, -0.42, 0.88, 0.78);
   }
   addBackDoor(B, (mi, x, y, z, w, h, f) => decal(mi, x, y, z, w, h, f), m, row);
   addUtilities(B, C, m, row, true);

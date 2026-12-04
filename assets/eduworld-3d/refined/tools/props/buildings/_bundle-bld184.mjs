@@ -47,7 +47,7 @@ function makeMaterials(c) {
     ['honey highlights', materialColors.honeyLite], ['wood shelf', c.wood], ['soft display label', materialColors.paper],
   ];
   const materials = names.map(([name, color]) => ({ name, color: rgb(color) }));
-  materials[7] = { name: 'clean lightly tinted glass', color: rgb(materialColors.glass, 0.46), alpha: 'blend' };
+  materials[7] = { name: 'clean lightly tinted glass', color: rgb(materialColors.glass) };
   materials.push({ name: 'Korean shop fascia artwork', texture: 0 });
   materials.push({ name: 'house number and open sign artwork', texture: 1 });
   return materials;
@@ -178,7 +178,8 @@ function door(c, x, faceZ, face, upperY, rear = false) {
 }
 
 function productDisplay(isHoney, x, y, w, frontZ, variant) {
-  const shelfZ = frontZ - 0.25, shelfY = y - 0.30;
+  // A shallow display immediately inside the framed plane remains visible through this catalog's solid-color glass.
+  const shelfZ = frontZ + 0.14, shelfY = y - 0.30;
   B(22, x, shelfY, shelfZ, w - 0.14, 0.065, 0.16);
   const n = variant ? 5 : 4, gap = (w - 0.42) / (n - 1);
   for (let i = 0; i < n; i++) {
@@ -234,6 +235,17 @@ function pottedPlant(x, z) {
   }
 }
 
+function wallBench(xFace, z) {
+  const cx = xFace + 0.06;
+  B(9, cx, 0.51, z, 0.34, 0.09, 1.02);
+  B(9, xFace + 0.035, 0.87, z, 0.08, 0.50, 0.98);
+  for (const dz of [-0.36, 0.36]) {
+    B(11, xFace + 0.08, 0.27, z + dz, 0.055, 0.43, 0.055);
+    B(11, xFace - 0.025, 0.28, z + dz, 0.055, 0.44, 0.055);
+  }
+  B(11, xFace + 0.11, 0.33, z, 0.045, 0.06, 0.77);
+}
+
 async function storefront(c, row, isHoney, isTwoStorey) {
   const materials = makeMaterials(c), isB = isTwoStorey;
   const frontZ = row.entrance?.z ?? row.d / 2 - 0.23, backZ = -frontZ, halfW = row.w / 2;
@@ -284,7 +296,7 @@ async function storefront(c, row, isHoney, isTwoStorey) {
   frontWindow(c, -1.38, 1.48, 0.94, 0.86, backZ, -1);
   door(c, doorX, frontZ, 1, 2.16);
   door(c, 0.76, backZ, -1, 2.16, true);
-  frontBadge(c, doorX + 0.61, 2.14, frontZ + 0.12, 0.39, 0.24, 0);
+  frontBadge(c, doorX + 0.61, 2.14, frontZ + 0.12, 0.39, 0.24, 1);
 
   // A compact framed Korean fascia retains the original emblem position directly above the canopy.
   const signY = isB ? 2.91 : 2.70, signW = isB ? 2.12 : 1.95, signH = isB ? 0.50 : 0.58;
@@ -336,7 +348,7 @@ async function storefront(c, row, isHoney, isTwoStorey) {
     const cabinWallH = cabinEave - cabinBottom, cabinZ = -0.05;
     B(1, 0, cabinBottom + cabinWallH / 2, cabinZ, cabinW, cabinWallH, cabinD);
     B(4, 0, cabinBottom + 0.10, cabinZ, cabinW + 0.08, 0.12, cabinD + 0.08);
-    prism(2, 1, 0, cabinEave, cabinZ, cabinW, cabinD, row.h - cabinEave - 0.0303, { ridge: 'x', slab: 0.08, res: 1 });
+    prism(2, 1, 0, cabinEave, cabinZ, cabinW, cabinD, row.h - cabinEave - 0.0302694, { ridge: 'x', slab: 0.08, res: 1 });
     // A squat rooftop utility tank and vent enliven the roof without changing the crown silhouette.
     B(10, 1.62, 4.55, -1.45, 0.72, 0.12, 0.64);
     cylinder(11, 1.62, 4.77, -1.45, 0.23, 0.32, { seg: 10, res: 3 });
@@ -362,6 +374,7 @@ async function storefront(c, row, isHoney, isTwoStorey) {
     }
   }
   pottedPlant(halfW - 0.43, Math.min(row.d / 2 - 0.18, frontZ + 0.12));
+  wallBench(sideX, -0.02);
   // Side-mounted meter, small waste bin and a rear service plaque.
   B(10, -sideX - 0.035, 1.28, 0.62, 0.08, 0.42, 0.31);
   B(17, -sideX - 0.08, 1.34, 0.62, 0.03, 0.20, 0.23);
