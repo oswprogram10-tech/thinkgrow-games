@@ -90,7 +90,7 @@ function utilities(M, wall, B, phone, row) {
     box(M.ivory, rc[0], 4.61, rz + 0.025, 0.74, 0.34, 0.05);
     box(M.dark, rc[0], 4.61, rz + 0.055, 0.65, 0.26, 0.018);
     for (let i = 0; i < 5; i++) box(M.door, rc[0], 4.51 + i * 0.048, rz + 0.07, 0.64, 0.025, 0.025);
-    const roofFront = front + 0.25;
+    const roofFront = hi[2] + 0.25;
     atlas(M.labels, hi[0] - 0.70, 4.27, roofFront + 0.004, 0.49, 0.19, '+z', CELLS.workshop);
   } else {
     const x = hi[0] * 0.69, z = -0.64;
