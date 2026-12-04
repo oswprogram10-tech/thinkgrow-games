@@ -136,7 +136,7 @@ function context(c) {
   function bicycle(x, z, { cargo = false, floor = 0.12, color = 'accent' } = {}) {
     const r = 0.31, rear = x - 0.62, front = x + (cargo ? 0.91 : 0.62), y = floor + r;
     for (const wx of [rear, front]) {
-      ring('dark', wx, y, z, r - 0.025, 0.025, '+z', 14);
+      ring('dark', wx, y, z, r - 0.025, 0.025, '+z', 16);
       C('metal', wx, y, z, 0.048, 0.10, { axis: 'z' });
       for (const a of [0, Math.PI / 3, Math.PI * 2 / 3]) rod('metal',
         [wx - Math.cos(a) * 0.277, y - Math.sin(a) * 0.277, z],
