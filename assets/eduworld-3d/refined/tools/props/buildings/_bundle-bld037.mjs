@@ -121,7 +121,7 @@ export default async function make(row) {
   B(m.ivory, acx, 0.66, acz, 0.82, 0.48, 0.18);
   for (const dx of [-0.29, 0.29]) B(m.navy, acx + dx, 0.397, acz, 0.07, 0.05, 0.22);
   C(m.dark, acx + 0.16, 0.66, acz - 0.097, 0.17, 0.014, 'z', 12);
-  for (let i = -2; i <= 2; i++) B(m.metal, acx + 0.16, 0.66 + i * 0.052, acz - 0.11, 0.32, 0.013, 0.012);
+  for (let i = -2; i <= 2; i++) B(m.metal, acx + 0.16, 0.66 + i * 0.052, acz - 0.104, 0.32, 0.013, 0.012);
   for (let i = 0; i < 4; i++) B(m.metal, acx - 0.25, 0.54 + i * 0.075, acz - 0.102, 0.15, 0.012, 0.015);
   C(m.metal, right - 0.17, eave / 2 + 0.08, back - 0.11, 0.037, eave - 0.2);
   for (const y of [0.45, eave - 0.35]) B(m.ivory, right - 0.17, y, back - 0.11, 0.11, 0.035, 0.11);

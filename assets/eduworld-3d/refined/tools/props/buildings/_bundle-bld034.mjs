@@ -158,7 +158,7 @@ function rearServices(row, c, type) {
     for (const y of [.46, roofY - .25]) B(M.trim, x, y, back - .15, .075, .045, .055);
     B(M.accent, x, roofY - .10, back - .075, .065, .06, .15);
   }
-  const ax = right - .62, ay = .92, az = back - .16;
+  const ax = right - .62, ay = .92, az = back - .07;
   soft(M.trim, ax, ay, az, .72, .46, .20, .025);
   C(M.dark, ax - .13, ay, az - .112, .145, .018, 'z', 10);
   C(M.steel, ax - .13, ay, az - .128, .11, .012, 'z', 10);
