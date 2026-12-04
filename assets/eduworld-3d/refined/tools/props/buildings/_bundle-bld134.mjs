@@ -1,5 +1,5 @@
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE as P, woodTexture, roofTexture, brickTexture, drawing } from '../../style.mjs';
+import { PALETTE as P, woodTexture, brickTexture, drawing } from '../../style.mjs';
 import { originalParts, exactBounds } from './_bundle-bld134-original.mjs';
 
 const linear = (c, k = 1) => [...c.map((v) => { const s = v * k / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }), 1];
@@ -12,6 +12,11 @@ const text = (x, y, value, size = 22, fill = '#f8f4e8') => `<text x="${x}" y="${
 // deliberately use solid colours; only timber, roof tiles and low brick plinths
 // carry repeating surface textures.
 async function sharedTextures() {
+  const roofLines = Array.from({ length: 8 }, (_, r) => {
+    const y = r * 32, shift = r % 2 * 32;
+    return `<path d="M0 ${y + 31}H256" stroke="rgb(${P.charcoal})" stroke-opacity=".12"/>` +
+      Array.from({ length: 5 }, (_, c) => `<path d="M${c * 64 - shift} ${y}v31" stroke="rgb(${P.charcoal})" stroke-opacity=".10"/>`).join('');
+  }).join('');
   const signs = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="128">` +
     [0, 64].map((y, i) => `<rect x="0" y="${y}" width="512" height="64" rx="6" fill="#386957"/><rect x="5" y="${y + 5}" width="502" height="54" rx="4" fill="none" stroke="#e8d7a7" stroke-width="2"/>` + text(276, y + 43, i ? '골프연습장' : '골프클럽하우스', i ? 37 : 33) + `<circle cx="39" cy="${y + 32}" r="20" fill="#f8f4e8"/><path d="M29 ${y + 43}h20M37 ${y + 42}V${y + 17}l15 6-15 6" fill="none" stroke="#386957" stroke-width="3"/>`).join('') + '</svg>';
   const cells = Array.from({ length: 16 }, (_, i) => {
@@ -27,7 +32,7 @@ async function sharedTextures() {
   }).join('');
   return [
     await woodTexture('oak', { size: 256, marks: false }),
-    await roofTexture(P.ivory, { size: 256, rows: 9, seed: 134 }),
+    await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="rgb(${P.white})"/><g fill="none" stroke-width="1.1">${roofLines}</g></svg>`, 256, 256),
     await brickTexture(P.clay, { size: 256, rows: 10, mortar: P.sand, seed: 134 }),
     await drawing(signs, 512, 128),
     await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">${cells}</svg>`, 256, 256),
@@ -212,7 +217,8 @@ function clubhouse(row, M, expanded, doorZ) {
   box(M.accent, 0, 0.94, rearZ - 0.015, 0.73, 1.48, 0.045);
   box(M.glass, 0, 1.31, rearZ - 0.041, 0.51, 0.44, 0.014);
   box(M.brass, -0.26, 0.94, rearZ - 0.06, 0.035, 0.18, 0.03);
-  box(M.stone, 0, 0.09, wallBack - 0.1, 0.96, 0.18, 0.27);
+  box(M.stone, 0, 0.08, wallBack - 0.1, 0.96, 0.16, 0.27);
+  box(M.trim, 0, 0.17, rearZ - 0.015, 0.75, 0.02, 0.09);
   lamp(M, 0.61, 1.63, wallBack, -1);
   ac(M, expanded ? -2.38 : -2.15, expanded ? 2.35 : 1.98, wallBack);
   for (const s of [-1, 1]) drain(M, s * (wallX - 0.11), roofY - 0.05, wallBack - 0.115);
@@ -229,20 +235,20 @@ function practice(row, M, expanded) {
   const backCenter = expanded ? -1.554225 : -1.413125;
   const backDepth = expanded ? 1.8555 : 1.9425;
   const backFace = backCenter + backDepth / 2, backWall = backCenter - backDepth / 2;
-  const boothCenter = expanded ? 0.036205 : 0.251875, boothDepth = expanded ? 3.7111 : 3.885;
   const roofBottom = expanded ? 4.35 : 3.65, frontPostZ = expanded ? 1.79176 : 2.09438;
   const tierZ = expanded ? -1.02414 : -0.85812;
   const usableWidth = row.w - 0.5 - (expanded ? 0.1 : 0);
 
   // Floor is entirely inside the existing open shelter. The exposed front and
   // both open sides remain un-walled; the rear block and reception stay intact.
-  box(M.stone, 0, 0.075, (tierZ + 0.1), usableWidth, 0.15, 2.35);
+  const floorBack = tierZ - 0.23, floorFront = frontPostZ - 0.15;
+  box(M.stone, 0, 0.075, (floorBack + floorFront) / 2, usableWidth, 0.15, floorFront - floorBack);
   for (let r = 0; r < 5; r++) {
     const z = tierZ + r * 0.42, y = 0.325 + r * 0.38;
     box(M.inside, 0, y + 0.13, z + 0.205, usableWidth - 0.03, 0.024, 0.045);
     for (let i = 0; i < 10; i++) {
       const x = (-0.43 + i * 0.86 / 9) * usableWidth;
-      atlas(M.labels, x, y + 0.265, z, 0.18, 0.16, 'up', 15);
+      atlas(M.labels, x, y + 0.269, z, 0.18, 0.16, 'up', 15);
     }
   }
   // Slender stringers support the original stepped platforms without filling
@@ -263,7 +269,7 @@ function practice(row, M, expanded) {
   // Keep the original sign's central location; mount the Korean board on a
   // narrow beam at the front of that same equipment bank.
   const signZ = expanded ? 1.225 : 1.49;
-  for (const x of [-1.08, 1.08]) box(M.wood, x, 2.30, signZ - 0.04, 0.055, 0.68, 0.055);
+  for (const x of [-1.08, 1.08]) box(M.wood, x, 1.57, signZ - 0.04, 0.055, 2.84, 0.055);
   roundedBox(M.brass, 0, 2.675, signZ, 3.12, 0.65, 0.07, 0.025, soft);
   atlas(M.signs, 0, 2.675, signZ + 0.039, 3.04, 0.59, '+z', 1, 1, 2);
   for (const x of [-1.15, 1.15]) {
@@ -282,25 +288,26 @@ function practice(row, M, expanded) {
   box(M.accent, ex, 2.02, front - 0.125, 0.72, 0.07, 0.04);
   for (let i = 0; i < 4; i++) box(i % 2 ? M.trim : M.accent, ex - 0.27 + i * 0.18, 1.985,
     front - 0.035, 0.18, 0.035, 0.2);
-  plant(M, ex + 0.92, 0, front - 0.55, 0.7, true);
-  menu(M, ex + 1.49, 0, front - 0.62);
+  plant(M, ex + 0.92, 0.15, front - 0.55, 0.7, true);
+  menu(M, ex + 1.49, 0.15, front - 0.62);
 
   // Golf equipment is on the exposed stepped bank and to the right of the
   // booth: balls, numbered bays, a club rack, a basket, and a small lesson desk.
   for (let i = 0; i < 8; i++) {
-    const x = -2.65 + i * 0.94, z = tierZ + 1.68, y = 2.11;
+    const x = (-0.43 + (i + 2) * 0.86 / 9) * usableWidth, z = tierZ + 1.68, y = 2.11;
     cylinder(M.trim, x, y + 0.025, z, 0.037, 0.055, small);
     atlas(M.labels, x, 1.845, z + 0.237, 0.22, 0.13, '+z', i);
   }
-  clubBag(M, usableWidth / 2 - 0.57, 0.15, tierZ + 1.32, expanded);
-  bin(M, usableWidth / 2 - 0.12, 0.15, tierZ + 0.5);
-  box(M.steel, 2.75, 0.52, tierZ + 0.33, 0.035, 0.74, 0.035);
-  box(M.wood, 2.75, 0.92, tierZ + 0.33, 0.71, 0.065, 0.4);
-  box(M.dark, 2.75, 1.145, tierZ + 0.28, 0.43, 0.3, 0.045);
-  box(M.glass, 2.75, 1.145, tierZ + 0.306, 0.36, 0.23, 0.012);
-  box(M.dark, 2.75, 0.98, tierZ + 0.28, 0.045, 0.13, 0.045);
-  bench(M, 1.55, 0.15, tierZ + 0.41, 1.05);
-  plant(M, -2.48, 0.15, tierZ - 0.05, 0.56);
+  const equipmentZ = tierZ + 2.2;
+  clubBag(M, usableWidth / 2 - 0.57, 0.15, equipmentZ, expanded);
+  bin(M, usableWidth / 2 - 0.12, 0.15, equipmentZ);
+  box(M.steel, 2.75, 0.52, equipmentZ, 0.035, 0.74, 0.035);
+  box(M.wood, 2.75, 0.92, equipmentZ, 0.71, 0.065, 0.4);
+  box(M.dark, 2.75, 1.145, equipmentZ - 0.05, 0.43, 0.3, 0.045);
+  box(M.glass, 2.75, 1.145, equipmentZ - 0.024, 0.36, 0.23, 0.012);
+  box(M.dark, 2.75, 0.98, equipmentZ - 0.05, 0.045, 0.13, 0.045);
+  bench(M, 1.55, 0.15, equipmentZ, 1.05);
+  plant(M, -2.48, 0.15, frontPostZ - 0.4, 0.56);
 
   // Roof service items occupy the existing narrow back roof strip, under the
   // large original canopy. No extension of either roof is introduced.
@@ -314,10 +321,9 @@ function practice(row, M, expanded) {
   box(M.trim, 0, 0.96, backWall - 0.04, 0.84, 1.56, 0.075);
   box(M.accent, 0, 0.94, backWall - 0.09, 0.7, 1.48, 0.045);
   box(M.brass, -0.25, 0.94, backWall - 0.13, 0.035, 0.18, 0.035);
-  box(M.stone, 0, 0.09, backWall - 0.1, 0.94, 0.18, 0.27);
+  box(M.stone, 0, 0.08, backWall - 0.1, 0.94, 0.16, 0.27);
+  box(M.trim, 0, 0.17, backWall - 0.09, 0.72, 0.02, 0.09);
   lamp(M, 0.6, 1.7, backWall, -1);
-  // Keep the source's booth flat roof and full front canopy at original size.
-  void boothCenter; void boothDepth;
 }
 
 export default async function make(row) {

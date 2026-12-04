@@ -79,6 +79,11 @@ export function originalParts(row, ids, { range, expanded, doorZ }) {
         min[2] > originalDoorFront - 0.14 && max[2] < originalDoorFront + 0.13 && size[0] < doorWidth;
       allParts().push(part);
       if (range && isDoor) transform(part, { move: [0, 0, moveDoor] });
+      // Preserve the original round target emblem on the enlarged sign, clear
+      // of the Korean lettering. Its back touches the new board's front.
+      if (range && material === 2 && Math.abs(center[0]) < 0.001 && center[1] > 2.4 &&
+        center[1] < 2.91 && size[0] < 0.5)
+        transform(part, { move: [-1.28, 0, 0.015] });
     }
   }
 }
