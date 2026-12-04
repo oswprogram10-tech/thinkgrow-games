@@ -53,7 +53,9 @@ export default async function make(row) {
   const m = {
     wall:mat('Flat painted podium',wall), trim:mat('Ivory original-section frames',P.ivory),
     accent:mat('Variant coloured canopy and accents',accent), stone:mat('Sandstone steps',P.sand),
-    roof:mat('Dark flat roof membrane',P.charcoal), metal:mat('Matte grey fittings',P.warmGrey),
+    roof:mat('Original blue-grey roof membrane',P.charcoal,{color:[.122,.178,.202,1]}),
+    canopy:mat('Original green entrance canopy',P.sage,{color:[.283,.366,.181,1]}),
+    metal:mat('Matte grey fittings',P.warmGrey),
     dark:mat('Deep teal door and window recess',P.teal.map(v=>v*.58)),
     green:mat('Sage foliage',P.sage), mint:mat('Mint foliage and accessories',P.mint),
     clay:mat('Terracotta planters',P.clay), light:mat('Warm door and ceiling lamps',P.butter),
@@ -135,7 +137,7 @@ export default async function make(row) {
   }
 
   // Original projecting canopy; its front edge is the catalog +z extent.
-  B(m.accent,0,2.115,canopyZ,canopyW,.13,canopyD);
+  B(m.canopy,0,2.115,canopyZ,canopyW,.13,canopyD);
   for(let i=0;i<9;i++) B(m.trim,(i-4)*canopyW/9,2.184,canopyZ,canopyW/18,.008,canopyD-.02);
   B(m.dark,0,2.34,d/2-.045,canopyW,.32,.08);
   decal(m.sign,0,2.34,d/2-.003,canopyW-.10,.265,'+z');
@@ -179,8 +181,32 @@ export default async function make(row) {
     B(m.trim,x,.34,front+.442,.10,.075,.012);
   }
 
+  // A small planted trough rests on the original podium terrace. Its bracket
+  // meets the curtain wall; it does not enlarge or replace the original roof.
+  const planterX=tx+tw*.26, planterZ=tf+.17;
+  B(startup?m.accent:m.clay,planterX,2.73,planterZ,.95,.22,.28);
+  B(m.stone,planterX,2.845,planterZ,1.0,.04,.31);
+  for(const x of [planterX-.34,planterX+.34]) B(m.metal,x,2.68,tf+.075,.055,.12,.15);
+  for(let i=0;i<4;i++) {
+    const x=planterX-.32+i*.21;
+    C(m.green,x,2.93,planterZ,.023,.17);
+    soft(i%2?m.mint:m.green,x,3.02+(i%2)*.045,planterZ,.19,.23,.20,.04);
+  }
+
+  if(startup) {
+    // Three slim bicycle hoops, anchored at ground level beside the podium.
+    for(let i=0;i<3;i++) {
+      const z=front-.60-i*.34;
+      for(const x of [baseW/2+.045,baseW/2+.195]) C(m.metal,x,.32,z,.023,.64);
+      C(m.accent,baseW/2+.12,.64,z,.023,.15,'x');
+      for(const x of [baseW/2+.045,baseW/2+.195]) B(m.metal,x,.025,z,.075,.05,.075);
+    }
+  }
+
   // Service side: attached AC bracket, fan grille, drains, back door and lamp.
   const sx=baseW/2;
+  B(m.accent,sx+.026,1.89,front-.68,.052,.28,1.13);
+  decal(m.sign,sx+.055,1.89,front-.68,1.06,.22,'+x');
   for(const z of [bz-.4,bz+.15]) B(m.metal,sx+.06,1.02,z,.16,.055,.07);
   soft(m.trim,sx+.105,1.32,bz-.12,.19,.55,.90);
   C(m.metal,sx+.207,1.33,bz-.27,.19,.014,'x',12);
@@ -202,12 +228,12 @@ export default async function make(row) {
 
   // Utilities stay below the original roof height and within its perimeter.
   const utilityX=expanded?tr-.60:tx+tw*.25;
-  const utilityY=expanded?10.15:top+.13;
+  const utilityY=top+.13;
   if(expanded) {
     C(m.metal,utilityX,utilityY+.24,tz-.65,.28,.48,'y',10);
     C(m.trim,utilityX,utilityY+.49,tz-.65,.30,.045,'y',10);
   }
-  for(let i=0;i<2;i++) C(m.metal,tx+tw*.25-i*.45,2.92,tb-.26,.095,.32,'y',8);
+  for(let i=0;i<2;i++) C(m.metal,tx+tw*.25-i*.45,2.72,tb-.16,.095,.32,'y',8);
   // The A roof has only a shallow vent, so nothing exceeds the flat parapet.
   if(!expanded) {
     B(m.metal,utilityX,top+.17,tz-.65,.55,.08,.55);
