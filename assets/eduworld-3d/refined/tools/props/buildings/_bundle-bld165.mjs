@@ -210,5 +210,5 @@ export default async function make(row) {
   }
 
   compact();
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };
 }

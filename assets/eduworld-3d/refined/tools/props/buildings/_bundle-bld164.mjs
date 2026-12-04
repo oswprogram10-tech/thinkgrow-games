@@ -115,7 +115,7 @@ export default async function make(row) {
   const canopyFront = extended ? row.d / 2 : 2.155, canopyBack = canopyFront - canopyDepth;
   const canopyW = bw + (extended ? 0.45 : 0.2);
   const outerWall = donut ? mix(P.butter, P.cream, 0.16) : extended ? mix(P.peach, P.cream, 0.42) : mix(P.butter, P.cream, 0.4);
-  const accent = extended ? P.clay : P.sage.map((v, i) => v * [0.8, 0.8, 0.7][i]);
+  const accent = extended ? [200, 104, 72] : P.sage.map((v, i) => v * [0.8, 0.8, 0.7][i]);
   const doorColor = donut ? dark(mix(P.navy, P.lilac, 0.18), 0.66) : extended ? dark(P.teal, 0.67) : dark(P.teal, 0.76);
   const materials = [];
   const solid = (name, color) => { materials.push({ name, color: rgba(color) }); return materials.length - 1; };
