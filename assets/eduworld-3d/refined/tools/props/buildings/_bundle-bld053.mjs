@@ -39,7 +39,7 @@ export default async function make(row) {
   const materials = [], add = (name, color, texture) => { materials.push({ name, ...(color ? { color } : {}), ...(texture !== undefined ? { texture } : {}) }); return materials.length - 1; };
   const M = {};
   for (const k of ['ivory', 'cream', 'mint', 'sky', 'butter', 'peach', 'blush', 'lilac', 'sage', 'sand', 'clay', 'teal', 'navy', 'charcoal', 'steel', 'brass', 'white']) M[k] = add(k, rgba(PALETTE[k]));
-  M.roof = add('Clear blue-green metal roof', rgba(s.roof === 'navy' ? mix(PALETTE.navy, PALETTE.sky, 0.30) : n === 207 ? mix(PALETTE.teal, PALETTE.sage, 0.20) : mix(PALETTE.teal, PALETTE.sky, 0.27)));
+  M.roof = add('Clear blue-green metal roof', rgba(mix(PALETTE.teal, PALETTE.navy, n === 206 ? 0.42 : n === 207 ? 0.28 : 0.36)));
   M.glass = add('Original clean opaque green glazing', [0.3467, 0.624, 0.5583, 1]);
   M.door = add('Original green entrance', [0.1384, 0.2623, 0.227, 1]);
   M.sign = add('Shared Korean healthcare signs', null, 0);
@@ -144,8 +144,8 @@ export default async function make(row) {
   const stepEnd = Math.min(row.d / 2, dz + 0.41), stepStart = dz - 0.14;
   box(M.sand, ex, 0.0225, (stepStart + stepEnd) / 2, 1.5, 0.045, stepEnd - stepStart);
   box(M.ivory, ex, 0.0625, dz + 0.095, 1.13, 0.035, 0.28);
-  box(M.navy, ex + 0.465, 1.225, dz + 0.006, 0.21, 0.17, 0.022);
-  atlas(M.info, 8 + s.sign, ex + 0.465, 1.225, dz + 0.020, 0.19, 0.15);
+  box(M.navy, ex + 0.465, 1.225, dz - 0.018, 0.21, 0.17, 0.022);
+  atlas(M.info, 8 + s.sign, ex + 0.465, 1.225, dz - 0.004, 0.19, 0.15);
   box(M.navy, ex + 0.48, 1.525, dz - 0.01, 0.12, 0.08, 0.12);
   soft(M.butter, ex + 0.48, 1.51, dz + 0.058, 0.095, 0.055, 0.035, 0.01);
 
@@ -169,8 +169,9 @@ export default async function make(row) {
       box(M.ivory, px + sign * 1.225, 1.55, pz + 0.084, 0.03, 2.015, 0.025);
       box(M.ivory, px, 1.55 + sign * 0.9925, pz + 0.084, 2.48, 0.03, 0.025);
     }
-    mainSign(px, 3.505, pz + 0.309, 3.02, 0.37);
-    box(M.roof, px + 1.705, 0.3875, pz, 0.465, 0.775, 0.465);
+    mainSign(px, 3.505, pz + 0.30375, 3.02, 0.37);
+    const pedestalFloor = n === 208 ? 0.3875 : 0.128;
+    box(M.roof, px + 1.705, (pedestalFloor + 0.775) / 2, pz, 0.465, 0.775 - pedestalFloor, 0.465);
     atlas(M.info, n === 208 ? 3 : 12, px + 1.705, 0.54, pz + 0.237, 0.31, 0.31);
   }
 
@@ -178,7 +179,18 @@ export default async function make(row) {
     box(M.ivory, x, 1.18575, z, w, 0.1395, 1.054);
     box(trim, x, 1.105, z + 0.45, w - 0.06, 0.028, 0.07);
     const span = w * 0.8;
-    for (const sign of [-1, 1]) box(M.roof, x + sign * span / 2, (floor + 1.116) / 2, z, 0.1085, 1.116 - floor, 0.837);
+    for (const sign of [-1, 1]) {
+      const lx = x + sign * span / 2;
+      // Source counters sometimes project through a side-wall opening. Give the
+      // exterior part a ground-level foot and the interior part a slab-level foot.
+      const x0 = lx - 0.05425, x1 = lx + 0.05425;
+      const spans = floor === 0.186 ? [[x0, x1, floor]] : [
+        [x0, Math.min(x1, left), 0],
+        [Math.max(x0, left), Math.min(x1, right), floor],
+        [Math.max(x0, right), x1, 0],
+      ];
+      for (const [a, b, level] of spans) if (b > a) box(M.roof, (a + b) / 2, (level + 1.116) / 2, z, b - a, 1.116 - level, 0.837);
+    }
     box(M.steel, x, 0.43, z - 0.15, span, 0.045, 0.44);
     box(trim, x, 0.98, z - 0.05, Math.max(0.5, w * 0.48), 0.18, 0.68);
     box(M.brass, x, 0.98, z + 0.302, 0.20, 0.025, 0.03);
@@ -261,9 +273,9 @@ export default async function make(row) {
   if (n === 208) {
     // Preserve the three-tier, nine-carton landmark and its original thick uprights.
     box(M.sand, 1.95765, 0.19375, 1.85815, 2.48, 0.3875, 2.015);
-    for (const x of [0.87265, 3.04265]) box(M.roof, x, 1.55, 1.31565, 0.1085, 2.325, 0.93);
+    for (const x of [0.87265, 3.04265]) box(M.roof, x, 1.4725, 1.31565, 0.1085, 2.17, 0.93);
     for (let level = 0; level < 3; level++) {
-      const top = 0.496 + level * 0.93;
+      const top = 0.3875 + level * 0.93;
       box(M.ivory, 1.95765, top - 0.05425, 1.31565, 2.17, 0.1085, 0.93);
       for (let j = 0; j < 3; j++) {
         const x = 1.35005 + j * 0.6076, cy = top + 0.2635;
