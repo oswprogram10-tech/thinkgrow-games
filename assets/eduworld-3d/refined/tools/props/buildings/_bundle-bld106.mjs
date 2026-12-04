@@ -76,7 +76,7 @@ export default async function makeC17(row) {
     { name: 'warm entry lamps', color: rgba(P.butter) },
     { name: 'garden leaves', color: rgba(P.sage) },
     { name: 'terracotta planters', color: rgba(P.clay) },
-    { name: 'Korean guest-house sign atlas', texture: 3 },
+    { name: 'Korean guest-house sign atlas', texture: 2 },
     { name: 'garden bench timber', color: rgba(P.wood || WOODS.oak.base) },
     { name: 'service blue-grey', color: rgba([133, 148, 150]) },
     { name: 'dark raised metal roof seams', color: rgba([76, 93, 100]) },

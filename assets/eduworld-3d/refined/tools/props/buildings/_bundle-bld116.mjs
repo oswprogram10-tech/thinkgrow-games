@@ -96,16 +96,18 @@ export async function restaurant(row, kind) {
     const part = (mat, u, v, out, ww, hh, dep) => side ? box(mat, surface + n * out, v, u, dep, hh, ww) : box(mat, u, v, surface + n * out, ww, hh, dep);
     part(GLASS, x, y, .09, w - .13, h - .13, .018);
     if (display) {
-      const p = side ? atlas(DISPLAY, surface + .101, y, x, w - .13, h - .13, '+x', [0, meat ? 128 : 0, 256, 128], [256, 256]) : atlas(DISPLAY, x, y, surface + n * .101, w - .13, h - .13, facing, [0, meat ? 128 : 0, 256, 128], [256, 256]);
+      const p = side ? atlas(DISPLAY, surface + .104, y, x, w - .13, h - .13, '+x', [0, meat ? 128 : 0, 256, 128], [256, 256]) : atlas(DISPLAY, x, y, surface + n * .104, w - .13, h - .13, facing, [0, meat ? 128 : 0, 256, 128], [256, 256]);
       p.name = 'Food and seating visible behind clean glass';
     }
     for (const s of [-1, 1]) {
+      part(WALL, x + s * (w / 2 - .0325), y, .02, .065, h, .055);
+      part(WALL, x, y + s * (h / 2 - .0325), .02, w - .13, .065, .055);
       part(TRIM, x + s * (w / 2 - .0325), y, .085, .065, h, .075);
       part(TRIM, x, y + s * (h / 2 - .0325), .085, w - .13, .065, .075);
     }
     part(TRIM, x, y, .126, .035, h - .13, .024);
     part(TRIM, x, y - .048, .126, w - .13, .035, .024);
-    part(TRIM, x, y - h / 2 - .005, .13, w + .09, .07, .19);
+    part(TRIM, x, y - h / 2 - .005, .095, w + .09, .07, .19);
   }
   function backDoor() {
     const x = cx - wallW * .29, z = back - .055;
@@ -122,11 +124,11 @@ export async function restaurant(row, kind) {
   function aircon(x, y) {
     const z = back - .09;
     for (const dx of [-.3, .3]) {
-      box(METAL, x + dx, y - .28, back - .095, .045, .045, .23);
+      box(METAL, x + dx, y - .245, back - .095, .045, .045, .23);
       box(METAL, x + dx, y - .19, back - .02, .045, .2, .04);
     }
     roundedBox(TRIM, x, y, z, .82, .46, .2, .035, soft);
-    cylinder(DARK, x - .13, y, z - .11, .163, .015, { ...cyl, axis: 'z', seg: 12 });
+    cylinder(DARK, x - .13, y, z - .11, .163, .02, { ...cyl, axis: 'z', seg: 12 });
     cylinder(METAL, x - .13, y, z - .123, .14, .012, { ...cyl, axis: 'z', seg: 12 });
     for (const a of [0, 45, 90, 135]) {
       const p = box(TRIM, x - .13, y, z - .135, .29, .018, .012);
@@ -247,7 +249,7 @@ export async function restaurant(row, kind) {
   }
 
   const seatX = right - .58, seatZ = front + .39;
-  for (const z of [-.1, .1]) box(WOOD, seatX, .44, seatZ + z, .91, .055, .095);
+  for (const z of [-.105, 0, .105]) box(WOOD, seatX, .44, seatZ + z, .91, .055, .1);
   box(WOOD, seatX, .72, seatZ - .14, .91, .2, .045);
   for (const dx of [-.35, .35]) {
     box(ACCENT, seatX + dx, .23, seatZ, .045, .42, .28);
@@ -269,5 +271,5 @@ export async function restaurant(row, kind) {
 
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 10000) throw Error(`bld116 geometry exceeds budget: ${points}`);
-  return { materials, textures: await restaurantTextures() };
+  return { materials, textures: await restaurantTextures(), bake: { strength: .15 } };
 }
