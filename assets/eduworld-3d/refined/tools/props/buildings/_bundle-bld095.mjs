@@ -166,9 +166,21 @@ export default async function make(row) {
     box(CANOPY, 2.5601, 2.215, -0.5375, 0.65, 0.13, 3.9421);
     for (const xx of [-2.7601, 2.4851]) {
       box(WOOD, xx, 1.075, 2.53355, 0.10, 2.15, 0.10);
-      transform(box(WOOD, xx, 1.99, 2.36, 0.065, 0.065, 0.42), { rotX: -34, about: [xx, 1.99, 2.36] });
+      const braceZ = (2.53355 + 2.16) / 2, braceY = (1.78 + 2.15) / 2;
+      transform(box(WOOD, xx, braceY, braceZ, 0.065, 0.065, Math.hypot(0.37, 0.37355)),
+        { rotX: Math.atan2(0.37, 0.37355) * 180 / Math.PI, about: [xx, braceY, braceZ] });
     }
     for (const xx of [-1.68601, -0.1375, 1.36106]) window('+z', xx, 3.555, front, 1.12904, 0.75, false, xx > 0);
+    for (const xx of [-1.68601, 1.36106]) {
+      box(WOOD, xx, 3.095, front + 0.18, 0.66, 0.13, 0.18);
+      box(DARK, xx, 3.163, front + 0.18, 0.60, 0.008, 0.14);
+      for (const s of [-1, 1]) box(METAL, xx + s * 0.23, 3.065, front + 0.10, 0.04, 0.16, 0.21);
+      for (let i = -1; i <= 1; i++) for (const s of [-1, 1]) {
+        const lx = xx + i * 0.20, ly = 3.225;
+        transform(box(HERB, lx + s * 0.026, ly, front + 0.18, 0.06, 0.16, 0.055),
+          { rotZ: s * 24, about: [lx, 3.16, front + 0.18] });
+      }
+    }
     // Small access hatch on the original rooftop structure, and a Korean rooftop water tank beside it.
     box(DOOR, -1.39, 4.60, -0.23859, 0.44, 0.53, 0.044);
     box(BRASS, -1.25, 4.59, -0.20759, 0.03, 0.07, 0.02);
@@ -185,19 +197,22 @@ export default async function make(row) {
 
   // The actual door leaf faces +z at the supplied entrance, connected to the original face by a glazed porch.
   const ex = entrance.x, ez = entrance.z, porchDepth = ez - front, canopyBottom = B ? 2.15 : 1.95;
+  const porchTop = canopyBottom - 0.05, frameHeight = porchTop - 0.18;
   box(STONE, ex, 0.15, (front + ez) / 2, 0.90, 0.06, porchDepth);
   for (const s of [-1, 1]) {
-    box(DOOR, ex + s * 0.421, 0.93, front + porchDepth / 2, 0.038, 1.50, porchDepth);
-    box(GLASS, ex + s * 0.444, 1.195, front + porchDepth / 2, 0.008, 0.97, porchDepth - 0.08);
+    box(DOOR, ex + s * 0.421, 0.43, front + porchDepth / 2, 0.038, 0.50, porchDepth);
+    for (const zz of [front + 0.0225, ez - 0.0225]) box(DOOR, ex + s * 0.421, 0.18 + frameHeight / 2, zz, 0.045, frameHeight, 0.045);
+    box(GLASS, ex + s * 0.444, (0.705 + porchTop - 0.025) / 2, front + porchDepth / 2,
+      0.008, porchTop - 0.73, porchDepth - 0.08);
     box(TRIM, ex + s * 0.444, 0.68, front + porchDepth / 2, 0.045, 0.05, porchDepth);
-    box(TRIM, ex + s * 0.444, 1.70, front + porchDepth / 2, 0.045, 0.05, porchDepth);
-    box(TRIM, ex + s * 0.40, 1.005, ez + 0.013, 0.08, 1.65, 0.07);
+    box(TRIM, ex + s * 0.444, porchTop - 0.025, front + porchDepth / 2, 0.045, 0.05, porchDepth);
+    box(TRIM, ex + s * 0.40, 0.18 + frameHeight / 2, ez + 0.013, 0.08, frameHeight, 0.07);
   }
   box(DOOR, ex, 0.88, ez - 0.03, 0.72, 1.40, 0.06);
   box(GLASS, ex, 1.30, ez + 0.004, 0.55, 0.39, 0.008);
   for (const s of [-1, 0, 1]) box(BRASS, ex + s * 0.216, 0.61, ez + 0.008, 0.018, 0.69, 0.012);
-  box(TRIM, ex, 1.80, ez + 0.013, 0.88, 0.06, 0.07);
-  box(GLASS, ex, 1.69, ez - 0.003, 0.72, 0.16, 0.025);
+  box(TRIM, ex, porchTop - 0.025, ez + 0.013, 0.88, 0.05, 0.07);
+  box(GLASS, ex, (1.6075 + porchTop - 0.05) / 2, ez - 0.003, 0.72, porchTop - 1.6575, 0.025);
   box(TRIM, ex, 1.59, ez + 0.013, 0.72, 0.035, 0.07);
   box(BRASS, ex + 0.25, 0.97, ez + 0.039, 0.026, 0.18, 0.045);
   tag(ex - 0.04, 1.30, ez + 0.014, 0.28, 0.14, 0, 1);
@@ -250,6 +265,16 @@ export default async function make(row) {
   }
   tag(cx, 0.33, cz + 0.252, 0.39, 0.17, 0, 2);
 
+  // Dried herbs hang from a hook under the original canopy beside the spice counter.
+  const herbX = left + 0.16, herbZ = front + 0.22;
+  box(BRASS, herbX, canopyBottom - 0.012, herbZ, 0.08, 0.024, 0.08);
+  cylinder(BRASS, herbX, canopyBottom - 0.14, herbZ, 0.012, 0.26, { seg: 6, res: 10 });
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3, yy = canopyBottom - 0.34 - (i % 2) * 0.035;
+    const sprig = box(i % 2 ? HERB : CLAY, herbX + Math.cos(a) * 0.046, yy, herbZ + Math.sin(a) * 0.046, 0.04, 0.22, 0.035);
+    transform(sprig, { rotZ: i % 2 ? 14 : -14, about: [herbX, canopyBottom - 0.23, herbZ] });
+  }
+
   function bench(x, z, width) {
     for (const xx of [x - width * 0.39, x + width * 0.39]) {
       for (const zz of [z - 0.10, z + 0.10]) box(DOOR, xx, 0.205, zz, 0.045, 0.41, 0.045);
@@ -290,11 +315,21 @@ export default async function make(row) {
       for (let i = -3; i <= 3; i++) box(INNER, -0.13, i * 0.038, 0.238, 0.28, 0.013, 0.012);
       for (let i = -2; i <= 2; i++) box(METAL, 0.235, i * 0.043, 0.207, 0.14, 0.016, 0.012);
       for (const xx of [-0.27, 0.27]) box(METAL, xx, -0.265, 0.095, 0.045, 0.07, 0.24);
-      cylinder(TRIM, 0.31, -0.67, 0.04, 0.018, 0.87, { seg: 8, res: 10 });
+      const drainBottom = 0.14 - y, drainTop = -0.23;
+      cylinder(TRIM, 0.31, (drainBottom + drainTop) / 2, 0.04, 0.018, drainTop - drainBottom, { seg: 8, res: 10 });
+      box(METAL, 0.31, 0.13 - y, 0.025, 0.10, 0.07, 0.05);
     });
   }
   if (B) ac('-z', 0.50, 2.72, back);
   else ac('-x', left, 1.55, -0.83);
+
+  faceGroup('-z', B ? -0.41 : 0.18, 1.14, back, () => {
+    box(METAL, 0, 0, 0.045, 0.32, 0.42, 0.09);
+    box(INNER, 0, 0.055, 0.095, 0.25, 0.20, 0.014);
+    for (const xx of [-0.07, 0, 0.07]) box(DARK, xx, 0.06, 0.106, 0.027, 0.054, 0.008);
+    cylinder(METAL, 0, 0.57, 0.023, 0.014, 0.72, { seg: 6, res: 10 });
+    box(METAL, 0, 0.94, 0.025, 0.08, 0.045, 0.05);
+  });
 
   // Compact recycling bin at the service side, with a lid and a shared Korean label.
   const binX = B ? 1.64 : 1.50, binZ = back - 0.105;

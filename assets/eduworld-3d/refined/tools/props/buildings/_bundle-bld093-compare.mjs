@@ -15,7 +15,7 @@ const { chromium } = requireViewer('playwright');
 const files = new Map(), list = [];
 for (const short of SHORTS) {
   const title = (short.includes('-08-') ? '유제품 전문점' : '두부 전문점') + (short.includes('-b-v1') ? ' B' : ' A');
-  const dist = short.includes('-b-v1') ? 12 : 10;
+  const dist = short.includes('-b-v1') ? 13 : 11;
   const models = [['원본', join(viewer, 'orig-bld', short + '.glb')],
     ['개선', fileURLToPath(new URL('../../../ew3d-' + short + '.glb', import.meta.url))]];
   for (const [view, angle] of [['앞', .55], ['뒤', Math.PI + .7]]) {

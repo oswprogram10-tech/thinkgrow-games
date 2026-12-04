@@ -1,4 +1,4 @@
-import { box, roundedBox, cylinder, decal, transform, allParts } from '../../kit.mjs';
+import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P, WOODS, woodTexture, roofTexture, drawing } from '../../style.mjs';
 import { originalParts, appendOriginal, roofSurface } from './_bundle-bld094-original.mjs';
 
@@ -23,7 +23,7 @@ async function atlases() {
     const emblem = look.fish
       ? `<path d="M14 25 Q29 11 44 25 Q29 39 14 25 M43 25 L52 16 V34 Z" fill="${gold}"/><circle cx="22" cy="23" r="2" fill="${navy}"/>`
       : `<ellipse cx="30" cy="26" rx="16" ry="13" fill="${gold}"/><path d="M30 14 Q21 24 30 38 M30 14 Q39 25 30 38" fill="none" stroke="${hex(P.clay)}" stroke-width="2"/>`;
-    return `<g transform="translate(${x} ${y})"><rect width="256" height="84" fill="${hex(look.bg)}"/><rect x="4" y="4" width="248" height="76" rx="5" fill="none" stroke="${gold}" stroke-width="2"/>${emblem}<text x="150" y="34" text-anchor="middle" font-size="${look.fish ? 31 : 21}" font-weight="bold" fill="${cream}">${look.name}</text><path d="M16 48 H240" stroke="${gold}" stroke-width="1"/><text x="128" y="69" text-anchor="middle" font-size="13" fill="${cream}">${look.line}</text></g>`;
+    return `<g transform="translate(${x} ${y})"><rect width="256" height="84" fill="${hex(look.bg)}"/><rect x="4" y="4" width="248" height="76" rx="5" fill="none" stroke="${gold}" stroke-width="2"/>${emblem}<text x="150" y="34" text-anchor="middle" font-size="${look.fish ? 31 : 22}" font-weight="bold" fill="${cream}">${look.name}</text><path d="M16 48 H240" stroke="${gold}" stroke-width="1"/><text x="128" y="69" text-anchor="middle" font-size="13" fill="${cream}">${look.line}</text></g>`;
   }).join('');
   const mini = [
     [0, 168, 96, 40, '12-10', P.navy, P.ivory], [96, 168, 96, 40, '12-11', P.navy, P.ivory],
@@ -71,7 +71,8 @@ export default async function make(row) {
   const WALL = flat('Smooth painted shop plaster', wall), TRIM = flat('Ivory frames and stone lintels', P.ivory);
   const BASE = flat('Sandstone foundation and entrance steps', P.sand), DOOR = flat('Painted timber doors', door);
   const ROOF = flat('Original slate roof outline', mix(P.navy, P.teal, 0.16));
-  const CANOPY = flat('Original full width canopy', expanded ? P.clay : mix(P.sage, P.brass, 0.18));
+  // The user specifically requires the original canopy colours, including the stronger B terracotta.
+  const CANOPY = flat('Original full width canopy', expanded ? [0.485, 0.159, 0.089, 1] : [0.283, 0.366, 0.181, 1]);
   const BRASS = flat('Brass handles and caps', P.brass), DARK = flat('Vent openings and soil', P.charcoal);
   const GREEN = flat('Leaf green', mix(P.sage, P.teal, 0.42)), CLAY = flat('Terracotta pots', P.clay);
   const CREAM = flat('Warm lamps and labels', P.butter), METAL = flat('Matte metal equipment', mix(P.steel, P.navy, 0.25));
@@ -200,6 +201,7 @@ export default async function make(row) {
   for (const sx of [-1, 1]) {
     const leg = box(WOOD, menuX + sx * 0.17, 0.35, menuZ, 0.035, 0.7, 0.035);
     transform(leg, { rotX: -9, about: [menuX, 0.35, menuZ] });
+    transform(leg, { move: [0, -leg.box.min[1], 0] });
   }
   roundedBox(WOOD, menuX, 0.49, menuZ + 0.02, 0.43, 0.46, 0.035, 0.014, small);
   atlasDecal(GOODS, menuX, 0.49, menuZ + 0.041, 0.38, 0.39, '+z', [nuts ? 128 : 0, 192, 128, 64], [256, 256]);
@@ -263,12 +265,33 @@ export default async function make(row) {
   for (const px of [left + 0.13, right - 0.13]) {
     cylinder(METAL, px, (pipeTop + 0.16) / 2, back - 0.038, 0.029, pipeTop - 0.16, tube);
     for (const py of [0.48, pipeTop - 0.23]) box(DOOR, px, py, back - 0.036, 0.085, 0.026, 0.075);
+    cylinder(METAL, px, 0.16, back - 0.081, 0.029, 0.11, { ...tube, axis: 'z' });
+    if (expanded) {
+      box(METAL, px, pipeTop - 0.045, back - 0.025, 0.13, 0.14, 0.09);
+    } else {
+      const gutterZ = -row.d / 2 + 0.022;
+      cylinder(METAL, px, pipeTop + 0.028, (gutterZ + back - 0.038) / 2, 0.021, back - 0.038 - gutterZ, { ...tube, axis: 'z' });
+    }
+  }
+  if (!expanded) {
+    cylinder(METAL, 0, pipeTop + 0.028, -row.d / 2 + 0.022, 0.021, row.w - 0.14, { ...tube, axis: 'x' });
   }
   // Waste bin has a real lid and front label, placed beside the back door.
   const binX = left + 0.45, binZ = back - 0.06;
   roundedBox(DOOR, binX, 0.25, binZ, 0.31, 0.50, 0.28, 0.025, small);
   box(METAL, binX, 0.514, binZ, 0.34, 0.028, 0.30);
   atlasDecal(SIGN, binX, 0.30, binZ - 0.144, 0.25, 0.095, '-z', [384, 208, 128, 48]);
+
+  // A compact packing station gives the back of each shop a useful, readable detail.
+  const packingX = (left + right) / 2 + 0.12, packingZ = back - 0.09;
+  roundedBox(DOOR, packingX, 1.22, back - 0.019, 0.64, 0.28, 0.038, 0.012, small);
+  atlasDecal(SIGN, packingX, 1.22, back - 0.042, 0.58, 0.21, '-z', [400, 168, 112, 40]);
+  box(WOOD, packingX, 0.125, packingZ, 0.48, 0.25, 0.23);
+  for (const dy of [0.08, 0.17]) box(BASE, packingX, dy, packingZ - 0.119, 0.44, 0.012, 0.008);
+  for (let i = 0; i < 3; i++) {
+    box([CREAM, CANOPY, CLAY][i], packingX - 0.14 + i * 0.14, 0.31, packingZ, 0.11, 0.12, 0.12);
+    box(TRIM, packingX - 0.14 + i * 0.14, 0.31, packingZ - 0.065, 0.065, 0.045, 0.01);
+  }
 
   if (expanded) {
     // The gabled rooftop room and its original ridge height are preserved, with a separate water tank.
