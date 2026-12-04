@@ -108,7 +108,7 @@ export default async function make(row) {
   const sideWindows=[{x:cz-bd*.27,y:1.14,w:.65,h:.85},{x:cz+bd*.22,y:1.14,w:.65,h:.85}];
   wallWithOpenings(cream,[cz,right-.09],bd-.18,.18,top,.18,sideWindows,'x');
   box(cream,left+.09,(top+.18)/2,cz,.18,top-.18,bd-.18);
-  box(cream,cx,top-.06,cz,bw,.12,bd);
+  box(cream,cx,top-.06,cz,bw-.36,.12,bd-.36);
 
   function jar(x,y,z,s=.1) {
     cylinder(oil?sage:red,x,y+s*.94,z,s,s*1.88,{seg:8,res:2});
@@ -197,6 +197,7 @@ export default async function make(row) {
     box(stone,hx,4.22,hz,hw+.15,.16,hd+.15);
     box(cream,hx,4.625,hz,hw,.65,hd);
     prism(roof,slate,hx,4.95,hz,hw+.4,hd+.4,.70,{ridge:'x',slab:.08,uv:1.4,res:0});
+    for(const s of [-1,1])box(slate,hx,4.90,hz+s*(hd/2+.20),hw+.40,.12,.09);
     roundedBox(slate,hx,row.h-.04,hz,hw+.4,.08,.10,.015,{seg:1,res:20});
     // A small access door and louvre stay below the original rooftop ridge.
     box(dark,hx+.23,4.60,hz+hd/2+.018,.40,.53,.035);
@@ -269,7 +270,7 @@ export default async function make(row) {
   box(stone,acX,acY,acZ,.22,.40,.66);
   cylinder(metal,acX+.121,acY,acZ,.135,.025,{axis:'x',seg:10,res:2});
   cylinder(stone,acX+.139,acY,acZ,.045,.015,{axis:'x',seg:8,res:2});
-  for(const s of [-1,1])box(metal,right+.08,acY-.23,acZ+s*.24,.22,.055,.055);
+  for(const s of [-1,1])box(metal,right+.08,acY-.225,acZ+s*.24,.22,.055,.055);
   for(let i=0;i<3;i++)box(trim,acX+.12,acY-.13+i*.12,acZ+.245,.015,.022,.13);
   box(trim,right+.018,acY-.42,acZ-.26,.034,.56,.035);
   for(const [x,z] of [[left+.05,back-.03],[right-.10,back-.03]]) {
@@ -277,7 +278,7 @@ export default async function make(row) {
     box(metal,x,.22,z-.045,.055,.09,.14);
     for(const y of [.6,1.7,...(big?[3.1]:[])])box(stone,x,y,z-.005,.085,.045,.085);
   }
-  const ventY=4.36;
+  const ventY=4.35;
   if(big){
     box(metal,cx+bw*.22,ventY,cz+bd*.10,.70,.18,.45);
     for(let i=0;i<4;i++)box(stone,cx+bw*.22,ventY+.099,cz+bd*.10+(i-1.5)*.085,.60,.018,.022);
@@ -295,7 +296,6 @@ export default async function make(row) {
     const x=cx+bw*(.20+i*.11);
     box(i?sage:metal,x,.24,back-.12,.31,.43,.23);
     box(i?green:metal,x,.47,back-.12,.34,.045,.25);
-    box(brass,x,.42,back-.235,.12,.03,.015);
   }
   box(stone,cx+bw*.20,1.18,back-.045,.27,.34,.08);
   cylinder(metal,cx+bw*.20,1.18,back-.09,.07,.02,{axis:'z',seg:8,res:2});
