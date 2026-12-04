@@ -73,7 +73,7 @@ export async function makeShop(row, kind) {
   const BASE = mat('Warm sandstone plinth', rgb(P.sand, 0.72));
   const ACCENT = mat('Shop painted joinery', rgb(accentColor, 0.65));
   const DOOR = mat('Deep saturated door', rgb(accentColor, pottery && !B ? 0.31 : 0.3));
-  const ROOF = mat('Dark slate roof tiles', null, 0);
+  const ROOF = mat('Dark slate roof tiles', [0.18, 0.26, 0.30, 1], 0);
   const EDGE = mat('Dark slate gutters and ridge', [31 / 255, 45 / 255, 51 / 255, 1]);
   const CANOPY = mat('Original canopy colour', B ? [124 / 255, 41 / 255, 23 / 255, 1] : [72 / 255, 93 / 255, 46 / 255, 1]);
   const WOOD = mat('Oak shelves and bench slats', null, 1);
@@ -260,7 +260,7 @@ export async function makeShop(row, kind) {
 
   // AC condenser and its brackets, connected refrigerant lines and thin fan grille.
   // The condenser is hung on the right-hand side wall, so its thin case stays inside the catalog footprint.
-  const acx = right + 0.1, acy = B ? 2.62 : 1.64, acz = cz + 0.22;
+  const acx = right + 0.1, acy = B ? 2.62 : 1.64, acz = B ? -0.615 : -0.4;
   for (const z of [acz - 0.29, acz + 0.29]) {
     cube(STEEL, right + 0.035, acy - 0.29, z, 0.07, 0.08, 0.055);
     cube(STEEL, right + 0.035, acy - 0.22, z, 0.07, 0.2, 0.055);
@@ -316,5 +316,5 @@ export async function makeShop(row, kind) {
   cube(ACCENT, right + 0.025, 1.85, cz, 0.05, 0.18, 1.1);
   atlas(LABELS, right + 0.054, 1.85, cz, 1.02, 0.13, pottery ? 4 : 3, 8, '+x');
 
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };
 }

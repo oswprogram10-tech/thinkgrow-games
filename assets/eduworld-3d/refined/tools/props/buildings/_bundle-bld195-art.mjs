@@ -21,7 +21,7 @@ const labels = [
 let cached;
 export async function bundleTextures() {
   cached ??= Promise.all([
-    roofTexture(PALETTE.navy, { size: 256, rows: 8, seed: 195 }),
+    roofTexture(PALETTE.white, { size: 256, rows: 6, seed: 195 }),
     woodTexture('oak', { size: 128, seed: 195, marks: false }),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">${signs.map(([name, sub, bg], i) =>
       `<g transform="translate(0 ${i * 64})"><rect width="256" height="64" fill="${bg}"/><rect x="3" y="3" width="250" height="58" rx="3" fill="none" stroke="#ceb070" stroke-width="2"/><text x="128" y="32" font-family="${font}" font-size="${i < 2 ? 31 : 25}" text-anchor="middle" fill="#f8f4e8">${name}</text><text x="128" y="51" font-family="${font}" font-size="11" text-anchor="middle" fill="#f0dea0">${sub}</text></g>`
