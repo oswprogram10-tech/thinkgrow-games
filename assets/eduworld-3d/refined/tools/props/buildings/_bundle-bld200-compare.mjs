@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import sharp from 'sharp';
 
@@ -22,15 +23,39 @@ if (result.status !== 0) throw new Error(result.stderr || result.stdout || 'Comp
 if (!frontOnly) {
   // Retain the requested renderer's front/back views and labels, but arrange
   // the original and refined views in adjacent columns for direct comparison.
-  const input = readFileSync(out), overlays = [];
-  for (let model = 0; model < rows.length; model++) for (let view = 0; view < 2; view++) {
-    for (let refinedView = 0; refinedView < 2; refinedView++) {
-      const sourceRow = model * 2 + refinedView;
-      const tile = await sharp(input).extract({ left: view * 480, top: sourceRow * 380, width: 480, height: 380 }).toBuffer();
-      overlays.push({ input: tile, left: refinedView * 480, top: (model * 2 + view) * 380 });
+  // Measure the same document's cells, including the Korean fallback font's
+  // line metrics. The renderer's 380 px viewport allocation is not a cell size.
+  const require = createRequire(scratch + 'refine/ev.cjs');
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 960, height: 3040 } });
+  const html = readFileSync(scratch + 'refine/ev.html', 'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
+  await page.setContent(html);
+  const cells = await page.evaluate(labels => {
+    const grid = document.getElementById('g');
+    for (const name of labels) for (const view of ['앞', '뒤']) {
+      const cell = document.createElement('div'); cell.className = 'c';
+      cell.append(new Image(), document.createTextNode(name + ' · ' + view)); grid.append(cell);
     }
+    return [...grid.children].map(cell => {
+      const r = cell.getBoundingClientRect();
+      return { left: Math.round(r.x), top: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
+    });
+  }, items.map(item => item.split('@')[0]));
+  await browser.close();
+  const input = readFileSync(out), overlays = [];
+  let top = 0;
+  for (let model = 0; model < rows.length; model++) for (let view = 0; view < 2; view++) {
+    let height = 0;
+    for (let refinedView = 0; refinedView < 2; refinedView++) {
+      const cell = cells[model * 4 + refinedView * 2 + view];
+      const tile = await sharp(input).extract(cell).toBuffer();
+      overlays.push({ input: tile, left: refinedView * 480, top });
+      height = Math.max(height, cell.height);
+    }
+    top += height;
   }
-  await sharp({ create: { width: 960, height: rows.length * 760, channels: 3, background: '#e6e5d9' } })
+  await sharp({ create: { width: 960, height: top, channels: 3, background: '#e6e5d9' } })
     .composite(overlays).png().toFile(out);
 }
 console.log(`Comparison: ${out} (${frontOnly ? 'front' : 'front and back'}, original left / refined right)`);

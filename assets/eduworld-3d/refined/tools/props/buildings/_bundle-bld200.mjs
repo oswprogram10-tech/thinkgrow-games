@@ -393,5 +393,5 @@ export default async function make(row) {
     box(m.metal, cx + bw * 0.23, 3.55, back - 0.019, 0.64, 0.3, 0.038);
     for (let i = 0; i < 5; i++) box(m.steel, cx + bw * 0.23, 3.43 + i * 0.055, back - 0.045, 0.55, 0.018, 0.014);
   }
-  return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };
+  return { materials, textures: await bundleTextures(), bake: { strength: 0.04 } };
 }

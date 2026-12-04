@@ -79,7 +79,7 @@ function materialsFor(scheme) {
   color('wall', 'sun-warmed plaster', scheme.wall);
   color('trim', 'ivory window trim', [247, 230, 196]);
   color('base', 'sandstone plinth', [196, 175, 135]);
-  color('roof', 'dark slate roof', [65, 80, 85]);
+  color('roof', 'dark slate roof', [38, 54, 60]);
   color('roofEdge', 'slate roof fascia', [62, 80, 87]);
   color('awning', 'shop awning', scheme.canopy);
   color('awningEdge', 'awning edge', [239, 206, 157]);
