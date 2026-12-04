@@ -10,8 +10,46 @@ export const rows = readFileSync(`${ROOT}/oc/runs/bld102/list.tsv`, 'utf8').trim
 
 export function readGlb(path) {
   const bytes = readFileSync(path);
-  const json = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString());
-  return { bytes, json };
+  const jsonLength = bytes.readUInt32LE(12);
+  const json = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString());
+  return { bytes, json, binaryOffset: 28 + jsonLength };
+}
+
+export function accessorData(glb, index) {
+  const a = glb.json.accessors[index], view = glb.json.bufferViews[a.bufferView];
+  const widths = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+  const types = { 5126: [4, 'readFloatLE'], 5125: [4, 'readUInt32LE'], 5123: [2, 'readUInt16LE'], 5121: [1, 'readUInt8'] };
+  const [size, read] = types[a.componentType], width = widths[a.type], stride = view.byteStride || width * size;
+  return Array.from({ length: a.count }, (_, i) => Array.from({ length: width }, (_, j) => {
+    const value = glb.bytes[read](glb.binaryOffset + (view.byteOffset || 0) + (a.byteOffset || 0) + i * stride + j * size);
+    return a.normalized ? value / (a.componentType === 5121 ? 255 : 65535) : value;
+  }));
+}
+
+export function components(path) {
+  const glb = readGlb(path), out = [];
+  for (const mesh of glb.json.meshes) for (const primitive of mesh.primitives) {
+    const positions = accessorData(glb, primitive.attributes.POSITION);
+    const colors = primitive.attributes.COLOR_0 === undefined ? positions.map(() => [1,1,1,1]) : accessorData(glb, primitive.attributes.COLOR_0);
+    const indices = accessorData(glb, primitive.indices).flat();
+    const parents = positions.map((_, i) => i), byPosition = new Map();
+    function root(i) { while (parents[i] !== i) { parents[i] = parents[parents[i]]; i = parents[i]; } return i; }
+    const join = (a,b) => { parents[root(a)] = root(b); };
+    positions.forEach((p, i) => {
+      const key = p.map(v => v.toFixed(5)).join(',');
+      if (byPosition.has(key)) join(i, byPosition.get(key)); else byPosition.set(key, i);
+    });
+    for (let i = 0; i < indices.length; i += 3) { join(indices[i], indices[i+1]); join(indices[i], indices[i+2]); }
+    const groups = new Map();
+    positions.forEach((_,i) => { const r = root(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); });
+    for (const group of groups.values()) {
+      const min = [0,1,2].map(k => Math.min(...group.map(i => positions[i][k])));
+      const max = [0,1,2].map(k => Math.max(...group.map(i => positions[i][k])));
+      const shades = [...new Set(group.map(i => colors[i].slice(0,3).map(c => Math.round(c*255)).join(',')))];
+      out.push({ material: primitive.material, points: group.length, min: rounded(min), max: rounded(max), colors: shades });
+    }
+  }
+  return out;
 }
 
 const identity = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -61,6 +99,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const original = process.argv.includes('--original');
   for (const row of rows) {
     const path = original ? `${ROOT}/refine/orig-bld/${row.short}.glb` : `${REFINED}/${row.path.split('/').pop()}`;
-    console.log(JSON.stringify(inspect(path, process.argv.includes('--detail'))));
+    if (process.argv.includes('--roof')) {
+      const g = readGlb(path);
+      for (const mesh of g.json.meshes) for (const p of mesh.primitives) {
+        const positions = accessorData(g, p.attributes.POSITION), normals = accessorData(g, p.attributes.NORMAL);
+        const indices = accessorData(g, p.indices).flat();
+        const tri = [];
+        for (let i=0; i<indices.length; i+=3) {
+          const ids = indices.slice(i,i+3);
+          if (ids.every(j => positions[j][1] >= 11.2999)) tri.push({p:ids.map(j=>rounded(positions[j])),n:rounded(normals[ids[0]])});
+        }
+        if(tri.length) console.log(JSON.stringify({file:row.short,material:p.material,tri}));
+      }
+    } else console.log(JSON.stringify(process.argv.includes('--components') ? {file:row.short, components:components(path)} : inspect(path, process.argv.includes('--detail'))));
   }
 }
