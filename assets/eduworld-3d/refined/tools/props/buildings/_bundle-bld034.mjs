@@ -280,6 +280,24 @@ function frontSign(kind, x, y, wallFace, width, height = .44, hanging = false) {
   if (hanging) for (const dx of [-width * .36, width * .36]) B(M.steel, x + dx, y + height / 2 + .11, wallFace - .005, .035, .24, .05);
 }
 
+function entryVestibule(row, bodyFront, entryWallZ) {
+  const x = row.entrance.x, from = bodyFront + .09, to = entryWallZ + .09, length = to - from;
+  if (length <= .12) return;
+  const z = (from + to) / 2, width = 1.08;
+  // A short walled entry run places the threshold at the catalog approach point
+  // while joining the recessed silo-plant facade to the street canopy.
+  for (const side of [-1, 1]) {
+    B(M.wall, x + side * (width / 2), 1.11, z, .12, 1.90, length);
+    B(M.inside, x + side * (width / 2 - .059), 1.11, z, .012, 1.80, length - .04);
+  }
+  B(M.floor, x, .18, z, width - .12, .06, length);
+  const canopyLength = Math.min(length + .28, 2 * (row.d / 2 - .035 - z));
+  B(M.roof, x, 2.36, z, 1.32, .10, canopyLength);
+  const canopyFront = z + canopyLength / 2 - .015;
+  for (let i = 0; i < 6; i++) B(i % 2 ? M.trim : M.white, x - .55 + i * .22, 2.295, canopyFront, .20, .04, .035);
+  for (const side of [-1, 1]) B(M.steel, x + side * .49, 2.18, z, .035, .28, length + .10);
+}
+
 function entryStreet(row, type, frontZ, options = {}) {
   const doorX = row.entrance.x, outsideZ = Math.min(row.d / 2 - .43, Math.max(frontZ + .55, row.entrance.z - .30));
   const plantX = Math.max(-row.w / 2 + .36, Math.min(row.w / 2 - .36, doorX - 1.10));
@@ -372,8 +390,11 @@ async function siloPlant(row, type, config) {
   }
 
   const entryWallZ = Math.min(front - .03, row.d / 2 - .22);
-  // The entry is set into the full front elevation; the side edges remain solid.
-  door(row, type, entryWallZ, true);
+  const entryDoorWallZ = row.d / 2 - .22;
+  // The plant facade remains recessed around its exposed silo, while a short
+  // enclosed run carries the door and approach to the prescribed entrance.
+  entryVestibule(row, front, entryDoorWallZ);
+  door(row, type, entryDoorWallZ, false);
   const frontFace = entryWallZ + .09;
   frontSign(config.sign, 0, bodyTop - .38, frontFace, 3.05, .46, false);
   // Raised panel bands, two clean windows, corner trim and a safety notice break up the broad shell.
