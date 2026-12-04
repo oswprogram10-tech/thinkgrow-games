@@ -9,18 +9,19 @@ const M = { wall: 0, lining: 1, roof: 2, trim: 3, frame: 4, glass: 5, floor: 6,
 const tint = (color, k = 1) => [...color.map(v => v * k / 255), 1];
 const mat = (name, color) => ({ name, color: tint(color) });
 const esc = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const ROOF_TEAL = P.teal.map((v, i) => v * [.35, .44, .49][i]);
 
 const CONFIG = {
-  '057': { roof: 'curve', rise: .62, wall: P.sand, roofColor: [77, 128, 140], trim: [95, 151, 160],
+  '057': { roof: 'curve', rise: .62, wall: P.sand, roofColor: ROOF_TEAL, trim: [95, 151, 160],
     accent: P.peach, blue: P.navy, signX: 1.20, signW: 4.65, plants: [-5.50, 5.38], binX: -2.72,
     benchX: 5.05, benchZ: -1.60, windows: [-3.35, 0, 3.35], machine: 'air' },
-  '058': { roof: 'curve', rise: .34, wall: [210, 220, 190], roofColor: [78, 132, 124], trim: [92, 151, 144],
+  '058': { roof: 'curve', rise: .34, wall: [210, 220, 190], roofColor: ROOF_TEAL, trim: [92, 151, 144],
     accent: P.clay, blue: [104, 130, 151], signX: 1.28, signW: 2.95, plants: [-3.18, 3.18], binX: -.72,
     benchX: 2.72, benchZ: .78, windows: [-1.75, 0, 1.75], machine: 'pump' },
-  '059': { roof: 'steps', rise: .54, wall: [225, 197, 170], roofColor: [74, 125, 140], trim: [90, 143, 153],
+  '059': { roof: 'steps', rise: .54, wall: [225, 197, 170], roofColor: ROOF_TEAL, trim: [90, 143, 153],
     accent: P.butter, blue: [91, 121, 151], signX: 1.15, signW: 3.25, plants: [-3.42, 3.34], binX: -.55,
     benchX: 2.72, benchZ: .62, windows: [-1.92, 0, 1.92], machine: 'cnc' },
-  '060': { roof: 'curve', rise: .40, wall: [205, 219, 214], roofColor: [74, 127, 141], trim: [80, 141, 154],
+  '060': { roof: 'curve', rise: .40, wall: [205, 219, 214], roofColor: ROOF_TEAL, trim: [80, 141, 154],
     accent: P.mint, blue: [94, 128, 151], signX: 2.13, signW: 3.72, plants: [-6.34, 6.28], binX: -3.20,
     benchX: 6.02, benchZ: -.35, windows: [-4.05, 0, 4.05], machine: 'blade' },
 };

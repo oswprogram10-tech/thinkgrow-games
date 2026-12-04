@@ -36,6 +36,7 @@ export default async function make(row) {
     clay: add('Terracotta pots', PALETTE.clay), mint: add('Mint paint', PALETTE.mint),
     sky: add('Clean blue instrument glass', PALETTE.sky), navy: add('Blue control panels', PALETTE.navy),
     peach: add('Coating line guards', PALETTE.peach), accent: add('Workshop accent', [PALETTE.sage, PALETTE.teal, PALETTE.clay, PALETTE.lilac][variant]),
+    leaf: add('Planter foliage', PALETTE.sage.map(n => n * 0.68)),
     wood: add('Shared oak grain', null, { texture: 1 }), floor: add('Shared concrete floor', null, { texture: 3 }),
     sign: add('Shared Korean factory sign atlas', null, { texture: 0 }), label: add('Shared workshop labels', null, { texture: 2 }),
   };
@@ -75,6 +76,21 @@ export default async function make(row) {
   const label = (tile, x, y, z, w = 0.32, h = 0.22, face = '+z') => atlas(m.label, tile, 4, 4, x, y, z, w, h, face);
   const wall = imported.find(p => p.box.max[0] - p.box.min[0] > W * 0.7 && p.box.max[1] - p.box.min[1] > 1.5 && p.originalColor[0] > 0.85 && p.originalColor[0] < 0.9);
   const left = wall.box.min[0], right = wall.box.max[0], back = wall.box.min[2], front = wall.box.max[2], eave = wall.box.max[1];
+  function roofAt(x, z, topFace = false) {
+    let hit = topFace ? -Infinity : Infinity;
+    for (const p of imported) for (let t = 0; t < p.indices.length; t += 3) {
+      const [a, b, c] = p.indices.slice(t, t + 3).map(i => p.positions.slice(i * 3, i * 3 + 3));
+      const det = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+      if (Math.abs(det) < 1e-8) continue;
+      const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / det;
+      const v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / det;
+      if (u < -1e-5 || v < -1e-5 || u + v > 1.00001) continue;
+      const y = u * a[1] + v * b[1] + (1 - u - v) * c[1];
+      if (y >= eave - 0.05) hit = topFace ? Math.max(hit, y) : Math.min(hit, y);
+    }
+    if (!Number.isFinite(hit)) throw Error('No roof over suspended fixture');
+    return hit;
+  }
   const roofFront = variant === 0 ? -0.174 : variant === 1 ? -0.249 : variant === 2 ? -0.225 : -0.237;
   const signX = variant === 1 ? 0.05 : 0.2, signW = variant === 1 ? 2.85 : Math.min(4.7, W * 0.48);
   // The narrow fascia follows the open roof edge; it never closes the cut-away.
@@ -97,8 +113,14 @@ export default async function make(row) {
   function plant(x, z, scale = 1) {
     C(m.clay, x, 0.12 + 0.12 * scale, z, 0.14 * scale, 0.24 * scale);
     C(m.dark, x, 0.12 + 0.24 * scale, z, 0.12 * scale, 0.018);
+    const soil = 0.12 + 0.24 * scale - 0.005;
     for (const [dx, dz, h] of [[0, 0, 0.43], [-0.08, 0.03, 0.34], [0.08, -0.03, 0.38]]) {
-      C(m.sage, x + dx * scale, 0.31 + h * scale / 2, z + dz * scale, 0.065 * scale, h * scale, 'y', 6);
+      C(m.leaf, x + dx * scale, soil + h * scale / 2, z + dz * scale, 0.018 * scale, h * scale, 'y', 6);
+      for (const side of [-1, 1]) {
+        const cy = soil + h * scale * 0.72;
+        const leaf = roundedBox(m.leaf, x + dx * scale + side * 0.065 * scale, cy, z + dz * scale, 0.18 * scale, 0.065 * scale, 0.1 * scale, 0.025 * scale, { seg: 1, res: 10 });
+        transform(leaf, { rotZ: side * 32, about: [x + dx * scale, cy, z + dz * scale] });
+      }
     }
   }
   function bench(x, z, len = 1.3) {
@@ -135,12 +157,28 @@ export default async function make(row) {
   }
   // Small suspended work lights touch the existing roof underside.
   for (const x of [-0.9, 1.0]) {
-    B(m.metal, x, eave - 0.12, -0.8, 0.035, 0.15, 0.035);
+    const bottom = eave - 0.18, top = roofAt(x, -0.8) + 0.006;
+    B(m.metal, x, (top + bottom) / 2, -0.8, 0.035, top - bottom, 0.035);
     B(m.ivory, x, eave - 0.21, -0.8, 0.7, 0.07, 0.15);
     B(m.butter, x, eave - 0.251, -0.8, 0.59, 0.014, 0.1);
   }
   // Safety lane follows the open factory floor, not the street outside its bounds.
   for (let i = 0; i < 8; i++) B(m.butter, -0.8 + i * 0.48, 0.124, front - 0.52, 0.27, 0.008, 0.035);
+
+  // Compact exhaust hoods sit beside the original curved and monitor roofs.
+  // Individually sized feet meet the curved surface without altering its form.
+  if (variant >= 2) {
+    const vx = variant === 2 ? 4.55 : 3.8, vz = -1.35;
+    const baseY = Math.max(roofAt(vx - 0.23, vz, true), roofAt(vx + 0.23, vz, true)) + 0.045;
+    for (const dx of [-0.23, 0.23]) for (const dz of [-0.15, 0.15]) {
+      const bottom = roofAt(vx + dx, vz + dz, true) - 0.006, top = baseY - 0.01;
+      C(m.metal, vx + dx, (bottom + top) / 2, vz + dz, 0.024, top - bottom, 'y', 6);
+    }
+    B(m.metal, vx, baseY, vz, 0.6, 0.03, 0.46);
+    B(m.accent, vx, baseY + 0.105, vz, 0.48, 0.18, 0.36);
+    roundedBox(m.ivory, vx, baseY + 0.215, vz, 0.62, 0.05, 0.48, 0.018, { seg: 1, res: 10 });
+    for (let j = 0; j < 3; j++) decal(m.navy, vx, baseY + 0.065 + j * 0.042, vz + 0.183, 0.35, 0.016, '+z');
+  }
 
   function consoleAt(x, z, y = 0.12) {
     B(m.accent, x, y + 0.39, z, 0.53, 0.78, 0.38);
@@ -155,6 +193,16 @@ export default async function make(row) {
     for (const dx of [-width / 2 + 0.08, width / 2 - 0.08]) for (const dz of [-depth / 2 + 0.06, depth / 2 - 0.06]) B(m.navy, x + dx, 0.53, z + dz, 0.075, 0.82, 0.075);
     B(m.ivory, x, 0.97, z, width, 0.08, depth);
   }
+  function gauge(x, y, z) {
+    C(m.metal, x, y, z, 0.11, 0.036, 'z', 12);
+    C(m.ivory, x, y, z + 0.022, 0.087, 0.008, 'z', 12);
+    const needle = B(m.navy, x, y + 0.019, z + 0.029, 0.013, 0.08, 0.006);
+    transform(needle, { rotZ: -32, about: [x, y, z + 0.029] });
+  }
+  function stool(x, z) {
+    for (const dx of [-0.13, 0.13]) for (const dz of [-0.13, 0.13]) B(m.navy, x + dx, 0.335, z + dz, 0.04, 0.43, 0.04);
+    roundedBox(m.wood, x, 0.59, z, 0.4, 0.08, 0.4, 0.018, { seg: 1, res: 10 });
+  }
   // Individual factory processes, in the original open work rooms.
   if (variant === 0) {
     for (const y of [0.79, 1.255, 1.72]) for (let j = 0; j < 3; j++) B(m.wood, -3.18, y, -0.23 + j * 0.32, 1.68, 0.065, 0.23);
@@ -165,48 +213,83 @@ export default async function make(row) {
     for (let i = 0; i < 5; i++) B(m.wood, 0.48, 0.52 + i * 0.18, 0.457, 1.51, 0.115, 0.025);
     for (const dx of [-0.77, 0.77]) B(m.metal, 0.48 + dx, 0.91, 0.477, 0.065, 1.03, 0.04);
     label(6, 0.48, 1.53, 0.439, 0.6, 0.22);
+    B(m.metal, -0.26, 1.53, 0.453, 0.25, 0.25, 0.024);
+    gauge(-0.26, 1.53, 0.478);
     consoleAt(2.25, 0.13);
     table(2.63, -1.12, 1.2, 0.5);
     B(m.wood, 2.63, 1.04, -1.12, 0.85, 0.065, 0.33);
-    C(m.metal, 0.48, 2.0, -0.8, 0.13, 0.55, 'y', 10);
+    B(m.navy, 2.88, 1.07, -1.18, 0.045, 0.13, 0.04);
+    B(m.navy, 2.88, 1.22, -1.18, 0.28, 0.22, 0.055);
+    B(m.sky, 2.88, 1.22, -1.148, 0.23, 0.16, 0.008);
+    stool(3.0, -0.45);
+    for (const x of [-2.4098, 1.8542]) C(m.ivory, x, H - 0.04, -1.181, 0.215, 0.06, 'y', 12);
+    const top = roofAt(0.48, -0.8) + 0.01;
+    C(m.metal, 0.48, (top + 1.715) / 2, -0.8, 0.13, top - 1.715, 'y', 10);
   } else if (variant === 1) {
     // Existing three tanks and their conical and flat lids remain unchanged.
-    for (const [x, y, z] of [[-3.19, 2.4, 0.78], [2.37, 1.82, 1.52], [3.69, 1.1, 1.42]]) {
+    for (const [x, y, z] of [[-3.19, 2.4, 0.756], [2.37, 1.82, 1.4855], [3.69, 1.1, 1.393]]) {
       B(m.ivory, x, y, z, 0.36, 0.4, 0.025); label(12, x, y, z + 0.016, 0.3, 0.26);
     }
     // Ladder, inspection windows and connected pipework on the tall vessel.
     for (const dx of [-0.16, 0.16]) C(m.metal, -3.19 + dx, 1.86, 0.804, 0.022, 2.65);
     for (let j = 0; j < 9; j++) C(m.metal, -3.19, 0.62 + j * 0.28, 0.804, 0.022, 0.35, 'x', 6);
+    for (const dx of [-0.16, 0.16]) for (const y of [0.7, 2.71]) B(m.metal, -3.19 + dx, y, 0.756, 0.055, 0.045, 0.13);
+    gauge(2.37, 1.23, 1.488);
     C(m.mint, -1.35, 0.62, 0.25, 0.064, 2.5, 'x', 10);
     C(m.mint, -2.6, 0.58, 0.05, 0.064, 0.4, 'z', 10);
-    C(m.teal, -0.12, 0.7, 0.25, 0.1, 0.25, 'y', 8);
+    C(m.teal, -0.12, 0.72, 0.25, 0.1, 0.25, 'y', 8);
     C(m.clay, -0.12, 0.86, 0.25, 0.15, 0.035, 'y', 8);
     for (const x of [-2.32, -0.9]) B(m.navy, x, 0.35, 0.25, 0.09, 0.46, 0.14);
+    C(m.mint, 0.65, 0.65, 0.15, 0.47, 0.6, 'y', 16);
+    C(m.ivory, 0.65, 0.953, 0.15, 0.4, 0.018, 'y', 16);
+    C(m.mint, 0.1, 0.62, 0.25, 0.064, 0.4, 'x', 10);
+    for (const dx of [-0.31, 0.31]) B(m.navy, 0.65 + dx, 0.245, 0.15, 0.09, 0.25, 0.26);
+    for (const dx of [-0.5, 0.5]) B(m.teal, 0.65 + dx, 0.85, 0.15, 0.07, 0.5, 0.08);
+    B(m.teal, 0.65, 1.08, 0.15, 1.1, 0.07, 0.14);
+    C(m.navy, 0.65, 1.22, 0.15, 0.13, 0.22, 'y', 10);
+    C(m.metal, 0.65, 1.01, 0.15, 0.027, 0.25, 'y', 8);
     consoleAt(-0.9, 0.92);
     table(0.48, -1.02, 1.3);
     for (let j = 0; j < 4; j++) B(m.ivory, 0.16 + j * 0.21, 1.07, -1.02, 0.16, 0.12, 0.34);
   } else if (variant === 2) {
     // Original left press and right dispatch shelves stay fully visible.
     table(-0.1, 0.24, 3.8, 0.94);
-    for (let j = 0; j < 7; j++) roller(-1.56 + j * 0.48, 1.07, 0.24, 0.86, 0.07, j % 2 ? m.metal : m.ivory);
-    for (const x of [-1.2, 0, 1.15]) { B(m.wood, x, 1.19, 0.24, 0.65, 0.13, 0.6); B(m.butter, x, 1.26, 0.24, 0.045, 0.015, 0.61); }
+    for (let j = 0; j < 7; j++) C(j % 2 ? m.metal : m.ivory, -1.56 + j * 0.48, 1.07, 0.24, 0.07, 0.86, 'z', 12);
+    for (const x of [-1.2, 0, 1.15]) { B(m.wood, x, 1.205, 0.24, 0.65, 0.13, 0.6); B(m.butter, x, 1.2775, 0.24, 0.045, 0.015, 0.61); }
     consoleAt(-2.4, 0.64);
+    label(0, -4.464, 2.42, 0.981, 0.77, 0.15);
     // Tape and printed labels refine each original shipping carton.
     for (const p of imported.filter(p => p.originalColor[0] > 0.6 && p.originalColor[0] < 0.64 && p.box.max[0] - p.box.min[0] > 0.3)) {
       const x = (p.box.min[0] + p.box.max[0]) / 2, y = (p.box.min[1] + p.box.max[1]) / 2, z = p.box.max[2];
       B(m.butter, x, y, z + 0.007, 0.055, 0.5, 0.012); label(8, x - 0.12, y + 0.06, z + 0.015, 0.17, 0.13);
     }
     for (const x of [3.3, 3.8, 4.3]) B(m.butter, x, 0.309, 1.87, 0.18, 0.018, 0.5);
+    // An open carton and its hinged flaps leave the packing work visible.
+    B(m.wood, 1.72, 0.1325, 1.1, 0.56, 0.025, 0.52);
+    for (const dx of [-0.2675, 0.2675]) B(m.wood, 1.72 + dx, 0.38, 1.1, 0.025, 0.5, 0.52);
+    for (const dz of [-0.2475, 0.2475]) B(m.wood, 1.72, 0.38, 1.1 + dz, 0.51, 0.5, 0.025);
+    for (const side of [-1, 1]) {
+      const flap = B(m.wood, 1.72 + side * 0.36, 0.63, 1.1, 0.2, 0.025, 0.52);
+      transform(flap, { rotZ: -side * 20, about: [1.72 + side * 0.26, 0.63, 1.1] });
+    }
+    B(m.ivory, 1.72, 0.23, 1.1, 0.4, 0.17, 0.34);
+    label(8, 1.72, 0.38, 1.367, 0.3, 0.19);
   } else {
     // Keep the raised monitor roof; add trim without replacing its green glass.
     for (const x of [-2.39, -1.2, 0, 1.2, 2.39]) B(m.ivory, x, 3.19, -0.504, 0.035, 0.43, 0.025);
     table(0.75, 0.15, 4.15, 1.05);
     for (const [z, y] of [[-0.13, 1.22], [0.3, 1.22], [0.64, 1.08]]) roller(0.75, y, z, 3.68, z === 0.64 ? 0.12 : 0.2);
     for (const x of [-1.33, 2.83]) { B(m.peach, x, 1.07, 0.15, 0.17, 0.66, 1.12); B(m.butter, x, 1.425, 0.15, 0.2, 0.05, 1.15); }
-    B(m.ivory, 0.75, 1.415, 0.13, 3.6, 0.025, 0.35);
+    B(m.ivory, 0.75, 1.424, 0.13, 3.6, 0.008, 0.35);
     consoleAt(3.38, 0.35);
     table(3.78, -1.1, 1.5, 0.6);
-    for (let i = 0; i < 3; i++) B(m.ivory, 3.45 + i * 0.28, 1.04 + i * 0.016, -1.1, 0.25, 0.08, 0.42);
+    for (let i = 0; i < 3; i++) {
+      B(m.ivory, 3.45 + i * 0.28, 1.04 + i * 0.016, -1.1, 0.25, 0.08, 0.42);
+      decal([m.mint, m.butter, m.peach][i], 3.45 + i * 0.28, 1.082 + i * 0.016, -1.1, 0.19, 0.32, 'up');
+    }
+    stool(4.05, -0.48);
+    C(m.navy, 2.99, 1.16, 0.15, 0.15, 0.24, 'x', 12);
+    C(m.metal, 3.12, 1.16, 0.15, 0.12, 0.035, 'x', 12);
     for (const p of imported.filter(p => p.originalColor[0] > 0.6 && p.originalColor[0] < 0.64 && p.box.max[0] - p.box.min[0] > 0.3)) {
       const x = (p.box.min[0] + p.box.max[0]) / 2, y = (p.box.min[1] + p.box.max[1]) / 2, z = p.box.max[2];
       B(m.butter, x, y, z + 0.007, 0.05, 0.5, 0.012); label(14, x + 0.12, y, z + 0.015, 0.17, 0.14);

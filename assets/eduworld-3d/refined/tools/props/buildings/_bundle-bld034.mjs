@@ -150,6 +150,17 @@ function backWall(row, x0, x1, rear, top, wallZ, winY, windowXs, windowW = .76, 
   }
 }
 
+function frontWindow(x, y, wallZ, w = .66, h = .56) {
+  const paneZ = wallZ + .105, frameZ = wallZ + .145;
+  B(M.glass, x, y, paneZ, w - .055, h - .055, .018);
+  for (const dx of [-1, 1]) B(M.trim, x + dx * w / 2, y, frameZ, .055, h + .10, .045);
+  for (const dy of [-1, 1]) B(M.trim, x, y + dy * h / 2, frameZ, w + .05, .055, .045);
+  B(M.frame, x, y, frameZ + .029, .025, h - .025, .022);
+  B(M.frame, x, y - .025, frameZ + .031, w - .02, .024, .022);
+  B(M.trim, x, y - h / 2 - .095, wallZ + .14, w + .15, .09, .20);
+  B(M.trim, x, y + h / 2 + .085, wallZ + .12, w + .11, .055, .14);
+}
+
 function rearServices(row, c, type) {
   const { back, right, left, roofY } = c;
   // Downpipe, swan neck, clips and a wall-hung compressor all touch the shell.
@@ -311,7 +322,7 @@ function addMaterials(config) {
 }
 
 async function siloPlant(row, type, config) {
-  const w = row.w - .60, d = row.d - .68, left = -w / 2, right = w / 2;
+  const w = row.w - .60, d = row.d - (type === 61 ? 1.78 : 1.70), left = -w / 2, right = w / 2;
   const rear = -d / 2, front = d / 2, bodyTop = 3.55, wallZ = front;
   B(M.floor, 0, .08, 0, row.w, .16, row.d);
   B(M.floor, 0, .174, 0, row.w - .24, .025, row.d - .24);
@@ -332,19 +343,19 @@ async function siloPlant(row, type, config) {
   B(M.trim, 0, bodyTop - .005, front + .08, w - .12, .07, .06);
 
   // The tall front silo and its cone are the recognisable landmark on both plants.
-  const sx = dx + (type === 61 ? 1.22 : 1.15), sz = front - .84;
+  const sx = dx + (type === 61 ? 1.12 : 1.08), sz = front + .43;
   const siloBase = .38, siloTop = type === 61 ? 3.55 : 3.38, siloH = siloTop - siloBase;
-  C(M.silo, sx, (siloTop + siloBase) / 2, sz, .49, siloH, 'y', 12);
+  C(M.silo, sx, (siloTop + siloBase) / 2, sz, .40, siloH, 'y', 12);
   for (const y of [siloBase + .12, siloBase + .95, siloBase + 1.82, siloTop - .13]) {
-    C(M.accent, sx, y, sz, .505, .055, 'y', 12);
+    C(M.accent, sx, y, sz, .416, .055, 'y', 12);
   }
-  cone(M.roof, sx, siloTop, sz, .50, type === 61 ? .43 : .38, 12);
-  C(M.frame, sx + .40, 1.98, sz + .035, .024, 2.56, 'y', 8);
-  for (let i = 0; i < 10; i++) B(M.steel, sx + .44, .75 + i * .25, sz + .035, .25, .026, .034);
-  for (const y of [.62, 1.84, 3.05]) B(M.trim, sx + .40, y, sz + .035, .11, .035, .11);
+  cone(M.roof, sx, siloTop, sz, .42, type === 61 ? .43 : .38, 12);
+  C(M.frame, sx + .34, 1.98, sz + .035, .024, 2.56, 'y', 8);
+  for (let i = 0; i < 10; i++) B(M.steel, sx + .38, .75 + i * .25, sz + .035, .25, .026, .034);
+  for (const y of [.62, 1.84, 3.05]) B(M.trim, sx + .34, y, sz + .035, .11, .035, .11);
   // A lower outlet and a short transfer pipe make the grain/feed use legible.
-  B(M.trim, sx, .62, sz + .50, .25, .32, .21);
-  B(M.dark, sx, .48, sz + .50, .20, .05, .19);
+  B(M.trim, sx, .62, sz + .32, .25, .32, .17);
+  B(M.dark, sx, .48, sz + .32, .20, .05, .15);
   B(M.steel, sx + .49, 3.14, sz, .16, .19, .16);
   B(M.accent, sx + .49, 3.10, sz + .03, .06, .08, .22);
   if (type === 61) {
@@ -363,7 +374,17 @@ async function siloPlant(row, type, config) {
   const entryWallZ = Math.min(front - .03, row.d / 2 - .22);
   // The entry is set into the full front elevation; the side edges remain solid.
   door(row, type, entryWallZ, true);
-  frontSign(config.sign, 0, bodyTop - .38, entryWallZ + .09, 2.65, .42, false);
+  const frontFace = entryWallZ + .09;
+  frontSign(config.sign, 0, bodyTop - .38, frontFace, 3.05, .46, false);
+  // Raised panel bands, two clean windows, corner trim and a safety notice break up the broad shell.
+  B(M.accent, 0, .35, frontFace + .018, w - .30, .23, .035);
+  B(M.trim, 0, .49, frontFace + .034, w - .40, .045, .025);
+  for (const x of [left + .12, right - .12]) B(M.trim, x, 1.91, frontFace + .031, .12, 2.72, .06);
+  for (const x of [dx + 2.03, dx + 3.03]) frontWindow(x, 1.77, entryWallZ, .62, .55);
+  B(M.frame, right - .37, 1.48, frontFace + .035, .46, .39, .07);
+  notice(0, right - .37, 1.48, frontFace + .076, .39, .31);
+  C(M.accent, right - .12, (bodyTop + .35) / 2, frontFace + .08, .027, bodyTop - .35, 'y', 8);
+  for (const y of [.55, bodyTop - .23]) B(M.trim, right - .12, y, frontFace + .10, .08, .04, .05);
   rearServices(row, { back: rear, right, left, roofY: bodyTop }, type);
   // A service cabinet, product samples and a short interior conveyor sit behind the windows.
   B(M.trim, .52, .72, rear + .44, 1.18, .92, .62);
@@ -388,7 +409,7 @@ async function siloPlant(row, type, config) {
   C(M.steel, right - .50, bodyTop + .15, rear + .65, .10, .30, 'y', 8);
 
   // A freestanding loading pallet and bags recall the plant's original front details.
-  const px = Math.min(right - .75, dx + 2.52), pz = front - .20;
+  const px = Math.min(right - .75, dx + 2.52), pz = Math.min(front + .56, row.d / 2 - .35);
   B(M.wood, px, .24, pz, 1.05, .12, .62);
   for (let i = 0; i < 3; i++) {
     soft(M.carton, px - .30 + i * .30, .57, pz, .27, .52, .50, .025);
@@ -430,27 +451,34 @@ async function openShed(row, type, config) {
   const wallZ = Math.min(row.entrance.z - .14, row.d / 2 - .22);
   const c = { left, right, rear, front, bodyTop, wallZ };
   shedWallShell(row, type, config, c);
+  let roofFrontZ;
   if (isMeat) {
     // The low mono-pitch canopy is the source roof form. The high back eave
     // and low open-front eave retain its long, shallow processing-shed profile.
-    const rb = -row.d / 2 + .20, rf = row.d / 2 - .24;
-    const yb = row.h, yf = 3.12;
+    const rb = -row.d / 2 + .20, rf = 1.00;
+    const yb = row.h, yf = 2.96;
     slopePanel(M.roof, left - .02, right + .02, rb, rf, yb, yf, .14);
     B(M.trim, 0, yf - .035, rf - .015, bodyW + .05, .07, .08);
     for (const x of [left + .14, right - .14]) B(M.trim, x, 2.74, rf - .12, .09, .20, .10);
+    roofFrontZ = rf;
   } else {
-    // Flat roof and raised cream sun canopy remain two separate levels.
-    B(M.roof, 0, 2.89, (rear + front) / 2, bodyW + .20, .16, bodyD + .18);
+    // The original flat roof is a rear roof deck; the open packing bay stays uncovered.
+    roofFrontZ = .55;
+    const roofDepth = roofFrontZ - rear;
+    B(M.roof, 0, 2.89, (rear + roofFrontZ) / 2, bodyW + .20, .16, roofDepth);
+    B(M.trim, 0, 2.80, roofFrontZ - .015, bodyW + .18, .05, .12);
     B(M.trim, 0, 2.80, rear + .08, bodyW + .18, .05, .13);
-    B(M.white, .30, 3.13, -.28, 4.95, .14, 1.53);
+    // Raised cream canopy and its thin teal front lip preserve the roof landmark.
+    B(M.trim, .30, 3.13, -.28, 4.95, .18, 1.53);
     for (const x of [-1.92, 2.52]) for (const z of [-.90, .31]) B(M.steel, x, 3.035, z, .07, .13, .07);
-    B(M.accent, .30, 3.215, -.28, 4.82, .045, 1.43);
+    B(M.accent, .30, 3.225, -.28, 4.82, .045, 1.43);
+    B(M.accent, .30, 3.13, .505, 4.95, .14, .045);
     for (const x of [-1.45, .30, 2.05]) B(M.white, x, 3.255, -.28, .045, .04, 1.34);
   }
 
   door(row, type, wallZ, true);
-  const signZ = isMeat ? row.d / 2 - .39 : row.d / 2 - .38;
-  const signY = isMeat ? 2.69 : 2.60;
+  const signZ = roofFrontZ - .055;
+  const signY = isMeat ? 2.68 : 2.53;
   // Fascia board hangs from the canopy front beam without closing the room.
   B(M.frame, 0, signY, signZ - .065, Math.min(bodyW - .15, 4.9), .17, .13);
   frontSign(config.sign, 0, signY, signZ, Math.min(bodyW - .28, 4.72), .42, true);

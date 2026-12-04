@@ -31,12 +31,22 @@ for (const n of [73, 74, 75, 76]) {
   shared ??= hashes;
   assert.deepEqual(hashes, shared, 'Identical shared textures across bundle');
   const quantize = xyz => xyz.map(v => Math.round(v * 10000)).join(',');
-  const lookup = new Set();
-  for (let i = 0; i < positions.length; i += 3) lookup.add(quantize(positions.slice(i, i + 3)));
+  const lookup = new Map();
+  for (let i = 0; i < positions.length; i += 3) {
+    const xyz = positions.slice(i, i + 3), key = quantize(xyz);
+    if (!lookup.has(key)) lookup.set(key, []);
+    lookup.get(key).push(xyz);
+  }
   let retained = 0, total = 0;
   for (const p of sourceParts(short)) for (let i = 0; i < p.positions.length; i += 3) {
     total++;
-    if (lookup.has(quantize(p.positions.slice(i, i + 3)))) retained++;
+    const xyz = p.positions.slice(i, i + 3), q = xyz.map(v => Math.round(v * 10000));
+    let found = false;
+    for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) for (const dz of [-1, 0, 1]) {
+      const candidates = lookup.get([q[0] + dx, q[1] + dy, q[2] + dz].join(',')) || [];
+      if (candidates.some(v => v.every((n, k) => Math.abs(n - xyz[k]) < 0.000002))) found = true;
+    }
+    if (found) retained++;
   }
   assert.equal(retained, total, 'Every original architecture/equipment vertex retained');
   const pane = json.materials.find(m => m.name === 'Original clean flat green glazing');
