@@ -134,7 +134,7 @@ export async function makeShop(row, kind) {
   const signY = expanded ? 2.705 : 2.545, signZ = front + .395;
   for (const sx of [-1, 1]) box(dark, cx + sx * .58, signY - .05, front + .20, .04, .30, .40);
   round(accent, cx, signY, signZ, 1.86, .75, .09, .022);
-  tile(kind, cx, signY + .07, signZ + .049, 1.75, .36);
+  tile(kind, cx, signY + .085, signZ + .049, 1.75, .39);
   tile(shoeShop ? 'shoeService' : 'clockService', cx, signY - .22, signZ + .049, 1.70, .19);
 
   // Original roof forms and dimensions.
@@ -179,6 +179,15 @@ export async function makeShop(row, kind) {
     box(accent, hx + hw * .22, 4.58, hz + hd / 2 + .015, .43, .48, .035);
     for (let i = 0; i < 5; i++) box(trim, hx + hw * .22, 4.41 + i * .075, hz + hd / 2 + .04, .35, .025, .035);
     for (const x of [...windowXs, cx]) windowAt(x, 3.555, front, bw * .20, .62);
+    const sideWindowZ = back + bd * .60;
+    windowAt(right, 3.555, sideWindowZ, .92, .62, '+x', false);
+    box(wood, right + .15, 3.12, sideWindowZ, .20, .14, .96);
+    box(soil, right + .15, 3.195, sideWindowZ, .17, .018, .89);
+    for (let i = 0; i < 4; i++) {
+      const z = sideWindowZ -.32 + i * .21;
+      box(leaf2, right + .15, 3.25, z, .10, .12, .13);
+      cyl(pink, right + .15, 3.325, z, .044, .045);
+    }
   }
 
   // Shallow striped canopy; B retains its full wraparound and 10 cm posts.
@@ -278,6 +287,10 @@ export async function makeShop(row, kind) {
   round(metal, 0, acY, .11, .74, .44, .20, .025);
   cyl(dark, -.14, acY, .218, .155, .020, 'z', 12);
   cyl(metal, -.14, acY, .235, .116, .008, 'z', 12);
+  for (const angle of [0, 60, 120]) {
+    const grille = box(trim, -.14, acY, .245, .255, .012, .004);
+    transform(grille, { rotZ: angle, about: [-.14, acY, .245] });
+  }
   for (let i = 0; i < 5; i++) box(trim, .20, acY -.14 + i * .07, .225, .20, .018, .018);
   for (const x of [-.26, .26]) {
     box(dark, x, acY -.29, .11, .045, .045, .22);
@@ -286,6 +299,7 @@ export async function makeShop(row, kind) {
   for (const part of allParts().slice(acStart)) transform(part, { rotY: -90, move: [left, 0, acZ] });
   cyl(trim, acX -.03, acY -.57, acZ + .34, .028, .68);
   box(trim, acX / 2 + left / 2, acY -.23, acZ + .34, Math.abs(acX - left) + .08, .055, .055);
+  box(trim, left -.08, acY -.91, acZ + .34, .16, .055, .055);
 
   // Narrow gutters and pipes, with the original roof silhouette still visible.
   for (const x of [left + .09, right - .09]) {
@@ -314,16 +328,16 @@ export async function makeShop(row, kind) {
   plant(entrance.x + .66, front + .31);
 
   // Small side bench and a lidded recycling bin add street life within bounds.
-  const benchZ = back + bd * .72, benchX = left -.08;
+  const benchZ = back + bd * .72, benchX = left -.134;
   for (const z of [benchZ -.30, benchZ + .30]) {
     box(dark, benchX, .22, z, .23, .44, .045);
     box(dark, benchX -.055, .55, z, .035, .60, .045);
   }
   for (const xx of [-.07, .015, .10]) box(wood, benchX + xx, .46, benchZ, .065, .065, .78);
   for (const yy of [.66, .80]) box(wood, benchX -.07, yy, benchZ, .055, .09, .78);
-  const binX = cx + bw * .36, binZ = back -.03;
-  cyl(accent, binX, .25, binZ, .14, .50);
-  cyl(metal, binX, .515, binZ, .16, .045);
+  const binX = cx + bw * .36, binZ = back -.13;
+  cyl(accent, binX, .25, binZ, .10, .50);
+  cyl(metal, binX, .515, binZ, .115, .045);
   box(dark, binX, .54, binZ, .13, .035, .04);
 
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };

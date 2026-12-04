@@ -17,14 +17,12 @@ export const LABELS = {
 function signAtlas() {
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
     <rect width="512" height="256" fill="${p.ivory}"/>
-    <rect width="512" height="64" fill="${p.teal}"/>
-    <rect y="64" width="512" height="64" fill="${p.navy}"/>
-    <g fill="none" stroke="${p.ivory}" stroke-width="2">
-      <rect x="5" y="5" width="502" height="54" rx="4"/>
-      <rect x="5" y="69" width="502" height="54" rx="4"/>
-    </g>
-    ${text(256, 47, '구두수선집', 46)}
-    ${text(256, 111, '시계수리점', 46)}
+    <rect x="5" y="5" width="502" height="54" rx="4" fill="none" stroke="${p.teal}" stroke-width="3"/>
+    <rect x="5" y="69" width="502" height="54" rx="4" fill="none" stroke="${p.navy}" stroke-width="3"/>
+    <text x="264" y="51" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="56" letter-spacing="16" fill="${p.charcoal}">구두수선집</text>
+    <text x="264" y="115" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="56" letter-spacing="16" fill="${p.navy}">시계수리점</text>
+    ${shoe(24, 39, .82)}${shoe(450, 39, .82, p.navy)}
+    ${clock(36, 96, 17, 10)}${clock(476, 96, 17, 2)}
     ${text(128, 151, '굽 교체 · 가죽 수선', 21, p.charcoal)}
     ${text(384, 151, '배터리 교체 · 정밀 수리', 19, p.navy)}
     <rect y="160" width="128" height="32" fill="${p.clay}"/>

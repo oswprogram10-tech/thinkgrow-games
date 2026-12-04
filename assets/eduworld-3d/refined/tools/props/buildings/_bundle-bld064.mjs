@@ -197,6 +197,85 @@ function services(row, source, M) {
   }
 }
 
+const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
+const same = (a, b) => a.every((v, k) => Math.abs(v - b[k]) < 1e-5);
+function strip(material, points, normal) {
+  const positions = points.flatMap(p => p.map((v, k) => v + normal[k] * .008));
+  const ab = points[1].map((v, k) => v - points[0][k]), ac = points[2].map((v, k) => v - points[0][k]);
+  const cross = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]];
+  const outward = cross.reduce((s, v, k) => s + v * normal[k], 0) > 0;
+  allParts().push({ material, positions, normals: points.flatMap(() => normal), uvs: [0, 0, 1, 0, 1, 1, 0, 1],
+    indices: outward ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2], box: bounds(positions), decal: true });
+}
+
+function facadeDetails(n, source, M) {
+  const glass = source.filter(p => !p.entry && p.sourceMaterial === 2 && p.color[0] > .3 && p.color[0] < .5);
+  if (n === 17) {
+    const shell = glass.find(p => p.box.max[1] > 20), b = shell.box;
+    const low = b.min[1] + .08, high = b.max[1] - .035;
+    for (const axis of [0, 2]) for (const side of [-1, 1]) {
+      const across = 2 - axis, width = b.max[across] - b.min[across], count = Math.ceil(width / .65);
+      for (let i = 1; i < count; i++) {
+        const at = [0, (low + high) / 2, 0];
+        at[axis] = (side < 0 ? b.min[axis] : b.max[axis]) + side * .012;
+        at[across] = b.min[across] + width * i / count;
+        box(M.frame, ...at, axis === 0 ? .025 : .022, high - low, axis === 2 ? .025 : .022);
+      }
+    }
+    return;
+  }
+  const voxelFaces = new Map();
+  for (const p of glass) for (let i = 0; i + 5 < p.indices.length; i += 6) {
+    const tri1 = p.indices.slice(i, i + 3).map(v => p.positions.slice(v * 3, v * 3 + 3));
+    const tri2 = p.indices.slice(i + 3, i + 6).map(v => p.positions.slice(v * 3, v * 3 + 3));
+    const corners = [...tri1];
+    for (const v of tri2) if (!corners.some(a => same(a, v))) corners.push(v);
+    if (corners.length !== 4) continue;
+    const shared = tri1.filter(v => tri2.some(a => same(a, v))).sort((a, b) => a[1] - b[1]);
+    if (shared.length !== 2 || shared[1][1] - shared[0][1] < .5) continue;
+    const other = corners.filter(v => !shared.some(a => same(a, v))).sort((a, b) => a[1] - b[1]);
+    const [a, c] = shared, [b, d] = other;
+    const width = Math.hypot(a[0] - b[0], a[2] - b[2]);
+    if (width < .15) continue;
+    const normal1 = p.normals.slice(p.indices[i] * 3, p.indices[i] * 3 + 3);
+    const normal2 = p.normals.slice(p.indices[i + 3] * 3, p.indices[i + 3] * 3 + 3);
+    if (Math.abs(normal1[1]) > .35 || Math.abs(normal2[1]) > .35) continue;
+    const center = [0, 1, 2].map(k => corners.reduce((s, v) => s + v[k], 0) / 4);
+    if (n === 18) {
+      const key = center.map(v => v.toFixed(4)).join('/');
+      if (voxelFaces.has(key)) voxelFaces.set(key, null);
+      else voxelFaces.set(key, { a, b, c, d, normal1, normal2, width });
+      continue;
+    }
+    const angle = Math.atan2(center[0], center[2]);
+    if (Math.abs(Math.sin(angle * (n === 19 ? 4 : 6))) > (n === 19 ? .23 : .4)) continue;
+    const left = .5 - .009 / width, right = .5 + .009 / width;
+    strip(M.frame, [mix(a, b, left), mix(a, b, right), mix(a, c, right), mix(a, c, left)], normal1);
+    strip(M.frame, [mix(a, c, left), mix(a, c, right), mix(d, c, right), mix(d, c, left)], normal2);
+  }
+  for (const face of voxelFaces.values()) if (face) {
+    const { a, b, c, d, normal1, width } = face, left = .5 - .012 / width, right = .5 + .012 / width;
+    strip(M.frame, [mix(a, b, left), mix(a, b, right), mix(d, c, right), mix(d, c, left)], normal1);
+  }
+}
+
+function canopyVent(row, source, M) {
+  const x = -.43, z = row.entrance.z - .28;
+  let roof = -Infinity;
+  for (const p of source.filter(p => p.entry && p.box.min[1] > 2.03)) for (let i = 0; i < p.indices.length; i += 3) {
+    const [a, b, c] = p.indices.slice(i, i + 3).map(v => p.positions.slice(v * 3, v * 3 + 3));
+    const den = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+    if (Math.abs(den) < 1e-10) continue;
+    const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / den;
+    const v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / den;
+    if (Math.min(u, v, 1 - u - v) >= -1e-6) roof = Math.max(roof, u * a[1] + v * b[1] + (1 - u - v) * c[1]);
+  }
+  if (!Number.isFinite(roof)) throw Error('No canopy roof for its ventilator');
+  box(M.steel, x, roof + .065, z, .24, .13, .20);
+  box(M.accent, x, roof + .139, z, .28, .018, .24);
+  for (const xx of [-.065, 0, .065]) decal(M.dark, x + xx, roof + .152, z, .025, .16, 'up');
+}
+
 export default async function make(row) {
   const n = Number(row.short.match(/sky-(\d+)/)[1]), look = LOOKS[n];
   if (!look) throw Error(`Unexpected bld064 landmark ${row.short}`);
@@ -214,5 +293,9 @@ export default async function make(row) {
   entry(row, look, n, M);
   lobbyWindows(row, source, M);
   services(row, source, M);
-  return { materials, textures: await texturesForBundle() };
+  facadeDetails(n, source, M);
+  canopyVent(row, source, M);
+  const points = allParts().reduce((s, p) => s + p.positions.length / 3, 0);
+  if (points > 15000) throw Error(`${row.short} exceeds 15000 points: ${points}`);
+  return { materials, textures: await texturesForBundle(), bake: { strength: .15 } };
 }
