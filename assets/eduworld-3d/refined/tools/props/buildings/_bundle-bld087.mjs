@@ -68,6 +68,13 @@ function windowFrame(x, y, z, w, h, facing = '+z', things = true, projection = 1
   }
 }
 
+function windowHood(x, y, z, w, facing = '+z', depth = 0.17) {
+  const q = mount(x, y, z, facing), strip = w / 6;
+  q.put(M.enamel, 0, -0.006, depth / 2, w, 0.05, depth);
+  for (let i = 0; i < 6; i++) q.put(i % 2 ? M.trim : M.enamel, -w / 2 + (i + 0.5) * strip, 0.025, depth / 2, strip - 0.004, 0.012, depth);
+  q.put(M.enamel, 0, -0.038, depth - 0.015, w, 0.035, 0.03);
+}
+
 function door({ x, z, wallZ, w = 0.72, h = 1.4, base = 0.18, back = false, label = 4, stepFront, canopy = true, canopyLift = 0.2 }) {
   const facing = back ? '-z' : '+z', sign = back ? -1 : 1, q = mount(x, 0, z, facing), reveal = Math.abs(z - wallZ);
   q.put(M.dark, 0, base + h / 2, -(reveal + 0.05) / 2, w + 0.15, h + 0.1, Math.max(0.035, reveal - 0.04));
@@ -79,6 +86,8 @@ function door({ x, z, wallZ, w = 0.72, h = 1.4, base = 0.18, back = false, label
   q.put(M.trim, 0, base + h - 0.49, 0.015, w - 0.12, 0.035, 0.026);
   for (const u of [-w * 0.3, 0, w * 0.3]) q.put(M.yellow, u, base + 0.38, 0.007, 0.018, 0.48, 0.014);
   q.put(M.steel, w * 0.3, base + h * 0.48, 0.025, 0.04, 0.18, 0.04);
+  for (const y of [base + 0.21, base + h - 0.2]) q.put(M.steel, -w / 2 + 0.015, y, 0.016, 0.04, 0.085, 0.032);
+  q.put(M.steel, -w * 0.19, base + h + 0.006, 0.026, 0.18, 0.035, 0.04);
   q.label(label, 0, base + h - 0.28, 0.018, Math.min(0.3, w - 0.13), 0.18);
   const front = stepFront ?? z + sign * 0.18, inner = wallZ - sign * 0.035;
   box(M.floor, x, base / 2, (front - sign * 0.1 + inner) / 2, w + 0.24, base, Math.abs(front - sign * 0.1 - inner));
@@ -210,7 +219,10 @@ export async function makeCrew(row) {
   roofVent(cx + mw * 0.3, cz - md * 0.2, top + 0.13, H);
   signboard(big ? 1 : 0, cx, 2.125, f, e.z + 0.058, 2.03, 0.69);
   door({ x: e.x, z: e.z, wallZ: f, stepFront: D / 2, canopyLift: 0.14, label: big ? 5 : 4 });
-  for (const xx of [cx - mw * 0.31, cx + mw * 0.31]) windowFrame(xx, 1.45, f, 0.96, 0.85);
+  for (const xx of [cx - mw * 0.31, cx + mw * 0.31]) {
+    windowFrame(xx, 1.45, f, 0.96, 0.85);
+    windowHood(xx, 2.04, f, 1.08);
+  }
   for (const zz of [cz - md * 0.24, cz + md * 0.25]) windowFrame(l, 1.59, zz, 0.92, 0.85, '-x');
   windowFrame(r, big ? 2.58 : 1.59, cz + md * 0.28, 0.92, big ? 0.58 : 0.85, '+x');
   windowFrame(cx + 0.55, 1.7, b, 1.15, 0.84, '-z');
@@ -294,6 +306,8 @@ function toolBench(x, rear) {
   box(M.dark, x - 0.34, 1.05, z, 0.36, 0.12, 0.22);
   box(M.steel, x - 0.34, 1.15, z, 0.2, 0.14, 0.12);
   box(M.clay, x + 0.36, 1.12, z, 0.28, 0.28, 0.25);
+  // Two stand-offs span the small gap between the pegboard and the inner wall.
+  for (const dx of [-0.48, 0.48]) box(M.enamel, x + dx, 1.65, rear, 0.055, 0.61, 0.11);
 }
 
 function shelf(x, rear) {
@@ -333,10 +347,11 @@ function office(W, D, e) {
   for (const z of [cz - 1.29019, cz + 1.29019]) {
     // The original office has paired 60 x 70 cm green side panes.
     windowFrame(cx + 0.7, 1.145, z, 0.6, 0.7, '+x');
+    windowHood(cx + 0.7, 1.69, z, 0.8, '+x', 0.13);
     windowFrame(cx - 0.7, 1.145, z, 0.6, 0.7, '-x', false);
   }
   for (const x of [cx - 0.35, cx + 0.35]) windowFrame(x, 1.22, b, 0.266, 0.65, '-z', false);
-  door({ x: e.x, z: e.z, wallZ: f, w: 0.42, h: 1.4, label: 6, stepFront: e.z + 0.29 });
+  door({ x: e.x, z: e.z, wallZ: f, w: 0.42, h: 1.4, label: 6, stepFront: e.z + 0.29, canopyLift: 0.14 });
   box(M.enamel, cx, 2.06, f + 0.035, 1.11, 0.36, 0.07);
   panel(6, cx, 2.06, f + 0.077, 0.93, 0.29);
   ac(cx + 0.7, 1.99, cz, '+x', 0.218);
@@ -355,11 +370,17 @@ export async function makeShed(row) {
   for (const x of [l + 0.168, r - 0.168]) box(M.inside, x, (top + 0.18) / 2, cz, 0.014, top - 0.18, md - 0.18);
   // Four original 14 cm columns and only the original upper fascia across the front.
   for (let i = 0; i < 4; i++) box(M.trim, l + i * pitch, (top + 0.18) / 2, f - 0.07, 0.14, top - 0.18, 0.14);
+  for (let i = 0; i < 4; i++) {
+    const x = l + i * pitch;
+    for (const [y, mat] of [[0.29, M.yellow], [0.43, M.dark], [0.57, M.yellow]]) box(mat, x, y, f + 0.007, 0.135, 0.115, 0.014);
+  }
   box(M.wall, cx, top - 0.105, f - 0.05, mw, 0.45, 0.15);
   box(M.steel, cx, top - 0.035, -0.8, mw - 0.16, 0.07, 0.09);
   for (let i = 0; i < 3; i++) {
     const x = l + (i + 0.5) * pitch;
     for (const y of [top - 0.155, top - 0.275, top - 0.395]) box(M.roof, x, y, f + 0.03, pitch - 0.25, 0.07, 0.07);
+    box(M.enamel, x, top - 0.515, f + 0.047, 0.34, 0.26, 0.056);
+    panel(8 + i, x, top - 0.515, f + 0.081, 0.3, 0.22);
     box(M.yellow, x, 0.2, cz, 0.06, 0.02, md - 0.35);
     panel(8 + i, x, top - 0.72, b + 0.157, 0.48, 0.38);
     box(M.steel, x, top - 0.16, -0.8, 0.035, 0.31, 0.035);
@@ -386,6 +407,8 @@ export async function makeShed(row) {
   signboard(big ? 3 : 2, cx, top + 0.025, f + 0.025, signZ, 2.8, 0.67);
   toolBench(cx - pitch * 0.86, b + 0.18);
   shelf(cx + pitch * 0.81, b + 0.18);
+  box(M.enamel, cx, 1.64, b + 0.174, 0.78, 0.67, 0.05);
+  panel(14, cx, 1.64, b + 0.206, 0.68, 0.56);
   railTrolley(big ? rails[0] : rails[1], big ? 0.7 : 0.9, big);
   // A mobile tool chest beside the third track, with a clear equipment silhouette.
   const tx = cx + pitch * 0.78, tz = 1.25;

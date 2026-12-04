@@ -43,7 +43,7 @@ async function finish(tower, expanded) {
       { name: 'Ivory frames and copings', color: C('ivory') },
       { name: 'Stone thresholds', color: C('sand') },
       { name: 'Original dark standing seam roof', color: ROOF },
-      { name: 'Railway painted joinery', color: C(expanded ? 'navy' : 'teal') },
+      { name: 'Railway painted joinery', color: C(expanded ? 'navy' : 'teal').map((v, i) => i === 3 ? v : v * (expanded ? 0.75 : 0.45)) },
       { name: 'Original opaque green control room glass', color: GLASS },
       { name: 'New flat tinted window panes', color: [...GLASS.slice(0, 3), 0.54], alpha: 'blend' },
       { name: 'Dark powder coated brackets', color: C('charcoal') },
@@ -105,8 +105,8 @@ function wall(w, bottom, top, thickness, openings = []) {
 function window(u, y, w, h, z = 0, transparent = true) {
   const t = 0.06;
   box(transparent ? M.clear : M.glass, u, y, z + 0.018, w - t, h - t, 0.025);
-  for (const sx of [-1, 1]) box(M.trim, u + sx * (w - t) / 2, y, z + 0.045, t, h, 0.07);
-  for (const sy of [-1, 1]) box(M.trim, u, y + sy * (h - t) / 2, z + 0.045, w - 2 * t, t, 0.07);
+  for (const sx of [-1, 1]) box(M.trim, u + sx * (w - t) / 2, y, z + 0.025, t, h, 0.07);
+  for (const sy of [-1, 1]) box(M.trim, u, y + sy * (h - t) / 2, z + 0.025, w - 2 * t, t, 0.07);
   box(M.trim, u, y, z + 0.065, 0.045, h - 2 * t, 0.045);
   box(M.stone, u, y - h / 2 - 0.025, z + 0.075, w + 0.12, 0.05, 0.17);
 }
@@ -119,6 +119,7 @@ function desk(u, y, z, w = 0.8, floor = 0.22) {
   box(M.metal, u, y + 0.3, z - 0.04, 0.5, 0.32, 0.045);
   decal(M.screen, u, y + 0.3, z - 0.013, 0.46, 0.28, '+z');
   box(M.trim, u + 0.21, y + 0.05, z + 0.12, 0.22, 0.025, 0.1);
+  for (let i = 0; i < 3; i++) box([M.accent, M.warm, M.pot][i], u - w / 2 + 0.065 + i * 0.045, y + 0.115, z + 0.02, 0.035, 0.17, 0.15);
 }
 
 function door(u = 0, z = 0, back = false) {
@@ -137,15 +138,15 @@ function entry(row, tile, tower) {
   const e = row.entrance;
   mount('+z', e.x, e.z, () => {
     door();
-    sign(0, tower ? 2.175 : 2.125, -0.14, tower ? 1.82 : 2.15, 0.6, tile);
+    sign(0, tower ? 2.175 : 2.125, -0.14, tower ? 1.82 : (tile === 1 ? 1.95 : 1.7), 0.6, tile);
     box(M.accent, 0, 1.735, -0.035, 1.01, 0.06, 0.23);
     for (let i = 0; i < 5; i++) box(M.trim, -0.4 + i * 0.2, 1.77, -0.035, 0.085, 0.008, 0.23);
     for (const sx of [-1, 1]) box(M.metal, sx * 0.4, 1.68, -0.105, 0.035, 0.11, 0.07);
     box(M.metal, -0.62, 1.48, -0.105, 0.13, 0.23, 0.09);
     soft(M.light, -0.62, 1.48, -0.045, 0.1, 0.15, 0.055, 0.013);
-    box(M.accent, 0.67, 1.5, -0.116, 0.28, 0.18, 0.045);
+    box(M.accent, 0.67, 1.5, -0.1175, 0.28, 0.18, 0.045);
     atlas(0.67, 1.5, -0.09, 0.25, 0.135, tile, true);
-    box(M.steel, 0.67, 0.95, -0.1, 0.22, 0.3, 0.075);
+    box(M.steel, 0.67, 0.95, -0.1025, 0.22, 0.3, 0.075);
     box(M.metal, 0.67, 1.02, -0.058, 0.16, 0.018, 0.012);
   });
 }
@@ -179,6 +180,29 @@ function bin(x, z, expanded) {
   box(M.trim, x, 0.62, z, 0.33, 0.045, 0.33);
   box(M.metal, x, 0.53, z + 0.154, 0.18, 0.07, 0.012);
   box(expanded ? M.trim : M.light, x, 0.33, z + 0.154, 0.12, 0.12, 0.012);
+}
+
+function windowBox(u, z, expanded) {
+  box(M.accent, u, 0.79, z + 0.08, 0.98, 0.16, 0.17);
+  box(M.soil, u, 0.874, z + 0.08, 0.88, 0.008, 0.12);
+  for (const s of [-1, 1]) box(M.metal, u + s * 0.34, 0.7, z + 0.045, 0.035, 0.09, 0.09);
+  for (let i = 0; i < 5; i++) {
+    box(M.leaf, u - 0.36 + i * 0.18, 0.9, z + 0.08, 0.16, 0.065, 0.13);
+    if (i % 2 === 0) box(expanded ? M.pot : M.light, u - 0.36 + i * 0.18, 0.946, z + 0.09, 0.065, 0.035, 0.065);
+  }
+}
+
+function clock(y) {
+  cylinder(M.warm, 0, y, 0.035, 0.225, 0.07, { axis: 'z', seg: 12, res: 1 });
+  cylinder(M.trim, 0, y, 0.077, 0.197, 0.022, { axis: 'z', seg: 12, res: 1 });
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6, x = Math.sin(a) * 0.169, yy = y + Math.cos(a) * 0.169;
+    const p = box(M.accent, x, yy, 0.093, 0.012, 0.028, 0.008);
+    transform(p, { rotZ: -i * 30, about: [x, yy, 0.093] });
+  }
+  box(M.metal, 0, y + 0.055, 0.099, 0.017, 0.12, 0.012);
+  box(M.metal, 0.043, y, 0.099, 0.1, 0.019, 0.012);
+  cylinder(M.warm, 0, y, 0.099, 0.025, 0.028, { axis: 'z', seg: 8, res: 1 });
 }
 
 function ac(u, y, z = 0, w = 0.68, h = 0.4, depth = 0.18) {
@@ -248,6 +272,8 @@ export async function makeSignal(row) {
     window(side > 0 ? -0.9 : -0.1, 1.525, 0.75, 0.95);
   });
   box(M.stone, cx, 0.2, cz, w - 0.32, 0.04, d - 0.32);
+  box(M.trim, cx, top - 0.015, cz, w - 0.32, 0.03, d - 0.32);
+  for (const s of [-1, 1]) box(M.light, cx + s * w * 0.25, top - 0.048, cz, 0.55, 0.036, 0.18);
   parapet(cx, top, cz, w + 0.4, d + 0.4);
   for (const side of [-1, 1]) {
     const x = cx + side * w * 0.3, z = cz - d * 0.2;
@@ -261,6 +287,7 @@ export async function makeSignal(row) {
   }
   for (const s of [-1, 1]) pipe(cx + s * (w / 2 - 0.07), back - 0.05, top + 0.07);
   entry(row, expanded ? 1 : 0, false);
+  windowBox(cx + w * 0.3, front, expanded);
   bench(cx - 1.66, front + 0.22, 1.1);
   planter(cx + 0.98, front + 0.18);
   bin(cx + w / 2 - 0.25, front + 0.18, expanded);
@@ -291,9 +318,10 @@ export async function makeTower(row) {
     window(0, 3.81, 0.58, 1.12, 0, false);
   });
   mount('-z', cx, back, () => {
-    wall(w, 0.18, shaftTop, 0.16, [{ x: 0, w: 0.76, y: 0.18, h: 1.52 }]);
-    door(0, 0.08, true);
-    atlas(0, 1.53, 0.133, 0.45, 0.12, 5, true);
+    const du = expanded ? 0.2 : 0;
+    wall(w, 0.18, shaftTop, 0.16, [{ x: du, w: 0.76, y: 0.18, h: 1.52 }]);
+    door(du, 0.08, true);
+    atlas(du, 1.53, 0.133, 0.45, 0.12, 5, true);
     ac(0, shaftTop - 0.55, 0, 0.72, 0.42, 0.18);
   });
   for (const s of [-1, 1]) {
@@ -317,11 +345,18 @@ export async function makeTower(row) {
   for (const u of [-1, 1]) desk(cx + u * gw * 0.24, glassBottom + 0.45, cz + gd * 0.22, 0.9, glassBottom);
   const outerW = expanded ? row.w + 2 * cx : row.w, outerD = expanded ? row.d - 0.15 : row.d;
   hip(cx, eave, cz, outerW - 0.1, outerD - 0.1, 0.55);
+  const ventZ = cz - outerD * 0.22, slope = 0.55 / ((outerD - 0.1) / 2);
+  const ventY = eave + 0.55 - (cz - ventZ) * slope, ventX = cx + 0.55;
+  const flashing = box(M.roof, ventX, ventY + 0.006, ventZ, 0.31, 0.025, 0.31);
+  transform(flashing, { rotX: -Math.atan(slope) * 180 / Math.PI, about: [ventX, ventY + 0.006, ventZ] });
+  cylinder(M.steel, ventX, ventY + 0.06, ventZ, 0.105, 0.18, { seg: 8, res: 1 });
+  soft(M.roof, ventX, ventY + 0.16, ventZ, 0.28, 0.045, 0.28, 0.012);
   box(M.roof, cx, row.h - 0.79, cz, 0.16, 0.08, 0.16);
   const antenna = cylinder(M.roof, cx, row.h - 0.6, cz, 0.035, 1.2, { seg: 6, res: 10 });
   transform(antenna, { rotY: 30, about: [cx, row.h - 0.6, cz] });
   pipe(cx - w / 2 - 0.045, back + 0.15, shaftTop + 0.03);
   entry(row, expanded ? 3 : 2, true);
+  mount('+z', cx, front, () => clock(shaftTop - 0.43));
   planter(cx - 0.93, front + 0.23, true);
   if (!expanded) bench(cx + w / 2 + 0.25, cz + 0.05, 0.92, '+x');
   bin(cx - w / 2 - 0.24, cz + 0.04, expanded);

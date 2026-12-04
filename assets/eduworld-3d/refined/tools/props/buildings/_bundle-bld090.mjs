@@ -87,6 +87,16 @@ function local(x, y, z, facing, fn) {
   for (const p of allParts().slice(start)) transform(p, { rotY, move: [x, y, z] });
 }
 
+function disc(material, x, y, z, r) {
+  const positions = [x, y, z], normals = [0, 0, 1], uvs = [.5, .5], indices = [];
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
+    positions.push(x + r * c, y + r * s, z); normals.push(0, 0, 1); uvs.push(.5 + c / 2, .5 + s / 2);
+    indices.push(0, i + 1, (i + 1) % 8 + 1);
+  }
+  allParts().push({ material, positions, normals, uvs, indices, box: bounds(positions), decal: true });
+}
+
 function rod(mat, a, b, radius = .022, seg = 6) {
   const d = b.map((v, i) => v - a[i]), len = Math.hypot(...d);
   const p = cylinder(mat, 0, 0, 0, radius, len, { seg, res: 20 });
@@ -114,7 +124,7 @@ function plant(M, x, z, floor = 0, size = 1) {
     const q = [[0, y, 0], [c * .11 - s * .052, y + .065, s * .11 + c * .052],
       [c * .23, y + .12, s * .23], [c * .11 + s * .052, y + .065, s * .11 - c * .052],
       [c * .11, y + .095, s * .11]];
-    const positions = [...q.flat(), ...q.flat()], n = [-c * .20, .96, -s * .20];
+    const positions = [...q.flat(), ...q.flat()], n = [-c * .20, Math.sqrt(.96), -s * .20];
     const normals = [...q.flatMap(() => n), ...q.flatMap(() => n.map(v => -v))];
     const indices = [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4, 5, 9, 6, 6, 9, 7, 7, 9, 8, 8, 9, 5];
     allParts().push({ material: i % 2 ? M.leaf : M.mint, positions, normals,
@@ -198,7 +208,7 @@ function windowLife(M, p, fruit, upper = false, facing = '+z') {
       for (let i = 0; i < 4; i++) {
         const xx = (i - 1.5) * w * .17;
         if (fruit) {
-          box(i % 2 ? M.yellow : M.clay, xx, -h * .24, .013, w * .12, h * .13, .009);
+          disc(i % 2 ? M.yellow : M.clay, xx, -h * .24, .017, Math.min(w * .061, h * .07));
           box(M.leaf, xx + .02, -h * .16, .016, .025, .025, .008);
         } else {
           box(M.trim, xx, -h * .25, .012, w * .14, h * .12, .008);
@@ -292,7 +302,24 @@ function airConditioner(M, x, y, wallZ, depth) {
   });
 }
 
-function services(M, row, shell, rearDoor, extended) {
+function serviceWindow(M, glazing, x, y, z) {
+  local(x, y, z, '-z', () => {
+    const w = 1.10, h = .62, t = .065;
+    box(glazing, 0, 0, .025, w - .10, h - .10, .035);
+    for (const s of [-1, 1]) {
+      box(M.trim, s * (w - t) / 2, 0, .04, t, h, .08);
+      box(M.trim, 0, s * (h - t) / 2, .04, w - t * 2, t, .08);
+      box(M.mint, s * w * .40, .015, .051, .06, h * .73, .009);
+    }
+    box(M.trim, 0, 0, .064, .035, h - .10, .032);
+    box(M.trim, 0, -h / 2 - .025, .065, w + .10, .05, .13);
+    box(M.gold, 0, -h * .30, .053, .70, .023, .009);
+    for (let i = 0; i < 3; i++) box([M.sky, M.yellow, M.blush][i], (i - 1) * .20, -h * .18,
+      .060, .12, h * (.18 + i * .025), .009);
+  });
+}
+
+function services(M, row, shell, rearDoor, extended, glazing, rooftop) {
   const rear = shell.min[2], top = shell.max[1], lx = shell.min[0], rx = shell.max[0];
   const margin = rear + row.d / 2;
   airConditioner(M, rx - .68, 1.27, rear, margin);
@@ -302,10 +329,13 @@ function services(M, row, shell, rearDoor, extended) {
     cylinder(M.accent, x, top / 2, rear - .047, .028, top - .12, { seg: 8, res: 20 });
     for (const y of [.38, top - .30]) box(M.steel, x, y, rear - .030, .072, .04, .06);
     box(M.accent, x, .12, rear - .065, .056, .056, .09);
-    box(M.accent, x, top - .045, rear - .02, .056, .056, .095);
+    const gutterZ = -row.d / 2 + .06;
+    box(M.accent, x, top - .045, (rear - .047 + gutterZ) / 2, .056, .056, rear - .047 - gutterZ);
+    if (extended) box(M.steel, x, top, gutterZ, .08, .09, .08);
   }
   const rb = rearDoor.box, dx = (rb.min[0] + rb.max[0]) / 2, dz = rb.min[2];
   box(M.base, dx, .06, (dz - row.d / 2) / 2, .82, .12, dz + row.d / 2 - .01);
+  box(M.trim, dx, .15, (rear + dz) / 2, .82, .06, rear - dz + .04);
   label(M, 'service', dx, 1.39, dz - .006, .54, .10, '-z');
   lamp(M, dx + .52, 1.63, rear, '-z');
   box(M.wood, rx - 1.34, 1.15, rear - .035, .30, .27, .07);
@@ -313,6 +343,12 @@ function services(M, row, shell, rearDoor, extended) {
   label(M, 'local', rx - 1.34, 1.10, rear - .076, .22, .10, '-z');
   // The roof fitting is lower than the existing roof ridge in both variants.
   if (extended) {
+    const cx = (lx + rx) / 2;
+    for (const s of [-1, 1]) serviceWindow(M, glazing, cx + s * 1.15, 3.43, rear);
+    const rb = rooftop.box, vx = (rb.min[0] + rb.max[0]) / 2, vy = (rb.min[1] + rb.max[1]) / 2;
+    box(M.trim, vx, vy, rb.max[2] + .017, .39, .30, .034);
+    box(M.dark, vx, vy, rb.max[2] + .038, .32, .23, .016);
+    for (let i = 0; i < 4; i++) box(M.steel, vx, vy - .08 + i * .054, rb.max[2] + .053, .30, .020, .018);
     const x = rx - .70, z = rear + .73, floor = 4.26;
     box(M.steel, x, floor + .04, z, .72, .08, .72);
     cylinder(M.sky, x, floor + .43, z, .29, .70, { seg: 12, res: 10 });
@@ -401,6 +437,13 @@ export default async function make(row) {
   }
   entry(M, row, shell);
   canopyDetails(M, canopy, extended);
+  if (extended) {
+    const side = source.find(p => p !== canopy && Math.abs(p.color[0] - .4851) < .002);
+    for (let z = side.box.min[2] + .20; z < side.box.max[2] - .06; z += .40) {
+      decal(M.trim, (side.box.min[0] + side.box.max[0]) / 2, side.box.max[1] + .003, z,
+        side.box.max[0] - side.box.min[0] - .025, .095, 'up');
+    }
+  }
   signDetails(M, sign, canopy, shell, fruit);
   const plateX = shell.max[0] - .18;
   label(M, 'number' + (fruit ? (extended ? 1 : 0) : (extended ? 3 : 2)), plateX, 1.80, shell.max[2] + .043, .24, .145);
@@ -414,7 +457,8 @@ export default async function make(row) {
   menu(M, row.entrance.x + .76, row.d / 2 - .17, fruit);
   bin(M, shell.min[0] + .20, row.d / 2 - .18);
   if (extended) plant(M, (displays[2]?.box.min[0] || shell.min[0]) + .25, shell.max[2] + .10, 3.21, .60);
-  services(M, row, shell, rearDoor, extended);
+  services(M, row, shell, rearDoor, extended, displays[0].material,
+    extended ? source.find(p => Math.abs(p.box.min[1] - 4.30) < .001 && Math.abs(p.box.max[1] - 4.95) < .001) : null);
   if (!extended) roofSeams(M, source.find(p => p.positions.length / 3 === 14 && p.box.max[1] > 3));
   ensureBounds(row);
   return { materials, textures: await textures(), bake: { strength: .15 } };

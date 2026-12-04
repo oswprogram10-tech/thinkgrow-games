@@ -126,7 +126,7 @@ function ac(at, y) {
   at.part(M.trim, 0.38, y - 0.25, 0.022, 0.028, 0.47, 0.035);
 }
 
-function pot(x, z, y = 0.02, small = false) {
+function pot(x, z, y = 0, small = false) {
   const r = small ? 0.12 : 0.15, height = small ? 0.2 : 0.27;
   cylinder(M.pot, x, y + height / 2, z, r, height, { seg: 8, res: 2 });
   cylinder(M.trim, x, y + height - 0.015, z, r + 0.012, 0.04, { seg: 8, res: 2 });
@@ -141,25 +141,25 @@ function bench(at, u) {
   for (const n of [0.095, 0.19, 0.285]) at.part(M.wood, u, 0.46, n, 0.98, 0.05, 0.08);
   for (const y of [0.65, 0.8]) at.part(M.wood, u, y, 0.065, 0.98, 0.11, 0.045);
   for (const a of [-0.36, 0.36]) {
-    at.part(M.accent, u + a, 0.25, 0.19, 0.05, 0.42, 0.27);
+    at.part(M.accent, u + a, 0.2175, 0.19, 0.05, 0.435, 0.2);
     at.part(M.accent, u + a, 0.63, 0.052, 0.035, 0.38, 0.035);
   }
 }
 
 function bin(at, u, big = false) {
-  at.part(M.accent, u, 0.27, 0.2, 0.29, 0.5, 0.26);
-  at.part(big ? M.gold : M.trim, u, 0.53, 0.2, 0.32, 0.04, 0.28);
-  at.part(M.dark, u, 0.48, 0.344, 0.14, 0.055, 0.012);
-  label(at, 7, u, 0.32, 0.336, 0.18, 0.13);
+  at.part(M.accent, u, 0.25, 0.215, 0.29, 0.5, 0.26);
+  at.part(big ? M.gold : M.trim, u, 0.52, 0.215, 0.32, 0.04, 0.28);
+  at.part(M.dark, u, 0.47, 0.351, 0.14, 0.055, 0.012);
+  label(at, 7, u, 0.31, 0.349, 0.18, 0.13);
 }
 
 function stockDetails(back, left, big) {
   // A freestanding cable reel fits entirely in the original rear eave margin.
-  // Its flanges rest on y=.02, outside the building's small concrete plinth.
-  for (const n of [0.095, 0.215]) cylinder(M.wood, ...back.point(0.25, 0.25, n), 0.23, 0.03, { axis: 'z', seg: 12, res: 1 });
-  cylinder(M.dark, ...back.point(0.25, 0.25, 0.155), 0.16, 0.09, { axis: 'z', seg: 12, res: 1 });
-  cylinder(M.steel, ...back.point(0.25, 0.25, 0.236), 0.055, 0.012, { axis: 'z', seg: 8, res: 1 });
-  for (const y of [0.19, 0.31]) back.part(M.gold, 0.25, y, 0.234, 0.32, 0.014, 0.008);
+  // Its flanges rest on y=0, outside the building's small concrete plinth.
+  for (const n of [0.095, 0.215]) cylinder(M.wood, ...back.point(0.25, 0.23, n), 0.23, 0.03, { axis: 'z', seg: 12, res: 1 });
+  cylinder(M.dark, ...back.point(0.25, 0.23, 0.155), 0.16, 0.09, { axis: 'z', seg: 12, res: 1 });
+  cylinder(M.steel, ...back.point(0.25, 0.23, 0.236), 0.055, 0.012, { axis: 'z', seg: 8, res: 1 });
+  for (const y of [0.17, 0.29]) back.part(M.gold, 0.25, y, 0.234, 0.32, 0.014, 0.008);
   back.part(M.trim, 0.25, 0.76, 0.025, 0.44, 0.2, 0.05);
   label(back, big ? 6 : 5, 0.25, 0.76, 0.054, 0.39, 0.16);
 
@@ -190,7 +190,7 @@ function annex() {
   for (const x of [0.5224, 2.8488]) box(M.roof, x, 1.68, -0.76835, 0.1, 0.12, 2.0833);
   for (const z of [-1.81, 0.2733]) box(M.roof, 1.6856, 1.68, z, 2.3264, 0.12, 0.1);
   // Only the exposed annex walls are built, avoiding a buried second building.
-  box(M.floor, 2.4455, 0.1, -0.76835, 0.5566, 0.16, 1.8333);
+  box(M.floor, 2.4455, 0.09, -0.76835, 0.5566, 0.18, 1.8333);
   const side = faceAt('+x', 2.6488, -0.76835);
   wall(side, 1.6833, 1.68, [{ u: 0, y: 0.855, w: 0.76, h: 1.35 }]);
   for (const z of [-1.61, 0.0733]) box(M.wall, 2.328, 0.93, z, 0.3216, 1.5, 0.14);
@@ -224,7 +224,7 @@ export default async function make(row) {
     { name: 'Labelled railway stock', color: rgb(big ? PALETTE.sky : PALETTE.mint) },
   ];
 
-  box(M.floor, cx, 0.1, cz, mw + 0.15, 0.16, md + 0.15);
+  box(M.floor, cx, 0.09, cz, mw + 0.15, 0.18, md + 0.15);
   const fw = big ? 0.88 : 0.78, wy = 1.29;
   wall(front, mw, top, [{ u: 0, y: 0.98, w: 0.88, h: 1.6 }, ...[-1.35, 1.35].map(u => ({ u, y: wy, w: fw, h: 0.68 }))]);
   wall(back, mw, top, [{ u: -0.7, y: 1.01, w: 0.88, h: 1.66 }, { u: 1.08, y: 1.88, w: 1.02, h: 0.62 }]);
@@ -271,13 +271,13 @@ export default async function make(row) {
 
   bench(front, -1.33);
   bin(front, big ? 1.1 : 1.36, big);
-  pot(l + 0.2, f + 0.2);
-  pot(r - 0.21, f + 0.2, 0.02, true);
+  pot(l + 0.2, f + 0.24);
+  pot(r - 0.21, f + 0.24, 0, true);
   // The expanded store also has a shallow labelled crate next to the bin.
   if (big) {
-    front.part(M.wood, 1.7, 0.2, 0.21, 0.35, 0.36, 0.29);
-    for (const y of [0.1, 0.27]) front.part(M.gold, 1.7, y, 0.361, 0.35, 0.022, 0.012);
-    label(front, 5, 1.7, 0.2, 0.375, 0.25, 0.17);
+    front.part(M.wood, 1.7, 0.18, 0.23, 0.35, 0.36, 0.29);
+    for (const y of [0.1, 0.27]) front.part(M.gold, 1.7, y, 0.381, 0.35, 0.022, 0.012);
+    label(front, 5, 1.7, 0.18, 0.391, 0.25, 0.17);
     annex();
   }
   return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };
