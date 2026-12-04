@@ -62,7 +62,7 @@ export default async function make(row) {
     return materials.length - 1;
   };
   const m = {
-    wall: mat('Flat warm exterior render', nurse ? PALETTE.cream : PALETTE.cream),
+    wall: mat('Flat warm exterior render', PALETTE.cream),
     inside: mat('Light clean interior render', PALETTE.ivory),
     trim: mat('Ivory window and cut wall edges', PALETTE.ivory),
     roof: mat('Original rear roof form', nurse ? PALETTE.teal : mix(PALETTE.teal, PALETTE.navy, 0.3)),
@@ -144,6 +144,7 @@ export default async function make(row) {
     box(m.trim, x, windowY - 0.37, rear - 0.13, 0.92, 0.07, 0.19);
     // Curtains and a book on the room side, visible through the open front.
     for (const s of [-1, 1]) box(m.accent, x + s * 0.278, windowY, rear + 0.204, 0.1, 0.57, 0.035);
+    box(m.brass, x, windowY + 0.285, rear + 0.204, 0.83, 0.025, 0.055);
     box(m.wood, x, windowY - 0.335, rear + 0.225, 0.77, 0.04, 0.14);
     box(m.peach, x + 0.15, windowY - 0.245, rear + 0.225, 0.16, 0.14, 0.055);
   }
@@ -171,8 +172,9 @@ export default async function make(row) {
   const signY = nurse ? 2.255 : 2.48;
   box(m.dark, cx + 0.12, signY, roofFront + 0.035, 2.96, 0.39, 0.08);
   atlas(m.signs, cx + 0.12, signY, roofFront + 0.079, 2.84, 0.355, nurse ? 'nurse' : 'shelter');
-  box(m.dark, cx, wallTop - 0.045, -1.32, 0.68, 0.07, 0.22);
-  box(m.white, cx, wallTop - 0.086, -1.32, 0.59, 0.012, 0.17);
+  const ceiling = nurse ? wallTop : wallTop - 0.06;
+  box(m.dark, cx, ceiling - 0.035, -1.32, 0.68, 0.07, 0.22);
+  box(m.white, cx, ceiling - 0.076, -1.32, 0.59, 0.012, 0.17);
 
   function plant(x, z, scale = 1, base = 0.13) {
     cylinder(m.peach, x, base + 0.14 * scale, z, 0.14 * scale, 0.28 * scale, lowCylinder);
@@ -222,24 +224,27 @@ export default async function make(row) {
       box(m.accent, x, 1.125, 0.0725, 0.30, 0.018, 1.73);
     }
     box(m.dark, -2.1762, 1.581, 0.0725, 0.465, 0.62, 0.465);
+    box(m.dark, -2.1762, 1.26325, 0.0725, 0.36, 0.02, 0.36);
     box(m.glass, -2.1762, 1.61, 0.311, 0.36, 0.34, 0.012);
     atlas(m.signs, -2.1762, 1.61, 0.32, 0.30, 0.14, 1);
     cylinder(m.brass, -1.1687, 1.395, 0.0725, 0.31, 0.248, { ...lowCylinder, seg: 12 });
+    cylinder(m.brass, -1.1687, 1.2635, 0.0725, 0.24, 0.017, { ...lowCylinder, seg: 12 });
     cylinder(m.white, -1.1687, 1.525, 0.0725, 0.24, 0.012, { ...lowCylinder, seg: 12 });
     box(m.white, -1.65, 1.267, 0.32, 0.28, 0.023, 0.31);
     box(m.mint, -1.65, 1.285, 0.32, 0.22, 0.012, 0.15);
     for (const x of [-1.7837, -1.4837]) for (const z of [0.64, 0.94]) {
-      box(m.dark, x, 0.36, z, 0.045, 0.30, 0.045);
+      box(m.dark, x, 0.352, z, 0.045, 0.316, 0.045);
     }
     roundedBox(m.mint, -1.6337, 0.545, 0.78, 0.42, 0.07, 0.42, 0.018, cheapRound);
     for (const x of [-1.7837, -1.4837]) box(m.dark, x, 0.70, 0.98, 0.035, 0.25, 0.04);
     roundedBox(m.mint, -1.6337, 0.82, 1.00, 0.42, 0.40, 0.04, 0.015, cheapRound);
     // Shelving remains the full original height: the top boxes set catalog h.
-    box(m.stone, 1.7887, 0.19375, 0.522, 2.48, 0.3875, 2.015);
-    for (const x of [0.7037, 2.8737]) box(m.roof, x, 1.27875, -0.0205, 0.1085, 2.5575, 0.93);
+    box(m.stone, 1.7887, 0.11625, -0.0205, 2.48, 0.2325, 0.93);
+    box(m.stone, 1.7887, 0.19375, 0.987, 2.48, 0.3875, 1.085);
+    for (const x of [0.7037, 2.8737]) box(m.roof, x, 1.395, -0.0205, 0.1085, 2.325, 0.93);
     for (const y of [0.28675, 1.21675, 2.14675]) {
       box(m.trim, 1.7887, y, -0.0205, 2.17, 0.1085, 0.93);
-      box(m.wood, 1.7887, y + 0.057, -0.0205, 2.16, 0.008, 0.92);
+      box(m.wood, 1.7887, y + 0.062, -0.0205, 2.16, 0.0155, 0.92);
     }
     for (let level = 0; level < 3; level++) for (let col = 0; col < 3; col++) {
       const x = 1.1811 + col * 0.6076, y = 0.62 + level * 0.93;
@@ -327,11 +332,12 @@ export default async function make(row) {
   box(m.seam, nurse ? -0.55 : 2.10, ventY + 0.18, nurse ? -2.20 : -1.237, 0.27, 0.03, 0.27);
 
   // Compact waste bin by the cut edge; no surrounding pavement or plaza.
-  const binX = nurse ? 2.12 : 2.33, binZ = nurse ? 1.01 : 1.03;
-  roundedBox(m.mint, binX, 0.38, binZ, 0.30, 0.50, 0.30, 0.025, cheapRound);
-  box(m.dark, binX, 0.64, binZ, 0.32, 0.035, 0.32);
-  box(m.charcoal, binX, 0.662, binZ, 0.18, 0.012, 0.12);
-  atlas(m.signs, binX, 0.41, binZ + 0.156, 0.24, 0.112, 6);
+  const binX = nurse ? 2.75 : 2.33, binZ = nurse ? 0.90 : 1.03;
+  const binBase = nurse ? 0.3875 : 0.13;
+  roundedBox(m.mint, binX, binBase + 0.25, binZ, 0.30, 0.50, 0.30, 0.025, cheapRound);
+  box(m.dark, binX, binBase + 0.51, binZ, 0.32, 0.035, 0.32);
+  box(m.charcoal, binX, binBase + 0.532, binZ, 0.18, 0.012, 0.12);
+  atlas(m.signs, binX, binBase + 0.28, binZ + 0.156, 0.24, 0.112, 6);
 
   return { materials, textures, bake: { strength: 0.15 } };
 }

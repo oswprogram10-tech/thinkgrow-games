@@ -10,7 +10,7 @@ import { rows, SCRATCH, REFINED } from './_bundle-bld060-source.mjs';
 if (process.env.BLD060_CAMERA_PATCH === '1') {
   const stream = fs.createReadStream;
   fs.createReadStream = function(file, ...args) {
-    if (String(file) === `${SCRATCH}/refine/ev.html`) return Readable.from([fs.readFileSync(file, 'utf8').replace(',.05,50)', ',.05,250)')]);
+    if (String(file) === `${SCRATCH}/refine/ev.html`) return Readable.from([fs.readFileSync(file, 'utf8').replace('PerspectiveCamera(32,4/3,.05,50)', 'PerspectiveCamera(38,4/3,.05,250)')]);
     return stream.call(this, file, ...args);
   };
 } else {
