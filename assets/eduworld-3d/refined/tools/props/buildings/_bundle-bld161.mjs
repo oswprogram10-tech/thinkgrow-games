@@ -1,7 +1,7 @@
 // Shared freight-terminal refinement for the shallow-gable A and barrel-roof B.
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import {
-  PALETTE as P, WOODS, plasterTexture, brickTexture, drawing,
+  PALETTE as P, WOODS, brickTexture, drawing,
 } from '../../style.mjs';
 
 const rgba = (color, scale = 1) => [...color.map((v) => (v * scale) / 255), 1];
@@ -148,45 +148,48 @@ export async function makeTerminal(row, variant) {
   const A = variant === 'A';
   const { w: W, d: D, h: H } = row;
   const e = row.entrance;
-  const wallColor = A ? P.cream : P.peach;
-  const roofColor = A ? P.navy : P.teal;
+  const wallColor = A ? P.butter : P.peach;
   const signColor = A ? P.teal : P.navy;
   const accentColor = A ? P.clay : P.butter;
-  const shutterColor = A ? P.teal : P.clay;
   const doorColor = A ? P.teal : P.navy;
   const windowColor = A ? P.sky : P.mint;
-  const wallTop = A ? H - 0.70 : H - 1.10;
+  const eaveY = A ? 3.63 : 4.23;
+  const roofPeak = A ? 4.1983 : H;
+  const roofT = A ? 0.10 : 0.13;
+  const wallTop = eaveY - roofT;
   const shellT = 0.18;
-  const frontFace = e.z - 0.15;
+  const frontFace = e.z - 0.28;
   const frontCenter = frontFace - shellT / 2;
   const backFace = -D / 2 + 0.16;
   const backCenter = backFace + shellT / 2;
   const sideX = W / 2 - 0.15;
   const roofBack = -D / 2;
-  const roofFront = D / 2;
+  const roofFront = e.z - (A ? 0.085 : 0.13);
 
   const M = {
     wall: 0, brick: 1, roof: 2, trim: 3, concrete: 4, glass: 5, dark: 6,
     door: 7, shutter: 8, steel: 9, wood: 10, leaves: 11, light: 12,
-    sign: 13, art: 14, crate: 15,
+    sign: 13, art: 14, crate: 15, rooftop: 16, rib: 17,
   };
   const materials = [
-    { name: 'Warm pastel terminal render', texture: 0 },
-    { name: 'Fired-clay brick splash course', texture: 1 },
-    { name: A ? 'Shallow blue-slate gable roof' : 'Teal barrel-sheet roof', color: linearRgba(A ? [98, 117, 128] : [60, 123, 122]) },
+    { name: 'Clean flat warm terminal render', color: rgba(wallColor) },
+    { name: 'Fired-clay brick splash course', texture: 0 },
+    { name: A ? 'Shallow blue-slate gable roof' : 'Teal barrel-sheet roof', color: linearRgba((A ? P.navy : P.teal).map((v) => v * (A ? 0.91 : 0.72))) },
     { name: A ? 'Ivory painted steel trim' : 'Butter-yellow steel trim', color: rgba(A ? P.ivory : P.butter) },
-    { name: 'Concrete plinth and entry steps', color: rgba(P.warmGrey, 0.94) },
+    { name: 'Warm sandstone plinth and loading docks', color: rgba(P.sand, 0.90) },
     { name: 'Flat sky-colour industrial glazing', color: rgba(windowColor, 0.96) },
     { name: 'Deep recesses and rubber', color: rgba(P.charcoal, 0.88) },
-    { name: A ? 'Saturated teal staff doors' : 'Saturated indigo staff doors', color: rgba(doorColor, 0.72) },
-    { name: A ? 'Blue-green roller shutters' : 'Terracotta roller shutters', color: rgba(shutterColor, A ? 0.82 : 0.84) },
+    { name: A ? 'Saturated deep-teal staff doors' : 'Saturated indigo staff doors', color: linearRgba(doorColor.map((v) => v * (A ? 0.78 : 0.90))) },
+    { name: 'Dark slate ribbed roller shutters', color: linearRgba(P.navy.map((v) => v * 0.85)) },
     { name: 'Brushed steel hardware', color: rgba(P.steel, 0.86) },
     { name: 'Oak loading pallets and bench', color: rgba(WOODS.oak.base, 0.98) },
     { name: 'Sage and mint terminal planters', color: rgba(P.sage, 0.92) },
     { name: 'Warm safety lamps', color: rgba(P.butter) },
     { name: 'Korean terminal fascia board', color: rgba(signColor, 0.96) },
-    { name: 'Korean terminal and bay-number artwork', texture: 2 },
+    { name: 'Korean terminal and bay-number artwork', texture: 1 },
     { name: 'Painted cargo crates', color: rgba(A ? P.clay : P.mint, 0.94) },
+    { name: 'Cream rooftop equipment and hatches', color: rgba(P.cream) },
+    { name: 'Slate shutter ribs and roof joints', color: linearRgba(P.navy) },
   ];
   const b = (m, x, y, z, w, h, d, options) => box(M[m], x, y, z, w, h, d, options);
   const soft = (m, x, y, z, w, h, d, radius = 0.025) =>
@@ -221,8 +224,8 @@ export async function makeTerminal(row, variant) {
   const slabBack = -D / 2;
   const slabFront = frontFace - 0.02;
   b('concrete', 0, 0.09, (slabBack + slabFront) / 2, W - 0.16, 0.18, slabFront - slabBack, { uv: 2 });
-  b('wall', 0, wallTop / 2 + 0.09, frontCenter, W - 0.30, wallTop - 0.18, shellT, { uv: 1.4, res: 1.15 });
-  b('wall', 0, wallTop / 2 + 0.09, backCenter, W - 0.30, wallTop - 0.18, shellT, { uv: 1.4, res: 1.15 });
+  b('wall', 0, wallTop / 2 + 0.09, frontCenter, W - 0.30, wallTop - 0.18, shellT);
+  b('wall', 0, wallTop / 2 + 0.09, backCenter, W - 0.30, wallTop - 0.18, shellT);
 
   // Three clerestory windows are real openings in each side wall; shelves and cartons sit just inside.
   const windowZs = [-2.65, -0.45, 1.72];
@@ -233,7 +236,7 @@ export async function makeTerminal(row, variant) {
     const zLo = backFace, zHi = frontFace;
     const wallBox = (z0, z1, y0, y1) => {
       if (z1 - z0 < 0.015 || y1 - y0 < 0.015) return;
-      b('wall', s * sideX, (y0 + y1) / 2, (z0 + z1) / 2, shellT, y1 - y0, z1 - z0, { uv: 1.5, res: 1.1 });
+      b('wall', s * sideX, (y0 + y1) / 2, (z0 + z1) / 2, shellT, y1 - y0, z1 - z0);
     };
     let cursor = zLo;
     for (const z of centers) {
@@ -264,7 +267,7 @@ export async function makeTerminal(row, variant) {
   }
   sideWall(-1); sideWall(1);
 
-  const wallFrontZ = frontFace + 0.095;
+  const wallFrontZ = frontFace + 0.018;
   b('brick', 0, 0.40, wallFrontZ, W - 0.34, 0.44, 0.025, { uv: 1.2 });
   b('trim', 0, 0.64, wallFrontZ + 0.022, W - 0.29, 0.055, 0.035);
   b('trim', 0, wallTop - 0.13, wallFrontZ + 0.018, W - 0.30, 0.09, 0.035);
@@ -273,20 +276,21 @@ export async function makeTerminal(row, variant) {
   let roofSurface;
   if (A) {
     const ridgeZ = (roofBack + roofFront) / 2;
-    roofSurface = roofGable(M.roof, W, roofBack, roofFront, ridgeZ, wallTop, H, 0.12);
+    roofSurface = roofGable(M.roof, W, roofBack, roofFront, ridgeZ, eaveY, roofPeak, roofT);
     for (const s of [-1, 1]) {
       const x = s * (W / 2 - 0.16);
-      facePart(M.wall, [[x, wallTop, roofBack + 0.10], [x, H, ridgeZ], [x, wallTop, roofFront - 0.02]], [s, 0, 0]);
+      facePart(M.wall, [[x, wallTop, roofBack + 0.10], [x, roofPeak - roofT - 0.008, ridgeZ], [x, wallTop, roofFront - 0.02]], [s, 0, 0]);
     }
   } else {
-    roofSurface = roofBarrel(M.roof, W, roofBack, roofFront, wallTop, H, 0.13);
-    archGable(M.wall, W - 0.30, frontCenter, shellT, wallTop, roofSurface);
-    archGable(M.wall, W - 0.30, backCenter, shellT, wallTop, roofSurface);
+    roofSurface = roofBarrel(M.roof, W, roofBack, roofFront, eaveY, roofPeak, roofT);
+    const underRoof = (x) => roofSurface(x) - roofT - 0.008;
+    archGable(M.wall, W - 0.30, frontCenter, shellT, wallTop, underRoof);
+    archGable(M.wall, W - 0.30, backCenter, shellT, wallTop, underRoof);
   }
 
   // Low roof-edge gutter and restrained seam lines retain the compact depot roof profile.
   for (const z of [roofBack + 0.04, roofFront - 0.04]) {
-    tube('steel', 0, wallTop - 0.025, z, 0.035, W - 0.22, 'x', 8);
+    if (A) tube('steel', 0, eaveY - 0.025, z, 0.035, W - 0.22, 'x', 8);
   }
   if (!A) {
     const ribCount = 12;
@@ -294,18 +298,19 @@ export async function makeTerminal(row, variant) {
       const x = -W * 0.42 + (W * 0.84 * i) / (ribCount - 1);
       if (Math.abs(x) < 0.48) continue;
       const y = roofSurface(x) + 0.012;
-      const rise = H - wallTop, radius = ((W / 2) ** 2 + rise ** 2) / (2 * rise);
+      const rise = roofPeak - eaveY, radius = ((W / 2) ** 2 + rise ** 2) / (2 * rise);
       const slope = -x / Math.sqrt(radius * radius - x * x);
       const angle = Math.atan(slope) * 180 / Math.PI;
-      const rib = b('steel', x, y, (roofBack + roofFront) / 2, 0.028, 0.016, roofFront - roofBack);
+      const rib = b('steel', x, y, (roofBack + roofFront) / 2, 0.028, 0.016, roofFront - roofBack - 0.025);
       // Each rib follows the barrel tangent, remaining well below the ridge envelope.
       transform(rib, { rotZ: angle, about: [x, y, (roofBack + roofFront) / 2] });
     }
   }
 
   // Full-width loading facade: three independently framed horizontal-slat shutters.
-  const bayXs = [-W * 0.285, W * 0.02, W * 0.315];
-  const bayW = W * 0.18, bayBottom = 0.37, bayTop = A ? 2.34 : 2.55;
+  const bayOffset = A ? 2.8864 : 3.07917;
+  const bayXs = [-bayOffset, 0, bayOffset];
+  const bayW = 1.40, bayBottom = 0.55, bayTop = 2.35;
   for (let i = 0; i < bayXs.length; i++) {
     const x = bayXs[i], h = bayTop - bayBottom, centerY = (bayBottom + bayTop) / 2;
     b('dark', x, centerY, frontFace + 0.047, bayW + 0.18, h + 0.17, 0.07);
@@ -316,25 +321,31 @@ export async function makeTerminal(row, variant) {
     }
     for (let j = 1; j <= 7; j++) {
       const y = bayBottom + (h * j) / 8;
-      b(j % 2 ? 'trim' : 'steel', x, y, frontFace + 0.161, bayW - 0.10, 0.028, 0.025);
+      b('rib', x, y, frontFace + 0.168, bayW - 0.10, 0.028, 0.025);
     }
     b('dark', x, bayTop + 0.055, frontFace + 0.13, bayW + 0.22, 0.13, 0.12);
     b('light', x, bayTop + 0.18, frontFace + 0.13, 0.18, 0.075, 0.08);
     b('sign', x, bayTop + 0.31, frontFace + 0.13, 0.46, 0.30, 0.09);
     stamp(M.art, x, bayTop + 0.31, frontFace + 0.179, 0.40, 0.25, '+z', [i * 128 + 4, 132, 120, 116]);
+    // Original loading platforms project 0.90 m and define the front footprint.
+    b('concrete', x, 0.54, D / 2 - 0.45, 1.65, 0.18, 0.90);
+    for (const dx of [-0.70, 0.70]) b('dark', x + dx, 0.35, frontFace + 0.19, 0.10, 0.38, 0.12);
+    b('trim', x, 0.636, D / 2 - 0.065, 1.43, 0.012, 0.055);
   }
 
   // Matched personnel doors, with the catalog entrance leaf exactly at the supplied front point.
-  const secondDoorX = (bayXs[0] + bayXs[1]) / 2;
+  const secondDoorX = 0;
   function pedestrianDoor(x, faceZ, width, main = false) {
     const doorH = 1.94, bottom = 0.18, y = bottom + doorH / 2;
-    const frameZ = faceZ - 0.035;
-    b('dark', x, y, frameZ, width + 0.17, doorH + 0.12, 0.09);
-    b('trim', x, y, faceZ - 0.012, width + 0.105, doorH + 0.07, 0.075);
-    b('door', x, y, faceZ - 0.030, width - 0.035, doorH - 0.035, 0.068);
+    const frameDepth = faceZ - frontFace + 0.035;
+    const frameZ = frontFace + frameDepth / 2 - 0.008;
+    b('dark', x, y, faceZ - 0.075, width + 0.17, doorH + 0.12, 0.11);
+    for (const dx of [-1, 1]) b('trim', x + dx * (width / 2 + 0.022), y, frameZ, 0.065, doorH + 0.08, frameDepth);
+    b('trim', x, bottom + doorH + 0.022, frameZ, width + 0.11, 0.065, frameDepth);
+    b('door', x, y, faceZ - 0.034, width - 0.035, doorH - 0.035, 0.068);
     // Solid saturated leaf, a small clean glazed vision pane, and a substantial push handle.
-    b('trim', x, 0.78, faceZ + 0.008, width - 0.17, 0.60, 0.018);
-    b('trim', x, 1.74, faceZ + 0.008, width - 0.17, 0.27, 0.018);
+    b('door', x, 0.78, faceZ + 0.010, width - 0.17, 0.60, 0.016);
+    b('door', x, 1.74, faceZ + 0.010, width - 0.17, 0.27, 0.016);
     b('glass', x - width * 0.18, 1.57, faceZ + 0.022, width * 0.29, 0.38, 0.018);
     b('steel', x + width * 0.26, 1.03, faceZ + 0.024, 0.035, 0.23, 0.035);
     b('concrete', x, 0.205, faceZ + 0.025, width + 0.08, 0.05, 0.14);
@@ -350,21 +361,21 @@ export async function makeTerminal(row, variant) {
       b('concrete', x, 0.045, faceZ + 0.51, width + 0.48, 0.09, 0.32);
     }
   }
-  pedestrianDoor(e.x, e.z, 0.70, true);
-  pedestrianDoor(secondDoorX, frontFace + 0.16, 0.66, false);
+  pedestrianDoor(e.x, e.z, 0.65, true);
+  pedestrianDoor(secondDoorX, frontFace + 0.19, 0.66, false);
 
   // Korean nameboard hangs from the front eave; B's taller brackets follow the barrel arch.
   const signY = A ? wallTop - 0.47 : wallTop + 0.36;
   const signW = W * 0.57;
-  const signZ = roofFront - 0.06;
+  const signZ = frontFace + 0.12;
   b('sign', 0, signY, signZ, signW, 0.64, 0.12);
   stamp(M.art, 0, signY, signZ + 0.062, signW - 0.13, 0.53, '+z', [0, 0, 512, 128]);
   for (const side of [-1, 1]) {
     const x = side * signW * 0.42;
     const lowerY = signY + 0.32;
-    const upperY = A ? wallTop - 0.07 : roofSurface(x) - 0.16;
+      const upperY = A ? wallTop - 0.07 : roofSurface(x) - 0.16;
     const hangerH = Math.max(0.035, upperY - lowerY);
-    b('steel', x, lowerY + hangerH / 2, roofFront - 0.075, 0.04, hangerH, 0.10);
+    b('steel', x, lowerY + hangerH / 2, frontFace + 0.10, 0.04, hangerH, 0.10);
   }
   const plateX = e.x + 0.76, plateY = 2.30, plateZ = frontFace + 0.06;
   b('sign', plateX, plateY, plateZ, 0.62, 0.37, 0.12);
@@ -387,21 +398,29 @@ export async function makeTerminal(row, variant) {
   b('steel', W / 2 - 0.105, 1.15, -2.72, 0.05, 0.46, 0.30);
   b('light', W / 2 - 0.073, 1.15, -2.72, 0.02, 0.24, 0.16);
 
-  // Low-profile rooftop exhausts are tucked below the original roof crest.
+  // Preserve the two original cream rooftop landmarks and their original locations.
   if (A) {
-    const ridgeZ = (roofBack + roofFront) / 2;
-    for (const [x, z] of [[-W * 0.29, roofBack + 1.05], [W * 0.29, roofFront - 1.05]]) {
-      const y = roofSurface(z);
-      b('steel', x, y + 0.06, z, 0.48, 0.16, 0.40);
-      b('roof', x, y + 0.16, z, 0.56, 0.05, 0.46);
-      for (let j = 0; j < 3; j++) b('dark', x, y + 0.045 + j * 0.045, z + 0.211, 0.34, 0.018, 0.014);
+    const z = -1.5535, z0 = z - 0.2925, z1 = z + 0.2925;
+    for (const x of [-3.4276, 3.4276]) {
+      const lowerY = Math.max(roofSurface(z0), roofSurface(z1)) + 0.008;
+      b('rooftop', x, (lowerY + H) / 2, z, 0.90, H - lowerY, 0.585);
+      for (const [xa, xb] of [[x - 0.45, x + 0.45]]) {
+        for (const [zz, nz] of [[z0, -1], [z1, 1]]) {
+          quad(M.rooftop, [[xa, roofSurface(zz) - 0.012, zz], [xb, roofSurface(zz) - 0.012, zz], [xb, lowerY, zz], [xa, lowerY, zz]], [0, 0, nz]);
+        }
+        for (const [xx, nx] of [[xa, -1], [xb, 1]]) {
+          quad(M.rooftop, [[xx, roofSurface(z0) - 0.012, z0], [xx, roofSurface(z1) - 0.012, z1], [xx, lowerY, z1], [xx, lowerY, z0]], [nx, 0, 0]);
+        }
+      }
+      for (let j = 0; j < 3; j++) b('shutter', x, lowerY + 0.045 + j * 0.065, z1 + 0.009, 0.72, 0.025, 0.018);
     }
   } else {
-    for (const x of [-W * 0.34, W * 0.34]) {
+    for (const x of [-3.65651, 3.65651]) {
       const y = roofSurface(x);
-      b('steel', x, y + 0.12, -0.35, 0.42, 0.24, 0.48);
-      b('roof', x, y + 0.27, -0.35, 0.50, 0.06, 0.54);
-      for (let j = 0; j < 3; j++) b('dark', x, y + 0.08 + j * 0.05, -0.102, 0.30, 0.018, 0.015);
+      const rise = roofPeak - eaveY, radius = ((W / 2) ** 2 + rise ** 2) / (2 * rise);
+      const angle = Math.atan(-x / Math.sqrt(radius * radius - x * x)) * 180 / Math.PI;
+      const hatch = b('rooftop', x, y + 0.025, -1.53358, 0.42, 0.06, 0.27);
+      transform(hatch, { rotZ: angle, about: [x, y, -1.53358] });
     }
   }
 
@@ -439,8 +458,7 @@ export async function makeTerminal(row, variant) {
   return {
     materials,
     textures: [
-      await plasterTexture(wallColor, { size: 256, seed: A ? 43 : 47 }),
-      await brickTexture(A ? P.clay : P.clay, { size: 256, rows: 9, mortar: P.sand, seed: A ? 53 : 59 }),
+      await brickTexture(P.clay, { size: 256, rows: 9, mortar: P.sand, seed: 53 }),
       atlas,
     ],
     bake: { rays: 48, far: 0.8, strength: 0.15 },

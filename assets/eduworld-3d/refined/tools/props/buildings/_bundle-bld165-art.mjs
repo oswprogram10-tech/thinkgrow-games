@@ -77,6 +77,6 @@ export async function bundleTextures() {
 
   return [signs, displays,
     await woodTexture('oak', { size: 128, marks: false }),
-    await roofTexture(P.steel, { size: 128, rows: 5, seed: 165 }),
+    await roofTexture(P.steel, { size: 128, rows: 8, seed: 165 }),
   ];
 }

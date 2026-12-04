@@ -66,9 +66,10 @@ export default async function make(row) {
     { name: 'Grey service equipment', color: linear(P.steel, 0.80) },
     { name: 'Deep fan, soil and rubber', color: linear(P.charcoal, 0.70) },
     { name: 'Mint and butter shop accents', color: linear(gelato ? P.mint : P.blush) },
+    { name: 'Original smooth slate gutters, ridge and flat roof deck', color: [...C.roof, 1] },
   ];
   const M = { wall: 0, trim: 1, stone: 2, glass: 3, roof: 4, canopy: 5, clayCanopy: 6, door: 7, wood: 8, brass: 9, chimney: 10,
-    art: 11, display: 12, leaf: 13, mintLeaf: 14, pot: 15, light: 16, metal: 17, dark: 18, accent: 19 };
+    art: 11, display: 12, leaf: 13, mintLeaf: 14, pot: 15, light: 16, metal: 17, dark: 18, accent: 19, roofEdge: 20 };
   const b = (m, x, y, z, w, h, d, opts) => box(M[m], x, y, z, w, h, d, opts);
   const soft = (m, x, y, z, w, h, d, radius = 0.02) => roundedBox(M[m], x, y, z, w, h, d, radius, { seg: 1, res: 3 });
   const tube = (m, x, y, z, radius, len, axis = 'y', seg = 8) => cylinder(M[m], x, y, z, radius, len, { axis, seg, res: 5 });
@@ -86,12 +87,14 @@ export default async function make(row) {
     let key = Object.keys(C).find(key => same(c.color, C[key]));
     if (key === 'teal') key = 'door';
     if (!key && c.color[0] < 0.13 && c.color[1] < 0.19) key = 'roof';
+    if (key === 'roof' && c.size[1] < 0.20) key = 'roofEdge';
     const part = importComponent(c, M[key || 'trim']);
     if (key === 'roof') {
       for (let i = 0; i < part.positions.length; i += 3) {
         const n = part.normals.slice(i, i + 3), p = part.positions.slice(i, i + 3), v = i / 3;
-        part.uvs[v * 2] = (Math.abs(n[0]) > 0.2 && Math.abs(n[2]) < 0.1 ? p[2] : p[0]) / 2.3;
-        part.uvs[v * 2 + 1] = (Math.abs(n[1]) > 0.5 ? p[2] : p[1]) / 2.3;
+        const sideSlope = Math.abs(n[0]) > 0.2 && Math.abs(n[2]) < 0.1;
+        part.uvs[v * 2] = (sideSlope ? p[2] : p[0]) / 1.9;
+        part.uvs[v * 2 + 1] = (Math.abs(n[1]) > 0.5 ? (sideSlope ? p[0] : p[2]) : p[1]) / 1.9;
       }
     }
     // Window drawings keep the full, opaque, original-colour glass behind the original thin mullions.
@@ -161,6 +164,22 @@ export default async function make(row) {
   plant(right - 0.23, front + 0.62, 0.87);
   plant(left + 0.22, front + 0.42, 0.72);
 
+  if (B) {
+    // Small flower boxes rest on the original outer upper sills; the middle window stays unobstructed.
+    const upper = original.filter(c => same(c.color, C.glass) && c.center[1] > 3 && c.size[2] < 0.06).sort((a, b) => a.center[0] - b.center[0]);
+    for (const c of [upper[0], upper[2]]) {
+      const x = c.center[0], z = front + 0.22, y = 3.20;
+      for (const dx of [-0.33, 0.33]) b('metal', x + dx, y - 0.035, front + 0.14, 0.035, 0.10, 0.26);
+      soft('pot', x, y + 0.07, z, 0.93, 0.15, 0.21, 0.02);
+      b('dark', x, y + 0.15, z, 0.84, 0.012, 0.15);
+      for (let i = 0; i < 5; i++) {
+        const xx = x + (i - 2) * 0.16;
+        soft(i % 2 ? 'mintLeaf' : 'leaf', xx, y + 0.22, z, 0.22, 0.16, 0.19, 0.065);
+        tube(gelato ? 'light' : 'accent', xx + 0.03, y + 0.32, z + 0.025, 0.044, 0.06, 'y', 6);
+      }
+    }
+  }
+
   // Rear door, service light, refuse bin and bracket-mounted condenser, all within the original outline.
   const rearDoor = original.find(c => same(c.color, C.teal) && c.center[2] < back && c.size[1] > 1);
   b('stone', rearDoor.center[0], 0.045, back - 0.12, 0.81, 0.09, 0.22);
@@ -177,10 +196,30 @@ export default async function make(row) {
   }
   for (let i = 0; i < 5; i++) b('dark', acX + 0.23, acY - 0.15 + i * 0.065, back - 0.215, 0.19, 0.016, 0.01);
   tube('trim', acX + 0.46, acY - 0.24, back - 0.07, 0.025, 0.48);
+  tube('metal', acX + 0.48, (acY - 0.49 + 0.16) / 2, back - 0.043, 0.018, acY - 0.65);
   const bx = ex + 0.39;
   soft('door', bx, 0.26, back - 0.105, 0.39, 0.49, 0.18, 0.02);
   b('metal', bx, 0.51, back - 0.105, 0.43, 0.045, 0.21);
   art(bx, 0.29, back - 0.199, 0.34, 0.12, '-z', LABEL_TILES.return);
+  // Meter cabinet and cable sit to the side of the service doorway, clear of its leaf.
+  const meterX = ex - 0.52;
+  b('metal', meterX, 1.06, back - 0.065, 0.24, 0.34, 0.13);
+  tube('dark', meterX, 1.11, back - 0.138, 0.068, 0.012, 'z', 10);
+  tube('metal', meterX, 0.59, back - 0.032, 0.017, 0.60);
+  b('brass', meterX + 0.076, 0.98, back - 0.14, 0.018, 0.045, 0.018);
+
+  if (B) {
+    // Modest upper service windows animate the rear wall with the same clean source-colour glazing.
+    for (const x of [ex - 1.65, ex + 0.02]) {
+      const z = back - 0.029, y = 3.48, w = 0.99, h = 0.69;
+      b('trim', x, y, z, w + 0.12, h + 0.12, 0.058);
+      decal(M.glass, x, y, back - 0.062, w, h, '-z');
+      stamp(M.display, x, y, back - 0.065, w, h, '-z', DISPLAY_TILES.curtain, 256, 256);
+      b('trim', x, y, back - 0.079, 0.035, h, 0.026);
+      b('trim', x, y - 0.07, back - 0.079, w, 0.035, 0.026);
+      b('trim', x, y - h / 2 - 0.06, back - 0.10, w + 0.20, 0.07, 0.18);
+    }
+  }
 
   // Thin downpipes and wall straps visibly meet the retained roof gutters.
   for (const rear of [false, true]) {

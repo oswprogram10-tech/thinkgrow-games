@@ -20,7 +20,7 @@ async function bundleTextures() {
   ].map(([name, sub, c], i) => `<g transform="translate(0 ${i * 64})">
     <rect width="256" height="64" fill="${hex(c)}"/>
     <rect x="4" y="4" width="248" height="56" rx="3" fill="none" stroke="${cream}" stroke-width="1.5"/>
-    <path d="M18 26h24v14q-12 7-24 0z M42 28q14-1 9 8h-9 M23 19v-7m9 7v-9m8 9v-7" fill="${cream}" stroke="${cream}" stroke-width="2"/>
+    ${i < 2 ? `<path d="M18 26h24v14q-12 7-24 0z M42 28q14-1 9 8h-9 M23 19v-7m9 7v-9m8 9v-7" fill="${cream}" stroke="${cream}" stroke-width="2"/>` : `<path d="M14 42q-4-23 16-24h8q18 0 15 24z" fill="${cream}"/><path d="m23 22 5 12m5-14 5 12m5-10 4 11" fill="none" stroke="${hex(c)}" stroke-width="2.5"/>`}
     <text x="153" y="31" text-anchor="middle" font-size="29" fill="${cream}" font-family="WenQuanYi Zen Hei">${name}</text>
     <text x="153" y="51" text-anchor="middle" font-size="12" fill="${cream}" font-family="WenQuanYi Zen Hei">${sub}</text>
   </g>`).join('');
@@ -170,7 +170,9 @@ function door(M, origin, dir, height, width, front = false) {
     box(M.door, 0, base + height / 2, -.027, width - .12, height, .054);
     for (const s of [-1, 1]) box(M.trim, s * (width / 2 - .03), base + height / 2, .005, .06, height + .08, .085);
     box(M.trim, 0, base + height + .02, .005, width, .06, .085);
-    box(M.glass, 0, base + height * .67, .008, width - .28, height * .43, .012);
+    box(M.glass, 0, base + height * .68, .008, width - .28, height * .33, .012);
+    box(M.door, 0, base + height * .25, .013, width - .28, height * .28, .012);
+    box(M.brass, 0, base + height * .41, .022, width - .28, .015, .01);
     for (const s of [-1, 1]) box(M.brass, s * (width / 2 - .16), base + height / 2, .017, .025, height - .16, .014);
     box(M.brass, width * .28, 1.01, .035, .028, .22, .04);
     box(M.wood, 0, .145, .015, width + .1, .025, .1);
@@ -217,6 +219,10 @@ function pavementLife(M, q, bakery, expanded, index) {
   } else {
     cup(M, tx - .12, .7, tz + .03);
     jar(M, tx + .09, .7, tz - .01, M.teal, .075, .12);
+    const spout = box(M.teal, tx + .203, .77, tz - .01, .11, .045, .045);
+    transform(spout, { rotZ: 24, about: [tx + .203, .77, tz - .01] });
+    box(M.teal, tx - .04, .77, tz - .01, .026, .1, .03);
+    for (const y of [.732, .808]) box(M.teal, tx - .006, y, tz - .01, .07, .025, .03);
   }
   bench(M, cx + wallW * .31, front + .46);
   plant(M, cx + wallW / 2 - .22, front + .7, 0, expanded ? M.teal : M.clay, true);
@@ -233,7 +239,7 @@ function pavementLife(M, q, bakery, expanded, index) {
   atlas(M.utility, px, 1.6, front + .056, .22, .19, [index * 64 + 2, 2, 60, 60]);
 }
 
-function services(M, q, expanded) {
+function services(M, q, expanded, bakery) {
   const { cx, back, front, wallW, wallD, right, left } = q;
   const yTop = expanded ? 4.14 : 2.62;
   // Gutters/drains retain a light 7 cm profile and attach with visible wall clips.
@@ -265,7 +271,7 @@ function services(M, q, expanded) {
     // Upper floor keeps the same blank rear wall, with a small useful wall poster.
     face([cx + wallW * .08, 0, back], '-z', () => {
       box(M.wood, 0, 2.68, .014, .64, .68, .028);
-      atlas(M.utility, 0, 2.68, .033, .56, .6, [0, 176, 128, 80]);
+      atlas(M.utility, 0, 2.68, .033, .56, .6, [bakery ? 128 : 0, 176, 128, 80]);
     });
   }
 }
@@ -282,7 +288,7 @@ export default async function make(row) {
   mat('wall', 'Clear warm plaster', tint(wall));
   mat('trim', 'Cream joinery and cut stone', [.9473, .8714, .7084, 1]);
   mat('stone', 'Warm sandstone thresholds', tint(PALETTE.sand, .8));
-  mat('door', 'Saturated painted doors', tint(expanded ? (bakery ? PALETTE.clay : PALETTE.navy) : PALETTE.teal, expanded ? .45 : .4));
+  mat('door', 'Saturated painted doors', tint(expanded ? (bakery ? PALETTE.clay : PALETTE.navy) : PALETTE.teal, expanded ? (bakery ? .3 : .45) : [.3, .4, .34]));
   mat('glass', 'Original clean opaque jade glazing', [.3467, .624, .5583, 1]);
   mat('wood', 'Oak grain', null, 0);
   mat('roof', 'Small slate courses', null, 1);
@@ -385,6 +391,6 @@ export default async function make(row) {
   door(M, [ex, 0, doorZ], '+z', doorH, .88, true);
   light(M, [ex - .55, 0, front], '+z', 1.68);
   pavementLife(M, q, bakery, expanded, index);
-  services(M, q, expanded);
+  services(M, q, expanded, bakery);
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
