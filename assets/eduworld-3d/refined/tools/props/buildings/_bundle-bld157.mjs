@@ -166,6 +166,20 @@ function frontWalls(M, s, windowXs, windowY, windowW, windowH) {
   for (let i = 0; i <= 32; i++) marks.push(-s.w / 2 + s.w * i / 32);
   marks.sort((a, b) => a - b);
   const edges = marks.filter((x, i) => i === 0 || x - marks[i - 1] > 0.0001);
+  if (s.expanded) {
+    const quads = [], faceZ = f + 0.004, low = windowY - windowH / 2, high = windowY + windowH / 2;
+    for (let i = 0; i < edges.length - 1; i++) {
+      const x0 = edges[i], x1 = edges[i + 1], x = (x0 + x1) / 2;
+      const top0 = Math.max(2.60, profileY(s, x0) - 0.15), top1 = Math.max(2.60, profileY(s, x1) - 0.15);
+      const inWindow = windowXs.some(wx => Math.abs(x - wx) < windowW / 2 - 0.002);
+      if (inWindow) {
+        quads.push([[x0, 2.59, faceZ], [x1, 2.59, faceZ], [x1, Math.min(low, top1), faceZ], [x0, Math.min(low, top0), faceZ]]);
+        if (top0 > high && top1 > high) quads.push([[x0, high, faceZ], [x1, high, faceZ], [x1, top1, faceZ], [x0, top0, faceZ]]);
+      } else quads.push([[x0, 2.59, faceZ], [x1, 2.59, faceZ], [x1, top1, faceZ], [x0, top0, faceZ]]);
+    }
+    addMesh(M.wall, quads);
+    return { bayW, bayX, wallZ: zc };
+  }
   for (let i = 0; i < edges.length - 1; i++) {
     const x0 = edges[i], x1 = edges[i + 1], x = (x0 + x1) / 2;
     const roofLine = s.expanded ? profileY(s, x) : s.eave;
@@ -183,11 +197,13 @@ function backAndSides(M, s, windowYs = []) {
   const zBack = s.back, zFront = s.front, depth = zFront - zBack;
   if (s.expanded) {
     const pieces = 30;
+    const quads = [];
     for (let i = 0; i < pieces; i++) {
       const x0 = -s.w / 2 + s.w * i / pieces, x1 = -s.w / 2 + s.w * (i + 1) / pieces;
-      const top = profileY(s, (x0 + x1) / 2) - 0.15;
-      wallBox(M, x0, x1, 0.20, Math.max(0.22, top), zBack + 0.07, 0.14);
+      const top0 = profileY(s, x0) - 0.15, top1 = profileY(s, x1) - 0.15;
+      quads.push([[x0, 0.20, zBack], [x0, top0, zBack], [x1, top1, zBack], [x1, 0.20, zBack]]);
     }
+    addMesh(M.wall, quads);
   } else {
     box(M.wall, 0, (s.eave - 0.15 + 0.20) / 2, zBack + 0.07, s.w - 0.14, s.eave - 0.35, 0.14);
   }
@@ -261,7 +277,7 @@ function entryDoor(M, s, airport, expanded) {
 function loadingBays(M, s, bayW, bayX, airport, expanded) {
   const f = s.front;
   for (const [i, x] of [-bayX, 0, bayX].entries()) {
-    const h = 2.12, y = 1.27, panelW = bayW - 0.13;
+    const h = 1.84, y = 1.34, panelW = bayW - 0.13;
     box(M.dark, x, y, f - 0.033, bayW, h + 0.08, 0.065);
     box(M.shutter, x, y, f - 0.005, panelW, h, 0.055);
     for (const dx of [-1, 1]) box(M.primary, x + dx * (bayW / 2 - 0.02), y, f + 0.012, 0.06, h + 0.08, 0.035);
@@ -276,6 +292,19 @@ function loadingBays(M, s, bayW, bayX, airport, expanded) {
     for (const dx of [-bayW / 2 - 0.11, bayW / 2 + 0.11]) {
       box(M.dark, x + dx, 2.25, f + 0.035, 0.09, 0.15, 0.055);
       box(M.light, x + dx, 2.25, f + 0.067, 0.05, 0.08, 0.014);
+    }
+    // The originals have three separate concrete loading steps, not a shared apron.
+    const platformD = 0.44;
+    box(M.floor, x, 0.21, f + platformD / 2, bayW + 0.22, 0.42, platformD);
+    box(M.secondary, x, 0.085, f + 0.53, bayW + 0.34, 0.17, 0.18);
+    if (i === 1) {
+      // Keep the original personnel leaf inset into the centre roller shutter.
+      box(M.dark, x, 1.22, f + 0.065, 0.76, 1.72, 0.08);
+      box(M.door, x, 1.22, f + 0.105, 0.64, 1.60, 0.05);
+      for (const dx of [-0.35, 0.35]) box(M.trim, x + dx, 1.22, f + 0.127, 0.045, 1.68, 0.018);
+      box(M.trim, x, 2.07, f + 0.127, 0.74, 0.045, 0.018);
+      box(M.metal, x + 0.20, 1.18, f + 0.14, 0.03, 0.17, 0.02);
+      box(M.secondary, x, 0.54, f + 0.138, 0.40, 0.04, 0.018);
     }
     if (airport) {
       // Amber approach markings and short bumper pads distinguish the air-cargo docks.
