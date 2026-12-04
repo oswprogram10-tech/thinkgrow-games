@@ -205,7 +205,7 @@ function doorway(row, c, kind) {
     0.09, top - floor, 0.15);
   box(M.trim, x, top - 0.045, face - 0.035, 0.86, 0.09, 0.15);
   box(M.accent, x, 0.23, face - 0.035, 0.86, 0.37, 0.075);
-  box(M.glass, x, 0.995, face - 0.035, 0.83, 1.15, 0.035);
+  box(M.glass, x, 1.0125, face - 0.035, 0.86, 1.195, 0.035);
   for (const dx of [-0.255, 0, 0.255]) box(M.brass, x + dx, 0.99, face - 0.008, 0.018, 1.12, 0.014);
   box(M.brass, x + 0.30, 0.84, face + 0.017, 0.032, 0.23, 0.04);
   box(M.brass, x + 0.30, 0.95, face - 0.008, 0.06, 0.028, 0.045);
@@ -338,7 +338,7 @@ function truckLane(c) {
 
 function hydrogen(c) {
   for (const x of [-1.24, 0, 1.24]) {
-    cylinder(M.metal, x, 0.115, 1.097, 0.46, 0.07, { seg: 12, res: 10 });
+    cylinder(M.metal, x, 0.115, 1.097, 0.46, 0.08, { seg: 12, res: 10 });
     cylinder(M.accent, x, 1.891, 1.097, 0.434, 3.472, { seg: 12, res: 10 });
     for (const yy of [0.54, 2.84]) cylinder(M.trim, x, yy, 1.097, 0.445, 0.08, { seg: 12, res: 10 });
     cylinder(M.roof, x, 3.689, 1.097, 0.105, 0.124, { seg: 8, res: 10 });
@@ -385,8 +385,8 @@ function batteryRack(c) {
     box(M.trim, x, yy, z, 2.325, 0.1085, 0.93);
     for (let col = 0; col < 3; col++) for (let deep = 0; deep < 3; deep++) {
       const xx = x - 0.651 + col * 0.651, zz = z - 0.217 + deep * 0.217;
-      box(M.mint, xx, yy + 0.348, zz, 0.5115, 0.558, 0.05425);
-      for (const dx of [-0.15, 0.15]) box(M.brass, xx + dx, yy + 0.645, zz, 0.075, 0.036, 0.041);
+      box(M.mint, xx, yy + 0.33325, zz, 0.5115, 0.558, 0.05425);
+      for (const dx of [-0.15, 0.15]) box(M.brass, xx + dx, yy + 0.63025, zz, 0.075, 0.036, 0.041);
       if (deep === 2) {
         box(M.trim, xx, yy + 0.37, zz + 0.033, 0.034, 0.46, 0.014);
         sticker(15, xx, yy + 0.32, zz + 0.045, 0.37, 0.15);
