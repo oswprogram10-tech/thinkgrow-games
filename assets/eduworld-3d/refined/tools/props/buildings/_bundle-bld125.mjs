@@ -5,7 +5,7 @@ const mix = (a, b, t) => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
 const lin = (v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 const rgba = (c, k = 1) => [...c.map((v) => lin(v / 255) * k), 1];
 const hex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
-const soft = { seg: 1, res: 0.35 };
+const soft = { seg: 1, res: 1.0 };
 let textureCache;
 
 async function bundleTextures() {
@@ -96,7 +96,7 @@ function windowUnit(F, M, u, y, w, h, badgeIndex = 2) {
   for (const s of [-1, 1]) F.box(M.trim, u, y + s * (h / 2 - rail / 2), 0.075, w, rail, 0.075);
   F.box(M.frame, u, y, 0.086, 0.035, h - 0.11, 0.035);
   F.box(M.frame, u, y - 0.12, 0.086, w - 0.10, 0.026, 0.035);
-  F.box(M.stone, u, y - h / 2 - 0.075, 0.095, w + 0.18, 0.09, 0.20);
+  F.box(M.stone, u, y - h / 2 - 0.075, 0.045, w + 0.18, 0.09, 0.10);
   // Small habitat exhibits read through the window as a layered display against the glass.
   const baseY = y - h * 0.30;
   F.box(M.wood, u, baseY, 0.067, w * 0.72, 0.055, 0.055);
@@ -109,15 +109,15 @@ function windowUnit(F, M, u, y, w, h, badgeIndex = 2) {
 
 function doorUnit(F, M, width = 1.02, height = 2.18) {
   // A real, inset leaf, glazed upper panel, jambs, push rail and stone step.
-  F.box(M.trim, -width / 2 - 0.045, height / 2, 0.055, 0.085, height + 0.10, 0.12);
-  F.box(M.trim, width / 2 + 0.045, height / 2, 0.055, 0.085, height + 0.10, 0.12);
+  F.box(M.trim, -width / 2 - 0.045, height / 2 + 0.05, 0.055, 0.085, height, 0.12);
+  F.box(M.trim, width / 2 + 0.045, height / 2 + 0.05, 0.055, 0.085, height, 0.12);
   F.box(M.trim, 0, height + 0.05, 0.055, width + 0.18, 0.10, 0.12);
   F.round(M.door, 0, height / 2, -0.015, width, height, 0.085, 0.018);
   F.box(M.glass, 0, height * 0.70, 0.039, width * 0.68, height * 0.37, 0.015);
   F.box(M.frame, 0, height * 0.70, 0.052, 0.035, height * 0.36, 0.025);
   F.box(M.brass, width * 0.32, height * 0.43, 0.044, 0.035, 0.26, 0.035);
   F.box(M.brass, 0, height * 0.34, 0.047, width * 0.72, 0.045, 0.03);
-  F.box(M.stone, 0, 0.075, 0.10, width + 0.34, 0.15, 0.36);
+  F.box(M.stone, 0, 0.075, 0.02, width + 0.34, 0.15, 0.20);
   F.box(M.dark, width * 0.72, height * 0.86, 0.06, 0.10, 0.19, 0.07);
   F.round(M.light, width * 0.72, height * 0.86, 0.105, 0.065, 0.13, 0.045, 0.012);
 }
@@ -250,7 +250,7 @@ function buildA(row, M) {
   // Deep front porch, full-width original canopy, and its four square support posts.
   const canopyZ = d / 2 - 0.38, canopyY = 2.63;
   box(M.accent, 0, canopyY, canopyZ, w - 0.45, 0.15, 0.76);
-  box(M.trim, 0, canopyY - 0.095, canopyZ, w - 0.48, 0.045, 0.78);
+  box(M.trim, 0, canopyY - 0.095, canopyZ, w - 0.48, 0.045, 0.76);
   for (let i = -3; i <= 3; i++) box(i % 2 ? M.trim : M.accent, i * (w - 0.8) / 7, canopyY + 0.08, canopyZ, 0.075, 0.012, 0.66);
   for (const x of [-3.48, -1.62, 1.62, 3.48]) {
     box(M.trim, x, 1.34, canopyZ + 0.25, 0.13, 2.58, 0.13);
@@ -328,7 +328,7 @@ function buildB(row, M) {
   hipRoof(M, 0, pavilionZ, pavilionW + 0.16, pavilionD + 0.16, 4.96, h);
 
   // Full-width covered entry apron, striped soft awning fascia, and four posts as in the original.
-  const canopyZ = d / 2 - 1.02, canopyDepth = canopyZ - front + 0.10, canopyY = 3.20;
+  const canopyDepth = d / 2 - 0.12 - front, canopyY = 3.20;
   box(M.accent, 0, canopyY, (front + d / 2 - 0.10) / 2, w - 0.55, 0.17, canopyDepth);
   for (let i = -4; i <= 4; i++) box(i % 2 ? M.trim : M.accent, i * (w - 0.9) / 9, canopyY + 0.094, (front + d / 2 - 0.10) / 2, 0.085, 0.014, canopyDepth - 0.08);
   for (const x of [-3.75, -1.30, 1.30, 3.75]) {
