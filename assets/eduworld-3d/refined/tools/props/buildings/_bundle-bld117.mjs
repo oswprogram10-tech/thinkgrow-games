@@ -48,6 +48,39 @@ async function signs() {
     </svg>`, 512, 512);
 }
 
+async function windowDisplays(originalColor) {
+  const srgb = (c) => Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055));
+  const jade = '#' + originalColor.slice(0, 3).map((c) => srgb(c).toString(16).padStart(2, '0')).join('');
+  // Quiet, flat jade panes with goods drawn behind them, as required for the game's opaque glazing.
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+    <rect width="256" height="256" fill="${jade}"/>
+    <g opacity="0.73">
+      <g fill="#f2ead6"><path d="M5 5h9v109l-9 6zM114 5h9v115l-9-6z"/>
+        <path d="M24 96h30q-2 15-15 15T24 96M73 96h30q-2 15-15 15T73 96"/>
+        <ellipse cx="39" cy="96" rx="15" ry="4"/><ellipse cx="88" cy="96" rx="15" ry="4"/>
+      </g>
+      <path d="M28 95q11-5 22 0M77 95q11-5 22 0" fill="none" stroke="#ce9678" stroke-width="3"/>
+      <path d="M18 113h92" stroke="#c6b597" stroke-width="4"/>
+      <rect x="48" y="31" width="33" height="24" rx="4" fill="#a1b6b0"/>
+      <path d="M44 32h41M43 41h6m32 0h6" stroke="#f2ead6" stroke-width="3"/>
+      <rect x="61" y="25" width="7" height="5" rx="2" fill="#c6b597"/>
+      <path d="M38 60h53" stroke="#c6b597" stroke-width="3"/>
+      <g transform="translate(128 0)">
+        <path d="M5 5h20l-5 95-15 6zM104 5h19v101l-14-6z" fill="#f2ead6"/>
+        <path d="M11 5v87m6-87v87m94-87v87m6-87v87" stroke="#ded0b4" stroke-width="2"/>
+        <path d="M49 100h29l-4 16H53z" fill="#ce9678"/><path d="M64 103V72" stroke="#78b2b0" stroke-width="3"/>
+        <path d="M64 90q-19 2-19-14 16-2 19 14m0-9q18 0 18-14-15-3-18 14" fill="#78b2b0"/>
+        <path d="M33 118h63" stroke="#c6b597" stroke-width="3"/>
+      </g>
+      <g transform="translate(0 128)">
+        <path d="M8 5h8v112H8m104-112h8v112h-8" fill="#f2ead6"/>
+        <path d="M20 112h88" stroke="#c6b597" stroke-width="4"/>
+        <path d="M49 95h30l-5 16H54z" fill="#ce9678"/><path d="M64 97V64" stroke="#78b2b0" stroke-width="3"/>
+        <path d="M64 85q-23-1-20-17 17-1 20 17m0-6q20-2 20-19-19 0-20 19" fill="#78b2b0"/>
+      </g>
+    </g></svg>`, 256, 256);
+}
+
 function label(material, rect, x, y, z, w, h, facing = '+z') {
   const part = decal(material, x, y, z, w, h, facing);
   const [u, v, du, dv] = rect;
@@ -107,7 +140,9 @@ export default async function make(row) {
   const GREEN = solid('Fresh leaves', P.teal), LEAF = solid('New leaves', P.sage), CREAM = solid('Ceramic bowls', P.ivory);
   const BUTTER = solid('Door light and porridge', P.butter), PEACH = solid('Food and flowers', P.peach);
   const originalGlass = parts.find((p) => colorIs(p, 0.347, 0.624, 0.558)).sourceColor;
-  const GLASS = raw('Clean original jade glass', [...originalGlass.slice(0, 3), 0.72], 'blend');
+  const GLASS = raw('Clean opaque original jade glass', originalGlass);
+  textures.push(await windowDisplays(originalGlass));
+  const DISPLAY = tex('Opaque jade panes with drawn interior displays', 4);
   const cache = new Map();
   function originalMaterial(part) {
     if (colorIs(part, 0.863, 0.776, 0.604)) return WALL;
@@ -164,7 +199,18 @@ export default async function make(row) {
       if (q.y < 0.2) continue;
       transform(part, { move: [0, 0, shift] });
     }
-    part.material = glassParts.includes(part) ? GLASS : originalMaterial(part);
+    const isPane = glassParts.includes(part);
+    part.material = isPane ? DISPLAY : originalMaterial(part);
+    if (isPane) {
+      const side = q.w < 0.05;
+      const u = side ? 0 : q.y > 2 ? 0.5 : 0, v = side ? 0.5 : 0;
+      part.uvs = [];
+      for (let i = 0; i < part.positions.length; i += 3) {
+        const horizontal = side ? (part.box.max[2] - part.positions[i + 2]) / q.d : (part.positions[i] - part.box.min[0]) / q.w;
+        const vertical = (part.box.max[1] - part.positions[i + 1]) / q.h;
+        part.uvs.push(u + horizontal * 0.5, v + vertical * 0.5);
+      }
+    }
     if (colorIs(part, 0.122, 0.178, 0.202) || colorIs(part, 0.118, 0.172, 0.195)) {
       if (q.h > 0.2 && q.w > 1) {
         part.material = ROOF;

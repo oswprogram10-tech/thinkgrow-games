@@ -115,6 +115,8 @@ function pot(x, ground, z, scale, desert, accent = M.clay) {
 // Their flat jade backing remains the source model's opaque glazing colour.
 function specimen(x, z, desert, turn = 0, scale = 1) {
   const partsBefore = allParts().length;
+  box(M.innerPot, 0, 0.47, 0.013, 0.66, 0.06, 0.023);
+  for (const sx of [-1, 1]) box(M.innerLeaf, sx * 0.26, 0.325, 0.014, 0.035, 0.29, 0.018);
   box(M.innerPot, 0, 0.64, 0.012, 0.33, 0.28, 0.018);
   box(M.innerLeaf, 0, 1.05, 0.017, 0.035, 0.6, 0.012);
   if (desert) {
@@ -125,9 +127,10 @@ function specimen(x, z, desert, turn = 0, scale = 1) {
     for (let j = 0; j < 4; j++) leaf((j % 2 ? 1 : -1) * 0.16, 1.02 + j * 0.13, 0.023, 0.22, 0.48, j % 2 ? -47 : 47, M.innerLeaf);
   }
   for (const p of allParts().slice(partsBefore)) {
-    if (scale !== 1) {
-      for (let i = 0; i < p.positions.length; i++) p.positions[i] *= scale;
-      p.box = { min: p.box.min.map(v => v * scale), max: p.box.max.map(v => v * scale) };
+    for (let i = 0; i < p.positions.length; i += 3) {
+      p.positions[i] *= scale;
+      p.positions[i + 1] = 0.18 + (p.positions[i + 1] - 0.18) * scale;
+      p.positions[i + 2] *= scale * 0.30;
     }
     transform(p, { rotY: turn, move: [x, 0, z] });
   }
@@ -236,6 +239,17 @@ export default async function make(row) {
   box(M.fascia, 0, eave - 0.018, (front + roofFront) / 2, W - 0.06, 0.036, roofFront - front + 0.004);
   box(M.fascia, 0, eave - 0.018, (-D / 2 + back) / 2, W - 0.06, 0.036, back + D / 2);
   for (let j = 0; j < 8; j++) archRib(M.frame, W / 2 - 0.1, rise, eave, -D / 2 + 0.1 + (roofFront + D / 2 - 0.2) * j / 7);
+  // Collection vents enrich the original solid curved fascia without
+  // changing its outline: A has horizontal slats, B has vertical slats.
+  for (const sx of [-1, 1]) {
+    const x = sx * W * 0.235, z = roofFront;
+    box(M.frame, x, 3.10, z + 0.018, 0.60, 0.27, 0.034);
+    box(M.accent, x, 3.10, z + 0.039, 0.51, 0.19, 0.008);
+    for (let j = 0; j < (expanded ? 4 : 3); j++) {
+      if (expanded) box(M.frame, x - 0.18 + j * 0.12, 3.10, z + 0.048, 0.022, 0.19, 0.012);
+      else box(M.frame, x, 3.04 + j * 0.06, z + 0.048, 0.51, 0.018, 0.012);
+    }
+  }
 
   // Door face is at the actual entrance, not the catalog depth midpoint.
   const dz = E.z, dh = 1.72, dy = 0.18 + dh / 2;

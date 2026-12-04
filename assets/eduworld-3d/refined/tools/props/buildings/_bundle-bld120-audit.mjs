@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 export const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/bld120';
 export const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -87,26 +89,48 @@ function components() {
   }
 }
 
-function audit() {
+async function audit() {
+  let sharedTextureHashes;
   for (const row of rows()) {
     const file = row.path.split('/').pop(), glb = readGlb(`${REFINED}/${file}`), j = glb.json;
     let points = 0;
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     for (const mesh of j.meshes) for (const p of mesh.primitives) {
-      const a = j.accessors[p.attributes.POSITION];
+      const a = j.accessors[p.attributes.POSITION], P = accessor(glb, p.attributes.POSITION);
       points += a.count;
-      for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], a.min[k]); max[k] = Math.max(max[k], a.max[k]); }
+      for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) {
+        min[k] = Math.min(min[k], P[i + k]); max[k] = Math.max(max[k], P[i + k]);
+      }
     }
     const got = [max[0] - min[0], max[2] - min[2], max[1] - min[1]], expected = [row.w, row.d, row.h];
     const exact = got.every((value, k) => Math.abs(value - expected[k]) < 0.00002);
     const centred = Math.abs(min[0] + max[0]) < 0.00002 && Math.abs(min[2] + max[2]) < 0.00002;
     const grounded = Math.abs(min[1]) < 0.00002, textures = j.textures?.length || 0;
+    const textureDetails = [];
+    for (const image of j.images || []) {
+      const view = j.bufferViews[image.bufferView], data = glb.bin.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength);
+      const metadata = await sharp(data).metadata();
+      textureDetails.push({ width: metadata.width, height: metadata.height, hash: createHash('sha256').update(data).digest('hex').slice(0, 16) });
+    }
+    const hashes = textureDetails.map(t => t.hash).join(',');
+    sharedTextureHashes ??= hashes;
+    const sharedTextures = hashes === sharedTextureHashes;
+    const textureSizesOK = textureDetails.every((t, i) => t.width <= (i === 0 ? 512 : 256) && t.height <= (i === 0 ? 512 : 256));
+    const manifest = JSON.parse(readFileSync(`${REFINED}/manifest/building-${row.short}.json`, 'utf8'))[row.id];
+    const manifestOK = manifest?.file === file && manifest?.path === row.path && manifest?.role === 'building';
+    const doorPositions = j.meshes.flatMap(mesh => mesh.primitives.filter(p => j.materials[p.material].name === 'Collection doors and brackets').flatMap(p => accessor(glb, p.attributes.POSITION)));
+    let entranceOK = true;
+    for (const x of [row.entrance.x - 0.47, row.entrance.x + 0.47]) for (const y of [0.18, 1.88]) {
+      let found = false;
+      for (let i = 0; i < doorPositions.length; i += 3) if (Math.abs(doorPositions[i] - x) < 0.00002 && Math.abs(doorPositions[i + 1] - y) < 0.00002 && Math.abs(doorPositions[i + 2] - row.entrance.z) < 0.00002) found = true;
+      entranceOK &&= found;
+    }
     const summary = { short: row.short, KB: +(glb.bytes / 1024).toFixed(2), points, textures,
       size: `${got.map(n => n.toFixed(4)).join(' x ')} (catalog ${expected.join(' x ')}), floor at ${min[1].toFixed(4)}`,
-      min, max, exact, centred, grounded,
-      glass: j.materials.filter(m => /glass|glazing/i.test(m.name)).map(m => ({ name: m.name, color: m.pbrMetallicRoughness.baseColorFactor, alpha: m.alphaMode || 'OPAQUE' })) };
+      min, max, exact, centred, grounded, entranceOK, manifestOK, sharedTextures, textureSizesOK, textureDetails,
+      glass: j.materials.filter(m => /Original.*glass/i.test(m.name)).map(m => ({ name: m.name, color: m.pbrMetallicRoughness.baseColorFactor, alpha: m.alphaMode || 'OPAQUE' })) };
     console.log(JSON.stringify(summary));
-    if (points > 10000 || glb.bytes > 450 * 1024 || textures > 6 || !exact || !centred || !grounded) process.exitCode = 1;
+    if (points > 10000 || glb.bytes > 450 * 1024 || textures > 6 || !exact || !centred || !grounded || !entranceOK || !manifestOK || !sharedTextures || !textureSizesOK) process.exitCode = 1;
   }
 }
 
@@ -114,5 +138,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === 'inspect') inspect();
   else if (process.argv[2] === 'profile') profile();
   else if (process.argv[2] === 'components') components();
-  else audit();
+  else await audit();
 }
