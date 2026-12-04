@@ -75,26 +75,26 @@ function hipRoof(material, edgeMaterial, cx, cz, w, d, eaveY, peakY) {
 
 function materialsFor(scheme) {
   const materials = [], M = {};
-  const color = (name, c) => { M[name] = materials.length; materials.push({ name, color: rgba(c) }); };
-  color('sun-warmed plaster', scheme.wall);
-  color('ivory window trim', [247, 230, 196]);
-  color('sandstone plinth', [196, 175, 135]);
-  color('dark slate roof', [101, 119, 124]);
-  color('slate roof fascia', [62, 80, 87]);
-  color('shop awning', scheme.canopy);
-  color('awning edge', [239, 206, 157]);
-  color('deep painted door', scheme.door);
-  color('flat blue glass', scheme.glass);
-  color('warm wood', [160, 116, 76]);
-  color('dark metal', [72, 91, 97]);
-  color('lamp glow', [255, 222, 132]);
-  color('terracotta pot', [183, 116, 82]);
-  color('leaf green', [86, 140, 82]);
-  color('leaf light', [144, 175, 91]);
-  color('bench wood', [151, 111, 76]);
-  color('recycling blue', [88, 145, 160]);
-  color('waste green', [122, 153, 93]);
-  color('sign board', scheme.sign);
+  const color = (key, name, c) => { M[key] = materials.length; materials.push({ name, color: rgba(c) }); };
+  color('wall', 'sun-warmed plaster', scheme.wall);
+  color('trim', 'ivory window trim', [247, 230, 196]);
+  color('base', 'sandstone plinth', [196, 175, 135]);
+  color('roof', 'dark slate roof', [65, 80, 85]);
+  color('roofEdge', 'slate roof fascia', [62, 80, 87]);
+  color('awning', 'shop awning', scheme.canopy);
+  color('awningEdge', 'awning edge', [239, 206, 157]);
+  color('door', 'deep painted door', scheme.door);
+  color('glass', 'flat blue glass', scheme.glass);
+  color('wood', 'warm wood', [160, 116, 76]);
+  color('metal', 'dark metal', [72, 91, 97]);
+  color('lamp', 'lamp glow', [255, 222, 132]);
+  color('pot', 'terracotta pot', [183, 116, 82]);
+  color('leaf', 'leaf green', [86, 140, 82]);
+  color('leaf2', 'leaf light', [144, 175, 91]);
+  color('bench', 'bench wood', [151, 111, 76]);
+  color('recycle', 'recycling blue', [88, 145, 160]);
+  color('waste', 'waste green', [122, 153, 93]);
+  color('sign', 'sign board', scheme.sign);
   return { materials, M };
 }
 
@@ -207,7 +207,7 @@ function backDoor(M, x, wallBack, expanded) {
   box(M.trim, x, 1.04, face, w + 0.16, h + 0.12, 0.09);
   box(M.door, x, h / 2 + 0.025, wallBack - 0.065, w, h, 0.07);
   box(M.wood, x, 1.38, wallBack - 0.105, w - 0.14, 0.78, 0.018);
-  box(M.metal, x + 0.27, 1.0, wallBack - 0.112, 0.035, 0.23, 0.035);
+  box(M.metal, x + 0.27, 1.0, wallBack - 0.095, 0.035, 0.23, 0.035);
   const stepDepth = 0.16;
   box(M.base, x, 0.065, wallBack - stepDepth / 2 + 0.04, 1.12, 0.13, stepDepth);
   box(M.metal, x + 0.61, 2.04, wallBack - 0.035, 0.12, 0.18, 0.08);
@@ -222,11 +222,11 @@ function signAndCanopy(M, row, ex, wallZ, canopyY, expanded, name, sub, scheme) 
     for (const side of [-1, 1]) {
       const px = side * (row.w / 2 - 0.12), h = canopyY - 0.09;
       box(M.wood, px, h / 2, row.d / 2 - 0.055, 0.085, h, 0.085);
-      box(M.metal, px, canopyY - 0.12, row.d / 2 - 0.055, 0.12, 0.045, 0.12);
+      box(M.metal, px, canopyY - 0.12, row.d / 2 - 0.055, 0.12, 0.045, 0.11);
     }
   }
-  const signX = ex, signY = expanded ? 2.92 : 2.56, signZ = row.d / 2 - 0.075;
-  const sw = Math.min(1.62, row.w * 0.31), sh = expanded ? 0.48 : 0.43;
+  const signX = ex, signY = expanded ? 2.92 : 2.77, signZ = row.d / 2 - 0.06;
+  const sw = Math.min(1.62, row.w * 0.31), sh = 0.56;
   box(M.sign, signX, signY, signZ, sw, sh, 0.11);
   decal(M.signPrint, signX, signY, signZ + 0.058, sw - 0.08, sh - 0.075, '+z');
   for (const side of [-1, 1]) {
@@ -305,7 +305,8 @@ async function storefront(row, kind) {
   for (const side of [-1, 1]) frontWindow(M, ex + side * lowerOffset, lowerY, displayW, 1.06, wallFront, true);
   if (expanded) {
     const upperY = 3.62, upperW = 1.05;
-    for (const u of [-2.25, 0, 2.25]) frontWindow(M, ex + u, upperY, upperW, 1.0, wallFront, false, true);
+    const upperOffset = Math.min(2.25, w / 2 - upperW / 2 - 0.09 - Math.abs(ex));
+    for (const u of [-upperOffset, 0, upperOffset]) frontWindow(M, ex + u, upperY, upperW, 1.0, wallFront, false, true);
   }
   for (const side of [-1, 1]) {
     const face = side > 0 ? wallRight : wallLeft;
