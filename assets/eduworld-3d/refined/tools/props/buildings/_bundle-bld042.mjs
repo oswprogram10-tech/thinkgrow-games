@@ -10,6 +10,7 @@ const linear = (c) => c.map((v) => {
 const rgba = (c) => [...linear(c), 1];
 const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 const P = PALETTE;
+const roofColor = P.teal.map((v, i) => v * 0.60 + P.navy[i] * 0.40);
 const M = { wall: 0, inside: 1, trim: 2, roof: 3, accent: 4, dark: 5, glass: 6,
   brass: 7, yellow: 8, ground: 9, wood: 10, metal: 11, sign: 12, label: 13,
   mint: 14, leaf: 15, pot: 16, light: 17, blue: 18, peach: 19 };
@@ -17,10 +18,10 @@ const M = { wall: 0, inside: 1, trim: 2, roof: 3, accent: 4, dark: 5, glass: 6,
 const CONFIG = [
   { cx: 0.2201, back: -2.445, front: 2.155, width: 7.2, depth: 4.6,
     roofFront: -0.237, flat: true, accent: P.teal, name: '전기버스 상부급속충전소', code: '12-1',
-    table: [-2.4584, 0.0275], cabinet: [2.6751, 0.384], windowSpacing: 1.656 },
+    table: [-2.4583, 0.0275], cabinet: [2.6751, 0.384], windowSpacing: 1.656 },
   { cx: -0.0893, back: -2.61873, front: 1.48127, width: 9.6, depth: 4.1,
     roofFront: -0.65073, flat: false, accent: P.navy, name: '화물차 메가와트 충전소', code: '12-2',
-    table: [3.18445, -0.0975], cabinet: [-0.0893, 1.9995], windowSpacing: 2.208 },
+    table: [3.1843, -0.0975], cabinet: [-0.0893, 1.9995], windowSpacing: 2.208 },
   { cx: 0, back: -2.445, front: 2.155, width: 7.2, depth: 4.6,
     roofFront: -0.237, flat: true, accent: P.teal, name: '수소버스 차고 충전장', code: '12-3',
     windowSpacing: 1.656 },
@@ -36,7 +37,7 @@ async function textures() {
     <rect x="3" y="3" width="506" height="58" rx="5" fill="none" stroke="${hex(c.accent)}" stroke-width="5"/>
     <circle cx="30" cy="32" r="19" fill="${hex(c.accent)}"/>
     <path d="M31 16 22 34H30L26 48 40 28H32Z" fill="${hex(P.ivory)}"/>
-    <text x="278" y="42" text-anchor="middle" font-family="WenQuanYi Zen Hei,sans-serif" font-size="27" fill="${hex(P.navy)}">${c.name}</text></g>`).join('');
+    <text x="278" y="42" text-anchor="middle" font-family="WenQuanYi Zen Hei,sans-serif" font-size="28" font-weight="bold" fill="${hex(P.navy)}">${c.name}</text></g>`).join('');
   const words = ['충전중', '정상', '운영실', '출입', '수소', '진단', '재활용', '주의',
     '12-1', '12-2', '12-3', '12-4', '600 kW', 'MCS', 'H₂', '배터리'];
   const labels = words.map((word, i) => {
@@ -90,6 +91,9 @@ function barrel(c) {
   // Same 12-panel elliptical profile as the originals, with a real thin underside.
   const positions = [], normals = [], uvs = [], indices = [];
   const quad = (v, n) => {
+    const a = v[1].map((q, k) => q - v[0][k]), b = v[2].map((q, k) => q - v[0][k]);
+    const cross = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    if (cross.reduce((sum, q, k) => sum + q * n[k], 0) < 0) v.reverse();
     const k = positions.length / 3;
     positions.push(...v.flat()); normals.push(...n, ...n, ...n, ...n);
     uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
@@ -159,8 +163,8 @@ function side(c, left, kind) {
     box(M.trim, x, top + 0.025, (a + b) / 2, 0.20, 0.05, b - a);
   }
   // A protected low plinth and clean exposed cut edge, without a front facade.
-  box(M.accent, x, 0.20, c.front - 0.12, 0.19, 0.16, 0.24);
-  box(M.trim, x, 1.65, c.front + 0.006, 0.19, 2.94, 0.024);
+  box(M.accent, x, 0.20, c.front - 0.12, 0.18, 0.16, 0.24);
+  box(M.trim, x, 1.65, c.front + 0.006, 0.18, 2.94, 0.024);
 }
 
 function roof(c, kind) {
@@ -168,7 +172,7 @@ function roof(c, kind) {
     box(M.roof, c.cx, 3.195, (c.back + c.roofFront) / 2, c.width + 0.18, 0.15, 2.208, { res: 1 });
     box(M.mint, c.cx, 3.495, -1.341, 3.24, 0.45, 1.656);
     soft(M.trim, c.cx, 3.78, -1.341, 3.60, 0.12, 1.876, 0.02);
-    nameplate(kind, c.cx, 3.49, -0.491, 3.02, 0.36);
+    nameplate(kind, c.cx, 3.49, -0.491, 3.14, 0.39);
     for (const sx of [-1, 1]) {
       const x = c.cx + sx * 2.63;
       box(M.metal, x, 3.39, -1.46, 0.36, 0.24, 0.36);
@@ -183,6 +187,9 @@ function roof(c, kind) {
   // Lights are fixed to the existing roof underside, facing into the open room.
   for (const sx of [-1, 1]) {
     const x = c.cx + sx * c.width * 0.25, y = c.flat ? 3.105 : 3.52;
+    if (!c.flat) for (const dx of [-0.33, 0.33]) {
+      box(M.metal, x + dx, 3.565, (c.back + c.roofFront) / 2, 0.045, 0.085, 0.07);
+    }
     box(M.metal, x, y, (c.back + c.roofFront) / 2, 0.90, 0.065, 0.18);
     box(M.light, x, y - 0.038, (c.back + c.roofFront) / 2, 0.79, 0.018, 0.13);
   }
@@ -203,10 +210,10 @@ function doorway(row, c, kind) {
   box(M.brass, x + 0.30, 0.84, face + 0.017, 0.032, 0.23, 0.04);
   box(M.brass, x + 0.30, 0.95, face - 0.008, 0.06, 0.028, 0.045);
   const canopyFront = Math.min(row.d / 2 - 0.012, face + 0.26);
-  box(M.roof, x, 1.765, canopyFront - 0.25, 1.35, 0.10, 0.50);
+  box(M.roof, x, 1.75, canopyFront - 0.25, 1.35, 0.10, 0.50);
   // Cream edging gives the original solid canopy a striped awning valance.
   for (let j = 0; j < 7; j++) box(j % 2 ? M.trim : M.accent,
-    x - 0.58 + j * 0.193, 1.715, canopyFront - 0.015, 0.19, 0.12, 0.035);
+    x - 0.58 + j * 0.193, 1.70, canopyFront - 0.015, 0.19, 0.12, 0.035);
   const stepFront = Math.min(row.d / 2, face + 0.30), stepBack = face - 0.25;
   box(M.ground, x, floor / 2, (stepFront + stepBack) / 2, 1.50, floor, stepFront - stepBack);
   box(M.yellow, x, 0.049, stepFront - 0.055, 1.18, 0.012, 0.04);
@@ -257,10 +264,11 @@ function utilities(row, c, kind) {
   box(M.accent, px, 0.97, c.back - 0.075, 0.34, 0.43, 0.15);
   sticker(7, px, 0.97, c.back - 0.158, 0.23, 0.27, '-z');
   const bx = row.entrance.x - 0.86, bz = Math.min(c.front + 0.15, row.d / 2 - 0.23);
-  soft(M.accent, bx, 0.345, bz, 0.31, 0.45, 0.31);
-  box(M.roof, bx, 0.59, bz, 0.35, 0.055, 0.35);
-  box(M.dark, bx, 0.595, bz + 0.08, 0.20, 0.025, 0.07);
-  sticker(6, bx, 0.37, bz + 0.162, 0.24, 0.21);
+  const binFloor = bz + 0.175 > c.front ? 0.04 : 0.12;
+  soft(M.accent, bx, binFloor + 0.225, bz, 0.31, 0.45, 0.31);
+  box(M.roof, bx, binFloor + 0.47, bz, 0.35, 0.055, 0.35);
+  box(M.dark, bx, binFloor + 0.475, bz + 0.08, 0.20, 0.025, 0.07);
+  sticker(6, bx, binFloor + 0.25, bz + 0.162, 0.24, 0.21);
   const plantX = kind === 0 ? 0.68 : kind === 1 ? 4.13 : kind === 2 ? 3.06 : -0.88;
   plant(plantX, kind === 3 ? -1.81 : c.front - 0.37);
   if (kind === 0) bench(-0.13, -1.79, 1.08);
@@ -271,7 +279,7 @@ function utilities(row, c, kind) {
 
 function platform(c, kind) {
   const [x, z] = c.table;
-  box(M.trim, x, 0.6355, z, 3.41, 0.341, 1.86);
+  box(M.trim, x, 0.6355, z, 3.41, 0.341, kind === 3 ? 1.82 : 1.86);
   for (const sx of [-1, 1]) box(M.roof, x + sx * 1.395, 0.2325, z, 0.233, 0.465, 1.395);
   // Preserve both original contact rails and their 108 mm diameter.
   for (const sz of [-1, 1]) {
@@ -283,7 +291,7 @@ function platform(c, kind) {
   for (const sx of [-1, 1]) box(M.yellow, x + sx * 1.49, 0.832, z, 0.045, 0.014, 1.67);
   box(M.roof, x, 1.705, z, 0.22, 0.09, 1.60);
   box(M.brass, x, 1.763, z, 0.34, 0.035, 0.48);
-  sticker(kind === 3 ? 5 : kind === 1 ? 13 : 12, x, 0.64, z + 0.938, 0.40, 0.20);
+  sticker(kind === 3 ? 5 : kind === 1 ? 13 : 12, x, 0.64, z + (kind === 3 ? 0.918 : 0.938), 0.40, 0.20);
   // The original platform stays visually separate from the rail/support assembly.
 }
 
@@ -299,13 +307,21 @@ function chargeCabinet(c, kind) {
   box(M.dark, x - 0.37, 1.68, z + 0.628, 0.63, 0.25, 0.022);
   sticker(0, x - 0.37, 1.68, z + 0.644, 0.57, 0.20);
   for (let i = 0; i < 3; i++) box(i === 0 ? M.mint : M.yellow, x + 0.18 + i * 0.16, 1.68, z + 0.651, 0.075, 0.075, 0.03);
-  const points = [[x + 0.91, 1.12, z + 0.02], [x + 1.09, 0.94, z + 0.16],
+  const points = kind === 0 ? [[x + 0.74, 1.12, z + 0.64], [x + 0.86, 0.94, z + 0.76],
+    [x + 0.86, 0.53, z + 0.88], [x + 0.77, 0.24, z + 0.95], [x + 0.64, 0.24, z + 0.95],
+    [x + 0.60, 0.63, z + 0.84]] : [[x + 0.91, 1.12, z + 0.02], [x + 1.09, 0.94, z + 0.16],
     [x + 1.15, 0.53, z + 0.44], [x + 1.08, 0.24, z + 0.66], [x + 0.91, 0.24, z + 0.75],
     [x + 0.84, 0.63, z + 0.62]];
   cable(points, M.roof, 0.054);
-  soft(M.dark, x + 0.84, 0.78, z + 0.62, 0.14, 0.32, 0.14);
-  box(M.yellow, x + 0.84, 0.82, z + 0.698, 0.09, 0.12, 0.025);
+  const handleX = x + (kind === 0 ? 0.60 : 0.84), handleZ = z + (kind === 0 ? 0.84 : 0.62);
+  soft(M.dark, handleX, 0.78, handleZ, 0.14, 0.32, 0.14);
+  box(M.yellow, handleX, 0.82, handleZ + 0.078, 0.09, 0.12, 0.025);
   sticker(kind === 0 ? 12 : 13, x + 0.71, 0.24, z + 0.721, 0.24, 0.21);
+  // Visible insulated feed follows the rear wall before reaching the contact rail.
+  const [tx, tz] = c.table, routeZ = c.back + 0.37;
+  cable([[x, 1.86, z - 0.38], [x, 2.69, z - 0.38], [x, 2.69, routeZ],
+    [tx, 2.69, routeZ], [tx, 2.69, tz], [tx, 1.78, tz]], M.roof, 0.033);
+  for (const xx of [x, tx]) box(M.metal, xx, 2.69, c.back + 0.27, 0.13, 0.13, 0.23);
 }
 
 function truckLane(c) {
@@ -323,8 +339,8 @@ function truckLane(c) {
 function hydrogen(c) {
   for (const x of [-1.24, 0, 1.24]) {
     cylinder(M.metal, x, 0.115, 1.097, 0.46, 0.07, { seg: 12, res: 10 });
-    cylinder(M.mint, x, 1.891, 1.097, 0.434, 3.472, { seg: 12, res: 10 });
-    for (const yy of [0.54, 2.84]) cylinder(M.accent, x, yy, 1.097, 0.445, 0.08, { seg: 12, res: 10 });
+    cylinder(M.accent, x, 1.891, 1.097, 0.434, 3.472, { seg: 12, res: 10 });
+    for (const yy of [0.54, 2.84]) cylinder(M.trim, x, yy, 1.097, 0.445, 0.08, { seg: 12, res: 10 });
     cylinder(M.roof, x, 3.689, 1.097, 0.105, 0.124, { seg: 8, res: 10 });
     sticker(14, x, 2.32, 1.537, 0.30, 0.38);
     sticker(7, x, 1.39, 1.537, 0.24, 0.28);
@@ -333,17 +349,36 @@ function hydrogen(c) {
   pipe(M.metal, [-1.24, 0.30, 0.53], [1.24, 0.30, 0.53], 0.038);
   pipe(M.metal, [1.24, 0.30, 0.53], [2.325, 0.30, 0.53], 0.038);
   pipe(M.metal, [2.325, 0.30, 0.53], [2.325, 0.30, 1.407], 0.038);
+  box(M.metal, 2.325, 0.1375, 1.717, 0.67, 0.035, 0.67);
   soft(M.trim, 2.325, 1.1235, 1.717, 0.62, 1.937, 0.62, 0.025);
   box(M.roof, 2.325, 1.67, 2.036, 0.45, 0.39, 0.025);
   sticker(1, 2.325, 1.67, 2.055, 0.37, 0.29);
   sticker(4, 2.325, 1.10, 2.035, 0.34, 0.22);
+  cylinder(M.roof, 2.325, 1.35, 2.046, 0.105, 0.022, { axis: 'z', seg: 10, res: 10 });
+  cylinder(M.trim, 2.325, 1.35, 2.061, 0.077, 0.012, { axis: 'z', seg: 10, res: 10 });
+  pipe(M.brass, [2.325, 1.35, 2.075], [2.365, 1.40, 2.075], 0.010, 6);
   cable([[2.59, 1.95, 1.83], [2.76, 1.73, 1.97], [2.79, 0.87, 2.13],
     [2.63, 0.65, 2.30], [2.45, 0.76, 2.25], [2.49, 1.32, 2.04]], M.roof, 0.047);
   box(M.dark, 2.49, 1.40, 2.04, 0.12, 0.26, 0.12);
 }
 
+function floorMarkings(c, kind) {
+  const x = kind === 0 ? 0.54 : kind === 1 ? 1.32 : kind === 2 ? -2.55 : 0.23;
+  const z0 = c.back + 0.65, z1 = kind === 3 ? 0.75 : c.front - 0.22;
+  for (const sx of [-1, 1]) box(M.yellow, x + sx * 0.48, 0.123, (z0 + z1) / 2, 0.045, 0.006, z1 - z0);
+  for (let i = 0; i < 3; i++) box(M.trim, x, 0.123, z1 - 0.32 - i * 0.19, 0.62, 0.006, 0.075);
+  if (kind === 2) {
+    // A low, open protection rail leaves the tank silhouettes and labels visible.
+    for (const xx of [-1.80, 1.80]) {
+      pipe(M.yellow, [xx, 0.12, 1.82], [xx, 0.51, 1.82], 0.045);
+      cylinder(M.metal, xx, 0.145, 1.82, 0.105, 0.05, { seg: 8, res: 10 });
+    }
+    pipe(M.yellow, [-1.80, 0.51, 1.82], [1.80, 0.51, 1.82], 0.045);
+  }
+}
+
 function batteryRack(c) {
-  const x = -2.531, z = -0.471;
+  const x = -2.53085, z = -0.471;
   for (const dx of [-1.1625, 1.1625]) box(M.roof, x + dx, 1.395, z, 0.1085, 2.79, 0.93);
   for (let level = 0; level < 3; level++) {
     const yy = 0.287 + level * 0.93;
@@ -360,12 +395,12 @@ function batteryRack(c) {
     box(M.roof, x, yy + 0.08, z + 0.48, 2.325, 0.07, 0.045);
   }
   // The original separate diagnostic plinth, tall controller, and circular tester.
-  box(M.roof, 2.603, 0.31, -0.1145, 2.17, 0.62, 1.705);
+  box(M.roof, 2.553, 0.31, -0.1145, 1.97, 0.62, 1.705);
   box(M.trim, 1.9055, 1.4725, -0.114, 0.465, 1.705, 1.24);
-  box(M.accent, 3.0675, 1.124, -0.1145, 1.085, 1.008, 1.007);
-  cylinder(M.roof, 3.0675, 1.24, 0.4285, 0.341, 0.093, { axis: 'z', seg: 16, inner: 0.26, res: 10 });
-  cylinder(M.trim, 3.0675, 1.24, 0.483, 0.235, 0.015, { axis: 'z', seg: 12, res: 10 });
-  pipe(M.brass, [3.0675, 1.24, 0.499], [3.17, 1.38, 0.499], 0.017, 6);
+  box(M.accent, 2.9875, 1.124, -0.1145, 1.085, 1.008, 1.007);
+  cylinder(M.roof, 2.9875, 1.24, 0.4285, 0.341, 0.093, { axis: 'z', seg: 16, res: 10 });
+  cylinder(M.trim, 2.9875, 1.24, 0.483, 0.235, 0.015, { axis: 'z', seg: 12, res: 10 });
+  pipe(M.brass, [2.9875, 1.24, 0.499], [3.09, 1.38, 0.499], 0.017, 6);
   box(M.dark, 1.9055, 1.94, 0.514, 0.34, 0.26, 0.018);
   sticker(5, 1.9055, 1.94, 0.529, 0.30, 0.21);
   for (let j = 0; j < 3; j++) box(j === 0 ? M.mint : M.yellow, 1.81 + j * 0.09, 1.64, 0.526, 0.055, 0.055, 0.026);
@@ -386,12 +421,13 @@ export default async function makeFacility(row, kind) {
   if (kind === 1) truckLane(c);
   if (kind === 2) hydrogen(c);
   if (kind === 3) { platform(c, kind); batteryRack(c); }
+  floorMarkings(c, kind);
   utilities(row, c, kind);
   const materials = [
     { name: 'Clean cream render', color: rgba(P.cream) },
     { name: 'Light interior enamel', color: rgba(P.ivory) },
     { name: 'Ivory frames and canopy edges', color: rgba(P.ivory) },
-    { name: 'Original teal roof and structural tubes', color: rgba(P.teal) },
+    { name: 'Blue teal roof and structural tubes', color: rgba(roofColor) },
     { name: 'Facility accent', color: rgba(c.accent) },
     { name: 'Controls and rubber', color: rgba(P.charcoal) },
     { name: 'Original clean opaque jade glazing', color: [0.347, 0.624, 0.558, 1] },
@@ -409,5 +445,5 @@ export default async function makeFacility(row, kind) {
     { name: 'Sky office folders', color: rgba(P.sky) },
     { name: 'Peach office folders', color: rgba(P.peach) },
   ];
-  return { materials, textures: await textures() };
+  return { materials, textures: await textures(), bake: { strength: 0.15 } };
 }

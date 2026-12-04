@@ -102,10 +102,21 @@ function shell(row, id, M) {
   const roofFront = back + sd * 0.48, roofZ = back + sd * 0.24;
   box(M.floor, cx, 0.06, (back + front) / 2, sw, 0.12, sd, { uv: 1.2 });
   // Only the original three walls. There is no front wall or replacement facade.
-  box(M.render, cx, 1.62, back + 0.09, sw, 3, 0.18);
+  // Preserve the back wall while opening its three original window reveals.
+  const rearSpan = (x0, x1, y0, y1) => {
+    box(M.render, (x0 + x1) / 2, (y0 + y1) / 2, back + 0.09, x1 - x0, y1 - y0, 0.18);
+    box(M.inside, (x0 + x1) / 2, (y0 + y1) / 2, back + 0.182, x1 - x0, y1 - y0, 0.004);
+  };
+  rearSpan(left, right, 0.12, 1.715);
+  rearSpan(left, right, 2.315, 3.12);
+  let edge = left;
+  for (const dx of [-sw * 0.23, 0, sw * 0.23]) {
+    rearSpan(edge, cx + dx - 0.35, 1.715, 2.315);
+    edge = cx + dx + 0.35;
+  }
+  rearSpan(edge, right, 1.715, 2.315);
   for (const x of [left + 0.09, right - 0.09]) box(M.render, x, 1.62, back + sd / 2, 0.18, 3, sd);
   // Separate inner finish and the low masonry plinth, inset into the existing walls.
-  box(M.inside, cx, 1.73, back + 0.182, sw - 0.36, 2.76, 0.004);
   for (const [x, sign] of [[left, -1], [right, 1]]) {
     box(M.brick, x + sign * 0.002, 0.265, back + sd / 2, 0.009, 0.28, sd - 0.04, { uv: 1.3 });
     box(M.trim, x - sign * 0.09, 1.64, front - 0.022, 0.18, 2.96, 0.044);
@@ -166,19 +177,22 @@ function rearWindow(M, x, back) {
   box(M.trim, x, 2.015, back - 0.143, 0.035, 0.6, 0.024);
   box(M.trim, x, 1.9675, back - 0.143, 0.7, 0.035, 0.024);
   box(M.trim, x, 1.645, back - 0.13, 0.92, 0.07, 0.19);
-  // A shallow curtain return and books tucked between the pane and inner reveal.
-  box(M.inside, x - 0.305, 2.02, back - 0.138, 0.035, 0.53, 0.012);
-  box(M.inside, x + 0.305, 2.02, back - 0.138, 0.035, 0.53, 0.012);
+  // Curtains and books genuinely sit behind the original opaque glass. They are
+  // also visible from the open bay; nothing is drawn on the clean outer pane.
+  for (const dx of [-0.305, 0.305]) box(M.inside, x + dx, 2.02, back + 0.015, 0.07, 0.53, 0.055);
+  box(M.trim, x, 1.69, back + 0.08, 0.92, 0.05, 0.27);
+  for (let i = 0; i < 3; i++) box([M.accent, M.blush, M.navy][i], x - 0.19 + i * 0.06,
+    1.805 + i % 2 * 0.025, back + 0.08, 0.05, 0.18 + i % 2 * 0.05, 0.13);
 }
 
 function entrance(row, id, M, S) {
   const x = row.entrance.x;
   // In 386–388 the catalog navigation anchor is 75 mm outside the bounding box.
   // Its doorway faces +z at the footprint edge, on the anchor's exact x axis.
-  const face = Math.min(row.entrance.z, row.d / 2 - 0.065);
+  const face = Math.min(row.entrance.z, row.d / 2 - 0.002);
   const baseZ = face - 0.11;
   box(M.floor, x, 0.0225, Math.min(face - 0.2, row.d / 2 - 0.275), 1.5, 0.045, 0.55, { uv: 1.2 });
-  box(M.trim, x, 0.087, baseZ, 1.16, 0.085, 0.31);
+  box(M.trim, x, 0.087, Math.min(baseZ, row.d / 2 - 0.155), 1.16, 0.085, 0.31);
   // Keep the original 1.62 m door portal and slim awning, with a real frame ring.
   for (const side of [-1, 1]) box(M.trim, x + side * 0.465, 0.845, face - 0.08, 0.08, 1.55, 0.08);
   box(M.trim, x, 1.58, face - 0.08, 1.01, 0.08, 0.08);
@@ -187,17 +201,21 @@ function entrance(row, id, M, S) {
   box(M.accent, x, 0.32, face - 0.036, 0.69, 0.29, 0.018);
   for (const dx of [-0.255, 0, 0.255]) box(M.brass, x + dx, 0.8, face - 0.027, 0.018, 1.3, 0.012);
   rod(M.brass, [x + 0.245, 0.64, face - 0.016], [x + 0.245, 0.93, face - 0.016], 0.014);
-  for (const y of [0.66, 0.91]) rod(M.brass, [x + 0.245, y, face - 0.035], [x + 0.245, y, face + 0.014], 0.008);
+  for (const y of [0.66, 0.91]) rod(M.brass, [x + 0.245, y, face - 0.035], [x + 0.245, y, face - 0.016], 0.008);
   cell(M.labels, x - 0.12, 1.13, face - 0.025, 0.27, 0.21, 11);
-  box(M.roof, x, 1.75, face - 0.16, 1.35, 0.1, 0.5);
-  box(M.accent, x, 1.695, face + 0.077, 1.35, 0.035, 0.026);
+  const awningFront = Math.min(face + 0.05, row.d / 2 - 0.002);
+  box(M.roof, x, 1.75, awningFront - 0.25, 1.35, 0.1, 0.5);
+  box(M.accent, x, 1.695, awningFront - 0.013, 1.35, 0.035, 0.026);
+  for (let i = 0; i < 7; i++) {
+    box(i % 2 ? M.trim : M.accent, x - 0.57 + i * 0.19, 1.803, awningFront - 0.25, 0.09, 0.006, 0.48);
+  }
   // Awning brackets fasten to the original door posts rather than floating.
   for (const side of [-1, 1]) {
     box(M.roof, x + side * 0.465, 1.64, face - 0.08, 0.055, 0.12, 0.055);
-    rod(M.roof, [x + side * 0.465, 1.46, face - 0.065], [x + side * 0.465, 1.7, face + 0.06], 0.018);
+    rod(M.roof, [x + side * 0.465, 1.46, face - 0.065], [x + side * 0.465, 1.7, awningFront - 0.025], 0.018);
   }
-  box(M.roof, x - 0.465, 1.27, face + 0.002, 0.1, 0.17, 0.06);
-  box(M.light, x - 0.465, 1.27, face + 0.038, 0.075, 0.12, 0.018);
+  box(M.roof, x - 0.465, 1.27, face - 0.045, 0.1, 0.17, 0.06);
+  box(M.light, x - 0.465, 1.27, face - 0.009, 0.075, 0.12, 0.012);
   cell(M.labels, x + 0.465, 1.27, face - 0.035, 0.135, 0.14, id - 385);
   // Side-by-side planters and recycling box sit clear of the doorway.
   plant(M, x - 0.79, Math.min(face - 0.17, row.d / 2 - 0.19), 0, 0.84);
@@ -218,7 +236,7 @@ function plant(M, x, z, bottom = 0.12, scale = 1) {
   }
 }
 function bin(M, x, z) {
-  soft(M.accent, x, 0.25, z, 0.32, 0.46, 0.3, 0.025);
+  soft(M.accent, x, 0.24, z, 0.32, 0.48, 0.3, 0.025);
   box(M.roof, x, 0.492, z, 0.34, 0.045, 0.33);
   box(M.dark, x, 0.445, z + 0.153, 0.2, 0.07, 0.009);
   cell(M.labels, x, 0.27, z + 0.156, 0.24, 0.2, 8);
@@ -249,14 +267,15 @@ function utilities(row, id, M, S) {
   box(M.roof, cx + 1.05, 1.42, back + 0.25, 0.56, 0.76, 0.14);
   cell(M.labels, cx + 1.05, 1.42, back + 0.325, 0.39, 0.39, 9);
   rod(M.steel, [cx + 1.05, 1.82, back + 0.25], [cx + 1.05, 2.9, back + 0.25], 0.018);
-  // Rear bench and small sill pots provide an inhabited view from the street.
-  // Stay behind the floor line, within the original back-window projection.
+  // Small sill pots fit within the original back-window projection.
   for (const dx of [-S.sw * 0.23, S.sw * 0.23]) {
     const px = cx + dx + 0.19;
     cyl(M.clay, px, 1.745, back - 0.143, 0.055, 0.13, 'y', 8);
     box(M.leaf, px, 1.84, back - 0.143, 0.12, 0.09, 0.07);
   }
   bench(M, cx + 0.42, back + 0.56, 1.15);
+  box(M.trim, cx - 0.08, 0.6125, back + 0.56, 0.22, 0.07, 0.28);
+  box(M.blush, cx - 0.07, 0.6585, back + 0.56, 0.24, 0.022, 0.29);
   // Interior safety cupboard and a separate extinguisher on its own wall bracket.
   box(M.accent, left + 0.31, 0.63, back + 0.44, 0.25, 1.02, 0.55);
   for (const y of [0.47, 0.72, 0.97]) box(M.trim, left + 0.31, y, back + 0.724, 0.22, 0.025, 0.025);
@@ -320,9 +339,9 @@ function isolation(M) {
   boundsBox(M.render, [1.28025, 0.124, -1.10645], [3.60525, 1.984, -0.98245]);
   boundsBox(M.wood, [1.74525, 1.116, -0.64145], [3.14025, 1.2555, 0.41255]);
   for (const x of [1.88475, 3.00075]) box(M.roof, x, 0.62, -0.11445, 0.1085, 0.992, 0.837);
-  monitor(M, 2.44275, 1.381, -0.39345, 1.1625, 0.6975);
+  monitor(M, 2.44275, 1.378, -0.39345, 1.1625, 0.5905);
   box(M.dark, 2.44275, 1.27, 0.1, 0.64, 0.025, 0.22);
-  box(M.sky ?? M.accent, 3.35, 0.45, 0.2, 0.3, 0.65, 0.38);
+  box(M.accent, 3.35, 0.45, 0.2, 0.3, 0.65, 0.38);
   // Original raised front isolation mat, emergency shower and cylindrical vessel.
   boundsBox(M.roof, [-1.1749, 0, 1.38595], [1.1501, 0.3875, 3.09095]);
   boundsBox(M.mint, [-1.0974, 0.3875, 1.46345], [1.0726, 0.5115, 3.01345]);
@@ -335,15 +354,24 @@ function isolation(M) {
   box(M.warning, -0.2, 2.055, showerZ, 0.16, 0.06, 0.035);
   tank(M, 1.3826, showerZ, 0.3875, 1.736, 0.5115, [0.6975]);
   // The large front table and its separate rails remain in their original places.
-  boundsBox(M.trim, [0.7378, 0.465, 1.30845], [4.1478, 0.806, 3.16845]);
-  for (const x of [1.0478, 3.8378]) box(M.roof, x, 0.2325, showerZ, 0.2325, 0.465, 1.395);
+  // Four slab pieces leave a real service cutout around the separate vessel.
+  boundsBox(M.trim, [0.7378, 0.465, 1.30845], [0.94, 0.806, 3.16245]);
+  boundsBox(M.trim, [1.83, 0.465, 1.30845], [4.1478, 0.806, 3.16245]);
+  boundsBox(M.trim, [0.94, 0.465, 1.30845], [1.83, 0.806, 1.79]);
+  boundsBox(M.trim, [0.94, 0.465, 2.69], [1.83, 0.806, 3.16245]);
+  box(M.trim, 2.4428, 0.79, 3.16545, 3.41, 0.032, 0.006);
+  box(M.trim, 2.4428, 0.481, 3.16545, 3.41, 0.032, 0.006);
+  for (const [lo, hi] of [[1.54095, 1.7], [2.78, 2.93595]]) {
+    box(M.roof, 1.0478, 0.2325, (lo + hi) / 2, 0.2325, 0.465, hi - lo);
+  }
+  box(M.roof, 3.8378, 0.2325, showerZ, 0.2325, 0.465, 1.395);
   for (const z of [1.38595, 3.09095]) {
     cyl(M.roof, 2.4428, 1.705, z, 0.05425, 2.79, 'x', 12);
     for (const x of [1.11, 3.77]) rod(M.steel, [x, 0.806, z], [x, 1.65, z], 0.026);
   }
-  // Keep the vessel visible above the table; the original table intersects its base.
+  // Keep the vessel and its gauge readable above the service cutout.
   gauge(M, 1.3826, 1.21, showerZ + 0.395, 0.11);
-  cell(M.labels, 3.22, 0.635, 3.173, 0.52, 0.22, 15);
+  cell(M.labels, 3.22, 0.635, 3.16645, 0.52, 0.22, 15);
 }
 
 function gasStation(M) {
@@ -357,9 +385,10 @@ function gasStation(M) {
   }
   for (const y of [0.4185, 0.806, 1.1935, 1.5035]) box(M.trim, 2.3963, y, 1.035, 1.705, 0.062, 0.124);
   // The original external delivery pipe is retained, now with joints and a nozzle.
-  rod(M.roof, [3.56, 0.23, 1.18], [3.56, 1.13, 0.39], 0.09, 12);
-  cyl(M.roof, 3.7953, 0.239, 0.44, 0.089, 0.178, 'x', 12);
-  rod(M.steel, [3.3263, 1.08, 0.384], [3.78, 1.08, 0.384], 0.055, 10);
+  rod(M.roof, [3.7953, 0.239, 1.12], [3.5, 1.13, 0.39], 0.078, 12);
+  cyl(M.roof, 3.7953, 0.239, 1.12, 0.089, 0.178, 'x', 12);
+  rod(M.steel, [3.3263, 1.08, 0.384], [3.5, 1.13, 0.39], 0.055, 10);
+  box(M.steel, 3.7953, 0.078, 1.12, 0.13, 0.156, 0.13);
   gauge(M, 2.92, 1.69, 1.023, 0.1);
   soft(M.trim, 1.82, 1.67, 1.033, 0.44, 0.26, 0.045, 0.012);
   cell(M.labels, 1.82, 1.67, 1.06, 0.4, 0.22, 5);
@@ -384,7 +413,7 @@ function workbench(M, x, z) {
   for (const dx of [-0.98425, 0.87575]) box(M.roof, x + dx, 0.618, z, 0.1085, 0.996, 0.837);
   box(M.roof, x, 0.38, z - 0.36, 1.86, 0.045, 0.045);
   // The monitor and the original containers stay individually readable.
-  monitor(M, x, 1.381, z - 0.36, 1.085, 0.93);
+  monitor(M, x, 1.378, z - 0.36, 1.085, 0.823);
   for (const dx of [-0.6975, 0, 0.6975]) {
     cyl(M.accent, x + dx, 1.457, z, 0.1395, 0.372, 'y', 10);
     cyl(M.trim, x + dx, 1.652, z, 0.145, 0.018, 'y', 10);
@@ -460,5 +489,5 @@ export async function makeBuilding(row, id) {
   if (id === 386) gasStation(M);
   if (id === 387) vehicleInspection(M);
   if (id === 388) motorbikeInspection(M);
-  return { materials, textures };
+  return { materials, textures, bake: { strength: 0.15 } };
 }

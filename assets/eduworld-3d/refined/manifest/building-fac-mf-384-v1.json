@@ -1,0 +1,8 @@
+{
+ "model:ew3d-fac-mf-384-v1": {
+  "file": "ew3d-fac-mf-384-v1.glb",
+  "refines": "e6729e1bf6b0a7794f493033f633c68b992c21cbafcc2a9386304742e5457db7",
+  "role": "building",
+  "path": "assets/library/buildings/facility-expansion-20261027/transport/ew3d-fac-mf-384-v1.glb"
+ }
+}
