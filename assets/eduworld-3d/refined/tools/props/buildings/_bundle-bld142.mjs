@@ -7,7 +7,8 @@ import { PALETTE as P, drawing, roofTexture, brickTexture, woodTexture } from '.
 const PASS = 2;
 const linear = c => [...c.map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }), 1];
 const M = { wall:0, trim:1, roof:2, accent:3, stone:4, glass:5, metal:6, wood:7, leaf:8, pot:9,
-  white:10, dark:11, brass:12, brick:13, signs:14, room:15, light:16, clear:17, peach:18, blue:19, membrane:20 };
+  white:10, dark:11, brass:12, brick:13, signs:14, room:15, light:16, clear:17, peach:18, blue:19, membrane:20,
+  drum:21, doorLeaf:22 };
 const CONFIG = {
   '10-a': { w:8.5, d:5.76, z:-.3125, top:3.38, wall:'cream', roof:'teal', accent:'teal', number:'142-1' },
   '10-b': { w:9.16, d:5.4968, z:-1.857, top:3.68, wall:'mint', roof:'navy', accent:'navy', number:'142-2',
@@ -129,7 +130,7 @@ function lamp(f,x,y) {
 function door(x,z,{repository,round=false}={}) {
   const f=frame(x,0,z), h=round?1.72:1.94, w=round?.94:.86, y=.18+h/2;
   f.box(M.trim,0,y,.035,w+.19,h+.14,.15);
-  f.box(M.accent,0,y,.12,w,h,.07);
+  f.box(M.doorLeaf,0,y,.12,w,h,.07);
   f.box(M.glass,0,y+.28,.158,w-.20,.70,.012);
   for(const u of [-.25,.25]) f.box(M.wood,u*w,y-.40,.164,.036,.63,.018);
   f.box(M.brass,w*.33,y-.09,.21,.035,.32,.045);
@@ -321,6 +322,8 @@ export default async function make(row) {
     {name:'Archive boxes and blossoms',color:linear(P.peach)},
     {name:'Equipment blue',color:linear(P.sky)},
     {name:'Flat roof membrane',color:linear(P[c.roof])},
+    {name:'Cream entrance drum',color:linear([234,214,168])},
+    {name:'Dark door leaf',color:linear(P[c.accent].map(v=>Math.round(v*.55)))},
   ];
 
   // Original narrow plinth, no plaza or enlarged site slab.
@@ -348,7 +351,7 @@ export default async function make(row) {
   let doorZ=front+.055;
   if(c.round) {
     const r=1.818288,z=1.683856;
-    cylinder(M.trim,0,1.485,z,r,2.65,{seg:24,res:5});
+    cylinder(M.drum,0,1.485,z,r,2.65,{seg:24,res:5});
     dome(0,2.81,z,r+.12,.75);
     cylinder(M.roof,0,2.815,z,r+.12,.045,{seg:24,res:5});
     doorZ=row.entrance.z-.155;
