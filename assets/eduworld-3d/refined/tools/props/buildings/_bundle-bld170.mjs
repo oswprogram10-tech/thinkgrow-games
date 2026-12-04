@@ -293,7 +293,7 @@ async function make(row, family) {
   const benchX = Math.min(bodyWidth / 2 - 0.72, row.w / 2 - 1.0);
   planter(m, -sideX, nearFront, 0.95);
   bench(m, benchX, nearFront + 0.05, 0.8);
-  recyclingBin(m, sideX, farFront);
+  recyclingBin(m, sideX, nearFront);
 
   for (const x of [-bodyWidth / 2 + 0.20, bodyWidth / 2 - 0.20]) {
     box(m.trim, x, Math.min(1.62, (b.max[1] - 0.3) / 2), front + 0.018, 0.07, Math.min(2.55, b.max[1] - 0.55), 0.035);

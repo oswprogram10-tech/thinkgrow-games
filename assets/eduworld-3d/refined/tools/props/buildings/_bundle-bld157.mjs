@@ -493,8 +493,9 @@ export default async function make(row) {
     w: row.w, d: row.d, h: row.h, airport, expanded, entrance,
     front: entrance.z, back: -row.d / 2 + 0.08,
     roofBack: -row.d / 2, roofFront: expanded ? entrance.z - 0.013 : row.d / 2,
+    roofPeak: expanded ? row.h : row.h - 0.06,
     eave: expanded ? row.h - 1.10 : row.h - 0.62,
-    rise: expanded ? 0 : 0.62,
+    rise: expanded ? 0 : 0.56,
     ridgeX: row.w / 2 - 0.80, ridgeZ: row.d / 2 - 0.90,
   };
 
