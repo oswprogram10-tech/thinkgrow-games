@@ -5,7 +5,7 @@ const C = {
   pharma: {
     kind: 0, wall: PALETTE.sand, inside: PALETTE.ivory, roof: PALETTE.teal,
     roofLine: PALETTE.navy, machine: PALETTE.mint, machine2: PALETTE.teal,
-    highlight: PALETTE.butter, carton: PALETTE.sand, paper: PALETTE.cream,
+    highlight: PALETTE.butter, carton: PALETTE.brass, paper: PALETTE.cream,
     trim: PALETTE.ivory, address: 2, rackX: 0.04, rackZ: -0.445,
     machineX: 2.68, machineZ: -0.22, roofCX: 0.04, roofWidthInset: 0.20,
     roofFrontInset: 3.401, roofBackInset: 0.224, roofUnitXs: [-1.68, 0.04, 1.75],
@@ -13,9 +13,9 @@ const C = {
     entryDeckX: 0.04, entryDeckZOffset: 0.0945, entryDeckW: 2.48, entryDeckD: 2.01,
   },
   device: {
-    kind: 1, wall: PALETTE.cream, inside: PALETTE.ivory, roof: PALETTE.sky,
-    roofLine: PALETTE.navy, machine: PALETTE.lilac, machine2: PALETTE.sky,
-    highlight: PALETTE.peach, carton: PALETTE.butter, paper: PALETTE.ivory,
+    kind: 1, wall: PALETTE.cream, inside: PALETTE.ivory, roof: PALETTE.navy,
+    roofLine: PALETTE.teal, machine: PALETTE.lilac, machine2: PALETTE.sky,
+    highlight: PALETTE.peach, carton: PALETTE.clay, paper: PALETTE.ivory,
     trim: PALETTE.white, address: 3, rackX: -0.01, rackZ: -0.445,
     machineX: 2.30, machineZ: -0.23, roofCX: -0.01, roofWidthInset: 0.426,
     roofFrontInset: 3.09, roofBackInset: 0.226, roofUnitXs: [-1.51, -0.01, 1.49],
@@ -203,11 +203,11 @@ function entrance(row, c, config) {
   B(M.trim, x, 1.80, z - 0.035, 1.07, 0.08, 0.11);
 
   // Roof fascia sign: a small textured board touches the front edge, leaving the workshop open below.
-  const panelRight = row.entrance.x - 0.53, sx = (c.left + panelRight) / 2;
-  const sy = 2.51, signW = Math.min(0.84, panelRight - c.left - 0.12), signH = 0.42;
+  const sx = x, sy = 2.50, signW = 1.82, signH = 0.42;
   B(M.roofLine, sx, sy, c.front + 0.035, signW + 0.10, signH + 0.08, 0.07);
   B(M.trim, sx, sy, c.front + 0.076, signW, signH, 0.012);
   atlas(config.kind, sx, sy, c.front + 0.084, signW - 0.03, signH - 0.03);
+  for (const dx of [-0.80, 0.80]) B(M.metal, sx + dx, 2.17, c.front + 0.045, 0.035, 0.22, 0.045);
 
   // Short striped rain canopy over the original entry door, with fixed brackets and a warm light.
   const canopyY = 2.04, canopyZ = z + 0.39, canopyW = 1.36, canopyD = 0.64;

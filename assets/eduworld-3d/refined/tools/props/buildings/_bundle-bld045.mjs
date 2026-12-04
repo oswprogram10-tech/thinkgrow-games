@@ -217,9 +217,16 @@ export default async function make(row, type) {
   A([0,(type-403)*64,512,64],cx,3.32,bz+2.273,4.28,.37);
   for (const x of [cx-2.10,cx+2.10]) C('steel',x,3.32,bz+2.28,.018,.012,'z');
 
-  // The catalog entrance is the approach marker, .446 m ahead of the source
-  // door. Keeping that offset also accommodates the two markers outside the box.
-  const dx = row.entrance.x, dz = row.entrance.z-.446;
+  // Preserve the source's small entrance bay, but align it with the catalog
+  // marker wherever possible. 404/405 have markers 75 mm OUTSIDE their exact
+  // depth; those entries end at the footprint and retain a recessed door.
+  const dx = row.entrance.x, dz = Math.min(row.entrance.z,row.d/2-.10);
+  const canopyZ = Math.min(dz+.085,row.d/2-.255);
+  const returnEnd=dz-.052, returnLength=returnEnd-front;
+  if (returnLength>0) {
+    B('wall',dx,.05,(front+returnEnd)/2,1.01,.10,returnLength);
+    for (const s of [-1,1]) B('frame',dx+s*.46,.91,(front+returnEnd)/2,.09,1.62,returnLength);
+  }
   B('frame',dx,.91,dz-.052,1.01,1.62,.08);
   R('accent',dx,.90,dz+.003,.85,1.50,.06,.012);
   for (const x of [dx-.255,dx,dx+.255]) B('wood',x,.90,dz+.04,.018,1.30,.012);
@@ -227,11 +234,11 @@ export default async function make(row, type) {
   B('frame',dx,1.30,dz+.053,.025,.36,.012);
   B('steel',dx+.25,.85,dz+.074,.035,.26,.045);
   const landingFront = Math.min(row.d/2,row.entrance.z-.005);
-  B('wall',dx,.0225,(dz-.14+landingFront)/2,1.50,.045,landingFront-(dz-.14));
+  B('wall',dx,.0225,(front+landingFront)/2,1.50,.045,landingFront-front);
   B('frame',dx,.072,dz-.015,1.16,.054,.26);
   B('frame',dx,.125,dz-.005,.85,.052,.095);
-  R('accent',dx,1.93,dz+.085,1.35,.10,.50,.018);
-  for (let i=0;i<6;i++) B('trim',dx-.56+i*.225,1.936,dz+.085,.11,.103,.48);
+  R('accent',dx,1.93,canopyZ,1.35,.10,.50,.018);
+  for (let i=0;i<6;i++) B('trim',dx-.56+i*.225,1.936,canopyZ,.11,.103,.48);
   B('steel',dx,1.77,dz-.04,.12,.22,.07);
   R('lamp',dx,1.79,dz+.025,.16,.11,.075,.018);
   B('frame',dx+.58,1.36,dz-.052,.28,.44,.08);
