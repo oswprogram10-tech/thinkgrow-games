@@ -172,7 +172,7 @@ function windowAt(M, side, xFace, y, z, w, h) {
   // millimetres proud of its backing, with the separate painted frame outside it.
   const out = 0.035, frame = M.trim;
   box(M.dark, xFace + side * 0.012, y, z, 0.035, h + 0.12, w + 0.12);
-  decal(M.glass, xFace + side * 0.039, y, z, w * 0.95, h * 0.95, side > 0 ? '+x' : '-x');
+  decal(M.glass, xFace + side * 0.039, y, z, w + 0.05, h + 0.05, side > 0 ? '+x' : '-x');
   box(frame, xFace + side * out, y - h / 2 - 0.045, z, 0.055, 0.055, w + 0.11);
   box(frame, xFace + side * out, y + h / 2 + 0.045, z, 0.055, 0.055, w + 0.11);
   for (const s of [-1, 1]) box(frame, xFace + side * out, y, z + s * (w / 2 + 0.045), 0.055, h + 0.055, 0.055);
@@ -181,12 +181,12 @@ function windowAt(M, side, xFace, y, z, w, h) {
 }
 
 function rearWindow(M, zFace, x, y, w, h) {
-  box(M.dark, x, y, zFace + 0.016, w + 0.12, h + 0.12, 0.025);
-  decal(M.glass, x, y, zFace - 0.004, w * 0.95, h * 0.94, '-z');
-  for (const xx of [-1, 1]) box(M.trim, x + xx * (w / 2 + 0.045), y, zFace - 0.028, 0.055, h + 0.06, 0.035);
-  for (const yy of [-1, 1]) box(M.trim, x, y + yy * (h / 2 + 0.045), zFace - 0.028, w + 0.11, 0.055, 0.035);
-  box(M.trim, x, y, zFace - 0.032, 0.04, h * 0.90, 0.028);
-  box(M.steel, x, y - h / 2 - 0.09, zFace - 0.028, w + 0.18, 0.06, 0.07);
+  box(M.dark, x, y, zFace - 0.012, w + 0.12, h + 0.12, 0.04);
+  decal(M.glass, x, y, zFace - 0.036, w + 0.05, h + 0.05, '-z');
+  for (const xx of [-1, 1]) box(M.trim, x + xx * (w / 2 + 0.045), y, zFace - 0.038, 0.055, h + 0.06, 0.05);
+  for (const yy of [-1, 1]) box(M.trim, x, y + yy * (h / 2 + 0.045), zFace - 0.038, w + 0.11, 0.055, 0.05);
+  box(M.trim, x, y, zFace - 0.044, 0.04, h + 0.05, 0.028);
+  box(M.steel, x, y - h / 2 - 0.09, zFace - 0.035, w + 0.18, 0.06, 0.10);
 }
 
 function makeMaterials(look) {
@@ -286,6 +286,10 @@ function airframeTrolley(M, x, z) {
   box(M.accent2, x, 1.12, z - 0.10, 0.72, 0.30, 0.18);
   box(M.dark, x, 1.31, z - 0.10, 0.44, 0.06, 0.17);
   for (const p of allParts().slice(start)) transform(p, { move: [0, 0.06, 0] });
+  // A wing inspection jig distinguishes the airframe shop from the engine bay.
+  extrudedPolygon(M.trim, [[x - 1.00, 1.40, z - 0.35], [x + 1.00, 1.40, z - 0.35],
+    [x + 0.78, 1.40, z + 0.20], [x - 0.78, 1.40, z + 0.20]], [0, 0.06, 0]);
+  box(M.accent2, x, 1.465, z - 0.22, 1.78, 0.012, 0.035);
 }
 
 function engineStand(M, x, z) {
@@ -347,8 +351,28 @@ function interior(M, row, type, isB, center, coreLeft, coreRight, frontZ, rearZ,
     box(M.dark, x, 1.56, benchZ - 0.38, 1.35, 0.72, 0.045);
     for (let i = 0; i < 6; i++) box(M.steel, x - 0.55 + i * 0.22, 1.57, benchZ - 0.345, 0.035, 0.45, 0.025);
   }
-  if (type === '02') airframeTrolley(M, center - 0.25, frontZ - 3.25);
-  else engineStand(M, center + 0.85, frontZ - 3.20);
+  if (type === '02') airframeTrolley(M, center + 1.65, frontZ - 1.65);
+  else engineStand(M, center + 1.65, frontZ - 1.80);
+  serviceDesk(M, coreLeft + 1.30, frontZ - 1.85);
+}
+
+function serviceDesk(M, x, z) {
+  box(M.wood, x, 1.02, z, 1.04, 0.08, 0.56);
+  for (const dx of [-0.42, 0.42]) for (const dz of [-0.19, 0.19])
+    box(M.steel, x + dx, 0.59, z + dz, 0.045, 0.82, 0.045);
+  box(M.steel, x + 0.10, 1.10, z - 0.06, 0.19, 0.08, 0.16);
+  box(M.dark, x + 0.10, 1.31, z - 0.06, 0.44, 0.31, 0.065);
+  decal(M.glass, x + 0.10, 1.31, z - 0.023, 0.36, 0.23, '+z');
+  box(M.light, x + 0.01, 1.32, z - 0.018, 0.12, 0.018, 0.005);
+  box(M.light, x + 0.06, 1.26, z - 0.018, 0.22, 0.018, 0.005);
+  box(M.steel, x + 0.10, 1.07, z + 0.15, 0.36, 0.018, 0.13);
+  box(M.accent2, x - 0.32, 1.13, z, 0.19, 0.14, 0.23);
+  box(M.light, x - 0.32, 1.205, z, 0.14, 0.012, 0.17);
+  for (const dx of [-0.13, 0.13]) for (const dz of [-0.12, 0.12])
+    box(M.steel, x + dx, 0.40, z + 0.48 + dz, 0.035, 0.44, 0.035);
+  roundedBox(M.accent, x, 0.64, z + 0.48, 0.36, 0.06, 0.34, 0.025, { seg: 1, res: 10 });
+  for (const dx of [-0.14, 0.14]) box(M.steel, x + dx, 0.82, z + 0.61, 0.025, 0.35, 0.025);
+  box(M.accent, x, 0.94, z + 0.61, 0.34, 0.16, 0.035);
 }
 
 function gableRibs(M, w, roof) {
@@ -396,11 +420,12 @@ function exteriorUtilities(M, row, isB, coreLeft, coreRight, roofAt) {
   // Rear mounting fits between the original wall and its roof overhang.
   // The earlier large side unit was almost completely buried in the side wall.
   const acX = isB ? row.entrance.x : 3.35, wallZ = isB ? -row.entrance.z + 0.06 : -D / 2 + 0.18;
-  box(M.trim, acX, 1.02, wallZ - 0.075, 0.86, 0.60, 0.14);
-  cylinder(M.dark, acX - 0.15, 1.02, wallZ - 0.153, 0.20, 0.018, { axis: 'z', seg: 12, res: 1 });
-  cylinder(M.steel, acX - 0.15, 1.02, wallZ - 0.167, 0.065, 0.018, { axis: 'z', seg: 8, res: 1 });
-  for (let i = 0; i < 4; i++) box(M.steel, acX + 0.26, 0.84 + i * 0.105, wallZ - 0.151, 0.18, 0.025, 0.012);
-  for (const x of [acX - 0.28, acX + 0.28]) box(M.steel, x, 0.69, wallZ - 0.065, 0.055, 0.06, 0.16);
+  const acY = isB ? 2.0 : 1.02;
+  box(M.trim, acX, acY, wallZ - 0.075, 0.86, 0.60, 0.14);
+  cylinder(M.dark, acX - 0.15, acY, wallZ - 0.153, 0.20, 0.018, { axis: 'z', seg: 12, res: 1 });
+  cylinder(M.steel, acX - 0.15, acY, wallZ - 0.167, 0.065, 0.018, { axis: 'z', seg: 8, res: 1 });
+  for (let i = 0; i < 4; i++) box(M.steel, acX + 0.26, acY - 0.18 + i * 0.105, wallZ - 0.151, 0.18, 0.025, 0.012);
+  for (const x of [acX - 0.28, acX + 0.28]) box(M.steel, x, acY - 0.33, wallZ - 0.065, 0.055, 0.06, 0.16);
 
   const ventXs = isB ? [coreLeft + 0.70, coreRight - 0.70] : [-2.35, 2.35];
   const ventZ = isB ? -1.30 : -2.30;
@@ -426,15 +451,33 @@ function outsideLife(M, row, isB, index) {
   // A small steel bicycle hoop sits beside the approach, entirely within the site.
   const rackX = isB ? -row.w / 2 + 2.00 : ex + 2.95;
   const rackZ = isB ? row.d / 2 - 0.79 : ez - 0.55;
-  const start = allParts().length;
-  for (const dx of [-0.30, 0.30]) box(M.steel, rackX + dx, 0.22, rackZ, 0.045, 0.42, 0.045);
-  box(M.steel, rackX, 0.43, rackZ, 0.64, 0.045, 0.045);
-  // A colored wheel and frame make the small rack read as a lived-in workplace.
-  for (const dx of [-0.38, 0.38]) cylinder(M.dark, rackX + dx, 0.38, rackZ + 0.12, 0.18, 0.035, { axis: 'x', seg: 10, res: 0.2 });
-  box(M.accent, rackX, 0.67, rackZ + 0.12, 0.50, 0.04, 0.04);
-  box(M.accent2, rackX - 0.10, 0.78, rackZ + 0.12, 0.05, 0.25, 0.04);
-  if (index === 1) box(M.trim, rackX, 0.90, rackZ + 0.12, 0.08, 0.035, 0.24);
-  for (const p of allParts().slice(start)) transform(p, { move: [0, 0.17, 0] });
+  bicycle(M, rackX, rackZ);
+}
+
+function beam(M, a, b, width = 0.025) {
+  const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, z = (a[2] + b[2]) / 2;
+  const part = box(M, x, y, z, Math.hypot(b[0] - a[0], b[1] - a[1]), width, width);
+  transform(part, { rotZ: Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI, about: [x, y, z] });
+}
+
+function bicycle(M, x, z) {
+  for (const dx of [-0.30, 0.30]) box(M.steel, x + dx, 0.39, z, 0.045, 0.42, 0.045);
+  box(M.steel, x, 0.60, z, 0.64, 0.045, 0.045);
+  const wheelY = 0.38, frameZ = z + 0.12;
+  for (const dx of [-0.34, 0.34]) {
+    cylinder(M.rubber, x + dx, wheelY, frameZ, 0.20, 0.035, { axis: 'z', seg: 10, res: 1 });
+    cylinder(M.steel, x + dx, wheelY, frameZ + 0.021, 0.148, 0.012, { axis: 'z', seg: 10, res: 1 });
+    cylinder(M.dark, x + dx, wheelY, frameZ + 0.030, 0.052, 0.012, { axis: 'z', seg: 8, res: 1 });
+  }
+  const rear = [x - 0.34, wheelY, frameZ + 0.04], front = [x + 0.34, wheelY, frameZ + 0.04];
+  const crank = [x - 0.02, wheelY + 0.02, frameZ + 0.04], saddle = [x - 0.15, 0.69, frameZ + 0.04];
+  const head = [x + 0.21, 0.70, frameZ + 0.04];
+  for (const [a, b] of [[rear, saddle], [saddle, crank], [rear, crank], [saddle, head], [head, crank], [head, front]]) beam(M.accent, a, b);
+  beam(M.steel, saddle, [saddle[0], 0.76, saddle[2]]);
+  box(M.dark, saddle[0], 0.78, saddle[2], 0.18, 0.045, 0.11);
+  beam(M.steel, head, [head[0] + 0.03, 0.81, head[2]]);
+  box(M.steel, head[0] + 0.03, 0.81, head[2], 0.04, 0.025, 0.24);
+  box(M.trim, head[0] + 0.05, 0.75, head[2] + 0.035, 0.05, 0.05, 0.035);
 }
 
 function addWindowsAndFurnishings(M, row, isB, coreLeft, coreRight, rearZ) {

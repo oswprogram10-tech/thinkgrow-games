@@ -353,16 +353,18 @@ export async function makeTerminal(row, variant) {
   pedestrianDoor(e.x, e.z, 0.70, true);
   pedestrianDoor(secondDoorX, frontFace + 0.16, 0.66, false);
 
-  // Korean nameboard: A hangs from the long front eave; B sits on its arched gable wall.
-  const signY = A ? wallTop - 0.47 : wallTop + 0.40;
+  // Korean nameboard hangs from the front eave; B's taller brackets follow the barrel arch.
+  const signY = A ? wallTop - 0.47 : wallTop + 0.36;
   const signW = W * 0.57;
-  const signZ = A ? roofFront - 0.06 : frontFace + 0.06;
+  const signZ = roofFront - 0.06;
   b('sign', 0, signY, signZ, signW, 0.64, 0.12);
   stamp(M.art, 0, signY, signZ + 0.062, signW - 0.13, 0.53, '+z', [0, 0, 512, 128]);
-  if (A) {
-    const hangerH = Math.max(0.08, wallTop - signY - 0.27);
-    for (const x of [-1, 1]) b('steel', x * signW * 0.42, signY + 0.32 + hangerH / 2,
-      roofFront - 0.075, 0.04, hangerH, 0.10);
+  for (const side of [-1, 1]) {
+    const x = side * signW * 0.42;
+    const lowerY = signY + 0.32;
+    const upperY = A ? wallTop - 0.07 : roofSurface(x) - 0.16;
+    const hangerH = Math.max(0.035, upperY - lowerY);
+    b('steel', x, lowerY + hangerH / 2, roofFront - 0.075, 0.04, hangerH, 0.10);
   }
   const plateX = e.x + 0.76, plateY = 2.30, plateZ = frontFace + 0.06;
   b('sign', plateX, plateY, plateZ, 0.62, 0.37, 0.12);
