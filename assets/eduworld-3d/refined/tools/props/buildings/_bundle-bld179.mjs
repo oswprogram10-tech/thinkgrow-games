@@ -118,9 +118,9 @@ function windowUnit(m, facing, u, y, plane, w, h, variant = false) {
   directedBox(m.stone, facing, u, y - h / 2 - 0.085, plane, w + 0.14, 0.075, 0.15, 0.02);
 }
 
-function signFace(m, textureIndex, x, y, z, w, h, backColor) {
+function signFace(m, materialIndex, x, y, z, w, h, backColor) {
   box(backColor, x, y, z - 0.02, w + 0.08, h + 0.08, 0.07);
-  decal(textureIndex, x, y, z + 0.02, w, h, '+z');
+  decal(materialIndex, x, y, z + 0.02, w, h, '+z');
 }
 
 function entrance(m, row, variant, mats) {
@@ -145,9 +145,9 @@ function entrance(m, row, variant, mats) {
   const signW = variant ? 3.35 : 2.85, faceZ = front + 0.01;
   // The Korean name sits on the canopy's forward fascia, clear of the main
   // roof eave and parapet cap, so the lettering stays visible from the street.
-  const fasciaY = 2.105, fasciaZ = front + 0.425;
-  box(m.signBack, x, fasciaY, fasciaZ, signW + 0.08, 0.18, 0.052);
-  decal(mats.sign, x, fasciaY, front + 0.454, signW, 0.14, '+z');
+  const fasciaY = 2.17, fasciaZ = row.d / 2 - 0.035;
+  box(m.signBack, x, fasciaY, fasciaZ, signW + 0.08, 0.26, 0.052);
+  decal(mats.sign, x, fasciaY, row.d / 2 + 0.002, signW, 0.22, '+z');
 
   // Double-leaf dark, saturated doors at the catalog entrance coordinate.
   const doorY = 1.08, doorH = 1.88, doorW = 0.98, doorFace = front + 0.035;
@@ -330,7 +330,7 @@ export async function makeAuditorium(row) {
   add('wood', variant ? 'Honey oak visitor bench' : 'Birch visitor bench', variant ? [189, 143, 87] : [226, 198, 142]);
 
   mainBody(m, row, variant);
-  entrance(m, row, variant, { sign: 2, number: 3 });
+  entrance(m, row, variant, { sign: m.sign, number: m.number });
   tower(m, row, variant);
   rainAndCooling(m, row);
   streetDetails(m, row, variant);

@@ -80,7 +80,7 @@ export default async function make(row) {
   const gold=material('Golden sesame oil',rgb(PALETTE.brass,.88));
   const sage=material('Green glass oil bottles',rgb(PALETTE.teal,.63));
   const glass=material('Original mint clean glass',GLASS);
-  const displayGlass=material('Mint display glass, clean translucent pane',[...GLASS.slice(0,3),.38],undefined,'blend');
+  const displayGlass=material('Mint display glass, clean translucent pane',[...GLASS.slice(0,3),.55],undefined,'blend');
   const inside=material('Shop display recess',rgb(oil?PALETTE.butter:PALETTE.peach,.92));
   const light=material('Warm lamp diffusers',rgb(PALETTE.ivory));
   const sign=material('Korean shop sign with original cup emblem',[1,1,1,1],0);
@@ -88,8 +88,7 @@ export default async function make(row) {
   const curtain=material('Cream linen curtains',rgb(PALETTE.cream));
   const detail = (key,x,y,z,w,h,facing='+z') => {
     const rects={open:[0,0,128,64],label:[0,64,128,64],local:[128,64,128,64],kimchi:[0,128,128,128],oil:[128,128,128,128],
-      number:[oil?128:128,big?32:0,64,32]};
-    if(key==='number')rects.number=[big?192:128,oil?32:0,64,32];
+      number:[big?192:128,oil?32:0,64,32]};
     const r=rects[key],p=decal(atlas,x,y,z,w,h,facing);
     p.uvs=[r[0]/256,(r[1]+r[3])/256,(r[0]+r[2])/256,(r[1]+r[3])/256,(r[0]+r[2])/256,r[1]/256,r[0]/256,r[1]/256];
   };
@@ -165,6 +164,7 @@ export default async function make(row) {
   box(brass,ex,.30,ez+.006,.61,.09,.014);
   for(const x of [-.216,0,.216])box(brass,ex+x,.92,ez+.013,.018,1.16,.016);
   box(brass,ex+.23,.89,ez+.055,.028,.27,.065);
+  for(const y of [.80,.98])box(brass,ex+.23,y,ez+.020,.045,.035,.05);
   box(stone,ex,.04,ez+.10,.96,.08,.26);
   box(stone,ex,.105,ez-.035,.90,.07,.24);
   detail('open',ex,1.32,ez+.026,.38,.19);
@@ -178,7 +178,7 @@ export default async function make(row) {
   for(const s of [-1,1])box(trim,rearX+s*.365,.965,back-.045,.08,1.57,.08);
   box(trim,rearX,1.71,back-.045,.81,.08,.08);
   for(const t of [-.195,0,.195])box(brass,rearX+t,.90,back-.146,.018,1.21,.014);
-  box(brass,rearX-.21,.92,back-.19,.028,.20,.06);
+  box(brass,rearX-.21,.92,back-.165,.028,.20,.06);
   box(stone,rearX,.06,back-.12,.85,.12,.24);
   box(metal,rearX+.52,1.78,back-.08,.18,.18,.14);
   box(light,rearX+.52,1.78,back-.158,.12,.12,.02);
@@ -218,6 +218,7 @@ export default async function make(row) {
   // Original shop-side counter, now stocked with role-specific goods.
   const counterX=cx-bw*.32,counterZ=front+.58;
   roundedBox(timber,counterX,.375,counterZ,1.05,.55,.45,.025,{seg:1,res:5});
+  for(const sx of [-1,1])for(const sz of [-1,1])box(timber,counterX+sx*.42,.055,counterZ+sz*.145,.075,.11,.075);
   box(brass,counterX,.67,counterZ,1.10,.04,.49);
   detail('label',counterX,.38,counterZ+.232,.71,.30);
   for(let i=0;i<4;i++) {
@@ -242,8 +243,22 @@ export default async function make(row) {
   plant(right-.12,front+.59,.14);
   if(big)plant(left+.30,front+.80,.16);
 
+  // A compact herb box distinguishes the larger upper floor from the one-storey shop.
+  if(big) {
+    const px=upper[2].x;
+    box(terracotta,px,3.04,front+.15,.66,.13,.30);
+    box(stone,px,3.105,front+.15,.60,.012,.26);
+    for(let i=0;i<3;i++)box(i===1?greenLight:green,px+(i-1)*.20,3.17,front+.25,.17,.18,.11);
+    detail('local',px,3.04,front+.306,.40,.08);
+  }else{
+    const pz=sideWindows[1].x;
+    box(terracotta,right+.105,.44,pz,.20,.12,.60);
+    box(stone,right+.105,.50,pz,.17,.012,.54);
+    for(let i=0;i<3;i++)box(i===1?greenLight:green,right+.19,.55,pz+(i-1)*.18,.11,.14,.15);
+  }
+
   // Compact bench at the blind side: slatted seat, back and two supported legs.
-  const benchX=left-.13,benchZ=cz+.30;
+  const benchX=left-.11,benchZ=cz+.30;
   for(const x of [-.055,.055])box(timber,benchX+x,.34,benchZ,.075,.055,1.0);
   box(timber,benchX-.095,.60,benchZ,.055,.22,1.0);
   for(const s of [-1,1])box(metal,benchX,.17,benchZ+s*.36,.16,.31,.065);
@@ -262,22 +277,27 @@ export default async function make(row) {
     box(metal,x,.22,z-.045,.055,.09,.14);
     for(const y of [.6,1.7,...(big?[3.1]:[])])box(stone,x,y,z-.005,.085,.045,.085);
   }
-  const ventY=big?4.36:2.49;
+  const ventY=4.36;
   if(big){
     box(metal,cx+bw*.22,ventY,cz+bd*.10,.70,.18,.45);
     for(let i=0;i<4;i++)box(stone,cx+bw*.22,ventY+.099,cz+bd*.10+(i-1.5)*.085,.60,.018,.022);
   }else{
-    box(slate,cx+bw*.25,2.76,cz-.10,.38,.18,.30);
-    box(metal,cx+bw*.25,2.86,cz-.10,.43,.04,.35);
+    const vx=cx+bw*.25,vz=back+.24,run=(bd+.40)/2;
+    for(const s of [-1,1]) {
+      const z=vz+s*.11,roofY=2.63+.70*(z-(cz-run))/run;
+      box(slate,vx,(2.88+roofY)/2-.003,z,.30,2.88-roofY+.006,.04);
+    }
+    box(slate,vx,2.95,vz,.38,.14,.30);
+    box(metal,vx,3.04,vz,.43,.04,.35);
   }
   // Service bins and a meter keep the otherwise blank back useful.
   for(let i=0;i<2;i++) {
     const x=cx+bw*(.20+i*.11);
     box(i?sage:metal,x,.24,back-.12,.31,.43,.23);
     box(i?green:metal,x,.47,back-.12,.34,.045,.25);
-    box(brass,x,.42,back-.248,.12,.03,.015);
+    box(brass,x,.42,back-.235,.12,.03,.015);
   }
   box(stone,cx+bw*.20,1.18,back-.045,.27,.34,.08);
   cylinder(metal,cx+bw*.20,1.18,back-.09,.07,.02,{axis:'z',seg:8,res:2});
-  return {materials,textures};
+  return {materials,textures,bake:{strength:.15}};
 }
