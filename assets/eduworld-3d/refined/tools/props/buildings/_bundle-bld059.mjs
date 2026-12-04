@@ -192,7 +192,8 @@ export default async function make(row) {
     box(m.trim, x, 1.69, edge - 0.22, 1.22, 0.018, 0.38);
     for (const dx of [-0.49, 0.49]) box(m.dark, x + dx, 1.585, z - 0.02, 0.06, 0.22, 0.09);
     box(m.dark, x + 0.64, 1.42, z - 0.09, 0.22, 0.15, 0.13);
-    box(m.butter ?? m.brass, x + 0.64, 1.41, z - 0.016, 0.15, 0.085, 0.028);
+    box(m.dark, x + 0.57, 1.42, z - 0.09, 0.18, 0.06, 0.10);
+    box(m.brass, x + 0.64, 1.41, z - 0.016, 0.15, 0.085, 0.028);
     box(m.dark, x - 0.57, 1.38, z - 0.025, 0.22, 0.19, 0.06);
     atlas(m.signs, x - 0.57, 1.38, z + 0.009, 0.205, 0.17, nurse ? 4 : 3);
     atlas(m.signs, x, 1.02, z + 0.049, 0.28, 0.132, 2);
@@ -226,7 +227,7 @@ export default async function make(row) {
     for (let level = 0; level < 3; level++) for (let col = 0; col < 3; col++) {
       const x = 1.1811 + col * 0.6076, y = 0.62 + level * 0.93;
       box(m.brass, x, y, -0.0205, 0.5425, 0.527, 0.651);
-      box(m.stone, x, y + 0.268, -0.0205, 0.55, 0.01, 0.66);
+      box(m.stone, x, y + 0.2575, -0.0205, 0.55, 0.01, 0.66);
       box(m.white, x, y, 0.308, 0.10, 0.50, 0.012);
       atlas(m.signs, x + 0.055, y + 0.03, 0.317, 0.29, 0.136, 5);
     }
@@ -272,12 +273,13 @@ export default async function make(row) {
   box(m.white, noticeX - 0.08, 1.33, 1.15, 0.04, 0.035, 0.08);
 
   // AC unit, brackets and drain line all touch the right wall. Keep within w.
-  const acX = right + 0.17, acZ = nurse ? -1.65 : -1.22;
-  box(m.metal, acX, 0.91, acZ, 0.30, 0.52, 0.72);
-  box(m.trim, right + 0.015, 0.91, acZ, 0.07, 0.40, 0.60);
-  for (const z of [acZ - 0.23, acZ + 0.23]) box(m.dark, right + 0.13, 0.625, z, 0.32, 0.05, 0.055);
-  cylinder(m.charcoal, acX + 0.155, 0.92, acZ, 0.188, 0.015, { ...lowCylinder, axis: 'x', seg: 12 });
-  for (const dz of [-0.12, -0.04, 0.04, 0.12]) box(m.metal, acX + 0.168, 0.92, acZ + dz, 0.013, 0.34, 0.014);
+  const acDepth = nurse ? 0.30 : 0.10;
+  const acX = right + acDepth / 2 + 0.006, acZ = nurse ? -1.65 : -1.22;
+  box(m.metal, acX, 0.91, acZ, acDepth, 0.52, 0.72);
+  box(m.trim, right + 0.005, 0.91, acZ, 0.025, 0.40, 0.60);
+  for (const z of [acZ - 0.23, acZ + 0.23]) box(m.dark, right + acDepth / 2, 0.625, z, acDepth + 0.015, 0.05, 0.055);
+  cylinder(m.charcoal, acX + acDepth / 2 + 0.005, 0.92, acZ, 0.188, 0.015, { ...lowCylinder, axis: 'x', seg: 12 });
+  for (const dz of [-0.12, -0.04, 0.04, 0.12]) box(m.metal, acX + acDepth / 2 + 0.018, 0.92, acZ + dz, 0.013, 0.34, 0.014);
   cylinder(m.trim, right + 0.025, 0.365, acZ - 0.30, 0.015, 0.52, lowCylinder);
 
   // Narrow roof gutters and downpipes; none project past the catalog bounds.
