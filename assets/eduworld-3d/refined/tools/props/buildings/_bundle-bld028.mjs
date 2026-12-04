@@ -1,7 +1,7 @@
-// The four factories retain every source part: open fronts, partial roofs and full-size sections.
+// The four factories retain their open fronts, partial roof forms and full-size structural sections.
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P, drawing, woodTexture, brickTexture, concreteTexture } from '../../style.mjs';
-import { sourceParts } from './_bundle-bld028-source.mjs';
+import { sourceParts, bounds } from './_bundle-bld028-source.mjs';
 
 const mix = (a, b, t) => a.map((v, k) => v * (1 - t) + b[k] * t);
 const linear = c => [...c.map(v => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }), 1];
@@ -10,7 +10,7 @@ const M = { wall: 0, inner: 1, ivory: 2, roof: 3, accent: 4, glass: 5, floor: 6,
   mint: 16, butter: 17, peach: 18, door: 19, stone: 20 };
 const LOOKS = {
   27: { name: '유리병 제조 공장', sub: '성형 · 냉각 · 품질 검사', wall: P.cream, accent: P.teal, roof: mix(P.teal, P.navy, 0.22),
-    roofY: 3.32, sign: [0.37, 2.80, -2.445, 3.10, 0.52] },
+    roofY: 3.32, sign: [0.37, 3.46, -0.201, 3.10, 0.48] },
   28: { name: '석회 소성 공장', sub: '소성 · 원료 관리', wall: mix(P.cream, P.butter, 0.20), accent: mix(P.sky, P.teal, 0.45), roof: mix(P.teal, P.navy, 0.20),
     roofY: 2.28, sign: [1.1974, 3.235, 1.395, 1.94, 0.33] },
   29: { name: '석고보드 제조 공장', sub: '성형 · 건조 · 출하', wall: mix(P.cream, P.peach, 0.13), accent: P.teal, roof: mix(P.teal, P.navy, 0.22),
@@ -156,8 +156,8 @@ function entry(row, n, data) {
   // Lamp and number plate touch the existing door backing, away from the open bay.
   box(M.roof, x + 0.47, 1.48, front + 0.11, 0.10, 0.17, 0.07);
   soft(M.butter, x + 0.47, 1.48, front + 0.166, 0.085, 0.13, 0.052, 0.012);
-  box(M.roof, x - 0.38, 1.54, front + 0.10, 0.20, 0.15, 0.035);
-  label(M.ui, UI.number(n), x - 0.38, 1.54, front + 0.121, 0.18, 0.135);
+  box(M.roof, x - 0.38, 1.54, front + 0.195, 0.20, 0.15, 0.035);
+  label(M.ui, UI.number(n), x - 0.38, 1.54, front + 0.217, 0.18, 0.135);
   plant(x + 0.93, front - 0.25, 0.12, n === 28 ? 0.78 : 1);
 }
 
@@ -201,10 +201,79 @@ function services(row, n, look, data) {
   soft(M.roof, sx, sy, sz, sw + 0.08, sh + 0.06, 0.07);
   label(M.sign, [0, (n - 27) / 4, 1, (n - 26) / 4], sx, sy, sz + 0.040, sw, sh);
   if (n !== 27) for (const dx of [-sw * 0.38, sw * 0.38]) box(M.roof, sx + dx, sy + sh * 0.23, sz - 0.055, 0.04, 0.14, 0.12);
+  else for (const dx of [-sw * 0.38, sw * 0.38]) box(M.roof, sx + dx, 3.80, -0.245, 0.042, 0.30, 0.055);
   // Small safety notice is mounted on the inner back wall.
   const safeX = n === 29 ? 1.65 : 0.10;
   box(M.ivory, safeX, 1.05, back + 0.196, 0.64, 0.34, 0.028);
   label(M.ui, UI.safe, safeX, 1.05, back + 0.214, 0.60, 0.30);
+}
+
+function roofDetails(row, n, look, data) {
+  const b = data.body;
+  if (n === 27) {
+    const roof = data.originals.find(p => p.sourceMaterial === 1 && p.sourceStart === 0);
+    const profile = [...new Map(Array.from({ length: roof.positions.length / 3 }, (_, i) => {
+      const x = roof.positions[i * 3], y = roof.positions[i * 3 + 1]; return [x, [x, y]];
+    })).values()].sort((a, b) => a[0] - b[0]);
+    const at = x => {
+      const i = profile.findIndex(p => p[0] >= x), a = profile[Math.max(0, i - 1)], c = profile[Math.max(0, i)];
+      return c[0] === a[0] ? a[1] : a[1] + (c[1] - a[1]) * (x - a[0]) / (c[0] - a[0]);
+    };
+    for (const [x, y] of profile.slice(2, -2).filter(p => p[1] < row.h - 0.025)) {
+      box(M.accent, x, y + 0.006, -1.445, 0.025, 0.020, 2.36);
+    }
+    // Thin caps follow the original polygonal barrel, including its exact high point.
+    for (let i = 1; i < profile.length; i++) {
+      const cap = bar(M.accent, [profile[i - 1][0], profile[i - 1][1] - 0.022, -0.240], [profile[i][0], profile[i][1] - 0.022, -0.240], 0.03);
+      cap.positions = cap.positions.map((v, k) => k % 3 === 0 ? Math.min(v, b.max[0]) : v);
+      cap.box = bounds(cap.positions);
+    }
+    for (const x of [-0.60, 0.85]) {
+      const high = at(x) - 0.005;
+      box(M.steel, x, (high + 3.36) / 2, b.min[2] + 0.65, 0.025, high - 3.36, 0.025);
+    }
+    // The ventilator is on a lower roof slope, below the original barrel's crown.
+    cyl(M.ivory, 3.00, 3.80, -1.85, 0.115, 0.20, 'y', 10);
+    soft(M.accent, 3.00, 3.912, -1.85, 0.35, 0.045, 0.34, 0.012);
+  } else if (n === 29) {
+    box(M.roof, 1.95, 2.40, -1.24, 0.66, 0.04, 0.54);
+    soft(M.ivory, 1.95, 2.535, -1.24, 0.56, 0.23, 0.43);
+    for (let i = 0; i < 4; i++) box(M.roof, 1.95, 2.46 + i * 0.047, -1.017, 0.45, 0.019, 0.014);
+    soft(M.accent, 1.95, 2.667, -1.24, 0.67, 0.045, 0.54, 0.012);
+  } else if (n === 30) {
+    // A flush recessed roof grille preserves the flat roof's exact maximum height.
+    // Divide only the original slab around this opening; no second coplanar roof surface is added.
+    const roof = data.originals.find(p => p.sourceMaterial === 0 && p.sourceStart === 144);
+    allParts().splice(allParts().indexOf(roof), 1);
+    const q = roof.box, x0 = 2.28, x1 = 3.02, z0 = -2.04, z1 = -1.46;
+    const cy = (q.min[1] + q.max[1]) / 2, h = q.max[1] - q.min[1];
+    for (const [xa, xb, za, zb] of [[q.min[0], x0, q.min[2], q.max[2]], [x1, q.max[0], q.min[2], q.max[2]],
+      [x0, x1, q.min[2], z0], [x0, x1, z1, q.max[2]]]) box(M.roof, (xa + xb) / 2, cy, (za + zb) / 2, xb - xa, h, zb - za);
+    box(M.dark, (x0 + x1) / 2, q.max[1] - 0.105, (z0 + z1) / 2, x1 - x0, 0.025, z1 - z0);
+    for (const x of [x0 + 0.018, x1 - 0.018]) box(M.steel, x, q.max[1] - 0.023, (z0 + z1) / 2, 0.028, 0.046, z1 - z0 - 0.008);
+    for (const z of [z0 + 0.018, z1 - 0.018]) box(M.steel, (x0 + x1) / 2, q.max[1] - 0.023, z, x1 - x0 - 0.064, 0.046, 0.028);
+    for (let i = 0; i < 7; i++) box(M.accent, (x0 + x1) / 2, q.max[1] - 0.035, z0 + 0.065 + i * 0.075, x1 - x0 - 0.075, 0.035, 0.042);
+  }
+  if (n !== 28) {
+    const xs = n === 29 ? [1.65, 2.24] : n === 27 ? [1.04, 1.54] : [0.82, 1.22];
+    for (const x of xs) box(M.butter, x, 0.124, b.max[2] - 0.83, 0.024, 0.006, 0.95);
+    for (let i = 0; i < 3; i++) {
+      const p = box(M.butter, xs[0] + 0.10 + i * 0.12, 0.124, b.max[2] - 1.31, 0.025, 0.006, 0.27);
+      transform(p, { rotY: -35, about: [xs[0] + 0.10 + i * 0.12, 0.124, b.max[2] - 1.31] });
+    }
+  }
+}
+
+function exactCatalogBounds(row) {
+  // Catalog dimensions round the supplied sources to four decimals. Correct their sub-0.1 mm drift.
+  const solids = allParts().filter(p => !p.decal), q = bounds(solids.flatMap(p => p.positions));
+  const scale = [row.w, row.h, row.d].map((v, k) => v / (q.max[k] - q.min[k]));
+  if (scale.some(v => Math.abs(v - 1) > 0.00005)) throw Error('A detail escaped the original envelope');
+  const center = [(q.max[0] + q.min[0]) / 2, q.min[1], (q.max[2] + q.min[2]) / 2];
+  for (const p of allParts()) {
+    p.positions = p.positions.map((v, i) => (v - center[i % 3]) * scale[i % 3]);
+    p.box = bounds(p.positions);
+  }
 }
 
 function bottle(x, floor, z, mat = M.glass) {
@@ -227,8 +296,15 @@ function bottles(data) {
     box(M.wood, x, yy, z + side * 0.35, 0.86, 0.075, 0.045, { uv: 0.8 });
     box(M.wood, x + side * 0.41, yy, z, 0.045, 0.075, 0.66, { uv: 0.8 });
   }
+  for (const dx of [-0.41, 0.41]) for (const dz of [-0.35, 0.35]) box(M.wood, x + dx, 0.405, z + dz, 0.05, 0.25, 0.05, { uv: 0.8 });
   for (const dx of [-0.22, 0, 0.22]) bottle(x + dx, 0.285, z, M.mint);
   label(M.ui, UI.stock, x, 0.43, z + 0.377, 0.28, 0.18);
+  // Collar studs and extraction slots refine the original circular moulding machine.
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3;
+    cyl(M.steel, 3.4227 + Math.cos(a) * 0.278, 1.24 + Math.sin(a) * 0.278, 1.021, 0.023, 0.016, 'z', 6);
+  }
+  for (let i = 0; i < 4; i++) box(M.roof, 2.2602, 2.12 + i * 0.042, 1.057, 0.29, 0.013, 0.012);
 }
 
 function lime() {
@@ -246,6 +322,11 @@ function lime() {
   for (const x of [0.75, 1.0, 1.25, 1.5]) cyl(x === 1.5 ? M.peach : M.mint, x, 1.04, 0.796, 0.035, 0.022, 'z', 8);
   box(M.butter, 1.20, 0.934, 0.91, 1.28, 0.025, 0.22);
   for (const x of [-1.3666, 0.7134]) cyl(M.steel, x, 3.58, -1.265, 0.19, 0.05);
+  // Supported feed pipe and hand valve connect the retained kiln to its control/work unit.
+  cyl(M.brass, -0.23, 1.01, 0.28, 0.038, 1.60, 'x', 8);
+  for (const x of [-0.99, 0.52]) cyl(M.roof, x, 1.01, 0.28, 0.078, 0.035, 'x', 8);
+  cyl(M.steel, -0.35, 1.09, 0.28, 0.022, 0.14, 'y', 8);
+  cyl(M.accent, -0.35, 1.17, 0.28, 0.086, 0.022, 'y', 8);
 }
 
 function stockLabels(data, n) {
@@ -271,12 +352,16 @@ function worktable(x, z, w, d, top = 0.91) {
 }
 function gypsum() {
   worktable(-0.1, -0.35, 2.65, 1.02, 0.89);
-  for (let i = 0; i < 4; i++) box(i % 2 ? M.ivory : M.mint, -0.10, 0.967 + i * 0.035, -0.35, 2.10, 0.032, 0.78);
-  box(M.brass, -0.10, 1.116, -0.35, 2.08, 0.010, 0.035);
-  soft(M.butter, 0.60, 1.158, -0.15, 0.20, 0.08, 0.15, 0.015);
-  label(M.ui, UI.board, -0.10, 1.00, 0.049, 0.46, 0.19);
+  for (let i = 0; i < 4; i++) box(i % 2 ? M.ivory : M.mint, -0.10, 0.956 + i * 0.032, -0.35, 2.10, 0.032, 0.78);
+  box(M.brass, -0.10, 1.073, -0.35, 2.08, 0.010, 0.035);
+  soft(M.butter, 0.60, 1.108, -0.15, 0.20, 0.08, 0.15, 0.015);
+  label(M.ui, UI.board, -0.10, 1.005, 0.049, 0.46, 0.112);
   // The original loading bench keeps its position and gains legs down to its existing plinth.
   for (const x of [3.40, 4.78]) box(M.roof, x, 0.34375, 1.38, 0.06, 0.0875, 0.12);
+  for (const z of [1.04, 1.21, 1.38]) cyl(M.steel, 4.092, 0.660, z, 0.040, 1.56, 'x', 10);
+  // The cutting guide is fixed to the table; a small stop block meets the board stack.
+  box(M.accent, -0.95, 1.083, -0.35, 0.045, 0.03, 0.79);
+  soft(M.roof, -0.94, 1.105, 0.005, 0.10, 0.06, 0.12, 0.012);
 }
 function stone() {
   // The original transparent-looking partition, desk and screen remain in their original places.
@@ -289,7 +374,24 @@ function stone() {
   soft(M.accent, 2.64, 0.86, 1.34, 0.42, 0.32, 0.055);
   worktable(-0.10, -0.52, 1.65, 1.22, 0.84);
   for (let i = 0; i < 3; i++) box(M.stone, -0.10, 0.925 + i * 0.055, -0.52, 1.37, 0.045, 1.01);
-  box(M.brass, -0.10, 1.067, -0.52, 1.31, 0.012, 0.025);
+  for (const x of [-0.56, 0.36]) {
+    box(M.wood, x, 0.89625, -0.52, 0.06, 0.0125, 0.85);
+    for (let i = 0; i < 2; i++) box(M.wood, x, 0.9525 + i * 0.055, -0.52, 0.06, 0.010, 0.85);
+  }
+  box(M.brass, -0.10, 1.0635, -0.52, 1.31, 0.012, 0.025);
+  // A compact raised cutting head makes the stone workshop's purpose readable.
+  for (const x of [-0.83, 0.63]) box(M.accent, x, 1.295, -0.92, 0.055, 0.81, 0.065);
+  box(M.roof, -0.10, 1.70, -0.92, 1.57, 0.075, 0.075);
+  box(M.roof, -0.10, 1.70, -0.72, 0.075, 0.075, 0.48);
+  box(M.steel, -0.10, 1.61, -0.52, 0.06, 0.13, 0.065);
+  cyl(M.steel, -0.10, 1.35, -0.52, 0.218, 0.034, 'x', 20);
+  cyl(M.brass, -0.126, 1.35, -0.52, 0.065, 0.025, 'x', 10);
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6, y = 1.35 + Math.cos(a) * 0.224, z = -0.52 + Math.sin(a) * 0.224;
+    const tooth = box(M.steel, -0.10, y, z, 0.035, 0.042, 0.045);
+    transform(tooth, { rotX: i * 30, about: [-0.10, y, z] });
+  }
+  soft(M.roof, -0.10, 1.52, -0.52, 0.11, 0.16, 0.52, 0.025);
   plant(3.53, 1.02, 0.124, 0.66);
 }
 
@@ -304,6 +406,8 @@ export default async function make(row) {
   if (n === 29 || n === 30) stockLabels(data, n);
   if (n === 29) gypsum();
   if (n === 30) stone();
+  roofDetails(row, n, look, data);
+  exactCatalogBounds(row);
   return {
     materials: [
       { name: 'Flat warm masonry', color: linear(look.wall) },
@@ -311,7 +415,7 @@ export default async function make(row) {
       { name: 'Ivory frames and machinery', color: linear(P.ivory) },
       { name: 'Teal factory roof and original structural steel', color: linear(look.roof) },
       { name: 'Painted accent', color: linear(look.accent) },
-      { name: 'Original clean flat glazing', color: [0.3467040658, 0.6239603758, 0.5583403707, 1] },
+      { name: 'Original clean flat glazing', color: data.originals.find(p => p.sourceMaterial === 2).color },
       { name: 'Jointed concrete slab', texture: 4 },
       { name: 'Oak stock crates and bench', texture: 2 },
       { name: 'Matte metal hardware', color: linear(P.steel) },
@@ -325,7 +429,7 @@ export default async function make(row) {
       { name: 'Mint bottle and board stock', color: linear(P.mint) },
       { name: 'Butter lights and safety marks', color: linear(P.butter) },
       { name: 'Peach stop buttons', color: linear(P.peach) },
-      { name: 'Original green entrance door', color: [0.1384316087, 0.2622506618, 0.2269658744, 1] },
+      { name: 'Original green entrance door', color: data.originals.find(p => p.material === M.door).color },
       { name: 'Warm stone samples', color: linear(mix(P.sand, P.ivory, 0.48)) },
     ],
     textures: await makeTextures(),
