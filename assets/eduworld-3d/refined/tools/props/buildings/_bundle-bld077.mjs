@@ -122,8 +122,8 @@ export default async function make(row) {
     const a = [x0, 4.95, z0], b = [x1, 4.95, z0], c = [x1, 4.95, z1], d = [x0, 4.95, z1];
     const l = [x0, 5.65, pz], r = [x1, 5.65, pz];
     polygon(M.roof, [a, l, r, b]); polygon(M.roof, [d, c, r, l]);
-    polygon(M.roofEdge, [[x0, 4.85, z0], [x0, 4.85, z1], l]);
-    polygon(M.roofEdge, [[x1, 4.85, z1], [x1, 4.85, z0], r]);
+    polygon(M.roofEdge, [[x0, 4.85, z0], [x0, 4.85, z1], d, l, a]);
+    polygon(M.roofEdge, [[x1, 4.85, z1], [x1, 4.85, z0], b, r, c]);
     for (const z of [z0, z1]) box(M.roofEdge, px, 4.9, z, 2.6176, .12, .09);
     // Six-sided original ridge cap reaches the exact catalog maximum y.
     cyl(M.roofEdge, px, row.h - .05, pz, .05, 2.6176, 'x', 6);
@@ -181,8 +181,8 @@ export default async function make(row) {
   function display(x, y, z, type) {
     box(M.wood, x, y, z, .37, .045, .09);
     if (type === 0) {
-      soft(M.paint, x, y + .135, z, .22, .24, .055, .012);
-      box(M.paint, x, y + .275, z, .095, .075, .045);
+      soft(M.roofEdge, x, y + .135, z, .22, .24, .055, .012);
+      box(M.roofEdge, x, y + .275, z, .095, .075, .045);
       ring(M.brass, x, y + .17, z + .032, .079, .012, 1.12);
       jewel(tall ? M.rose : M.gem, x, y + .08, z + .044, .029);
     } else {
@@ -226,6 +226,33 @@ export default async function make(row) {
   for (const x of windowXs) windowAt(x, 1.155, front, tall ? 1.4784 : 1.32, 1.08, '+z', true);
   for (const z of tall ? [-1.4465, .2032] : [-1.2924, .4814]) windowAt(right, 1.14, z, .65, .85, '+x', false, true);
   if (tall) for (const x of [-2.0471, cx, 1.7105]) windowAt(x, 3.555, front, 1.232, .62, '+z', false, true);
+
+  // Comparison pass 2: B's workshop has side and rear details distinct from A.
+  if (tall) {
+    for (const x of windowXs) {
+      box(M.pot, x, 3.125, front + .19, .70, .13, .20);
+      box(M.trim, x, 3.19, front + .19, .74, .035, .22);
+      for (const dx of [-.25, .25]) box(M.paint, x + dx, 3.09, front + .10, .035, .08, .20);
+      for (const [i, dx] of [-.24, 0, .24].entries()) {
+        box(M.leaf, x + dx, 3.275, front + .18, .024, .20, .024);
+        box(M.leaf, x + dx, 3.28, front + .18, .13, .09, .10);
+        cyl(i % 2 ? M.light : M.rose, x + dx, 3.36, front + .18, .054, .055);
+      }
+    }
+    for (const x of [.30, 1.78]) windowAt(x, 3.35, back, .76, .60, '-z', false, true);
+    box(M.trim, cx, 2.97, back - .019, wallW, .065, .038);
+    for (const x of [left - .019, right + .019]) box(M.trim, x, 2.97, cz, .038, .065, wallD);
+    box(M.trim, left - .03, 3.24, .28, .06, .30, .73);
+    label(3, left - .066, 3.24, .28, .68, .25, '-x');
+  } else {
+    box(M.trim, -.78, 1.71, back - .027, .50, .31, .054);
+    label(2, -.78, 1.71, back - .060, .45, .26, '-z');
+  }
+  // Small louvred service vent on the otherwise plain left wall.
+  const ventY = tall ? 1.76 : 1.88, ventZ = -.65;
+  box(M.trim, left - .025, ventY, ventZ, .05, .30, .52);
+  box(M.dark, left - .055, ventY, ventZ, .018, .22, .43);
+  for (let i = -2; i <= 2; i++) box(M.metal, left - .072, ventY + i * .042, ventZ, .018, .022, .42);
 
   // A narrow entry vestibule links the measured wall to the exact catalog door.
   const porchD = ez - front, porchZ = (ez + front) / 2;
@@ -301,6 +328,9 @@ export default async function make(row) {
   for (const dx of [-.195, 0, .195]) box(M.brass, rearX + dx, .905, back - .144, .018, 1.25, .012);
   cyl(M.brass, rearX - .18, .92, back - .18, .025, .04, 'z');
   label(5, rearX, 1.47, back - .141, .43, .19, '-z');
+  box(M.dark, rearX, 1.94, back - .035, .15, .22, .07);
+  soft(M.light, rearX, 1.94, back - .084, .11, .15, .035, .008);
+  box(M.paint, rearX, 2.06, back - .075, .22, .035, .15);
 
   // Rear-mounted AC with supporting brackets, a fan grille and pipework.
   const acX = cx + wallW * .32, acY = tall ? 2.08 : 1.55;
@@ -319,5 +349,7 @@ export default async function make(row) {
   cyl(M.metal, pipeX, top - .08, pipeZ + .055, .032, .17, 'z');
   cyl(M.metal, pipeX, .12, pipeZ - .015, .032, .10, 'z');
 
-  return { materials, textures: await sharedTextures() };
+  // Comparison pass 1: the original solid wall block and attached trim make
+  // the default 0.55 bake too dark. Keep the colours and use the requested bake.
+  return { materials, textures: await sharedTextures(), bake: { strength: .15 } };
 }

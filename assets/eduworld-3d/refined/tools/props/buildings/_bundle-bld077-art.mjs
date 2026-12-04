@@ -6,7 +6,7 @@ const diamond = (x, y, scale, color) => `<g transform="translate(${x},${y}) scal
 
 // Identical embedded images in A and B. Large walls and all glass are untextured.
 export default async function sharedTextures() {
-  const main = [P.teal, P.navy].map((c, i) => `<g transform="translate(${i * 256},0)"><rect width="256" height="128" fill="${hex(c)}"/><rect x="4" y="4" width="248" height="120" rx="5" fill="none" stroke="${hex(P.brass)}" stroke-width="3"/>${diamond(128, 30, .7, P.ivory)}${text(128, 77, '보석·귀금속점', 27, P.ivory)}${text(128, 103, i ? '맞춤 제작 · 보석 공방' : '반지 · 목걸이 · 소중한 선물', 12, P.butter)}</g>`).join('');
+  const main = [P.teal, P.navy].map((c, i) => `<g transform="translate(${i * 256},0)"><rect width="256" height="128" fill="${hex(c)}"/><rect x="4" y="4" width="248" height="120" rx="5" fill="none" stroke="${hex(P.brass)}" stroke-width="3"/>${diamond(128, 29, .85, P.ivory)}${text(128, 79, '보석·귀금속점', 31, P.ivory)}${text(128, 105, i ? '맞춤 제작 · 보석 공방' : '반지 · 목걸이 · 소중한 선물', 12, P.butter)}</g>`).join('');
   const labels = [
     ['12-3', '보석길', P.navy], ['영업중', '10:00–19:00', P.teal],
     ['보석 상담', '맞춤 · 수선', P.ivory], ['2F 보석 공방', '예약 상담', P.ivory],

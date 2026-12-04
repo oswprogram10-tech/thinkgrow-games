@@ -338,7 +338,7 @@ function makeLowShop(S, row) {
 
 function makeTallShop(S, row) {
   const { W, D, H, entry, M, signTexture } = S, ex = entry.x, ez = entry.z;
-  const bodyW = W * 0.82, bodyD = D * 0.72, front = ez - 0.78, back = front - bodyD, centerZ = (front + back) / 2;
+  const bodyW = W * 0.82, bodyD = D * 0.70, front = ez - 0.78, back = front - bodyD, centerZ = (front + back) / 2;
   const right = ex + bodyW / 2, left = ex - bodyW / 2, wallTop = 4.20, deckY = 4.23;
   box(M.stone, ex, 0.09, centerZ, bodyW + 0.10, 0.18, bodyD + 0.10);
   shopShell(M, ex, bodyW, bodyD, front, back, wallTop, ex);
