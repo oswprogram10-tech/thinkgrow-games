@@ -307,10 +307,11 @@ function interior(M, row, type, isB, center, coreLeft, coreRight, frontZ, rearZ,
     const ceiling = roofAt(center, z);
     for (const x of [coreLeft + 0.28, center, coreRight - 0.28])
       box(M.trim, x, Math.max(1.9, ceiling - 0.18), z, 0.07, 0.10, 0.11);
-    box(M.steel, center, ceiling - 0.29, z, coreRight - coreLeft - 0.48, 0.06, 0.06);
+    if (!isB) box(M.steel, center, ceiling - 0.29, z, coreRight - coreLeft - 0.48, 0.06, 0.06);
     for (const x of [center - 2.1, center + 2.1]) {
-      box(M.dark, x, ceiling - 0.43, z + 0.03, 0.88, 0.085, 0.14);
-      box(M.light, x, ceiling - 0.48, z + 0.03, 0.75, 0.025, 0.10);
+      const lightY = roofAt(x, z) - (isB ? 0.28 : 0.43);
+      box(M.dark, x, lightY, z + 0.03, 0.88, 0.085, 0.14);
+      box(M.light, x, lightY - 0.045, z + 0.03, 0.75, 0.025, 0.10);
     }
   }
 
@@ -384,7 +385,7 @@ function exteriorUtilities(M, row, isB, coreLeft, coreRight, roofAt) {
   const ventZ = isB ? -1.30 : 0.65;
   for (const x of ventXs) {
     const roofY = roofAt(x, ventZ);
-    roofVent(M, x, ventZ, roofY - 0.085);
+    roofVent(M, x, ventZ, roofY - 0.05);
   }
 }
 
@@ -398,7 +399,7 @@ function outsideLife(M, row, isB, index) {
   } else {
     bench(M, row.w / 2 - 0.72, 1.32);
     bin(M, ex - 0.98, ez - 0.42, M.accent);
-    bin(M, ex + 0.80, ez - 0.45, M.accent2);
+    bin(M, ex + 0.68, ez - 0.45, M.accent2);
     plant(M, row.w / 2 - 0.43, 0.18, Math.min(ez - 0.15, row.d / 2 - 0.72), 0.82);
   }
   // A small steel bicycle hoop sits beside the approach, entirely within the site.
@@ -490,10 +491,12 @@ function buildB(row, M, type, index, atlasIndex, roofY) {
   curvedRibs(M, roof, -D / 2 + 0.36, D / 2 - 0.36);
 
   // Narrow office annex at the right, set back from the open aircraft mouth.
-  const ex = row.entrance.x, ez = row.entrance.z, wingLeft = right - 0.05, wingRight = W / 2 - 0.06;
+  const ex = row.entrance.x, ez = row.entrance.z, wingLeft = right - 0.05, wingRight = W / 2 - 0.15;
   const wingBack = -D / 2 + D * 0.125, wingFront = ez;
   const wingCx = (wingLeft + wingRight) / 2, wingW = wingRight - wingLeft;
-  box(M.wall, wingCx, 1.25, (wingBack + wingFront) / 2, wingW, 2.14, wingFront - wingBack);
+  box(M.wall, wingLeft + 0.08, 1.25, (wingBack + wingFront) / 2, 0.16, 2.14, wingFront - wingBack);
+  box(M.wall, wingRight - 0.08, 1.25, (wingBack + wingFront) / 2, 0.16, 2.14, wingFront - wingBack);
+  box(M.wall, wingCx, 1.25, wingBack + 0.06, wingW - 0.20, 2.14, 0.12);
   // Break the office front around the entrance, preserving its own lower roof.
   const fw = wingW, faceZ = wingFront - 0.045, doorW = 0.82;
   const doorL = ex - doorW / 2 - 0.13, doorR = ex + doorW / 2 + 0.13;
@@ -506,7 +509,7 @@ function buildB(row, M, type, index, atlasIndex, roofY) {
   box(M.trim, wingLeft + 0.06, 2.48, (wingBack + wingFront) / 2, 0.08, 0.25, wingFront - wingBack + 0.20);
   box(M.trim, wingRight - 0.04, 2.48, (wingBack + wingFront) / 2, 0.08, 0.25, wingFront - wingBack + 0.20);
   // Office windows and a real framed door; the opening to the main hangar is untouched.
-  const wingSideFace = wingRight + 0.0;
+  const wingSideFace = wingRight;
   for (const z of [wingBack + 1.55, wingBack + 3.45, wingBack + 5.35])
     windowAt(M, 1, wingSideFace, 1.45, z, 0.90, 0.76);
   addDoor(M, row, index, [0, atlasIndex * 128 + 94, 122, 27], D / 2);

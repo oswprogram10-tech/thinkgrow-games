@@ -7,7 +7,7 @@ import { PALETTE as P, drawing, woodTexture, brickTexture, roofTexture } from '.
 
 const rgb = (c, k = 1, a = 1) => [...c.map((v) => (v / 255) * k), a];
 const mix = (a, b, t) => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
-const soft = { seg: 1, res: 0.11 };
+const soft = { seg: 1, res: 0.23 };
 const tube = (m, x, y, z, r, length, axis = 'y', seg = 8) => cylinder(m, x, y, z, r, length, { axis, seg, res: 0.08 });
 const round = (m, x, y, z, w, h, d, r = 0.025) => roundedBox(m, x, y, z, w, h, d, r, soft);
 const font = 'WenQuanYi Zen Hei,Noto Sans CJK KR,sans-serif';
@@ -153,7 +153,7 @@ function canopyAndSign(M, row, bodyFront, expanded, family) {
     // B's original offset terrace gets a matching narrow side awning, kept
     // below the parapet and inside the catalogue footprint.
     const sideZ = Math.max(-D / 2 + 0.75, bodyFront - 0.75);
-    side(M.canopy, W / 2 - 0.055, 1.92, sideZ, 0.86, 0.10, Math.min(1.45, D - 1.6));
+    side(M.canopy, W / 2 - 0.05, 1.92, sideZ, Math.min(1.45, D - 1.6), 0.10, 0.10);
     for (let i = -2; i <= 2; i++) side(i % 2 ? M.awningLight : M.awningDark, W / 2 - 0.11, 1.98, sideZ + i * 0.19, 0.90, 0.008, 0.055);
   }
 }
@@ -272,16 +272,16 @@ function baseWalls(M, row, expanded) {
     return { bodyFront, bodyBack, bodyW, bodyTop, roofFront: bodyFront - 0.19, roofBack: -D / 2, H };
   }
   const bodyFront = D / 2 - 0.70, bodyBack = -D / 2, bodyW = W - 0.35, bodyTop = 3.08;
-  box(M.stone, 0, 0.09, (bodyFront + bodyBack) / 2, bodyW + 0.15, 0.18, bodyFront - bodyBack + 0.15);
+  box(M.stone, 0, 0.09, (bodyBack + bodyFront + 0.15) / 2, bodyW + 0.15, 0.18, bodyFront + 0.15 - bodyBack);
   box(M.wall, 0, (0.18 + bodyTop) / 2, (bodyFront + bodyBack) / 2, bodyW, bodyTop - 0.18, bodyFront - bodyBack, { uv: 2.0, res: 1.0 });
   box(M.brick, 0, 0.30, bodyFront + 0.008, bodyW, 0.22, 0.016, { uv: 1.7 });
-  box(M.brick, 0, 0.30, bodyBack - 0.008, bodyW, 0.22, 0.016, { uv: 1.7 });
+  box(M.brick, 0, 0.30, bodyBack + 0.008, bodyW, 0.22, 0.016, { uv: 1.7 });
   for (const s of [-1, 1]) box(M.brick, s * (bodyW / 2 + 0.008), 0.30, (bodyFront + bodyBack) / 2, 0.016, 0.22, bodyFront - bodyBack, { uv: 1.7 });
   // The original B terrace reaches the exact footprint at the sides/back;
   // the canopy supplies the exact front bound.
   box(M.roof, 0, 3.08, (bodyFront + bodyBack) / 2, W, 0.12, bodyFront - bodyBack);
   for (const s of [-1, 1]) {
-    box(M.trim, s * (W / 2 - 0.05), 3.22, (bodyFront + bodyBack) / 2, 0.10, 0.28, bodyFront - bodyBack + 0.10);
+    box(M.trim, s * (W / 2 - 0.05), 3.22, (bodyFront + bodyBack) / 2, 0.10, 0.28, bodyFront - bodyBack);
     box(M.trim, 0, 3.22, bodyBack + 0.05, W, 0.28, 0.10);
     box(M.trim, 0, 3.22, bodyFront - 0.05, W, 0.28, 0.10);
   }
