@@ -23,7 +23,7 @@ function registry() {
 
 async function surfaces(R, L) {
   const names = Object.values(LOOKS);
-  await R.tex('Korean landmark names', drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${names.map((l, i) => `<g transform="translate(0 ${i * 64})"><rect width="512" height="64" fill="${hex(P.ivory)}"/><path d="M8 5H504V59H8Z" fill="none" stroke="${hex(l.accent)}" stroke-width="3"/><text x="256" y="29" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="25" fill="${hex(P.navy)}">${l.name}</text><text x="256" y="49" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="12" fill="${hex(P.charcoal)}">${l.en}</text></g>`).join('')}</svg>`, 512, 256));
+  await R.tex('Korean landmark names', drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${names.map((l, i) => `<g transform="translate(0 ${i * 64})"><rect width="512" height="64" fill="${hex(P.ivory)}"/><path d="M8 5H504V59H8Z" fill="none" stroke="${hex(l.accent)}" stroke-width="3"/><text x="256" y="31" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="28" fill="${hex(P.navy)}">${l.name}</text><text x="256" y="51" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="12" fill="${hex(P.charcoal)}">${l.en}</text></g>`).join('')}</svg>`, 512, 256));
   const labels = [['61-1', '출입구'], ['61-2', '출입구'], ['61-3', '출입구'], ['61-4', '출입구'], ['전망 안내', '09:00 — 18:00'], ['안내 데스크', '어서 오세요'], ['분리수거', '종이 · 캔'], ['시설 관리', '안전 점검'], ['관람 안내', '전망대 · 엘리베이터'], ['건축 이야기', '세계의 마천루'], ['하늘다리', 'SKY BRIDGE'], ['영업중', 'OPEN']];
   await R.tex('Neighbourhood labels', drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">${labels.map(([a, b], i) => { const x = i % 2 * 128, y = Math.floor(i / 2) * 42; return `<g transform="translate(${x} ${y})"><rect x="1" y="1" width="126" height="40" rx="3" fill="${hex(P.ivory)}" stroke="${hex(P.teal)}" stroke-width="2"/><text x="64" y="18" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="${hex(P.navy)}">${a}</text><text x="64" y="32" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="8" fill="${hex(P.charcoal)}">${b}</text></g>`; }).join('')}</svg>`, 256, 256));
   await R.tex('Oak bench slats', woodTexture('oak', { size: 128, marks: false }));
@@ -92,12 +92,19 @@ function entrance(row, n, L, M) {
   for (const s of [-1, 1]) box(M['Steel details'], x + s * (L.door / 2 + 0.075), (0.18 + top + 0.14) / 2, (front + back) / 2, 0.15, top + 0.14 - 0.18, depth);
   box(M['Ivory trim'], x, top + 0.08, (front + back) / 2, L.door + 0.3, 0.16, depth);
   const glassFront = Math.min(z, row.d / 2 - 0.006);
-  box(M['Clean original blue glass'], x, floor + L.doorH / 2, glassFront - 0.009, L.door, L.doorH, 0.018);
+  box(M['Original entry door'], x, floor + L.doorH / 2, glassFront - 0.009, L.door, L.doorH, 0.018);
   // Frames sit ahead of the glass, never in the same plane. For SKY-06 the footprint
   // edge takes precedence over the entrance's 5 mm catalog rounding discrepancy.
   const railZ = Math.min(z + 0.013, row.d / 2 - 0.009);
   for (const sx of [-1, 0, 1]) box(M['Accent'], x + sx * (L.door / 2 - 0.02), floor + L.doorH / 2, railZ, sx ? 0.04 : 0.045, L.doorH, 0.016);
   for (const yy of [floor + 0.025, top - 0.025]) box(M['Accent'], x, yy, railZ, L.door, 0.05, 0.016);
+  // Retain the source doors' distinctive patterns and original bar thicknesses.
+  if (n === 5 || n === 8) {
+    for (const s of [-1, 1]) beam(M['Steel details'], [x - L.door / 2 + 0.08, floor + (s > 0 ? 0.07 : L.doorH - 0.07), z + 0.027], [x + L.door / 2 - 0.08, floor + (s > 0 ? L.doorH - 0.07 : 0.07), z + 0.027], 0.05);
+  } else {
+    const spacing = n === 6 ? 0.3225 : 0.29025, barZ = Math.min(z + 0.020, row.d / 2 - 0.009);
+    for (let i = -2; i <= 2; i++) box(M[n === 6 ? 'Brass fittings' : 'Steel details'], x + i * spacing, floor + L.doorH / 2, barZ, 0.025, L.doorH - 0.07, 0.016);
+  }
   for (const s of [-1, 1]) {
     const hz = Math.min(railZ + 0.033, row.d / 2 - 0.009);
     box(M['Brass fittings'], x + s * 0.14, 1.18, hz, 0.025, 0.37, 0.018);
@@ -264,6 +271,9 @@ export default async function make(row) {
   const n = Number(row.short.match(/sky-0(\d)/)[1]), L = LOOKS[n], R = registry();
   await surfaces(R, L);
   const groups = sourceParts(row, n, L, R);
+  const originalDoor = groups.find((g) => Math.abs(g.max[0] - g.min[0] - L.door) < 1e-4 && Math.abs(g.max[1] - g.min[1] - L.doorH) < 1e-4 && Math.abs((g.min[0] + g.max[0]) / 2 - row.entrance.x) < 0.01 && g.min[2] > L.wall - 0.1);
+  if (!originalDoor) throw Error('Missing original door finish');
+  R.color('Original entry door', originalDoor.color.slice());
   entrance(row, n, L, R.ids);
   street(row, n, L, R.ids);
   landmarkDetail(n, L, groups, R.ids);
