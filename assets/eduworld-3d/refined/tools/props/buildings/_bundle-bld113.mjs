@@ -111,8 +111,8 @@ function artSvg() {
 let cachedTextures;
 async function sharedTextures() {
   return cachedTextures ??= Promise.all([
-    roofTexture([87, 116, 124], { rows: 9, seed: 113, size: 128 }),
-    roofTexture([69, 99, 96], { rows: 9, seed: 114, size: 128 }),
+    roofTexture([112, 130, 136], { rows: 10, seed: 113, size: 128 }),
+    roofTexture([111, 147, 134], { rows: 10, seed: 114, size: 128 }),
     drawing(artSvg(), 512, 512),
   ]);
 }
@@ -129,14 +129,15 @@ function palette(food, expanded) {
     { name: 'Distinct museum door and sign accent', color: linear(accent) },
     { name: 'Original flat jade glass', color: [0.3467040658, 0.6239603758, 0.5583403707, 1] },
     { name: 'Warm oak details', color: linear(P.sand) },
-    { name: 'Charcoal service metal', color: linear(P.charcoal) },
+    { name: 'Warm grey service metal', color: linear(P.warmGrey) },
     { name: 'Brass hardware', color: linear(P.brass) },
     { name: 'Garden sage leaves', color: linear(P.sage) },
     { name: 'Warm door lamps', color: linear(P.butter) },
     { name: 'Textured slate roof', texture: expanded ? 1 : 0 },
     { name: 'Korean museum sign and exhibit atlas', texture: 2 },
+    { name: 'Dark fan openings', color: linear(P.charcoal) },
   ];
-  return { mats, M: { wall: 0, trim: 1, stone: 2, accent: 3, glass: 4, wood: 5, metal: 6, brass: 7, leaf: 8, light: 9, roof: 10, atlas: 11 } };
+  return { mats, M: { wall: 0, trim: 1, stone: 2, accent: 3, glass: 4, wood: 5, metal: 6, brass: 7, leaf: 8, light: 9, roof: 10, atlas: 11, dark: 12 } };
 }
 
 function mapTexture(part) {
@@ -145,7 +146,7 @@ function mapTexture(part) {
     const nx = part.normals[i], ny = part.normals[i + 1], nz = part.normals[i + 2];
     const u = Math.abs(ny) > 0.55 ? x : Math.abs(nx) > 0.55 ? z : x;
     const v = Math.abs(ny) > 0.55 ? z : y;
-    part.uvs[i / 3 * 2] = u / 1.6; part.uvs[i / 3 * 2 + 1] = v / 1.6;
+    part.uvs[i / 3 * 2] = u / 2.8; part.uvs[i / 3 * 2 + 1] = v / 2.8;
   }
 }
 
@@ -157,7 +158,7 @@ function atlasTile(material, rect, x, y, z, w, h, facing = '+z') {
 }
 
 function signRect(food, expanded, compact = false) {
-  if (compact) return [food ? 256 : 0, 384, 128, 128];
+  if (compact) return [(food ? 2 : 0) * 128 + (expanded ? 128 : 0), 384, 128, 128];
   return [0, (food ? 2 : 0) * 64 + (expanded ? 64 : 0), 512, 64];
 }
 
@@ -197,9 +198,9 @@ function bin(M, x, z) {
 
 function doorAndEntry(M, row, source, body, halfD, food, expanded) {
   const doors = source.filter(p => p.sourceMaterial === 1 && near(p.sourceColor[0], 0.138) && dimensions(p)[1] > 1.25 && dimensions(p)[1] < 1.7 && dimensions(p)[0] < 1.0);
-  const door = doors.sort((a, b) => b.box.max[2] - a.box.max[2])[0];
+  const door = doors.sort((a, b) => Math.abs(center(a)[2] - row.entrance.z) - Math.abs(center(b)[2] - row.entrance.z))[0];
   if (!door) throw Error(`Original entry door missing for ${row.short}`);
-  const [x, y, z] = center(door), [w, h] = dimensions(door), front = door.box.max[2];
+  const [sourceX, y, z] = center(door), x = row.entrance?.x ?? sourceX, [w, h] = dimensions(door), front = door.box.max[2];
   // Brushed push rail, knob and a small threshold attached to the original leaf.
   box(M.brass, x + w * 0.27, y - 0.02, front + 0.018, 0.028, 0.24, 0.025);
   cylinder(M.brass, x + w * 0.27, y + 0.11, front + 0.031, 0.035, 0.022, { axis: 'z', seg: 8, res: 0.1 });
@@ -247,16 +248,16 @@ function serviceAndRoof(M, row, body, expanded, food) {
   const side = b.max[0], acX = side + 0.08, acZ = back + 1.35;
   // One small wall-mounted condenser on the service side.
   box(M.metal, acX, 1.45, acZ, 0.16, 0.50, 0.72);
-  cylinder(M.metal, side + 0.17, 1.45, acZ - 0.12, 0.14, 0.025, { axis: 'x', seg: 10, res: 0.1 });
+  cylinder(M.dark, side + 0.17, 1.45, acZ - 0.12, 0.14, 0.025, { axis: 'x', seg: 10, res: 0.1 });
   for (const dz of [-0.12, 0, 0.12]) box(M.trim, side + 0.185, 1.45, acZ + dz, 0.012, 0.29, 0.018);
   for (const dz of [-0.24, 0.24]) box(M.metal, side + 0.07, 1.16, acZ + dz, 0.07, 0.07, 0.09);
   // Rear downpipes follow the wall and end in a short outward elbow.
   for (const x of [-halfW + 0.12, halfW - 0.12]) {
     const px = Math.max(-side + 0.08, Math.min(side - 0.08, x));
     const pz = Math.max(-halfD + 0.05, back - 0.035), top = Math.min(3.45, row.h - 0.25);
-    cylinder(M.roof, px, (0.12 + top) / 2, pz, 0.027, top - 0.12, tube);
+    cylinder(M.metal, px, (0.12 + top) / 2, pz, 0.027, top - 0.12, tube);
     for (const y of [0.42, 1.65, top - 0.18]) box(M.metal, px, y, pz + 0.015, 0.09, 0.035, 0.07);
-    cylinder(M.roof, px, 0.12, pz + 0.075, 0.027, 0.15, { ...tube, axis: 'z' });
+    cylinder(M.metal, px, 0.12, pz + 0.075, 0.027, 0.15, { ...tube, axis: 'z' });
   }
   // Roof hardware stays low and clear of the original raised lantern/monitor.
   if (expanded) {
@@ -322,7 +323,8 @@ export async function makeMuseum(row, food) {
 
   for (const p of source) {
     const c = p.sourceColor, first = c[0];
-    if (p.sourceMaterial === 0) {
+    if (near(first, 0.122)) { p.material = M.roof; mapTexture(p); }
+    else if (p.sourceMaterial === 0) {
       if (near(first, 0.578)) p.material = M.stone;
       else if (near(first, 0.947)) p.material = M.trim;
       else if (near(first, 0.863)) {
@@ -330,8 +332,7 @@ export async function makeMuseum(row, food) {
         p.material = isCanopy ? M.trim : M.wall;
       } else p.material = M.trim;
     } else if (p.sourceMaterial === 1) {
-      if (near(first, 0.122)) { p.material = M.roof; mapTexture(p); }
-      else if (near(first, 0.138)) p.material = M.accent;
+      if (near(first, 0.138)) p.material = M.accent;
       else p.material = M.brass;
     } else if (p.sourceMaterial === 2) {
       p.material = near(first, 0.347) ? M.glass : near(first, 0.658) ? M.brass : M.trim;

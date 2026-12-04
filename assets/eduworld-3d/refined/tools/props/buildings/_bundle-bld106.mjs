@@ -113,15 +113,18 @@ export default async function makeC17(row) {
     for (const x of backX) backOpen.push(opening(x, levels[i], .83, wh + .20));
     for (const z of sideZ) sideOpen.push(opening(z, levels[i], .82, wh + .20));
   }
-  const { x: ex, z: ez } = row.entrance;
+  const { x: ex, z: entranceZ } = row.entrance;
+  // The catalog approach marker is 0.20 m beyond each centered footprint; keep the leaf at the front edge.
+  const ez = Math.min(entranceZ, d / 2);
   frontOpen.push({ a: ex, w: .98, y0: .08, y1: 2.00 });
 
-  // Four solid, cut window walls retain the original compact two/three-storey mass.
+  // Compact closed walls retain the original mass; the opaque glass is layered over clean openings visually.
   const wallLeft = -bodyHalfX, wallRight = bodyHalfX;
-  splitWall('z', zFront - wallT / 2, wallLeft + wallT, wallRight - wallT, 0, eave, wallT, frontOpen, M.wall);
-  splitWall('z', zBack + wallT / 2, wallLeft + wallT, wallRight - wallT, 0, eave, wallT, backOpen, M.wall);
+  const doorOpening = frontOpen.find(o => Math.abs(o.a - ex) < .001 && o.y1 === 2.00);
+  splitWall('z', zFront - wallT / 2, wallLeft + wallT, wallRight - wallT, 0, eave, wallT, [doorOpening], M.wall);
+  B(M.wall, 0, eave / 2, zBack + wallT / 2, wallRight - wallLeft - 2 * wallT, eave, wallT);
   for (const s of [-1, 1]) {
-    splitWall('x', s * (bodyHalfX - wallT / 2), zBack + wallT, zFront - wallT, 0, eave, wallT, sideOpen, M.wall);
+    B(M.wall, s * (bodyHalfX - wallT / 2), eave / 2, 0, wallT, eave, zFront - zBack - 2 * wallT);
   }
 
   // Low foundation courses are attached to the walls, with no surrounding plaza slab.
@@ -134,13 +137,9 @@ export default async function makeC17(row) {
     orient(face, x, y, z, width + .13, height + .13, .085, M.trim, normal + .025);
     // A single clean flat pane sits recessed behind the frame; bars are set a few mm forward.
     orient(face, x, y, z, width, height, .014, M.glass, normal + .013);
-    for (const s of [-1, 1]) {
-      orient(face, x + (face.includes('z') ? s * (width / 2 + .045) : 0), y, z + (face.includes('x') ? s * (width / 2 + .045) : 0), .052, height + .04, .045, M.trim, normal + .052);
-      orient(face, x + (face.includes('z') ? 0 : 0), y + s * (height / 2 + .045), z + (face.includes('x') ? 0 : 0), width + .14, .052, .045, M.trim, normal + .052);
-    }
     if (traditional) {
-      for (const u of [-width / 3, 0, width / 3]) orient(face, x + (face.includes('z') ? u : 0), y, z + (face.includes('x') ? u : 0), .027, height, .028, M.wood, normal + .066);
-      for (const v of [-height / 4, height / 4]) orient(face, x, y + v, z, width, .026, .028, M.wood, normal + .066);
+      for (const u of [-width / 4, width / 4]) orient(face, x + (face.includes('z') ? u : 0), y, z + (face.includes('x') ? u : 0), .027, height, .028, M.wood, normal + .066);
+      orient(face, x, y, z, width, .026, .028, M.wood, normal + .066);
     } else {
       orient(face, x, y, z, .035, height, .027, M.trim, normal + .065);
       orient(face, x, y, z, width, .032, .027, M.trim, normal + .065);
@@ -179,7 +178,12 @@ export default async function makeC17(row) {
     rise = targetRoofTop - eave - slab * Math.cos(angle) / 2;
   }
   const angle = Math.atan2(rise, roofD / 2), run = roofD / 2;
-  prism(M.roof, M.wall, 0, eave, 0, w, roofD, rise, { ridge: 'x', slab, uv: 1.2, res: .9 });
+  const roofParts = prism(M.roof, M.wall, 0, eave, 0, w, roofD, rise, { ridge: 'x', slab, uv: 1.2, res: .9 });
+  // Gable triangles are zero-thickness in x; keep their bounds exact rather than using the kit's safe 1 mm padding.
+  for (const [i, x] of [ -w / 2, w / 2 ].entries()) {
+    roofParts[i + 2].box.min[0] = x;
+    roofParts[i + 2].box.max[0] = x;
+  }
   // A restrained ridge cap fits within the catalog roof height.
   B(M.roof, 0, h - .022, 0, w - .10, .044, .13);
   if (traditional) {
@@ -201,9 +205,9 @@ export default async function makeC17(row) {
   // Low roof exhaust touches the rear slope and stays well below the preserved ridge.
   const ventZ = -.58, ventY = eave + rise * (1 - Math.abs(ventZ) / run);
   B(M.stone, -.82, ventY + .025, ventZ, .38, .06, .31);
-  C(M.metal, -.82, ventY + .20, ventZ, .075, .34, 'y', 8);
-  B(M.metal, -.82, ventY + .38, ventZ, .19, .045, .19);
-  for (let k = 0; k < 3; k++) B(M.service, -.82, ventY + .12 + k * .055, ventZ + .083, .12, .016, .012);
+  C(M.metal, -.82, ventY + .12, ventZ, .075, .22, 'y', 8);
+  B(M.metal, -.82, ventY + .245, ventZ, .19, .03, .19);
+  for (let k = 0; k < 3; k++) B(M.service, -.82, ventY + .07 + k * .045, ventZ + .083, .12, .014, .012);
 
   // Front door is fixed to the catalog entrance and opens toward +z.
   const doorW = .82, doorCenterZ = ez - .075;
@@ -216,8 +220,8 @@ export default async function makeC17(row) {
   B(M.trim, ex, 1.18, ez - .025, .62, .035, .022);
   B(M.trim, ex, 1.79, ez - .025, .62, .035, .022);
   B(M.wood, ex, .53, ez - .026, .63, .58, .025);
-  B(M.brass, ex + .265, 1.03, ez - .004, .035, .16, .026);
-  B(M.brass, ex + .265, 1.13, ez - .006, .075, .035, .03);
+  B(M.brass, ex + .265, 1.03, ez - .024, .035, .16, .026);
+  B(M.brass, ex + .265, 1.13, ez - .026, .075, .035, .03);
   B(M.stone, ex, .10, ez - .29, 1.27, .20, .48);
   B(M.stone, ex, .055, ez - .55, 1.45, .11, .30);
 
@@ -245,8 +249,8 @@ export default async function makeC17(row) {
   atlas(ex + .69, 1.90, faceZ + .036, .29, .27, [4, 132, 247, 119]);
   B(M.metal, ex - .70, 1.92, faceZ, .22, .32, .08);
   B(M.lamp, ex - .70, 1.94, faceZ + .052, .12, .19, .025);
-  B(M.metal, ex + .59, .97, ez - .008, .12, .19, .035);
-  B(M.lamp, ex + .59, .98, ez + .005, .07, .10, .012);
+  B(M.metal, ex + .59, .97, ez - .03, .12, .19, .035);
+  B(M.lamp, ex + .59, .98, ez - .012, .07, .10, .012);
 
   // A welcoming bench, planted pots, and tidy recycling bins fill the remaining front setback.
   const benchX = ex - w * .30, benchZ = ez - .52;

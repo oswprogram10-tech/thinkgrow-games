@@ -1,6 +1,6 @@
 // City life and agriculture museums. A retains the low hipped roof and full
 // front veranda; B keeps the parapet roof pavilion and its distinct entry form.
-import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, box, roundedBox, cylinder, decal, transform, prism } from '../../kit.mjs';
 import { PALETTE as P, drawing } from '../../style.mjs';
 
 const linear = c => [...c.map(v => {
@@ -8,7 +8,7 @@ const linear = c => [...c.map(v => {
   return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 }), 1];
 const css = c => `rgb(${c.join(',')})`;
-const soft = { seg: 1, res: 0.18 };
+const soft = { seg: 1, res: 100 };
 
 let atlasPromise;
 function museumAtlas() {
@@ -89,7 +89,8 @@ function roundDome(M, cx, cz, radius, eaveY, topY) {
     box: { min: [cx - radius, eaveY, cz - radius], max: [cx + radius, topY, cz + radius] } });
 }
 
-function frontWindow(M, x, faceZ, w, h = 1.12, cy = 1.82) {
+function frontWindow(M, x, faceZ, w, h = 1.12, cy = 1.82, facing = 1) {
+  const start = allParts().length;
   box(M.trim, x, cy, faceZ + 0.037, w + 0.16, h + 0.16, 0.075);
   box(M.glass, x, cy, faceZ + 0.086, w - 0.08, h - 0.08, 0.026);
   const railZ = faceZ + 0.116;
@@ -98,6 +99,7 @@ function frontWindow(M, x, faceZ, w, h = 1.12, cy = 1.82) {
   box(M.trim, x, cy, railZ + 0.035, 0.045, h - 0.08, 0.04);
   box(M.trim, x, cy - 0.04, railZ + 0.036, w - 0.08, 0.04, 0.04);
   box(M.stone, x, cy - h / 2 - 0.12, faceZ + 0.09, w + 0.22, 0.10, 0.20);
+  if (facing < 0) for (const part of allParts().slice(start)) transform(part, { rotY: 180, about: [x, cy, faceZ] });
 }
 
 function sideWindow(M, sideX, z, w = 0.94, h = 1.05, cy = 1.85) {
@@ -125,21 +127,21 @@ function sign(M, x, y, z, width, type, variant) {
 function door(M, x, faceZ, { width = 1.18, height = 2.02, signY = 2.52, nameWidth = 3.0, type, variant, farm } = {}) {
   // Outer face stays on the entrance line. Separate jamb, leaf, glass and pulls
   // leave visible depth at the threshold instead of a single flat panel.
-  box(M.trim, x, height / 2 + 0.05, faceZ - 0.025, width + 0.20, height + 0.15, 0.12);
-  box(M.door, x, height / 2 + 0.05, faceZ - 0.012, width, height, 0.075);
+  box(M.trim, x, height / 2 + 0.18, faceZ - 0.025, width + 0.20, height + 0.12, 0.12);
+  box(M.door, x, height / 2 + 0.18, faceZ - 0.012, width, height, 0.075);
   for (const sx of [-1, 1]) {
     box(M.glass, x + sx * width * 0.23, 1.42, faceZ + 0.033, width * 0.34, 0.78, 0.018);
     box(M.brass, x + sx * width * 0.37, 1.04, faceZ + 0.06, 0.035, 0.26, 0.04);
     box(M.trim, x + sx * width * 0.23, 0.51, faceZ + 0.045, width * 0.34, 0.30, 0.025);
   }
   box(M.ivory, x, 1.42, faceZ + 0.051, 0.035, 0.81, 0.024);
-  box(M.brass, x, 0.19, faceZ + 0.07, width + 0.18, 0.07, 0.22);
+  box(M.brass, x, 0.19, faceZ - 0.03, width + 0.18, 0.07, 0.12);
   sign(M, x, signY, faceZ - 0.13, nameWidth, type, variant);
-  address(M, x - width * 0.85, 1.62, faceZ + 0.06, farm);
+  address(M, x - width * 0.85, 1.62, faceZ - 0.03, farm);
   // A warm wall lamp beside the door, with a short hood and a glowing lens.
-  box(M.metal, x + width * 0.72, 2.10, faceZ + 0.065, 0.16, 0.24, 0.08);
-  box(M.butter, x + width * 0.72, 2.08, faceZ + 0.119, 0.105, 0.13, 0.035);
-  box(M.metal, x + width * 0.72, 2.19, faceZ + 0.11, 0.20, 0.035, 0.095);
+  box(M.metal, x + width * 0.72, 2.10, faceZ - 0.04, 0.16, 0.24, 0.08);
+  box(M.butter, x + width * 0.72, 2.08, faceZ + 0.014, 0.105, 0.13, 0.035);
+  box(M.metal, x + width * 0.72, 2.19, faceZ + 0.005, 0.20, 0.035, 0.095);
 }
 
 function pot(M, x, z, scale = 1, flower = false) {
@@ -157,7 +159,7 @@ function pot(M, x, z, scale = 1, flower = false) {
 
 function bench(M, x, z, width = 1.15) {
   for (const sx of [-1, 1]) {
-    box(M.metal, x + sx * (width / 2 - 0.13), 0.22, z, 0.06, 0.42, 0.34);
+    box(M.metal, x + sx * (width / 2 - 0.13), 0.21, z, 0.06, 0.42, 0.34);
     box(M.metal, x + sx * (width / 2 - 0.13), 0.52, z - 0.13, 0.045, 0.46, 0.045);
   }
   for (let i = 0; i < 3; i++) roundedBox(M.wood, x, 0.43, z - 0.11 + i * 0.11, width, 0.055, 0.10, 0.012, soft);
@@ -165,7 +167,7 @@ function bench(M, x, z, width = 1.15) {
 }
 
 function bin(M, x, z) {
-  roundedBox(M.accent, x, 0.30, z, 0.38, 0.58, 0.34, 0.035, soft);
+  roundedBox(M.accent, x, 0.29, z, 0.38, 0.58, 0.34, 0.035, soft);
   box(M.metal, x, 0.61, z, 0.42, 0.065, 0.38);
   box(M.dark, x, 0.626, z + 0.055, 0.22, 0.026, 0.10);
   box(M.ivory, x, 0.37, z + 0.176, 0.22, 0.13, 0.016);
@@ -174,20 +176,20 @@ function bin(M, x, z) {
 function bikeRack(M, x, z) {
   for (const sx of [-0.23, 0.23]) {
     box(M.metal, x + sx, 0.24, z, 0.035, 0.47, 0.04);
-    cylinder(M.metal, x + sx, 0.49, z, 0.035, 0.48, { axis: 'x', seg: 8, res: 0.15 });
   }
+  cylinder(M.metal, x, 0.49, z, 0.035, 0.46, { axis: 'x', seg: 8, res: 0.5 });
 }
 
 function guttersAndPipes(M, row, body, flat = false) {
   const { w, d } = row;
   const side = body.sideX, back = body.backZ;
   if (flat) {
-    for (const sx of [-1, 1]) box(M.metal, sx * (w / 2 - 0.055), 4.02, (back + body.frontZ) / 2, 0.07, 0.07, body.frontZ - back);
+    for (const sx of [-1, 1]) box(M.metal, sx * (w / 2 - 0.08), 3.77, (back + body.frontZ) / 2, 0.05, 0.05, body.frontZ - back);
   } else {
-    for (const z of [body.backZ + 0.045, body.frontZ - 0.045]) box(M.metal, 0, body.eaveY - 0.09, z, w - 0.04, 0.07, 0.07);
+    for (const z of [body.roofBack + 0.045, body.roofFront - 0.045]) box(M.metal, 0, body.eaveY - 0.09, z, w - 0.04, 0.07, 0.07);
   }
   for (const sx of [-1, 1]) {
-    const x = sx * (w / 2 - 0.14), z = back + 0.16;
+    const x = sx * (side - 0.08), z = back - 0.055;
     cylinder(M.metal, x, (body.wallTop + 0.22) / 2, z, 0.035, body.wallTop - 0.22, { seg: 8, res: 0.3 });
     for (const y of [0.58, 1.72, body.wallTop - 0.22]) box(M.ivory, x, y, z, 0.10, 0.035, 0.10);
   }
@@ -211,42 +213,44 @@ function frontFacade(M, row, layout) {
   if (variant && type === 'city') {
     // The original rounded museum entry projects in front of the planar hall.
     const zc = layout.roundZ, r = layout.roundR;
-    cylinder(M.wall, row.entrance.x, 1.46, zc, r, 2.52, { seg: 16, res: 0.18 });
-    cylinder(M.stone, row.entrance.x, 0.20, zc, r + 0.025, 0.16, { seg: 16, res: 0.3 });
-    roundDome(M, row.entrance.x, zc, r + 0.02, 2.68, 3.28);
-    const faceZ = doorZ;
+      cylinder(M.wall, row.entrance.x, 1.485, zc, r, 2.65, { seg: 20, res: 0.8 });
+      cylinder(M.stone, row.entrance.x, 0.16, zc, r + 0.025, 0.16, { seg: 20, res: 0.8 });
+      roundDome(M, row.entrance.x, zc, r + 0.12, 2.81, 3.56);
+      const faceZ = doorZ;
+      box(M.wall, row.entrance.x, 1.44, faceZ - 0.25, 1.58, 2.56, 0.42);
     door(M, row.entrance.x, faceZ, { width: 1.24, height: 2.01, signY: 2.38, nameWidth: 2.6, type, variant, farm });
-    for (const sx of [-1, 1]) {
-      const wx = row.entrance.x + sx * 1.46, wz = zc + 1.30;
-      box(M.ivory, wx, 1.55, wz + 0.025, 0.54, 1.22, 0.07);
-      box(M.glass, wx, 1.55, wz + 0.075, 0.42, 1.10, 0.024);
-      box(M.ivory, wx, 1.55, wz + 0.112, 0.035, 1.04, 0.03);
-      box(M.ivory, wx, 1.55, wz + 0.112, 0.40, 0.035, 0.03);
-    }
+      for (const sx of [-1, 1]) {
+        const theta = sx * 47 * Math.PI / 180;
+        const wx = row.entrance.x + Math.sin(theta) * r, wz = zc + Math.cos(theta) * r;
+        const start = allParts().length;
+        frontWindow(M, wx, wz, 0.52, 1.02, 1.48);
+        for (const part of allParts().slice(start)) transform(part, { rotY: sx * 47, about: [wx, 1.48, wz] });
+      }
   } else {
     const faceDoor = variant ? doorZ : doorZ;
-    if (!variant) {
+    if (!variant || type === 'farm') {
       // A's door is at the canopy's outer edge; short side cheeks tie it back
       // to the original front wall while leaving the veranda open.
       const cheekBack = face + 0.01, cheekFront = faceDoor - 0.07, cheekD = Math.max(0.12, cheekFront - cheekBack);
       for (const sx of [-1, 1]) box(M.trim, row.entrance.x + sx * (doorWidth / 2 + 0.085), 1.14, (cheekBack + cheekFront) / 2, 0.13, 2.16, cheekD);
+      box(M.wall, row.entrance.x, 2.52, (cheekBack + cheekFront) / 2, doorWidth + 0.30, 0.64, cheekD);
     }
     door(M, row.entrance.x, faceDoor, { width: doorWidth, height: 2.01, signY: 2.48, nameWidth: type === 'city' ? 3.0 : 2.65, type, variant, farm });
   }
 }
 
 function sharedStreetDetails(M, row, layout) {
-  const { w, d } = row, z = d / 2 - 0.32;
+  const { w, d } = row, z = layout.streetZ;
   const plantX = w / 2 - 0.62;
   pot(M, -plantX, z, 0.92, true);
   pot(M, plantX, z, 1.00, false);
-  bench(M, w / 2 - 1.52, d / 2 - 0.44, 1.10);
-  bin(M, -w / 2 + 1.35, d / 2 - 0.34);
-  bikeRack(M, -w / 2 + 2.20, d / 2 - 0.22);
+  bench(M, w / 2 - 1.52, z - 0.08, 1.10);
+  bin(M, -w / 2 + 1.35, z);
+  bikeRack(M, -w / 2 + 2.20, z + 0.04);
   // Two actual shallow steps meet the door threshold and remain within bounds.
   const front = layout.doorZ, stairW = 1.44;
   box(M.stone, row.entrance.x, 0.075, front - 0.10, stairW, 0.15, 0.26);
-  const stepFront = Math.min(d / 2, front + 0.16);
+  const stepFront = Math.min(d / 2, front + 0.10);
   const stepD = Math.max(0.10, stepFront - (front - 0.02));
   box(M.ivory, row.entrance.x, 0.15, front - 0.02 + stepD / 2, stairW, 0.12, stepD);
 }
@@ -262,11 +266,11 @@ function exhibitPlaques(M, row, layout) {
     for (let i = 0; i < 4; i++) box(M.brass, x + side * 0.088, 2.65 + i * 0.07, z, 0.014, 0.018, 0.50);
   }
   const backY = 1.80;
-  for (const x of [-bodyW * 0.27, bodyW * 0.27]) frontWindow(M, x, backZ, 1.08, 1.18, backY);
+  for (const x of [-bodyW * 0.34, bodyW * 0.34]) frontWindow(M, x, backZ, 0.80, 1.15, 1.34, -1);
   // Side gallery windows and caption strips.
   for (const s of [-1, 1]) {
     const sx = s * sideX;
-    for (const z of [backZ + 1.42, (backZ + frontZ) / 2, frontZ - 1.15]) sideWindow(M, sx, z, 0.94, 1.03, 1.79);
+    for (const z of [backZ + 1.42, frontZ - 1.34]) sideWindow(M, sx, z, 0.94, 1.03, 1.79);
   }
   // A discreet illustrated information panel sits beside the door.
   const px = row.entrance.x + (row.entrance.x >= 0 ? -1 : 1) * 1.20;
@@ -281,23 +285,22 @@ function rooftopDetails(M, row, variant, type, bounds) {
   if (!variant) {
     // Two compact capped vents sit on the rear roof slope and remain below the ridge.
     for (const x of [-w * 0.26, w * 0.26]) {
-      const y = bounds.eaveY + 0.15;
-      cylinder(M.metal, x, y, backZ + 0.46, 0.11, 0.42, { seg: 8, res: 0.22 });
-      cylinder(M.ivory, x, y + 0.23, backZ + 0.46, 0.17, 0.055, { seg: 8, res: 0.18 });
-      for (let i = -1; i <= 1; i++) box(M.metal, x + i * 0.055, y + 0.01, backZ + 0.46, 0.018, 0.23, 0.018);
+      const y = bounds.eaveY + 0.22, z = bounds.roofBack + 0.57;
+      cylinder(M.metal, x, y, z, 0.11, 0.34, { seg: 8, res: 0.4 });
+      cylinder(M.ivory, x, y + 0.19, z, 0.17, 0.055, { seg: 8, res: 0.4 });
     }
   } else {
     // Korean rooftop water tank and two short ventilation stacks on the flat deck.
     const x = w / 2 - 1.02, z = backZ + 1.10;
-    box(M.stone, x, 4.10, z, 0.96, 0.12, 0.92);
-    for (const sx of [-0.31, 0.31]) box(M.metal, x + sx, 4.28, z, 0.07, 0.28, 0.07);
-    cylinder(M.tank, x, 4.60, z, 0.38, 0.48, { seg: 10, res: 0.22 });
-    cylinder(M.ivory, x, 4.86, z, 0.39, 0.055, { seg: 10, res: 0.2 });
-    cylinder(M.accent, x, 4.43, z, 0.39, 0.06, { seg: 10, res: 0.2 });
+    box(M.stone, x, 3.87, z, 0.96, 0.12, 0.92);
+    for (const sx of [-0.31, 0.31]) box(M.metal, x + sx, 4.07, z, 0.07, 0.28, 0.07);
+    cylinder(M.tank, x, 4.45, z, 0.38, 0.48, { seg: 10, res: 0.6 });
+    cylinder(M.ivory, x, 4.71, z, 0.39, 0.055, { seg: 10, res: 0.6 });
+    cylinder(M.accent, x, 4.28, z, 0.39, 0.06, { seg: 10, res: 0.6 });
     for (const vx of [x - 0.72, x - 0.26]) {
-      box(M.stone, vx, 4.10, z + 1.02, 0.27, 0.12, 0.28);
-      cylinder(M.metal, vx, 4.30, z + 1.02, 0.085, 0.30, { seg: 8, res: 0.18 });
-      cylinder(M.ivory, vx, 4.47, z + 1.02, 0.14, 0.045, { seg: 8, res: 0.18 });
+      box(M.stone, vx, 3.87, z + 1.02, 0.27, 0.12, 0.28);
+      cylinder(M.metal, vx, 4.07, z + 1.02, 0.085, 0.30, { seg: 8, res: 0.4 });
+      cylinder(M.ivory, vx, 4.24, z + 1.02, 0.14, 0.045, { seg: 8, res: 0.4 });
     }
   }
 }
@@ -316,18 +319,21 @@ function materialsFor(type, variant) {
     blush: P.blush, leaf: type === 'farm' ? P.sage : P.teal,
     soil: P.charcoal, dark: P.charcoal, tank: variant ? P.sage : P.mint,
   })) put(name, color);
+  // Original opaque museum glazing, kept as a clean, flat mint pane.
+  materials[M.glass].color = [0.347, 0.624, 0.558, 1];
   M.atlas = materials.push({ name: 'Korean museum signs and visitor labels', texture: 0 }) - 1;
   return { materials, M };
 }
 
 function bodyShell(M, row, variant, type) {
   const { w, d, h } = row;
-  const bodyW = w - (variant ? 0.34 : 0.42), sideX = bodyW / 2;
-  const backZ = -d / 2, frontZ = variant ? 1.60 : d / 2 - 0.78;
-  const wallBottom = 0.18, wallTop = variant ? 3.88 : 3.40;
+  const bodyW = w - 0.50, sideX = bodyW / 2;
+  const backZ = -d / 2 + 0.25;
+  const frontZ = variant ? (type === 'city' ? 1.45294 : 0.80838) : d / 2 - 0.875;
+  const wallBottom = 0.18, wallTop = variant ? 3.68 : 3.38;
   const bodyD = frontZ - backZ, bodyZ = (frontZ + backZ) / 2;
-  box(M.stone, 0, 0.10, bodyZ, bodyW + 0.10, 0.20, bodyD + 0.06);
-  box(M.wall, 0, (wallBottom + wallTop) / 2, bodyZ, bodyW, wallTop - wallBottom, bodyD, { res: 1.25 });
+  box(M.stone, 0, 0.09, bodyZ, bodyW + 0.15, 0.18, bodyD + 0.15);
+  box(M.wall, 0, (wallBottom + wallTop) / 2, bodyZ, bodyW, wallTop - wallBottom, bodyD, { res: 1.5 });
   // Narrow corner pilasters and a restrained plinth provide readable depth.
   for (const sx of [-1, 1]) for (const z of [backZ + 0.08, frontZ - 0.08]) {
     box(M.ivory, sx * (sideX - 0.06), wallTop / 2 + 0.08, z, 0.12, wallTop - 0.18, 0.11);
@@ -335,86 +341,89 @@ function bodyShell(M, row, variant, type) {
   box(M.roofEdge, 0, 0.30, backZ + 0.08, bodyW + 0.04, 0.10, 0.08);
   box(M.roofEdge, 0, 0.30, frontZ - 0.06, bodyW + 0.04, 0.10, 0.08);
   for (const sx of [-1, 1]) box(M.roofEdge, sx * (sideX - 0.02), 0.30, bodyZ, 0.08, 0.10, bodyD - 0.12);
-  return { bodyW, sideX, backZ, frontZ, bodyD, bodyZ, wallTop, wallBottom, eaveY: 3.40 };
+  return { bodyW, sideX, backZ, frontZ, bodyD, bodyZ, wallTop, wallBottom, eaveY: 3.38,
+    roofBack: -d / 2, roofFront: frontZ + 0.25 };
 }
 
 function makeA(M, row, type, body) {
   const { w, d, h } = row, { bodyW, sideX, backZ, frontZ, wallTop } = body;
   // The original low hipped canopy is retained. Its ridge and eaves meet the
   // catalog height and footprint while the veranda fills the front projection.
-  const roofFront = frontZ + 0.16;
-  hipRoof(M, 0, backZ, roofFront, w, wallTop, h, 0.52);
-  const canopyFront = d / 2, canopyBack = frontZ + 0.02, canopyD = canopyFront - canopyBack;
-  const canopyW = w - 0.16, canopyZ = (canopyFront + canopyBack) / 2;
-  box(M.accent, 0, 3.02, canopyZ, canopyW, 0.13, canopyD);
-  box(M.ivory, 0, 2.935, canopyFront - 0.045, canopyW, 0.10, 0.09);
-  for (const x of [-w / 2 + 0.34, -1.10, 1.10, w / 2 - 0.34]) {
-    roundedBox(M.trim, x, 1.51, canopyFront - 0.13, 0.13, 2.82, 0.14, 0.018, soft);
-    box(M.stone, x, 0.075, canopyFront - 0.13, 0.22, 0.15, 0.23);
+  const roofFront = frontZ + 0.25;
+  hipRoof(M, 0, body.roofBack, roofFront, w, wallTop, h, 0.52);
+  const canopyFront = d / 2, canopyBack = canopyFront - 1.05, canopyD = 1.05;
+  const canopyW = bodyW * 0.78, canopyZ = (canopyFront + canopyBack) / 2;
+  box(M.wall, 0, 3.05, canopyZ, canopyW, 0.20, canopyD);
+  box(M.ivory, 0, 2.97, canopyFront - 0.045, canopyW, 0.04, 0.09);
+  for (const x of [-0.30, -0.10, 0.10, 0.30].map(k => k * bodyW)) {
+    roundedBox(M.trim, x, 1.475, canopyFront - 0.325, 0.15, 2.95, 0.16, 0.012, soft);
+    box(M.stone, x, 0.075, canopyFront - 0.325, 0.21, 0.15, 0.22);
   }
   for (let i = -4; i <= 4; i++) {
     const x = i * canopyW / 10;
     box(M.roofEdge, x, 2.91, canopyFront - 0.095, 0.025, 0.025, 0.13);
   }
-  const doorZ = Math.min(row.entrance.z, d / 2 - 0.075);
+  const doorZ = Math.min(row.entrance.z, d / 2 - 0.080);
   // A short, open sided portico connects the outer doorway to the original wall.
   frontFacade(M, row, { frontZ, bodyW, sideX, backZ, type, variant: false, farm: type === 'farm', doorZ });
-  return { ...body, doorZ, flat: false };
+  return { ...body, doorZ, flat: false, streetZ: d / 2 - 0.32 };
 }
 
 function flatRoof(M, row, type, body) {
-  const { w } = row, { backZ, frontZ, bodyD, bodyZ, wallTop } = body;
-  box(M.roof, 0, wallTop + 0.055, bodyZ, w, 0.13, bodyD + 0.08);
+  const { w } = row, { bodyW, backZ, frontZ, bodyD, bodyZ, wallTop } = body;
+  box(M.roof, 0, wallTop + 0.065, bodyZ, w - 0.10, 0.13, bodyD + 0.40);
   // Raised parapet at the back and sides; the front edge stays open to the
   // original entrance pavilion or sloping agricultural canopy.
-  const parapetY = wallTop + 0.20;
-  for (const sx of [-1, 1]) box(M.wall, sx * (w / 2 - 0.045), parapetY, bodyZ, 0.09, 0.30, bodyD + 0.08);
-  box(M.wall, 0, parapetY, backZ + 0.045, w, 0.30, 0.09);
-  for (const sx of [-1, 1]) box(M.ivory, sx * (w / 2 - 0.045), parapetY + 0.16, bodyZ, 0.10, 0.035, bodyD + 0.09);
-  box(M.ivory, 0, parapetY + 0.16, backZ + 0.045, w, 0.035, 0.10);
+  const parapetY = 3.82;
+  for (const sx of [-1, 1]) box(M.wall, sx * (w / 2 - 0.05), parapetY, bodyZ, 0.10, 0.28, bodyD + 0.40);
+  for (const z of [backZ - 0.20, frontZ + 0.20]) box(M.wall, 0, parapetY, z, w - 0.10, 0.28, 0.10);
+  for (const sx of [-1, 1]) box(M.ivory, sx * (w / 2 - 0.05), 3.96, bodyZ, 0.10, 0.035, bodyD + 0.40);
+  for (const z of [backZ - 0.20, frontZ + 0.20]) box(M.ivory, 0, 3.96, z, w - 0.10, 0.035, 0.10);
   // Small raised hipped pavilion is the original B landmark and roof silhouette.
-  const shedX = type === 'city' ? -0.62 : 0.64, shedZ = bodyZ - 0.05;
-  const shedW = type === 'city' ? 2.82 : 3.12, shedD = type === 'city' ? 1.92 : 2.18;
-  const shedBottom = wallTop + 0.18, shedEave = 4.72;
+  const shedW = bodyW * 0.42, shedD = bodyD * 0.62;
+  const shedX = -bodyW * 0.23, shedZ = bodyZ - bodyD * 0.12;
+  const shedBottom = 3.65, shedEave = 4.65;
   box(M.wall, shedX, (shedBottom + shedEave) / 2, shedZ, shedW, shedEave - shedBottom, shedD);
   for (const sx of [-1, 1]) for (const z of [-1, 1]) {
     box(M.ivory, shedX + sx * (shedW / 2 - 0.06), (shedBottom + shedEave) / 2, shedZ + z * (shedD / 2 - 0.06), 0.10, shedEave - shedBottom, 0.10);
   }
-  hipRoof(M, shedX, shedZ - shedD / 2 - 0.10, shedZ + shedD / 2 + 0.10, shedW + 0.20, shedEave, row.h, 0.48);
-  box(M.roofEdge, shedX, shedEave - 0.05, shedZ + shedD / 2 + 0.045, shedW + 0.10, 0.12, 0.09);
+  hipRoof(M, shedX, shedZ - shedD / 2 - 0.25, shedZ + shedD / 2 + 0.25, shedW + 0.50, shedEave, row.h, 0.48);
   return { ...body, flat: true, shedX, shedZ };
 }
 
 function makeB(M, row, type, body) {
   const { w, d, h } = row, base = flatRoof(M, row, type, body);
   if (type === 'city') {
-    const roundZ = base.frontZ + 0.22, roundR = d / 2 - roundZ;
-    const doorZ = Math.min(row.entrance.z, d / 2 - 0.08);
+    const roundZ = base.frontZ + 0.20, roundR = 1.8801;
+    const doorZ = row.entrance.z;
     frontFacade(M, row, { ...base, type, variant: true, farm: false, doorZ, roundZ, roundR });
-    for (const x of [-base.bodyW * 0.29, base.bodyW * 0.29]) frontWindow(M, x, base.frontZ, 1.26, 1.08, 1.72);
     // Two low steps meet the rounded pavilion door without extending the model.
     box(M.stone, 0, 0.08, doorZ - 0.15, 1.52, 0.16, 0.28);
     box(M.ivory, 0, 0.15, d / 2 - 0.09, 1.52, 0.12, 0.18);
-    return { ...base, doorZ, roundZ, roundR, flat: true };
+    return { ...base, doorZ, roundZ, roundR, flat: true, streetZ: base.frontZ + 0.48 };
   }
-  const doorZ = Math.min(row.entrance.z, d / 2 - 0.08);
+  const doorZ = row.entrance.z;
   frontFacade(M, row, { ...base, type, variant: true, farm: true, doorZ });
-  // Agricultural B keeps its distinctive long, tilted canopy in front of the
-  // doorway. The sloped slab's projected depth ends exactly at the footprint.
-  const angle = 15, thick = 0.12, gap = d / 2 - base.frontZ;
-  const slopedD = (gap - thick * Math.sin(angle * Math.PI / 180)) / Math.cos(angle * Math.PI / 180);
-  const awningX = -0.72, awningY = 3.08, awningZ = (base.frontZ + d / 2) / 2;
-  const awning = box(M.roof, awningX, awningY, awningZ, 1.55, thick, slopedD);
-  transform(awning, { rotX: angle, about: [awningX, awningY, awningZ] });
-  for (const x of [awningX - 0.65, awningX + 0.65]) {
-    box(M.metal, x, 2.08, base.frontZ + 0.10, 0.055, 0.06, 0.18);
-    const post = box(M.metal, x, 2.56, base.frontZ + 0.12, 0.045, 0.98, 0.045);
-    transform(post, { rotX: -13, about: [x, 2.56, base.frontZ + 0.12] });
+  // Preserve both original roofs: the four-post transverse veranda and the
+  // unusually long, narrow GABLED canopy, including its rearward penetration.
+  const canopyW = base.bodyW * 0.78, canopyFront = base.frontZ + 0.875;
+  box(M.wall, 0, 3.05, canopyFront - 0.525, canopyW, 0.20, 1.05);
+  for (const x of [-0.30, -0.10, 0.10, 0.30].map(k => k * base.bodyW)) {
+    roundedBox(M.ivory, x, 1.475, canopyFront - 0.325, 0.15, 2.95, 0.16, 0.012, soft);
+    box(M.stone, x, 0.075, canopyFront - 0.325, 0.21, 0.15, 0.22);
   }
-  box(M.roofEdge, awningX, 2.72, d / 2 - 0.06, 1.58, 0.10, 0.11);
+  const gableFront = d / 2, gableBack = -2.59148, gableZ = (gableFront + gableBack) / 2;
+  const gable = prism(M.roof, M.roof, 0, 3.15, gableZ, 1.10, gableFront - gableBack, 0.55, { ridge: 'z', slab: 0.08, res: 100 });
+  // Planar end caps need their true bounds rather than the kit's 1 mm ray pad.
+  for (const part of gable.slice(2)) part.box = {
+    min: [0, 1, 2].map(k => Math.min(...part.positions.filter((_, i) => i % 3 === k))),
+    max: [0, 1, 2].map(k => Math.max(...part.positions.filter((_, i) => i % 3 === k))),
+  };
+  for (const x of [-0.55, 0.55]) box(M.roofEdge, x, 3.10, gableZ, 0.09, 0.12, gableFront - gableBack);
+  box(M.roofEdge, 0, 3.72, gableZ, 0.08, 0.06, gableFront - gableBack);
   box(M.stone, 0, 0.08, doorZ - 0.11, 1.52, 0.16, 0.24);
   box(M.ivory, 0, 0.15, doorZ + 0.04, 1.52, 0.12, 0.20);
-  return { ...base, doorZ, flat: true };
+  return { ...base, doorZ, flat: true, streetZ: canopyFront - 0.20 };
 }
 
 async function makeMuseum(row, type) {
@@ -427,15 +436,14 @@ async function makeMuseum(row, type) {
   rooftopDetails(M, row, variant, type, body);
   sharedStreetDetails(M, row, bounds);
   // An AC unit, conduit and service meter enliven the right hand elevation.
-  const acX = body.sideX - 0.10;
+  const acX = body.sideX + 0.025;
   airConditioner(M, acX, body.backZ + 1.9, 1.27);
   box(M.metal, body.sideX - 0.05, 0.74, body.backZ + 2.83, 0.045, 0.42, 0.32);
   for (let i = 0; i < 4; i++) box(M.ivory, body.sideX + 0.02, 0.62 + i * 0.065, body.backZ + 2.83, 0.025, 0.018, 0.27);
   // A narrow bicycle hoop and a low museum collection crate sit clear of the door.
   if (variant) {
-    bikeRack(M, row.entrance.x + 2.05, row.d / 2 - 0.36);
-    roundedBox(M.wood, row.entrance.x - 2.05, 0.18, row.d / 2 - 0.38, 0.54, 0.34, 0.42, 0.035, soft);
-    for (let i = 0; i < 3; i++) box(M.brass, row.entrance.x - 2.22 + i * 0.17, 0.34, row.d / 2 - 0.38, 0.04, 0.18, 0.30);
+    roundedBox(M.wood, row.entrance.x - 2.05, 0.17, bounds.streetZ, 0.54, 0.34, 0.42, 0.035, soft);
+    for (let i = 0; i < 3; i++) box(M.brass, row.entrance.x - 2.22 + i * 0.17, 0.34, bounds.streetZ, 0.04, 0.18, 0.30);
   }
   return { materials, textures: [await museumAtlas()] };
 }
