@@ -41,6 +41,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`  ${got.map((v) => v.toFixed(4)).join(' x ')} (catalog ${row.w} x ${row.d} x ${row.h}), floor at ${min[1].toFixed(4)}, center xz ${((min[0] + max[0]) / 2).toFixed(4)},${((min[2] + max[2]) / 2).toFixed(4)}`);
     if (originals) {
       console.log('  nodes', JSON.stringify(json.nodes));
+      if (process.argv.includes('--landmarks')) {
+        const tops = new Set();
+        for (const p of primitives) for (const v of accessorData(json, bin, p.attributes.POSITION)) {
+          if (v[1] >= row.h - 0.001) tops.add(v.map((q) => q.toFixed(4)).join(','));
+        }
+        console.log('  roof ridge', [...tops]);
+      }
       for (let i = 0; i < primitives.length; i++) {
         const p = primitives[i], a = accessors[i], m = json.materials[p.material];
         console.log(`  part ${i}: ${m.name} | ${JSON.stringify(m.pbrMetallicRoughness)} ${m.alphaMode || ''} | ${a.count} | [${a.min.map((v) => v.toFixed(3))}]..[${a.max.map((v) => v.toFixed(3))}]`);
