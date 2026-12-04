@@ -91,67 +91,53 @@ async function createMaterials(airport, expanded) {
 }
 
 function profileY(s, x) {
-  if (!s.expanded) return s.h - s.rise * Math.max(
-    0,
-    Math.min(1, (Math.abs(x) - s.ridgeX) / (s.w / 2 - s.ridgeX)),
-  );
+  if (!s.expanded) return s.eave;
   const u = Math.min(1, Math.abs(x) / (s.w / 2));
   return s.eave + (s.h - s.eave) * Math.sqrt(Math.max(0, 1 - u * u));
 }
 
 function roofY(s, x, z) {
-  if (s.expanded) return profileY(s, x);
-  const fx = Math.max(0, Math.min(1, (Math.abs(x) - s.ridgeX) / (s.w / 2 - s.ridgeX)));
-  const fz = Math.max(0, Math.min(1, (Math.abs(z) - s.ridgeZ) / (s.d / 2 - s.ridgeZ)));
-  return s.h - s.rise * Math.max(fx, fz);
+  return s.expanded ? profileY(s, x) : s.eave;
 }
 
 function makeRoof(M, s) {
-  const quads = [];
+  const quads = [], roofZ0 = s.roofBack, roofZ1 = s.roofFront, roofCenterZ = (roofZ0 + roofZ1) / 2, roofDepth = roofZ1 - roofZ0;
   if (s.expanded) {
     const segments = 24;
     for (let i = 0; i < segments; i++) {
       const x0 = -s.w / 2 + s.w * i / segments, x1 = -s.w / 2 + s.w * (i + 1) / segments;
-      quads.push([[x0, profileY(s, x0), s.d / 2], [x1, profileY(s, x1), s.d / 2], [x1, profileY(s, x1), -s.d / 2], [x0, profileY(s, x0), -s.d / 2]]);
+      quads.push([[x0, profileY(s, x0), roofZ1], [x1, profileY(s, x1), roofZ1], [x1, profileY(s, x1), roofZ0], [x0, profileY(s, x0), roofZ0]]);
     }
   } else {
-    const xo = s.w / 2, zo = s.d / 2, xi = s.ridgeX, zi = s.ridgeZ, e = s.eave, h = s.h;
-    quads.push([[-xo, e, zo], [xo, e, zo], [xi, h, zi], [-xi, h, zi]]);
-    quads.push([[xo, e, -zo], [-xo, e, -zo], [-xi, h, -zi], [xi, h, -zi]]);
-    quads.push([[-xo, e, -zo], [-xo, e, zo], [-xi, h, zi], [-xi, h, -zi]]);
-    quads.push([[xo, e, zo], [xo, e, -zo], [xi, h, -zi], [xi, h, zi]]);
-    quads.push([[-xi, h, -zi], [-xi, h, zi], [xi, h, zi], [xi, h, -zi]]);
+    box(M.roof, 0, 3.58, roofCenterZ, s.w, 0.12, roofDepth);
+    for (const x of [-s.w * 0.27, 0, s.w * 0.27]) {
+      box(M.roofRib, x, 3.651, roofCenterZ, 0.035, 0.022, roofDepth - 0.26);
+    }
   }
-  addMesh(M.roof, quads);
+  if (s.expanded) addMesh(M.roof, quads);
 
   if (s.expanded) {
     const frontQuads = [];
     for (let i = 0; i < 24; i++) {
       const x0 = -s.w / 2 + s.w * i / 24, x1 = -s.w / 2 + s.w * (i + 1) / 24;
-      frontQuads.push([[x0, profileY(s, x0), s.d / 2], [x1, profileY(s, x1), s.d / 2], [x1, profileY(s, x1) - 0.12, s.d / 2], [x0, profileY(s, x0) - 0.12, s.d / 2]]);
+      frontQuads.push([[x0, profileY(s, x0), roofZ1], [x1, profileY(s, x1), roofZ1], [x1, profileY(s, x1) - 0.12, roofZ1], [x0, profileY(s, x0) - 0.12, roofZ1]]);
     }
     addMesh(M.primary, frontQuads);
     for (let i = -5; i <= 5; i++) {
       if (i === 0) continue;
       const x = s.w * i / 12, y = profileY(s, x);
       const slope = -(s.h - s.eave) * x / ((s.w / 2) ** 2 * Math.max(0.12, Math.sqrt(1 - (x / (s.w / 2)) ** 2)));
-      const p = box(M.roofRib, x, y + 0.018, 0, 0.035, 0.036, s.d - 0.20);
-      transform(p, { rotZ: Math.atan(slope) * 180 / Math.PI, about: [x, y + 0.018, 0] });
+      const ribY = Math.min(y + 0.006, s.h - 0.006);
+      const p = box(M.roofRib, x, ribY, roofCenterZ, 0.035, 0.012, roofDepth - 0.20);
+      transform(p, { rotZ: Math.atan(slope) * 180 / Math.PI, about: [x, ribY, roofCenterZ] });
     }
     for (const side of [-1, 1]) {
-      box(M.roofRib, side * (s.w / 2 - 0.04), s.eave - 0.06, 0, 0.08, 0.12, s.d - 0.12);
+      box(M.roofRib, side * (s.w / 2 - 0.04), s.eave - 0.06, roofCenterZ, 0.08, 0.12, roofDepth - 0.12);
     }
   } else {
-    for (const sign of [-1, 1]) {
-      box(M.primary, 0, s.eave - 0.05, sign * (s.d / 2 - 0.05), s.w, 0.12, 0.10);
-      box(M.primary, sign * (s.w / 2 - 0.05), s.eave - 0.05, 0, 0.10, 0.12, s.d);
-    }
-    // Three restrained standing seams keep the broad low roof readable at street scale.
-    for (const x of [-s.w * 0.27, 0, s.w * 0.27]) {
-      const z0 = -s.d / 2 + 0.18, z1 = s.d / 2 - 0.18;
-      const y0 = roofY(s, x, z0), y1 = roofY(s, x, z1);
-      addMesh(M.roofRib, [[[x - 0.018, y0 + 0.012, z0], [x + 0.018, y0 + 0.012, z0], [x + 0.018, y1 + 0.012, z1], [x - 0.018, y1 + 0.012, z1]]]);
-    }
+    box(M.primary, 0, 3.565, roofZ1 - 0.035, s.w, 0.15, 0.07);
+    box(M.primary, 0, 3.565, roofZ0 + 0.035, s.w, 0.15, 0.07);
+    for (const side of [-1, 1]) box(M.primary, side * (s.w / 2 - 0.035), 3.565, roofCenterZ, 0.07, 0.15, roofDepth);
   }
 }
 
@@ -182,8 +168,8 @@ function frontWalls(M, s, windowXs, windowY, windowW, windowH) {
   const edges = marks.filter((x, i) => i === 0 || x - marks[i - 1] > 0.0001);
   for (let i = 0; i < edges.length - 1; i++) {
     const x0 = edges[i], x1 = edges[i + 1], x = (x0 + x1) / 2;
-    const roofLine = s.expanded ? profileY(s, x) : roofY(s, x, s.front);
-    const top = Math.max(2.60, roofLine - 0.15);
+    const roofLine = s.expanded ? profileY(s, x) : s.eave;
+    const top = Math.max(2.60, roofLine - (s.expanded ? 0.15 : 0.01));
     const inWindow = windowXs.some(wx => Math.abs(x - wx) < windowW / 2 - 0.002);
     if (inWindow) {
       wallBox(M, x0, x1, 2.59, windowY - windowH / 2, zc, wallD);
@@ -301,7 +287,15 @@ function loadingBays(M, s, bayW, bayX, airport, expanded) {
 }
 
 function roofVent(M, s, side, z) {
-  const x = side * (s.w / 2 - 0.32), y0 = roofY(s, x, z);
+  if (!s.expanded) {
+    const x = side * (s.w / 2 - 0.70), w = 0.42, depth = 0.56;
+    const y = (s.eave + s.h) / 2, height = s.h - s.eave;
+    box(M.trim, x, y, z, w, height, depth);
+    box(M.primary, x, s.h - 0.025, z, w + 0.08, 0.05, depth + 0.08);
+    for (let i = 0; i < 4; i++) box(M.roofRib, x, s.eave + 0.12 + i * 0.12, z + depth / 2 + 0.009, w * 0.67, 0.025, 0.018);
+    return;
+  }
+  const x = side * s.w * 0.40, y0 = roofY(s, x, z);
   let angle;
   if (s.expanded) {
     const slope = -(s.h - s.eave) * x / ((s.w / 2) ** 2 * Math.max(0.12, Math.sqrt(1 - (x / (s.w / 2)) ** 2)));
@@ -414,8 +408,9 @@ export default async function make(row) {
   const s = {
     w: row.w, d: row.d, h: row.h, airport, expanded, entrance,
     front: entrance.z, back: -row.d / 2 + 0.08,
-    eave: expanded ? row.h - 1.30 : row.h - 0.76,
-    rise: expanded ? 0 : 0.76,
+    roofBack: -row.d / 2, roofFront: entrance.z - 0.013,
+    eave: expanded ? row.h - 1.10 : 3.64,
+    rise: 0,
     ridgeX: row.w / 2 - 0.80, ridgeZ: row.d / 2 - 0.90,
   };
 
@@ -439,9 +434,8 @@ export default async function make(row) {
   identityBadge(M, s, airport);
 
   for (const side of [-1, 1]) sideUnit(M, s, airport, side);
-  roofVent(M, s, -1, -s.d * 0.25);
-  roofVent(M, s, 1, -s.d * 0.25);
-  if (expanded) roofVent(M, s, 1, s.d * 0.06);
+  roofVent(M, s, -1, -1.45);
+  roofVent(M, s, 1, -1.45);
   streetDetails(M, s, airport, expanded);
 
   return { materials, textures, bake: { strength: 0.15 } };

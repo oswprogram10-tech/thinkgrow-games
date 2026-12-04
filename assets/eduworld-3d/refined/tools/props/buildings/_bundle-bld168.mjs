@@ -43,8 +43,8 @@ function makeMaterials(aerial, big, texture) {
     { name: 'clear pastel museum render', color: rgba(wallColor) },
     { name: 'warm cream window and roof trim', color: rgba(P.ivory) },
     { name: 'warm sandstone foundation and sills', color: rgba(P.sand) },
-    { name: 'original silhouette slate roof', color: [0.30, 0.39, 0.42, 1] },
-    { name: 'soft slate roof edging', color: [0.24, 0.31, 0.34, 1] },
+    { name: 'original silhouette slate roof', color: [0.122, 0.178, 0.202, 1] },
+    { name: 'soft slate roof edging', color: [0.118, 0.172, 0.195, 1] },
     { name: 'dark saturated museum doors', color: rgba(doorColor) },
     { name: 'painted canopy and sign backing', color: rgba(aerial ? (big ? P.clay : P.teal) : (big ? P.clay : P.mint)) },
     { name: 'oak and brass fittings', color: rgba(P.brass) },
@@ -77,24 +77,24 @@ function sourceMat(p, M, canopy) {
 function frontWindow(M, x, y, z, width, height, aerial) {
   // Glass remains a single clean, flat pane; the trim sits a little in front.
   box(M.glass, x, y, z + 0.043, width, height, 0.024);
-  const fz = z + 0.087;
+  const fz = z + 0.10;
   for (const xx of [x - width / 2 - 0.037, x + width / 2 + 0.037]) box(M.trim, xx, y, fz, 0.075, height + 0.15, 0.07);
   for (const yy of [y - height / 2 - 0.037, y + height / 2 + 0.037]) box(M.trim, x, yy, fz, width + 0.15, 0.075, 0.07);
   box(M.trim, x, y, fz + 0.012, 0.035, height, 0.04);
   box(M.stone, x, y - height / 2 - 0.11, fz, width + 0.24, 0.09, 0.20);
   // Shallow exhibit silhouettes are between the solid wall and the pane.
   const shelfY = y - height / 2 + 0.16;
-  box(M.stone, x, shelfY, z + 0.020, width * 0.70, 0.055, 0.12);
+  box(M.stone, x, shelfY, z + 0.008, width * 0.70, 0.055, 0.025);
   const modelY = shelfY + 0.16;
   if (aerial) {
-    box(M.exhibit, x, modelY, z + 0.026, 0.10, 0.10, 0.10);
-    box(M.accent, x, modelY + 0.008, z + 0.027, width * 0.56, 0.045, 0.11);
-    box(M.exhibit, x, modelY + 0.074, z + 0.025, width * 0.24, 0.035, 0.075);
-    for (const side of [-1, 1]) box(M.trim, x + side * width * 0.24, modelY + 0.008, z + 0.026, width * 0.12, 0.02, 0.09);
+    box(M.exhibit, x, modelY, z + 0.016, 0.10, 0.10, 0.018);
+    box(M.accent, x, modelY + 0.008, z + 0.016, width * 0.56, 0.045, 0.018);
+    box(M.exhibit, x, modelY + 0.074, z + 0.016, width * 0.24, 0.035, 0.018);
+    for (const side of [-1, 1]) box(M.trim, x + side * width * 0.24, modelY + 0.008, z + 0.016, width * 0.12, 0.02, 0.018);
   } else {
-    box(M.accent, x, modelY, z + 0.028, width * 0.42, 0.12, 0.15);
-    box(M.exhibit, x, modelY + 0.09, z + 0.026, width * 0.23, 0.10, 0.12);
-    for (const side of [-1, 1]) cylinder(M.roofEdge, x + side * width * 0.16, modelY - 0.045, z + 0.028, 0.055, 0.035, { axis: 'z', seg: 8, res: 2 });
+    box(M.accent, x, modelY, z + 0.016, width * 0.42, 0.12, 0.018);
+    box(M.exhibit, x, modelY + 0.09, z + 0.016, width * 0.23, 0.10, 0.018);
+    for (const side of [-1, 1]) cylinder(M.roofEdge, x + side * width * 0.16, modelY - 0.045, z + 0.015, 0.055, 0.018, { axis: 'z', seg: 8, res: 2 });
   }
 }
 
@@ -111,7 +111,7 @@ function sideWindow(M, wall, side, y, z, width, height) {
   const x = side > 0 ? wall.box.max[0] : wall.box.min[0];
   const gx = x + side * 0.044;
   box(M.glass, gx, y, z, 0.024, height, width);
-  const fx = x + side * 0.086;
+  const fx = x + side * 0.10;
   for (const zz of [z - width / 2 - 0.04, z + width / 2 + 0.04]) box(M.trim, fx, y, zz, 0.07, height + 0.15, 0.08);
   for (const yy of [y - height / 2 - 0.04, y + height / 2 + 0.04]) box(M.trim, fx, yy, z, 0.07, 0.08, width + 0.16);
   box(M.trim, fx + side * 0.01, y, z, 0.035, height, 0.035);
@@ -151,11 +151,22 @@ function serviceDoor(M, back, D) {
   box(M.trim, x, 1.52, face - 0.10, 0.035, 0.45, 0.025);
   box(M.brass, x + 0.29, 0.97, face - 0.103, 0.035, 0.24, 0.035);
   box(M.stone, x, 0.075, Math.max(-D / 2 + 0.18, back - 0.16), 1.12, 0.15, 0.30);
-  box(M.accent, x, 2.16, face - 0.045, 0.36, 0.18, 0.045);
+  // A shallow rear rain hood and brackets meet the wall without changing the
+  // main roof silhouette or pushing beyond the original back edge.
+  box(M.accent, x, 2.14, back - 0.10, 1.24, 0.12, 0.20);
+  for (const xx of [-0.53, 0.53]) box(M.metal, xx, 2.045, back - 0.05, 0.035, 0.17, 0.10);
+  for (let i = 0; i < 7; i++) box(i % 2 ? M.trim : M.pot, -0.48 + i * 0.16, 2.14, back - 0.197, 0.035, 0.09, 0.006);
+  box(M.accent, x, 2.33, face - 0.045, 0.40, 0.16, 0.045);
   // A small flat service label, offset from its plaque.
-  const plate = decal(M.sign, x, 2.16, face - 0.073, 0.31, 0.12, '-z');
-  atlasCell(plate, [4, 94, 244, 35]);
+  const plate = decal(M.sign, x, 2.33, face - 0.072, 0.35, 0.11, '-z');
+  atlasCell(plate, [cellXService(), 94, 86, 35]);
+  for (const xx of [-0.70, 0.70]) {
+    box(M.metal, xx, 1.86, back - 0.075, 0.14, 0.24, 0.08);
+    box(M.bulb, xx, 1.85, back - 0.14, 0.085, 0.12, 0.04);
+  }
 }
+
+function cellXService() { return 12; }
 
 function airConditioner(M, wall, atX, atY) {
   const back = wall.box.min[2];
@@ -210,7 +221,7 @@ export default async function make(row) {
     .sort((a, b) => dims(b)[1] - dims(a)[1])[0];
   if (!wall || !frontDoor) throw new Error(`Missing original museum wall or entrance in ${row.short}`);
   const signIndex = (aerial ? 2 : 0) + (big ? 1 : 0), cellX = (signIndex % 2) * 256, cellY = Math.floor(signIndex / 2) * 256;
-  const boardZ = canopy ? canopy.box.max[2] + 0.05 : Math.min(frontDoor.box.max[2] + 0.025, D / 2 - 0.045);
+  const boardZ = canopy ? canopy.box.max[2] - 0.004 : Math.min(frontDoor.box.max[2] + 0.025, D / 2 - 0.045);
   const boardY = canopy ? mid(canopy)[1] : Math.min(frontDoor.box.max[1] + 0.45, H - 0.75);
   const boardW = canopy ? Math.min(3.05, dims(canopy)[0] * 0.56) : 2.35;
   const boardH = canopy ? 0.43 : 0.37;
@@ -225,8 +236,8 @@ export default async function make(row) {
   const plateZ = Math.min(doorFront + 0.035, D / 2 - 0.025);
   box(M.trim, doorX + 0.69, 1.91, plateZ - 0.025, 0.40, 0.27, 0.05);
   atlasCell(decal(M.sign, doorX + 0.69, 1.91, plateZ + 0.004, 0.35, 0.20, '+z'), [cellX + 12, cellY + 94, 86, 35]);
-  const lampZ = Math.min(doorFront + 0.05, D / 2 - 0.07);
-  lamp(M, doorX + 0.82, 2.11, lampZ - 0.04);
+  const lampZ = Math.min(doorFront + 0.05, D / 2 - 0.15);
+  lamp(M, doorX + 0.82, 2.11, lampZ - 0.10);
 
   // Two front exhibition panes echo the museum's collection; miniature vehicles
   // sit between the solid wall and glazing so they read as objects behind glass.
@@ -246,7 +257,7 @@ export default async function make(row) {
 
   // Retain the source canopy width and depth; the fine stripes only dress its fascia.
   if (canopy) {
-    const cc = mid(canopy), sz = canopy.box.max[2] + 0.012, aw = dims(canopy)[0];
+    const cc = mid(canopy), sz = canopy.box.max[2] - 0.009, aw = dims(canopy)[0];
     for (let i = 0; i < 11; i++) {
       const x = cc[0] - aw * 0.43 + i * aw * 0.086;
       box(i % 2 ? M.trim : M.pot, x, cc[1], sz, 0.075, Math.min(0.14, dims(canopy)[1] * 0.72), 0.018);
