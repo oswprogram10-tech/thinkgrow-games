@@ -206,11 +206,12 @@ export async function makeOffices(row, cowork) {
   for (const x of [-cw / 2 + 0.22, cw / 2 - 0.22]) {
     box(ACCENT, x, 2.055, front + 0.1, 0.06, 0.1, 0.2);
   }
-  // Sign attached immediately above the canopy; it retains a clear offset from
-  // the wall and the original left-hand tenant emblem retains its place.
+  // First review: the wall sign was hidden by the deep canopy in the town
+  // camera. Mount it on the existing podium fascia immediately above instead.
+  // Its back contacts the fascia; its face has a 3 mm clearance from the case.
   const signRow = (cowork ? 2 : 0) + (tall ? 1 : 0);
-  box(ACCENT, 0, 2.335, front + 0.026, cw - 0.12, 0.27, 0.052);
-  atlasFace(SIGN, 0, 2.335, front + 0.055, cw - 0.18, 0.245, [0, signRow * 72, 512, 72]);
+  box(ACCENT, 0, 2.6, front + 0.262, cw - 0.12, 0.3, 0.052);
+  atlasFace(SIGN, 0, 2.6, front + 0.291, cw - 0.18, 0.275, [0, signRow * 72, 512, 72]);
 
   // The projecting doorway meets the entrance coordinates exactly, including
   // its deep jambs, real leaf, brass pulls and the original two short steps.
@@ -347,7 +348,9 @@ export async function makeOffices(row, cowork) {
     for (let i = 0; i < 4; i++) box(ACCENT, px + pw / 2 + 0.006, 10.42 + i * 0.14, pz, 0.012, 0.045, 0.65);
   }
 
-  return { materials, textures };
+  // The source curtain wall is bright jade. The default 0.55 bake darkened its
+  // overlapping floor bands and mullions in the first comparison render.
+  return { materials, textures, bake: { strength: 0.15 } };
 }
 
 export const makeHeadquarters = (row) => makeOffices(row, false);

@@ -34,7 +34,7 @@ function print(x, y, z, w, h, region, facing = '+z') {
 
 async function signTexture(type, expanded, colors) {
   const name = type === 'aquarium' ? '수족관 전시동' : '동물원 교육관';
-  const subtitle = type === 'aquarium' ? (expanded ? '바다 생태 전시 · 체험관' : '우리 동네 작은 바다') : (expanded ? '동물 친구 배움터 · 체험관' : '생명과 자연을 배우는 곳');
+  const subtitle = type === 'aquarium' ? '우리 동네 작은 바다 · 생태 전시' : '동물 친구들과 배우는 생명 이야기';
   const accent = hex(colors.accent), roof = hex(colors.roof), ivory = hex(P.ivory), ink = hex(P.navy), mint = hex(P.mint);
   const icon = type === 'aquarium'
     ? `<path d="M31 62Q54 35 77 62Q54 88 31 62Z" fill="${mint}"/><circle cx="62" cy="59" r="3" fill="${ink}"/><path d="M30 62L18 50V74Z" fill="${mint}"/>`
@@ -68,7 +68,6 @@ async function exhibitTexture(type, expanded) {
       <g stroke="#b2decd" stroke-width="7" fill="none"><path d="M22 215Q18 174 35 149M39 217Q56 178 48 164M222 214Q205 183 219 147M237 215Q227 184 244 171"/></g>
       <g fill="#f8f4e8" opacity=".8"><circle cx="45" cy="109" r="4"/><circle cx="53" cy="94" r="3"/><circle cx="210" cy="89" r="5"/><circle cx="202" cy="71" r="3"/></g>
       <path d="M12 0H43L216 256H183ZM159 0H176L256 122V151Z" fill="#ffffff" opacity=".17"/>
-      ${expanded ? '<path d="M12 30H244V48H12ZM12 52H244V58H12Z" fill="#f8f4e8" opacity=".45"/>' : ''}
     </svg>`, 256, 256);
   }
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
@@ -80,7 +79,6 @@ async function exhibitTexture(type, expanded) {
     <g stroke="#698a70" stroke-width="6" fill="none"><path d="M20 220V151M20 183L8 170M20 194L34 177M233 219V159M233 185L218 172"/></g>
     <g fill="#f8f4e8"><circle cx="19" cy="143" r="8"/><circle cx="31" cy="150" r="7"/><circle cx="225" cy="151" r="8"/><circle cx="238" cy="159" r="7"/></g>
     <path d="M12 0H43L216 256H183ZM159 0H176L256 122V151Z" fill="#ffffff" opacity=".17"/>
-    ${expanded ? '<path d="M10 22H246V41H10ZM10 48H246V55H10Z" fill="#f8f4e8" opacity=".45"/>' : ''}
   </svg>`, 256, 256);
 }
 
@@ -92,8 +90,8 @@ function hipRoof(cx, cz, w, d, eave, peak) {
   surface(M.roof, [[x1, eave, z0], [x0, eave, z0], r0, r1], [0, 1, -1]);
   surface(M.roof, [[x0, eave, z0], [x0, eave, z1], r0], [-1, 1, 0]);
   surface(M.roof, [[x1, eave, z1], [x1, eave, z0], r1], [1, 1, 0]);
-  for (const z of [z0, z1]) box(M.roof, cx, eave - .035, z, w, .13, .12);
-  for (const x of [x0, x1]) box(M.roof, x, eave - .035, cz, .12, .13, d);
+  for (const z of [z0, z1]) box(M.roof, cx, eave - .035, z + (z < 0 ? .06 : -.06), w - .12, .13, .12);
+  for (const x of [x0, x1]) box(M.roof, x + (x < 0 ? .06 : -.06), eave - .035, cz, .12, .13, d);
 }
 
 function signboard(z, y, width = 3.55) {
@@ -116,7 +114,8 @@ function windowPanel(x, y, wallZ, w, h, facing = '-z') {
   for (const dx of [-1, 1]) box(M.trim, x + dx * (w / 2 + .045), y, sx + s * .087, .075, h + .17, .09);
   for (const dy of [-1, 1]) box(M.trim, x, y + dy * (h / 2 + .045), sx + s * .087, w + .17, .075, .09);
   box(M.trim, x, y, sx + s * .105, .055, h, .035);
-  box(M.trim, x, y - .08, sx + s * .12, w + .24, .11, .23);
+  const sillDepth = s < 0 ? .12 : .23;
+  box(M.trim, x, y - .08, sx + s * (sillDepth / 2 + .01), w + .24, .11, sillDepth);
   box(M.accent, x, y + .20, sx + s * .108, w, .035, .035);
 }
 
@@ -306,14 +305,14 @@ export default async function make(row) {
   if (!expanded) {
     // Original low, broad hipped roof, with the original full-width front canopy and posts.
     hipRoof(0, 0, W, D, 3.20, H);
-    const canZ = frontWall + .16;
-    box(M.trim, 0, 2.78, canZ, W - .28, .22, .56);
-    box(M.accent, 0, 2.65, canZ + .03, W - .48, .07, .47);
+    const canZ = frontWall + .12;
+    box(M.trim, 0, 2.78, canZ, W - .28, .22, .50);
+    box(M.accent, 0, 2.65, canZ + .03, W - .48, .07, .43);
     for (const x of [-W * .34, -W * .13, W * .13, W * .34]) {
       box(M.trim, x, 1.47, canZ + .12, .105, 2.72, .12);
       box(M.stone, x, .09, canZ + .12, .19, .18, .19);
     }
-    signboard(canZ + .29, 2.78, 3.46);
+    signboard(canZ + .21, 2.78, 3.46);
   } else {
     // Broad parapet roof and raised, hipped rooftop room preserve the B silhouette.
     box(M.roof, 0, 3.77, 0, W, .14, D);
@@ -378,12 +377,12 @@ export default async function make(row) {
       box(M.trim, x, 1.58, z + .12, .045, .82, .04);
     }
     // A paw crest belongs on the rounded entrance, while the Korean name stays on the left facade.
-    box(M.dark, 0, 2.56, doorZ - .02, .60, .35, .05);
-    print(0, 2.56, doorZ + .012, .54, .29, [176, 135, 150, 112]);
+    box(M.dark, 0, 2.56, entryFront + .045, .60, .35, .05);
+    print(0, 2.56, entryFront + .074, .54, .29, [176, 135, 150, 112]);
   }
 
   // Two rear exhibit windows match the original elevations; glass remains a clean, flat pane.
-  const rearWindowZ = backWall - .04;
+  const rearWindowZ = backWall;
   for (const x of [-W * .24, W * .24]) windowPanel(x, 1.70, rearWindowZ, 1.12, 1.28, '-z');
   // A rear service number, outdoor condenser, downpipe, and conduit provide working details.
   print(0, 2.66, backWall - .12, .62, .23, [341, 135, 166, 54], '-z');
