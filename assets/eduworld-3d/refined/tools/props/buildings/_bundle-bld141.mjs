@@ -324,7 +324,7 @@ function bHeritage(M, row, slot) {
   roofRoom(M, row, roomX, roomZ, 3.25, 2.85, deckY);
   // The long left-hand mono-pitch canopy is the original B front projection.
   const x0 = -3.62, x1 = -1.20, z0 = front + 0.08, z1 = halfD;
-  upwardFace(M.canopy, [[x0, 3.44, z0], [x1, 3.44, z0], [x1, 2.92, z1], [x0, 2.92, z1]]);
+  upwardFace(M.roof, [[x0, 3.44, z0], [x1, 3.44, z0], [x1, 2.92, z1], [x0, 2.92, z1]]);
   box(M.roofEdge, (x0 + x1) / 2, 2.90, z1 - 0.06, x1 - x0, 0.10, 0.12);
   for (const x of [x0 + 0.12, x1 - 0.12]) box(M.innerTrim, x, 1.45, z1 - 0.22, 0.14, 2.90, 0.16);
   // Smaller entry hood directly above the catalog entrance.
@@ -345,7 +345,7 @@ function bHeritage(M, row, slot) {
   rearDoor.box(M.door, 0, 1.07, 0.095, 0.82, 1.90, 0.05);
   rearDoor.box(M.glass, 0, 1.53, 0.09, 0.48, 0.50, 0.018);
   rearDoor.box(M.brass, 0.27, 1.02, 0.08, 0.03, 0.22, 0.03);
-  rearDoor.box(M.stone, 0, 0.07, 0.025, 1.08, 0.14, 0.05);
+  rearDoor.box(M.stone, 0, 0.07, 0.055, 1.08, 0.14, 0.05);
   serviceUnit(M, -bodyW * 0.27, back + 0.195, 2.16, '-z');
   sidePipe(M, bodyW / 2 - 0.08, centerZ - depth * 0.36, 4.05, '+x');
   rooftopUnit(M, 2.75, centerZ + 0.2, 4.34);
@@ -412,7 +412,7 @@ function bArts(M, row, slot) {
   rearDoor.box(M.door, 0, 1.05, 0.095, 0.82, 1.86, 0.05);
   rearDoor.box(M.glass, 0, 1.52, 0.09, 0.48, 0.50, 0.018);
   rearDoor.box(M.brass, 0.27, 1.0, 0.08, 0.03, 0.22, 0.03);
-  rearDoor.box(M.stone, 0, 0.07, 0.025, 1.08, 0.14, 0.05);
+  rearDoor.box(M.stone, 0, 0.07, 0.055, 1.08, 0.14, 0.05);
   serviceUnit(M, -bodyW * 0.27, back + 0.195, 2.10, '-z');
   sidePipe(M, bodyW / 2 - 0.08, -bodyD * 0.36, 4.00, '+x');
   rooftopUnit(M, 2.72, -0.10, 4.32);
