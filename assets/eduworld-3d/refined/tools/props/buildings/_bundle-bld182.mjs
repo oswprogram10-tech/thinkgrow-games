@@ -7,7 +7,7 @@ const rgb = (c) => [...c.map((v) => v / 255), 1];
 const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 
 function face(material, vertices, uvMode = 'xz', direction = null) {
-  const positions = vertices.flat();
+  let positions = vertices.flat();
   let a = vertices[1].map((v, k) => v - vertices[0][k]);
   let b = vertices[2].map((v, k) => v - vertices[0][k]);
   let n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -15,7 +15,7 @@ function face(material, vertices, uvMode = 'xz', direction = null) {
   n = n.map((v) => v / nl);
   if (direction && n[direction.axis] * direction.sign < 0) {
     vertices = [...vertices].reverse();
-    positions.reverse();
+    positions = vertices.flat();
     n = n.map((v) => -v);
   }
   const uvs = vertices.flatMap((v) => uvMode === 'xy' ? [v[0], v[1]] : uvMode === 'zy' ? [v[2], v[1]] : [v[0], v[2]]);
@@ -108,7 +108,7 @@ function frontDoor(M, row, front, canopyY) {
   box(M.trim, x, bottom + dh * 0.68, z + 0.074, 0.035, dh * 0.42, 0.035);
   box(M.metal, x, bottom + dh * 0.38, z + 0.074, 0.38, 0.032, 0.025);
   cylinder(M.brass, x + 0.30, bottom + dh * 0.67, z + 0.075, 0.018, 0.40, { axis: 'x', seg: 8, res: 1 });
-  box(M.step, x, 0.065, z + 0.10, 1.12, 0.13, 0.27);
+  box(M.step, x, 0.065, z + 0.07, 1.12, 0.13, 0.27);
   atlasCell(M.prints, x - 0.30, bottom + dh * 0.73, z + 0.078, 0.24, 0.17, '+z', 0, 1);
   atlasCell(M.prints, x + 0.37, bottom + dh * 0.73, z + 0.078, 0.23, 0.17, '+z', 1, 1);
   box(M.metal, x + 0.65, canopyY - 0.30, z + 0.06, 0.035, 0.06, 0.08);
@@ -226,7 +226,7 @@ export default async function make(row) {
   }
 
   const signY = B ? 2.82 : 2.47, signW = B ? 1.62 : 1.56, signH = 0.66;
-  const signZ = B ? front + 0.09 : D / 2 - 0.075;
+  const signZ = B ? front + 0.09 : D / 2 - 0.10;
   box(M.trim, ex, signY, signZ, signW + 0.12, signH + 0.12, 0.11);
   box(M.accent, ex, signY, signZ + 0.064, signW + 0.025, signH + 0.025, 0.035);
   atlasCell(M.prints, ex, signY, signZ + 0.087, signW, signH, '+z', 0, 0);
