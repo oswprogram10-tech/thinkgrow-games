@@ -216,6 +216,9 @@ export async function makeLodging(row,capsule=false) {
       for(const u of [-td*.25,td*.25])roomPane(u,y,td*.39,1.15,capsule,floor);
       box(M.trim,0,y,.04,.055,1.35,.08);
     });
+    facing(180,tx,tz-td/2,()=>{
+      for(const u of [-tw*.27,tw*.27])roomPane(u,y,tw*.36,1.15,capsule,floor+1);
+    });
   }
 
   // Front canopy: original 1.5 m projection, height and 100 mm timber posts.
@@ -223,8 +226,8 @@ export async function makeLodging(row,capsule=false) {
   box(M.clay,0,2.215,cz,cw,.13,1.5);
   for(const x of [-cw/2+.10,cw/2-.10])box(M.wood,x,1.075,D/2-.10,.10,2.15,.10);
   for(let i=0;i<9;i+=2)box(M.trim,-cw/2+(i+.5)*cw/9,2.284,cz,cw/9*.40,.008,1.47);
-  box(M.accent,0,2.145,D/2-.029,cw-.08,.27,.055);
-  sticker(0,2.145,D/2-.0005,cw-.16,.245,[0,capsule?64:0,512,64]);
+  box(M.accent,0,2.325,D/2-.029,cw-.08,.47,.055);
+  sticker(0,2.325,D/2-.0005,cw-.16,.435,[0,capsule?64:0,512,64]);
   facing(0,0,front,entranceDoor);
   facing(0,0,front,()=>{
     smallWindow(-W*.26,1.40,1.06,.75,capsule);
@@ -288,7 +291,7 @@ export async function makeLodging(row,capsule=false) {
     // The exposed podium shoulder distinguishes the B tower offset.
     airConditioner(W/2-.26,1.02,-1.25,90);
   }
-  return { materials, textures:await textures() };
+  return { materials, textures:await textures(), bake:{strength:.15} };
 }
 
 export const makeHostel=row=>makeLodging(row,false);

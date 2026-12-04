@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 const ROOT = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const REFINED = '/home/user/thinkgrow-games/assets/eduworld-3d/refined';
@@ -97,9 +98,35 @@ export function inspect(path, detailed = false) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const original = process.argv.includes('--original');
+  let commonTextures;
   for (const row of rows) {
     const path = original ? `${ROOT}/refine/orig-bld/${row.short}.glb` : `${REFINED}/${row.path.split('/').pop()}`;
-    if (process.argv.includes('--roof')) {
+    if(process.argv.includes('--verify')) {
+      const result=inspect(path), g=readGlb(path), errors=[];
+      if(result.points>10000) errors.push('point budget');
+      if(g.bytes.length>450000) errors.push('450 KB budget');
+      if(result.textures>6) errors.push('texture budget');
+      for(const [i,key] of ['w','d','h'].entries()) if(Math.abs(result.size[i]-row[key])>0.00001) errors.push(`size ${key}`);
+      if(Math.abs(result.min[1])>0.00001 || Math.abs(result.min[0]+result.max[0])>0.00001 || Math.abs(result.min[2]+result.max[2])>0.00001) errors.push('floor / centering');
+      for(const mesh of g.json.meshes) for(const p of mesh.primitives) {
+        const positions=accessorData(g,p.attributes.POSITION), indices=accessorData(g,p.indices).flat();
+        if(!positions.flat().every(Number.isFinite)) errors.push('non-finite position');
+        if(indices.some(i=>!Number.isInteger(i)||i<0||i>=positions.length)) errors.push('invalid triangle index');
+      }
+      const hashes=[];
+      for(const image of g.json.images || []) {
+        const view=g.json.bufferViews[image.bufferView], bytes=g.bytes.subarray(g.binaryOffset+(view.byteOffset||0),g.binaryOffset+(view.byteOffset||0)+view.byteLength);
+        hashes.push(createHash('sha256').update(bytes).digest('hex'));
+        const sharp=(await import('sharp')).default, meta=await sharp(bytes).metadata();
+        if(meta.width>256 || meta.height>256) {
+          if(!(meta.width===512 && meta.height===256 && image===g.json.images[0])) errors.push('texture dimensions');
+        }
+      }
+      if(commonTextures && JSON.stringify(hashes)!==JSON.stringify(commonTextures)) errors.push('bundle textures differ');
+      commonTextures=hashes;
+      if(errors.length) throw new Error(`${row.short}: ${errors.join(', ')}`);
+      console.log(JSON.stringify({short:row.short,bytes:g.bytes.length,KB:result.KB,points:result.points,textures:result.textures,size:result.size,min:result.min,max:result.max,verified:true,sharedTextures:true}));
+    } else if (process.argv.includes('--roof')) {
       const g = readGlb(path);
       for (const mesh of g.json.meshes) for (const p of mesh.primitives) {
         const positions = accessorData(g, p.attributes.POSITION), normals = accessorData(g, p.attributes.NORMAL);

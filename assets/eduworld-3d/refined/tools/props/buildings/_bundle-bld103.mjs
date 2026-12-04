@@ -11,17 +11,17 @@ const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
 const M = {
   WALL: 0, TRIM: 1, GLASS: 2, DOOR: 3, ROOF: 4, CANOPY: 5, POST: 6,
   ACCENT: 7, STONE: 8, METAL: 9, WOOD: 10, LEAF: 11, POT: 12,
-  ROOM: 13, LABEL: 14, LIGHT: 15, SOIL: 16, TILE: 17, CURTAIN: 18,
+  ROOM: 13, LABEL: 14, LIGHT: 15, SOIL: 16, TILE: 17, CURTAIN: 18, RECEPTION: 19,
 };
 const ATLAS = {
   hotel: [0, 0, 256, 64], motel: [0, 64, 256, 64],
   welcome: [0, 128, 128, 64], rooms: [128, 128, 128, 64],
   hotelNo: [0, 192, 64, 32], motelNo: [64, 192, 64, 32],
-  open: [128, 192, 128, 32], staff: [0, 224, 128, 32],
+  key: [128, 192, 64, 32], open: [192, 192, 64, 32], staff: [0, 224, 128, 32],
   recycle: [128, 224, 128, 32],
 };
 
-// The same four small textures, with the same bytes, are reused by all four models.
+// The same five small textures, with the same bytes, are reused by all four models.
 async function sharedTextures() {
   const glass = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128">
     <rect width="128" height="128" fill="#9fcfc5"/>
@@ -56,14 +56,31 @@ async function sharedTextures() {
       <text x="32" y="214" font-size="20" fill="#f8f4e8">17-4</text>
       <text x="96" y="214" font-size="20" fill="#f8f4e8">17-5</text>
       <rect x="128" y="192" width="128" height="32" fill="#f8f4e8"/>
-      <text x="192" y="215" font-size="21" fill="#527d79">영업중</text>
+      <text x="160" y="214" font-size="16" fill="#5c708c">키 반납</text>
+      <text x="224" y="215" font-size="18" fill="#527d79">영업중</text>
       <text x="64" y="246" font-size="13" fill="#5c708c">관리실 출입문</text>
       <text x="192" y="246" font-size="13" fill="#527d79">분리수거</text>
     </g>
   </svg>`;
+  const reception = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128">
+    <rect width="128" height="128" fill="#9fcfc5"/>
+    <path d="M3 0H12V108H3Z M116 0H125V108H116Z" fill="#e7ebd7"/>
+    <path d="M13 35H51V57H13Z" fill="#e9e2c7"/>
+    <path d="M18 52L27 42L35 49L42 44L48 52Z" fill="#789e91"/>
+    <rect x="62" y="65" width="28" height="20" rx="2" fill="#5c708c"/>
+    <rect x="65" y="68" width="22" height="13" fill="#b0d0e0"/>
+    <path d="M76 85V90 M68 90H84" stroke="#5c708c" stroke-width="3"/>
+    <rect x="14" y="91" width="100" height="8" rx="2" fill="#d6b890"/>
+    <rect x="18" y="99" width="92" height="24" fill="#eee0c4"/>
+    <path d="M28 101V121 M40 101V121 M52 101V121 M64 101V121 M76 101V121 M88 101V121 M100 101V121" stroke="#d6c6a6" stroke-width="2"/>
+    <path d="M25 90A7 7 0 0 1 39 90Z M31 81H33V84H31Z" fill="#ceb070"/>
+    <rect x="100" y="82" width="9" height="10" fill="#ce9678"/>
+    <path d="M104 84V65 M104 74L96 68 M104 78L112 70" stroke="#789e91" stroke-width="4"/>
+  </svg>`;
   return [await drawing(glass, 128, 128), await drawing(atlas, 256, 256),
     await woodTexture('oak', { size: 128, marks: false }),
-    await roofTexture(PALETTE.navy, { size: 128, rows: 7, seed: 103 })];
+    await roofTexture(PALETTE.navy, { size: 128, rows: 7, seed: 103 }),
+    await drawing(reception, 128, 128)];
 }
 
 function stamp(rect, x, y, z, w, h, face = '+z') {
@@ -84,9 +101,9 @@ function facade(face, cx, cz) {
       const [x, z] = at(u, v);
       return box(mat, x, y, z, face.endsWith('x') ? d : w, h, face.endsWith('x') ? w : d);
     },
-    pane(u, y, v, w, h) {
+    pane(u, y, v, w, h, material = M.ROOM) {
       const [x, z] = at(u, v);
-      return decal(M.ROOM, x, y, z, w, h, face);
+      return decal(material, x, y, z, w, h, face);
     },
     label(rect, u, y, v, w, h) {
       const [x, z] = at(u, v);
@@ -95,9 +112,9 @@ function facade(face, cx, cz) {
   };
 }
 
-function window(f, u, y, w, h, split = true) {
+function window(f, u, y, w, h, split = true, interior = M.ROOM) {
   f.block(M.DOOR, u, y, 0.012, w, h, 0.018);
-  f.pane(u, y, 0.024, w - 0.07, h - 0.07);
+  f.pane(u, y, 0.024, w - 0.07, h - 0.07, interior);
   for (const s of [-1, 1]) {
     f.block(M.TRIM, u + s * (w / 2 - 0.028), y, 0.035, 0.055, h, 0.045);
     f.block(M.TRIM, u, y + s * (h / 2 - 0.028), 0.035, w - 0.11, 0.055, 0.045);
@@ -155,6 +172,23 @@ function bench(x, z, w = 1.08) {
   for (let i = 0; i < 2; i++) box(M.WOOD, x, 0.61 + i * 0.13, z - 0.15, w, 0.1, 0.045, { uv: 0.6 });
 }
 
+function luggageTrolley(x, z, expanded) {
+  // An open, narrow brass trolley fits between the original wall sign and canopy post.
+  box(M.POST, x, 0.16, z, 0.58, 0.04, 0.36);
+  for (const s of [-1, 1]) {
+    cylinder(M.METAL, x + s * 0.22, 0.08, z, 0.08, 0.06, { axis: 'x', seg: 8, res: 1 });
+    box(M.POST, x + s * 0.25, 0.57, z - 0.12, 0.028, 0.82, 0.028);
+  }
+  box(M.POST, x, 0.98, z - 0.12, 0.52, 0.028, 0.028);
+  roundedBox(M.ACCENT, x - 0.07, 0.4, z + 0.015, 0.33, 0.44, 0.27, 0.025, { seg: 1, res: 2 });
+  box(M.POST, x - 0.07, 0.645, z + 0.015, 0.14, 0.05, 0.022);
+  for (const s of [-1, 1]) box(M.POST, x - 0.07 + s * 0.06, 0.623, z + 0.015, 0.018, 0.045, 0.022);
+  if (expanded) {
+    box(M.POT, x + 0.17, 0.325, z + 0.015, 0.15, 0.29, 0.24);
+    box(M.POST, x + 0.17, 0.49, z + 0.015, 0.09, 0.04, 0.025);
+  }
+}
+
 function airConditioner(x, y, z) {
   // The 25 cm original podium setback contains the entire wall-mounted assembly.
   box(M.TRIM, x + 0.1, y, z, 0.18, 0.5, 0.7);
@@ -167,9 +201,9 @@ function airConditioner(x, y, z) {
 
 function waterTank(x, z) {
   for (const s of [-1, 1]) box(M.METAL, x + s * 0.19, 2.72, z, 0.045, 0.22, 0.43);
-  cylinder(M.METAL, x, 3.095, z, 0.265, 0.75, { seg: 10, res: 1 });
-  cylinder(M.TRIM, x, 3.485, z, 0.28, 0.045, { seg: 10, res: 1 });
-  for (const y of [2.85, 3.34]) cylinder(M.TRIM, x, y, z, 0.273, 0.028, { seg: 10, res: 1 });
+  cylinder(M.METAL, x, 3.155, z, 0.265, 0.65, { seg: 10, res: 1 });
+  cylinder(M.TRIM, x, 3.5, z, 0.28, 0.045, { seg: 10, res: 1 });
+  for (const y of [2.93, 3.34]) cylinder(M.TRIM, x, y, z, 0.273, 0.028, { seg: 10, res: 1 });
   cylinder(M.METAL, x - 0.3, 2.88, z, 0.025, 0.54, { seg: 8, res: 1 });
   box(M.METAL, x - 0.28, 3.145, z, 0.09, 0.05, 0.05);
 }
@@ -205,6 +239,7 @@ async function makeLodging(row, motel) {
     { name: 'Planter earth', color: linear(PALETTE.charcoal) },
     { name: 'B original hipped roof with fine slate courses', texture: 3 },
     { name: 'Curtain and blind trim', color: linear(PALETTE.cream) },
+    { name: 'Clean jade lobby glazing with reception desk behind it', texture: 4 },
   ];
 
   // Original podium bounds and roof-strip bounds, centred at z=-0.625.
@@ -212,7 +247,7 @@ async function makeLodging(row, motel) {
   box(M.WALL, 0, 1.33, lz, lw, 2.3, ld);
   box(M.ROOF, 0, 2.545, lz, W - 0.1, 0.13, D - 1.35);
   ring(M.TRIM, 0, 2.62, lz, W, D - 1.25, 0.28, 0.1);
-  // A narrow textured skirting line keeps the large rendered walls completely flat.
+  // A narrow painted skirting line keeps the large rendered walls completely flat.
   for (const s of [-1, 1]) box(M.ACCENT, s * (lw / 2 + 0.009), 0.29, lz, 0.018, 0.12, ld - 0.12);
   box(M.ACCENT, 0, 0.29, lz - ld / 2 - 0.009, lw, 0.12, 0.018);
 
@@ -234,8 +269,9 @@ async function makeLodging(row, motel) {
     for (let i = 0; i <= bays; i++) f.block(M.TRIM, -span / 2 + i * pitch,
       (2.62 + towerTop) / 2, 0.0255, 0.055, towerTop - 2.62, 0.045);
     for (let floor = 0; floor < levels; floor++) for (let bay = 0; bay < bays; bay++) {
-      f.pane(-span / 2 + (bay + 0.5) * pitch, 2.62 + floor * 1.45 + 0.745,
+      const pane = f.pane(-span / 2 + (bay + 0.5) * pitch, 2.62 + floor * 1.45 + 0.745,
         0.007, pitch - 0.065, 1.32);
+      if ((bay + floor) % 2) pane.uvs = pane.uvs.map((v, i) => i % 2 ? v : 1 - v);
     }
   }
 
@@ -267,13 +303,18 @@ async function makeLodging(row, motel) {
   // Retain the original wall plaque location on the left of the door.
   entry.block(M.POST, -lw * 0.28, 1.475, 0.045, 1.1, 0.75, 0.09);
   entry.label(motel ? ATLAS.rooms : ATLAS.welcome, -lw * 0.28, 1.475, 0.093, 1.01, 0.66);
-  window(entry, lw * 0.28, 1.43, 1.25, 0.96);
-  entry.block(M.ACCENT, 0.83, 1.98, 0.055, 0.36, 0.2, 0.08);
-  entry.label(motel ? ATLAS.motelNo : ATLAS.hotelNo, 0.83, 1.98, 0.098, 0.32, 0.16);
+  window(entry, lw * 0.28, 1.43, 1.25, 0.96, true, M.RECEPTION);
+  entry.block(M.ACCENT, 0.83, 1.98, 0.04, 0.36, 0.2, 0.08);
+  entry.label(motel ? ATLAS.motelNo : ATLAS.hotelNo, 0.83, 1.98, 0.083, 0.32, 0.16);
   for (const s of [-1, 1]) {
     entry.block(M.METAL, s * 0.72, 1.72, 0.05, 0.12, 0.3, 0.1);
     entry.block(M.LIGHT, s * 0.72, 1.72, 0.115, 0.095, 0.2, 0.03);
   }
+  if (motel) {
+    entry.block(M.ACCENT, -0.77, 1.075, 0.09, 0.27, 0.4, 0.18);
+    entry.block(M.METAL, -0.77, 1.16, 0.187, 0.18, 0.028, 0.014);
+    entry.label(ATLAS.key, -0.77, 1.0, 0.183, 0.23, 0.115);
+  } else luggageTrolley(-1.39, front + 0.42, expanded);
   bench(lw * 0.28, front + 0.45, motel ? 1.02 : 1.15);
   for (const s of [-1, 1]) plant(s * (lw / 2 - 0.34), front + 0.57, expanded ? 1.08 : 0.95);
   roundedBox(M.ACCENT, -0.98, 0.265, front + 1.04, 0.29, 0.53, 0.3, 0.025, { seg: 1, res: 2 });
@@ -288,12 +329,12 @@ async function makeLodging(row, motel) {
   }
   airConditioner(lw / 2, 0.94, lz - 0.52);
   const rear = facade('-z', 0, -D / 2 + 0.25);
-  rear.block(M.ACCENT, 0, 1.105, 0.036, 0.86, 1.85, 0.065);
-  for (const s of [-1, 1]) rear.block(M.TRIM, s * 0.47, 1.105, 0.053, 0.065, 1.91, 0.09);
-  rear.block(M.TRIM, 0, 2.035, 0.053, 0.875, 0.065, 0.09);
-  rear.block(M.POST, -0.27, 1.12, 0.102, 0.045, 0.18, 0.025);
+  rear.block(M.ACCENT, 0, 1.105, 0.03, 0.86, 1.85, 0.065);
+  for (const s of [-1, 1]) rear.block(M.TRIM, s * 0.47, 1.105, 0.045, 0.065, 1.91, 0.09);
+  rear.block(M.TRIM, 0, 2.035, 0.045, 0.875, 0.065, 0.09);
+  rear.block(M.POST, -0.27, 1.12, 0.085, 0.045, 0.18, 0.045);
   rear.block(M.STONE, 0, 0.09, 0.12, 1.08, 0.18, 0.22);
-  rear.label(ATLAS.staff, 0, 1.75, 0.073, 0.64, 0.16);
+  rear.label(ATLAS.staff, 0, 1.75, 0.066, 0.64, 0.16);
   for (const s of [-1, 1]) window(rear, s * 1.55, 1.37, 1.03, 0.83);
   for (const s of [-1, 1]) {
     const px = s * (lw / 2 - 0.08), pz = -D / 2 + 0.18;
@@ -312,8 +353,12 @@ async function makeLodging(row, motel) {
     const pf = facade('+z', px, pz + pd / 2);
     window(pf, 0.5, 10.7, 0.76, 0.62, false);
     pf.block(M.ACCENT, -0.68, 10.54, 0.025, 0.65, 0.88, 0.045);
+    for (const s of [-1, 1]) pf.block(M.TRIM, -0.68 + s * 0.3425, 10.54, 0.03, 0.035, 0.88, 0.06);
     pf.block(M.TRIM, -0.68, 11.0, 0.034, 0.72, 0.045, 0.07);
-    pf.block(M.POST, -0.9, 10.55, 0.062, 0.035, 0.12, 0.025);
+    pf.block(M.POST, -0.9, 10.55, 0.058, 0.035, 0.12, 0.025);
+    const vent = facade('-z', px, pz - pd / 2);
+    vent.block(M.METAL, 0.42, 10.72, 0.018, 0.72, 0.44, 0.036);
+    for (let i = 0; i < 5; i++) vent.block(M.TRIM, 0.42, 10.56 + i * 0.08, 0.045, 0.65, 0.035, 0.03);
   }
   return { materials, textures: await sharedTextures(), bake: { strength: 0.15 } };
 }
