@@ -118,8 +118,9 @@ function plant(M, x, z, height = .61) {
   box(M.leaf, x, floor + height * .63, z, .022, height * .65, .022);
   for (let i = 0; i < 5; i++) {
     const angle = i * Math.PI * 2 / 5, y = floor + height * (.55 + (i % 2) * .18);
-    const leaf = box(i % 2 ? M.mint : M.leaf, 0, 0, 0, .055, .17, .018);
-    transform(leaf, { rotZ: 38, rotY: angle * 180 / Math.PI, move: [x + Math.sin(angle) * .055, y, z + Math.cos(angle) * .055] });
+    const leaf = box(i % 2 ? M.mint : M.leaf, 0, 0, 0, .085, .19, .025);
+    transform(leaf, { rotZ: 38, rotY: angle * 180 / Math.PI, move: [x + Math.sin(angle) * .075, y, z + Math.cos(angle) * .075] });
+    if (i % 2 === 0) box(M.soft, x + Math.sin(angle) * .067, y + .095, z + Math.cos(angle) * .067, .055, .058, .05);
   }
 }
 
@@ -190,10 +191,15 @@ function services(row, source, M) {
   box(M.accent, px, 1.5, pz, .3, .34, .055);
   atlas(M.atlas, px, 1.5, pz - .031, .275, .313, [192, 64, 64, 64], '-z');
   const dx = x + .5;
+  const pipeNodes = Array.from({ length: 5 }, (_, i) => {
+    const yy = .20 + i * .48;
+    return [dx, yy, wallZ(source, dx, yy) - .026];
+  });
   for (let i = 0; i < 4; i++) {
-    const yy = .42 + i * .48, zz = wallZ(source, dx, yy) - .026;
-    cyl(M.steel, dx, yy + .21, zz, .023, .48);
-    box(M.accent, dx, yy + .11, zz + .014, .073, .03, .065);
+    const a = pipeNodes[i], b = pipeNodes[i + 1], yy = (a[1] + b[1]) / 2, zz = (a[2] + b[2]) / 2;
+    const pipe = cyl(M.steel, dx, yy, zz, .023, Math.hypot(b[1] - a[1], b[2] - a[2]));
+    transform(pipe, { rotX: Math.atan2(b[2] - a[2], b[1] - a[1]) * 180 / Math.PI, about: [dx, yy, zz] });
+    box(M.accent, dx, yy, zz + .014, .073, .03, .065);
   }
 }
 
@@ -247,8 +253,11 @@ function facadeDetails(n, source, M) {
       else voxelFaces.set(key, { a, b, c, d, normal1, normal2, width });
       continue;
     }
-    const angle = Math.atan2(center[0], center[2]);
-    if (Math.abs(Math.sin(angle * (n === 19 ? 4 : 6))) > (n === 19 ? .23 : .4)) continue;
+    // Al Hamra is 39 angular strips of 18 rising quads; China Zun is 20
+    // horizontal rings of 24 quads. Select complete source columns so a
+    // twisting mullion never disappears halfway between two storeys.
+    const column = n === 19 ? Math.floor(i / 6 / 18) : (i / 6) % 24;
+    if (n === 19 ? column % 5 !== 2 : column % 3 !== 1) continue;
     const left = .5 - .009 / width, right = .5 + .009 / width;
     strip(M.frame, [mix(a, b, left), mix(a, b, right), mix(a, c, right), mix(a, c, left)], normal1);
     strip(M.frame, [mix(a, c, left), mix(a, c, right), mix(d, c, right), mix(d, c, left)], normal2);
@@ -261,19 +270,28 @@ function facadeDetails(n, source, M) {
 
 function canopyVent(row, source, M) {
   const x = -.43, z = row.entrance.z - .28;
-  let roof = -Infinity;
-  for (const p of source.filter(p => p.entry && p.box.min[1] > 2.03)) for (let i = 0; i < p.indices.length; i += 3) {
-    const [a, b, c] = p.indices.slice(i, i + 3).map(v => p.positions.slice(v * 3, v * 3 + 3));
-    const den = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
-    if (Math.abs(den) < 1e-10) continue;
-    const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / den;
-    const v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / den;
-    if (Math.min(u, v, 1 - u - v) >= -1e-6) roof = Math.max(roof, u * a[1] + v * b[1] + (1 - u - v) * c[1]);
-  }
-  if (!Number.isFinite(roof)) throw Error('No canopy roof for its ventilator');
-  box(M.steel, x, roof + .065, z, .24, .13, .20);
-  box(M.accent, x, roof + .139, z, .28, .018, .24);
-  for (const xx of [-.065, 0, .065]) decal(M.dark, x + xx, roof + .152, z, .025, .16, 'up');
+  const roofAt = (xx, zz) => {
+    let roof = -Infinity;
+    for (const p of source.filter(p => p.entry && p.box.min[1] > 2.03)) for (let i = 0; i < p.indices.length; i += 3) {
+      const [a, b, c] = p.indices.slice(i, i + 3).map(v => p.positions.slice(v * 3, v * 3 + 3));
+      const den = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+      if (Math.abs(den) < 1e-10) continue;
+      const u = ((b[2] - c[2]) * (xx - c[0]) + (c[0] - b[0]) * (zz - c[2])) / den;
+      const v = ((c[2] - a[2]) * (xx - c[0]) + (a[0] - c[0]) * (zz - c[2])) / den;
+      if (Math.min(u, v, 1 - u - v) >= -1e-6) roof = Math.max(roof, u * a[1] + v * b[1] + (1 - u - v) * c[1]);
+    }
+    if (!Number.isFinite(roof)) throw Error('No canopy roof for its ventilator');
+    return roof;
+  };
+  const feet = [-1, 1].flatMap(sx => [-1, 1].map(sz => {
+    const xx = x + sx * .095, zz = z + sz * .075;
+    return [xx, roofAt(xx, zz), zz];
+  }));
+  const mount = Math.max(...feet.map(p => p[1])) + .007;
+  for (const [xx, yy, zz] of feet) box(M.accent, xx, (yy + mount) / 2, zz, .024, mount - yy + .004, .024);
+  box(M.steel, x, mount + .065, z, .24, .13, .20);
+  box(M.accent, x, mount + .139, z, .28, .018, .24);
+  for (const xx of [-.065, 0, .065]) decal(M.dark, x + xx, mount + .152, z, .025, .16, 'up');
 }
 
 export default async function make(row) {

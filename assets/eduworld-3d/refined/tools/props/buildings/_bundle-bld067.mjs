@@ -39,9 +39,8 @@ function beam(material, a, b, thick = .035) {
   const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
   const len = Math.hypot(dx, dy, dz);
   const part = box(material, 0, 0, 0, thick, len, thick);
-  const rotZ = -Math.atan2(dx, Math.hypot(dy, dz)) * 180 / Math.PI;
-  const rotX = Math.atan2(dz, dy) * 180 / Math.PI;
-  // All braces in this bundle lie in an x/y or y/z plane.
+  const rotZ = -Math.atan2(dx, dy) * 180 / Math.PI;
+  const rotX = Math.asin(dz / len) * 180 / Math.PI;
   transform(part, { rotX, rotZ, move: a.map((v, i) => (v + b[i]) / 2) });
   return part;
 }
