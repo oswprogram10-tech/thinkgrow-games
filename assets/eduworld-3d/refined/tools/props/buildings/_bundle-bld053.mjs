@@ -240,7 +240,7 @@ export default async function make(row) {
       box(M.ivory, 1.95765, top - 0.05425, 1.31565, 2.17, 0.1085, 0.93);
       for (let j = 0; j < 3; j++) {
         const x = 1.35005 + j * 0.6076, cy = top + 0.2635;
-        box(M[j === 1 ? 'sand' : 'butter'], x, cy, 1.31565, 0.5425, 0.527, 0.651);
+        box(M[j === 1 && level === 1 ? 'clay' : 'brass'], x, cy, 1.31565, 0.5425, 0.527, 0.651);
         box(M.ivory, x, cy, 1.64515, 0.052, 0.527, 0.008);
         box(M.ivory, x, top + 0.531, 1.31565, 0.052, 0.008, 0.651);
         atlas(M.info, level === 1 ? 3 : 7, x + 0.12, cy, 1.65215, 0.17, 0.16);
@@ -300,6 +300,13 @@ export default async function make(row) {
   for (const y of [0.45, wallTop - 0.35]) box(M.brass, pipeX, y, back - 0.036, 0.09, 0.035, 0.075);
   tube(M.roof, pipeX, 0.16, back - 0.067, 0.026, 0.09, 'z');
 
+  // A readable street-side clinic plaque is mounted directly on the existing wall.
+  const plaqueZ = front - 0.66;
+  soft(M.ivory, right + 0.018, 1.82, plaqueZ, 0.036, 0.52, 0.46, 0.012);
+  box(M.clay, right + 0.039, 1.89, plaqueZ, 0.006, 0.24, 0.078);
+  box(M.clay, right + 0.043, 1.89, plaqueZ, 0.006, 0.078, 0.24);
+  atlas(M.info, 8 + s.sign, right + 0.040, 1.665, plaqueZ, 0.26, 0.15, '+x');
+
   // High side-wall vent and ceiling lights stay below the low roof on 205/207.
   box(M.ivory, left - 0.029, wallTop - 0.42, back + 0.68, 0.058, 0.31, 0.43);
   for (let j = 0; j < 5; j++) box(M.roof, left - 0.061, wallTop - 0.53 + j * 0.055, back + 0.68, 0.007, 0.018, 0.34);
@@ -318,5 +325,5 @@ export default async function make(row) {
 
   const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
   if (points > 10000) throw new Error(`bld053: ${row.short} uses ${points} points`);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };
 }
