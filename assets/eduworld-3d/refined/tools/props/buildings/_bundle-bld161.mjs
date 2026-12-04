@@ -250,11 +250,11 @@ export async function makeTerminal(row, variant) {
     for (const z of centers) {
       const glassX = s * (sideX - 0.085);
       const frameX = s * (sideX + 0.112);
-      decal(M.glass, glassX, (winBottom + winTop) / 2, z, winW - 0.08, winH - 0.08, s > 0 ? '+x' : '-x');
+      decal(M.glass, glassX, (winBottom + winTop) / 2, z, winW, winH, s > 0 ? '+x' : '-x');
       for (const zz of [z - winW / 2, z + winW / 2]) b('trim', frameX, (winBottom + winTop) / 2, zz, 0.045, winH + 0.08, 0.06);
       for (const yy of [winBottom - 0.035, winTop + 0.035]) b('trim', frameX, yy, z, 0.045, 0.07, winW + 0.08);
       b('steel', s * (sideX + 0.09), winBottom - 0.10, z, 0.08, 0.07, winW + 0.22);
-      b('trim', s * (sideX + 0.10), (winBottom + winTop) / 2, z, 0.035, winH - 0.10, 0.035);
+      b('trim', s * (sideX + 0.10), (winBottom + winTop) / 2, z, 0.035, winH + 0.02, 0.035);
       // Recessed opaque glass backs the miniature stock display inside the frame.
       const insideX = s * (sideX - 0.005);
       b('wood', insideX, 2.205, z, 0.11, 0.045, 0.70);
@@ -314,7 +314,7 @@ export async function makeTerminal(row, variant) {
   const bayW = 1.40, bayBottom = 0.55, bayTop = 2.35;
   for (let i = 0; i < bayXs.length; i++) {
     const x = bayXs[i], h = bayTop - bayBottom, centerY = (bayBottom + bayTop) / 2;
-    b('dark', x, centerY, frontFace + 0.047, bayW + 0.18, h + 0.17, 0.07);
+    b('dark', x, centerY, frontFace + 0.047, bayW + 0.18, h + 0.17, 0.11);
     b('steel', x, centerY, frontFace + 0.10, bayW + 0.06, h + 0.08, 0.05);
     b('shutter', x, centerY, frontFace + 0.137, bayW - 0.04, h - 0.05, 0.034);
     for (const dx of [-bayW / 2 - 0.03, bayW / 2 + 0.03]) {
@@ -327,6 +327,7 @@ export async function makeTerminal(row, variant) {
     b('dark', x, bayTop + 0.055, frontFace + 0.13, bayW + 0.22, 0.13, 0.12);
     b('light', x, bayTop + 0.18, frontFace + 0.13, 0.18, 0.075, 0.08);
     b('sign', x, bayTop + 0.31, frontFace + 0.13, 0.46, 0.30, 0.09);
+    b('steel', x, bayTop + 0.31, frontFace + 0.045, 0.20, 0.26, 0.10);
     stamp(M.art, x, bayTop + 0.31, frontFace + 0.179, 0.40, 0.25, '+z', [i * 128 + 4, 132, 120, 116]);
     // Original loading platforms project 0.90 m and define the front footprint.
     b('concrete', x, 0.54, D / 2 - 0.45, 1.65, 0.18, 0.90);
@@ -352,13 +353,15 @@ export async function makeTerminal(row, variant) {
     b('steel', x + width * 0.26, main ? 1.03 : 1.46, faceZ + 0.024, 0.035, 0.23, 0.035);
     b('concrete', x, bottom + 0.025, faceZ + 0.025, width + 0.08, 0.05, 0.14);
     const lampY = bottom + doorH + 0.12;
+    b('steel', x, lampY, (frontFace + faceZ + 0.04) / 2, 0.045, 0.045, faceZ - frontFace + 0.06);
     b('dark', x, lampY, faceZ + 0.04, 0.13, 0.18, 0.09);
     b('light', x, lampY, faceZ + 0.091, 0.075, 0.11, 0.018);
     if (main) {
-      soft('roof', x, 2.43, faceZ + 0.125, width + 0.40, 0.12, 0.55, 0.025);
+      soft('roof', x, 2.43, (frontFace + faceZ + 0.40) / 2, width + 0.40, 0.12, faceZ - frontFace + 0.43, 0.025);
       for (const dx of [-1, 1]) {
         const bracketX = x + dx * (width * 0.39);
         b('steel', bracketX, 2.27, faceZ + 0.09, 0.035, 0.23, 0.045);
+        b('steel', bracketX, 2.17, (frontFace + faceZ + 0.11) / 2, 0.035, 0.035, faceZ - frontFace + 0.13);
       }
       b('concrete', x, 0.105, faceZ + 0.245, width + 0.35, 0.15, 0.31);
       b('concrete', x, 0.045, faceZ + 0.51, width + 0.48, 0.09, 0.32);

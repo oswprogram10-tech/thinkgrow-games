@@ -345,10 +345,16 @@ function rearServices(g, tea, expanded) {
   box(M.trim, ax+0.49, ay-0.51, z-0.045, 0.035, 0.78, 0.035);
   // Two drainpipes, with elbows and clips physically joining them to the wall.
   const roofY = expanded ? 4.21 : 2.63;
-  for (const [px,pz] of [[g.right-0.09,z-0.055],[g.left-0.055,g.front-0.12]]) {
+  for (const [px,pz,side] of [[g.right-0.09,z-0.055,false],[g.left-0.055,g.front-0.12,true]]) {
     cylinder(M.joinery, px, roofY/2+0.02, pz, 0.035, roofY-0.04, { seg: 8, res: 9 });
     for (const py of [0.4,1.6,roofY-0.2]) box(M.metal, px, py, pz+0.018, 0.085, 0.04, 0.10);
-    box(M.joinery, px, roofY-0.035, pz+0.07, 0.07, 0.07, 0.18);
+    if (side) {
+      const gutterX = g.left-0.20;
+      box(M.joinery, (px+gutterX)/2, roofY-0.045, pz, Math.abs(px-gutterX)+0.07, 0.07, 0.07);
+    } else {
+      const gutterZ = g.back-0.20;
+      box(M.joinery, px, roofY-0.045, (pz+gutterZ)/2, 0.07, 0.07, Math.abs(pz-gutterZ)+0.07);
+    }
   }
   const bx = g.cx+1.44;
   roundedBox(M.joinery, bx, 0.28, z-0.115, 0.38, 0.56, 0.24, 0.02, { seg: 1, res: 9 });
@@ -397,7 +403,10 @@ export default async function make(row) {
     box(M.dark, x, row.h-0.002, z, 0.18, 0.004, 0.20);
   }
   for (const x of g.windowXs) windowAt(x, 1.155, g.front, g.windowW, 1.08, '+z', tea ? 'teaShelf' : 'coffeeShelf');
-  for (const z of g.sideZs) windowAt(g.right, 1.14, z, 0.65, 0.85, '+x', tea ? 'teaShelf' : 'coffeeShelf');
+  for (const z of g.sideZs) {
+    windowAt(g.right, 1.14, z, 0.65, 0.85, '+x', tea ? 'teaShelf' : 'coffeeShelf');
+    pot(g.right+0.085, z+0.20, 0.42, 0.68, tea);
+  }
   if (expanded) {
     for (const x of g.upperXs) windowAt(x, 3.555, g.front, 1.1245, 0.62);
     // Two flower boxes sit on the original sills, leaving all three panes clear.
@@ -416,7 +425,7 @@ export default async function make(row) {
   canopyAndSign(g, tea, expanded);
   tableAndStools(g, tea);
   bench(g.windowXs[1], g.front+0.32, expanded ? 1.15 : 0.92);
-  pot(g.left+0.15, g.front+0.25, 0.80, 0, tea);
+  pot(g.left-0.045, g.front+0.30, 1.00, 0, tea);
   pot(g.right-0.13, g.front+0.28, 0.72, 0, tea);
   menu(g.right-0.29, g.canopyFront-0.17, tea);
   rearServices(g, tea, expanded);
