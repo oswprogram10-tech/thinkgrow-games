@@ -107,7 +107,9 @@ function door(g, entrance, front) {
 }
 
 function gableRoof(g, front, back, eave) {
-  const width = g.W - .08, depth = g.D - .08, cz = 0;
+  // The original ridge is slightly rearward; the main roof stops at the porch.
+  const roofFront = g.D / 2 - .438, roofBack = -g.D / 2 + .04;
+  const width = g.W - .08, depth = roofFront - roofBack, cz = (roofFront + roofBack) / 2;
   const run = depth / 2, slab = .075;
   // prism() models a real thickness; compensate for its small rise at the
   // ridge so the finished roof reaches (but never exceeds) catalog height.
@@ -115,7 +117,7 @@ function gableRoof(g, front, back, eave) {
   for (let i = 0; i < 4; i++) rise = g.H - eave - slab / 2 * run / Math.hypot(run, rise);
   prism(M.roof, M.wall, 0, eave, cz, width, depth, rise, { ridge: 'x', slab, res: .65 });
   // The eaves, end fascia and ridge cap finish the original dark slate roof.
-  for (const z of [-g.D / 2 + .035, g.D / 2 - .035])
+  for (const z of [-g.D / 2 + .035, roofFront - .035])
     box(M.roofEdge, 0, eave - .035, z, g.W, .10, .07);
   for (const x of [-g.W / 2 + .035, g.W / 2 - .035])
     box(M.roofEdge, x, eave - .035, cz, .07, .10, depth);
@@ -141,15 +143,15 @@ function face(material, pts, outward) {
 }
 
 function hipRoof(g, front, back, eave) {
-  const x = g.W / 2 - .10, zF = g.D / 2 - .09, zB = -g.D / 2 + .09;
-  const cz = 0, ridgeHalf = g.W * .23, peak = g.H - .06;
+  const x = g.W / 2 - .10, zF = g.D / 2 - 1.175, zB = -g.D / 2;
+  const cz = (zF + zB) / 2, ridgeHalf = g.W * .247, peak = g.H - .06;
   face(M.roof, [[-x, eave, zF], [x, eave, zF], [ridgeHalf, peak, cz], [-ridgeHalf, peak, cz]], [0, 1, 0]);
   face(M.roof, [[x, eave, zB], [-x, eave, zB], [-ridgeHalf, peak, cz], [ridgeHalf, peak, cz]], [0, 1, 0]);
   face(M.roof, [[-x, eave, zB], [-x, eave, zF], [-ridgeHalf, peak, cz]], [0, 1, 0]);
   face(M.roof, [[x, eave, zF], [x, eave, zB], [ridgeHalf, peak, cz]], [0, 1, 0]);
   // Ridge cap and eave rails make the hipped slopes legible at street distance.
   box(M.roofEdge, 0, g.H - .03, cz, ridgeHalf * 2 + .08, .06, .12);
-  for (const z of [-g.D / 2 + .035, g.D / 2 - .035])
+  for (const z of [zB + .035, zF - .035])
     box(M.roofEdge, 0, eave - .035, z, g.W, .10, .07);
   for (const xx of [-g.W / 2 + .035, g.W / 2 - .035])
     box(M.roofEdge, xx, eave - .035, cz, .07, .10, zF - zB);
@@ -206,12 +208,17 @@ function utilityDetails(g, front, back, eave) {
   for (let i = -2; i <= 2; i++) box(M.roofEdge, acX + i * .043, acY, acZ + .16, .014, .24, .012);
   // Low-profile service box on the roof, kept well below the original ridge.
   if (g.B) {
-    const z = back + .82, x = .9, y = eave + .20;
+    const z = back + .82, x = .9;
+    const roofCenter = (g.D / 2 - 1.175 - g.D / 2) / 2;
+    const roofRun = (g.D / 2 - 1.175 + g.D / 2) / 2;
+    const roofY = eave + (g.H - .06 - eave) * (1 - Math.abs(z - roofCenter) / roofRun);
+    const y = roofY + .15;
     box(M.metal, x, y, z, .72, .30, .48);
     for (let i = -2; i <= 2; i++) box(M.roofEdge, x + i * .12, y + .16, z, .035, .018, .38);
   } else {
     const z = back + .52, x = -.82;
-    const roofY = eave + (g.H - eave - .05) * (1 - Math.abs(z) / ((g.D - .08) / 2));
+    const roofCenter = (g.D / 2 - .438 - g.D / 2 + .04) / 2;
+    const roofY = eave + (g.H - eave - .05) * (1 - Math.abs(z - roofCenter) / ((g.D - .478) / 2));
     box(M.metal, x, roofY + .13, z, .44, .24, .32);
     for (const dx of [-.12, 0, .12]) box(M.roofEdge, x + dx, roofY + .26, z, .025, .025, .24);
   }
@@ -276,7 +283,7 @@ async function textures(kind, B) {
   const titleSize = kind === 'forest' ? 53 : 42;
   const sign = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="224"><rect width="512" height="224" rx="12" fill="${bg}"/><rect x="6" y="6" width="500" height="212" rx="10" fill="none" stroke="#e8d19b" stroke-width="5"/>${icon}<text x="330" y="99" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${titleSize}" fill="#fff8e8">${titles[0]}</text><path d="M160 126H490" stroke="#e8d19b" stroke-width="3"/><text x="328" y="174" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="27" fill="#f0dea0">${titles[1]}</text></svg>`, 512, 224);
   const labels = await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#f7f1df"/><rect x="2" y="2" width="124" height="124" rx="8" fill="#496b43"/><text x="64" y="79" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="36" fill="#fff8e8">안내</text><rect x="130" y="2" width="124" height="124" rx="8" fill="#315f55"/><text x="192" y="79" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="34" fill="#fff8e8">12-3</text><rect x="2" y="130" width="124" height="124" rx="8" fill="#3d6075"/><text x="64" y="205" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="32" fill="#fff8e8">탐방로</text><rect x="130" y="130" width="124" height="124" rx="8" fill="#80503b"/><text x="192" y="205" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="32" fill="#fff8e8">숲교실</text></svg>', 256, 256);
-  return [await roofTexture([132, 149, 155], { rows: 9, seed: 205, size: 128 }), sign, labels,
+  return [await roofTexture([108, 123, 128], { rows: 4, seed: 205, size: 128 }), sign, labels,
     await woodTexture('oak', { seed: 205, size: 128, marks: false })];
 }
 
@@ -286,8 +293,7 @@ export default async function make(row, kind = 'forest') {
   const g = { W, D, H, B, kind };
   const front = B ? D / 2 - .98 : D / 2 - .65;
   const back = B ? -D / 2 + .15 : -D / 2 + .30;
-  const eave = B ? 3.48 : 2.52;
-  const roofTop = B ? H - .09 : H;
+  const eave = B ? 3.18 : 2.52;
   const lowerFront = B ? [
     { c: -1.72, w: 1.06, h: 1.06, y: 1.27, axis: 'z', normal: 1, fixed: front },
     { c: 1.72, w: 1.06, h: 1.06, y: 1.27, axis: 'z', normal: 1, fixed: front }
@@ -297,18 +303,18 @@ export default async function make(row, kind = 'forest') {
   ];
   const windows = [...lowerFront];
   if (B) windows.push(
-    { c: -1.72, w: 1.02, h: .76, y: 2.91, axis: 'z', normal: 1, fixed: front },
-    { c: 1.72, w: 1.02, h: .76, y: 2.91, axis: 'z', normal: 1, fixed: front });
+    { c: -1.72, w: 1.02, h: .72, y: 2.75, axis: 'z', normal: 1, fixed: front },
+    { c: 1.72, w: 1.02, h: .72, y: 2.75, axis: 'z', normal: 1, fixed: front });
   windows.push(
     { c: -1.62, w: B ? 1.04 : 1.02, h: B ? 1.00 : .94, y: B ? 1.25 : 1.34, axis: 'z', normal: -1, fixed: back },
     { c: 1.62, w: B ? 1.04 : 1.02, h: B ? 1.00 : .94, y: B ? 1.25 : 1.34, axis: 'z', normal: -1, fixed: back });
   if (B) windows.push(
-    { c: -1.62, w: .98, h: .72, y: 2.90, axis: 'z', normal: -1, fixed: back },
-    { c: 1.62, w: .98, h: .72, y: 2.90, axis: 'z', normal: -1, fixed: back });
+    { c: -1.62, w: .98, h: .70, y: 2.75, axis: 'z', normal: -1, fixed: back },
+    { c: 1.62, w: .98, h: .70, y: 2.75, axis: 'z', normal: -1, fixed: back });
   const sideC = [(front + back) / 2 - .95, (front + back) / 2 + .95];
   for (const xSide of [-1, 1]) for (const c of sideC) {
     windows.push({ c, w: .86, h: .93, y: 1.34, axis: 'x', normal: xSide, fixed: xSide * (W / 2 - .04) });
-    if (B) windows.push({ c, w: .78, h: .70, y: 2.90, axis: 'x', normal: xSide, fixed: xSide * (W / 2 - .04) });
+    if (B) windows.push({ c, w: .78, h: .68, y: 2.75, axis: 'x', normal: xSide, fixed: xSide * (W / 2 - .04) });
   }
   const entrance = row.entrance || { x: 0, z: D / 2 - .13, nx: 0, nz: 1 };
   if (entrance.nx !== 0 || entrance.nz !== 1) throw Error('L17 entrance must face +z');
@@ -319,14 +325,13 @@ export default async function make(row, kind = 'forest') {
   foundation(g, front, back);
   // Interior finish beneath the windows; walls remain closed except for the
   // original-style framed apertures and the one real entrance door.
-  box(M.accent, 0, .235, (front + back) / 2, W - .42, .11, back - front - .20);
+  box(M.accent, 0, .235, (front + back) / 2, W - .60, .11, back - front - .50);
   wall('z', front, -W / 2 + .04, W / 2 - .04, .18, eave, frontHoles, M.wall, 1);
   wall('z', back, -W / 2 + .04, W / 2 - .04, .18, eave, backHoles, M.wall, -1);
   for (const s of [-1, 1]) {
     const sideWindows = windows.filter(v => v.axis === 'x' && Math.sign(v.normal) === s).map(hole);
     wall('x', s * (W / 2 - .04), back, front, .18, eave, sideWindows, M.wall, s);
   }
-  if (B) box(M.wood, 0, 2.12, (front + back) / 2, W - .28, .12, back - front - .20);
   for (const w of windows) windowUnit(g, w);
 
   if (B) hipRoof(g, front, back, eave);
@@ -346,15 +351,15 @@ export default async function make(row, kind = 'forest') {
   utilityDetails(g, front, back, eave);
   streetFurniture(g, front, entrance);
   const wallColour = kind === 'forest'
-    ? (B ? [151, 198, 164] : [222, 182, 116])
-    : (B ? [220, 145, 116] : [230, 195, 122]);
+    ? (B ? [180, 124, 38] : [166, 104, 24])
+    : (B ? [168, 90, 44] : [172, 110, 30]);
   const trimColour = B
     ? (kind === 'forest' ? [226, 239, 219] : [247, 224, 194])
     : (kind === 'forest' ? [244, 228, 191] : [248, 238, 207]);
   const doorColour = kind === 'forest'
     ? (B ? [31, 76, 76] : [35, 75, 52])
     : (B ? [111, 53, 43] : [27, 78, 91]);
-  const canopyColour = [73, 91, 98]; // the original dark slate canopy is retained
+  const canopyColour = [54, 70, 76]; // the original dark slate canopy is retained
   const accentColour = kind === 'forest'
     ? (B ? [87, 128, 103] : [128, 111, 73])
     : (B ? [116, 83, 68] : [85, 126, 126]);

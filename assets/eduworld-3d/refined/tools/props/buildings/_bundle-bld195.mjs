@@ -114,8 +114,10 @@ export async function makeShop(row, kind) {
     for (const x of [-2.55, 2.55]) cube(EDGE, x, y, -0.315, 0.1, 0.12, 3.81);
     // The ridge cap sits below the original maximum height.
     cube(EDGE, 0, row.h - 0.027, rz, 2.55, 0.05, 0.075);
-    cylinder8(EDGE, -1.95, 2.79, -0.92, 0.075, 0.22);
-    cube(EDGE, -1.95, 2.91, -0.92, 0.24, 0.035, 0.22);
+    const flashing = cube(EDGE, -1.85, 2.846, -1.64, 0.25, 0.02, 0.25);
+    transform(flashing, { rotX: -20.18, about: [-1.85, 2.846, -1.64] });
+    cylinder8(EDGE, -1.85, 2.96, -1.64, 0.075, 0.32);
+    cube(EDGE, -1.85, 3.1375, -1.64, 0.24, 0.035, 0.22);
   } else {
     // Original flat roof terrace, cream parapets, and the full-height rooftop block.
     cube(EDGE, cx, 4.195, cz, 5.664, 0.13, 3.5713);
@@ -212,6 +214,22 @@ export async function makeShop(row, kind) {
   for (const z of B ? [-1.39375, 0.16025] : [-1.2357, 0.4352]) windowAt(right, 1.14, z, 0.78, 0.98, '+x', true);
   if (B) for (const x of [cx - 1.6318, cx, cx + 1.5792]) windowAt(x, 3.555, fz, 1.1828, 0.75);
 
+  if (B) for (const x of [cx - 1.6318, cx + 1.5792]) {
+    // Thin boxes bolt to the deep original sills; all plants rise from their soil.
+    cube(pottery ? CLAY : ACCENT, x, 3.11, fz + 0.23, 0.96, 0.16, 0.18);
+    cube(DARK, x, 3.194, fz + 0.23, 0.86, 0.012, 0.12);
+    cube(TRIM, x, 3.2, fz + 0.325, 0.99, 0.035, 0.03);
+    for (let i = 0; i < 3; i++) {
+      const px = x + (i - 1) * 0.27, yy = 3.33 + (i % 2) * 0.07;
+      cube(LEAF, px, (3.2 + yy) / 2, fz + 0.23, 0.018, yy - 3.2, 0.018);
+      for (const side of [-1, 1]) {
+        const leaf = cube(LEAF, px + side * 0.034, yy - 0.035, fz + 0.23, 0.1, 0.035, 0.06);
+        transform(leaf, { rotZ: side * 22, about: [px, yy - 0.035, fz + 0.23] });
+      }
+      if (pottery) cylinder8(i % 2 ? CREAM : CLAY, px, yy + 0.015, fz + 0.23, 0.046, 0.032, 'z');
+    }
+  }
+
   // The catalog's entry is on the outer edge of the porch: narrow returns join it back to the facade.
   const entryDepth = ez - fz - 0.04, entryTop = 1.78;
   for (const x of [ex - 0.425, ex + 0.425]) cube(WALL, x, (0.18 + entryTop) / 2, fz + entryDepth / 2, 0.07, entryTop - 0.18, entryDepth);
@@ -262,7 +280,7 @@ export async function makeShop(row, kind) {
   // The condenser is hung on the right-hand side wall, so its thin case stays inside the catalog footprint.
   const acx = right + 0.1, acy = B ? 2.62 : 1.64, acz = B ? -0.615 : -0.4;
   for (const z of [acz - 0.29, acz + 0.29]) {
-    cube(STEEL, right + 0.035, acy - 0.29, z, 0.07, 0.08, 0.055);
+    cube(STEEL, right + 0.035, acy - 0.28, z, 0.07, 0.08, 0.055);
     cube(STEEL, right + 0.035, acy - 0.22, z, 0.07, 0.2, 0.055);
   }
   roundedBox(CREAM, acx, acy, acz, 0.2, 0.48, 0.86, 0.025, soft);
@@ -272,6 +290,19 @@ export async function makeShop(row, kind) {
   for (let i = 0; i < 5; i++) cube(DARK, right + 0.215, acy - 0.12 + i * 0.055, acz + 0.25, 0.012, 0.012, 0.16);
   cylinder8(STEEL, right + 0.1, acy - 0.09, acz + 0.48, 0.018, 0.48, 'z');
   cube(STEEL, right + 0.1, acy + 0.15, acz + 0.44, 0.036, 0.036, 0.12);
+
+  // Wall-mounted service vent and meter give the rear elevation believable working detail.
+  const ventY = B ? 3.31 : 2.06, ventX = cx + 0.58;
+  cube(ACCENT, ventX, ventY, back - 0.0275, 0.82, 0.32, 0.055);
+  for (let i = 0; i < 5; i++) cube(DARK, ventX, ventY - 0.11 + i * 0.055, back - 0.061, 0.67, 0.018, 0.012);
+  const meterX = cx + 0.75;
+  cube(STEEL, meterX, 1.23, back - 0.04, 0.24, 0.34, 0.08);
+  cube(DOOR, meterX, 1.29, back - 0.085, 0.16, 0.12, 0.01);
+  cube(CREAM, meterX, 1.29, back - 0.093, 0.12, 0.075, 0.006);
+  cube(BRASS, meterX + 0.067, 1.14, back - 0.09, 0.026, 0.035, 0.016);
+  cylinder8(STEEL, meterX, 0.63, back - 0.034, 0.016, 0.86);
+  cube(STEEL, meterX, 1.035, back - 0.034, 0.06, 0.055, 0.06);
+  for (const y of [0.28, 0.86]) cube(STEEL, meterX, y, back - 0.023, 0.06, 0.03, 0.046);
 
   // Preserve the original left-hand oak display/bench, with slats and role-specific objects.
   const benchX = B ? -1.822 : -1.504, benchZ = B ? 1.62815 : 1.97;
@@ -290,18 +321,18 @@ export async function makeShop(row, kind) {
   }
 
   function plant(x, z, small = false) {
-    const r = small ? 0.13 : 0.17, h = small ? 0.23 : 0.3;
+    const r = small ? 0.1 : 0.17, h = small ? 0.23 : 0.3;
     vessel(CLAY, x, 0, z, r, h, true);
     cylinder8(DARK, x, h * 0.76, z, r * 0.76, 0.025);
-    cube(LEAF, x, h + 0.13, z, 0.025, 0.36, 0.025);
+    cube(LEAF, x, h + 0.1, z, 0.025, 0.36, 0.025);
     for (let i = 0; i < 5; i++) {
       const a = i / 5 * Math.PI * 2;
-      const leaf = roundedBox(LEAF, x + Math.cos(a) * 0.075, h + 0.17 + (i % 2) * 0.11, z + Math.sin(a) * 0.075, 0.09, 0.22, 0.055, 0.025, soft);
-      transform(leaf, { rotZ: Math.cos(a) * 35, rotY: i * 72, about: [x, h + 0.1, z] });
+      const leaf = roundedBox(LEAF, x + Math.cos(a) * (small ? 0.035 : 0.075), h + 0.17 + (i % 2) * (small ? 0.045 : 0.11), z + Math.sin(a) * (small ? 0.035 : 0.075), small ? 0.055 : 0.09, small ? 0.14 : 0.22, small ? 0.035 : 0.055, small ? 0.014 : 0.025, soft);
+      transform(leaf, { rotZ: Math.cos(a) * (small ? 18 : 35), rotY: i * 72, about: [x, h + 0.1, z] });
     }
   }
   plant(cx + 2.02, Math.min(canopyFront - 0.23, fz + 0.52));
-  plant(left + 0.3, back - 0.1, true);
+  plant(left + 0.3, back - 0.13, true);
 
   // Two small rear recycling bins stay within the source roof/canopy footprint.
   for (let i = 0; i < 2; i++) {
