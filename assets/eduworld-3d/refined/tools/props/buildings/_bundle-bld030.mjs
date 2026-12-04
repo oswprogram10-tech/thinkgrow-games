@@ -115,9 +115,9 @@ function worktable(x, z, width = 1.5, top = 0.98) {
 function ac(x, y, back) {
   for (const dx of [-0.24, 0.24]) B(M.steel, x + dx, y - 0.24, back - 0.075, 0.065, 0.06, 0.15);
   soft(M.trim, x, y, back - 0.105, 0.69, 0.43, 0.18, 0.02);
-  C(M.dark, x - 0.105, y, back - 0.205, 0.142, 0.018, 'z', 12);
-  C(M.steel, x - 0.105, y, back - 0.219, 0.043, 0.012, 'z', 10);
-  for (const offset of [-0.08, 0, 0.08]) B(M.steel, x - 0.105 + offset, y, back - 0.219, 0.012, 0.245, 0.012);
+  C(M.dark, x - 0.105, y, back - 0.203, 0.142, 0.018, 'z', 12);
+  C(M.steel, x - 0.105, y, back - 0.216, 0.043, 0.012, 'z', 10);
+  for (const offset of [-0.08, 0, 0.08]) B(M.steel, x - 0.105 + offset, y, back - 0.216, 0.012, 0.245, 0.012);
   atlas(13, x + 0.21, y, back - 0.199, 0.15, 0.28, '-z');
 }
 
@@ -134,6 +134,7 @@ function common(row, c, kind) {
   for (const dx of [-0.45, 0.45]) B(M.steel, x + dx, 1.9, front + 0.23, 0.032, 0.2, 0.032);
   soft(M.roof, x, 2.02, front + 0.23, c.signW, 0.36, 0.06, 0.015);
   atlas(kind - 45, x, 2.02, front + 0.264, c.signW - 0.035, 0.325, '+z', true);
+  B(M.steel, x + 0.555, 1.39, front + 0.04, 0.14, 0.045, 0.06);
   B(M.dark, x + 0.607, 1.39, front + 0.04, 0.1, 0.25, 0.13);
   B(M.light, x + 0.607, 1.39, front + 0.111, 0.075, 0.17, 0.02);
   B(M.roof, x - 0.58, 1.3, front + 0.037, 0.24, 0.2, 0.045);
@@ -144,6 +145,7 @@ function common(row, c, kind) {
   ac(right - 0.52, Math.min(1.05, c.wy - 0.48), back);
   const px = right - 0.12;
   C(M.roof, px, (0.18 + c.top) / 2, back - 0.115, 0.036, c.top - 0.18, 'y', 8);
+  C(M.roof, px, c.top - 0.025, back - 0.08, 0.036, 0.1, 'z', 8);
   for (const y of [0.35, c.top - 0.22]) B(M.steel, px, y, back - 0.048, 0.09, 0.045, 0.13);
   B(M.roof, c.cx, c.top + 0.015, back - 0.035, c.w + 0.08, 0.055, 0.07);
   for (const wx of c.windows) {
@@ -171,6 +173,7 @@ function electronics(c) {
   // Original front reel is retained, with a spindle, face plate, and indicator lamps.
   C(M.steel, -1.9151, 1.24, 0.635, 0.23, 0.022, 'z', 12);
   C(M.brass, -1.9151, 1.24, 0.652, 0.065, 0.012, 'z', 10);
+  B(M.steel, -2.898, 1.99, 0.666, 0.065, 0.35, 0.03);
   for (const [dy, m] of [[2.12, M.mint], [1.99, M.light], [1.86, M.clay]]) C(m, -2.898, dy, 0.681, 0.026, 0.025, 'z', 8);
   worktable(0.88, -0.1, 2.05);
   for (const px of [0.2, 1.55]) {
@@ -191,8 +194,10 @@ function electronics(c) {
 }
 
 function optical(c) {
-  monitor(-1.9251, 1.736, -0.294, 0.9, 0.7);
+  monitor(-1.9251, 1.736, -0.3045, 0.9, 0.7);
+  B(M.steel, -1.9251, 1.26325, -0.375, 1.085, 0.0155, 0.093);
   for (const x of [-2.6226, -1.9251, -1.2276]) {
+    C(M.steel, x, 1.26325, 0.0125, 0.1395, 0.0155, 'y', 10);
     C(M.steel, x, 1.654, 0.0125, 0.143, 0.022, 'y', 10);
     C(M.glass, x, 1.67, 0.0125, 0.116, 0.01, 'y', 10);
     atlas(6, x, 1.187, 0.544, 0.25, 0.09);
@@ -222,7 +227,7 @@ function fiber(c) {
   // Slim inspection ladder is fixed to the tower by three pairs of standoffs.
   for (const x of [-1.36, -1.06]) {
     C(M.steel, x, 1.98, 0.85, 0.017, 3.56, 'y', 8);
-    for (const y of [0.5, 1.85, 3.22]) B(M.steel, x, y, 0.65, 0.025, 0.025, 0.4);
+    for (const y of [0.5, 1.85, 3.22]) B(M.steel, x, y, 0.61, 0.025, 0.025, 0.48);
   }
   for (let i = 0; i < 12; i++) C(M.steel, -1.21, 0.35 + i * 0.28, 0.85, 0.014, 0.3, 'x', 8);
   worktable(1.15, -0.47, 1.45, 0.96);
@@ -261,7 +266,7 @@ function battery(c) {
   B(M.dark, 4.754, 1.63, 0.039, 0.2, 0.43, 0.06);
   atlas(4, 4.754, 1.68, 0.074, 0.16, 0.25);
   C(M.clay, 4.754, 1.51, 0.079, 0.027, 0.025, 'z', 8);
-  for (const [x, m] of [[4.67, M.mint], [4.75, M.light], [4.83, M.clay]]) C(m, x, 3.425, 0.072, 0.025, 0.04, 'z', 8);
+  for (const [x, m] of [[4.67, M.mint], [4.75, M.light], [4.83, M.clay]]) C(m, x, 3.425, 0.063, 0.025, 0.04, 'z', 8);
   // Compact filtration unit on the existing flat rear roof, below the gantry's landmark height.
   for (const dx of [-0.3, 0.3]) B(M.steel, 2.8 + dx, 2.71, -2.45, 0.075, 0.06, 0.72);
   soft(M.trim, 2.8, 2.98, -2.45, 0.9, 0.48, 0.7, 0.024);
@@ -311,5 +316,5 @@ export default async function make(row) {
   common(row, c, kind);
   ({45: electronics, 46: optical, 47: fiber, 48: battery})[kind](c);
   exactSize(row);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };
 }

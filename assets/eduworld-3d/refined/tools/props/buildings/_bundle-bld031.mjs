@@ -189,7 +189,8 @@ function room(row, c) {
     for(let i=0;i<3;i++) box(M.frame,x,c.top-.31+i*.055,rear-.102,.40,.016,.018);
   }
   for (const x of [c.cx-1,c.cx+1.25]) {
-    const ceiling=roofUnderside(c,x);
+    const ceiling=roofUnderside(c,x)-(c.type===50?.13:0);
+    if(c.type===50) rod(M.steel,[x,ceiling-.005,rear+.75],[x,ceiling+.14,rear+.75],.012,6);
     box(M.steel,x,ceiling-.0275,rear+.75,.62,.055,.22);
     box(M.light,x,ceiling-.0675,rear+.75,.54,.025,.17);
   }
