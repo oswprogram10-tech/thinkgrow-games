@@ -170,6 +170,30 @@ function sideWindow(M, X, y, z) {
   for (let i = 0; i < 3; i++) box([M.accent, M.peach, M.curtain][i], X + 0.115, y + 0.08, z - 0.2 + i * 0.2, 0.009, 0.43, 0.13);
 }
 
+function rearWindows(M, W, D, cx, cz, B, tailored) {
+  const back = cz - D / 2;
+  const add = (x, y, width, height, flowerBox) => {
+    // Build with the front-window helper, then turn this group onto the rear wall.
+    const first = allParts().length;
+    frontWindow(M, x, y, 0, width, height, tailored, true);
+    for (const p of allParts().slice(first)) transform(p, { rotY: 180, about: [x, 0, 0], move: [0, 0, back] });
+    if (flowerBox) {
+      box(M.wood, x, y - height / 2 - 0.16, back - 0.14, width * 0.7, 0.15, 0.18);
+      for (const s of [-1, 1]) {
+        box(M.metal, x + s * width * 0.24, y - height / 2 - 0.22, back - 0.08, 0.035, 0.18, 0.16);
+        for (let i = 0; i < 3; i++) {
+          box(M.leaf, x + s * width * 0.23 + (i - 1) * 0.07, y - height / 2 - 0.055 + (i % 2) * 0.035, back - 0.14, 0.07, 0.09, 0.07);
+          if (i === 1) box(M.peach, x + s * width * 0.23, y - height / 2 + 0.015, back - 0.14, 0.065, 0.045, 0.065);
+        }
+      }
+    }
+  };
+  if (B) {
+    add(cx - W * 0.24, 3.48, 0.95, 0.66, true);
+    add(cx + W * 0.23, 3.48, 0.95, 0.66, false);
+  } else add(cx + W * 0.27, 2.04, 0.8, 0.36, false);
+}
+
 function entrance(M, row, F, canopyY, panel) {
   const { x, z } = row.entrance, top = canopyY - 0.105, bottom = 0.15, dh = top - bottom;
   const length = z - F;
@@ -214,7 +238,7 @@ function street(M, W, D, cx, cz, F, tailored, B) {
     cylinder(M.wood, rx + s * 0.49, 0.75, rz, 0.026, 1.5, thinCylinder);
     box(M.wood, rx + s * 0.49, 0.035, rz, 0.065, 0.07, 0.26);
   }
-  cylinder(M.wood, rx, 1.45, rz, 0.028, 1.03, { ...thinCylinder, axis: 'x' });
+  cylinder(M.wood, rx, 1.45, rz, 0.03, 1.03, { ...thinCylinder, axis: 'x' });
   for (let i = 0; i < 3; i++) {
     const x = rx - 0.3 + i * 0.3;
     cylinder(M.brass, x, 1.37, rz, 0.009, 0.13, { seg: 6, res: 10 });
@@ -331,5 +355,6 @@ export default async function make(row) {
   entrance(M, row, F, canopyY, panel);
   street(M, W, D, cx, cz, F, tailored, B);
   utilities(M, W, D, cx, cz, B);
-  return { materials, textures: await textures() };
+  rearWindows(M, W, D, cx, cz, B, tailored);
+  return { materials, textures: await textures(), bake: { strength: 0.15 } };
 }

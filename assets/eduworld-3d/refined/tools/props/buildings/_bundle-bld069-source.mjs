@@ -117,6 +117,22 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (points > 10000 || glb.data.length > 450 * 1024 || (glb.json.textures?.length || 0) > 6) throw Error(`${row.short}: over budget`);
     if (size.some((v, k) => Math.abs(v - [row.w, row.d, row.h][k]) > 1e-5)) throw Error(`${row.short}: size mismatch`);
     if (Math.abs(envelope.min[1]) > 1e-6 || Math.abs(envelope.min[0] + envelope.max[0]) > 1e-6 || Math.abs(envelope.min[2] + envelope.max[2]) > 1e-6) throw Error(`${row.short}: floor/center mismatch`);
+    const vertexKey = (p) => p.map((v) => v.toFixed(4)).join(',');
+    const vertices = new Set(parts.flatMap((p) => Array.from({ length: p.positions.length / 3 }, (_, i) => vertexKey(p.positions.slice(i * 3, i * 3 + 3)))));
+    let roofVertices = 0;
+    for (const p of source(row.short)) if (p.material === 1 && (Math.abs(p.color[0] - .12214) < .001 || Math.abs(p.color[0] - .11786) < .001)) {
+      for (let i = 0; i < p.positions.length; i += 3) {
+        if (!vertices.has(vertexKey(p.positions.slice(i, i + 3)))) throw Error(`${row.short}: source roof vertex changed`);
+        roofVertices++;
+      }
+    }
+    // The central door panel ends precisely on the supplied entrance plane.
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const dz of [-.044, 0]) {
+      const corner = [row.entrance.x + sx * .40, .94 + sy * .79, row.entrance.z + dz];
+      if (!vertices.has(vertexKey(corner))) throw Error(`${row.short}: catalog entrance panel mismatch`);
+    }
+    const glass = glb.json.materials.find((m) => m.name === 'Original clean opaque green glass');
+    if (!glass || glass.alphaMode || glass.pbrMetallicRoughness.baseColorTexture || glass.pbrMetallicRoughness.baseColorFactor.some((v, i) => Math.abs(v - [.34670, .62396, .55834, 1][i]) > 1e-6)) throw Error(`${row.short}: original flat glazing changed`);
     const hashes = [], textureSizes = [];
     for (const image of glb.json.images || []) {
       const view = glb.json.bufferViews[image.bufferView], bytes = glb.bin.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength), meta = await sharp(bytes).metadata();
@@ -127,7 +143,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     shared = hashes;
     const manifest = JSON.parse(readFileSync(`${REFINED}/manifest/building-${row.short}.json`, 'utf8'));
     if (manifest[row.id]?.file !== `ew3d-${row.short}.glb` || manifest[row.id]?.path !== row.path) throw Error(`${row.short}: manifest mismatch`);
-    console.log(`${size.map((v) => v.toFixed(3)).join(' x ')} (catalog ${row.w} x ${row.d} x ${row.h}), floor at ${envelope.min[1].toFixed(3)}; centered; textures ${textureSizes.join(', ')}`);
+    console.log(`${size.map((v) => v.toFixed(3)).join(' x ')} (catalog ${row.w} x ${row.d} x ${row.h}), floor at ${envelope.min[1].toFixed(3)}; centered; ${roofVertices} source roof vertices retained; entrance matched; textures ${textureSizes.join(', ')}`);
   }
-  if (final) console.log('PASS: exact catalog sizes, centered, y=0, budgets, shared textures and manifests.');
+  if (final) console.log('PASS: exact catalog sizes, centered, y=0, original roof geometry and glass, entrance panels, budgets, shared textures and manifests.');
 }

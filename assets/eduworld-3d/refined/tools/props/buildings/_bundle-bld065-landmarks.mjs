@@ -36,6 +36,39 @@ function beam(material, a, b, thickness = 0.07, depth = thickness) {
   }
   p.box = bounds(p.positions); return p;
 }
+// Five-sided original-radius tubes, sharing rings along the curve. This keeps
+// the diamond grid attached to the glass without burying straight chords in it.
+function curvedTube(material, centers, radius = 0.064) {
+  const positions = [], normals = [], uvs = [], indices = [], axes = [], segments = 5;
+  for (let j = 0; j < centers.length; j++) {
+    const y = normal(sub(centers[Math.min(j + 1, centers.length - 1)], centers[Math.max(0, j - 1)]));
+    const x = normal(cross(y, [0, 1, 0])), z = cross(x, y);
+    axes.push(y);
+    for (let i = 0; i <= segments; i++) {
+      const a = Math.PI * 2 * i / segments, n = x.map((v, k) => v * Math.cos(a) + z[k] * Math.sin(a));
+      positions.push(...centers[j].map((v, k) => v + n[k] * radius));
+      normals.push(...n); uvs.push(i / segments, j / (centers.length - 1));
+    }
+  }
+  for (let j = 0; j < centers.length - 1; j++) for (let i = 0; i < segments; i++) {
+    const k = j * (segments + 1) + i;
+    indices.push(k, k + segments + 2, k + 1, k, k + segments + 1, k + segments + 2);
+  }
+  for (const end of [0, centers.length - 1]) {
+    const base = positions.length / 3, ring = end * (segments + 1), n = axes[end].map((v) => v * (end === 0 ? -1 : 1));
+    positions.push(...centers[end]); normals.push(...n); uvs.push(0.5, 0.5);
+    for (let i = 0; i <= segments; i++) {
+      positions.push(...positions.slice((ring + i) * 3, (ring + i + 1) * 3));
+      normals.push(...n); uvs.push(i / segments, end ? 1 : 0);
+    }
+    for (let i = 0; i < segments; i++) {
+      if (end === 0) indices.push(base, base + i + 1, base + i + 2);
+      else indices.push(base, base + i + 2, base + i + 1);
+    }
+  }
+  const part = { material, positions, normals, uvs, indices, box: bounds(positions) };
+  allParts().push(part); return part;
+}
 function solid(material, rings) {
   for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < 4; j++) {
     const k = (j + 1) % 4;
@@ -185,6 +218,9 @@ function marina(row) {
       const y0 = 0.22 + i * 2.28, y1 = y0 + 2.28;
       beam(M.metal, [x + 1.26, y0, marinaZ(y0) - 1.96], [x + 1.26, y1, marinaZ(y1) - 1.96], 0.045);
     }
+    for (const y of [0.52, 6.80, 13.48]) {
+      box(M.metal, x + 1.26, y, marinaZ(y) - 1.93, 0.14, 0.05, 0.14);
+    }
   }
   // Exact original boat deck and green top, with the original shallow pool.
   oval(M.ivory, 0, 14.43, -0.5, 7.2, 2.1, 0.54);
@@ -230,6 +266,7 @@ function cctv(row) {
   ac(0.75, 1.18, -3.40); vent(-1.35, 22.21, -0.9);
   bench(-2.80, 2.65); pot(1.95, 3.25, 0.85); bin(-4.35, 2.65);
   beam(M.metal, [-3.63, 0.24, -3.46], [-3.63, 1.88, -3.46], 0.05);
+  for (const y of [0.46, 1.05, 1.70]) box(M.metal, -3.63, y, -3.43, 0.15, 0.045, 0.13);
 }
 
 // The front and back are different arcs. An ellipse or a flat rear wall loses
@@ -254,19 +291,24 @@ function bow(row) {
     quad(M.glass, d, c, g, h);
     quad(M.glass, e, f, b, a);
   }
-  // Original lattice lies on the outer arc and remains visible from the rear.
-  for (const direction of [-1, 1]) for (let band = -3; band <= 6; band++) {
-    for (let i = 0; i < 18; i++) {
-      const ya = 0.3 + band * 6.4 + direction * i * 3.2 / 3;
-      const yb = ya + direction * 3.2 / 3;
-      if (Math.min(ya, yb) < 0.3 - 1e-5 || Math.max(ya, yb) > 22.7 + 1e-5) continue;
-      beam(M.trim, bowPoint(i, ya, false, 0.055), bowPoint(i + 1, yb, false, 0.055), 0.14);
+  // Original six arc bays x seven 3.2 m storey groups, with an X in each bay.
+  // The rear grid is separate and stays visible through the side openings.
+  for (const back of [false, true]) for (let rowIndex = 0; rowIndex < 7; rowIndex++) {
+    for (let bay = 0; bay < 6; bay++) for (const reverse of [false, true]) {
+      const centers = Array.from({ length: 4 }, (_, j) => {
+        const t = j / 3, a = -Math.PI / 2 + Math.PI * (bay + t) / 6;
+        return [4.64 * Math.sin(a), 0.3 + (rowIndex + (reverse ? 1 - t : t)) * 3.2,
+          -0.65 + (back ? 0.81 : 2.84) * Math.cos(a)];
+      });
+      curvedTube(M.trim, centers);
     }
   }
   entrance(row, 24, 1.50, 1.97965);
   ac(2.4, 1.40, 0.073);
   pot(-1.90, 2.80); bench(2.95, 2.85, 1.30); bin(-4.30, 1.85);
-  beam(M.metal, [-4.30, 0.24, -0.46], [-4.30, 2.75, -0.46], 0.05);
+  // Mount the downpipe on the closed central rear glazing, clear of the open wings.
+  beam(M.metal, [-2.35, 0.24, 0.021], [-2.35, 2.75, 0.021], 0.05);
+  for (const y of [0.46, 1.45, 2.55]) box(M.metal, -2.35, y, 0.05, 0.15, 0.045, 0.14);
   vent(0.8, 22.86, -0.052, 0.55, 0.24, '-z');
 }
 

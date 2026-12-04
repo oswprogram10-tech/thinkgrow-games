@@ -16,7 +16,8 @@ export async function makeTextures() {
     ['칼갈이 작업점', '정밀 연마 · 수리 접수', 'navy'],
   ].map(([name, sub, color], i) => `<g transform="translate(0 ${i * 64})"><rect width="256" height="64" fill="${c(color)}"/>
     <rect x="3" y="3" width="250" height="58" rx="5" fill="none" stroke="${c('butter')}" stroke-width="2"/>
-    ${text(128, 34, 30, name, 'ivory')}${text(128, 53, 11, sub, 'butter')}</g>`).join('');
+    ${i < 2 ? key(26, 24, .64, 'butter') : blade(27, 30, .58)}
+    ${text(145, 34, 26, name, 'ivory')}${text(145, 53, 10, sub, 'butter')}</g>`).join('');
   const info = [
     ['13-8', '열쇠·도장', 'teal'], ['13-8길', '정밀 작업실', 'navy'],
     ['13-9', '칼갈이', 'teal'], ['13-9길', '연마 작업실', 'navy'],

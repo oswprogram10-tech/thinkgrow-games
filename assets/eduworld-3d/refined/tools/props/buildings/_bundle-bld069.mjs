@@ -169,6 +169,11 @@ function signage(C) {
   for (const dx of [-.90, .90]) {
     box(M.accent, a.x + dx, a.y, (C.front + a.z) / 2, .045, .08, a.z - C.front);
     box(M.accent, a.x + dx, a.y - h / 2 - .07, a.z, .045, .17, .05);
+    // Two small lamps reach over the face from the sign's oak frame.
+    box(M.accent, a.x + dx, a.y + .40, a.z, .028, .12, .028);
+    box(M.accent, a.x + dx, a.y + .45, a.z + .08, .028, .028, .18);
+    box(M.accent, a.x + dx, a.y + .425, a.z + .15, .16, .055, .13);
+    box(M.light, a.x + dx, a.y + .393, a.z + .15, .12, .009, .10);
   }
   const x = C.left + .40;
   box(M.wood, x, C.top - .46, C.back - .032, .51, .49, .064, { uv: .6 });
@@ -198,11 +203,13 @@ function workbench(C) {
     for (const dx of [-.38, .38]) box(M.accent, x + dx, .99, z - .18, .035, .48, .035);
   } else {
     box(M.accent, x - .12, .87, z, .55, .11, .32);
-    box(M.steel, x - .12, .98, z - .015, .20, .18, .22);
+    box(M.steel, x - .12, 1.00, z - .015, .20, .22, .22);
+    cylinder(M.brass, x - .20, 1.10, z, .025, .19, { axis: 'x', seg: 8, res: 8 });
     cylinder(M.dark, x - .27, 1.10, z, .174, .075, { axis: 'x', seg: 12, res: 8 });
     cylinder(M.steel, x - .315, 1.10, z, .146, .018, { axis: 'x', seg: 12, res: 8 });
     cylinder(M.brass, x - .331, 1.10, z, .030, .025, { axis: 'x', seg: 8, res: 8 });
     box(M.steel, x - .28, .965, z + .15, .20, .03, .10);
+    box(M.accent, x - .28, .91, z + .025, .26, .04, .34);
     box(M.wood, x + .30, .845, z + .01, .19, .035, .25, { uv: .6 });
     box(M.steel, x + .27, .876, z + .01, .055, .025, .22);
     box(M.peach, x + .27, .876, z - .13, .07, .028, .10);
@@ -258,8 +265,10 @@ function utilities(row, C) {
     for (const y of [floor + .19, floor + .58]) cylinder(M.ivory, tx, y, tz, .357, .035, { seg: 12, res: 8 });
     cylinder(M.steel, tx, floor + .66, tz, .14, .05, { seg: 8, res: 8 });
     box(M.steel, tx + .35, floor + .15, tz, .11, .035, .035);
-    cylinder(M.steel, tx + .39, 3.66, C.back - .06, .025, 1.04, { seg: 8, res: 8 });
-    box(M.steel, tx + .39, 4.16, (C.back + tz) / 2, .05, .05, tz - C.back);
+    cylinder(M.steel, tx + .39, 2.15, C.back - .06, .025, 4.02, { seg: 8, res: 8 });
+    box(M.steel, tx + .39, 4.16, (C.back - .06 + tz) / 2, .05, .05, tz - C.back + .06);
+    cylinder(M.steel, tx + .39, 4.285, tz, .025, .25, { seg: 8, res: 8 });
+    for (const y of [.45, 2.10, 3.85]) box(M.ivory, tx + .39, y, C.back - .035, .09, .038, .10);
     const vx = C.cx + .05;
     box(M.steel, vx, floor + .14, C.cz + .65, .29, .28, .29);
     box(M.ivory, vx, floor + .30, C.cz + .65, .39, .05, .39);
