@@ -142,8 +142,10 @@ function shellDetails(row, n, source, M) {
   // Mounted tube lights under the roof; their housings touch its underside.
   for (const x of [-1.9, 1.9]) {
     const ceiling = roofY(source, x, -1.1, true);
-    box(M.teal, x, ceiling - 0.025, -1.1, 0.85, 0.05, 0.13);
-    box(M.ivory, x, ceiling - 0.057, -1.1, 0.75, 0.014, 0.09);
+    const lightTop = small ? ceiling : Math.min(roofY(source, x - 0.425, -1.1, true), roofY(source, x + 0.425, -1.1, true)) - 0.01;
+    if (!small) box(M.teal, x, (ceiling + lightTop) / 2, -1.1, 0.03, ceiling - lightTop, 0.03);
+    box(M.teal, x, lightTop - 0.025, -1.1, 0.85, 0.05, 0.13);
+    box(M.ivory, x, lightTop - 0.057, -1.1, 0.75, 0.014, 0.09);
   }
   // Recessed source doorway, canopy and threshold are retained at the original approach.
   const dx = row.entrance.x, dy = n === 545 ? 0.31 : 0, dz = front + 0.135;
