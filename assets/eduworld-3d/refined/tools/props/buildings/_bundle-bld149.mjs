@@ -7,8 +7,8 @@ import { PALETTE as P, drawing, woodTexture, brickTexture, roofTexture } from '.
 
 const rgb = (c, k = 1, a = 1) => [...c.map((v) => (v / 255) * k), a];
 const mix = (a, b, t) => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
-const soft = { seg: 1, res: 0.23 };
-const tube = (m, x, y, z, r, length, axis = 'y', seg = 8) => cylinder(m, x, y, z, r, length, { axis, seg, res: 0.08 });
+const soft = { seg: 1, res: 0.42 };
+const tube = (m, x, y, z, r, length, axis = 'y', seg = 8) => cylinder(m, x, y, z, r, length, { axis, seg, res: 0.48 });
 const round = (m, x, y, z, w, h, d, r = 0.025) => roundedBox(m, x, y, z, w, h, d, r, soft);
 const font = 'WenQuanYi Zen Hei,Noto Sans CJK KR,sans-serif';
 const css = (c) => `rgb(${c.join(',')})`;
@@ -128,8 +128,8 @@ function door(M, row, bodyFront, bodyBack, expanded, family) {
   front(M.brass, x + 0.28, 1.04, faceZ + 0.13, 0.025, 0.29, 0.028);
   front(M.brass, x, 0.32, faceZ + 0.13, 0.70, 0.035, 0.022);
   const stepEnd = D / 2 - 0.03;
-  front(M.stone, x, 0.07, (bodyFront + stepEnd) / 2, 1.18, 0.14, Math.max(0.18, stepEnd - bodyFront));
-  front(M.stone, x, 0.045, D / 2 - 0.075, 1.30, 0.09, 0.15);
+  front(M.stone, x, 0.07, bodyFront + 0.16, 1.18, 0.14, 0.28);
+  front(M.stone, x, 0.045, bodyFront + 0.39, 1.30, 0.09, 0.18);
   // A wall lamp and a number plate are on the door surround, not floating.
   front(M.dark, x + 0.64, 1.78, faceZ + 0.07, 0.11, 0.22, 0.05);
   round(M.lamp, x + 0.64, 1.78, faceZ + 0.11, 0.09, 0.15, 0.045, 0.012);
@@ -263,13 +263,13 @@ function materialsFor(family, expanded) {
 function baseWalls(M, row, expanded) {
   const W = row.w, D = row.d, H = row.h;
   if (!expanded) {
-    const bodyFront = D / 2 - 0.51, bodyBack = -D / 2 + 0.175, bodyW = W - 0.35, bodyTop = 3.28;
+    const bodyFront = D / 2 - 0.875, bodyBack = -D / 2 + 0.175, bodyW = W - 0.35, bodyTop = 3.28;
     box(M.stone, 0, 0.09, (bodyFront + bodyBack) / 2, bodyW + 0.15, 0.18, bodyFront - bodyBack + 0.15);
     box(M.wall, 0, (0.18 + bodyTop) / 2, (bodyFront + bodyBack) / 2, bodyW, bodyTop - 0.18, bodyFront - bodyBack, { uv: 2.0, res: 1.0 });
     box(M.brick, 0, 0.30, bodyFront + 0.008, bodyW, 0.22, 0.016, { uv: 1.7 });
     box(M.brick, 0, 0.30, bodyBack - 0.008, bodyW, 0.22, 0.016, { uv: 1.7 });
     for (const s of [-1, 1]) box(M.brick, s * (bodyW / 2 + 0.008), 0.30, (bodyFront + bodyBack) / 2, 0.016, 0.22, bodyFront - bodyBack, { uv: 1.7 });
-    return { bodyFront, bodyBack, bodyW, bodyTop, roofFront: bodyFront - 0.19, roofBack: -D / 2, H };
+    return { bodyFront, bodyBack, bodyW, bodyTop, roofFront: D / 2 - 0.70, roofBack: -D / 2, H };
   }
   const bodyFront = D / 2 - 0.70, bodyBack = -D / 2, bodyW = W - 0.35, bodyTop = 3.08;
   box(M.stone, 0, 0.09, (bodyBack + bodyFront + 0.15) / 2, bodyW + 0.15, 0.18, bodyFront + 0.15 - bodyBack);
@@ -300,22 +300,24 @@ function buildFamily(row, family) {
     if (!expanded) {
       hipRoof(M, row.w, base.roofFront, base.roofBack, 3.28, row.h, -0.35, row.w * 0.247);
       // Two low roof vents and a small chimney retain the low A silhouette.
-      for (const x of [-0.82, 0.82]) {
-        round(M.roofEdge, x, 3.46, -0.72, 0.34, 0.16, 0.28, 0.025);
-        front(M.metal, x, 3.55, -0.72, 0.24, 0.025, 0.19);
+      for (const x of [-1.25, 0.95]) {
+        round(M.roofEdge, x, 3.49, -2.66, 0.34, 0.16, 0.28, 0.025);
+        front(M.metal, x, 3.58, -2.66, 0.24, 0.025, 0.19);
       }
-      const chimneyX = -row.w * 0.28;
-      box(M.accent, chimneyX, 3.46, -0.75, 0.25, 0.34, 0.27);
-      box(M.trim, chimneyX, 3.64, -0.75, 0.36, 0.07, 0.36);
+      const chimneyX = -row.w * 0.31;
+      box(M.accent, chimneyX, 3.55, -2.66, 0.25, 0.34, 0.27);
+      box(M.trim, chimneyX, 3.73, -2.66, 0.36, 0.07, 0.36);
     } else {
       // The rooftop room is the B landmark; its two upper windows stay small
       // so the altered structure remains a solid offset box like the source.
       framedWindow(M, base.upperX - base.upperW * 0.22, 3.72, base.upperFront + 0.025, base.upperW * 0.28, 0.56, false);
       framedWindow(M, base.upperX + base.upperW * 0.24, 3.72, base.upperFront + 0.025, base.upperW * 0.28, 0.56, false);
       sideWindow(M, base.upperX + base.upperW / 2 - 0.02, 3.72, base.upperZ - 0.35, base.upperD * 0.32, 0.56, true);
-      rooftopTank(M, base.upperX + base.upperW * 0.22, base.upperBack + 0.55, 3.42, 0.90);
-      for (const x of [base.upperX - base.upperW * 0.30, base.upperX + base.upperW * 0.30]) {
-        round(M.roofEdge, x, 3.45, base.upperBack + 0.48, 0.30, 0.16, 0.24, 0.02);
+      const terraceX = row.w / 2 - 0.66, terraceZ = -0.92;
+      rooftopTank(M, terraceX, terraceZ, 3.12, 0.90);
+      for (const x of [terraceX - 0.72, terraceX + 0.05]) {
+        round(M.roofEdge, x, 3.31, terraceZ + 0.65, 0.30, 0.16, 0.24, 0.02);
+        front(M.metal, x, 3.40, terraceZ + 0.65, 0.22, 0.025, 0.16);
       }
     }
     const winY = expanded ? 1.33 : 1.33, winH = 1.20, winW = expanded ? 1.24 : 1.42;

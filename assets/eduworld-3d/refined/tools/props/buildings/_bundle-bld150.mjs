@@ -160,23 +160,23 @@ function plant(M, x, y, z, scale = 1) {
 function windowAt(M, side, xFace, y, z, w, h) {
   // On side elevations, window width runs along z.  The clean pane sits a few
   // millimetres proud of its backing, with the separate painted frame outside it.
-  const out = side * 0.055, frame = M.trim;
+  const out = side * 0.035, frame = M.trim;
   box(M.dark, xFace + side * 0.012, y, z, 0.035, h + 0.12, w + 0.12);
   decal(M.glass, xFace + side * 0.039, y, z, h * 0.95, w * 0.95, side > 0 ? '+x' : '-x');
   box(frame, xFace + side * out, y - h / 2 - 0.045, z, 0.055, 0.055, w + 0.11);
   box(frame, xFace + side * out, y + h / 2 + 0.045, z, 0.055, 0.055, w + 0.11);
   for (const s of [-1, 1]) box(frame, xFace + side * out, y, z + s * (w / 2 + 0.045), 0.055, h + 0.055, 0.055);
   box(frame, xFace + side * (out + 0.015), y, z, 0.032, h * 0.90, 0.032);
-  box(M.steel, xFace + side * (out + 0.025), y - h / 2 - 0.09, z, 0.13, 0.06, w + 0.18);
+  box(M.steel, xFace + side * (out + 0.005), y - h / 2 - 0.09, z, 0.09, 0.06, w + 0.18);
 }
 
 function rearWindow(M, zFace, x, y, w, h) {
-  box(M.dark, x, y, zFace - 0.01, w + 0.12, h + 0.12, 0.04);
-  decal(M.glass, x, y, zFace - 0.036, w * 0.95, h * 0.94, '-z');
-  for (const xx of [-1, 1]) box(M.trim, x + xx * (w / 2 + 0.045), y, zFace - 0.06, 0.055, h + 0.06, 0.055);
-  for (const yy of [-1, 1]) box(M.trim, x, y + yy * (h / 2 + 0.045), zFace - 0.06, w + 0.11, 0.055, 0.055);
-  box(M.trim, x, y, zFace - 0.064, 0.04, h * 0.90, 0.035);
-  box(M.steel, x, y - h / 2 - 0.09, zFace - 0.075, w + 0.18, 0.06, 0.14);
+  box(M.dark, x, y, zFace + 0.012, w + 0.12, h + 0.12, 0.035);
+  decal(M.glass, x, y, zFace + 0.034, w * 0.95, h * 0.94, '+z');
+  for (const xx of [-1, 1]) box(M.trim, x + xx * (w / 2 + 0.045), y, zFace + 0.055, 0.055, h + 0.06, 0.055);
+  for (const yy of [-1, 1]) box(M.trim, x, y + yy * (h / 2 + 0.045), zFace + 0.055, w + 0.11, 0.055, 0.055);
+  box(M.trim, x, y, zFace + 0.060, 0.04, h * 0.90, 0.035);
+  box(M.steel, x, y - h / 2 - 0.09, zFace + 0.070, w + 0.18, 0.06, 0.14);
 }
 
 function makeMaterials(look) {
@@ -213,7 +213,7 @@ function addDoor(M, row, index, signRegion, canopyLimit) {
   const { x: ex, z: ez } = row.entrance;
   const plane = ez - 0.07;
   const dw = index === 1 ? 0.82 : 0.76;
-  box(M.dark, ex, 1.105, plane + 0.02, dw + 0.16, 2.25, 0.09);
+  box(M.dark, ex, 1.155, plane + 0.02, dw + 0.16, 2.15, 0.09);
   box(M.trim, ex, 1.13, plane + 0.052, dw + 0.10, 2.16, 0.045);
   box(M.door, ex, 1.12, plane + 0.03, dw, 2.04, 0.035);
   // Upper light and lower enamel panels stay distinct from the dark, saturated leaf.
@@ -235,8 +235,8 @@ function addDoor(M, row, index, signRegion, canopyLimit) {
     const brace = box(M.steel, ex + dx, 2.34, canopyZ - 0.07, 0.035, 0.23, 0.035);
     transform(brace, { rotX: -34, about: [ex + dx, 2.34, canopyZ - 0.07] });
   }
-  box(M.dark, ex - 0.60, 2.13, ez - 0.035, 0.11, 0.20, 0.06);
-  box(M.light, ex - 0.60, 2.13, ez - 0.003, 0.075, 0.13, 0.012);
+  box(M.dark, ex - 0.52, 2.13, ez - 0.065, 0.11, 0.20, 0.05);
+  box(M.light, ex - 0.52, 2.13, ez - 0.036, 0.075, 0.13, 0.012);
   const plateX = ex < 0 ? ex + 0.57 : ex - 0.57;
   box(M.accent, plateX, 1.80, ez - 0.035, 0.53, 0.30, 0.05);
   atlasDecal(M.sign, plateX, 1.80, ez - 0.005, 0.49, 0.13, '+z', signRegion);
@@ -344,7 +344,7 @@ function sideRoofRibs(M, w, d, frontY, rearY) {
 function curvedRibs(M, roof, z0, z1) {
   const profiles = 16;
   for (const z of [z0 + 0.42, (z0 + z1) / 2, z1 - 0.42]) {
-    for (let i = 0; i < profiles; i++) {
+    for (let i = 2; i < profiles - 2; i++) {
       const a = Math.PI - i * Math.PI / profiles, b = Math.PI - (i + 1) * Math.PI / profiles;
       const p = (t) => [roof.cx + roof.rx * Math.cos(t), roof.eave + roof.ry * Math.sin(t) - 0.05, z];
       const p0 = p(a), p1 = p(b), dx = p1[0] - p0[0], dy = p1[1] - p0[1];
@@ -415,15 +415,14 @@ function outsideLife(M, row, isB, index) {
 }
 
 function addWindowsAndFurnishings(M, row, isB, coreLeft, coreRight, rearZ) {
-  const sideOuterLeft = isB ? coreLeft + 0.10 : -row.w / 2 + 0.10;
-  const sideOuterRight = isB ? coreRight - 0.10 : row.w / 2 - 0.10;
-  const xFaceL = sideOuterLeft - 0.08, xFaceR = sideOuterRight + 0.08;
+  const xFaceL = isB ? coreLeft + 0.08 : -row.w / 2 + 0.16;
+  const xFaceR = isB ? coreRight - 0.08 : row.w / 2 - 0.16;
   const zs = isB ? [-2.55, 0.08, 2.62] : [-2.45, 0.20, 2.70];
   for (const z of [zs[0], zs[2]]) {
     windowAt(M, -1, xFaceL, 2.10, z, 1.22, 0.82);
     windowAt(M, 1, xFaceR, 2.10, z, 1.22, 0.82);
   }
-  const rearFace = rearZ + 0.08;
+  const rearFace = rearZ + (isB ? 0.16 : 0.08);
   for (const x of [coreLeft + (coreRight - coreLeft) * 0.24, (coreLeft + coreRight) / 2, coreRight - (coreRight - coreLeft) * 0.24])
     rearWindow(M, rearFace, x, 2.25, 1.18, 0.78);
   // Compact shelves, labeled cases and a row of engine tools are physically
