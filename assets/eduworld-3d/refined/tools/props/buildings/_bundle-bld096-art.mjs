@@ -1,4 +1,4 @@
-import { drawing, labelTexture, woodTexture, PALETTE } from '../../style.mjs';
+import { drawing, labelTexture, woodTexture } from '../../style.mjs';
 
 let cached;
 export async function bundleTextures() {

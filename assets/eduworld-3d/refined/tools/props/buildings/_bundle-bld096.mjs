@@ -31,7 +31,7 @@ export default async function make(row) {
   const ACCENT = add('Studio accent', linear(pilates ? (expanded ? PALETTE.sky : PALETTE.lilac) : (expanded ? PALETTE.peach : PALETTE.mint)));
   const GLOW = add('Warm entrance light', linear(PALETTE.butter));
   const palette = new Map();
-  let main, sign, canopy;
+  let main, sign, canopy, GLASS;
   const windows = [];
   for (const part of source) {
     const b = part.box, c = part.color;
@@ -46,7 +46,7 @@ export default async function make(row) {
     const key = color.map((x) => x.toFixed(5)).join(',') + (part.alpha || '');
     if (!palette.has(key)) palette.set(key, add(glass ? 'Original clean flat teal glass' : 'Preserved shell finish ' + palette.size, color, part.alpha ? { alpha: part.alpha } : {}));
     append(part, palette.get(key));
-    if (glass) windows.push(part);
+    if (glass) { windows.push(part); GLASS = palette.get(key); }
   }
   if (!main || !sign || !canopy) throw new Error('Studio massing could not be identified: ' + row.short);
   const m = main.box, e = row.entrance, porchFront = e.z - .1;
@@ -108,6 +108,40 @@ export default async function make(row) {
   const posterX = m.max[0] - .91;
   box(WOOD, posterX, 2.66, m.max[2] + .035, .88, .94, .07, { uv: .6 });
   atlas(ATLAS, posterX, 2.66, m.max[2] + .075, .78, .83, '+z', [pilates ? 128 : 0, 84, 128, 108]);
+  box(WOOD, posterX, 2.015, m.max[2] + .025, .88, .27, .05, { uv: .6 });
+  atlas(ATLAS, posterX, 2.015, m.max[2] + .055, .8, .22, '+z', [pilates ? 128 : 0, 0, 128, 48]);
+
+  if (!expanded) {
+    // A's compact porch has a planted window box, fixed beneath the left pane.
+    const win = windows.filter((p) => span(p.box, 2) < .06).sort((a, b) => a.box.min[0] - b.box.min[0])[0].box;
+    const x = center(win, 0), z = porchFront + .08;
+    box(CLAY, x, .45, z, .61, .18, .16);
+    box(DARK, x, .544, z, .54, .012, .12);
+    for (const dx of [-.21, .21]) box(DARK, x + dx, .31, porchFront + .055, .035, .22, .11);
+    for (let j = 0; j < 5; j++) {
+      const fx = x - .23 + j * .115;
+      box(LEAF, fx, .6 + (j % 2) * .025, z, .045, .13, .045);
+      roundedBox(j % 2 ? ACCENT : GLOW, fx, .69 + (j % 2) * .025, z, .08, .08, .08, .025, { seg: 1, res: 1 });
+    }
+  } else if (!pilates) {
+    // B yoga: a low open basket and three individually rolled loan mats.
+    const x = e.x + 1.28, z = e.z + .12;
+    box(WOOD, x, .045, z, .39, .09, .3, { uv: .5 });
+    for (const dx of [-.18, .18]) box(WOOD, x + dx, .18, z, .03, .27, .3, { uv: .5 });
+    for (const dz of [-.135, .135]) for (const y of [.12, .23]) box(WOOD, x, y, z + dz, .36, .065, .025, { uv: .5 });
+    for (let j = 0; j < 3; j++) {
+      const mx = x - .115 + j * .115, height = .41 + j * .045;
+      cylinder(j === 1 ? SKY : ACCENT, mx, .09 + height / 2, z, .049, height, { seg: 8, res: 1 });
+      cylinder(DARK, mx, .094 + height, z, .018, .009, { seg: 8, res: 1 });
+    }
+  } else {
+    // B Pilates: two slim U stands between the entrance pavilion and the bench.
+    const x = m.max[0] - 2.03, z = m.max[2] + .67;
+    for (const dz of [-.15, .15]) {
+      for (const dx of [-.18, .18]) cylinder(DARK, x + dx, .285, z + dz, .022, .57, { seg: 8, res: 1 });
+      cylinder(DARK, x, .57, z + dz, .022, .36, { axis: 'x', seg: 8, res: 1 });
+    }
+  }
 
   // Outdoor AC, wall brackets, fan guard, louvres and a connected condensate run.
   const ax = m.max[0] - .76, ay = 1.58, az = m.max[2] + .16;
@@ -134,6 +168,16 @@ export default async function make(row) {
   atlas(ATLAS, rx, 1.34, rear - .074, .36, .22, '-z', [176, 48, 80, 36]);
   box(DARK, rx, 2.11, rear - .045, .27, .1, .08);
   box(GLOW, rx, 2.09, rear - .09, .19, .055, .015);
+  for (const x of [rx - 1.7, rx + 1.62]) {
+    // High service glazing, with the same flat teal as the catalog panes.
+    const y = 2.46, w = 1.03, h = .61;
+    box(GLASS, x, y, rear - .027, w, h, .025);
+    for (const dy of [-1, 1]) box(TRIM, x, y + dy * (h / 2 + .04), rear - .035, w + .16, .08, .1);
+    for (const dx of [-1, 1]) box(TRIM, x + dx * (w / 2 + .04), y, rear - .035, .08, h, .1);
+    box(TRIM, x, y, rear - .063, .045, h, .03);
+    box(TRIM, x, y - h / 2 - .09, rear - .07, w + .2, .06, .14);
+    atlas(ATLAS, x, y - .16, rear - .043, w - .07, .2, '-z', [pilates ? 128 : 0, 192, 128, 64]);
+  }
   for (let j = 0; j < 2; j++) {
     const x = m.min[0] + .62 + j * .42;
     box(j ? SKY : MINT, x, .285, rear - .072, .32, .57, .13);
@@ -141,7 +185,7 @@ export default async function make(row) {
     box(TRIM, x, .37, rear - .142, .16, .12, .012);
   }
   // Rain pipes fit under the preserved roof edge and reach the ground.
-  const px = m.min[0] - .065, pz = rear + .24, pipeTop = expanded ? 3.91 : 3.58;
+  const px = Math.max(m.min[0] - .065, -row.w / 2 + .043), pz = rear + .24, pipeTop = expanded ? 3.91 : 3.58;
   cylinder(TRIM, px, pipeTop / 2, pz, .038, pipeTop, { seg: 8, res: 4 });
   for (const y of [.35, 1.65, 3.05]) box(DARK, px + .025, y, pz, .105, .045, .07);
   if (!expanded) {
@@ -149,6 +193,11 @@ export default async function make(row) {
       box(DARK, x, 3.69, -.65, .44, .06, .4);
       box(TRIM, x, 3.755, -.65, .55, .07, .5);
     }
+  } else {
+    // Refine the existing low rooftop vent rather than adding a taller object.
+    const vent = source.find((p) => p.originalMaterial === 0 && close(p.color, .947) && p.box.min[1] > 4);
+    if (vent) for (let j = 0; j < 3; j++)
+      box(DARK, center(vent.box, 0), vent.box.min[1] + .035 + j * .055, vent.box.max[2] + .006, span(vent.box, 0) * .68, .012, .012);
   }
 
   // Prevent a later detail pass from silently extending the collision envelope.
@@ -156,5 +205,7 @@ export default async function make(row) {
   const expected = [row.w, row.h, row.d];
   for (let k = 0; k < 3; k++) if (Math.abs(span(bb, k) - expected[k]) > .0002)
     throw new Error('Detail outside catalog envelope on axis ' + k + ': ' + span(bb, k));
-  return { materials, textures: await bundleTextures() };
+  const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
+  if (points > 10000) throw new Error('Studio point budget exceeded: ' + points);
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
