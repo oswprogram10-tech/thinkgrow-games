@@ -19,15 +19,15 @@ function polygon(material, faces) {
   allParts().push({ material, positions, normals, uvs, indices, box: { min, max } });
 }
 
-function hipRoof(m, cx, cz, width, depth, eave, peak) {
+function hipRoof(m, cx, cz, width, depth, eave, peak, roofMaterial = m.roof) {
   const x = width / 2, z = depth / 2, ridge = Math.max(0.08, (width - depth) / 2);
   const lf = [cx - x, eave, cz + z], rf = [cx + x, eave, cz + z];
   const rb = [cx + x, eave, cz - z], lb = [cx - x, eave, cz - z];
   const r0 = [cx - ridge, peak, cz], r1 = [cx + ridge, peak, cz];
-  polygon(m.roof, [[lf, rf, r1, r0], [rb, lb, r0, r1], [lb, lf, r0], [rf, rb, r1]]);
+  polygon(roofMaterial, [[lf, rf, r1, r0], [rb, lb, r0, r1], [lb, lf, r0], [rf, rb, r1]]);
   for (const s of [-1, 1]) {
-    box(m.roofEdge, cx, eave - 0.04, cz + s * z, width, 0.08, 0.09);
-    box(m.roofEdge, cx + s * x, eave - 0.04, cz, 0.09, 0.08, depth);
+    box(m.roofEdge, cx, eave - 0.04, cz + s * (z - 0.045), width, 0.08, 0.09);
+    box(m.roofEdge, cx + s * (x - 0.045), eave - 0.04, cz, 0.09, 0.08, depth);
   }
 }
 
@@ -89,10 +89,10 @@ function rearDoor(m, x, back, zMin) {
 }
 
 function mainSign(m, x, z, y, width, height) {
-  box(m.signEdge, x, y, z, width + 0.10, height + 0.10, 0.085);
-  box(m.signFace, x, y, z + 0.048, width, height, 0.02);
-  decal(m.sign, x, y, z + 0.061, width - 0.08, height - 0.06, '+z');
-  for (const s of [-1, 1]) box(m.metal, x + s * (width * 0.34), y - height / 2 - 0.055, z - 0.01, 0.035, 0.12, 0.09);
+  box(m.signEdge, x, y, z, width + 0.10, height + 0.10, 0.055);
+  box(m.signFace, x, y, z + 0.032, width, height, 0.012);
+  decal(m.sign, x, y, z + 0.041, width - 0.08, height - 0.06, '+z');
+  for (const s of [-1, 1]) box(m.metal, x + s * (width * 0.34), y - height / 2 - 0.055, z - 0.012, 0.035, 0.12, 0.05);
 }
 
 function plant(m, x, z, size = 1) {
@@ -159,10 +159,10 @@ function signSvg(isModel, colors, tall) {
 }
 
 function colorsFor(isModel, tall) {
-  if (!isModel && !tall) return { wall: [239, 223, 179], roof: [91, 111, 119], roofEdge: [65, 82, 88], canopy: [151, 179, 119], stripe: [245, 233, 198], door: [30, 101, 82], sign: [52, 112, 97], signInner: [37, 86, 77], goods: [228, 139, 83], accent: [236, 199, 106], trim: [248, 239, 214] };
-  if (!isModel && tall) return { wall: [219, 231, 187], roof: [65, 83, 98], roofEdge: [48, 64, 77], canopy: [199, 109, 76], stripe: [247, 218, 180], door: [19, 83, 88], sign: [43, 91, 91], signInner: [30, 70, 79], goods: [238, 180, 82], accent: [207, 132, 164], trim: [248, 239, 214] };
-  if (isModel && !tall) return { wall: [211, 209, 236], roof: [86, 106, 129], roofEdge: [60, 79, 102], canopy: [92, 145, 183], stripe: [241, 232, 211], door: [41, 69, 122], sign: [80, 91, 143], signInner: [55, 68, 117], goods: [221, 102, 85], accent: [221, 174, 71], trim: [246, 239, 220] };
-  return { wall: [239, 201, 171], roof: [73, 82, 99], roofEdge: [50, 59, 78], canopy: [168, 83, 90], stripe: [248, 222, 197], door: [94, 47, 77], sign: [105, 63, 100], signInner: [76, 48, 85], goods: [77, 147, 168], accent: [229, 171, 80], trim: [249, 234, 212] };
+  if (!isModel && !tall) return { wall: [239, 223, 179], roof: [48, 63, 68], roofEdge: [65, 82, 88], canopy: [108, 139, 87], stripe: [245, 233, 198], door: [30, 101, 82], sign: [52, 112, 97], signInner: [37, 86, 77], goods: [228, 139, 83], accent: [236, 199, 106], trim: [248, 239, 214] };
+  if (!isModel && tall) return { wall: [219, 231, 187], roof: [43, 56, 69], roofHip: [30, 42, 50], roofEdge: [48, 64, 77], canopy: [156, 76, 55], stripe: [247, 218, 180], door: [19, 83, 88], sign: [43, 91, 91], signInner: [30, 70, 79], goods: [238, 180, 82], accent: [207, 132, 164], trim: [248, 239, 214] };
+  if (isModel && !tall) return { wall: [211, 209, 236], roof: [48, 63, 76], roofEdge: [60, 79, 102], canopy: [63, 117, 153], stripe: [241, 232, 211], door: [41, 69, 122], sign: [80, 91, 143], signInner: [55, 68, 117], goods: [221, 102, 85], accent: [221, 174, 71], trim: [246, 239, 220] };
+  return { wall: [239, 201, 171], roof: [46, 54, 71], roofHip: [30, 39, 52], roofEdge: [50, 59, 78], canopy: [146, 66, 77], stripe: [248, 222, 197], door: [94, 47, 77], sign: [105, 63, 100], signInner: [76, 48, 85], goods: [77, 147, 168], accent: [229, 171, 80], trim: [249, 234, 212] };
 }
 
 export default async function make(row) {
@@ -175,6 +175,7 @@ export default async function make(row) {
   m.trim = mat('Warm ivory window and door frames', c.trim);
   m.sill = mat('Painted limestone sills', [224, 209, 177]);
   m.roof = mat('Dark slate hipped roof', c.roof);
+  m.roofHip = mat('Deep slate on the raised roof room', c.roofHip ?? c.roof);
   m.roofEdge = mat('Slate roof fascia and parapet cap', c.roofEdge);
   m.canopy = mat('Full-width shop canopy', c.canopy);
   m.stripe = mat('Canopy pinstripes', c.stripe);
@@ -217,7 +218,7 @@ export default async function make(row) {
 
   if (!tall) {
     const roofEave = 2.62;
-    hipRoof(m, 0, 0, W, D, roofEave, H);
+    hipRoof(m, 0, 0, W, D, roofEave, H, m.roofHip);
     // A shallow, continuous original shop canopy remains below the hipped roof.
     const canopyDepth = Math.max(0.16, zMax - front);
     const canopyZ = zMax - canopyDepth / 2;
@@ -226,37 +227,36 @@ export default async function make(row) {
       box(m.stripe, x, 2.373, canopyZ, 0.035, 0.008, canopyDepth - 0.025);
     }
     box(m.canopy, 0, 2.22, zMax - 0.025, W - 0.08, 0.08, 0.05);
-    mainSign(m, 0, zMax - 0.10, 2.53, 1.82, 0.43);
+    mainSign(m, 0, zMax - 0.045, 2.53, 1.82, 0.43);
     // Two compact slate ridge vents respect the original low hipped silhouette.
     for (const x of [-0.62, 0.62]) {
-      box(m.roofEdge, x, 2.91, -0.34, 0.30, 0.18, 0.38);
-      for (let i = 0; i < 3; i++) box(m.metal, x - 0.08 + i * 0.08, 2.91, -0.145, 0.018, 0.10, 0.012);
+      box(m.roofEdge, x, 2.99, 1.35, 0.30, 0.16, 0.30);
+      for (let i = 0; i < 3; i++) box(m.metal, x - 0.08 + i * 0.08, 2.99, 1.51, 0.018, 0.10, 0.012);
     }
   } else {
     // The B form keeps the original rooftop deck, raised central room, and hip roof.
     box(m.roof, 0, 4.10, 0, W, 0.16, D);
-    box(m.roofEdge, 0, 4.22, 0, W, 0.08, D);
     for (const s of [-1, 1]) {
-      box(m.wall, s * (W / 2 - 0.055), 4.40, 0, 0.11, 0.32, D);
-      box(m.roofEdge, s * (W / 2 - 0.055), 4.57, 0, 0.12, 0.035, D);
-      box(m.wall, 0, 4.40, s * (D / 2 - 0.055), W, 0.32, 0.11);
-      box(m.roofEdge, 0, 4.57, s * (D / 2 - 0.055), W, 0.035, 0.12);
+      box(m.wall, s * (W / 2 - 0.055), 4.34, 0, 0.11, 0.32, D);
+      box(m.trim, s * (W / 2 - 0.055), 4.515, 0, 0.11, 0.035, D);
+      box(m.wall, 0, 4.34, s * (D / 2 - 0.055), W, 0.32, 0.11);
+      box(m.trim, 0, 4.515, s * (D / 2 - 0.055), W, 0.035, 0.11);
     }
     const rw = 2.38, rd = 1.86, rz = -0.18;
-    box(m.stone, 0, 4.29, rz, rw + 0.12, 0.16, rd + 0.12);
+    box(m.stone, 0, 4.27, rz, rw + 0.12, 0.18, rd + 0.12);
     box(m.wall, 0, 4.64, rz, rw, 0.64, rd);
     // Small roof-room louver, set forward of the wall and away from the roof plane.
     box(m.shadow, 0, 4.65, rz + rd / 2 + 0.014, 0.62, 0.23, 0.025);
     for (let i = 0; i < 4; i++) box(m.metal, 0, 4.57 + i * 0.055, rz + rd / 2 + 0.033, 0.52, 0.014, 0.012);
-    hipRoof(m, 0, rz, rw + 0.32, rd + 0.32, 4.98, H);
+    hipRoof(m, 0, rz, rw + 0.32, rd + 0.32, 4.98, H, m.roofHip);
     // Two low rooftop vents and one capped service duct sit on the flat deck.
     for (const x of [-1.63, 1.63]) {
-      box(m.roofEdge, x, 4.34, -0.90, 0.38, 0.20, 0.42);
-      box(m.steel, x, 4.45, -0.90, 0.42, 0.035, 0.46);
-      for (let i = -1; i <= 1; i++) box(m.metal, x + i * 0.09, 4.34, -0.90, 0.018, 0.11, 0.34);
+      box(m.roofEdge, x, 4.29, -0.90, 0.38, 0.22, 0.42);
+      box(m.steel, x, 4.415, -0.90, 0.42, 0.03, 0.46);
+      for (let i = -1; i <= 1; i++) box(m.metal, x + i * 0.09, 4.29, -0.90, 0.018, 0.11, 0.34);
     }
-    cylinder(m.metal, 1.12, 4.53, 0.72, 0.085, 0.55, { seg: 8, res: 0.2 });
-    cylinder(m.roofEdge, 1.12, 4.82, 0.72, 0.14, 0.045, { seg: 8, res: 0.2 });
+    cylinder(m.metal, 1.12, 4.48, 0.72, 0.085, 0.60, { seg: 8, res: 0.2 });
+    cylinder(m.roofEdge, 1.12, 4.80, 0.72, 0.14, 0.045, { seg: 8, res: 0.2 });
 
     // Original full-width front awning and the right-hand return, carried by posts.
     const canopyDepth = zMax - front;
@@ -270,7 +270,7 @@ export default async function make(row) {
       box(m.wood, x, 1.13, z, 0.12, 2.26, 0.12);
       box(m.stone, x, 0.08, z, 0.16, 0.16, 0.16);
     }
-    mainSign(m, 0, zMax - 0.105, 2.67, 1.88, 0.50);
+    mainSign(m, 0, zMax - 0.045, 2.67, 1.88, 0.50);
   }
 
   // Shopfront windows show their stock behind a clean aqua reflective pane.

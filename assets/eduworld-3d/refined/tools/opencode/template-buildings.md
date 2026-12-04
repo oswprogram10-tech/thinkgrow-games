@@ -35,6 +35,11 @@ form), with clearly different colours and details. Read every row first.
 - Shop fronts: keep the original's full-width front canopy (depth, height, colour; on posts where the original has
   posts) and put the signboard on it or just above it as in the original. Back doors stay real doors (frame, door leaf,
   step), never a flat panel.
+- Small corner shops (a hipped-roof shop with a green front canopy, or a two-storey shop with a terracotta canopy on
+  posts and a gable-roofed rooftop block): the green canopy is a full-width SOLID slab (not a thin strip), the green
+  sign panel STANDS above it in front of the roof edge, the terracotta canopy keeps its full depth on its posts and
+  wraps the corner, and the rooftop block is a full box with its own GABLE roof. Reviewed examples you may read (do
+  not edit): {{T}}/props/buildings/_bundle-bld193.mjs, _bundle-bld199.mjs, _bundle-bld185.mjs.
 - Entrance landmarks stay: a slanted slate canopy over a door stays slanted (same angle and length); a round
   entrance drum keeps its height and its own domed roof; a front entablature on columns stays a deep portico on its
   columns; a projecting entrance block keeps its own roof and parapet. Doors stay dark and saturated, never pale.

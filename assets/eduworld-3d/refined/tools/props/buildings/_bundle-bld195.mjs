@@ -259,18 +259,19 @@ export async function makeShop(row, kind) {
   }
 
   // AC condenser and its brackets, connected refrigerant lines and thin fan grille.
-  const acx = cx + bodyW * 0.26, acy = B ? 2.62 : 1.64;
-  for (const x of [acx - 0.29, acx + 0.29]) {
-    cube(STEEL, x, acy - 0.29, back - 0.16, 0.055, 0.08, 0.31);
-    cube(STEEL, x, acy - 0.22, back - 0.027, 0.055, 0.2, 0.055);
+  // The condenser is hung on the right-hand side wall, so its thin case stays inside the catalog footprint.
+  const acx = right + 0.1, acy = B ? 2.62 : 1.64, acz = cz + 0.22;
+  for (const z of [acz - 0.29, acz + 0.29]) {
+    cube(STEEL, right + 0.035, acy - 0.29, z, 0.07, 0.08, 0.055);
+    cube(STEEL, right + 0.035, acy - 0.22, z, 0.07, 0.2, 0.055);
   }
-  roundedBox(CREAM, acx, acy, back - 0.2, 0.86, 0.48, 0.29, 0.025, soft);
-  cylinder8(DARK, acx - 0.16, acy, back - 0.35, 0.17, 0.016, 'z');
-  cylinder8(STEEL, acx - 0.16, acy, back - 0.364, 0.048, 0.014, 'z');
-  for (let i = -2; i <= 2; i++) cube(STEEL, acx - 0.16 + i * 0.055, acy, back - 0.376, 0.012, 0.27, 0.012);
-  for (let i = 0; i < 5; i++) cube(DARK, acx + 0.25, acy - 0.12 + i * 0.055, back - 0.35, 0.16, 0.012, 0.015);
-  cylinder8(STEEL, acx + 0.48, acy - 0.09, back - 0.16, 0.018, 0.48);
-  cube(STEEL, acx + 0.44, acy + 0.15, back - 0.16, 0.12, 0.036, 0.036);
+  roundedBox(CREAM, acx, acy, acz, 0.2, 0.48, 0.86, 0.025, soft);
+  cylinder8(DARK, right + 0.21, acy, acz, 0.17, 0.016, 'x');
+  cylinder8(STEEL, right + 0.224, acy, acz, 0.048, 0.014, 'x');
+  for (let i = -2; i <= 2; i++) cube(STEEL, right + 0.24, acy, acz + i * 0.055, 0.012, 0.27, 0.012);
+  for (let i = 0; i < 5; i++) cube(DARK, right + 0.215, acy - 0.12 + i * 0.055, acz + 0.25, 0.012, 0.012, 0.16);
+  cylinder8(STEEL, right + 0.1, acy - 0.09, acz + 0.48, 0.018, 0.48, 'z');
+  cube(STEEL, right + 0.1, acy + 0.15, acz + 0.44, 0.036, 0.036, 0.12);
 
   // Preserve the original left-hand oak display/bench, with slats and role-specific objects.
   const benchX = B ? -1.822 : -1.504, benchZ = B ? 1.62815 : 1.97;
