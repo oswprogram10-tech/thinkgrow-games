@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const rows = readFileSync(`${RUN}/oc/runs/bld145/list.tsv`, 'utf8').trim().split('\n').map((line) => {
@@ -24,6 +26,7 @@ export function values(glb, index) {
 const fmt = (v) => v.map((n) => +n.toFixed(5));
 if (process.argv[1]?.endsWith('_bundle-bld145-audit.mjs')) {
   const original = process.argv.includes('--original');
+  let firstImages;
   for (const row of rows) {
     const path = original ? `${RUN}/refine/orig-bld/${row.short}.glb` : `/home/user/thinkgrow-games/assets/eduworld-3d/refined/${basename(row.path)}`;
     const g = readGlb(path), j = g.json, primitives = j.meshes.flatMap((m) => m.primitives);
@@ -69,6 +72,21 @@ if (process.argv[1]?.endsWith('_bundle-bld145-audit.mjs')) {
       const exact = size.every((v, k) => Math.abs(v - [row.w, row.d, row.h][k]) < 0.00001);
       const centered = Math.abs(bounds.min[0] + bounds.max[0]) < 0.00001 && Math.abs(bounds.min[2] + bounds.max[2]) < 0.00001;
       if (points > 10000 || g.data.length > 450 * 1024 || (j.images?.length || 0) > 6 || !exact || !centered || Math.abs(bounds.min[1]) > 0.00001) throw new Error(`Budget, size or placement failed for ${row.short}`);
+      const imageHashes = [], dimensions = [];
+      for (const [i, image] of (j.images || []).entries()) {
+        const view = j.bufferViews[image.bufferView], imageData = g.bin.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength);
+        imageHashes.push(createHash('sha256').update(imageData).digest('hex'));
+        const { width, height } = await sharp(imageData).metadata(), limit = i === 3 ? 512 : 256;
+        if (width > limit || height > limit) throw new Error(`Oversized texture ${i}: ${width}x${height}`);
+        dimensions.push(`${width}x${height}`);
+      }
+      firstImages ??= imageHashes;
+      if (JSON.stringify(imageHashes) !== JSON.stringify(firstImages)) throw new Error('Textures are not shared across the bundle');
+      const glass = j.materials.find((m) => m.name === 'original opaque teal glazing');
+      if (JSON.stringify(glass?.pbrMetallicRoughness.baseColorFactor) !== JSON.stringify([0.3467, 0.62396, 0.55834, 1]) || glass.alphaMode) throw new Error('Original flat glass was changed');
+      const manifest = JSON.parse(readFileSync(`/home/user/thinkgrow-games/assets/eduworld-3d/refined/manifest/building-${row.short}.json`, 'utf8'));
+      if (manifest[row.id]?.file !== basename(row.path)) throw new Error('Manifest points at the wrong model');
+      console.log(`  PASS: exact dimensions, centered, y=0, budgets, original flat glass, manifest; shared textures ${dimensions.join(', ')}`);
     }
   }
 }
