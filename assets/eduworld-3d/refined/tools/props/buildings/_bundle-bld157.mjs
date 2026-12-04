@@ -1,5 +1,5 @@
 import { allParts, box, roundedBox, cylinder, transform, decal } from '../../kit.mjs';
-import { PALETTE, labelTexture } from '../../style.mjs';
+import { PALETTE, WOODS, labelTexture } from '../../style.mjs';
 
 const linear = (rgb, a = 1) => [...rgb.map(v => {
   v /= 255;
@@ -76,7 +76,7 @@ function createMaterials(airport, expanded) {
   add('glass', PALETTE.sky, { alpha: 'blend', opacity: 0.58 });
   add('metal', mix(PALETTE.steel, PALETTE.navy, 0.22));
   add('dark', PALETTE.charcoal);
-  add('wood', PALETTE.oak ? PALETTE.sand : [214, 184, 144]);
+  add('wood', WOODS.oak.base);
   add('floor', mix(PALETTE.sand, PALETTE.cream, 0.12));
   add('pot', airport ? PALETTE.clay : mix(PALETTE.clay, PALETTE.peach, 0.20));
   add('leaf', mix(PALETTE.sage, PALETTE.teal, 0.25));
@@ -91,7 +91,7 @@ function createMaterials(airport, expanded) {
 }
 
 function profileY(s, x) {
-  if (!s.expanded) return s.eave + s.rise * Math.max(
+  if (!s.expanded) return s.h - s.rise * Math.max(
     0,
     Math.min(1, (Math.abs(x) - s.ridgeX) / (s.w / 2 - s.ridgeX)),
   );
@@ -103,7 +103,7 @@ function roofY(s, x, z) {
   if (s.expanded) return profileY(s, x);
   const fx = Math.max(0, Math.min(1, (Math.abs(x) - s.ridgeX) / (s.w / 2 - s.ridgeX)));
   const fz = Math.max(0, Math.min(1, (Math.abs(z) - s.ridgeZ) / (s.d / 2 - s.ridgeZ)));
-  return s.eave + s.rise * Math.max(fx, fz);
+  return s.h - s.rise * Math.max(fx, fz);
 }
 
 function makeRoof(M, s) {
@@ -182,7 +182,8 @@ function frontWalls(M, s, windowXs, windowY, windowW, windowH) {
   const edges = marks.filter((x, i) => i === 0 || x - marks[i - 1] > 0.0001);
   for (let i = 0; i < edges.length - 1; i++) {
     const x0 = edges[i], x1 = edges[i + 1], x = (x0 + x1) / 2;
-    const top = Math.max(2.60, profileY(s, x) - 0.15);
+    const roofLine = s.expanded ? profileY(s, x) : roofY(s, x, s.front);
+    const top = Math.max(2.60, roofLine - 0.15);
     const inWindow = windowXs.some(wx => Math.abs(x - wx) < windowW / 2 - 0.002);
     if (inWindow) {
       wallBox(M, x0, x1, 2.59, windowY - windowH / 2, zc, wallD);
@@ -300,7 +301,7 @@ function loadingBays(M, s, bayW, bayX, airport, expanded) {
 }
 
 function roofVent(M, s, side, z) {
-  const x = side * (s.w / 2 - 0.58), y0 = roofY(s, x, z);
+  const x = side * (s.w / 2 - 0.32), y0 = roofY(s, x, z);
   let angle;
   if (s.expanded) {
     const slope = -(s.h - s.eave) * x / ((s.w / 2) ** 2 * Math.max(0.12, Math.sqrt(1 - (x / (s.w / 2)) ** 2)));
@@ -431,7 +432,7 @@ export default async function make(row) {
   entryDoor(M, s, airport, expanded);
 
   // Korean fascia board, entrance number and a small cargo/airport identity mark.
-  const signY = expanded ? 3.58 : 3.22;
+  const signY = expanded ? 3.58 : 3.16;
   box(M.signBacking, 0, signY, s.front + 0.055, 2.92, 0.47, 0.10);
   for (const dx of [-1.49, 1.49]) box(M.secondary, dx, signY, s.front + 0.108, 0.045, 0.39, 0.014);
   decal(M.sign, 0, signY, s.front + 0.112, 2.78, 0.39, '+z');
