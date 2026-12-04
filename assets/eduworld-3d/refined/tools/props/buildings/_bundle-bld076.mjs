@@ -330,7 +330,6 @@ export default async function make(row) {
     const windowW = Math.min(1.38, shellW * 0.22);
     for (const s of [-1, 1]) frontWindow(M, shellX + s * shellW * 0.30, 1.30, front, windowW, 1.0, kind, true);
     for (const x of [shellX - shellW * 0.30, shellX, shellX + shellW * 0.30]) frontWindow(M, x, 3.53, front, Math.min(1.08, shellW * 0.19), 0.62, kind, true, true);
-    const sideX = shellX + shellW / 2;
     for (const z of [shellZ - shellD * 0.28, shellZ + shellD * 0.23]) {
       sideWindow(M, sideX, 1.30, z, kind, true);
       sideWindow(M, sideX, 3.48, z, kind, true);
