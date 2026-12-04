@@ -175,7 +175,7 @@ export default async function makeVenue(row, venue) {
       const z = roofCZ + side * roofDepth / 4, y = eave + 0.35;
       for (let i = 1; i < 8; i++) {
         const x = cx - roofW / 2 + i * roofW / 8;
-        const seam = block(B.edge, x, y + 0.008, z, 0.018, 0.016, Math.hypot(roofDepth / 2, 0.70));
+        const seam = block(B.edge, x, y + 0.008, z, 0.018, 0.016, Math.hypot(roofDepth / 2, 0.70) - 0.025);
         transform(seam, { rotX: side * slopeAngle, about: [x, y + 0.008, z] });
       }
     }
