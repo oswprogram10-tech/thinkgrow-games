@@ -26,25 +26,46 @@ function face(material, points, uv = 1) {
   return part;
 }
 
-function hipRoof(material, edge, W, D, eave, H) {
-  const x = W / 2, z = D / 2, ridge = Math.max(0.55, (W - D) * 0.5);
-  face(material, [[-x, eave, z], [x, eave, z], [ridge, H, 0], [-ridge, H, 0]], 1.5);
-  face(material, [[x, eave, -z], [-x, eave, -z], [-ridge, H, 0], [ridge, H, 0]], 1.5);
-  face(material, [[x, eave, z], [x, eave, -z], [ridge, H, 0]], 1.5);
-  face(material, [[-x, eave, -z], [-x, eave, z], [-ridge, H, 0]], 1.5);
-  box(edge, 0, eave - 0.045, z - 0.035, W, 0.09, 0.07);
-  box(edge, 0, eave - 0.045, -z + 0.035, W, 0.09, 0.07);
-  box(edge, x - 0.035, eave - 0.045, 0, 0.07, 0.09, D - 0.08);
-  box(edge, -x + 0.035, eave - 0.045, 0, 0.07, 0.09, D - 0.08);
-  box(edge, 0, H - 0.035, 0, ridge * 2 + 0.12, 0.07, 0.12);
+function hipRoofAt(material, edge, cx, cz, W, D, eave, H) {
+  const x = W / 2, z = D / 2, ridge = Math.max(0.55, Math.min(W * 0.28, (W - D) * 0.5));
+  face(material, [[cx - x, eave, cz + z], [cx + x, eave, cz + z], [cx + ridge, H, cz], [cx - ridge, H, cz]], 1.5);
+  face(material, [[cx + x, eave, cz - z], [cx - x, eave, cz - z], [cx - ridge, H, cz], [cx + ridge, H, cz]], 1.5);
+  face(material, [[cx + x, eave, cz + z], [cx + x, eave, cz - z], [cx + ridge, H, cz]], 1.5);
+  face(material, [[cx - x, eave, cz - z], [cx - x, eave, cz + z], [cx - ridge, H, cz]], 1.5);
+  box(edge, cx, eave - 0.045, cz + z - 0.035, W, 0.09, 0.07);
+  box(edge, cx, eave - 0.045, cz - z + 0.035, W, 0.09, 0.07);
+  box(edge, cx + x - 0.035, eave - 0.045, cz, 0.07, 0.09, D - 0.08);
+  box(edge, cx - x + 0.035, eave - 0.045, cz, 0.07, 0.09, D - 0.08);
+  box(edge, cx, H - 0.035, cz, ridge * 2 + 0.12, 0.07, 0.12);
 }
 
-function flatRoof(material, edge, W, D, y) {
-  box(material, 0, y, 0, W, 0.16, D, { uv: 1.7 });
-  box(edge, 0, y + 0.095, D / 2 - 0.035, W, 0.10, 0.07);
-  box(edge, 0, y + 0.095, -D / 2 + 0.035, W, 0.10, 0.07);
-  box(edge, W / 2 - 0.035, y + 0.095, 0, 0.07, 0.10, D - 0.08);
-  box(edge, -W / 2 + 0.035, y + 0.095, 0, 0.07, 0.10, D - 0.08);
+function hipRoof(material, edge, W, D, eave, H) { hipRoofAt(material, edge, 0, 0, W, D, eave, H); }
+
+function flatRoof(material, edge, W, D, y, cz = 0) {
+  box(material, 0, y, cz, W, 0.16, D, { uv: 1.7 });
+  box(edge, 0, y + 0.095, cz + D / 2 - 0.035, W, 0.10, 0.07);
+  box(edge, 0, y + 0.095, cz - D / 2 + 0.035, W, 0.10, 0.07);
+  box(edge, W / 2 - 0.035, y + 0.095, cz, 0.07, 0.10, D - 0.08);
+  box(edge, -W / 2 + 0.035, y + 0.095, cz, 0.07, 0.10, D - 0.08);
+}
+
+function dome(material, cx, cz, radius, eave, rise) {
+  const positions = [], normals = [], uvs = [], indices = [], seg = 16, rings = 5;
+  for (let j = 0; j <= rings; j++) {
+    const phi = j / rings * Math.PI / 2, r = radius * Math.cos(phi), y = eave + rise * Math.sin(phi);
+    for (let i = 0; i <= seg; i++) {
+      const a = i / seg * Math.PI * 2, x = Math.cos(a), z = Math.sin(a);
+      positions.push(cx + r * x, y, cz + r * z);
+      const raw = [Math.cos(phi) * x / radius, Math.sin(phi) / rise, Math.cos(phi) * z / radius], len = Math.hypot(...raw);
+      normals.push(...raw.map((v) => v / len)); uvs.push(i / seg, j / rings);
+    }
+  }
+  for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) {
+    const k = j * (seg + 1) + i;
+    indices.push(k, k + seg + 1, k + 1, k + 1, k + seg + 1, k + seg + 2);
+  }
+  allParts().push({ material, positions, normals, uvs, indices,
+    box: { min: [cx - radius, eave, cz - radius], max: [cx + radius, eave + rise, cz + radius] } });
 }
 
 function cell(material, x, y, z, w, h, facing, rect, image = [512, 384]) {
@@ -107,27 +128,39 @@ function frameWindow(M, faceName, u, y, w, h, scene, { awning = false, grille = 
   }
   if (grille) for (let i = 1; i < 3; i++) place(M.metal, -w / 2 + (w * i) / 3, y, 0.09, 0.025, h, 0.025);
   if (awning) {
-    place(M.accent, 0, y + h / 2 + 0.23, 0.17, w + 0.28, 0.07, 0.42);
-    for (let i = -2; i <= 2; i++) place(i % 2 ? M.ivory : M.accent, i * 0.28, y + h / 2 + 0.18, 0.39, 0.20, 0.13, 0.025);
+    // Keep the shallow awning inside the catalog envelope even on the A
+    // models whose approach marker lies just beyond the roof edge.
+    place(M.accent, 0, y + h / 2 + 0.23, 0.02, w + 0.28, 0.07, 0.40);
+    for (let i = -2; i <= 2; i++) place(i % 2 ? M.ivory : M.accent, i * 0.28, y + h / 2 + 0.18, 0.21, 0.20, 0.13, 0.025);
   }
 }
 
 function door(M, x, z, facing = '+z', w = 1.12, h = 2.02) {
   const sign = facing === '+z' ? 1 : -1;
-  const n = facing === '+z' ? M.FZ : M.BZ;
-  const zz = z + sign * 0.012;
-  const front = (mat, yy, ww, hh, dd, off = 0) => M.box(mat, x, yy, n + sign * (off + 0.025), ww, hh, dd);
-  front(M.dark, h / 2 + 0.12, w + 0.18, h + 0.16, 0.12, 0);
-  front(M.door, h / 2 + 0.12, w, h, 0.055, 0.045);
-  front(M.trim, h / 2 + 0.12, 0.045, h - 0.16, 0.024, 0.078);
-  front(M.trim, h / 2 + 0.12, w - 0.12, 0.045, 0.024, 0.078);
-  front(M.metal, 0.94, w - 0.18, 0.045, 0.035, 0.105);
-  front(M.gold, 1.06, 0.06, 0.22, 0.05, 0.12);
+  const n = z;
+  const front = (mat, yy, ww, hh, dd, inset = 0.04) => M.box(mat, x, yy, n - sign * inset, ww, hh, dd);
+  front(M.dark, h / 2 + 0.12, w + 0.18, h + 0.16, 0.12, 0.035);
+  front(M.door, h / 2 + 0.12, w, h, 0.055, 0.090);
+  front(M.trim, h / 2 + 0.12, 0.045, h - 0.16, 0.024, 0.025);
+  front(M.trim, h / 2 + 0.12, w - 0.12, 0.045, 0.024, 0.025);
+  front(M.metal, 0.94, w - 0.18, 0.045, 0.035, 0.014);
+  front(M.gold, 1.06, 0.06, 0.22, 0.05, 0.016);
   M.box(M.step, x, 0.08, z - sign * 0.18, w + 0.26, 0.16, 0.32);
   M.box(M.step, x, 0.025, z - sign * 0.38, w + 0.40, 0.05, 0.16);
-  // The catalog's A entrance marker is just beyond the enclosing roof edge;
-  // the physical leaf is seated at that edge while retaining the marker's approach.
-  void zz;
+}
+
+function longMinerCanopy(M, D, frontZ) {
+  const z0 = -2.733, z1 = D / 2, yLow = 3.15, yRidge = 3.70, w = 0.55;
+  face(M.roof, [[-w, yLow, z0], [-w, yLow, z1], [0, yRidge, z1], [0, yRidge, z0]], 1.5);
+  face(M.roof, [[0, yRidge, z0], [0, yRidge, z1], [w, yLow, z1], [w, yLow, z0]], 1.5);
+  box(M.dark, -w, yLow - 0.055, (z0 + z1) / 2, 0.09, 0.11, z1 - z0);
+  box(M.dark, w, yLow - 0.055, (z0 + z1) / 2, 0.09, 0.11, z1 - z0);
+  box(M.trim, 0, yRidge + 0.025, (z0 + z1) / 2, 0.09, 0.06, z1 - z0);
+  for (const x of [-w, w]) {
+    box(M.trim, x, 1.56, z1 - 0.20, 0.09, 3.08, 0.09);
+    box(M.step, x, 0.07, z1 - 0.20, 0.17, 0.14, 0.17);
+  }
+  box(M.accent, 0, 2.85, frontZ + 0.03, 1.18, 0.12, 0.16);
 }
 
 function drain(M, x, z, yTop) {
@@ -137,8 +170,11 @@ function drain(M, x, z, yTop) {
 
 function ac(M, faceName, u, y) {
   const side = faceName === '+x' || faceName === '-x';
-  const n = faceName === '+x' ? M.RX : faceName === '-x' ? M.LX : faceName === '+z' ? M.FZ : M.BZ;
+  let n = faceName === '+x' ? M.RX : faceName === '-x' ? M.LX : faceName === '+z' ? M.FZ : M.BZ;
   const sign = faceName === '+x' || faceName === '+z' ? 1 : -1;
+  // The condenser is wall-fastened but its outer casing remains within the
+  // source footprint, as the original's small side unit does.
+  if (side) n -= sign * 0.14;
   const at = (mat, du, yy, dn, w, h, d) => side
     ? M.box(mat, n + sign * dn, yy, u + du, d, h, w)
     : M.box(mat, u + du, yy, n + sign * dn, w, h, d);
@@ -177,8 +213,8 @@ function powerDisplay(M, x, z, y) {
 
 export async function makeMuseum(row, { power = false, B = false } = {}) {
   const { w: W, d: D, h: H } = row;
-  const wall = power ? (B ? P.lilac : P.sage) : (B ? P.peach : P.butter);
-  const roof = power ? (B ? P.navy : P.navy) : (B ? P.charcoal : P.teal);
+  const wall = power ? (B ? [190, 197, 218] : [220, 224, 202]) : (B ? [230, 194, 165] : [235, 226, 194]);
+  const roof = power ? [91, 114, 133] : [91, 119, 125];
   const accent = power ? (B ? P.lilac : P.teal) : (B ? P.clay : P.teal);
   const doorColor = power ? (B ? P.navy : P.teal) : (B ? P.charcoal : P.navy);
   const plaster = await plasterTexture(wall, { size: 256, seed: power ? 172 : 171 });
@@ -206,20 +242,25 @@ export async function makeMuseum(row, { power = false, B = false } = {}) {
   ];
   const M = {
     wall: 0, roof: 1, glass: 2, sign: 3, step: 4, trim: 5, door: 6, dark: 7,
-    metal: 8, wood: 9, accent: 10, inner: 11, clay: 12, gold: 13, light: 13, sill: 15,
-    box, decal, cylinder, FZ: D / 2 - 0.23, BZ: -D / 2 + 0.23, RX: W / 2 - 0.23, LX: -W / 2 + 0.23,
+    metal: 8, wood: 9, accent: 10, inner: 11, clay: 12, teal: 10, gold: 13, light: 13, sill: 15,
+    box, decal, cylinder, FZ: 0, BZ: -D / 2 + 0.23, RX: W / 2 - 0.23, LX: -W / 2 + 0.23,
   };
   const frontEdge = D / 2;
-  const doorZ = Math.min(row.entrance?.z ?? frontEdge, frontEdge - 0.085);
+  const miningB = B && !power;
+  const rearWallZ = -D / 2 + 0.23;
+  const frontWallZ = miningB ? (row.entrance?.z ?? 0) - 0.175 : frontEdge - 0.23;
+  const bodyCentreZ = (rearWallZ + frontWallZ) / 2;
+  const bodyDepth = frontWallZ - rearWallZ;
+  M.FZ = frontWallZ;
+  const doorZ = miningB ? row.entrance.z : Math.min(row.entrance?.z ?? frontEdge, frontEdge - 0.085);
   const bodyW = W - 0.46;
-  const bodyD = D - 0.46;
   const eave = B ? 3.56 : 3.02;
 
   // Exact envelope foundation. No surrounding plaza is added.
-  box(M.step, 0, 0.07, 0, W - 0.12, 0.14, D - 0.12, { uv: 1.5 });
-  box(M.wall, 0, (0.18 + eave) / 2, 0, bodyW, eave - 0.18, bodyD, { uv: 2, res: 1.0 });
-  box(M.trim, 0, 0.29, 0, bodyW + 0.05, 0.10, bodyD + 0.05);
-  box(M.trim, 0, eave - 0.11, 0, bodyW + 0.12, 0.14, bodyD + 0.12);
+  box(M.step, 0, 0.07, bodyCentreZ, W - 0.12, 0.14, bodyDepth - 0.12, { uv: 1.5 });
+  box(M.wall, 0, (0.18 + eave) / 2, bodyCentreZ, bodyW, eave - 0.18, bodyDepth, { uv: 2, res: 1.0 });
+  box(M.trim, 0, 0.29, bodyCentreZ, bodyW + 0.05, 0.10, bodyDepth + 0.05);
+  box(M.trim, 0, eave - 0.11, bodyCentreZ, bodyW + 0.12, 0.14, bodyDepth + 0.12);
 
   if (!B) {
     hipRoof(M.roof, M.trim, W, D, eave, H);
@@ -232,17 +273,13 @@ export async function makeMuseum(row, { power = false, B = false } = {}) {
     box(M.accent, 0, 2.74, porchZ, W - 0.66, 0.16, 0.48);
     box(M.trim, 0, 2.84, porchZ + 0.17, W - 0.72, 0.08, 0.06);
   } else {
-    flatRoof(M.roof, M.trim, W, D, eave);
+    flatRoof(M.roof, M.trim, W, miningB ? bodyDepth + 0.12 : D, eave, miningB ? bodyCentreZ : 0);
     // Raised rooftop service pavilion, retained as the B landmark.
-    const pw = Math.min(3.65, W * 0.42), pd = 2.65, px = power ? 1.55 : -1.65, pz = -1.42;
+    const pw = Math.min(3.65, W * 0.42), pd = 2.65, px = power ? 1.55 : -2.067, pz = power ? -1.42 : -1.764;
     box(M.step, px, eave + 0.10, pz, pw + 0.18, 0.16, pd + 0.18);
     box(M.wall, px, eave + 0.48, pz, pw, 0.72, pd);
     box(M.trim, px, eave + 0.88, pz, pw + 0.12, 0.12, pd + 0.12);
-    // Keep the pavilion roof below H while making it a visible silhouette.
-    const ph = H - (eave + 0.94);
-    face(M.roof, [[px - pw / 2 - 0.12, eave + 0.94, pz - pd / 2 - 0.12], [px + pw / 2 + 0.12, eave + 0.94, pz - pd / 2 - 0.12], [px + pw / 2 + 0.12, eave + 0.94 + ph, pz], [px - pw / 2 - 0.12, eave + 0.94 + ph, pz]], 1.2);
-    face(M.roof, [[px + pw / 2 + 0.12, eave + 0.94, pz + pd / 2 + 0.12], [px - pw / 2 - 0.12, eave + 0.94, pz + pd / 2 + 0.12], [px - pw / 2 - 0.12, eave + 0.94 + ph, pz], [px + pw / 2 + 0.12, eave + 0.94 + ph, pz]], 1.2);
-    box(M.trim, px, H - 0.035, pz, pw * 0.55, 0.07, 0.12);
+    hipRoofAt(M.roof, M.dark, px, pz, pw + 0.40, pd + 0.40, eave + 0.94, H);
     for (const side of [-1, 1]) {
       const z = pz + side * (pd / 2 + 0.06);
       box(M.trim, px, eave + 0.44, z, pw - 0.28, 0.46, 0.08);

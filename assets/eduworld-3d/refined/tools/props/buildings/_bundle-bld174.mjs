@@ -27,7 +27,7 @@ export default async function makeVenue(row, type) {
   const MAT = {
     wall: 0, plinth: 1, roof: 2, roofEdge: 3, trim: 4, glass: 5, frame: 6,
     dark: 7, door: 8, canopy: 9, accent: 10, sign: 11, plant: 12, leaf: 13,
-    hardware: 14, interior: 15, tower: 16,
+    hardware: 14, interior: 15, tower: 16, number: 17,
   };
 
   const wall = E.z - 0.31;
@@ -84,18 +84,24 @@ export default async function makeVenue(row, type) {
     }
     lanternBase = roofTop - (depth / 2 - 0.35) * Math.sin(angle) - 0.055;
   } else {
-    const courses = 18, dx = W / courses, crown = 0.58, eaveY = 4.48;
+    const courses = 27, dx = W / courses, crown = 0.58, eaveY = 4.48;
     for (let i = 0; i < courses; i++) {
-      const x = -W / 2 + (i + 0.5) * dx;
+      const endMargin = i === 0 ? 0.03 : i === courses - 1 ? -0.03 : 0;
+      const x = -W / 2 + (i + 0.5) * dx + endMargin;
       const normalized = Math.abs(x) / (W / 2);
       const y = eaveY + crown * (1 - normalized * normalized);
-      put(MAT.roof, x, y, 0, dx + (i && i < courses - 1 ? 0.02 : 0), 0.18, D);
+      const pitch = Math.atan((-2 * crown * x) / ((W / 2) ** 2)) * 180 / Math.PI;
+      const roofTile = box(MAT.roof, x, y, 0, dx + 0.012, 0.16, D, { uv: 1.2, res: 0.75 });
+      transform(roofTile, { rotZ: pitch, about: [x, y, 0] });
+      const fascia = box(MAT.roofEdge, x, y - 0.095, D / 2 - 0.03, dx + 0.015, 0.10, 0.06);
+      transform(fascia, { rotZ: pitch, about: [x, y - 0.095, D / 2 - 0.03] });
     }
     lanternBase = eaveY + crown + 0.025;
     // Broad curved eaves are outlined in a contrasting painted fascia.
     for (const side of [-1, 1]) {
       const x = side * (W / 2 - dx / 2);
-      put(MAT.roofEdge, x, eaveY - 0.005, 0, dx, 0.16, D);
+      put(MAT.roofEdge, x, eaveY - 0.035, 0, dx, 0.12, D);
+      put(MAT.roofEdge, side * (W / 2 - 0.035), eaveY - 0.035, 0, 0.07, 0.12, D);
     }
   }
 
@@ -200,7 +206,7 @@ export default async function makeVenue(row, type) {
   put(MAT.hardware, lampX, 2.24, doorZ + 0.15, 0.11, 0.21, 0.025);
   soft(MAT.trim, E.x - 0.87, 1.82, doorZ + 0.06, 0.45, 0.27, 0.08, 0.025);
   put(MAT.dark, E.x - 0.87, 1.82, doorZ + 0.108, 0.36, 0.17, 0.018);
-  put(MAT.accent, E.x - 0.87, 1.82, doorZ + 0.122, 0.26, 0.045, 0.01);
+  decal(MAT.number, E.x - 0.87, 1.82, doorZ + 0.13, 0.34, 0.15, '+z');
 
   // A-frame concert notice and two planters enliven the entrance without paving over the footprint.
   const boardX = E.x - 2.25, boardZ = E.z - 0.43;
@@ -226,6 +232,7 @@ export default async function makeVenue(row, type) {
   put(MAT.dark, sideX + 0.06, 3.70, back + 1.05, 0.025, 0.25, 0.51);
 
   return {
+    bake: variantB ? { strength: 0.15 } : {},
     materials: [
       { name: 'Warm pastel render', texture: 0 },
       { name: 'Stone plinth', color: rgb(variantB ? [203, 190, 159] : [202, 184, 145]) },
@@ -244,6 +251,7 @@ export default async function makeVenue(row, type) {
       { name: 'Brushed warm metal', color: rgb([201, 164, 91]) },
       { name: 'Display and poster shapes', color: rgb(variantB ? [245, 194, 116] : [151, 190, 177]) },
       { name: 'Painted rooftop lantern', color: rgb(look.tower ?? (variantB ? [211, 139, 137] : [197, 137, 112])) },
+      { name: 'Korean entrance number', texture: 3 },
     ],
     textures: [
       await plasterTexture(look.wall, { seed: type === '02' ? 174 : 203, size: 256 }),
@@ -252,6 +260,7 @@ export default async function makeVenue(row, type) {
         { text: theme.title, size: type === '02' ? 30 : 42, color: variantB ? '#34505e' : '#4b4937' },
         { text: look.subtitle, size: 24, color: variantB ? '#a24f48' : '#387269' },
       ], { width: 440, height: 150, paper: look.sign, border: variantB ? '#c78665' : '#b5a36f', out: [320, 112] }),
+      await labelTexture([{ text: '예술 12-3', size: 42, color: '#f0d791' }], { width: 320, height: 120, paper: '#315b66', border: '#c7a55c', radius: 8, out: [160, 60] }),
     ],
   };
 }
