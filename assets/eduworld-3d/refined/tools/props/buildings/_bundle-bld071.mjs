@@ -59,6 +59,7 @@ export default async function make(row) {
   color('greenery', rgb(P.sage, .56)); color('leaf highlight', rgb(P.teal, .71));
   color('pot', rgb(P.clay, .9)); color('soil', rgb(P.charcoal, .42));
   color('soft light', rgb(P.butter)); color('bag leather', rgb(P.clay, .64));
+  color('roof seam', [.142, .203, .226, 1]); color('petals', rgb(expanded ? P.butter : P.blush));
   tex('sign', 0); tex('labels', 1); tex('oak', 2); tex('window display', 3);
   const M = ids, trim = M['ivory joinery'], paint = M['shop paint'], stone = M.stone;
   const originalsMin = [0, 1, 2].map(k => Math.min(...source.map(p => p.box.min[k])));
@@ -92,6 +93,32 @@ export default async function make(row) {
     part.box = bounds(part.positions);
     allParts().push(part);
     if (mat === M.glass) paneParts.push(part);
+  }
+
+  // Follow the existing roof faces; these thin seams never alter the roof outline or ridge height.
+  const roofTop = (x, z) => {
+    let top = -Infinity;
+    for (const part of source.filter(p => p.material === M['roof metal'])) {
+      for (let i = 0; i < part.indices.length; i += 3) {
+        const vertices = part.indices.slice(i, i + 3).map(v => part.positions.slice(v * 3, v * 3 + 3));
+        const [a, b, c] = vertices;
+        const den = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+        if (Math.abs(den) < 1e-8) continue;
+        const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / den;
+        const v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / den;
+        if (u >= -1e-5 && v >= -1e-5 && u + v <= 1.00001) top = Math.max(top, u * a[1] + v * b[1] + (1 - u - v) * c[1]);
+      }
+    }
+    return top;
+  };
+  const roofXs = expanded ? [-2.32, -1.88, -1.43, -.98, -.54] : [-1.88, -1.25, -.62, 0, .62, 1.25, 1.88];
+  const roofRuns = expanded ? [[-2.19, -1.4], [-.95, -.14]] : [[-2.12, -.57], [-.08, 1.46]];
+  for (const x of roofXs) for (const [start, end] of roofRuns) for (let i = 0; i < 3; i++) {
+    const z0 = start + (end - start) * i / 3, z1 = start + (end - start) * (i + 1) / 3;
+    const y0 = roofTop(x, z0), y1 = roofTop(x, z1);
+    if (!Number.isFinite(y0 + y1) || Math.max(y0, y1) > row.h - .02) continue;
+    const seam = box(M['roof seam'], x, (y0 + y1) / 2 + .004, (z0 + z1) / 2, .012, .011, Math.hypot(y1 - y0, z1 - z0));
+    transform(seam, { rotX: -Math.atan2(y1 - y0, z1 - z0) * 180 / Math.PI, about: [x, (y0 + y1) / 2 + .004, (z0 + z1) / 2] });
   }
 
   // The original two display windows keep flat, opaque mint glass and substantial ivory frames.
@@ -175,6 +202,23 @@ export default async function make(row) {
   };
   pot(right - .2, front + .39, .14);
 
+  // Flower boxes have wall brackets, soil, stems and flowers beneath the original side panes.
+  for (const part of paneParts) {
+    const { min, max } = part.box;
+    if (min[0] < right || max[1] > 2 || max[2] - min[2] < .3) continue;
+    const z = (min[2] + max[2]) / 2, y = min[1] - .075, length = (max[2] - min[2]) * .78;
+    box(paint, right + .14, y, z, .16, .13, length);
+    box(M.soil, right + .14, y + .069, z, .13, .008, length - .04);
+    for (const dz of [-length * .35, length * .35]) box(M.steel, right + .08, y - .08, z + dz, .16, .035, .035);
+    for (let i = -1; i <= 1; i++) {
+      const zz = z + i * length * .3;
+      box(M.greenery, right + .15, y + .15, zz, .016, .17, .016);
+      roundedBox(M['leaf highlight'], right + .15, y + .13, zz, .09, .085, .115, .025, { seg: 1, res: 2 });
+      cylinder(M.petals, right + .15, y + .25, zz, .036, .035, { seg: 7, res: 2 });
+      cylinder(M['soft light'], right + .15, y + .271, zz, .014, .01, { seg: 6, res: 2 });
+    }
+  }
+
   // Right wall AC: body on brackets, distinct intake and fan, with connected service conduit.
   const acZ = -.58, acY = expanded ? 2.97 : 1.98;
   box(trim, right + .11, acY, acZ, .22, .43, .69);
@@ -197,6 +241,11 @@ export default async function make(row) {
   for (const z of [benchZ - .07, benchZ + .04]) box(M.oak, benchX, .455, z, 1.12, .055, .075);
   for (const y of [.65, .79]) box(M.oak, benchX, y, back - .04, 1.12, .09, .045);
   for (const x of [benchX - .46, benchX + .46]) box(M.steel, x, .64, back - .015, .04, .43, .04);
+  bag(benchX + .27, .485, back - .11, .23, M['bag leather']);
+  box(paint, benchX, 1.67, back - .012, .76, .41, .026);
+  cell(M.labels, benchX, 1.67, back - .029, .69, .34, '-z', 5);
+  box(trim, left + .56, expanded ? 3.05 : 2.15, back - .018, .57, .29, .04);
+  for (let i = 0; i < 5; i++) box(M.steel, left + .56, (expanded ? 2.95 : 2.05) + i * .05, back - .043, .47, .019, .016);
   box(paint, left + .25, .29, back - .025, .29, .58, .28);
   box(M.steel, left + .25, .6, back - .025, .32, .045, .31);
   cell(M.labels, left + .25, .34, back - .168, .22, .11, '-z', 6);
