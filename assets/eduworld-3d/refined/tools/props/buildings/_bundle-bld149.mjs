@@ -111,8 +111,8 @@ function sideWindow(M, x, y, z, w, h, right = true) {
   side(M.trim, x, y, z, 0.035, h - 0.12, 0.035);
   side(M.stone, x, y - h / 2 - 0.075, z, w + 0.15, 0.07, 0.17);
   // A small curtain and shelf are raised just outside the opaque pane.
-  side(M.wood, x + (right ? 0.055 : -0.055), y - h * 0.28, z, w - 0.16, 0.035, 0.10);
-  side(M.goodsLight, x + (right ? 0.08 : -0.08), y - h * 0.10, z - 0.18, 0.10, 0.16, 0.12);
+  side(M.wood, x, y - h * 0.28, z, w - 0.16, 0.035, 0.10);
+  side(M.goodsLight, x, y - h * 0.10, z - 0.18, 0.10, 0.16, 0.12);
 }
 
 function door(M, row, bodyFront, bodyBack, expanded, family) {
@@ -129,7 +129,7 @@ function door(M, row, bodyFront, bodyBack, expanded, family) {
   front(M.brass, x, 0.32, faceZ + 0.13, 0.70, 0.035, 0.022);
   const stepEnd = D / 2 - 0.03;
   front(M.stone, x, 0.07, (bodyFront + stepEnd) / 2, 1.18, 0.14, Math.max(0.18, stepEnd - bodyFront));
-  front(M.stone, x, 0.045, D / 2 - 0.055, 1.30, 0.09, 0.15);
+  front(M.stone, x, 0.045, D / 2 - 0.075, 1.30, 0.09, 0.15);
   // A wall lamp and a number plate are on the door surround, not floating.
   front(M.dark, x + 0.64, 1.78, faceZ + 0.07, 0.11, 0.22, 0.05);
   round(M.lamp, x + 0.64, 1.78, faceZ + 0.11, 0.09, 0.15, 0.045, 0.012);
@@ -143,7 +143,7 @@ function canopyAndSign(M, row, bodyFront, expanded, family) {
   roundedBox(M.canopy, 0, canopyY, cz, cw, 0.13, 1.0, 0.025, { seg: 1, res: 0.08 });
   // Subtle alternating fascia strips make the original full-width awning
   // legible without changing its depth or floating it above the wall.
-  for (let i = -4; i <= 4; i++) front(i % 2 ? M.awningLight : M.awningDark, i * cw / 9, canopyY + 0.068, D / 2 - 0.035, 0.055, 0.007, 0.91);
+  for (let i = -4; i <= 4; i++) front(i % 2 ? M.awningLight : M.awningDark, i * cw / 9, canopyY + 0.068, cz, 0.055, 0.007, 0.91);
   const signIndex = family === 'volunteer' ? (expanded ? 1 : 0) : (expanded ? 3 : 2);
   const signY = expanded ? 2.72 : 2.72;
   front(M.signFrame, 0, signY, bodyFront + 0.055, Math.min(2.12, cw - 0.15), 0.64, 0.08);
@@ -321,8 +321,8 @@ function buildFamily(row, family) {
     const winY = expanded ? 1.33 : 1.33, winH = 1.20, winW = expanded ? 1.24 : 1.42;
     framedWindow(M, -row.w * 0.28, winY, base.bodyFront + 0.025, winW, winH, true);
     framedWindow(M, row.w * 0.28, winY, base.bodyFront + 0.025, winW, winH, true);
-    sideWindow(M, row.w / 2 - 0.05, 1.30, base.bodyBack + (base.bodyFront - base.bodyBack) * 0.62, 0.88, 1.02, true);
-    sideWindow(M, -row.w / 2 + 0.05, 1.30, base.bodyBack + (base.bodyFront - base.bodyBack) * 0.35, 0.88, 1.02, false);
+    sideWindow(M, row.w / 2 - 0.085, 1.30, base.bodyBack + (base.bodyFront - base.bodyBack) * 0.62, 0.88, 1.02, true);
+    sideWindow(M, -row.w / 2 + 0.085, 1.30, base.bodyBack + (base.bodyFront - base.bodyBack) * 0.35, 0.88, 1.02, false);
     door(M, row, base.bodyFront, base.bodyBack, expanded, family);
     canopyAndSign(M, row, base.bodyFront, expanded, family);
     backDoor(M, row, base.bodyBack, family);

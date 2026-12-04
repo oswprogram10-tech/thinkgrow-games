@@ -199,6 +199,7 @@ function makeMaterials(look) {
   add('wood', look.wood);
   add('clay', P.clay);
   add('sand', P.sand);
+  add('brass', P.brass);
   add('leaf', P.sage);
   add('leaf2', P.mint);
   add('engine', look.engine);
@@ -210,22 +211,22 @@ function makeMaterials(look) {
 
 function addDoor(M, row, index, signRegion, canopyLimit) {
   const { x: ex, z: ez } = row.entrance;
-  const plane = ez - 0.035;
+  const plane = ez - 0.07;
   const dw = index === 1 ? 0.82 : 0.76;
-  box(M.dark, ex, 1.105, plane, dw + 0.16, 2.25, 0.09);
+  box(M.dark, ex, 1.105, plane + 0.02, dw + 0.16, 2.25, 0.09);
   box(M.trim, ex, 1.13, plane + 0.052, dw + 0.10, 2.16, 0.045);
-  box(M.door, ex, 1.12, plane + 0.083, dw, 2.04, 0.035);
+  box(M.door, ex, 1.12, plane + 0.03, dw, 2.04, 0.035);
   // Upper light and lower enamel panels stay distinct from the dark, saturated leaf.
-  box(M.trim, ex, 1.68, plane + 0.105, dw - 0.15, 0.77, 0.025);
-  decal(M.glass, ex, 1.68, plane + 0.121, dw - 0.23, 0.65, '+z');
-  box(M.accent2, ex, 0.52, plane + 0.108, dw - 0.16, 0.36, 0.025);
-  cylinder(M.brass ?? M.steel, ex + dw * 0.29, 1.06, plane + 0.13, 0.025, 0.05, { axis: 'z', seg: 8, res: 0.1 });
-  for (const dx of [-1, 1]) box(M.trim, ex + dx * (dw / 2 + 0.08), 1.13, plane + 0.06, 0.08, 2.22, 0.10);
-  box(M.trim, ex, 2.25, plane + 0.06, dw + 0.20, 0.09, 0.11);
+  box(M.trim, ex, 1.68, plane + 0.052, dw - 0.15, 0.77, 0.025);
+  decal(M.glass, ex, 1.68, ez - 0.004, dw - 0.23, 0.65, '+z');
+  box(M.accent2, ex, 0.52, plane + 0.052, dw - 0.16, 0.36, 0.025);
+  cylinder(M.brass, ex + dw * 0.29, 1.06, ez - 0.015, 0.025, 0.05, { axis: 'z', seg: 8, res: 0.1 });
+  for (const dx of [-1, 1]) box(M.trim, ex + dx * (dw / 2 + 0.08), 1.13, plane + 0.045, 0.08, 2.22, 0.08);
+  box(M.trim, ex, 2.25, plane + 0.045, dw + 0.20, 0.09, 0.08);
   box(M.floor, ex, 0.055, ez - 0.17, 1.08, 0.11, 0.28);
   box(M.floor, ex, 0.12, ez - 0.22, 0.96, 0.12, 0.18);
 
-  const canopyZ = Math.min(ez + 0.05, canopyLimit - 0.20);
+  const canopyZ = Math.min(ez - 0.11, canopyLimit - 0.24);
   const canopyY = 2.48;
   box(M.accent, ex, canopyY, canopyZ, 1.18, 0.10, 0.42);
   box(M.accent2, ex, canopyY - 0.077, canopyZ + 0.145, 1.18, 0.045, 0.09);
@@ -234,13 +235,13 @@ function addDoor(M, row, index, signRegion, canopyLimit) {
     const brace = box(M.steel, ex + dx, 2.34, canopyZ - 0.07, 0.035, 0.23, 0.035);
     transform(brace, { rotX: -34, about: [ex + dx, 2.34, canopyZ - 0.07] });
   }
-  box(M.dark, ex - 0.60, 2.13, plane + 0.08, 0.11, 0.20, 0.09);
-  box(M.light, ex - 0.60, 2.13, plane + 0.13, 0.075, 0.13, 0.025);
+  box(M.dark, ex - 0.60, 2.13, ez - 0.035, 0.11, 0.20, 0.06);
+  box(M.light, ex - 0.60, 2.13, ez - 0.003, 0.075, 0.13, 0.012);
   const plateX = ex < 0 ? ex + 0.57 : ex - 0.57;
-  box(M.accent, plateX, 1.80, plane + 0.08, 0.53, 0.30, 0.05);
-  atlasDecal(M.sign, plateX, 1.80, plane + 0.108, 0.49, 0.25, '+z', signRegion);
-  box(M.dark, plateX, 2.02, plane + 0.08, 0.18, 0.07, 0.05);
-  box(M.light, plateX, 2.02, plane + 0.112, 0.12, 0.035, 0.012);
+  box(M.accent, plateX, 1.80, ez - 0.035, 0.53, 0.30, 0.05);
+  atlasDecal(M.sign, plateX, 1.80, ez - 0.005, 0.49, 0.13, '+z', signRegion);
+  box(M.dark, plateX, 2.02, ez - 0.035, 0.18, 0.07, 0.05);
+  box(M.light, plateX, 2.02, ez - 0.004, 0.12, 0.035, 0.012);
 }
 
 function bench(M, x, z) {
