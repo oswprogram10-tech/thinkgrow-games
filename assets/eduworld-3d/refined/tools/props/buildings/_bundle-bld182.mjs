@@ -126,9 +126,9 @@ function acUnit(M, side, bodyW, z) {
   const x = side * (bodyW / 2 + 0.035);
   box(M.ac, x, 1.52, z, 0.12, 0.44, 0.66);
   box(M.white, side * (bodyW / 2 + 0.11), 1.52, z, 0.02, 0.34, 0.54);
-  cylinder(M.metal, side * (bodyW / 2 + 0.13), 1.52, z, 0.14, 0.025, { axis: 'x', seg: 10, res: 1 });
-  for (let i = 0; i < 4; i++) box(M.metal, side * (bodyW / 2 + 0.145), 1.35 + i * 0.11, z, 0.018, 0.018, 0.50);
-  box(M.metal, x, 1.25, z, 0.20, 0.04, 0.76);
+  cylinder(M.metal, side * (bodyW / 2 + 0.10), 1.52, z, 0.14, 0.025, { axis: 'x', seg: 10, res: 1 });
+  for (let i = 0; i < 4; i++) box(M.metal, side * (bodyW / 2 + 0.115), 1.35 + i * 0.11, z, 0.018, 0.018, 0.50);
+  box(M.metal, side * (bodyW / 2 + 0.11), 1.25, z, 0.02, 0.04, 0.76);
 }
 
 function roofDetails(M, row, B, bodyW, rear) {
@@ -187,7 +187,7 @@ export default async function make(row) {
   const front = ez - (B ? 0.30 : 0.22), rear = -D / 2 + 0.14;
   const bodyW = W - (B ? 0.30 : 0.26), bodyD = front - rear;
   box(M.step, 0, 0.08, 0, W, 0.16, D);
-  box(M.plaster, 0, B ? 2.39 : 1.30, (front + rear) / 2, bodyW, B ? 4.62 : 2.44, bodyD, { uv: 2.0, res: 1.0 });
+  box(M.plaster, 0, B ? 2.46 : 1.30, (front + rear) / 2, bodyW, B ? 4.76 : 2.44, bodyD, { uv: 2.0, res: 1.0 });
   box(M.sill, 0, 0.25, (front + rear) / 2, bodyW + 0.10, 0.12, bodyD + 0.10);
   const eave = B ? 4.88 : 2.62;
   if (B) {
@@ -231,8 +231,9 @@ export default async function make(row) {
   frontDoor(M, row, front, B ? 2.22 : 2.02);
 
   const firstY = 1.36;
-  frontWindow(M, ex - 1.72, firstY, front, 1.48, 1.12, true);
-  frontWindow(M, ex + 1.72, firstY, front, 1.48, 1.12, true);
+  const lowerWindowOffset = Math.min(B ? 1.72 : 1.72, W / 2 - 0.84);
+  frontWindow(M, ex - lowerWindowOffset, firstY, front, 1.48, 1.12, true);
+  frontWindow(M, ex + lowerWindowOffset, firstY, front, 1.48, 1.12, true);
   if (B) {
     for (const x of [ex - 2.05, ex, ex + 2.05]) frontWindow(M, x, 3.70, front, 1.10, 0.82, false);
   }
@@ -250,14 +251,14 @@ export default async function make(row) {
 
   flowerPot(ex - 2.22, edgeZ - 0.20, B ? 0.86 : 1);
   flowerPot(ex + 2.22, edgeZ - 0.19, B ? 0.70 : 0.78);
-  box(M.accent, ex - 2.25, 0.28, edgeZ - 0.10, 0.48, 0.34, 0.34);
-  box(M.metal, ex - 2.25, 0.47, edgeZ - 0.10, 0.40, 0.025, 0.30);
+  box(M.accent, ex - 2.24, 0.28, edgeZ - 0.14, 0.46, 0.34, 0.34);
+  box(M.metal, ex - 2.24, 0.47, edgeZ - 0.14, 0.38, 0.025, 0.30);
   // A compact bench and two recycling bins sit beside the B storefront.
   if (B) {
     const bx = W / 2 - 0.20, bz = -0.10;
     box(M.sill, bx, 0.43, bz, 0.10, 0.06, 0.92);
     for (const z of [bz - 0.34, bz + 0.34]) box(M.metal, bx, 0.22, z, 0.08, 0.40, 0.07);
-    for (const x of [-0.35, -0.02]) { box(M.accent, x, 0.25, rear - 0.03, 0.25, 0.46, 0.20); box(M.trim, x, 0.50, rear - 0.04, 0.27, 0.035, 0.22); }
+    for (const x of [-0.35, -0.02]) { box(M.accent, x, 0.25, rear + 0.09, 0.25, 0.46, 0.10); box(M.trim, x, 0.50, rear + 0.08, 0.27, 0.035, 0.10); }
   }
   roofDetails(M, row, B, bodyW, rear);
   return { materials, textures, bake: { strength: 0.15 } };
