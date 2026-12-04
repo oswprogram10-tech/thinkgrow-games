@@ -251,10 +251,12 @@ export default async function make(row) {
   panel(m.labels, 0.70, 1.63, doorFront - 0.098, 0.28, 0.21, '+z', 1, [128, 0, 128, 128]);
 
   // Standing nameboard sits on the front render above the glazing, clear of the canopy.
-  const signY = 2.36, signW = Math.min(2.65, bodyW - 0.72), signZ = f + 0.112;
-  box(m.signEdge, 0, signY, f + 0.045, signW + 0.10, 0.49, 0.085);
+  const signY = B ? 2.36 : 2.56, signH = B ? 0.49 : 0.40;
+  const signW = Math.min(3.10, bodyW - 0.40), signZ = B ? f + 0.112 : edgeZ - 0.006;
+  const signBackZ = B ? f + 0.045 : edgeZ - 0.057;
+  box(m.signEdge, 0, signY, signBackZ, signW + 0.10, signH, 0.085);
   const rowIndex = (hydrogen ? 2 : 0) + (B ? 1 : 0);
-  panel(m.sign, 0, signY, f + 0.092, signW, 0.42, '+z', 0, [0, rowIndex * 128, 512, 128]);
+  panel(m.sign, 0, signY, signZ, signW, B ? 0.42 : 0.35, '+z', 0, [0, rowIndex * 128, 512, 128]);
   for (const win of frontWindows) {
     const yy = win.y - win.h / 2 - 0.14;
     for (const s of [-1, 1]) box(m.metal, win.x + s * win.w * 0.30, yy - 0.035, f + 0.13,

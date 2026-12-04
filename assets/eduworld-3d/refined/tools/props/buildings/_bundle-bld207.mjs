@@ -229,6 +229,18 @@ function fitToCatalog(row) {
     }
     p.box = { min, max };
   }
+  // Keep thin labels and panes inside the exact inherited footprint as well.
+  for (const p of allParts().filter(part => part.decal)) {
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < p.positions.length; i += 3) for (let k of [0, 2]) {
+      min[k] = Math.min(min[k], p.positions[i + k]);
+      max[k] = Math.max(max[k], p.positions[i + k]);
+    }
+    const move = [Math.max(-row.w / 2 - min[0], Math.min(row.w / 2 - max[0], 0)), 0,
+      Math.max(-row.d / 2 - min[2], Math.min(row.d / 2 - max[2], 0))];
+    for (let i = 0; i < p.positions.length; i += 3) { p.positions[i] += move[0]; p.positions[i + 2] += move[2]; }
+    p.box.min[0] += move[0]; p.box.max[0] += move[0]; p.box.min[2] += move[2]; p.box.max[2] += move[2];
+  }
 }
 
 async function textures(kind, B) {
