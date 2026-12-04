@@ -55,7 +55,7 @@ async function textureSet() {
   const rings = (x,y,k,ink) => `<g transform="translate(${x} ${y}) scale(${k})"><circle r="23" fill="${css(P.butter)}" stroke="${ink}" stroke-width="3"/>${[7,12,18].map(r=>`<ellipse rx="${r}" ry="${r*.87}" fill="none" stroke="${ink}" stroke-width="2"/>`).join('')}<path d="M3 1l14-14M-8 15l-8 5" stroke="${ink}" stroke-width="2"/></g>`;
   const signs = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${names.map((name,i)=>{
     const y=i*64, ink=css(inks[i]);
-    return `<rect y="${y}" width="512" height="64" fill="${css(P.cream)}"/><rect x="3" y="${y+3}" width="506" height="58" rx="5" fill="none" stroke="${ink}" stroke-width="3"/>${i<2?vase(39,y+32,.8,ink):rings(39,y+32,.8,ink)}<text x="275" y="${y+36}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="35" fill="${ink}">${name}</text><text x="275" y="${y+53}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="13" fill="${ink}">${captions[i]}</text>`;
+    return `<rect y="${y}" width="512" height="64" fill="${css(P.cream)}"/><rect x="3" y="${y+3}" width="506" height="58" rx="5" fill="none" stroke="${ink}" stroke-width="3"/>${i<2?vase(39,y+32,.8,ink):rings(39,y+32,.8,ink)}<text x="293" y="${y+44}" text-anchor="middle" textLength="390" lengthAdjust="spacingAndGlyphs" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="44" fill="${ink}">${name}</text><text x="293" y="${y+57}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="10" fill="${ink}">${captions[i]}</text>`;
   }).join('')}</svg>`;
   const dark=css(P.charcoal), green=css(mix(P.teal,P.charcoal,.4));
   const details = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="${css(P.cream)}"/>
@@ -132,12 +132,12 @@ function window(M,x,y,z,w=1.05,h=1.3,facing='+z',exhibit=false,type='ceramic') {
 
 function vessel(M,mat,x,bottom,z,r=.16,h=.46) {
   const profile=[[.55,0],[.84,.06],[1,.36],[.88,.65],[.45,.80],[.42,1]];
-  const vertices=[],faces=[],seg=10;
+  const vertices=[],faces=[],seg=8;
   for(const [rad,yy] of profile) for(let i=0;i<seg;i++){const a=i/seg*Math.PI*2;vertices.push([x+Math.cos(a)*r*rad,bottom+h*yy,z+Math.sin(a)*r*rad]);}
   for(let j=0;j<profile.length-1;j++) for(let i=0;i<seg;i++) {const n=(i+1)%seg;faces.push([j*seg+i,(j+1)*seg+i,(j+1)*seg+n,j*seg+n]);}
   geometry(mat,vertices,faces);
-  cyl(M.soil,x,bottom+h-.006,z,r*.32,.008,'y',10);
-  cyl(mat,x,bottom+h,z,r*.46,.035,'y',10);
+  cyl(M.soil,x,bottom+h-.006,z,r*.32,.008,'y',8);
+  cyl(mat,x,bottom+h,z,r*.46,.035,'y',8);
 }
 
 function plant(M,x,z,small=false) {
@@ -265,11 +265,13 @@ function drum(M,C,row,index) {
   cyl(M.drum,0,1.485,z,r,2.65,'y',24);
   // A shallow dome retains the source's 2.06194 m radius and 0.75 m rise.
   const R=2.06194,vertices=[],faces=[],seg=24,rings=5;
-  for(let j=0;j<=rings;j++) {
+  for(let j=0;j<rings;j++) {
     const a=j/rings*Math.PI/2,rad=R*Math.cos(a),y=2.81+.75*Math.sin(a);
     for(let i=0;i<seg;i++){const t=i/seg*Math.PI*2;vertices.push([rad*Math.cos(t),y,z+rad*Math.sin(t)*s]);}
   }
-  for(let j=0;j<rings;j++) for(let i=0;i<seg;i++){const n=(i+1)%seg;faces.push([j*seg+i,(j+1)*seg+i,(j+1)*seg+n,j*seg+n]);}
+  for(let j=0;j<rings-1;j++) for(let i=0;i<seg;i++){const n=(i+1)%seg;faces.push([j*seg+i,(j+1)*seg+i,(j+1)*seg+n,j*seg+n]);}
+  const apex=vertices.length;vertices.push([0,3.56,z]);
+  for(let i=0;i<seg;i++)faces.push([(rings-1)*seg+i,apex,(rings-1)*seg+(i+1)%seg]);
   geometry(M.roof,vertices,faces,1.5);
   cyl(M.edge,0,2.81,z,R,.11,'y',24);
   const dz=row.entrance.z;
@@ -301,6 +303,17 @@ function streetDetails(M,C,row,B,type) {
   plant(M,-C.w*.43,z);
   plant(M,C.w*.44,z,true);
   bins(M,-C.w*.36,C.F+.45);
+  // A modest side window and a wall-fastened awning fit under the existing eaves.
+  const sideStart=allParts().length,sideX=C.w/2+.006,sideZ=C.z+.10;
+  window(M,sideX,1.56,sideZ,1.28,1.18);
+  const awning=plain(M.accent,sideX,2.33,sideZ+.10,1.49,.055,.23);
+  transform(awning,{rotX:10,about:[sideX,2.33,sideZ]});
+  for(let i=0;i<5;i++) {
+    const stripe=plain(i%2?M.trim:M.accent,sideX+(i-2)*.28,2.363,sideZ+.10,.26,.008,.23);
+    transform(stripe,{rotX:10,about:[sideX,2.33,sideZ]});
+  }
+  for(const dx of [-.60,.60])plain(M.edge,sideX+dx,2.29,sideZ+.055,.04,.11,.14);
+  for(const p of allParts().slice(sideStart))transform(p,{rotY:90,about:[sideX,0,sideZ]});
   // Downpipes run to the floor and touch the wall via visible brackets.
   for(const x of [-C.w/2+.22,C.w/2-.22]) {
     cyl(M.edge,x,1.72,C.R-.065,.045,3.08);
