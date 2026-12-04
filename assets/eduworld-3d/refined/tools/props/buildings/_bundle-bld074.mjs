@@ -94,11 +94,18 @@ function rooftop(M, W, D, cx, cz, H) {
   box(M.wall, x, 4.625, z, w, 0.65, d);
   const eave = 4.95, peak = H - 0.02, rx = (w + 0.4) / 2, rz = (d + 0.4) / 2;
   for (const s of [-1, 1]) {
-    slope(M.roof, [[x - rx, eave, z + s * rz], [x + rx, eave, z + s * rz], [x + rx, peak, z], [x - rx, peak, z]], 1.5);
-    box(M.roofEdge, x, eave - 0.025, z + s * rz, w + 0.4, 0.1, 0.075);
+    const top = slope(M.roof, [[x - rx, eave, z + s * rz], [x + rx, eave, z + s * rz], [x + rx, peak, z], [x - rx, peak, z]], 1.5);
+    const underside = Array.from({ length: 4 }, (_, i) => [top.positions[i * 3], top.positions[i * 3 + 1] - 0.1, top.positions[i * 3 + 2]]).reverse();
+    face(M.roofEdge, underside, top.normals.slice(0, 3).map((v) => -v), 1.5);
+    box(M.roofEdge, x, eave - 0.025, z + s * rz, w + 0.4, 0.12, 0.075);
     const vertices = [[x + s * w / 2, eave, z - d / 2], [x + s * w / 2, eave, z + d / 2], [x + s * w / 2, peak - 0.05, z]];
     if (s > 0) vertices.reverse();
     face(M.trim, vertices, [s, 0, 0]);
+    for (const end of [-1, 1]) {
+      const edge = [[x + end * rx, eave, z + s * rz], [x + end * rx, peak, z], [x + end * rx, peak - 0.1, z], [x + end * rx, eave - 0.1, z + s * rz]];
+      if (end * s > 0) edge.reverse();
+      face(M.roofEdge, edge, [end, 0, 0]);
+    }
   }
   box(M.roofEdge, x, H - 0.02, z, w + 0.4, 0.04, 0.065);
   // Small louvered window in the original rooftop room.
@@ -271,7 +278,7 @@ function street(M, W, D, cx, cz, F, tailored, B) {
   }
 }
 
-function utilities(M, W, D, cx, cz, B) {
+function utilities(M, W, D, cx, cz, B, panel) {
   const back = cz - D / 2, x = cx + W * 0.2, pipeX = cx + W / 2 - 0.14;
   const py = B ? 4.23 : 2.57;
   cylinder(M.pipe, pipeX, (py + 0.13) / 2, back - 0.135, 0.03, py - 0.13, thinCylinder);
@@ -284,6 +291,7 @@ function utilities(M, W, D, cx, cz, B) {
   for (const s of [-1, 1]) box(M.wood, dx + s * 0.2, 0.905, back - 0.145, 0.022, 1.25, 0.014);
   box(M.brass, dx - 0.19, 0.95, back - 0.17, 0.035, 0.1, 0.035);
   box(M.stone, dx, 0.09, back - 0.11, 0.85, 0.18, 0.22);
+  atlas(M.labels, dx, 1.82, back - 0.005, 0.28, 0.105, [panel * 64, 192, 64, 32], '-z');
   // AC cabinet, grille, fan and wall brackets.
   for (const s of [-1, 1]) box(M.metal, x + s * 0.22, 1.1, back - 0.095, 0.045, 0.13, 0.19);
   roundedBox(M.trim, x, 1.36, back - 0.1, 0.7, 0.43, 0.18, 0.025, soft);
@@ -347,14 +355,23 @@ export default async function make(row) {
   const sy = B ? 2.705 : 2.545, sz = F + (B ? 0.395 : 0.395);
   // Original shirt sign stays in its original location and original 1.65 x .75 form.
   box(M.brass, cx, sy - 0.39, sz - 0.025, 0.06, 0.18, 0.1);
+  for (const s of [-1, 1]) box(M.brass, cx + s * 0.55, sy - 0.11, F + 0.17, 0.035, 0.05, 0.36);
   roundedBox(M.door, cx, sy, sz, 1.65, 0.75, 0.09, 0.023, soft);
   atlas(M.labels, cx, sy, sz + 0.048, 1.58, 0.69, [(panel % 2) * 256, Math.floor(panel / 2) * 96, 256, 96]);
   for (const x of [cx - W * 0.31, cx + W * 0.3]) frontWindow(M, x, 1.155, F, W * 0.24, 1.08, tailored);
   if (B) for (const x of [cx - W * 0.31, cx, cx + W * 0.3]) frontWindow(M, x, 3.555, F, W * 0.2, 0.62, tailored, true);
+  if (B && tailored) {
+    // A compact sewing machine seen through the upstairs workshop window.
+    box(M.wood, cx - 0.22, 3.36, F + 0.122, 0.32, 0.025, 0.01);
+    box(M.navy, cx - 0.13, 3.43, F + 0.126, 0.065, 0.13, 0.009);
+    box(M.navy, cx - 0.2, 3.485, F + 0.126, 0.19, 0.04, 0.009);
+    box(M.brass, cx - 0.285, 3.43, F + 0.13, 0.009, 0.075, 0.006);
+    box(M.peach, cx - 0.14, 3.53, F + 0.13, 0.035, 0.055, 0.007);
+  }
   for (const z of [cz - D * 0.27, cz + D * 0.22]) sideWindow(M, cx + W / 2, 1.14, z);
   entrance(M, row, F, canopyY, panel);
   street(M, W, D, cx, cz, F, tailored, B);
-  utilities(M, W, D, cx, cz, B);
+  utilities(M, W, D, cx, cz, B, panel);
   rearWindows(M, W, D, cx, cz, B, tailored);
   return { materials, textures: await textures(), bake: { strength: 0.15 } };
 }
