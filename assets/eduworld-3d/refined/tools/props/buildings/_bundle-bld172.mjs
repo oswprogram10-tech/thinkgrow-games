@@ -247,7 +247,8 @@ export async function makeMuseum(row, { power = false, B = false } = {}) {
   };
   const frontEdge = D / 2;
   const miningB = B && !power;
-  const rearWallZ = -D / 2 + 0.23;
+  const rearWallZ = miningB ? -D / 2 : -D / 2 + 0.23;
+  const detailRearZ = -D / 2 + 0.23;
   const frontWallZ = miningB ? (row.entrance?.z ?? 0) - 0.175 : frontEdge - 0.23;
   const bodyCentreZ = (rearWallZ + frontWallZ) / 2;
   const bodyDepth = frontWallZ - rearWallZ;
@@ -257,10 +258,10 @@ export async function makeMuseum(row, { power = false, B = false } = {}) {
   const eave = B ? 3.56 : 3.02;
 
   // Exact envelope foundation. No surrounding plaza is added.
-  box(M.step, 0, 0.07, bodyCentreZ, W - 0.12, 0.14, bodyDepth - 0.12, { uv: 1.5 });
+  box(M.step, 0, 0.07, bodyCentreZ, W - 0.12, 0.14, miningB ? bodyDepth : bodyDepth - 0.12, { uv: 1.5 });
   box(M.wall, 0, (0.18 + eave) / 2, bodyCentreZ, bodyW, eave - 0.18, bodyDepth, { uv: 2, res: 1.0 });
   box(M.trim, 0, 0.29, bodyCentreZ, bodyW + 0.05, 0.10, bodyDepth + 0.05);
-  box(M.trim, 0, eave - 0.11, bodyCentreZ, bodyW + 0.12, 0.14, bodyDepth + 0.12);
+  box(M.trim, 0, eave - 0.11, bodyCentreZ, bodyW + 0.12, 0.14, miningB ? bodyDepth : bodyDepth + 0.12);
 
   if (!B) {
     hipRoof(M.roof, M.trim, W, D, eave, H);
@@ -273,17 +274,17 @@ export async function makeMuseum(row, { power = false, B = false } = {}) {
     box(M.accent, 0, 2.74, porchZ, W - 0.66, 0.16, 0.48);
     box(M.trim, 0, 2.84, porchZ + 0.17, W - 0.72, 0.08, 0.06);
   } else {
-    flatRoof(M.roof, M.trim, W, miningB ? bodyDepth + 0.12 : D, eave, miningB ? bodyCentreZ : 0);
+    flatRoof(M.roof, M.trim, W, miningB ? bodyDepth : D, eave, miningB ? bodyCentreZ : 0);
     // Raised rooftop service pavilion, retained as the B landmark.
     const pw = Math.min(3.65, W * 0.42), pd = 2.65, px = power ? 1.55 : -2.067, pz = power ? -1.42 : -1.764;
-    box(M.step, px, eave + 0.10, pz, pw + 0.18, 0.16, pd + 0.18);
-    box(M.wall, px, eave + 0.48, pz, pw, 0.72, pd);
-    box(M.trim, px, eave + 0.88, pz, pw + 0.12, 0.12, pd + 0.12);
-    hipRoofAt(M.roof, M.dark, px, pz, pw + 0.40, pd + 0.40, eave + 0.94, H);
+    box(M.step, px, eave + 0.15, pz, pw + 0.18, 0.16, pd + 0.18);
+    box(M.wall, px, eave + 0.63, pz, pw, 0.80, pd);
+    box(M.trim, px, eave + 1.05, pz, pw + 0.12, 0.12, pd + 0.12);
+    hipRoofAt(M.roof, M.dark, px, pz, pw + 0.40, pd + 0.40, eave + 1.09, H);
     for (const side of [-1, 1]) {
       const z = pz + side * (pd / 2 + 0.06);
-      box(M.trim, px, eave + 0.44, z, pw - 0.28, 0.46, 0.08);
-      M.decal(M.glass, px, eave + 0.44, z + side * 0.045, pw - 0.42, 0.29, side > 0 ? '+z' : '-z');
+      box(M.trim, px, eave + 0.63, z, pw - 0.28, 0.46, 0.08);
+      M.decal(M.glass, px, eave + 0.63, z + side * 0.045, pw - 0.42, 0.29, side > 0 ? '+z' : '-z');
     }
     if (power) rooftopTank(M, -2.35, -2.45, eave + 0.12, M.accent);
     else {
@@ -293,15 +294,31 @@ export async function makeMuseum(row, { power = false, B = false } = {}) {
   }
 
   // Door, signboard, lamp and two display windows on the public front.
-  door(M, row.entrance?.x ?? 0, doorZ, '+z');
+  if (!(power && B)) door(M, row.entrance?.x ?? 0, doorZ, '+z');
   const signY = B ? 2.62 : 2.68;
-  box(M.dark, 0, signY, frontEdge - 0.18, 2.95, 0.56, 0.10);
-  cell(M.sign, 0, signY, frontEdge - 0.118, 2.78, 0.45, '+z', [0, 0, 512, 88], [512, 384]);
-  box(M.light, 0.80, 2.18, frontEdge - 0.15, 0.13, 0.18, 0.08);
-  box(M.gold, 0.80, 2.17, frontEdge - 0.105, 0.08, 0.12, 0.025);
-  for (const x of [-2.65, 2.65]) frameWindow(M, '+z', x, 1.48, 1.55, 1.25, power ? 'power' : 'mine', { awning: true });
-  if (power) powerDisplay(M, -2.65, frontEdge - 0.40, 0.82);
-  else minerDisplay(M, -2.65, frontEdge - 0.40, 0.82);
+  const fasciaZ = miningB ? frontWallZ + 0.11 : frontEdge - 0.18;
+  if (!(power && B)) {
+    box(M.dark, 0, signY, fasciaZ, 2.95, 0.56, 0.10);
+    cell(M.sign, 0, signY, fasciaZ + 0.062, 2.78, 0.45, '+z', [0, 0, 512, 88], [512, 384]);
+    box(M.light, 0.80, 2.18, fasciaZ, 0.13, 0.18, 0.08);
+    box(M.gold, 0.80, 2.17, fasciaZ + 0.045, 0.08, 0.12, 0.025);
+  }
+  if (!miningB && !(power && B)) {
+    for (const x of [-2.65, 2.65]) frameWindow(M, '+z', x, 1.48, 1.55, 1.25, power ? 'power' : 'mine', { awning: true });
+    if (power) powerDisplay(M, -2.65, frontEdge - 0.40, 0.82);
+    else minerDisplay(M, -2.65, frontEdge - 0.40, 0.82);
+  }
+
+  if (miningB) longMinerCanopy(M, D, frontWallZ);
+  if (power && B) {
+    const drumZ = frontEdge - 1.32, radius = 1.27;
+    M.cylinder(M.wall, 0, 1.36, drumZ, radius, 2.28, { seg: 20, caps: false, res: 0.35 });
+    M.cylinder(M.trim, 0, 2.51, drumZ, radius + 0.045, 0.10, { seg: 20, res: 0.2 });
+    dome(M.roof, 0, drumZ, radius + 0.045, 2.56, 0.60);
+    door(M, row.entrance.x, row.entrance.z, '+z', 0.98, 1.88);
+    box(M.dark, 0, 2.30, drumZ + radius - 0.045, 1.64, 0.42, 0.08);
+    cell(M.sign, 0, 2.30, drumZ + radius + 0.008, 1.50, 0.31, '+z', [0, 0, 512, 88], [512, 384]);
+  }
 
   // One real back service door and opaque framed glazing on all other faces.
   frameWindow(M, '-z', -2.35, 1.48, 1.15, 1.12, power ? 'power' : 'mine', { grille: true });
@@ -311,7 +328,7 @@ export async function makeMuseum(row, { power = false, B = false } = {}) {
   for (const side of [-1, 1]) for (const z of [-1.55, 1.05]) frameWindow(M, side > 0 ? '+x' : '-x', z, 1.50, 1.10, 1.15, power ? 'power' : 'mine', { grille: true });
 
   // Korean street life: attached drains, AC condenser, plants, bins and bench.
-  drain(M, W / 2 - 0.25, D / 2 - 0.26, eave - 0.04);
+  drain(M, W / 2 - 0.25, (miningB ? frontWallZ : frontEdge - 0.26) - 0.03, eave - 0.04);
   drain(M, -W / 2 + 0.25, -D / 2 + 0.26, eave - 0.04);
   ac(M, '+x', -0.65, 2.16);
   for (const x of [-3.72, 3.72]) {
@@ -327,6 +344,14 @@ export async function makeMuseum(row, { power = false, B = false } = {}) {
   box(M.accent, benchX + 1.15, 0.34, frontEdge - 0.40, 0.34, 0.58, 0.34);
   box(M.trim, benchX + 1.15, 0.65, frontEdge - 0.40, 0.36, 0.05, 0.36);
   cell(M.sign, benchX + 1.15, 0.36, frontEdge - 0.585, 0.22, 0.16, '+z', [174, 240, 156, 56], [512, 384]);
+
+  if (!B) {
+    const ventY = eave + (H - eave) * (1 - 2 * 1.65 / D) - 0.06;
+    for (const x of [-2.20, 2.20]) {
+      M.cylinder(M.metal, x, ventY + 0.14, -1.65, 0.10, 0.28, { seg: 8, res: 0.2 });
+      M.cylinder(M.dark, x, ventY + 0.30, -1.65, 0.15, 0.045, { seg: 8, res: 0.2 });
+    }
+  }
 
   return { materials, textures: [plaster, roofTex, glass, atlas, concrete], bake: { strength: 0.15, rays: 48, far: 1.2 } };
 }
