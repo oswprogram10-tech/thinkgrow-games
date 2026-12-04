@@ -127,6 +127,7 @@ function plant(x, z, scale = 1) {
   cylinder(M.pot, x, h / 2, z, r, h, { seg: 9, res: 1 });
   cylinder(M.pot, x, h - 0.017, z, r + 0.022 * scale, 0.045 * scale, { seg: 9, res: 1 });
   cylinder(M.dark, x, h + 0.005, z, r * 0.87, 0.014, { seg: 8, res: 1 });
+  box(M.lightLeaf, x, h + 0.085 * scale, z, 0.16 * scale, 0.17 * scale, 0.16 * scale);
   for (let i = 0; i < 5; i++) {
     const a = i * 2.39996, dx = Math.cos(a) * 0.09 * scale, dz = Math.sin(a) * 0.09 * scale;
     const p = roundedBox(i % 2 ? M.leaf : M.lightLeaf, x + dx, h + (0.16 + i * 0.015) * scale, z + dz,
@@ -227,6 +228,59 @@ function windowLife(components, row) {
   }
 }
 
+function windowBoxes(components) {
+  const sideWindows = components.filter((c) => c.sourceMaterial === 2 && c.color[0] > 0.3 && c.color[0] < 0.4 &&
+    c.max[1] < 3 && c.size[0] < c.size[2]).sort((a, b) => a.center[2] - b.center[2]);
+  for (const c of [sideWindows[0], sideWindows.at(-1)]) {
+    const width = c.size[2] * 0.71, y = c.min[1] - 0.17;
+    oriented(c.min[0] - 0.069, y, c.center[2], '+x', () => {
+      for (const s of [-1, 1]) {
+        box(M.roofEdge, s * width * 0.34, -0.12, 0.067, 0.035, 0.035, 0.134);
+        box(M.roofEdge, s * width * 0.34, -0.04, 0.019, 0.035, 0.18, 0.038);
+      }
+      box(M.pot, 0, 0, 0.080, width, 0.17, 0.15);
+      box(M.trim, 0, 0.074, 0.080, width + 0.035, 0.035, 0.17);
+      box(M.dark, 0, 0.095, 0.080, width - 0.045, 0.012, 0.12);
+      for (let i = -1; i <= 1; i++) {
+        const x = i * width * 0.31;
+        box(M.lightLeaf, x, 0.175, 0.08, 0.020, 0.16, 0.020);
+        box(M.leaf, x - 0.035, 0.17, 0.08, 0.10, 0.08, 0.07);
+        cylinder(i ? M.pink : M.light, x, 0.27, 0.095, 0.049, 0.038, { axis: 'z', seg: 7, res: 1 });
+      }
+    });
+  }
+}
+
+function roleFixture(main, expanded, conference) {
+  const x = expanded ? 1.60 : -2.80, z = main.max[2] + 0.17;
+  if (conference) {
+    // Three real shelves of information booklets, clear of the door and bench.
+    box(M.wood, x, 0.54, z - 0.095, 0.58, 1.08, 0.055);
+    for (const s of [-1, 1]) box(M.roofEdge, x + s * 0.24, 0.035, z, 0.07, 0.07, 0.29);
+    for (let j = 0; j < 3; j++) {
+      const y = 0.24 + j * 0.255;
+      box(M.wood, x, y, z, 0.59, 0.045, 0.24);
+      for (let i = -1; i <= 1; i++) {
+        box([M.sky, M.trim, M.pink][i + 1], x + i * 0.16, y + 0.11, z + 0.015, 0.13, 0.18, 0.025);
+        box(M.brass, x + i * 0.16, y + 0.17, z + 0.030, 0.09, 0.014, 0.008);
+      }
+      box(M.accent, x, y + 0.035, z + 0.12, 0.59, 0.06, 0.035);
+    }
+    label(5, x, 1.015, z - 0.062, 0.46, 0.11);
+  } else {
+    // A miniature design exhibit makes the exhibition entrance recognisable.
+    box(M.accent, x, 0.35, z, 0.57, 0.70, 0.28);
+    box(M.wood, x, 0.725, z, 0.65, 0.05, 0.34);
+    label(4, x, 0.45, z + 0.146, 0.43, 0.17);
+    for (let i = -1; i <= 1; i++) {
+      const h = i === 0 ? 0.28 : 0.18;
+      box([M.sky, M.pink, M.light][i + 1], x + i * 0.18, 0.75 + h / 2, z, 0.14, h, 0.15);
+      box(M.trim, x + i * 0.18, 0.75 + h + 0.017, z, 0.17, 0.034, 0.18);
+      box(M.glass, x + i * 0.18, 0.75 + h * 0.62, z + 0.079, 0.075, 0.06, 0.008);
+    }
+  }
+}
+
 function roofUtilities(main, roofParts, expanded) {
   const x = main.max[0] - 0.73, z = main.min[2] + 1.02, r = expanded ? 0.25 : 0.29;
   const points = [[x - r * 0.65, z - r * 0.65], [x + r * 0.65, z - r * 0.65],
@@ -291,20 +345,28 @@ export default async function make(row) {
       v < 0.3 ? M.canopy : M.brass;
     else mat = v > 0.9 ? M.trim : v > 0.6 ? M.brass : M.glass;
     const part = addSource(c, mat);
+    // The source's narrow darker roof strips originally lie on the main skin.
+    // Lift them along the face normal to prevent coplanar flicker.
+    if (sm === 1 && v > 0.117 && v < 0.119 && c.size[1] < 0.3) {
+      const n = part.normals.slice(0, 3);
+      transform(part, { move: n.map((v) => v * 0.006) });
+    }
     if (mat === M.roof && c.size[0] > 2) roofParts.push(part);
     if (sm === 2 && v > 0.6) emblems.push(c);
   }
   const board = nameboard(row, originalSign, expanded, conference);
   for (const c of emblems) {
-    const targetZ = board.front + (c.color[0] > 0.9 ? 0 : 0.008);
+    const targetZ = board.front + (c.color[0] > 0.9 ? 0 : -0.005);
     transform(c.part, { move: [board.emblemX - row.entrance.x, 0, targetZ - c.min[2]] });
   }
   entrance(row, porch, expanded, conference);
   awningStripes(awning);
   windowLife(components, row);
+  windowBoxes(components);
   streetDetails(row, main, porch, expanded, conference);
+  roleFixture(main, expanded, conference);
   rearDetails(main, row, expanded, conference);
   roofUtilities(main, roofParts, expanded);
   checkEnvelope(row);
-  return { materials: materials(expanded, conference), textures: await bundleArt() };
+  return { materials: materials(expanded, conference), textures: await bundleArt(), bake: { strength: 0.15 } };
 }
