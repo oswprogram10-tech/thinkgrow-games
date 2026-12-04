@@ -5,7 +5,7 @@ import { PALETTE as P, woodTexture, drawing } from '../../style.mjs';
 
 const M = { wall: 0, lining: 1, roof: 2, trim: 3, frame: 4, glass: 5, floor: 6,
   steel: 7, dark: 8, mint: 9, accent: 10, wood: 11, carton: 12, light: 13,
-  atlas: 14, pot: 15, leaf: 16, safety: 17, rubber: 18, blue: 19, red: 20, brass: 21 };
+  atlas: 14, pot: 15, leaf: 16, safety: 17, rubber: 18, blue: 19, red: 20, brass: 21, door: 22 };
 const tint = color => [...color.map(v => v / 255), 1];
 const mat = (name, color) => ({ name, color: tint(color) });
 const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
@@ -22,7 +22,7 @@ const CONFIG = {
     machine: [-4.464, .155], table: [4.092, .775], windows: [-2.76, 0, 2.76], wy: 2.84,
     signX: .45, signW: 4.60, signY: 4.22, plants: [-5.57, 5.48], binX: -2.88 },
   '058': { room: [.115375, -.145, 7, 4.5, 2.62], roof: 'gable',
-    roofBox: [.115375, 2.895, -1.315, 7.18, .75, 2.16], accent: P.clay,
+    roofBox: [.115375, 2.895, -1.315, 7.18005, .75, 2.16], accent: P.clay,
     machine: [2.502375, .3725], rack: [-2.488625, .02375, 2.325, false],
     windows: [-1.494625, .115375, 1.725375], wy: 1.74,
     signX: .42, signW: 2.75, signY: 2.31, plants: [-3.10, 3.20], binX: -.88 },
@@ -119,6 +119,14 @@ function curveY(cfg, x) {
   return cy - h / 2 + .035 + (h - .035) * Math.sqrt(Math.max(0, 1 - ((x - cx) / (w / 2)) ** 2));
 }
 
+function roofY(cfg, x, z) {
+  const [cx, cy, cz, w, h, d] = cfg.roofBox;
+  if (cfg.roof === 'curve') return curveY(cfg, x);
+  if (cfg.roof === 'gable') return 3.27 - Math.abs(z - cz) * .65 / (d / 2);
+  const t = Math.min(2.999999, Math.max(0, (x - cx + w / 2) / (w / 3))) % 1;
+  return cy - h / 2 + .035 + t * (h - .035);
+}
+
 function curvedRoof(cfg) {
   const [cx, cy, cz, w, h, d] = cfg.roofBox, steps = 24;
   for (let i = 0; i < steps; i++) {
@@ -140,7 +148,7 @@ function gableRoof(row, cfg) {
   for (const side of [-1, 1]) {
     const x = cx + side * w / 2;
     const polygon = [[x, 2.52, back], [x, 2.52, front], [x, 2.62, front], [x, 3.27, cz], [x, 2.62, back]];
-    face(M.roof, side > 0 ? polygon : polygon.reverse());
+    face(M.roof, side < 0 ? polygon : polygon.reverse());
   }
   for (const z of [back, front]) box(M.roof, cx, 2.57, z, w, .12, .09);
   const ridge = cylinder(M.roof, cx, 3.295, cz, (row.h - 3.295) / Math.cos(Math.PI / 6), w,
@@ -157,9 +165,10 @@ function sawtoothRoof(cfg) {
     // Preserve the source's three 6 cm glazed vertical faces.
     box(M.glass, x1, cy, cz, .06, h, d);
     for (const z of [cz - d / 2 + .025, cz + d / 2 - .025]) {
-      box(M.frame, x1 + .033, cy, z, .025, h - .035, .035);
+      box(M.frame, x1 + .0015, cy, z, .06, h - .035, .035);
     }
-    box(M.frame, x1 + .033, cy, cz, .025, h - .035, .025);
+    box(M.frame, x1 + .0015, cy, cz, .06, h - .035, .025);
+    for (const y of [low + .02, high - .02]) box(M.frame, x1 + .0015, y, cz, .06, .035, d - .03);
   }
 }
 
@@ -174,6 +183,12 @@ function rearWindow(cfg, x) {
   box(M.frame, x, y, wall - .147, .035, .60, .024);
   box(M.frame, x, y - .0475, wall - .147, .70, .035, .024);
   box(M.frame, x, y - .37, wall - .13, .92, .07, .19);
+  // Deep jambs connect the source's projecting frames to the wall opening.
+  // The pane, outer frame and inner reveal all have different face planes.
+  for (const side of [-1, 1]) {
+    box(M.frame, x + side * .372, y, wall + .03, .05, .68, .30);
+    box(M.frame, x, y + side * .315, wall + .03, .70, .04, .30);
+  }
   // Interior side of the frame, shelf, cartons and tools behind the glass.
   for (const side of [-1, 1]) box(M.frame, x + side * .385, y, wall + .194, .045, .73, .035);
   box(M.wood, x, y - .34, wall + .28, .76, .045, .22);
@@ -227,13 +242,17 @@ function roundMachine(x, z) {
   for (let i = 0; i < 3; i++) box(M.trim, upright, .93 + i * .085, z + .631, .27, .025, .018);
   box(M.red, upright + .12, 1.49, z + .638, .06, .06, .03);
   box(M.safety, x, .629, z + .70, 1.88, .018, .045);
+  box(M.accent, x, .55, z + .860, 1.92, .045, .014);
   for (const side of [-1, 1]) box(M.steel, x + side * .87, .63, z - .59, .09, .025, .09);
   stamp('quality', x, .32, z + .859, .48, .23);
 }
 
 function originalRack(cfg) {
   const [x, z, width, green] = cfg.rack, tall = green || width > 2.2 ? 2.79 : 2.5575;
-  for (const side of [-1, 1]) box(M.roof, x + side * width / 2, tall / 2, z, .1085, tall, .93);
+  for (const side of [-1, 1]) {
+    const px = x + side * width / 2 - (cfg.roof === 'gable' && side < 0 ? .000025 : 0);
+    box(M.roof, px, tall / 2, z, .1085, tall, .93);
+  }
   for (const y of [.28675, 1.21675, 2.14675]) {
     box(M.frame, x, y, z, width, .1085, .93);
     for (let i = 0; i < 3; i++) {
@@ -282,7 +301,7 @@ function entrance(row, cfg) {
   const frameY = .90;
   for (const side of [-1, 1]) box(M.frame, x + side * .465, frameY, z, .08, 1.62, .08);
   box(M.frame, x, 1.67, z, 1.01, .08, .08);
-  box(M.trim, x, .87, z + .045, .85, 1.50, .06);
+  box(M.door, x, .87, z + .045, .85, 1.50, .06);
   box(M.glass, x, 1.09, front - .018, .67, .89, .025);
   for (const side of [-1, 0, 1]) box(M.brass, x + side * .255, 1.09, front - .0015, .018, .89, .003);
   box(M.steel, x + .248, .87, front - .025, .035, .035, .046);
@@ -317,48 +336,53 @@ function fasciaSign(cfg) {
       top = cy - rh / 2 + .035 + t * (rh - .035) - .04;
     }
     beam(M.steel, [sx, y + .23, z - .028], [sx, top, z - .028], .025);
-    box(M.steel, sx, top, z - .041, .07, .035, .14);
+    box(M.steel, sx, top + .012, z - .041, .07, .045, .14);
   }
 }
 
 function wallServices(row, cfg) {
   const [cx, cz, w, d, h] = cfg.room, back = cz - d / 2;
-  // Small condenser on the inner back wall, with brackets and a drain.
-  const x = cx + w / 2 - .67, z = back + .37, y = .78;
-  box(M.frame, x, y, z, .76, .49, .36);
-  box(M.dark, x - .13, y, z + .188, .35, .35, .014);
-  cylinder(M.steel, x - .13, y, z + .205, .137, .018, { axis: 'z', seg: 12, res: 1 });
-  for (let i = 0; i < 4; i++) box(M.frame, x - .13, y - .11 + i * .073, z + .22, .32, .012, .012);
-  for (let i = 0; i < 4; i++) box(M.trim, x + .23, y - .12 + i * .08, z + .19, .12, .016, .014);
-  for (const side of [-1, 1]) box(M.steel, x + side * .27, y - .28, back + .34, .055, .08, .39);
-  beam(M.trim, [x + .36, y - .12, z], [x + .36, .15, z], .026);
+  // A shallow exterior condenser fits inside the original 22.5 cm sill projection.
+  // Fan and grille face the rear street; steel brackets reach into the masonry.
+  const x = cx + w / 2 - .67, z = back - .10, y = .78;
+  box(M.frame, x, y, z, .76, .49, .18);
+  box(M.dark, x - .13, y, z - .098, .35, .35, .008);
+  cylinder(M.steel, x - .13, y, z - .104, .137, .014, { axis: 'z', seg: 12, res: 1 });
+  for (let i = 0; i < 4; i++) box(M.frame, x - .13, y - .11 + i * .073, z - .114, .32, .012, .008);
+  for (let i = 0; i < 4; i++) box(M.trim, x + .23, y - .12 + i * .08, z - .098, .12, .016, .008);
+  for (const side of [-1, 1]) box(M.steel, x + side * .27, y - .28, back - .05, .055, .08, .13);
+  beam(M.trim, [x + .36, y - .12, z], [x + .36, .09, z], .026);
+  beam(M.trim, [x + .36, .09, z], [x + .44, .09, z - .07], .026);
+  const meterX = cx - w / 2 + .58;
+  box(M.trim, meterX, .96, back - .055, .30, .39, .12);
+  box(M.frame, meterX, 1.04, back - .121, .19, .17, .012);
+  stamp('number', meterX, .84, back - .122, .22, .09, '-z');
+  beam(M.trim, [meterX, 1.16, back - .019], [meterX, 1.54, back - .019], .042);
   for (const side of [-1, 1]) {
-    const px = cx + side * (w / 2 - .23), pz = back + .23;
+    const px = cx + side * (w / 2 - .208), pz = back + .21;
     cylinder(M.trim, px, h / 2, pz, .03, h - .28, { seg: 8, res: 10 });
     for (const yy of [.42, h - .30]) box(M.steel, px, yy, pz, .085, .035, .085);
   }
   // Work lights attach directly below the retained roof strip.
   for (const px of [cx - w * .21, cx + w * .21]) {
     const [, , rz] = cfg.roofBox;
-    let top;
-    if (cfg.roof === 'curve') top = curveY(cfg, px) - .05;
-    else if (cfg.roof === 'gable') top = 3.19;
-    else {
-      const bay = w / 3, t = ((px - cx + w / 2) / bay) % 1;
-      top = 2.835 + t * .715 - .05;
-    }
+    const top = Math.min(roofY(cfg, px - .35, rz), roofY(cfg, px + .35, rz)) - .14;
     box(M.steel, px, top - .025, rz, .70, .045, .18);
     box(M.light, px, top - .054, rz, .60, .016, .12);
+    for (const side of [-1, 1]) {
+      const sx = px + side * .25;
+      beam(M.steel, [sx, top - .01, rz], [sx, roofY(cfg, sx, rz) - .035, rz], .018);
+    }
   }
 }
 
 function roofVent(row, cfg) {
   const [cx, cy, cz, w, h] = cfg.roofBox;
   // A vent near an eave stays below the source ridge height.
-  let x = cx + w * .43, y, z = cz;
-  if (cfg.roof === 'curve') y = curveY(cfg, x);
-  else if (cfg.roof === 'gable') { x = cx + w * .32; z = cz + .82; y = 3.27 - .82 * .65 / 1.08; }
-  else { x = cx + w * .22; y = cy - h / 2 + .035 + .66 * (h - .035); }
+  let x = cx + w * .43, z = cz;
+  if (cfg.roof === 'gable') { x = cx + w * .32; z = cz + .82; }
+  else if (cfg.roof === 'saw') x = cx + w * .22;
+  const y = roofY(cfg, x, z);
   const height = Math.min(.17, row.h - y - .025);
   box(M.steel, x, y + height / 2 - .025, z, .40, height, .31);
   box(M.trim, x, y + height - .045, z, .46, .04, .37);
@@ -419,13 +443,17 @@ function materialSet(cfg) {
   return [
     mat('Original warm cream render', WALL), mat('Slightly lighter warm inner render', mix(WALL, P.cream, .12)),
     mat('Original blue teal roof strips', ROOF), mat('Teal painted fittings', mix(ROOF, P.teal, .42)),
-    mat('Cream frames and original uprights', mix(P.cream, P.butter, .20)), mat('Original clean green glazing', GLASS),
+    mat('Cream frames and original uprights', P.cream.map((v, i) => v * [1, .94872, .84579][i])),
+    mat('Original clean green glazing', GLASS),
     mat('Original warm concrete floor', FLOOR), mat('Brushed steel fittings', mix(P.steel, P.navy, .42)),
     mat('Dark machine recess', P.charcoal), mat('Mint enamel', P.mint), mat('Factory accent', cfg.accent),
-    { name: 'Shared oak work surfaces', texture: 1 }, mat('Kraft cartons', mix(P.sand, P.brass, .45)),
+    { name: 'Shared oak work surfaces', texture: 1 },
+    mat('Original warm kraft cartons', P.brass.map((v, i) => v * [.76214, .58523, .375][i])),
     mat('Warm work lights', P.ivory), { name: 'Korean factory name and labels', texture: 0 },
-    mat('Terracotta pots', P.clay), mat('Green foliage', P.sage), mat('Safety yellow', P.butter),
+    mat('Terracotta pots', P.clay), mat('Green foliage', P.sage.map((v, i) => v * [.60, .74, .55][i])),
+    mat('Safety yellow', P.butter),
     mat('Rubber feet', P.charcoal), mat('Factory blue enamel', P.navy), mat('Signal red', P.clay), mat('Brass handles', P.brass),
+    mat('Original deep green door', P.teal.map((v, i) => v * [.29167, .37640, .32955][i])),
   ];
 }
 
