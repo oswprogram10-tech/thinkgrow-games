@@ -15,8 +15,8 @@ const SOURCE = {
   timber: [.6172, .402, .1651, 1], bronze: [.6584, .4397, .147, 1],
 };
 const LOOKS = {
-  15: { accent: 'teal', pale: 'mint', sign: [.65, 2.12, -.192, 2.85, .38], bench: [1.35, 1.36] },
-  16: { accent: 'clay', pale: 'peach', sign: [.15, 2.32, -.145, 3.75, .38], bench: null },
+  15: { accent: 'teal', pale: 'mint', sign: [.65, 2.12, -.192, 2.85, .38], bench: [1.35, 1.36], bin: [1.9141, .905] },
+  16: { accent: 'clay', pale: 'peach', sign: [.15, 2.32, -.145, 3.75, .38], bench: [.05, 1.30], bin: [.40, .50] },
   17: { accent: 'navy', pale: 'sky', sign: [.45, 2.47, -.199, 4.45, .39], bench: [2.58, 1.55] },
   18: { accent: 'teal', pale: 'butter', sign: [-.25, 2.92, -.211, 4.15, .39], bench: [.0, 1.93] },
 };
@@ -144,6 +144,28 @@ function bin(m, x, z) {
   box(m.charcoal, x, .702, z + .03, .20, .022, .12);
   atlas(m.label, 6, x, .43, z + .164, .22, .25);
 }
+function extinguisher(m, x, z) {
+  cy(m.clay, x, .325, z, .070, .40, 'y', 8);
+  cy(m.navy, x, .54, z, .028, .055, 'y', 8);
+  box(m.steel, x + .02, .58, z, .14, .025, .055);
+  box(m.ivory, x, .33, z + .071, .076, .14, .015);
+  beam(m.charcoal, [x + .065, .55, z], [x + .105, .30, z], .020);
+}
+function stockTrolley(m, x, z) {
+  // A low cart stays clear of the original fan, table, cabinet and street bench.
+  box(m.navy, x, .33, z, .88, .075, .60);
+  for (const dx of [-.32, .32]) for (const dz of [-.21, .21]) {
+    box(m.steel, x + dx, .245, z + dz, .04, .12, .09);
+    cy(m.charcoal, x + dx, .215, z + dz, .095, .055, 'x', 8);
+  }
+  for (const dx of [-.37, .37]) box(m.teal, x + dx, .59, z - .245, .035, .52, .035);
+  box(m.steel, x, .85, z - .245, .78, .035, .035);
+  for (const dx of [-.24, .02, .27]) {
+    soft(m.steel, x + dx, .41, z + .025, .20, .085, .44, .012);
+    soft(m.brass, x + dx, .497, z + .025, .18, .085, .40, .012);
+  }
+  plate(m, 11, x, .33, z + .315, .30, .13);
+}
 function workbench(m, x, z, width = 1.25) {
   for (const dx of [-width / 2 + .08, width / 2 - .08]) for (const dz of [-.24, .24]) box(m.accent, x + dx, .52, z + dz, .055, .80, .055);
   box(m.wood, x, .93, z, width, .09, .65);
@@ -172,6 +194,12 @@ function buildingDetails(row, m, ps, n) {
   }
   for (let x = lo + 1.3; x < hi - .4; x += 1.4) box(m.sand, x, .121, (front + back) / 2, .008, .002, front - back - .36);
   for (const x of [lo + .09, hi - .09]) box(m.enamel, x, top + .008, (front + back) / 2, .18, .016, front - back);
+
+  // Attached electrical cabinet and conduit on the exposed room's right wall.
+  box(m.pale, hi - .223, 1.28, front - .65, .086, .39, .31);
+  atlas(m.label, 12, hi - .271, 1.28, front - .65, .23, .30, '-x');
+  cy(m.steel, hi - .200, (1.45 + top - .12) / 2, front - .65, .021, top - .12 - 1.45, 'y', 6);
+  for (const y of [1.62, top - .29]) box(m.accent, hi - .198, y, front - .65, .043, .028, .07);
 
   // Back-wall AC: enough setback to stay within the original window-sill bounds.
   const ax = hi - .54, az = back - .103;
@@ -242,8 +270,10 @@ function buildingDetails(row, m, ps, n) {
   for (const x of [dx - .45, dx + .45]) beam(m.accent, [x, 1.43, panel.max[2]], [x, 1.69, canopy.max[2] - .03], .035);
   box(m.enamel, dx, .076, dz + .12, 1.08, .062, .30);
   box(m.pale, dx, .112, dz + .14, .68, .010, .21);
+  for (const z of [dz + .10, dz + .17, dz + .24]) box(m.steel, dx, .119, z, .66, .004, .009);
   plant(m, Math.min(hi - .35, dx + .96), front - .18);
-  bin(m, hi - .37, front - .39);
+  extinguisher(m, dx + .64, front - .19);
+  bin(m, ...(LOOKS[n].bin || [hi - .37, front - .39]));
   if (LOOKS[n].bench) bench(m, ...LOOKS[n].bench);
   return { lo, hi, back, front, top, mid };
 }
@@ -304,6 +334,7 @@ function heat(m) {
   workbench(m, .12, -.64, 1.50);
   soft(m.pale, 1.75, .48, -.73, .56, .72, .51, .025);
   plate(m, 12, 1.75, .65, -.463, .33, .29);
+  stockTrolley(m, 1.73, .73);
 }
 function remelt(m) {
   furnace(m, 18);
