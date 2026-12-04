@@ -35,6 +35,10 @@ form), with clearly different colours and details. Read every row first.
 - Shop fronts: keep the original's full-width front canopy (depth, height, colour; on posts where the original has
   posts) and put the signboard on it or just above it as in the original. Back doors stay real doors (frame, door leaf,
   step), never a flat panel.
+- Entrance landmarks stay: a slanted slate canopy over a door stays slanted (same angle and length); a round
+  entrance drum keeps its height and its own domed roof; a front entablature on columns stays a deep portico on its
+  columns; a projecting entrance block keeps its own roof and parapet. Doors stay dark and saturated, never pale.
+- Podiums, end walls and gable ends keep a colour as clear as the original cream or clearer, never off-white or grey.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 
 Work:

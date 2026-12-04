@@ -103,23 +103,25 @@ function signboard(M, x, y, z, w, h, slot) {
   p.uvs = [0, (py + 96) / 512, 1, (py + 96) / 512, 1, py / 512, 0, py / 512];
 }
 
-function windowOn(M, x, y, z, width, height, facing = '+z', flowers = true) {
-  const F = faceAt(x, z, facing), t = 0.075;
+function windowOn(M, x, y, z, width, height, facing = '+z', flowers = true, compact = false) {
+  const F = faceAt(x, z, facing), t = compact ? 0.055 : 0.075;
+  const frameN = compact ? 0.025 : 0.062, frameD = compact ? 0.035 : 0.08;
+  const sillN = compact ? 0.02 : 0.06, sillD = compact ? 0.04 : 0.14;
   // Recessed clean panes and raised timber-like frames are separate surfaces.
-  F.box(M.glass, 0, y, 0.018, width - 2 * t, height - 2 * t, 0.018);
+  F.box(M.glass, 0, y, compact ? 0.01 : 0.018, width - 2 * t, height - 2 * t, compact ? 0.012 : 0.018);
   F.box(M.curtain, -width * 0.30, y, 0, width * 0.12, height - 0.20, 0.006);
-  for (const s of [-1, 1]) F.box(M.trim, s * (width - t) / 2, y, 0.062, t, height, 0.08);
-  for (const s of [-1, 1]) F.box(M.trim, 0, y + s * (height - t) / 2, 0.062, width, t, 0.08);
-  F.box(M.innerTrim, 0, y, 0.067, 0.045, height - 2 * t, 0.025);
-  F.box(M.innerTrim, 0, y - 0.06, 0.067, width - 2 * t, 0.035, 0.025);
-  F.box(M.stone, 0, y - height / 2 - 0.085, 0.075, width + 0.16, 0.10, 0.16);
+  for (const s of [-1, 1]) F.box(M.trim, s * (width - t) / 2, y, frameN, t, height, frameD);
+  for (const s of [-1, 1]) F.box(M.trim, 0, y + s * (height - t) / 2, frameN, width, t, frameD);
+  F.box(M.innerTrim, 0, y, compact ? 0.034 : 0.067, 0.045, height - 2 * t, compact ? 0.02 : 0.025);
+  F.box(M.innerTrim, 0, y - 0.06, compact ? 0.034 : 0.067, width - 2 * t, 0.035, compact ? 0.02 : 0.025);
+  F.box(M.stone, 0, y - height / 2 - 0.085, sillN, width + 0.16, 0.10, sillD);
   if (flowers) {
     const fy = y - height / 2 - 0.025;
-    F.box(M.pot, 0, fy, 0.15, width * 0.72, 0.12, 0.18);
-    F.box(M.soil, 0, fy + 0.064, 0.16, width * 0.66, 0.014, 0.16);
+    F.box(M.pot, 0, fy, 0.08, width * 0.72, 0.12, 0.12);
+    F.box(M.soil, 0, fy + 0.064, 0.09, width * 0.66, 0.014, 0.10);
     for (let i = -1; i <= 1; i++) {
       const px = i * width * 0.22;
-      F.box(i ? M.leaf : M.leafLight, px, fy + 0.18, 0.16, 0.065, 0.19 + (i === 0 ? 0.08 : 0), 0.06);
+      F.box(i ? M.leaf : M.leafLight, px, fy + 0.18, 0.08, 0.065, 0.19 + (i === 0 ? 0.08 : 0), 0.06);
     }
   }
 }
@@ -129,7 +131,7 @@ function entryDoor(M, row, front, height = 2.12) {
   // A's navigation point is on the outside threshold; the door remains just
   // behind it and within the measured roof edge. B entrances are recessed.
   const half = row.d / 2;
-  const z = front > half - 0.25 ? front + 0.035 : Math.max(front + 0.025, Math.min(row.entrance?.z ?? front + 0.04, half - 0.10));
+  const z = front > half - 0.30 ? front + 0.035 : Math.max(front + 0.025, Math.min(row.entrance?.z ?? front + 0.04, half - 0.10));
   const base = 0.10, top = base + height;
   box(M.trim, x, base + height / 2, z, 1.22, height + 0.13, 0.15);
   box(M.door, x, base + height / 2, z + 0.085, 1.00, height, 0.055);
@@ -197,6 +199,8 @@ function aBuilding(M, row, family, slot) {
   aCanopy(M, row, front);
   const door = entryDoor(M, row, front - 0.02);
   signboard(M, 0, 3.12, front + 0.13, 2.85, 0.43, slot);
+  if (family === 'arts') artDrums(M, row, front, false);
+  else heritagePlaque(M, door.x - 1.62, 1.55, front + 0.035);
   frontLight(M, door.x - 0.86, 2.08, front + 0.07);
   box(M.roofEdge, door.x + 0.84, 2.13, front + 0.06, 0.30, 0.24, 0.055);
   plaque(M.sign, door.x + 0.84, 2.13, front + 0.095, 0.25, 0.16, slot);
@@ -266,6 +270,29 @@ function bench(M, x, z) {
   for (const y of [0.63, 0.77]) box(M.wood, x, y, z - 0.12, 1.20, 0.09, 0.045);
 }
 
+function heritagePlaque(M, x, y, z) {
+  // A small framed exhibit tablet reads as a local-history marker beside the door.
+  box(M.roofEdge, x, y, z, 0.68, 0.92, 0.12);
+  box(M.accent, x, y, z + 0.067, 0.58, 0.82, 0.025);
+  box(M.stone, x, y + 0.07, z + 0.083, 0.48, 0.62, 0.012);
+  box(M.brass, x, y + 0.38, z + 0.095, 0.34, 0.035, 0.02);
+  box(M.roofEdge, x, y + 0.18, z + 0.10, 0.28, 0.16, 0.018);
+  for (let i = -1; i <= 1; i++) box(M.accent, x + i * 0.085, y - 0.06, z + 0.101, 0.035, 0.12, 0.018);
+  box(M.brass, x, y - 0.32, z + 0.10, 0.30, 0.025, 0.018);
+}
+
+function artDrums(M, row, front, expanded) {
+  const x = 2.02, z = expanded ? row.entrance.z - 0.45 : front + 0.058;
+  box(M.roofEdge, x, 0.12, z, 0.78, 0.12, 0.30);
+  for (let i = 0; i < 2; i++) {
+    const px = x + (i - 0.5) * 0.40, pz = z + (i ? 0.04 : -0.04);
+    cylinder(M.wood, px, 0.43, pz, 0.13, 0.46, { seg: 10, res: 8 });
+    for (const y of [0.22, 0.64]) cylinder(M.brass, px, y, pz, 0.148, 0.035, { seg: 10, res: 8 });
+    cylinder(M.stone, px, 0.667, pz, 0.12, 0.014, { seg: 10, res: 8 });
+    for (const s of [-1, 1]) box(M.trim, px + s * 0.075, 0.43, pz + 0.11, 0.018, 0.32, 0.018);
+  }
+}
+
 function streetLife(M, row, front, arts) {
   const half = row.d / 2, entryZ = Math.min(half - 0.24, Math.max(front + 0.28, row.entrance?.z ?? half - 0.3));
   const left = -row.w * 0.37, right = row.w * 0.37;
@@ -333,13 +360,14 @@ function bHeritage(M, row, slot) {
 
   const door = entryDoor(M, row, front - 0.015, 2.16);
   signboard(M, 0, 3.74, front + 0.13, 3.15, 0.52, slot);
+  heritagePlaque(M, door.x - 1.67, 1.62, front + 0.045);
   frontLight(M, door.x - 0.83, 2.10, front + 0.09);
   box(M.roofEdge, door.x + 0.83, 2.14, front + 0.07, 0.31, 0.25, 0.05);
   plaque(M.sign, door.x + 0.83, 2.14, front + 0.105, 0.26, 0.17, slot);
   for (const x of [-3.0, 3.0]) windowOn(M, x, 1.92, front + 0.008, 1.16, 1.30, '+z');
-  for (const x of [-2.8, 2.8]) windowOn(M, x, 1.96, back + 0.10, 1.20, 1.25, '-z');
-  windowOn(M, bodyW / 2 - 0.06, 1.95, centerZ + 0.95, 1.18, 1.22, '+x');
-  windowOn(M, -bodyW / 2 + 0.06, 1.95, centerZ - 0.90, 1.18, 1.22, '-x');
+  for (const x of [-2.8, 2.8]) windowOn(M, x, 1.96, back, 1.20, 1.25, '-z', false, true);
+  windowOn(M, bodyW / 2 - 0.10, 1.95, centerZ + 0.95, 1.18, 1.22, '+x');
+  windowOn(M, -bodyW / 2 + 0.10, 1.95, centerZ - 0.90, 1.18, 1.22, '-x');
   const rearDoor = faceAt(0.2, back + 0.08, '-z');
   rearDoor.box(M.trim, 0, 1.10, 0.035, 1.02, 2.04, 0.10);
   rearDoor.box(M.door, 0, 1.07, 0.095, 0.82, 1.90, 0.05);
@@ -355,8 +383,9 @@ function bHeritage(M, row, slot) {
 
 function curvedPorch(M, row, front) {
   const zc = row.entrance.z - 1.32, radius = Math.min(1.50, row.d / 2 - zc - 0.01);
-  // A low-segment cylindrical vestibule preserves the round B entry silhouette.
-  cylinder(M.wall, 0, 1.50, zc, radius, 3.00, { seg: 12, res: 0.6 });
+  // The porch wall is a faceted arc with its street-facing doorway left open,
+  // so the curved entry remains visible instead of disappearing into the hall.
+  curvedVestibule(M, zc, radius, 3.00);
   const top = 3.02, domeY = 3.36, domeR = radius;
   cylinder(M.roofEdge, 0, top, zc, domeR, 0.12, { seg: 12, res: 0.6 });
   const points = [[0, domeY, zc]];
@@ -382,13 +411,26 @@ function curvedPorch(M, row, front) {
   box(M.innerTrim, 0, 1.62, doorZ + 0.025, 0.70, 0.04, 0.025);
   box(M.brass, 0.31, 1.16, doorZ + 0.04, 0.035, 0.24, 0.04);
   box(M.stone, 0, 0.07, Math.min(row.d / 2 - 0.12, doorZ + 0.03), 1.42, 0.14, 0.22);
-  signboard(M, 0, 2.52, front + 0.06, 1.48, 0.46, 3);
+  signboard(M, 0, 2.52, row.entrance.z - 0.04, 1.48, 0.46, 3);
   frontLight(M, -0.92, 2.02, doorZ - 0.05);
+}
+
+function curvedVestibule(M, zc, radius, height) {
+  const segments = 18;
+  for (let i = 0; i < segments; i++) {
+    const a = (i / segments) * Math.PI * 2, b = ((i + 1) / segments) * Math.PI * 2;
+    const mid = (a + b) / 2;
+    if (Math.abs(mid - Math.PI / 2) < 0.55) continue;
+    const p0 = [Math.cos(a) * radius, 0, zc + Math.sin(a) * radius];
+    const p1 = [Math.cos(b) * radius, 0, zc + Math.sin(b) * radius];
+    const points = [p0, [p0[0], height, p0[2]], [p1[0], height, p1[2]], p1];
+    mesh(M.wall, points, [0, 1, 2, 0, 2, 3]);
+  }
 }
 
 function bArts(M, row, slot) {
   const W = row.w, D = row.d, halfW = W / 2, halfD = D / 2;
-  const bodyW = W - 0.18, bodyD = D - 0.28, front = bodyD / 2, back = -bodyD / 2;
+  const bodyW = W - 0.18, back = -halfD + 0.14, front = row.entrance.z - 1.15, bodyD = front - back;
   const centerZ = (front + back) / 2, wallTop = 4.12, deckY = 4.23;
   box(M.stone, 0, 0.10, centerZ, bodyW, 0.20, bodyD);
   box(M.wall, 0, (0.16 + wallTop) / 2, centerZ, bodyW, wallTop - 0.16, bodyD, { res: 1.1 });
@@ -402,11 +444,12 @@ function bArts(M, row, slot) {
   }
   roofRoom(M, row, -1.05, back + 1.95, 3.55, 2.80, deckY);
   curvedPorch(M, row, front);
+  artDrums(M, row, front, true);
   // Main elevation and eaves stay legible around the round entry pavilion.
-  for (const x of [-3.15, 3.15]) windowOn(M, x, 1.91, front + 0.006, 1.18, 1.26, '+z');
-  for (const x of [-2.95, 2.95]) windowOn(M, x, 1.94, back + 0.10, 1.20, 1.24, '-z');
-  windowOn(M, bodyW / 2 - 0.06, 1.92, -0.82, 1.18, 1.22, '+x');
-  windowOn(M, -bodyW / 2 + 0.06, 1.92, 0.72, 1.18, 1.22, '-x');
+  for (const x of [-3.15, 3.15]) windowOn(M, x, 1.91, front, 1.18, 1.26, '+z', false, true);
+  for (const x of [-2.95, 2.95]) windowOn(M, x, 1.94, back, 1.20, 1.24, '-z', false, true);
+  windowOn(M, bodyW / 2 - 0.10, 1.92, -0.82, 1.18, 1.22, '+x');
+  windowOn(M, -bodyW / 2 + 0.10, 1.92, 0.72, 1.18, 1.22, '-x');
   const rearDoor = faceAt(0, back + 0.08, '-z');
   rearDoor.box(M.trim, 0, 1.08, 0.035, 1.02, 2.00, 0.10);
   rearDoor.box(M.door, 0, 1.05, 0.095, 0.82, 1.86, 0.05);
