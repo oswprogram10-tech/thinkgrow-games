@@ -143,6 +143,18 @@ function bin(x,z) {
   box(M.trim,x,.34,z+.17,.13,.16,.01);
 }
 
+function luggage(x,z,tall=false) {
+  const h=tall?.60:.47,mat=tall?M.clay:M.accent;
+  roundedBox(mat,x,.075+h/2,z,.34,h,.23,.035,{seg:1,res:1});
+  for(const side of [-1,1]) {
+    cylinder(M.dark,x+side*.12,.045,z,.045,.045,{axis:'x',seg:8,res:1});
+    box(M.brass,x+side*.085,.075+h+.11,z-.055,.022,.22,.022);
+    box(M.trim,x+side*.095,.075+h/2,z+.122,.017,h-.10,.014);
+  }
+  box(M.dark,x,.075+h+.22,z-.055,.20,.035,.035);
+  box(M.trim,x+.06,.075+h-.08,z+.132,.07,.09,.012);
+}
+
 function airConditioner(x,y,z,rotY=0) {
   facing(rotY,x,z,()=>{
     const first=allParts().length;
@@ -167,8 +179,8 @@ export async function makeLodging(row,capsule=false) {
     {name:'Clear flat coloured render',color:linear(wall)},
     {name:'Ivory stone frames and sills',color:linear(P.cream)},
     {name:'Original mint opaque glazing',color:linear(GLASS)},
-    {name:'Slate flat roofs and hip cap',color:linear(mix(P.navy,P.charcoal,.36))},
-    {name:'Original rust canopy',color:linear(P.clay)},
+    {name:'Original slate flat roofs and hip cap',color:linear(mix(P.charcoal,P.teal,.35))},
+    {name:'Original rust canopy',color:linear(P.clay).map((v,i)=>i===3?v:v*[.80,.60,.55][i])},
     {name:'Oak posts and bench slats',texture:2},
     {name:'Lodging accent paint',color:linear(accent)},
     {name:'Warm brass door fittings',color:linear(P.brass)},
@@ -233,6 +245,7 @@ export async function makeLodging(row,capsule=false) {
     smallWindow(-W*.26,1.40,1.06,.75,capsule);
     smallWindow(W*.25,1.40,1.0,.75,capsule,1);
     sticker(-.98,1.98,.06,.42,.14,[capsule?256:128,130,128,42]);
+    box(M.accent,-.98,1.98,.025,.46,.18,.05);
     box(M.accent,W*.39,1.38,.025,.46,.72,.05);
     sticker(W*.39,1.38,.054,.41,.65,[capsule?128:0,176,128,78]);
     box(M.wood,.97,.88,.03,.40,.50,.06);
@@ -242,6 +255,16 @@ export async function makeLodging(row,capsule=false) {
   plant(W*.29,front+.56,1);
   plant(-W*.42,front+.20,0);
   bin(W*.41,front+.21);
+  if(capsule) {
+    // A night-service plaque touches the side wall, clear of the side window.
+    facing(90,W/2-.25,.85,()=>{
+      box(M.accent,0,1.94,.045,.57,.48,.09);
+      sticker(0,1.94,.094,.52,.43,[128,176,128,78]);
+    });
+  } else {
+    luggage(.97,front+.67,false);
+    if(big)luggage(1.40,front+.67,true);
+  }
 
   // Real rear service door, two narrow windows, light and a labelled recycling bin.
   facing(180,W*.21,rear,()=>{
@@ -269,6 +292,11 @@ export async function makeLodging(row,capsule=false) {
     cylinder(M.metal,x,1.26,-D/2+.20,.035,2.48,{seg:8,res:3});
     for(const y of [.45,1.50,2.38])box(M.metal,x,y,-D/2+.235,.11,.04,.06);
   }
+  for(const side of [-1,1]) {
+    const x=tx+side*(tw/2+.035),z=tz-td/2+.075;
+    cylinder(M.metal,x,(top+2.62)/2,z,.025,top-2.62,{seg:8,res:3});
+    for(const y of [3.02,top-.20])box(M.metal,x-side*.022,y,z,.05,.035,.09);
+  }
   // Top vent below the original parapet silhouette (no increased A height).
   box(M.metal,tx+tw*.32,top+.15,tz-td*.22,.39,.17,.34);
   box(M.roof,tx+tw*.32,top+.245,tz-td*.22,.48,.04,.42);
@@ -283,13 +311,14 @@ export async function makeLodging(row,capsule=false) {
       box(M.wood,0,10.68,.08,.49,1.0,.025);
       box(M.brass,.15,10.70,.104,.08,.025,.025);
     });
+    facing(180,rx,rz-rd/2,()=>smallWindow(0,10.76,.68,.37,false,1));
     // A small rooftop tank fits beside, not above, the hipped roof room.
     const ax=tx+tw/2-.43,az=tz-td*.18;
     cylinder(M.metal,ax,10.42,az,.29,.72,{seg:10,res:1});
     for(const y of [10.13,10.70])cylinder(M.trim,ax,y,az,.305,.035,{seg:10,res:1});
     cylinder(M.roof,ax,10.80,az,.09,.10,{seg:8,res:1});
     // The exposed podium shoulder distinguishes the B tower offset.
-    airConditioner(W/2-.26,1.02,-1.25,90);
+    airConditioner(W/2-.26,1.02,-1.90,90);
   }
   return { materials, textures:await textures(), bake:{strength:.15} };
 }

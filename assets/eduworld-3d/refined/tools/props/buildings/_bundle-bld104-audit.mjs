@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 export const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/bld104';
 export const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -95,16 +97,43 @@ export function pieces(data) {
   }
   return out;
 }
-function audit(original) {
+function triangles(parts) {
+  const keys=new Map();
+  for(const p of parts) for(let i=0;i<p.indices.length;i+=3) {
+    const key=p.indices.slice(i,i+3).map(v=>p.positions.slice(v*3,v*3+3).map(x=>x.toFixed(5)).join(',')).sort().join('|');
+    keys.set(key,(keys.get(key)||0)+1);
+  }
+  return keys;
+}
+async function audit(original) {
   let failed = false;
+  let sharedTextureHashes=null;
   for (const row of rows()) {
     const data = glb(original ? `${ORIGINALS}/${row.short}.glb` : `${REFINED}/${row.path.split('/').pop()}`);
     const parts = worldParts(data);
     const min = [0,1,2].map(k => Math.min(...parts.map(p => p.box.min[k]))), max = [0,1,2].map(k => Math.max(...parts.map(p => p.box.max[k])));
     const points = data.json.meshes.flatMap(m => m.primitives).reduce((n, p) => n + data.json.accessors[p.attributes.POSITION].count, 0);
     const dims = [max[0]-min[0],max[2]-min[2],max[1]-min[1]];
-    const ok = points <= 10000 && data.bytes <= 450*1024 && (data.json.textures?.length || 0) <= 6 && dims.every((v,i) => Math.abs(v-[row.w,row.d,row.h][i]) < 0.0001) && Math.abs(min[1]) < 0.0001 && Math.abs(min[0]+max[0]) < 0.0001 && Math.abs(min[2]+max[2]) < 0.0001;
-    console.log(JSON.stringify({ short: row.short, KB: +(data.bytes/1024).toFixed(1), points, textures: data.json.textures?.length || 0, min, max, size: dims.map(x => +x.toFixed(5)), ok: original ? undefined : ok }));
+    let preservation=null,textureChecks=null;
+    if(!original) {
+      const source=worldParts(glb(`${ORIGINALS}/${row.short}.glb`)), wanted=triangles(source),found=triangles(parts);
+      const missing=[...wanted].reduce((sum,[key,n])=>sum+Math.max(0,n-(found.get(key)||0)),0);
+      const sourceGlass=source.flatMap(p=>p.sourceColors?[p.sourceColors.slice(0,4)]:[]).find(c=>Math.abs(c[0]-0.3467)<0.001)
+        ||pieces(glb(`${ORIGINALS}/${row.short}.glb`)).find(p=>Math.abs(p.sourceColor[0]-0.3467)<0.001)?.sourceColor;
+      const glass=data.json.materials.find(m=>m.name==='Original clean jade opaque glazing');
+      const glassColor=glass?.pbrMetallicRoughness?.baseColorFactor;
+      preservation={missingOriginalTriangles:missing,originalGlassColor:!!sourceGlass&&!!glassColor&&glassColor.every((v,i)=>Math.abs(v-sourceGlass[i])<0.00001)};
+      const images=[];
+      for(const image of data.json.images||[]) {
+        const view=data.json.bufferViews[image.bufferView],bytes=data.bin.subarray(view.byteOffset||0,(view.byteOffset||0)+view.byteLength);
+        const meta=await sharp(bytes).metadata();
+        images.push({width:meta.width,height:meta.height,hash:createHash('sha256').update(bytes).digest('hex')});
+      }
+      const hashes=images.map(i=>i.hash);sharedTextureHashes??=hashes;
+      textureChecks={dimensions:images.map(i=>[i.width,i.height]),sharedAcrossBundle:hashes.every((v,i)=>v===sharedTextureHashes[i]),withinResolution:images.every(i=>i.width<=256&&i.height<=256||i.width<=512&&i.height<=256)};
+    }
+    const ok = points <= 10000 && data.bytes <= 450*1024 && (data.json.textures?.length || 0) <= 6 && dims.every((v,i) => Math.abs(v-[row.w,row.d,row.h][i]) < 0.0001) && Math.abs(min[1]) < 0.0001 && Math.abs(min[0]+max[0]) < 0.0001 && Math.abs(min[2]+max[2]) < 0.0001 && (original||preservation.missingOriginalTriangles===0&&preservation.originalGlassColor&&textureChecks.sharedAcrossBundle&&textureChecks.withinResolution);
+    console.log(JSON.stringify({ short: row.short, KB: +(data.bytes/1024).toFixed(1), points, textures: data.json.textures?.length || 0, min, max, size: dims.map(x => +x.toFixed(5)),...(original?{}:{preservation,textureChecks,ok}) }));
     if (!original && !ok) failed = true;
     if (original) {
       console.log('MATERIALS', JSON.stringify(data.json.materials));
@@ -125,4 +154,4 @@ function audit(original) {
   }
   if (failed) process.exitCode = 1;
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) audit(process.argv.includes('--original'));
+if (process.argv[1] === fileURLToPath(import.meta.url)) await audit(process.argv.includes('--original'));
