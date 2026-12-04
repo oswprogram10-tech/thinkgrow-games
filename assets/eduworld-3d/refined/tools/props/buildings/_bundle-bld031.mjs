@@ -10,6 +10,11 @@ const M = {
   navy: 21, white: 22, lilac: 23,
 };
 const tint = (c, k = 1) => [...c.map(v => v * k / 255), 1];
+// Palette RGB values are sRGB. Use linear factors for the original's stronger
+// blue-green metalwork and amber cartons, rather than whitening those colours.
+const linear = c => c.map(v => { const s=v/255; return s<=.04045?s/12.92:((s+.055)/1.055)**2.4; });
+const linearTint = (c,k=1) => [...linear(c).map(v=>v*k),1];
+const roofColour = [...linear(P.teal).map((v,i)=>(v*.8+linear(P.navy)[i]*.2)*.86),1];
 const soft = { seg: 1, res: 20 };
 const TILES = {
   hazard: [0, 0, 128, 32], parcel: [128, 0, 128, 64], screen: [0, 32, 128, 64],
@@ -90,9 +95,9 @@ async function finish(row, type) {
     materials: [
       { name: 'Butter render, flat', color: tint(P.butter,.94) },
       { name: 'Ivory room lining', color: tint(P.ivory,.95) },
-      { name: 'Teal standing-seam roof', color: tint(P.teal,.64) },
+      { name: 'Teal standing-seam roof', color: roofColour },
       { name: 'Warm enamel trim', color: tint(P.cream) },
-      { name: 'Teal steel frames', color: tint(P.teal,.69) },
+      { name: 'Teal steel frames', color: linearTint(P.teal,.90) },
       { name: 'Original clean mint glazing', color: [.347,.624,.558,1] },
       { name: 'Warm concrete apron', texture: 0 },
       { name: 'Matte steel', color: tint(P.steel,.65) },
@@ -100,10 +105,10 @@ async function finish(row, type) {
       { name: 'Mint powder coat', color: tint(P.mint,.91) },
       { name: 'Peach powder coat', color: tint(P.peach,.93) },
       { name: 'Shared oak timber', texture: 1 },
-      { name: 'Kraft cartons', color: tint(WOODS.oak.base,.87) },
+      { name: 'Kraft cartons', color: linearTint(P.brass,.96) },
       { name: 'Packing tape and safety yellow', color: tint(P.butter) },
       { name: 'Potting earth', color: tint(WOODS.walnut.base,.38) },
-      { name: 'Neighbourhood planting', color: tint(P.sage,.66) },
+      { name: 'Neighbourhood planting', color: linearTint(P.sage,.90) },
       { name: 'Warm lamp diffuser', color: tint(P.ivory) },
       { name: 'Shared factory labels atlas', texture: 2 },
       { name: row.name + ' Korean sign', texture: 3 },
@@ -179,13 +184,17 @@ function room(row, c) {
   for (const x of [ax-.27,ax+.27]) box(M.steel,x,.66,rear-.085,.045,.05,.22);
   rod(M.trim,[ax+.34,.70,rear-.045],[ax+.34,.20,rear-.045],.022);
   // Low roof vents and suspended lights do not raise the catalog height.
-  for (const x of [c.cx-1,c.cx+1.25]) {
+  for (const x of [left+1,right-1]) {
     box(M.steel,x,c.top-.25,rear-.055,.48,.20,.08);
     for(let i=0;i<3;i++) box(M.frame,x,c.top-.31+i*.055,rear-.102,.40,.016,.018);
+  }
+  for (const x of [c.cx-1,c.cx+1.25]) {
     const ceiling=roofUnderside(c,x);
     box(M.steel,x,ceiling-.0275,rear+.75,.62,.055,.22);
     box(M.light,x,ceiling-.0675,rear+.75,.54,.025,.17);
   }
+  box(M.frame,c.cx,c.top-.24,rear-.03,3.08,.36,.07);
+  decal(M.sign,c.cx,c.top-.24,rear-.069,3,.31,'-z');
 }
 
 function portal(row,c,type) {
@@ -251,7 +260,7 @@ function rack(x,z,width=2.17,height=2.5575,kind='boxes') {
       box(M.glass,px,py,pz,.5115,.558,.0543);
       for(const s of [-1,1]) {
         decal(M.trim,px+s*.245,py,pz+.031,.021,.558,'+z');
-        decal(M.trim,px,py+s*.269,pz+.031,.5115,.020,'+z');
+        decal(M.trim,px,py+s*.269,pz+.031,.469,.020,'+z');
       }
       decal(M.trim,px,py,pz+.034,.012,.52,'+z');
     }
@@ -323,7 +332,10 @@ function gantry(x,z) {
 }
 
 function battery(c) {
-  box(M.roof,.2571,2.80,-1.86515,8.78,.16,2.016);
+  // Ten separate roof sheets retain the flat roof's exact height and thickness.
+  box(M.frame,.2571,2.72,-1.86515,8.78,.020,2.016);
+  const pw=(8.78-.008*9)/10;
+  for(let i=0;i<10;i++) box(M.roof,.2571-4.39+pw/2+i*(pw+.008),2.80,-1.86515,pw,.16,2.016);
   box(M.trim,.2571,2.705,-.86215,8.78,.035,.035);
   // Original roller conveyor on the left, assembly bench on the right.
   for(const x of [-4.3061,-1.5781]) box(M.frame,x,.56375,-.61565,.1395,.8875,.992);
@@ -360,7 +372,7 @@ function solar(c) {
     box(M.glass,x1,2.875,-1.6716,.06,.75,2.304);
     box(M.trim,x1-.004,3.23,-1.6716,.068,.035,2.304);
     for(const z of [-2.77,-1.67,-.57]) box(M.trim,x1+.021,2.875,z,.015,.75,.025);
-    slope(M.trim,x0,2.50,x1,3.25,-.540,-.510,.055);
+    slope(M.trim,x0,2.50,x1,3.25,-.5196,-.5076,.055);
   }
   gantry(-3.88375,-.2436);
   // Laminator platen and one module sit in the original left gantry.
@@ -373,6 +385,7 @@ function solar(c) {
 
 function press(c) {
   box(M.roof,.018375,3.995,-1.653,9.18,.15,2.784);
+  for(const x of [-3.7,-2.75,2.8,3.7]) box(M.frame,x,4.076,-1.653,.014,.012,2.75);
   box(M.glass,.018375,4.295,-1.653,4.05,.45,2.088);
   box(M.trim,.018375,4.58,-1.653,4.50,.12,2.3664);
   for(const x of [-1.65,-.55,.55,1.65]) box(M.trim,x,4.295,-.597,.035,.45,.035);
@@ -394,7 +407,7 @@ function paint(c) {
     const a=i*Math.PI/12,b=(i+1)*Math.PI/12;
     const x0=-5*Math.cos(a),x1=-5*Math.cos(b),y0=3+.75*Math.sin(a),y1=3+.75*Math.sin(b);
     slope(M.roof,x0,y0,x1,y1,-2.495,-.239,.065);
-    slope(M.trim,x0,y0,x1,y1,-.252,-.226,.065);
+    slope(M.trim,x0,y0,x1,y1,-.239,-.226,.065);
   }
   for(const x of [-3,2.2]) {
     cylinder(M.trim,x,3.92,-1.461,.18,1.27,{seg:12,res:20});

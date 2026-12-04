@@ -1,4 +1,4 @@
-import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE } from '../../style.mjs';
 import { bundleTextures } from './_bundle-bld029-art.mjs';
 
@@ -121,11 +121,11 @@ function entrance(row, c, kind) {
     B(M.steel, x + dx, 1.635, wallZ + 0.04, 0.055, 0.13, 0.22);
     B(M.steel, x + dx, 1.905, wallZ + 0.15, 0.035, 0.21, 0.035);
   }
-  sign(kind, x, 1.985, wallZ + 0.34, 2.35, 0.32);
+  sign(kind, x, 2.04, wallZ + 0.34, 2.55, 0.4);
   B(M.dark, x + 0.46, 1.32, wallZ + 0.04, 0.1, 0.24, 0.06);
   B(M.light, x + 0.46, 1.33, wallZ + 0.076, 0.075, 0.17, 0.012);
-  B(M.roof, x - 0.44, 1.27, wallZ + 0.056, 0.21, 0.2, 0.03);
-  atlas(kind - 41, x - 0.44, 1.27, wallZ + 0.074, 0.19, 0.18);
+  B(M.roof, x - 0.44, 1.27, wallZ + 0.054, 0.21, 0.2, 0.03);
+  atlas(kind - 41, x - 0.44, 1.27, wallZ + 0.072, 0.19, 0.18);
 }
 
 function monitor(x, y, z, w = 0.65, h = 0.42) {
@@ -155,15 +155,15 @@ function hood(x, z, kind) {
   B(M.dark, x, 1.736, z - 0.3875, 1.085, 0.93, 0.093);
   monitor(x, 1.8, z - 0.326, 0.83, 0.5);
   B(M.light, x, 2.765, z + 0.45, 1.8, 0.04, 0.14);
-  B(M.steel, x, 1.303, z + 0.9, 0.57, 0.07, 0.16);
+  B(M.steel, x, 1.287, z + 0.48, 0.57, 0.07, 0.16);
   for (const dx of [-1.245, 1.245]) {
     B(M.trim, x + dx, 1.45, z + 1.06, 0.036, 2.59, 0.04);
   }
   jars(x, z);
-  atlas(5, x - 0.91, 2.3, z + 1.093, 0.29, 0.33);
+  atlas(5, x - 0.91, 2.945, z + 1.093, 0.25, 0.24);
   atlas(14, x + 0.81, 2.945, z + 1.09, 0.49, 0.23);
-  for (const [dy, m] of [[2.54, M.mint], [2.41, M.light], [2.28, M.clay]]) {
-    C(m, x + 1.16, dy, z + 1.108, 0.045, 0.04, 'z');
+  for (const [dy, m] of [[3.03, M.mint], [2.945, M.light], [2.86, M.clay]]) {
+    C(m, x + 1.2, dy, z + 1.105, 0.03, 0.04, 'z');
   }
 }
 
@@ -182,7 +182,7 @@ function inspection(x, z, wafer = false) {
     B(M.trim, x + dx, 0.65, z + 0.299, 0.46, 0.91, 0.024);
     B(M.steel, x + dx, 0.97, z + 0.32, 0.19, 0.025, 0.025);
   }
-  B(M.dark, x - 0.28, 1.32, z - 0.14, 0.035, 0.16, 0.035);
+  B(M.dark, x - 0.28, 1.325, z - 0.14, 0.035, 0.17, 0.035);
   monitor(x - 0.28, 1.57, z - 0.14, 0.48, 0.33);
   if (wafer) {
     C(M.steel, x + 0.21, 1.263, z + 0.09, 0.235, 0.025, 'y', 12);
@@ -195,7 +195,7 @@ function inspection(x, z, wafer = false) {
   B(M.roof, x + 0.42, 1.52, z - 0.2, 0.035, 0.56, 0.035);
   B(M.roof, x + 0.29, 1.79, z - 0.04, 0.29, 0.035, 0.35);
   B(M.light, x + 0.17, 1.76, z + 0.13, 0.24, 0.05, 0.15);
-  atlas(11, x, 0.56, z + 0.318, 0.21, 0.2);
+  atlas(11, x - 0.26, 0.56, z + 0.318, 0.21, 0.2);
   // Four-legged chair with its feet on the 120 mm floor slab.
   for (const dx of [-0.14, 0.14]) for (const dz of [-0.13, 0.13]) B(M.roof, x + dx, 0.34, z + 0.79 + dz, 0.035, 0.44, 0.035);
   soft(M.accent, x, 0.58, z + 0.79, 0.39, 0.07, 0.36, 0.02);
@@ -228,6 +228,7 @@ function conveyor(x, z, width) {
   for (const dx of [-(width * 0.4), width * 0.4]) B(M.roof, x + dx, 0.50375, z, 0.1395, 1.0075, 0.992);
   B(M.roof, x, 1.1005, z, width, 0.186, 0.961);
   for (let i = 0; i < 7; i++) B(M.trim, x - width * 0.43 + width * 0.86 * i / 6, 1.23225, z, 0.155, 0.0465, 0.93);
+  for (const dz of [-0.435, 0.435]) B(M.steel, x, 1.205, z + dz, width, 0.035, 0.03);
   for (const dz of [-0.44, 0.44]) B(M.steel, x, 1.273, z + dz, width, 0.035, 0.025);
 }
 
@@ -304,7 +305,7 @@ function bin(x, z) {
 function service(c, kind) {
   const right = c.cx + c.w / 2, back = c.z - c.d / 2;
   // Roof gutter, connected downpipe and its wall clips, entirely inside the catalog footprint.
-  B(M.steel, right - 0.08, c.top - 0.025, c.z - 0.3, 0.08, 0.08, c.d - 0.8);
+  B(M.steel, right - 0.215, c.top - 0.025, c.z - 0.3, 0.08, 0.08, c.d - 0.8);
   const px = right - 0.23, pz = c.z - c.d / 2 + 0.37;
   C(M.steel, px, (c.top + 0.14) / 2, pz, 0.037, c.top - 0.14);
   B(M.steel, right - 0.145, c.top - 0.1, pz, 0.19, 0.06, 0.075);
@@ -317,13 +318,13 @@ function service(c, kind) {
   for (const dz of [-0.25, 0.25]) B(M.roof, ax + 0.07, 1.37, az + dz, 0.5, 0.06, 0.06);
   B(M.trim, right - 0.195, 1.7, az + 0.47, 0.035, 0.4, 0.05);
   // Interior noticeboard and clock on the back wall, away from the glazing.
-  B(M.wood, c.cx + c.w * 0.34, 1.63, back + 0.195, 0.65, 0.61, 0.025);
+  B(M.wood, c.cx + c.w * 0.34, 1.63, back + 0.19, 0.65, 0.61, 0.025);
   atlas(12, c.cx + c.w * 0.34, 1.63, back + 0.212, 0.55, 0.5);
   const bz = c.z + c.d / 2 - 0.51;
   if (kind === 41) {
     bench(0.6, bz, 1.35); bin(3.64, bz); plant(-1.3, bz, 0.8); plant(2.8, bz, 0.85);
   } else if (kind === 42) {
-    bench(-2.25, 0.65, 1.25); bin(-3.04, 0.7); plant(-1.48, 1.42, 0.8);
+    bench(-2.25, 0.65, 1.25); bin(-3.08, 0.7); plant(-1.48, 1.42, 0.8);
   } else if (kind === 43) {
     bench(3.94, 1.82, 1.2); bin(4.98, 1.92); plant(-4.9, 1.9, 0.9); plant(3.24, 0.25, 0.85);
   } else {
@@ -358,6 +359,7 @@ export default async function make(row, kind) {
     for (const x of [-1.86, 0, 1.86]) {
       B(M.glass, x, 2.2475, 1.933, 1.24, 1.705, 0.1085);
       B(M.roof, x, 1.302, 1.933, 1.395, 0.124, 0.31);
+      for (const dx of [-0.4, 0.4]) B(M.steel, x + dx, 1.38, 1.933, 0.035, 0.085, 0.06);
       for (const dx of [-0.6, 0.6]) B(M.trim, x + dx, 2.2475, 1.997, 0.04, 1.705, 0.018);
       for (const y of [1.415, 3.08]) B(M.trim, x, y, 1.997, 1.16, 0.04, 0.018);
       atlas(11, x, 1.3, 2.093, 0.31, 0.1);

@@ -132,6 +132,12 @@ function entry(row, n, { originals, b }) {
   box(M.roof, x + 0.385, 1.51, front + 0.102, 0.22, 0.16, 0.035);
   label(M.ui, UI.number(n), x + 0.385, 1.51, front + 0.125, 0.20, 0.145);
   plant(x + 0.93, front - 0.23, 0.12, 0.84);
+  // A floor-standing workshop extinguisher beside the entrance, with its handle and hose.
+  cyl(M.pot, x + 0.62, 0.29, front + 0.04, 0.065, 0.34, 'y', 10);
+  cyl(M.brass, x + 0.62, 0.48, front + 0.04, 0.023, 0.05, 'y', 8);
+  box(M.dark, x + 0.64, 0.515, front + 0.04, 0.105, 0.025, 0.035);
+  box(M.dark, x + 0.69, 0.37, front + 0.04, 0.018, 0.28, 0.024);
+  label(M.ui, UI.stop, x + 0.62, 0.30, front + 0.110, 0.075, 0.095);
 }
 
 function services(row, n, look, data) {
@@ -144,6 +150,11 @@ function services(row, n, look, data) {
   for (const y of [0.45, bodyH - 0.30]) box(M.brass, px, y, back - 0.028, 0.10, 0.04, 0.08);
   box(M.accent, px, bodyH - 0.045, back + 0.015, 0.07, 0.075, 0.18);
   box(M.accent, px, 0.17, back - 0.10, 0.07, 0.07, 0.14);
+  if (n !== 56) {
+    // A folded gutter connects directly to the pipe without changing the roof silhouette.
+    box(M.roof, 0, bodyH - 0.055, back - 0.06, right - left - 0.20, 0.025, 0.13);
+    box(M.accent, 0, bodyH - 0.005, back - 0.12, right - left - 0.20, 0.10, 0.025);
+  }
   const ax = right - 0.62, ay = 0.69;
   for (const dx of [-0.22, 0.22]) box(M.roof, ax + dx, ay - 0.255, back - 0.085, 0.045, 0.06, 0.19);
   soft(M.trim, ax, ay, back - 0.09, 0.70, 0.46, 0.18);
@@ -178,6 +189,10 @@ function services(row, n, look, data) {
     if (n === 56) box(M.roof, sx + dx, 4.005, sz - 0.065, 0.04, 0.24, 0.15);
     else box(M.roof, sx + dx, sy + sh * 0.30, sz - 0.065, 0.04, 0.19, 0.15);
   }
+  // A smaller nameboard on the street-facing rear wall sits above the three original windows.
+  const rearW = n === 54 ? 2.90 : 3.35;
+  soft(M.roof, 0, bodyH - 0.48, back - 0.0325, rearW + 0.07, 0.40, 0.065, 0.012);
+  label(M.sign, [0, (n - 53) / 4, 1, (n - 52) / 4], 0, bodyH - 0.48, back - 0.071, rearW, 0.35, '-z');
   box(M.trim, 0.1, 1.12, back + 0.198, 0.66, 0.36, 0.028);
   label(M.ui, UI.safe, 0.1, 1.12, back + 0.218, 0.62, 0.31);
   // A roofline extractor is mounted through the rear wall, below the catalog height.
@@ -227,7 +242,7 @@ function press(look) {
 }
 
 function racks(data) {
-  for (const p of data.originals.filter(p => p.material === M.wood && p.sourceMaterial === 0)) {
+  for (const p of data.originals.filter(p => p.material === M.wood && p.sourceMaterial === 0 && p.box.max[1] - p.box.min[1] > 0.4)) {
     const q = p.box, x = (q.min[0] + q.max[0]) / 2, y = (q.min[1] + q.max[1]) / 2;
     // Each source crate stays separate; tape, corner seams and labels give it scale.
     for (const dx of [-0.18, 0.18]) box(M.brass, x + dx, y, q.max[2] + 0.008, 0.021, q.max[1] - q.min[1] - 0.025, 0.012);
@@ -239,6 +254,42 @@ function racks(data) {
     const x = rack.box.min[0], z = rack.box.max[2];
     box(M.trim, x - 0.025, 1.32, z + 0.028, 0.18, 0.28, 0.04);
     label(M.ui, UI.parts, x - 0.025, 1.32, z + 0.054, 0.16, 0.25);
+  }
+}
+
+function workstation(row, n, look, { b }) {
+  const x = n === 53 ? 0.25 : n === 54 ? 0.55 : n === 55 ? 0.10 : 0.10;
+  const z = b.min[2] + 0.78, width = n === 54 ? 1.0 : 1.16;
+  for (const dx of [-width * 0.40, width * 0.40]) for (const dz of [-0.20, 0.20])
+    box(M.roof, x + dx, 0.495, z + dz, 0.045, 0.75, 0.045);
+  soft(M.wood, x, 0.90, z, width, 0.06, 0.54, 0.015);
+  box(M.steel, x + 0.05, 0.944, z - 0.09, 0.31, 0.025, 0.20);
+  box(M.roof, x + 0.05, 1.045, z - 0.11, 0.045, 0.18, 0.045);
+  soft(M.roof, x + 0.05, 1.25, z - 0.11, 0.56, 0.36, 0.05, 0.012);
+  label(M.ui, UI.screen, x + 0.05, 1.25, z - 0.078, 0.49, 0.29);
+  soft(M.trim, x + 0.03, 0.945, z + 0.15, 0.38, 0.028, 0.12, 0.006);
+  for (let i = 0; i < 3; i++) box(M.roof, x + 0.03, 0.962, z + 0.115 + i * 0.033, 0.31, 0.005, 0.008);
+  box(M.trim, x - 0.37, 0.938, z + 0.08, 0.20, 0.014, 0.27);
+  label(M.ui, UI.check, x - 0.37, 0.949, z + 0.08, 0.18, 0.24, 'up');
+  cyl(M.peach, x + width * 0.37, 0.99, z - 0.12, 0.045, 0.12, 'y', 8);
+  // A chair facing the monitor, with all four legs on the retained slab.
+  for (const dx of [-0.15, 0.15]) for (const dz of [-0.15, 0.15])
+    box(M.roof, x + dx, 0.32, z + 0.61 + dz, 0.035, 0.40, 0.035);
+  soft(M.accent, x, 0.54, z + 0.61, 0.41, 0.05, 0.41, 0.02);
+  for (const dx of [-0.16, 0.16]) box(M.roof, x + dx, 0.72, z + 0.80, 0.03, 0.40, 0.035);
+  soft(M.accent, x, 0.86, z + 0.81, 0.40, 0.19, 0.045, 0.015);
+  // Painted floor guides and a rear-wall electrical conduit are flat, quiet details.
+  if (look.press) {
+    const [px, pz] = look.press;
+    decal(M.butter, px - 0.465, 0.125, pz + 1.04, 2.0, 0.045, 'up');
+    for (const dx of [-0.96, 0.96]) decal(M.butter, px - 0.465 + dx, 0.125, pz + 1.16, 0.045, 0.26, 'up');
+  }
+  const y = n === 53 ? 2.40 : n === 54 ? 2.78 : n === 55 ? 3.20 : 2.90;
+  box(M.accent, 0, y, b.min[2] + 0.198, row.w * 0.68, 0.028, 0.028);
+  for (const dx of [-row.w * 0.29, row.w * 0.29]) {
+    box(M.trim, dx, y - 0.13, b.min[2] + 0.202, 0.14, 0.20, 0.04);
+    box(M.accent, dx, y - 0.022, b.min[2] + 0.203, 0.035, 0.08, 0.035);
+    for (const yy of [y - 0.18, y - 0.10]) cyl(M.dark, dx, yy, b.min[2] + 0.227, 0.017, 0.008, 'z', 8);
   }
 }
 
@@ -283,7 +334,9 @@ function tractor() {
   cyl(M.dark, x + 0.63, 1.47, z - 0.18, 0.047, 0.65, 'y', 8);
   box(M.roof, x + 1.025, 0.91, z, 0.032, 0.37, 0.51);
   for (let i = 0; i < 6; i++) box(M.steel, x + 1.048, 0.91, z - 0.20 + i * 0.08, 0.02, 0.31, 0.026);
-  for (const dz of [-0.23, 0.23]) cyl(M.trim, x + 1.075, 1.13, z + dz, 0.068, 0.03, 'x', 8);
+  for (const dz of [-0.23, 0.23]) cyl(M.trim, x + 1.060, 1.13, z + dz, 0.068, 0.06, 'x', 8);
+  bar(M.roof, [x - 0.14, 0.79, z], [x + 0.03, 1.22, z], 0.035);
+  cyl(M.dark, x + 0.03, 1.23, z, 0.115, 0.025, 'x', 10);
   box(M.steel, x - 0.38, 0.59, z + 0.42, 0.30, 0.06, 0.24);
   label(M.ui, UI.check, x + 0.45, 0.94, z + 0.341, 0.25, 0.18);
 }
@@ -309,6 +362,11 @@ function construction() {
 function rail() {
   // Existing sleepers, full-thickness rails and the little inspection cabinet stay in place.
   const x = -5.022, z = 0.05375;
+  for (const dx of [-0.589, 0.589]) {
+    for (const zz of [-1.65125, -0.51458, 0.62208, 1.75875])
+      cyl(M.steel, x + dx + 0.095, 0.20, zz, 0.030, 0.028, 'y', 8);
+    box(M.pot, x + dx, 0.417, z + 1.77, 0.15, 0.15, 0.12);
+  }
   for (const dz of [-0.62, 0.62]) {
     cyl(M.steel, x, 0.56, z + dz, 0.065, 1.30, 'x', 12);
     for (const dx of [-0.59, 0.59]) cyl(M.dark, x + dx, 0.56, z + dz, 0.22, 0.13, 'x', 10);
@@ -338,7 +396,7 @@ export default async function make(row) {
   if (!look) throw Error('Not in bundle bld032: ' + row.short);
   const materials = [
     { name: 'Warm flat render', color: linear(look.wall) }, { name: 'Lighter interior render', color: linear(P.ivory) },
-    { name: 'Cream window and door frames', color: linear(P.ivory) }, { name: 'Teal roof and equipment frames', color: linear(mix(P.teal, P.navy, 0.20)) },
+    { name: 'Cream window and door frames', color: linear(P.ivory) }, { name: 'Teal roof and equipment frames', color: linear(mix(P.teal, P.navy, 0.48)) },
     { name: 'Factory accent', color: linear(look.accent) },
     { name: 'Original clean green glazing', color: [88 / 255, 159 / 255, 142 / 255, 1] },
     { name: 'Concrete slab and steps', texture: 4 }, { name: 'Oak crates and bench', texture: 2 },
@@ -357,5 +415,6 @@ export default async function make(row) {
   if (n === 54) tractor();
   if (n === 55) { racks(data); construction(); }
   if (n === 56) { racks(data); rail(); }
-  return { materials, textures: await textures() };
+  workstation(row, n, look, data);
+  return { materials, textures: await textures(), bake: { strength: 0.15 } };
 }
