@@ -2,7 +2,8 @@ import { box, roundedBox, cylinder, decal, allParts } from '../../kit.mjs';
 import { PALETTE as P, drawing } from '../../style.mjs';
 
 const GLASS = [0.3467040658, 0.6239603758, 0.5583403707, 1];
-const rgb = (c, k = 1) => [...c.map((v) => (v / 255) * k), 1];
+const linear = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const rgb = (c) => [...c.map(linear), 1];
 const font = 'WenQuanYi Zen Hei,Noto Sans CJK KR,sans-serif';
 let sharedTextures;
 
@@ -10,7 +11,7 @@ async function bundleTextures() {
   if (sharedTextures) return sharedTextures;
   const sign = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
     <rect width="512" height="128" fill="#34786f"/><rect x="7" y="7" width="498" height="114" rx="5" fill="none" stroke="#f0de9f" stroke-width="4"/>
-    <path d="M22 100H490" stroke="#f0de9f" stroke-width="2"/><text x="256" y="62" text-anchor="middle" font-family="${font}" font-size="46" font-weight="700" fill="#fff8e8">동네상회</text>
+    <path d="M22 100H490" stroke="#f0de9f" stroke-width="2"/><text x="256" y="62" text-anchor="middle" font-family="${font}" font-size="50" font-weight="700" fill="#fff8e8">동네상회</text>
     <text x="256" y="114" text-anchor="middle" font-family="${font}" font-size="20" fill="#fff2d0">생활용품 · 택배 · 따뜻한 차</text>
     <rect y="128" width="512" height="128" fill="#865548"/><rect x="7" y="135" width="498" height="114" rx="5" fill="none" stroke="#f4e8cf" stroke-width="4"/>
     <path d="M22 228H490" stroke="#f4e8cf" stroke-width="2"/><text x="256" y="190" text-anchor="middle" font-family="${font}" font-size="43" font-weight="700" fill="#fff8e8">골목생활점</text>
@@ -154,11 +155,11 @@ export default async function make(row) {
   const mat = (name, color) => { materials.push({ name, color: rgb(color) }); return materials.length - 1; };
   const m = {
     wall: mat('A warm cream / B peach shop-house plaster', expanded ? P.peach : P.cream),
-    trim: mat('A ivory / B warm pale-gold frames', expanded ? P.butter : P.ivory),
+    trim: mat('A warm ivory / B pale-gold frames', expanded ? P.ivory : P.cream),
     accent: mat('A jade / B terracotta shop accents', expanded ? P.clay : P.teal),
     stone: mat('Sandstone thresholds and sills', P.sand),
-    roof: mat('Original blue-charcoal flat roof', P.charcoal),
-    canopy: mat('Original green canopy, variant tint', expanded ? P.teal : P.sage),
+    roof: materials.push({ name: 'Original blue-charcoal flat roof', color: [0.122, 0.178, 0.202, 1] }) - 1,
+    canopy: materials.push({ name: 'A original sage / B deep teal canopy', color: expanded ? [0.15, 0.30, 0.29, 1] : [0.283, 0.366, 0.181, 1] }) - 1,
     metal: mat('Matte grey service metal', P.warmGrey),
     brass: mat('Brushed brass door hardware', P.brass),
     door: mat('Deep painted timber door', expanded ? P.navy : P.teal),
@@ -207,8 +208,8 @@ export default async function make(row) {
   box(m.canopy, 0, 2.08, canopyZ, canopyW, 0.14, canopyD);
   for (const sx of [-1, 1]) box(m.metal, sx * (canopyW / 2 - 0.12), 2.00, front + 0.15, 0.045, 0.12, 0.26);
   const signZ = D / 2 - 0.11;
-  box(m.accent, 0, 2.36, signZ, canopyW - 0.12, 0.38, 0.16);
-  patch(m.sign, 0, 2.36, signZ + 0.083, canopyW - 0.20, 0.34, '+z', [0, expanded ? 128 : 0, 512, 128], [512, 256]);
+  box(m.accent, 0, 2.37, signZ, canopyW - 0.12, 0.40, 0.16);
+  patch(m.sign, 0, 2.37, signZ + 0.083, canopyW - 0.20, 0.36, '+z', [0, expanded ? 128 : 0, 512, 128], [512, 256]);
 
   frontDoor(m, row, front, baseW, expanded);
   // A restrained wall lamp and tiled number plaque sit on the other side.
@@ -229,9 +230,9 @@ export default async function make(row) {
     const x = towerX - towerW / 2 + towerW * i / 3;
     box(m.trim, x, (towerBottom + towerTop) / 2, towerFront + 0.029, 0.055, towerTop - towerBottom, 0.052);
   }
-  for (const sx of [-1, 1]) box(m.trim, towerX + sx * (towerW / 2 + 0.02), (towerBottom + towerTop) / 2, towerZ, 0.045, towerTop - towerBottom, towerD + 0.06);
-  for (const sx of [-1, 1]) {
-    box(m.trim, towerX + sx * (towerW / 2 + 0.20), towerTop + 0.14, towerZ, 0.10, 0.22, towerD + 0.40);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    box(m.trim, towerX + sx * (towerW / 2 + 0.025), (towerBottom + towerTop) / 2,
+      towerZ + sz * (towerD / 2 + 0.025), 0.055, towerTop - towerBottom, 0.055);
   }
   box(m.roof, towerX, towerTop + 0.065, towerZ, towerW + 0.40, 0.13, towerD + 0.40);
   for (const sz of [-1, 1]) box(m.trim, towerX, towerTop + 0.14, towerZ + sz * (towerD / 2 + 0.20), towerW + 0.40, 0.22, 0.10);
@@ -260,8 +261,8 @@ export default async function make(row) {
 
   // Street furniture, planters, and a small rack are kept within the catalogue footprint.
   const outsideZ = Math.min(entrance.z + 0.28, D / 2 - 0.29);
-  plant(-baseW / 2 + 0.49, outsideZ, 0.90, !expanded);
-  plant(baseW / 2 - 0.49, outsideZ, 0.90, expanded);
+  plant(m, -baseW / 2 + 0.49, outsideZ, 0.90, !expanded);
+  plant(m, baseW / 2 - 0.49, outsideZ, 0.90, expanded);
   bench(m, baseW * 0.30, Math.min(entrance.z + 0.28, D / 2 - 0.25));
   const binX = -baseW * 0.41;
   roundedBox(m.accent, binX, 0.29, outsideZ - 0.12, 0.34, 0.58, 0.30, 0.025, { seg: 1, res: 4 });
