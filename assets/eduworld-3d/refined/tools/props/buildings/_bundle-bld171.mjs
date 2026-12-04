@@ -34,6 +34,7 @@ function hip(M, x, eave, z, w, d, rise = .7) {
     plain(M.edge, x, eave, z + s * b, w, .12, .1);
     plain(M.edge, x + s * a, eave, z, .1, .12, d);
   }
+  plain(M.edge,x,eave+rise-.024,z,w/2,.048,.08);
 }
 
 function cell(mat, x, y, z, w, h, rect, facing = '+z', image = [256,256]) {
@@ -72,8 +73,8 @@ function config(row, type, B) {
   }
   if(type==='ceramic') return {w:9.16,d:4.976,z:-1.857,F:.631,R:-4.345,top:3.68,portico:true,upper:{x:-2.1068,z:-2.45412,w:3.8472,d:3.08512}};
   // The catalog rounds 8.38914 to 8.3891. Scale source z coordinates only by that rounding.
-  const s=row.d/8.38914;
-  return {w:8.4432,d:5.7572*s,z:-1.06597*s,F:1.81263*s,R:-3.94457*s,top:3.68,portico:false,s,upper:{x:-1.941935,z:-1.75683*s,w:3.54615,d:3.56946*s}};
+  const s=row.d/8.38914,F=1.81263*s,R=-row.d/2+.25;
+  return {w:8.4432,d:F-R,z:(F+R)/2,F,R,top:3.68,portico:false,s,upper:{x:-1.941935,z:-1.75683*s,w:3.54615,d:3.56946*s}};
 }
 
 function label(M,x,y,z,w,h,index,facing='+z') {
@@ -289,14 +290,20 @@ function drum(M,C,row,index) {
   // Wall lamps are attached beside the curved door opening.
   lamp(M,-.73,1.85,z+Math.sqrt(r*r-.73*.73));
   lamp(M,.73,1.85,z+Math.sqrt(r*r-.73*.73));
+  const nx=1.06,nz=z+Math.sqrt(r*r-nx*nx),start=allParts().length;
+  plain(M.accent,nx,1.46,nz+.022,.38,.26,.044);
+  label(M,nx,1.46,nz+.047,.35,.23,1);
+  for(const p of allParts().slice(start))transform(p,{rotY:Math.asin(nx/r)*180/Math.PI,about:[nx,1.46,nz]});
 }
 
 function streetDetails(M,C,row,B,type) {
-  const posterX=-C.w*.19,posterZ=C.F+.07;
+  const round=B&&type==='timber',posterX=-C.w*(round?.40:.19),posterZ=C.F+.07;
   plain(M.accent,posterX,1.52,posterZ-.03,.66,1.03,.07);
   cell(M.details,posterX,1.52,posterZ+.011,.60,.94,type==='ceramic'?[0,0,128,160]:[128,0,128,160]);
-  plain(M.accent,C.w*.18,1.85,C.F+.025,.38,.26,.05);
-  label(M,C.w*.18,1.85,C.F+.055,.35,.23,type==='ceramic'?0:1);
+  if(!round) {
+    plain(M.accent,C.w*.18,1.85,C.F+.025,.38,.26,.05);
+    label(M,C.w*.18,1.85,C.F+.055,.35,.23,type==='ceramic'?0:1);
+  }
   // Furniture fits the existing porch recess: no added plaza or perimeter base.
   const z=C.F+.42;
   bench(M,C.w*.32,z);
@@ -339,17 +346,25 @@ function streetDetails(M,C,row,B,type) {
   }
   if(type==='ceramic') {
     // Outdoor ceramic art and glazed celadon vessels on a solid exhibition plinth.
-    plain(M.stone,-C.w*.19,.33,C.F+.35,.62,.46,.48);
+    plain(M.stone,-C.w*.19,.28,C.F+.35,.62,.56,.48);
     vessel(M,M.celadon,-C.w*.19,.56,C.F+.35,.22,.60);
   } else {
-    plain(M.woodDark,-C.w*.19,.29,C.F+.32,.63,.42,.40);
-    cyl(M.wood,-C.w*.19,.79,C.F+.32,.24,.58,'y',12);
-    cyl(M.woodDark,-C.w*.19,1.087,C.F+.32,.18,.015,'y',12);
+    const x=round?-2.12:-C.w*.19,z=round?3.20:C.F+.32;
+    plain(M.woodDark,x,.25,z,.63,.50,.40);
+    cyl(M.wood,x,.79,z,.24,.58,'y',12);
+    // A circular cap maps the atlas's growth rings without square floating corners.
+    const positions=[x,1.083,z],normals=[0,1,0],uvs=[192/256,82/256],indices=[];
+    for(let i=0;i<12;i++) {
+      const a=i/12*Math.PI*2,c=Math.cos(a),s=Math.sin(a);
+      positions.push(x+.239*c,1.083,z+.239*s);normals.push(0,1,0);uvs.push((192+32*c)/256,(82+32*s)/256);
+    }
+    for(let i=0;i<12;i++)indices.push(0,1+(i+1)%12,1+i);
+    allParts().push({material:M.details,positions,normals,uvs,indices,decal:true,box:{min:[x-.239,1.082,z-.239],max:[x+.239,1.084,z+.239]}});
   }
 }
 
 export async function makeMuseum(row,type) {
-  const B=/-b-v1$/.test(row.short||row.id),index=(type==='timber'?2:0)+(B?1:0),C=config(row,type,B);
+  const B=/-b-v1$/.test(row.short||row.id||'')||/·\s*B\s*·/.test(row.name||''),index=(type==='timber'?2:0)+(B?1:0),C=config(row,type,B);
   const materials=[],M={type};
   function color(key,c,k=1,a=1) {M[key]=materials.push({name:key,color:rgb(c,k,a),...(a<1?{alpha:'blend'}:{})})-1;}
   function tex(key,texture,c) {M[key]=materials.push({name:key,texture,...(c?{color:c}:{})})-1;}

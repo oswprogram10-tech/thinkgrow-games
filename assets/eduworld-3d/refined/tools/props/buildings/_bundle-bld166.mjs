@@ -125,20 +125,22 @@ function window(f, o, m, display) {
     : display === 'snacks' ? [0.5, 0, 0.5, 0.5] : [0, 0.5, 0.5, 0.5];
   fd(f, m.display, o.x, y, 0.043, w - 2 * t, h - 2 * t, crop);
   for (const sign of [-1, 1]) {
-    fb(f, m.frame, o.x + sign * (w / 2 - t / 2), y, 0.046, t, h, 0.075);
-    fb(f, m.frame, o.x, y + sign * (h / 2 - t / 2), 0.046, w, t, 0.075);
+    fb(f, m.frame, o.x + sign * (w / 2 - t / 2), y, 0.059, t, h, 0.075);
+    fb(f, m.frame, o.x, y + sign * (h / 2 - t / 2), 0.059, w - 2 * t, t, 0.075);
   }
   fb(f, m.frame, o.x, y, 0.100, 0.035, h - 0.13, 0.024);
-  fb(f, m.frame, o.x, y - 0.045, 0.100, w - 0.13, 0.035, 0.024);
+  const halfRail = (w - 0.13 - 0.035) / 2;
+  for (const sign of [-1, 1]) fb(f, m.frame, o.x + sign * (halfRail / 2 + 0.0175), y - 0.045, 0.100, halfRail, 0.035, 0.024);
   fb(f, m.trim, o.x, o.y0 - 0.005, 0.065, w + 0.09, 0.07, 0.19);
 }
 
 function flowerBox(f, x, y, m) {
+  for (const sign of [-1, 1]) fb(f, m.metal, x + sign * 0.19, y - 0.04, 0.04, 0.035, 0.22, 0.08);
   fb(f, m.wood, x, y, 0.12, 0.57, 0.15, 0.17);
   fb(f, m.trim, x, y + 0.067, 0.13, 0.61, 0.025, 0.19);
   for (const dx of [-0.18, 0, 0.18]) {
-    fb(f, m.leaf, x + dx, y + 0.145, 0.13, 0.13, 0.11, 0.11);
-    onFace(f, cylinder(m.clay, x + dx, y + 0.23, 0.13, 0.054, 0.045, { seg: 6, res: 1 }));
+    fb(f, m.leaf, x + dx, y + 0.13, 0.13, 0.13, 0.11, 0.11);
+    onFace(f, cylinder(m.clay, x + dx, y + 0.19, 0.13, 0.054, 0.045, { seg: 6, res: 1 }));
   }
 }
 
@@ -147,15 +149,15 @@ function door(f, x, bottom, w, h, m, shop = false) {
   // The outside of the leaf is exactly on its face, including the catalog entrance.
   fb(f, m.door, x, y, -0.035, w, h, 0.07);
   for (const sign of [-1, 1]) {
-    fb(f, m.trim, x + sign * (w / 2 + 0.04), y + 0.015, 0.005, 0.08, h + 0.07, 0.10);
-    fb(f, m.brass, x + sign * w * 0.30, y, 0.012, 0.018, h * 0.88, 0.015);
+    fb(f, m.trim, x + sign * (w / 2 + 0.04), y, 0.005, 0.08, h, 0.10);
+    fb(f, m.brass, x + sign * w * 0.30, y, 0.0065, 0.018, h * 0.88, 0.015);
   }
   fb(f, m.trim, x, bottom + h + 0.035, 0.005, w + 0.16, 0.07, 0.10);
-  fb(f, m.doorPanel, x, bottom + h * 0.26, 0.014, w * 0.47, h * 0.30, 0.018);
+  fb(f, m.doorPanel, x, bottom + h * 0.26, 0.006, w * 0.47, h * 0.30, 0.018);
   fb(f, m.brass, x + w * 0.31, y, 0.033, 0.035, 0.16, 0.04);
   if (shop) {
-    fb(f, m.sign, x, bottom + h * 0.70, 0.022, 0.37, 0.16, 0.025);
-    fd(f, m.labels, x, bottom + h * 0.70, 0.039, 0.33, 0.12, [0, 0.25, 1, 0.25]);
+    fb(f, m.sign, x, bottom + h * 0.70, 0.0125, 0.37, 0.16, 0.025);
+    fd(f, m.labels, x, bottom + h * 0.70, 0.030, 0.33, 0.12, [0, 0.25, 1, 0.25]);
   }
 }
 
@@ -175,7 +177,8 @@ function entrance(row, g, m) {
 function canopy(row, g, m) {
   const z0 = g.front - (g.expanded ? 0.025 : 0.020), z1 = g.canopyEnd;
   const depth = z1 - z0, y = g.canopyY, count = Math.ceil(g.canopyW / 0.51), sw = g.canopyW / count;
-  box(m.awning, g.cx, y, (z0 + z1) / 2, g.canopyW, 0.13, depth);
+  // Stop the slab 6 mm behind the valance to avoid coplanar front faces.
+  box(m.awning, g.cx, y, (z0 + z1 - 0.006) / 2, g.canopyW, 0.13, depth - 0.006);
   for (let i = 0; i < count; i++) {
     const xx = g.cx - g.canopyW / 2 + sw * (i + 0.5);
     if (i % 2 === 0) box(m.awningStripe, xx, y + 0.071, (z0 + z1) / 2, sw * 0.34, 0.012, depth - 0.04);
@@ -190,7 +193,7 @@ function canopy(row, g, m) {
     }
     // The original narrow canopy also runs down the right elevation.
     const sideZ0 = g.back - 0.125, sideZ1 = g.front + 0.125;
-    box(m.awning, g.right + 0.20, y, (sideZ0 + sideZ1) / 2, 0.65, 0.13, sideZ1 - sideZ0);
+    box(m.awning, g.right + 0.197, y, (sideZ0 + sideZ1) / 2, 0.644, 0.13, sideZ1 - sideZ0);
     box(m.awning, row.w / 2 - 0.025, y - 0.055, (sideZ0 + sideZ1) / 2, 0.05, 0.13, sideZ1 - sideZ0);
   }
 }
@@ -230,7 +233,7 @@ function street(g, row, m, chocolate) {
   const front = face(g.cx, g.front);
   fb(front, m.metal, -0.63, 1.81, 0.025, 0.095, 0.20, 0.05);
   fb(front, m.metal, -0.63, 1.87, 0.09, 0.15, 0.045, 0.16);
-  fb(front, m.lamp, -0.63, 1.76, 0.11, 0.115, 0.16, 0.10);
+  fb(front, m.lamp, -0.63, 1.765, 0.11, 0.115, 0.17, 0.10);
   fb(front, m.sign, 0.63, 1.87, 0.025, 0.33, 0.16, 0.05);
   fd(front, m.labels, 0.63, 1.87, 0.054, 0.29, 0.12, [0, 0, 1, 0.25]);
   // A compact bench runs along the previously blank left wall, inside the eaves.
@@ -255,7 +258,7 @@ function street(g, row, m, chocolate) {
 function utilities(g, m) {
   const right = face(g.right, g.cz, 90), y = g.expanded ? 2.89 : 2.00;
   // Back and brackets touch the wall; its fan is on the outside face.
-  fb(right, m.metal, 0.02, y - 0.23, 0.09, 0.61, 0.045, 0.18);
+  fb(right, m.metal, 0.02, y - 0.205, 0.09, 0.61, 0.045, 0.18);
   fb(right, m.trim, 0.02, y, 0.11, 0.66, 0.38, 0.18);
   onFace(right, cylinder(m.metal, -0.14, y, 0.213, 0.127, 0.026, { axis: 'z', seg: 12, res: 1 }));
   onFace(right, cylinder(m.sand, -0.14, y, 0.23, 0.095, 0.014, { axis: 'z', seg: 10, res: 1 }));
@@ -359,7 +362,7 @@ export default async function make(row) {
   const windows = [-0.31, 0.30].map((x) => ({ x: g.bw * x, w: g.bw * 0.24 + 0.13, y0: 0.55, y1: 1.76 }));
   if (expanded) for (const x of [-0.31, 0, 0.30]) windows.push({ x: g.bw * x, w: g.bw * 0.20 + 0.13, y0: 3.18, y1: 3.93 });
   wall(front, m, g.bw, g.top, [...windows, { x: row.entrance.x - g.cx, w: 0.98, y0: 0.18, y1: 1.94 }]);
-  wall(rear, m, g.bw, g.top, [{ x: g.bw * 0.29, w: 0.81, y0: 0.18, y1: 1.75 }]);
+  wall(rear, m, g.bw, g.top, [{ x: g.bw * 0.29, w: 0.81, y0: 0.18, y1: 1.70 }]);
   const sideWindows = [0.27, -0.22].map((x) => ({ x: g.bd * x, w: 0.78, y0: 0.65, y1: 1.63 }));
   wall(right, m, g.bd, g.top, sideWindows);
   wall(face(g.left, g.cz, -90), m, g.bd, g.top);
