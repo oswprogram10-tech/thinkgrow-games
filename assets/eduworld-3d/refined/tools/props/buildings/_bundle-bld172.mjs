@@ -138,13 +138,14 @@ function frameWindow(M, faceName, u, y, w, h, scene, { awning = false, grille = 
 function door(M, x, z, facing = '+z', w = 1.12, h = 2.02) {
   const sign = facing === '+z' ? 1 : -1;
   const n = z;
-  const front = (mat, yy, ww, hh, dd, inset = 0.04) => M.box(mat, x, yy, n - sign * inset, ww, hh, dd);
-  front(M.dark, h / 2 + 0.12, w + 0.18, h + 0.16, 0.12, 0.035);
-  front(M.door, h / 2 + 0.12, w, h, 0.055, 0.090);
-  front(M.trim, h / 2 + 0.12, 0.045, h - 0.16, 0.024, 0.025);
-  front(M.trim, h / 2 + 0.12, w - 0.12, 0.045, 0.024, 0.025);
-  front(M.metal, 0.94, w - 0.18, 0.045, 0.035, 0.014);
-  front(M.gold, 1.06, 0.06, 0.22, 0.05, 0.016);
+  const front = (mat, dx, yy, ww, hh, dd, inset = 0.04) => M.box(mat, x + dx, yy, n - sign * inset, ww, hh, dd);
+  front(M.dark, 0, h / 2 + 0.12, w + 0.08, h + 0.08, 0.07, 0.16);
+  front(M.door, 0, h / 2 + 0.12, w, h, 0.055, 0.090);
+  // Jambs, head and threshold frame the dark saturated leaf without covering it.
+  for (const side of [-1, 1]) front(M.trim, side * (w / 2 + 0.045), h / 2 + 0.12, 0.09, h + 0.16, 0.05, 0.025);
+  front(M.trim, 0, h + 0.20, w + 0.18, 0.09, 0.05, 0.025);
+  front(M.metal, 0, 0.94, w - 0.18, 0.045, 0.035, 0.014);
+  front(M.gold, w * 0.31, 1.06, 0.06, 0.22, 0.05, 0.016);
   M.box(M.step, x, 0.08, z - sign * 0.18, w + 0.26, 0.16, 0.32);
   M.box(M.step, x, 0.025, z - sign * 0.38, w + 0.40, 0.05, 0.16);
 }
@@ -249,7 +250,8 @@ export async function makeMuseum(row, { power = false, B = false } = {}) {
   const miningB = B && !power;
   const rearWallZ = miningB ? -D / 2 : -D / 2 + 0.23;
   const detailRearZ = -D / 2 + 0.23;
-  const frontWallZ = miningB ? (row.entrance?.z ?? 0) - 0.175 : frontEdge - 0.23;
+  const drumZ = frontEdge - 1.32;
+  const frontWallZ = miningB ? (row.entrance?.z ?? 0) - 0.175 : power && B ? drumZ + 0.02 : frontEdge - 0.23;
   const bodyCentreZ = (rearWallZ + frontWallZ) / 2;
   const bodyDepth = frontWallZ - rearWallZ;
   M.FZ = frontWallZ;
@@ -274,7 +276,11 @@ export async function makeMuseum(row, { power = false, B = false } = {}) {
     box(M.accent, 0, 2.74, porchZ, W - 0.66, 0.16, 0.48);
     box(M.trim, 0, 2.84, porchZ + 0.17, W - 0.72, 0.08, 0.06);
   } else {
-    flatRoof(M.roof, M.trim, W, miningB ? bodyDepth : D, eave, miningB ? bodyCentreZ : 0);
+    const roofFront = power && B ? frontWallZ + 0.06 : frontEdge;
+    const roofBack = miningB ? rearWallZ : power && B ? -D / 2 : -D / 2;
+    const roofDepth = miningB ? bodyDepth : power && B ? roofFront - roofBack : D;
+    const roofCentre = miningB ? bodyCentreZ : power && B ? (roofFront + roofBack) / 2 : 0;
+    flatRoof(M.roof, M.trim, W, roofDepth, eave, roofCentre);
     // Raised rooftop service pavilion, retained as the B landmark.
     const pw = Math.min(3.65, W * 0.42), pd = 2.65, px = power ? 1.55 : -2.067, pz = power ? -1.42 : -1.764;
     box(M.step, px, eave + 0.15, pz, pw + 0.18, 0.16, pd + 0.18);
@@ -311,7 +317,7 @@ export async function makeMuseum(row, { power = false, B = false } = {}) {
 
   if (miningB) longMinerCanopy(M, D, frontWallZ);
   if (power && B) {
-    const drumZ = frontEdge - 1.32, radius = 1.27;
+    const radius = 1.275;
     M.cylinder(M.wall, 0, 1.36, drumZ, radius, 2.28, { seg: 20, caps: false, res: 0.35 });
     M.cylinder(M.trim, 0, 2.51, drumZ, radius + 0.045, 0.10, { seg: 20, res: 0.2 });
     dome(M.roof, 0, drumZ, radius + 0.045, 2.56, 0.60);
