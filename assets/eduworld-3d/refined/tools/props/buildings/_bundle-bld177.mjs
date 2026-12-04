@@ -138,29 +138,32 @@ export default async function makeTheatre(row, kind) {
   if (portalX1 < insideRight) block(M.wall, (portalX1 + insideRight) / 2, (0.24 + eaveY) / 2, frontSideZ, insideRight - portalX1, eaveY - 0.24, wallT);
   block(M.wall, 0, (portalTop + eaveY) / 2, frontSideZ, 2 * xWall - wallT, eaveY - portalTop, wallT);
 
+  const roofBack = backZ - 0.12, roofFront = frontZ + 0.12;
   if (!isB) {
     // A: true left-right ridge and two distinct slate slopes with triangular side gable ends.
-    extrudeYZ(M.roof, -W / 2, W / 2, [[-D / 2, eaveY], [0, ridgeY], [0, ridgeY - roofT], [-D / 2, eaveY - roofT]]);
-    extrudeYZ(M.roof, -W / 2, W / 2, [[0, ridgeY], [D / 2, eaveY], [D / 2, eaveY - roofT], [0, ridgeY - roofT]]);
+    const roofMid = (roofBack + roofFront) / 2;
+    extrudeYZ(M.roof, -W / 2, W / 2, [[roofBack, eaveY], [roofMid, ridgeY], [roofMid, ridgeY - roofT], [roofBack, eaveY - roofT]]);
+    extrudeYZ(M.roof, -W / 2, W / 2, [[roofMid, ridgeY], [roofFront, eaveY], [roofFront, eaveY - roofT], [roofMid, ridgeY - roofT]]);
     for (const side of [-1, 1]) {
       const x = side * (W / 2 - 0.12);
-      extrudeYZ(M.gable, x - 0.06, x + 0.06, [[-D / 2 + 0.10, eaveY - 0.03], [D / 2 - 0.10, eaveY - 0.03], [0, ridgeY - 0.10]]);
+      extrudeYZ(M.gable, x - 0.06, x + 0.06, [[roofBack + 0.10, eaveY - 0.03], [roofFront - 0.10, eaveY - 0.03], [roofMid, ridgeY - 0.10]]);
     }
     // Slim dark ridge cap follows the original ridge, without changing its profile.
-    block(M.trim, 0, ridgeY - 0.005, 0, W - 0.08, 0.07, 0.11);
+    block(M.trim, 0, ridgeY - 0.005, roofMid, W - 0.08, 0.07, 0.11);
   } else {
-    // B: faceted but smooth-reading barrel profile, extruded front-to-back with no changed overhang.
-    const half = W / 2, outer = [], inner = [], n = 14, archH = 0.86;
+    // B: the original barrel vault runs front-to-back and is filled by solid
+    // cream arched end walls; it is not a shallow cap or a hipped roof.
+    const half = W / 2, outer = [], inner = [], n = 14, archH = 1.50;
     for (let i = 0; i <= n; i++) { const x = -half + (2 * half * i) / n, y = eaveY + archH * Math.sqrt(Math.max(0, 1 - (x / half) ** 2)); outer.push([x, y]); inner.push([x, y - roofT]); }
     const shell = [...outer, ...inner.reverse()];
-    extrudeXYAlongZ(M.roof, -D / 2, D / 2, shell);
+    extrudeXYAlongZ(M.roof, roofBack, roofFront, shell);
     // Solid cream front and rear arched end walls fill the barrel opening.
     const under = [...outer].reverse().map(([x, y]) => [x, y - roofT - 0.025]);
     const endWall = [[-half + 0.08, eaveY - 0.02], [half - 0.08, eaveY - 0.02], ...under.filter(([x]) => Math.abs(x) < half - 0.07)];
-    extrudeXYAlongZ(M.gable, frontZ - 0.18, frontZ - 0.08, endWall);
-    extrudeXYAlongZ(M.gable, backZ + 0.08, backZ + 0.18, endWall);
+    extrudeXYAlongZ(M.gable, roofFront - 0.10, roofFront, endWall);
+    extrudeXYAlongZ(M.gable, roofBack, roofBack + 0.10, endWall);
     // Three slim slate courses flow with the barrel instead of flattening the roof.
-    for (const z of [-D * 0.27, 0, D * 0.27]) {
+    for (const z of [roofBack + 0.18, (roofBack + roofFront) / 2, roofFront - 0.18]) {
       for (let i = 0; i < n; i++) {
         const a = outer[i], b = outer[i + 1], c = inner[i + 1], d = inner[i];
         const yoff = 0.022;
@@ -181,7 +184,12 @@ export default async function makeTheatre(row, kind) {
   }
 
   // Tall brick-red fly tower with the source's cream parapet coping and inset flat slate top.
-  const towerW = W * 0.56, towerD = D * 0.43, towerZ = -0.62, towerBase = 4.47, rimH = 0.15, rimT = 0.16;
+  // The measured width/depth and low base preserve the original landmark instead
+  // of reducing it to a squat monitor.
+  const tower = puppet
+    ? (isB ? { w: 6.604, d: 2.923, z: -2.369, base: 4.05 } : { w: 6.194, d: 3.008, z: -2.265, base: 3.60 })
+    : (isB ? { w: 6.313, d: 3.095, z: -2.548, base: 4.05 } : { w: 5.584, d: 2.951, z: -2.458, base: 3.60 });
+  const towerW = tower.w, towerD = tower.d, towerZ = tower.z, towerBase = tower.base, rimH = 0.28, rimT = 0.10;
   const towerBodyTop = H - rimH;
   block(M.tower, 0, (towerBase + towerBodyTop) / 2, towerZ, towerW, towerBodyTop - towerBase, towerD);
   const rimY = H - rimH / 2;
@@ -193,8 +201,8 @@ export default async function makeTheatre(row, kind) {
   for (const sx of [-1, 1]) {
     const x = sx * W * 0.34, z = -D * 0.32;
     let y;
-    if (!isB) y = eaveY + (D / 2 - Math.abs(z)) / D * (ridgeY - eaveY) + 0.13;
-    else y = eaveY + 0.86 * Math.sqrt(Math.max(0, 1 - (x / (W / 2)) ** 2)) + 0.12;
+    if (!isB) y = eaveY + Math.max(0, 1 - Math.abs(z - (roofBack + roofFront) / 2) / Math.max(0.001, (roofFront - roofBack) / 2)) * (ridgeY - eaveY) + 0.13;
+    else y = eaveY + 1.50 * Math.sqrt(Math.max(0, 1 - (x / (W / 2)) ** 2)) + 0.12;
     block(M.equip, x, y, z, 0.95, 0.24, 0.76); block(M.roof, x, y + 0.13, z, 0.99, 0.025, 0.79);
     for (let i = 0; i < 4; i++) block(M.dark, x - 0.27 + i * 0.18, y, z + 0.391, 0.035, 0.16, 0.015);
   }
