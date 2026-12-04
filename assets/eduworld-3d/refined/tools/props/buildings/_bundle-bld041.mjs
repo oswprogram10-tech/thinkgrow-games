@@ -1,5 +1,5 @@
 import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE, drawing } from '../../style.mjs';
+import { PALETTE, WOODS, drawing } from '../../style.mjs';
 
 const C = {
   pharma: {
@@ -80,7 +80,7 @@ function materials(c) {
     { name: 'Terracotta planters', color: linear(PALETTE.clay) },
     { name: 'Shared Korean factory sign atlas', texture: 0 },
     { name: 'Factory identity accent', color: linear(c.highlight) },
-    { name: 'Pine street furniture', color: linear(PALETTE.oak) },
+    { name: 'Oak street furniture', color: linear(WOODS.oak.base) },
     { name: 'Clean ceiling light', color: linear(PALETTE.white) },
   ];
 }

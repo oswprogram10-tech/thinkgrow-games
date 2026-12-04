@@ -98,7 +98,7 @@ function addTag(m, x, y, z, w, h, tile, facing = '+z') {
   }
 }
 
-function sourceMaterials(variant, textures) {
+function sourceMaterials(variant) {
   const materials = [], add = (name, color, extra = {}) => materials.push({ name, ...(color ? { color: linear(color) } : {}), ...extra }) - 1;
   const m = {
     wall: add('Warm butter cream factory plaster', [239, 218, 176]),
@@ -138,11 +138,11 @@ function commonEntrance(row, variant, parts, m) {
 
   // The source doorway, its open surroundings and canopy stay in place. These fittings attach to the existing portal.
   const number = [4, 5, 6, 7][variant.index];
-  const plateX = e.x + 0.49, plateY = 1.43, plateZ = doorZ + 0.025;
+  const plateX = e.x + 0.49, plateY = 1.43, plateZ = doorZ + 0.011;
   addTag(m, plateX, plateY, plateZ, 0.3, 0.15, number);
   box(m.steel, e.x - 0.47, 1.53, doorZ + 0.035, 0.18, 0.19, 0.09);
   box(m.light, e.x - 0.47, 1.53, doorZ + 0.084, 0.12, 0.125, 0.012);
-  box(m.brass, e.x + 0.18, 0.83, doorZ + 0.075, 0.035, 0.16, 0.018);
+  box(m.brass, e.x + 0.18, 0.83, doorZ + 0.009, 0.035, 0.16, 0.018);
 
   const canopy = parts.filter(p => closeColor(p.originalColor, [0.14, 0.29, 0.34]) && Math.abs(center(p, 0) - e.x) < 0.8 && p.box.min[1] > 1.55 && p.box.max[1] < 1.95 && span(p, 0) > 0.9 && span(p, 2) > 0.3)
     .sort((a, b) => span(b, 0) - span(a, 0))[0];
@@ -156,14 +156,15 @@ function commonEntrance(row, variant, parts, m) {
 }
 
 function commonSign(row, variant, roof, m) {
-  const edge = roof.box.max[2], bottom = roof.box.min[1], top = roof.box.max[1];
+  const edge = roof.box.max[2], bottom = roof.box.min[1];
   const y = bottom - 0.25, width = Math.min(4.75, row.w * 0.64), h = 0.39, depth = 0.07;
   const z = edge + depth / 2;
   box(m.deep, 0, y, z, width, h, depth);
   atlas(m.sign, variant.index, 1, 4, 0, y, edge + depth + 0.004, width - 0.08, h - 0.045, '+z');
   for (const x of [-width * 0.39, width * 0.39]) {
-    box(m.steel, x, top - 0.07, edge + 0.025, 0.035, Math.max(0.025, top - (y + h / 2)), 0.045);
-    box(m.light, x, y + h / 2 + 0.04, edge + 0.073, 0.14, 0.035, 0.028);
+    const hanger = bottom - (y + h / 2);
+    box(m.steel, x, bottom - hanger / 2, edge + 0.02, 0.035, hanger, 0.05);
+    box(m.light, x, y + h / 2 + 0.018, edge + 0.073, 0.14, 0.035, 0.028);
   }
 }
 
@@ -172,7 +173,7 @@ function commonRoom(row, roof, wall, parts, variant, m) {
   const panes = parts.filter(p => p.sourceMaterial === 2).sort((a, b) => center(a, 0) - center(b, 0));
   for (const pane of panes) {
     const x = center(pane, 0), base = pane.box.min[1], z = pane.box.max[2] + 0.2;
-    box(m.wood, x, base - 0.055, z, Math.max(0.5, span(pane, 0) + 0.2), 0.055, 0.28);
+    box(m.wood, x, base - 0.0325, z, Math.max(0.5, span(pane, 0) + 0.2), 0.055, 0.28);
     box(m.ivory, x - 0.17, base + 0.08, z + 0.03, 0.1, 0.2, 0.15);
     box(m.accent, x - 0.03, base + 0.085, z + 0.03, 0.095, 0.21, 0.15);
     cylinder(m.pot, x + 0.21, base + 0.05, z + 0.03, 0.065, 0.11, { seg: 8, res: 0.1 });
@@ -180,11 +181,11 @@ function commonRoom(row, roof, wall, parts, variant, m) {
   }
 
   // Short warm luminaires touch the roof underside and remain in the open cut-away.
-  const lightY = roof.box.min[1] - 0.025;
+  const lightY = roof.box.min[1] - 0.08;
   for (const [x, z] of [[-1.65, roof.box.max[2] - 0.52], [1.15, (roof.box.min[2] + roof.box.max[2]) / 2]]) {
     const safeX = Math.max(-row.w / 2 + 0.45, Math.min(row.w / 2 - 0.45, x));
-    box(m.steel, safeX, lightY + 0.085, z, 0.045, 0.13, 0.045);
-    box(m.light, safeX, lightY, z, 0.78, 0.035, 0.16);
+    box(m.steel, safeX, roof.box.min[1] - 0.035, z, 0.045, 0.07, 0.045);
+    box(m.light, safeX, lightY, z, 0.78, 0.04, 0.16);
   }
 
   // A compact exhaust grille and service pipe are fixed to the underside and inside of the shell.
@@ -195,17 +196,17 @@ function commonRoom(row, roof, wall, parts, variant, m) {
   for (let i = 0; i < 5; i++) box(m.ivory, ventX - 0.16 + i * 0.08, ventY - 0.11, ventZ + 0.014, 0.018, 0.012, 0.26);
 
   // Downpipe in the rear right corner, with two visible retaining clips.
-  const side = wall.box.max[0], pipeX = side - 0.14, pipeZ = back + 0.3;
+  const side = wall.box.max[0], pipeX = side - 0.07, pipeZ = back + 0.3;
   cylinder(m.steel, pipeX, 1.52, pipeZ, 0.028, 2.72, { seg: 8, res: 0.12 });
   for (const y of [0.46, 2.63]) box(m.deep, pipeX, y, pipeZ, 0.1, 0.045, 0.065);
   cylinder(m.steel, pipeX - 0.025, 0.17, pipeZ + 0.07, 0.026, 0.18, { axis: 'z', seg: 8, res: 0.1 });
 
   // Small side-mounted condenser, its grille sits a few millimetres in front of the casing.
-  const faceX = Math.min(row.w / 2 - 0.02, side + 0.07), acX = faceX - 0.055;
+  const faceX = Math.min(row.w / 2 - 0.05, side + 0.04), acX = faceX - 0.055;
   const acY = 0.93, acZ = back + 1.48;
-  box(m.ivory, acX - 0.015, acY, acZ, 0.11, 0.47, 0.56);
-  cylinder(m.dark, faceX - 0.03, acY, acZ, 0.145, 0.025, { axis: 'x', seg: 10, res: 0.1 });
-  for (let i = 0; i < 5; i++) box(m.steel, faceX - 0.006, acY - 0.17 + i * 0.075, acZ + 0.2, 0.012, 0.016, 0.14);
+  box(m.ivory, acX, acY, acZ, 0.11, 0.47, 0.56);
+  cylinder(m.dark, faceX + 0.012, acY, acZ, 0.145, 0.022, { axis: 'x', seg: 10, res: 0.1 });
+  for (let i = 0; i < 5; i++) box(m.steel, faceX + 0.028, acY - 0.17 + i * 0.075, acZ + 0.2, 0.012, 0.016, 0.14);
 
   // A small seat and recycling station make the factory entrance feel occupied.
   const bx = row.w / 2 - 0.82, bz = front - 0.48;
@@ -221,7 +222,7 @@ function commonRoom(row, roof, wall, parts, variant, m) {
 
   const px = row.w / 2 - 0.45, pz = front - 1.3;
   cylinder(m.pot, px, 0.16, pz, 0.15, 0.3, { seg: 10, res: 0.1 });
-  cylinder(m.dark, px, 0.315, pz, 0.132, 0.018, { seg: 10, res: 0.1 });
+  cylinder(m.dark, px, 0.33, pz, 0.132, 0.04, { seg: 10, res: 0.1 });
   for (const [dx, dz, h] of [[0, 0, 0.42], [-0.08, 0.025, 0.33], [0.07, -0.03, 0.37]]) {
     const leaf = cylinder(m.leaf, px + dx, 0.34 + h / 2, pz + dz, 0.047, h, { seg: 6, res: 0.1 });
     transform(leaf, { rotZ: -dx * 90, about: [px + dx, 0.34, pz + dz] });
@@ -235,14 +236,14 @@ function refineWoodPackaging(row, m) {
   const shelves = [0.45, 1.30, 2.15], xs = [-1.69, -0.78, 0.78, 1.69];
   for (let level = 0; level < shelves.length; level++) for (let i = 0; i < xs.length; i++) {
     const x = xs[i], top = shelves[level], z = 1.28, w = 0.58, h = 0.27, d = 0.46;
-    const y = top + h / 2 + 0.01;
+    const y = top + h / 2;
     box(level === 1 && i % 2 ? m.ivory : m.wood, x, y, z, w, h, d);
     box(m.accent, x, y, z + d / 2 + 0.006, 0.035, h * 0.92, 0.012);
-    atlas(m.label, (i + level) % 4, 4, 4, x + 0.09, y, z + d / 2 + 0.014, 0.24, 0.1, '+z');
+    atlas(m.label, (i + level) % 4, 4, 4, x + 0.09, y, z + d / 2 + 0.003, 0.24, 0.1, '+z');
   }
   for (const x of [-2.08, -0.35, 0.35, 2.08]) {
-    box(m.steel, x, 0.095, 1.25, 0.08, 0.07, 1.48);
-    box(m.deep, x, 0.14, 1.25, 0.12, 0.018, 1.28);
+    box(m.steel, x, 0.16, 1.25, 0.08, 0.08, 1.48);
+    box(m.deep, x, 0.208, 1.25, 0.12, 0.016, 1.28);
   }
 }
 
@@ -256,7 +257,7 @@ function refineWashFactory(row, parts, m) {
     cylinder(m.glass, x, y, z + 0.078, 0.228, 0.012, { axis: 'z', seg: 14, res: 0.1 });
     box(m.steel, x - 0.37, y + 0.27, z + 0.04, 0.13, 0.035, 0.035);
     for (let i = 0; i < 3; i++) cylinder(i === 0 ? m.light : m.ivory, x + 0.3 + i * 0.07, y + 0.23, z + 0.045, 0.025, 0.028, { axis: 'z', seg: 8, res: 0.1 });
-    addTag(m, x, y - 0.38, z + 0.04, 0.26, 0.11, 8);
+    addTag(m, x, y - 0.38, z + 0.012, 0.26, 0.11, 8);
   }
 
   // Three sealed sample bottles stand on the original right-side work table.
@@ -266,7 +267,7 @@ function refineWashFactory(row, parts, m) {
     cylinder(m.deep, x, y + 0.15, z, 0.055, 0.055, { seg: 8, res: 0.1 });
     box(m.accent, x, y - 0.015, z + 0.091, 0.12, 0.07, 0.012);
   }
-  addTag(m, 2.35, 1.78, -0.87, 0.54, 0.24, 8);
+  addTag(m, 2.35, 1.78, -0.887, 0.54, 0.24, 8);
   tube(m.steel, [-3.55, 2.28, 0.1], [-2.95, 2.28, 0.1], 0.035);
   tube(m.steel, [-2.95, 2.28, 0.1], [-2.95, 1.83, 0.1], 0.035);
   for (const x of [-3.48, -3.06]) box(m.brass, x, 2.28, 0.1, 0.035, 0.12, 0.1);
@@ -295,18 +296,18 @@ function refineLaundry(row, m) {
   box(m.ivory, x, 0.56, z + 0.216, 0.46, 0.09, 0.014);
   box(m.brass, x, 0.77, z, 0.54, 0.035, 0.035);
   for (let i = 0; i < 5; i++) box(m.ivory, x - 0.24 + i * 0.12, 0.79, z, 0.018, 0.07, 0.018);
-  addTag(m, x, 1.35, z + 0.31, 0.44, 0.16, 9);
+  addTag(m, x, 0.78, z + 0.292, 0.44, 0.16, 9);
 }
 
 function refineSynthesis(row, parts, m) {
   const vessels = parts.filter(p => p.sourceMaterial === 1 && span(p, 1) > 1.65 && span(p, 0) < 1.3 && center(p, 0) < 0 && p.box.min[1] > 0.35)
     .sort((a, b) => center(a, 0) - center(b, 0));
   for (const [i, tank] of vessels.slice(0, 3).entries()) {
-    const x = center(tank, 0), y = tank.box.min[1] + span(tank, 1) * 0.58, z = tank.box.max[2] + 0.025;
+    const x = center(tank, 0), y = tank.box.min[1] + span(tank, 1) * 0.58, z = tank.box.max[2] + 0.012;
     box(m.ivory, x, y, z, Math.min(0.36, span(tank, 0) * 0.6), 0.18, 0.025);
     atlas(m.label, i + 2, 4, 4, x, y, z + 0.014, Math.min(0.3, span(tank, 0) * 0.5), 0.13, '+z');
     for (const yy of [tank.box.min[1] + 0.54, tank.box.min[1] + 1.62]) {
-      if (yy < tank.box.max[1] - 0.08) box(m.accent, x, yy, center(tank, 2) + 0.01, span(tank, 0) * 0.8, 0.035, 0.035);
+      if (yy < tank.box.max[1] - 0.08) box(m.accent, x, yy, tank.box.max[2] + 0.018, span(tank, 0) * 0.8, 0.035, 0.035);
     }
   }
   if (vessels.length >= 2) {
@@ -321,15 +322,15 @@ function refineSynthesis(row, parts, m) {
 
   // Small batch identification tabs sit on the original shipping cartons.
   for (const p of parts.filter(p => closeColor(p.originalColor, [0.62, 0.40, 0.17]) && p.box.min[1] > 0.3 && p.box.max[1] < 2.9 && center(p, 2) > 1.5)) {
-    const x = center(p, 0), y = center(p, 1), z = p.box.max[2] + 0.009;
+    const x = center(p, 0), y = center(p, 1), z = p.box.max[2] + 0.007;
     box(m.ivory, x, y, z, Math.min(0.24, span(p, 0) * 0.7), 0.12, 0.014);
     atlas(m.label, 2, 4, 4, x, y, z + 0.009, Math.min(0.19, span(p, 0) * 0.55), 0.085, '+z');
   }
 
   // A yellow and graphite threshold marks the clean processing chamber, whose front remains open.
   const start = 1.28, z = 0.9, count = 12;
-  for (let i = 0; i < count; i++) box(i % 2 ? m.dark : m.light, start + i * 0.2, 0.145, z, 0.17, 0.012, 0.12);
-  addTag(m, 3.32, 1.52, 0.31, 0.36, 0.2, 10);
+  for (let i = 0; i < count; i++) box(i % 2 ? m.dark : m.light, start + i * 0.2, 0.126, z, 0.17, 0.012, 0.12);
+  addTag(m, 2.78, 1.52, 0.322, 0.36, 0.2, 10);
 }
 
 export default async function make(row) {
@@ -343,7 +344,7 @@ export default async function make(row) {
     .sort((a, b) => span(b, 1) - span(a, 1))[0];
   if (!roof || !shell) throw new Error(`Could not identify source shell and roof for ${row.short}`);
 
-  const textures = await bundleTextures(), { materials, m } = sourceMaterials(variant, textures);
+  const textures = await bundleTextures(), { materials, m } = sourceMaterials(variant);
   for (const p of imported) p.material = categorize(p, m, roof);
   const inside = interiorFace(shell, m.inner);
   allParts().push(inside, ...imported);
