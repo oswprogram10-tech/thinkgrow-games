@@ -248,18 +248,18 @@ export default async function make(row) {
   const shellW = row.w - (variant ? 0.275 : 0.23), shellD = front - back;
   const shellZ = (front + back) / 2;
   const palette = kind === 'hat'
-    ? (variant ? { wall: mix(P.sky, P.cream, 0.28), awning: P.clay, accent: P.teal, door: mix(P.navy, P.teal, 0.25) } : { wall: mix(P.cream, P.sand, 0.10), awning: P.sage, accent: P.teal, door: mix(P.navy, P.teal, 0.28) })
-    : (variant ? { wall: mix(P.mint, P.cream, 0.24), awning: P.clay, accent: P.navy, door: mix(P.navy, P.teal, 0.18) } : { wall: mix(P.cream, P.peach, 0.13), awning: P.lilac, accent: P.navy, door: mix(P.teal, P.navy, 0.25) });
+    ? (variant ? { wall: mix(P.sky, P.teal, 0.16), awning: P.clay, accent: P.teal, door: mix(P.navy, P.teal, 0.25) } : { wall: mix(P.cream, P.sand, 0.10), awning: P.sage, accent: P.teal, door: mix(P.navy, P.teal, 0.28) })
+    : (variant ? { wall: mix(P.mint, P.teal, 0.14), awning: P.clay, accent: P.navy, door: mix(P.navy, P.teal, 0.18) } : { wall: mix(P.cream, P.peach, 0.13), awning: P.lilac, accent: P.navy, door: mix(P.teal, P.navy, 0.25) });
   const materials = [], M = {};
   const add = (key, color, texture) => {
     M[key] = materials.length;
     materials.push({ name: key, ...(color ? { color: linear(color) } : {}), ...(texture !== undefined ? { texture } : {}) });
   };
-  add('wall', palette.wall); add('inner wall', mix(P.ivory, P.cream, 0.25)); add('trim', P.ivory);
-    add('stone', P.sand); add('roof', null, 0); add('roof edge', P.navy);
-    add('flat roof', mix(P.navy, P.warmGrey, 0.12)); add('wood', null, 1);
-  add('glass', [146, 207, 198]); add('door', palette.door); add('awning', palette.awning); add('awning stripe', P.ivory);
-  add('sign base', palette.accent); add('sign ink', P.ivory); add('labels', null, 2);
+    add('wall', palette.wall); add('innerWall', mix(P.ivory, P.cream, 0.25)); add('trim', P.ivory);
+    add('stone', P.sand); add('roof', null, 0); add('roofEdge', P.navy);
+    add('flatRoof', mix(P.navy, P.warmGrey, 0.12)); add('wood', null, 1);
+    add('glass', [146, 207, 198]); add('door', palette.door); add('awning', palette.awning); add('awningStripe', P.ivory);
+    add('signBase', palette.accent); add('signInk', P.ivory); add('labels', null, 2);
   add('brass', P.brass); add('gold', mix(P.brass, P.peach, 0.12)); add('metal', mix(P.steel, P.warmGrey, 0.20));
   add('pipe', mix(P.steel, P.warmGrey, 0.4)); add('peach', P.peach); add('teal', P.teal); add('navy', P.navy);
   add('mint', P.mint); add('clay', P.clay); add('accent', palette.accent); add('leaf', P.sage); add('soil', P.charcoal);
@@ -292,7 +292,7 @@ export default async function make(row) {
     const deckY = 4.15, bodyTop = 4.12;
     B(M.stone, shellX, 0.16, shellZ, shellW, 0.16, shellD);
     B(M.wall, shellX, (0.15 + bodyTop) / 2, shellZ, shellW, bodyTop - 0.15, shellD);
-    B(M['flat roof'], 0, deckY, 0, row.w, 0.12, row.d);
+    B(M.flatRoof, 0, deckY, 0, row.w, 0.12, row.d);
     for (const s of [-1, 1]) {
       B(M.trim, 0, 4.29, s * (row.d / 2 - 0.06), row.w, 0.22, 0.12);
       B(M.trim, s * (row.w / 2 - 0.06), 4.29, 0, 0.12, 0.22, row.d - 0.12);
