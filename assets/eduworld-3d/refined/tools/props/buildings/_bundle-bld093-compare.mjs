@@ -18,15 +18,17 @@ for (const short of SHORTS) {
   const dist = short.includes('-b-v1') ? 12 : 10;
   const models = [['원본', join(viewer, 'orig-bld', short + '.glb')],
     ['개선', fileURLToPath(new URL('../../../ew3d-' + short + '.glb', import.meta.url))]];
+  const loaded = models.map(([version, file]) => {
+    const body = readFileSync(file), name = createHash('sha256').update(body).digest('hex');
+    const { json, accessor } = readGlb(file);
+    const points = json.meshes.flatMap(m => m.primitives.flatMap(p => accessor(p.attributes.POSITION)));
+    files.set(name, body); return { version, name, points };
+  });
+  const points = [...new Map(loaded.flatMap(m => m.points).map(p => [p.map(v => v.toFixed(4)).join(','), p])).values()];
   for (const [view, angle] of [['앞', .55], ['뒤', Math.PI + .7]]) {
-    for (const [version, file] of models) {
-      const body = readFileSync(file), name = createHash('sha256').update(body).digest('hex');
-      const { json } = readGlb(file);
-      const accessors = json.meshes.flatMap(m => m.primitives.map(p => json.accessors[p.attributes.POSITION]));
-      const bounds = { min: [0, 1, 2].map(k => Math.min(...accessors.map(a => a.min[k]))),
-        max: [0, 1, 2].map(k => Math.max(...accessors.map(a => a.max[k]))) };
-      files.set(name, body);
-      list.push({ label: title + ' · ' + version, name, dist, ly: 2.29, views: [[view, angle]], bounds });
+    for (const { version, name } of loaded) {
+      list.push({ label: title + ' · ' + version, name, dist, ly: 2.29, views: [[view, angle]],
+        points, cameraKey: short + view });
     }
   }
 }
@@ -49,12 +51,14 @@ try {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/ev.html`);
   const framed = await page.evaluate(items => {
-    // Fit the complete bounds with a little margin. The original/refined pairs
-    // have identical bounds, so this chooses identical cameras for each pair.
+    // Fit actual vertices: an overall box overstates the height of the empty
+    // air beside a small rooftop gable. Each pair shares the union of its two
+    // outlines, and therefore uses exactly the same camera.
+    const cache = new Map();
     return items.map(item => {
-      const T = THREE, angle = item.views[0][1], h = item.bounds.max[1], corners = [];
-      for (const x of [item.bounds.min[0], item.bounds.max[0]])
-        for (const y of [0, h]) for (const z of [item.bounds.min[2], item.bounds.max[2]]) corners.push(new T.Vector3(x, y, z));
+      if (cache.has(item.cameraKey)) return { ...item, ...cache.get(item.cameraKey) };
+      const T = THREE, angle = item.views[0][1], h = Math.max(...item.points.map(p => p[1]));
+      const points = item.points.map(p => new T.Vector3(...p));
       let fit;
       for (let distance = item.dist; distance <= 15 && !fit; distance += .25) {
         let best = { score: Infinity };
@@ -62,14 +66,15 @@ try {
           const cam = new T.PerspectiveCamera(32, 4 / 3, .05, 50);
           cam.position.set(Math.sin(angle) * distance, distance * .62, Math.cos(angle) * distance);
           cam.lookAt(0, ly, 0); cam.updateMatrixWorld();
-          const score = Math.max(...corners.map(corner => {
-            const p = corner.clone().project(cam); return Math.max(Math.abs(p.x) / .90, Math.abs(p.y) / .88);
+          const score = Math.max(...points.map(point => {
+            const p = point.clone().project(cam); return Math.max(Math.abs(p.x) / .90, Math.abs(p.y) / .88);
           }));
           if (score < best.score) best = { score, dist: distance, ly };
         }
         if (best.score <= 1) fit = best;
       }
       if (!fit) throw Error('Cannot frame building within 15 m: ' + item.label);
+      cache.set(item.cameraKey, { dist: fit.dist, ly: fit.ly });
       return { ...item, dist: fit.dist, ly: fit.ly };
     });
   }, list);
