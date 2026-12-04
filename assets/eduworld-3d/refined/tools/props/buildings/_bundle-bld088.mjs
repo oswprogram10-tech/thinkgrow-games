@@ -139,7 +139,7 @@ export function windowPane(M, x, y, z, w, h, facing = '+z', books = false) {
     }
     box(M.trim, 0, 0, 0.066, 0.035, h - 2 * t, 0.024);
     box(M.trim, 0, -h * 0.07, 0.066, w - 2 * t, 0.035, 0.024);
-    box(M.trim, 0, -h / 2 - 0.008, 0.07, w + 0.09, 0.055, 0.18);
+    box(M.trim, 0, -h / 2 - 0.008, 0.06, w + 0.09, 0.055, 0.16);
     // Restrained interior silhouettes read through the clean, uniformly tinted pane.
     box(M.mint, -w * 0.37, 0.05, 0.050, 0.055, h * 0.64, 0.005);
     if (books) {
@@ -165,7 +165,7 @@ export function door(M, row, { w, top, wall, plate, step = 0.30 }) {
   for (const s of [-1, 0, 1]) box(M.brass, x + s * (w - 2 * t) * 0.3, (floor + top - 0.16) / 2, z + 0.007, 0.015, top - floor - 0.24, 0.014);
   box(M.steel, x + w * 0.23, 0.91, z + 0.032, 0.032, 0.20, 0.036);
   box(M.brass, x + w * 0.23, 0.96, z + 0.052, 0.10, 0.025, 0.025);
-  box(M.base, x, 0.09, z + Math.min(step * 0.20, 0.045), w + 0.08, 0.18, Math.max(0.11, step * 0.56));
+  box(M.base, x, 0.09, step < 0.1 ? z - 0.09 : z + Math.min(step * 0.20, 0.045), w + 0.08, 0.18, step < 0.1 ? 0.22 : step * 0.56);
   if (step > 0.1) box(M.base, x, 0.045, z + step - 0.085, w + 0.14, 0.09, 0.17);
   wallLamp(M, x + w / 2 + 0.16, top - 0.13, wall);
   box(M.accent, x - w / 2 - 0.18, 1.25, wall + 0.016, 0.27, 0.16, 0.032);
@@ -199,8 +199,9 @@ export function louver(M, x, y, z, w, h, facing = '+z', bars = 5) {
   });
 }
 
-export function acUnit(M, x, y, z, facing = '+z') {
+export function acUnit(M, x, y, z, facing = '+z', depth = 0.20) {
   local(x, y, z, facing, () => {
+    const first = allParts().length;
     for (const s of [-1, 1]) {
       box(M.steel, s * 0.30, -0.29, 0.15, 0.045, 0.09, 0.30);
       box(M.steel, s * 0.30, -0.18, 0.025, 0.045, 0.28, 0.05);
@@ -215,6 +216,11 @@ export function acUnit(M, x, y, z, facing = '+z') {
     for (let i = 0; i < 5; i++) box(M.steel, 0.25, -0.14 + i * 0.07, 0.359, 0.16, 0.017, 0.018);
     box(M.trim, 0.49, -0.12, 0.035, 0.045, 0.55, 0.07);
     box(M.trim, 0.39, -0.38, 0.035, 0.24, 0.045, 0.07);
+    for (const p of allParts().slice(first)) {
+      p.positions = p.positions.map((v, i) => i % 3 === 2 ? v * depth / 0.384 : v);
+      p.box.min[2] *= depth / 0.384;
+      p.box.max[2] *= depth / 0.384;
+    }
   });
 }
 
@@ -222,7 +228,7 @@ export function drain(M, x, z, top, facing = '+z') {
   local(x, 0, z, facing, () => {
     cylinder(M.accent, 0, (top + 0.16) / 2, 0.043, 0.028, top - 0.16, { seg: 8, res: 10 });
     for (const y of [0.40, top * 0.51, top - 0.20]) box(M.steel, 0, y, 0.024, 0.08, 0.045, 0.048);
-    box(M.accent, 0, 0.18, 0.085, 0.056, 0.056, 0.14);
+    box(M.accent, 0, 0.18, 0.065, 0.056, 0.056, 0.11);
   });
 }
 
@@ -274,7 +280,10 @@ export function finish(row, result, strength = 0.55) {
   for (const p of parts) {
     p.positions = p.positions.map((v, i) => origin[i % 3] + (v - lo[i % 3]) * target[i % 3] / (hi[i % 3] - lo[i % 3]));
     p.box = { min: [0, 1, 2].map(k => Math.min(...p.positions.filter((_, i) => i % 3 === k))), max: [0, 1, 2].map(k => Math.max(...p.positions.filter((_, i) => i % 3 === k))) };
-    for (let k = 0; k < 3; k++) if (p.box.max[k] - p.box.min[k] < 0.002) { p.box.min[k] -= 0.001; p.box.max[k] += 0.001; }
+    for (let k = 0; k < 3; k++) if (p.box.max[k] - p.box.min[k] < 0.002) {
+      p.box.min[k] = Math.max(origin[k], p.box.min[k] - 0.001);
+      p.box.max[k] = Math.min(origin[k] + target[k], p.box.max[k] + 0.001);
+    }
   }
   const count = parts.reduce((n, p) => n + p.positions.length / 3, 0);
   if (count > 10000) throw Error(`bld088 point budget: ${count}`);

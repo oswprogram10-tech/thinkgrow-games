@@ -93,7 +93,7 @@ export default async function make(row) {
   } else {
     box(M.wall, -3.10, 1.53, 3.464, 1.06, 2.70, 0.18);
     door(M, row, { w: 0.81, top: 1.90, wall: 3.554, plate: 'hallA', step: 0.012 });
-    acUnit(M, 3.60, 1.52, -1.60, '+x');
+    acUnit(M, 3.60, 1.52, -1.60, '+x', 0.14);
     for (const z of [0.25, 2.05]) windowPane(M, 3.60, 2.18, z, 1.12, 0.66, '+x', true);
     bin(M, -3.22, 3.10, 0.18);
     plant(M, -2.69, 3.14, 0.18, 0.70);
