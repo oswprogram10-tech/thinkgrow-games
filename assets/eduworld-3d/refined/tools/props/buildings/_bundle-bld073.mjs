@@ -1,7 +1,7 @@
 // C07 tailor and hanbok shops. The original one-storey hipped roof and the
 // two-storey parapet/roof-room variant are retained from the shared C07 shell.
 import { allParts, box, cylinder } from '../../kit.mjs';
-import { PALETTE as P, drawing } from '../../style.mjs';
+import { PALETTE as P, drawing, roofTexture } from '../../style.mjs';
 import makeC07Shell from './_bundle-bld074.mjs';
 
 const rgb = (c) => [...c.map((v) => Math.pow(v / 255, 2.2)), 1];
@@ -66,17 +66,19 @@ function hanbokDisplay(M, x, cy, z, scale, skirtMaterial, jacketMaterial) {
 function addHanbokDisplays(M, row, B, W, F, cx) {
   const lowerY = 1.155;
   for (const x of [cx - W * 0.31, cx + W * 0.3]) {
-    hanbokDisplay(M, x, lowerY, F + 0.122, 1, 'accent', 'trim');
+    hanbokDisplay(M, x - 0.32, lowerY, F + 0.122, 0.66, 'accent', 'trim');
+    hanbokDisplay(M, x + 0.32, lowerY, F + 0.122, 0.66, 'peach', 'accent');
   }
   if (B) {
     for (const x of [cx - W * 0.24, cx, cx + W * 0.23]) {
-      hanbokDisplay(M, x, 3.555, F + 0.122, 0.66, 'peach', 'accent');
+      hanbokDisplay(M, x - 0.29, 3.555, F + 0.122, 0.5, 'peach', 'accent');
+      hanbokDisplay(M, x + 0.29, 3.555, F + 0.122, 0.5, 'accent', 'trim');
     }
   }
   // A traditional outfit on the existing outside clothes rail makes the shop
   // type legible from the street without changing the storefront silhouette.
   const railX = cx - W * 0.32;
-  hanbokDisplay(M, railX, 1.005, F + 0.62, 0.7, 'peach', 'trim');
+  hanbokDisplay(M, railX, 1.005, F + 0.62, 0.82, 'peach', 'trim');
 }
 
 function placeMaterial(materials, name, color) {
@@ -107,6 +109,7 @@ export default async function make(row) {
   placeMaterial(materials, 'wall', wall);
   placeMaterial(materials, 'accent', fascia);
   placeMaterial(materials, 'door', door);
+  textures[0] = await roofTexture(mix(P.navy, P.warmGrey, 0.2), { size: 256, rows: 9 });
   textures[3] = await drawing(shopAtlas(), 512, 256);
 
   const M = Object.fromEntries(materials.map((m, i) => [m.name, i]));

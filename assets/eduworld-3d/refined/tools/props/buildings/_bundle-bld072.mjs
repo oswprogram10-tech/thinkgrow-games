@@ -235,7 +235,7 @@ async function makeCommon(row, kind) {
   const { w: W, d: D, h: H } = row, entry = row.entrance || { x: 0, z: D / 2, nx: 0, nz: 1 };
   const tall = H > 4, kids = kind === 'kids';
   const wallC = kids ? (tall ? [240, 226, 198] : [242, 232, 207]) : (tall ? [230, 233, 211] : [235, 239, 216]);
-  const awningC = kids ? (tall ? P.clay : P.sage) : (tall ? [194, 99, 76] : [111, 174, 205]);
+  const awningC = kids ? (tall ? [191, 115, 88] : P.sage) : (tall ? [194, 99, 76] : [111, 174, 205]);
   const accentC = kids ? [65, 125, 117] : [52, 102, 146];
   const doorC = kids ? [65, 119, 115] : [53, 91, 130];
   const displayTexture = await drawing(shopArt(kind), 256, 256);
@@ -253,8 +253,8 @@ async function makeCommon(row, kind) {
     trim: color('Ivory window and door trim', P.ivory),
     ivory: color('Warm ivory painted details', [246, 240, 222]),
     dark: color('Deep blue grey recesses', [67, 84, 96]),
-    flatRoof: color('Blue grey flat rooftop', [91, 111, 122]),
-    roofEdge: color('Slate roof edging', [69, 87, 99]),
+    flatRoof: color('Blue grey flat rooftop', [58, 77, 87]),
+    roofEdge: color('Slate roof edging', [55, 72, 82]),
     awningA: color('Shop awning fabric', awningC),
     awningB: color('Cream awning stripe', kids ? [244, 228, 190] : [245, 222, 165]),
     brand: color('Painted shop sign surround', accentC),
@@ -320,10 +320,10 @@ function makeLowShop(S, row) {
   windowOnFace(M, '+x', right, 0.10, 1.40, 0.96, 1.05, 2, { shutter: false });
   windowOnFace(M, '+x', right, 1.30, 1.40, 0.92, 1.05, 3, { shutter: false });
   windowOnFace(M, '-x', left, -0.42, 1.42, 1.08, 1.08, 2, { shutter: false });
-  windowOnFace(M, '-z', back, 1.40, 1.43, 0.85, 0.76, 3, { shutter: false });
+  frontDoor(M, ex, 0.07, back, 0.88, 2.02, '-z');
   entranceExtras(M, row, front, entry, M.sign, false);
   makeCanopy(S, row, front, bodyW, false);
-  makeSign(M, ex, 2.78, front + 0.035, Math.min(2.70, W * 0.56), 0.55, M.sign);
+  makeSign(M, ex, 2.94, D / 2 - 0.03, Math.min(2.70, W * 0.56), 0.55, M.sign);
   // A small sage air vent remains on the back roof slope, below the original ridge.
   const vx = 0.72, vz = -D * 0.40, slopeY = eaveY + (H - eaveY) * (1 - Math.abs(vz) / (D / 2));
   box(M.roofEdge, vx, slopeY + 0.018, vz, 0.32, 0.045, 0.30);
@@ -362,8 +362,7 @@ function makeTallShop(S, row) {
   for (const [i, dx] of [-1.55, 0, 1.55].entries()) windowOnFace(M, '+z', front, ex + dx, 3.48, 0.92, 0.78, i % 4, { sill: true, shutter: false });
   for (const u of [0.0, 1.30]) windowOnFace(M, '+x', right, u, 1.45, 0.92, 1.06, u === 0 ? 2 : 3, { shutter: false });
   for (const u of [0.05, 1.28]) windowOnFace(M, '-x', left, u, 1.45, 0.92, 1.06, u === 0.05 ? 3 : 2, { shutter: false });
-  windowOnFace(M, '-z', back, -ex - 1.20, 1.47, 0.88, 0.78, 2, { shutter: false });
-  windowOnFace(M, '-z', back, -ex + 0.60, 3.48, 0.90, 0.76, 1, { sill: true, shutter: false });
+  frontDoor(M, ex, 0.07, back, 0.90, 2.02, '-z');
   entranceExtras(M, row, front, entry, M.sign, true);
   makeCanopy(S, row, front, bodyW, true);
   makeSign(M, ex, 2.78, front + 0.035, Math.min(2.88, W * 0.54), 0.59, M.sign);
