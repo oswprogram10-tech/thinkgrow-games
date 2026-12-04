@@ -8,7 +8,7 @@ const rgba = (c, scale = 1) => [...c.map(v => {
 }), 1];
 const hex = c => `#${c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 const glazing = mix(P.teal, P.mint, .68);
-const forest = mix(P.teal, P.charcoal, .48);
+const forest = P.teal.map((v, i) => v * [.87, .79, .75][i]);
 
 // The same oak and sign/window atlas are embedded in every member of this bundle.
 // Most of each window drawing is a single flat teal colour; the little objects occupy only its bottom corner.
@@ -19,8 +19,8 @@ function atlasArt() {
   const signs = titles.map((title, i) => `<g transform="translate(0 ${i * 80})">
     <rect width="512" height="80" fill="${green}"/>
     <rect x="5" y="5" width="502" height="70" rx="5" fill="none" stroke="${gold}" stroke-width="3"/>
-    <text x="256" y="44" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${i > 1 ? 37 : 43}" fill="${cream}">${title}</text>
-    <text x="256" y="66" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="16" fill="${cream}">${subtitles[i]}</text>
+    <text x="256" y="49" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${i > 1 ? 47 : i === 1 ? 54 : 60}" fill="${cream}">${title}</text>
+    <text x="256" y="69" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="14" fill="${cream}">${subtitles[i]}</text>
   </g>`).join('');
   const plates = ['12-3', '12-5', '14-1', '14-2'].map((text, i) => `<g transform="translate(${i * 128} 320)">
     <rect width="128" height="64" fill="${green}"/><rect x="4" y="4" width="120" height="56" rx="5" fill="none" stroke="${gold}" stroke-width="2"/>
@@ -117,8 +117,9 @@ export default async function makeC17(row) {
     { name: 'painted service equipment', color: rgba(mix(P.steel, P.sky, .25)) },
     { name: 'metal roof seam edges', color: [.108, .161, .183, 1] },
     { name: 'walnut accents', color: rgba(mix(P.clay, P.charcoal, .32)) },
+    { name: 'small seasonal blossoms', color: rgba(isB ? P.butter : P.blush) },
   ];
-  const M = { wall: 0, roof: 1, wood: 2, glass: 3, trim: 4, door: 5, canopy: 6, stone: 7, metal: 8, brass: 9, light: 10, leaf: 11, pot: 12, atlas: 13, ac: 14, seam: 15, walnut: 16 };
+  const M = { wall: 0, roof: 1, wood: 2, glass: 3, trim: 4, door: 5, canopy: 6, stone: 7, metal: 8, brass: 9, light: 10, leaf: 11, pot: 12, atlas: 13, ac: 14, seam: 15, walnut: 16, flower: 17 };
   const B = box;
   const C = (m, x, y, z, r, length, axis = 'y', seg = 8) => cylinder(m, x, y, z, r, length, { axis, seg, res: 20 });
   const atlas = (x, y, z, width, height, rect, face = '+z') => {
@@ -192,7 +193,7 @@ export default async function makeC17(row) {
     const ribs = Math.floor((w - .18) / .22);
     for (let i = 0; i <= ribs; i++) {
       const x = -w / 2 + .10 + (w - .20) * i / ribs;
-      for (const half of [zs.slice(0, 5), zs.slice(4)]) roofGrid(M.seam, [x - .012, x, x + .012], half, (u, z) => roofY(u, z) + (Math.abs(u - x) < .006 ? .024 : .009));
+      for (const half of [zs.slice(0, 5), zs.slice(4)]) roofGrid(M.seam, [x - .012, x, x + .012], half, (u, z) => roofY(u, z) + .009 + .015 * (1 - Math.abs(u - x) / .012));
     }
   }
   const cap = mesh(M.roof);
@@ -211,16 +212,16 @@ export default async function makeC17(row) {
   }
 
   // Keep the original dark green double door, with two real leaves, a central stile and paired handles.
-  const doorZ = front + .095, doorW = .78;
+  const doorZ = front + .05, doorW = .78;
   for (const sign of [-1, 1]) {
     B(M.trim, ex + sign * (doorW / 2 + .045), .945, front + .035, .07, 1.53, .09);
-    B(M.door, ex + sign * .193, .885, doorZ, .378, 1.41, .06);
-    B(M.wood, ex + sign * .25, .89, doorZ + .036, .018, 1.20, .012);
-    B(M.brass, ex + sign * .063, .91, doorZ + .052, .022, .16, .025);
-    for (const y of [.35, 1.39]) B(M.brass, ex + sign * .37, y, doorZ + .035, .027, .055, .012);
+    B(M.door, ex + sign * .193, .92, doorZ, .378, 1.48, .10);
+    B(M.wood, ex + sign * .25, .92, doorZ + .055, .018, 1.20, .012);
+    B(M.brass, ex + sign * .063, .91, doorZ + .065, .022, .16, .035);
+    for (const y of [.35, 1.39]) B(M.brass, ex + sign * .37, y, doorZ + .056, .027, .055, .014);
   }
   B(M.trim, ex, 1.70, front + .035, .94, .075, .09);
-  B(M.wood, ex, .89, doorZ + .037, .025, 1.42, .014);
+  B(M.wood, ex, .92, doorZ + .057, .025, 1.48, .014);
   B(M.stone, ex, .07, front + .27, 1.04, .14, .36);
   B(M.stone, ex, .035, front + .48, 1.22, .07, .30);
 
@@ -231,11 +232,15 @@ export default async function makeC17(row) {
     B(M.wood, x, 1.035, porchFront - .10, .10, 1.93, .10);
     B(M.wood, x, 1.93, porchFront - .22, .065, .08, .24);
   }
-  B(M.door, ex, 2.29, front + .065, 1.86, .32, .10);
-  atlas(ex, 2.29, front + .120, 1.80, .29, [0, index * 80, 512, 80]);
+  for (const x of [ex - canopyW * .28, ex + canopyW * .28]) {
+    B(M.metal, x, 1.9875, front + .42, .16, .025, .16);
+    B(M.light, x, 1.9675, front + .42, .12, .025, .12);
+  }
+  B(M.door, ex, 2.29, front + .05, 1.86, .32, .10);
+  atlas(ex, 2.29, front + .105, 1.80, .29, [0, index * 80, 512, 80]);
 
   // Attached entrance accessories remain readable under the deep porch.
-  const wallFace = front + .055;
+  const wallFace = front + .03;
   B(M.door, ex + .69, 1.55, wallFace, .34, .20, .07);
   atlas(ex + .69, 1.55, wallFace + .039, .32, .16, [index * 128, 320, 128, 64]);
   B(M.metal, ex - .65, 1.64, wallFace, .18, .26, .075);
@@ -243,8 +248,8 @@ export default async function makeC17(row) {
   B(M.metal, ex - .65, 1.79, wallFace + .025, .23, .05, .12);
   B(M.metal, ex + .56, 1.05, wallFace, .09, .14, .06);
   B(M.brass, ex + .56, 1.06, wallFace + .035, .035, .035, .018);
-  B(M.wood, ex + .98, .90, front + .038, .31, .38, .065);
-  atlas(ex + .98, .90, front + .075, .27, .33, [256, 384, 128, 128]);
+  B(M.wood, ex + .98, .90, front + .0325, .31, .38, .065);
+  atlas(ex + .98, .90, front + .070, .27, .33, [256, 384, 128, 128]);
 
   // A small bench and plants stand in the existing porch setback; no surrounding base plate.
   const benchX = -bodyW * .32, benchZ = porchFront - .43;
@@ -254,17 +259,44 @@ export default async function makeC17(row) {
   }
   for (const dz of [-.09, 0, .09]) B(M.wood, benchX, .43, benchZ + dz, .94, .055, .075);
   for (const y of [.61, .75]) B(M.wood, benchX, y, benchZ - .13, .94, .09, .045);
+  for (const x of [benchX - .43, benchX + .43]) {
+    B(M.metal, x, .53, benchZ + .05, .035, .20, .035);
+    B(M.wood, x, .64, benchZ, .06, .045, .30);
+  }
   function plant(x, z, tall = false) {
     C(M.pot, x, .135, z, .145, .27);
     C(M.pot, x, .277, z, .16, .04);
     C(M.walnut, x, .30, z, .13, .012);
     for (const [dx, dz, dy] of [[0, 0, .12], [-.10, .025, 0], [.10, -.025, .03]]) {
-      B(M.wood, x + dx / 2, .39 + (tall ? .12 : 0), z + dz, .02, tall ? .30 : .16, .02);
+      B(M.wood, x + dx / 2, tall ? .48 : .38, z + dz, .02, tall ? .36 : .16, .02);
       C(M.leaf, x + dx, .43 + dy + (tall ? .18 : 0), z + dz, .115, .20, 'y', 6);
     }
+    C(M.flower, x, .66 + (tall ? .18 : 0), z, .041, .035, 'y', 6);
+    C(M.flower, x - .10, .54 + (tall ? .18 : 0), z + .025, .038, .035, 'y', 6);
   }
   plant(-bodyW * .43, porchFront - .38);
   plant(bodyW * .35, porchFront - .28, isB);
+  if (isB) {
+    const x = frontXs[1], y = .795 + (floors - 1) * step - .16;
+    B(M.wood, x, y, front + .13, .69, .14, .19);
+    B(M.walnut, x, y + .075, front + .13, .60, .012, .13);
+    for (const dx of [-.23, 0, .23]) B(M.leaf, x + dx, y + .15, front + .13, .16, .14, .14);
+    for (const dx of [-.24, .24]) B(M.metal, x + dx, y - .08, front + .08, .035, .18, .16);
+    // The larger form gets a freestanding booking notice beside its door.
+    const nx = ex + .73, nz = porchFront - .34;
+    for (const dx of [-.17, .17]) {
+      B(M.wood, nx + dx, .31, nz, .035, .62, .05);
+      B(M.wood, nx + dx, .025, nz, .07, .05, .27);
+    }
+    B(M.wood, nx, .40, nz, .42, .45, .055);
+    B(M.wood, nx, .64, nz, .45, .035, .085);
+    atlas(nx, .40, nz + .031, .37, .40, [256, 384, 128, 128]);
+  } else {
+    // A compact wall mailbox leaves the smaller porch clear.
+    B(M.door, ex - .65, .99, front + .07, .27, .27, .14);
+    B(M.metal, ex - .65, 1.14, front + .08, .30, .035, .17);
+    B(M.brass, ex - .65, 1.05, front + .146, .17, .018, .014);
+  }
   for (let i = 0; i < 2; i++) {
     const x = bodyW * .40 + i * .30, z = front + .24;
     roundedBox(i ? M.canopy : M.ac, x, .23, z, .25, .46, .27, .025, { seg: 1, res: 10 });
@@ -274,12 +306,12 @@ export default async function makeC17(row) {
   }
 
   // Condenser case, fan, grille and wall brackets all fit inside the original eaves.
-  const acY = .84, acZ = zc;
+  const acY = .8325, acZ = zc;
   B(M.ac, halfX + .085, acY, acZ, .15, .50, .67);
   for (const z of [acZ - .24, acZ + .24]) B(M.metal, halfX + .085, .555, z, .17, .065, .055);
   C(M.metal, halfX + .167, acY, acZ - .12, .165, .014, 'x', 10);
   C(M.ac, halfX + .178, acY, acZ - .12, .115, .012, 'x', 8);
-  for (let i = 0; i < 4; i++) B(M.metal, halfX + .186, acY - .13 + i * .085, acZ + .21, .012, .018, .17);
+  for (let i = 0; i < 4; i++) B(M.metal, halfX + .167, acY - .13 + i * .085, acZ + .21, .012, .018, .17);
   C(M.ac, halfX + .045, .31, acZ + .30, .018, .58, 'y', 6);
   B(M.metal, halfX + .017, .31, acZ + .30, .04, .045, .07);
 
@@ -307,6 +339,7 @@ export default async function makeC17(row) {
     B(M.walnut, .87, .31, front + .22, .46, .40, .34);
     B(M.wood, .87, .53, front + .22, .49, .045, .36);
     for (const y of [.20, .32, .44]) B(M.wood, .87, y, front + .397, .39, .025, .016);
+    for (const x of [.71, 1.03]) B(M.walnut, x, .055, front + .22, .055, .11, .26);
   }
 
   const points = allParts().reduce((sum, p) => sum + p.positions.length / 3, 0);

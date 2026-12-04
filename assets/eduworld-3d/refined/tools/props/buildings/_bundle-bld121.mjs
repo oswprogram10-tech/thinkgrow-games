@@ -29,10 +29,25 @@ function cell(material, x, y, z, w, h, facing, u0, v0, u1, v1) {
   return p;
 }
 
-function bar(material, a, b, width, depth = width) {
-  const dx = b[0] - a[0], dy = b[1] - a[1];
-  const p = box(material, 0, 0, 0, Math.hypot(dx, dy), width, depth);
-  return transform(p, { rotZ: Math.atan2(dy, dx) * 180 / Math.PI, move: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2] });
+function roofRib(material, x0, y0, x1, y1, z) {
+  // A thin vertical extrusion of the actual roof profile. Rotated rectangular
+  // bars would either sink into the ellipse or enlarge the catalog width.
+  const t = RIB / 2, d = 0.043 / 2;
+  const a = [x0, y0 - t, z - d], b = [x1, y1 - t, z - d];
+  const c = [x1, y1 + t, z - d], e = [x0, y0 + t, z - d];
+  const f = [x0, y0 - t, z + d], g = [x1, y1 - t, z + d];
+  const h = [x1, y1 + t, z + d], k = [x0, y0 + t, z + d];
+  const positions = [], normals = [], indices = [], uvs = [];
+  for (const face of [[a, b, c, e], [g, f, k, h], [e, c, h, k], [f, g, b, a], [a, e, k, f], [g, h, c, b]]) {
+    const u = face[1].map((v, i) => v - face[0][i]), v = face[2].map((q, i) => q - face[0][i]);
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], len = Math.hypot(...n);
+    const base = positions.length / 3;
+    positions.push(...face.flat());
+    for (let i = 0; i < 4; i++) normals.push(...n.map((q) => q / len));
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    uvs.push(0, 1, 1, 1, 1, 0, 0, 0);
+  }
+  return mesh(material, positions, normals, indices, uvs);
 }
 
 // Every variant embeds these same four small images; panes and large walls have
@@ -67,7 +82,10 @@ async function sharedTextures() {
 function leaf(material, x, y, z, length, width, angle = 0, tilt = 0) {
   const p = quad(material, [0, 0, 0], [width / 2, length * 0.42, 0.025], [0, length, 0], [-width / 2, length * 0.42, 0.025], [0, 0, 1]);
   const back = quad(material, [-width / 2, length * 0.42, 0.025], [0, length, 0], [width / 2, length * 0.42, 0.025], [0, 0, 0], [0, 0, -1]);
-  for (const part of [p, back]) transform(part, { rotZ: tilt, rotY: angle, move: [x, y, z] });
+  for (const part of [p, back]) {
+    transform(part, { rotZ: tilt });
+    transform(part, { rotY: angle, move: [x, y, z] });
+  }
 }
 
 function flower(M, x, y, z, size, water = false) {
@@ -83,7 +101,7 @@ function flower(M, x, y, z, size, water = false) {
 
 function pot(M, x, z, scale = 1, alpine = true, base = 0) {
   const r = 0.135 * scale, top = base + 0.25 * scale;
-  cylinder(M.pot, x, base + 0.125 * scale, z, r, 0.25 * scale, { seg: 8, res: 5 });
+  cylinder(M.pot, x, base + 0.125 * scale, z, r, 0.25 * scale, { seg: 8, caps: false, res: 5 });
   cylinder(M.potRim, x, top - 0.025 * scale, z, r + 0.015, 0.05 * scale, { seg: 8, caps: false, res: 5 });
   cylinder(M.soil, x, top - 0.012, z, r - 0.016, 0.014, { seg: 8, res: 5 });
   for (let j = 0; j < (alpine ? 5 : 7); j++) leaf(j % 2 ? M.green : M.leaf, x, top, z, (alpine ? 0.23 : 0.51) * scale, 0.09 * scale, j * 137, (j % 3 - 1) * 24);
@@ -95,7 +113,7 @@ function pot(M, x, z, scale = 1, alpine = true, base = 0) {
 
 function waterBowl(M, x, z, scale = 1) {
   const r = 0.23 * scale, h = 0.21;
-  cylinder(M.pot, x, h / 2, z, r, h, { seg: 12, res: 5 });
+  cylinder(M.pot, x, h / 2, z, r, h, { seg: 12, caps: false, res: 5 });
   cylinder(M.potRim, x, h - 0.025, z, r + 0.014, 0.05, { seg: 12, caps: false, res: 5 });
   cylinder(M.water, x, h - 0.008, z, r - 0.022, 0.008, { seg: 12, res: 5 });
   for (const s of [-1, 1]) {
@@ -120,6 +138,38 @@ function guide(M, x, z, aquatic, B) {
   cell(M.labels, x, y, z + 0.028, 0.60, 0.62, '+z', aquatic ? 0.5 : 0, 0.5, aquatic ? 1 : 0.5, 1);
 }
 
+function windowBox(M, W, z, aquatic, B) {
+  // Shallow wall-mounted specimen boxes fit under the original 10 cm eave.
+  // Leaves face the street and stand in soil rather than intersecting the pane.
+  const x = W / 2 - 0.06, len = B ? 1.26 : 1.12, soil = 0.825;
+  box(M.pot, x, 0.74, z, 0.12, 0.16, len);
+  box(M.soil, x, 0.821, z, 0.085, 0.008, len - 0.065);
+  box(M.potRim, W / 2 - 0.012, 0.82, z, 0.024, 0.075, len);
+  for (const s of [-1, 1]) {
+    box(M.potRim, x, 0.82, z + s * (len / 2 - 0.016), 0.12, 0.075, 0.032);
+    box(M.trim, W / 2 - 0.07, 0.63, z + s * (len / 2 - 0.13), 0.14, 0.06, 0.05);
+  }
+  const count = aquatic ? 5 : 3;
+  for (let j = 0; j < count; j++) {
+    const pz = z - len * 0.33 + len * 0.66 * j / (count - 1);
+    if (aquatic) {
+      for (const tilt of [-16, 6, 22]) leaf(j % 2 ? M.green : M.leaf, x, soil, pz, 0.38 + j % 2 * 0.13, 0.055, 90, tilt);
+    } else {
+      box(M.green, x, soil + 0.15, pz, 0.014, 0.30, 0.014);
+      for (const tilt of [-32, 32]) leaf(M.green, x, soil, pz, 0.23, 0.095, 90, tilt);
+      // A compact five-petal flower; these are raised geometry, not glass art.
+      const start = allParts().length;
+      for (let i = 0; i < 5; i++) {
+        const p = quad(M.petal, [-0.024, 0, 0], [0, 0.080, 0.008], [0.024, 0, 0], [0, -0.012, 0], [0, 0, -1]);
+        const q = quad(M.petal, [0, -0.012, 0], [0.024, 0, 0], [0, 0.080, 0.008], [-0.024, 0, 0], [0, 0, 1]);
+        for (const part of [p, q]) transform(part, { rotZ: i * 72 });
+      }
+      box(M.gold, 0, 0, 0.012, 0.035, 0.035, 0.018);
+      for (const part of allParts().slice(start)) transform(part, { rotY: 90, move: [x, soil + 0.30, pz] });
+    }
+  }
+}
+
 function endCap(material, radius, eave, rise, z, facing) {
   const positions = [0, eave, z], normals = [0, 0, facing], indices = [];
   for (let i = 0; i <= 16; i++) {
@@ -142,12 +192,12 @@ function roof(M, W, H, eave, front, back, B) {
   }
   endCap(M.fascia, radius, eave, rise, front + 0.001, 1);
   endCap(M.fascia, radius, eave, rise, back + 0.001, -1);
-  const hoopRadius = radius - 0.10, hoops = B ? 8 : 7;
+  const hoops = B ? 8 : 7;
   for (let j = 0; j < hoops; j++) {
     const z = back + 0.075 + (front - back - 0.15) * j / (hoops - 1);
     for (let i = 0; i < 16; i++) {
       const a = Math.PI * i / 16, b = Math.PI * (i + 1) / 16;
-      bar(M.frame, [hoopRadius * Math.cos(a), eave + rise * Math.sin(a), z], [hoopRadius * Math.cos(b), eave + rise * Math.sin(b), z], RIB, 0.043);
+      roofRib(M.frame, radius * Math.cos(a), eave + rise * Math.sin(a), radius * Math.cos(b), eave + rise * Math.sin(b), z);
     }
   }
   box(M.frame, 0, H - RIB / 2, (front + back) / 2, RIB, RIB, front - back);
@@ -159,10 +209,10 @@ function roof(M, W, H, eave, front, back, B) {
 function serviceDetails(M, W, eave, front, back, B, aquatic) {
   // Back-wall cooling unit and connected brackets, inside the existing eave.
   const z = back + 0.115, x = B ? -2.55 : -2.10;
-  roundedBox(M.ivory, x, 1.10, z, 0.72, 0.44, 0.21, 0.025, { seg: 1, res: 2 });
-  cylinder(M.dark, x - 0.13, 1.10, back + 0.006, 0.145, 0.012, { axis: 'z', seg: 12, res: 5 });
-  for (let i = 0; i < 5; i++) box(M.steel, x - 0.13, 1.00 + i * 0.05, back + 0.001, 0.27, 0.012, 0.01);
-  for (let i = 0; i < 4; i++) box(M.trim, x + 0.22, 1.01 + i * 0.06, back + 0.004, 0.16, 0.014, 0.012);
+  roundedBox(M.ivory, x, 1.10, z, 0.72, 0.44, 0.22, 0.025, { seg: 1, res: 2 });
+  cylinder(M.dark, x - 0.13, 1.10, back + 0.0075, 0.145, 0.010, { axis: 'z', seg: 12, res: 5 });
+  for (let i = 0; i < 5; i++) box(M.steel, x - 0.13, 1.00 + i * 0.05, back + 0.0035, 0.30, 0.012, 0.005);
+  for (let i = 0; i < 4; i++) box(M.trim, x + 0.22, 1.01 + i * 0.06, back + 0.0035, 0.16, 0.014, 0.005);
   for (const dx of [-0.25, 0.25]) box(M.dark, x + dx, 0.86, back + 0.12, 0.045, 0.05, 0.22);
   // Slim original-size gutter/downpipe. The pipe sits against the side glass.
   const pipeX = W / 2 - 0.06, pipeZ = back + 0.40;
@@ -170,10 +220,10 @@ function serviceDetails(M, W, eave, front, back, B, aquatic) {
   for (const y of [0.42, 1.65]) box(M.frame, pipeX - 0.025, y, pipeZ, 0.065, 0.045, 0.06);
   cylinder(M.trim, pipeX - 0.06, 0.10, pipeZ, 0.028, 0.12, { axis: 'x', seg: 8, res: 5 });
   // Small rainwater barrel at the back, not a new rooftop silhouette.
-  cylinder(M.trim, W / 2 - 0.57, 0.40, back + 0.26, 0.20, 0.80, { seg: 10, res: 5 });
-  cylinder(M.frame, W / 2 - 0.57, 0.81, back + 0.26, 0.21, 0.025, { seg: 10, res: 5 });
-  cell(M.labels, W / 2 - 0.57, 0.47, back + 0.052, 0.28, 0.20, '-z', 0, 0.25, 0.25, 0.5);
-  box(M.gold, W / 2 - 0.57, 0.14, back + 0.025, 0.05, 0.06, 0.07);
+  cylinder(M.trim, W / 2 - 0.57, 0.40, back + 0.115, 0.10, 0.80, { seg: 10, res: 5 });
+  cylinder(M.frame, W / 2 - 0.57, 0.81, back + 0.115, 0.11, 0.025, { seg: 10, res: 5 });
+  cell(M.labels, W / 2 - 0.57, 0.47, back + 0.012, 0.17, 0.20, '-z', 0, 0.25, 0.25, 0.5);
+  box(M.gold, W / 2 - 0.57, 0.14, back + 0.035, 0.05, 0.06, 0.07);
   // A real framed rear staff door and step, never a flat panel.
   const rearX = B ? 0.65 : 0.2, rearFace = back + 0.21;
   for (const s of [-1, 1]) box(M.frame, rearX + s * 0.43, 0.99, rearFace - 0.015, 0.065, 1.74, 0.06);
@@ -190,11 +240,14 @@ function serviceDetails(M, W, eave, front, back, B, aquatic) {
     box(M.trim, vx, eave - 0.37, back + 0.204, 0.74, 0.40, 0.055);
     for (let j = 0; j < 4; j++) box(M.frame, vx, eave - 0.51 + j * 0.09, back + 0.169, 0.65, 0.045, 0.025);
   }
-  // A narrow nursery shelf on the side; a few taller reeds identify the wet house.
-  const shelfZ = front - 1.45;
-  box(M.wood, -W / 2 + 0.10, 0.83, shelfZ, 0.20, 0.06, 1.48);
-  for (const dz of [-0.56, 0.56]) box(M.dark, -W / 2 + 0.12, 0.415, shelfZ + dz, 0.045, 0.83, 0.045);
-  for (const dz of [-0.48, 0, 0.48]) pot(M, -W / 2 + 0.13, shelfZ + dz, 0.58, !aquatic, 0.86);
+  // Nursery shelf stands wholly outside the rear glass, under the existing eave.
+  const shelfX = B ? 2.12 : 1.80, shelfZ = back + 0.11;
+  box(M.wood, shelfX, 0.66, shelfZ, 1.48, 0.06, 0.16);
+  for (const dx of [-0.56, 0.56]) {
+    box(M.dark, shelfX + dx, 0.33, shelfZ, 0.045, 0.66, 0.045);
+    box(M.dark, shelfX + dx, 0.62, back + 0.175, 0.045, 0.045, 0.12);
+  }
+  for (const dx of [-0.48, 0, 0.48]) pot(M, shelfX + dx, shelfZ, aquatic ? 0.46 : 0.58, !aquatic, 0.69);
 }
 
 async function greenhouse(row, aquatic) {
@@ -257,8 +310,10 @@ async function greenhouse(row, aquatic) {
   for (const y of [0.91, 1.13]) box(M.gold, doorX + 0.17, y, doorZ + 0.032, 0.032, 0.028, 0.055);
   cell(M.labels, doorX - 0.22, 1.48, doorZ + 0.034, 0.29, 0.19, '+z', 0, 0, 0.25, 0.25);
   // Small fabric rain hood below, not in place of, the original flower plaque.
-  box(M.trim, 0, 2.025, (front + doorZ + 0.08) / 2, 1.25, 0.055, doorZ + 0.08 - front);
-  for (let i = 0; i < 8; i++) box(i % 2 ? M.ivory : M.frame, -0.546875 + i * 0.15625, 2.058, (front + doorZ + 0.08) / 2, 0.15625, 0.012, doorZ + 0.08 - front);
+  const hoodBack = wallFront + 0.025;
+  box(M.trim, 0, 2.025, (hoodBack + doorZ + 0.08) / 2, 1.25, 0.055, doorZ + 0.08 - hoodBack);
+  for (let i = 0; i < 8; i++) box(i % 2 ? M.ivory : M.frame, -0.546875 + i * 0.15625, 2.058, (hoodBack + doorZ + 0.08) / 2, 0.15625, 0.012, doorZ + 0.08 - hoodBack);
+  for (const dx of [-0.70, 0.70]) box(M.trim, dx, 2.42, front - 0.045, 0.08, 0.22, 0.13);
   roundedBox(M.trim, 0, 2.42, front + 0.045, 2.14, 0.62, 0.10, 0.035, { seg: 1, res: 3 });
   cell(M.identity, 0, 2.42, front + 0.101, 2.04, 0.51, '+z', 0, aquatic ? 0.5 : 0, 1, aquatic ? 1 : 0.5);
   // Retain the raised five-petal flower in the original sign position.
@@ -266,12 +321,18 @@ async function greenhouse(row, aquatic) {
   flower(emblem, -0.81, 2.43, front + 0.139, 0.22);
   box(M.green, -0.81, 2.26, front + 0.146, 0.016, 0.20, 0.018);
   // Lamp and number are bracketed directly to the front glazing frame.
-  box(M.dark, 0.79, 1.97, front + 0.045, 0.10, 0.17, 0.10);
+  box(M.dark, 0.79, 1.97, front - 0.005, 0.10, 0.17, 0.20);
   box(M.dark, 0.79, 2.07, front + 0.10, 0.035, 0.035, 0.21);
   roundedBox(M.gold, 0.79, 2.015, front + 0.19, 0.17, 0.12, 0.13, 0.022, { seg: 1, res: 2 });
   box(M.ivory, 0.79, 1.96, front + 0.19, 0.13, 0.025, 0.10);
-  box(M.trim, 0.91, 1.50, front + 0.035, 0.40, 0.22, 0.05);
+  box(M.trim, 0.91, 1.50, front - 0.015, 0.40, 0.22, 0.15);
   cell(M.labels, 0.91, 1.50, front + 0.066, 0.36, 0.18, '+z', aquatic ? 0.5 : 0.25, 0, aquatic ? 0.75 : 0.5, 0.25);
+  if (B) {
+    // Taller B houses have an additional botanical observation badge.
+    const x = -W / 2 + 1.15;
+    box(M.trim, x, 2.79, wallFront + 0.04, 0.78, 0.25, 0.08);
+    cell(M.labels, x, 2.79, wallFront + 0.085, 0.68, 0.20, '+z', 0.25, 0.25, 0.5, 0.5);
+  }
   // Front furnishings fit in the original 34 cm entrance setback.
   const streetZ = D / 2 - 0.15;
   bench(M, -W / 2 + 1.15, streetZ, B ? 1.40 : 1.22);
@@ -288,8 +349,9 @@ async function greenhouse(row, aquatic) {
   roundedBox(M.trim, binX, 0.25, D / 2 - 0.15, 0.22, 0.50, 0.24, 0.018, { seg: 1, res: 2 });
   box(M.frame, binX, 0.515, D / 2 - 0.15, 0.25, 0.035, 0.26);
   box(M.dark, binX, 0.43, D / 2 - 0.025, 0.13, 0.055, 0.012);
+  for (const z of [front - 1.27, front - 4.60]) windowBox(M, W, z, aquatic, B);
   serviceDetails(M, W, eave, front, back, B, aquatic);
-  return { materials, textures };
+  return { materials, textures, bake: { strength: 0.15 } };
 }
 
 export async function makeAlpine(row) { return greenhouse(row, false); }

@@ -5,7 +5,7 @@ import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit
 import { PALETTE as P, drawing, roofTexture, brickTexture, woodTexture } from '../../style.mjs';
 
 const M = { wall: 0, trim: 1, roof: 2, glass: 3, sign: 4, art: 5, brick: 6,
-  wood: 7, dark: 8, metal: 9, leaf: 10, flower: 11, pot: 12, light: 13, accent: 14, soil: 15 };
+  wood: 7, dark: 8, metal: 9, leaf: 10, flower: 11, pot: 12, light: 13, accent: 14, soil: 15, flatRoof: 16 };
 const rgb = (c, k = 1) => [...c.map(v => v * k / 255), 1];
 const soft = { seg: 1, res: 20 };
 const flowerSvg = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#f0dea0"><ellipse cy="-12" rx="9" ry="13"/><ellipse cy="12" rx="9" ry="13"/><ellipse cx="-12" rx="13" ry="9"/><ellipse cx="12" rx="13" ry="9"/><circle r="7" fill="#ce9678"/></g>`;
@@ -19,11 +19,11 @@ async function textures() {
       <rect width="512" height="256" fill="#f8f4e8"/>
       <rect width="512" height="64" rx="5" fill="#568b84"/>
       <rect y="64" width="512" height="64" rx="5" fill="#5c708c"/>
-      ${butterflySvg(48, 28, .7)}${beetleSvg(48, 95, .64)}
+      ${butterflySvg(48, 28, .7)}${beetleSvg(48, 95, .64)}${flowerSvg(479, 30, .48)}${flowerSvg(479, 94, .48)}
       <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="#f8f4e8">
-        <text x="297" y="36" font-size="34" letter-spacing="4">나비생태관</text>
+        <text x="297" y="40" font-size="42" letter-spacing="4">나비생태관</text>
         <text x="297" y="55" font-size="11" letter-spacing="2">BUTTERFLY ECOLOGY</text>
-        <text x="297" y="100" font-size="34" letter-spacing="4">곤충생태관</text>
+        <text x="297" y="104" font-size="42" letter-spacing="4">곤충생태관</text>
         <text x="297" y="119" font-size="11" letter-spacing="2">INSECT DISCOVERY</text>
       </g>
       <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="#5c708c">
@@ -95,7 +95,7 @@ function dome(cz, radius, base, height) {
     const a = s / seg * Math.PI * 2, a1 = (s + 1) / seg * Math.PI * 2;
     const b = r / rings * Math.PI / 2, b1 = (r + 1) / rings * Math.PI / 2;
     const verts = r === rings - 1 ? [at(a, b), at(a1, b), [0, base + height, cz]] : [at(a, b), at(a1, b), at(a1, b1), at(a, b1)];
-    meshFace(M.roof, verts, [Math.cos((a + a1) / 2), 1, Math.sin((a + a1) / 2)]);
+    meshFace(M.flatRoof, verts, [Math.cos((a + a1) / 2), 1, Math.sin((a + a1) / 2)]);
   }
 }
 
@@ -116,10 +116,11 @@ function wd(f, mat, u, y, out, w, h, rect, atlas = 0) {
 }
 
 function window(f, u, y, w = 1.06, h = 1.15, exhibit = -1) {
+  wb(f, M.trim, u, y, -.005, w + .18, h + .18, .05);
   wb(f, M.glass, u, y, .039, w, h, .036);
   for (const s of [-1, 1]) {
-    wb(f, M.trim, u + s * (w / 2 + .045), y, .06, .09, h + .18, .1);
-    wb(f, M.trim, u, y + s * (h / 2 + .045), .06, w + .18, .09, .1);
+    wb(f, M.trim, u + s * (w / 2 + .045), y, .06, .09, h + .18, .14);
+    wb(f, M.trim, u, y + s * (h / 2 + .045), .06, w + .18, .09, .14);
   }
   if (exhibit >= 0) wd(f, M.art, u, y, .061, w, h, [128 * exhibit, 160, 128, 96], 1);
   wb(f, M.trim, u, y, .077, .045, h, .035);
@@ -128,7 +129,7 @@ function window(f, u, y, w = 1.06, h = 1.15, exhibit = -1) {
   wb(f, M.accent, u, y + h / 2 + .17, .08, w + .28, .1, .23);
 }
 
-function door(f, { width = 1.02, height = 2.02, stepDepth = .48, type = 0, service = false } = {}) {
+function door(f, { width = 1.02, height = 2.02, stepDepth = .48, type = 0, service = false, lamp = true } = {}) {
   // A genuine framed leaf, glazed upper panel, kick plate, handle and two shallow steps.
   wb(f, M.dark, 0, .18 + height / 2, .022, width + .12, height + .08, .04);
   wb(f, M.accent, 0, .18 + height / 2, .053, width, height, .045);
@@ -142,15 +143,31 @@ function door(f, { width = 1.02, height = 2.02, stepDepth = .48, type = 0, servi
   wb(f, M.brick, 0, .137, Math.min(.1, stepDepth / 3), width + .22, .054, Math.min(.23, stepDepth));
   if (!service) {
     wd(f, M.sign, -.07, 1.67, .102, width * .66, .2, [384, 128, 128, 64]);
-    wb(f, M.dark, width / 2 + .32, 2.12, .067, .11, .28, .12);
-    wb(f, M.light, width / 2 + .32, 2.12, .153, .14, .17, .08, true);
-    wb(f, M.dark, width / 2 + .32, 2.25, .16, .21, .06, .18);
+    if (lamp) {
+      wb(f, M.dark, width / 2 + .32, 2.12, .067, .11, .28, .12);
+      wb(f, M.light, width / 2 + .32, 2.12, .153, .14, .17, .08, true);
+      wb(f, M.dark, width / 2 + .32, 2.25, .16, .21, .06, .18);
+    }
   }
 }
 
-function sign(f, type, width = 3.1, y = 2.59) {
-  wb(f, M.trim, 0, y, .08, width + .13, .72, .14, true);
-  wd(f, M.sign, 0, y, .155, width, .58, [0, type * 64, 512, 64]);
+function sign(f, type, width = 3.1, y = 2.59, height = .58) {
+  wb(f, M.trim, 0, y, .075, width + .13, height + .14, .15, true);
+  wd(f, M.sign, 0, y, .155, width, height, [0, type * 64, 512, 64]);
+}
+
+function canopySign(g, type, expanded) {
+  const x = expanded ? 1.92 : 0, width = expanded ? 2.86 : 3.05;
+  sign(wall(x, g.front + .875 - .16), type, width, 3.33, .34);
+  wd(wall(x, g.front + .875 - .165, 0, -1), M.accent, 0, 3.33, 0, width, .34);
+  // Retain a small botanical emblem at the original sign's position above the door.
+  wb(wall(0, g.front), M.accent, 0, 2.59, .04, .55, .56, .08);
+  wd(wall(0, g.front), M.sign, 0, 2.59, .09, .5, .5, [0, type * 64, 96, 64]);
+}
+
+function badge(f, u, y, w, h, rect) {
+  wb(f, M.trim, u, y, .025, w + .04, h + .04, .05);
+  wd(f, M.sign, u, y, .055, w, h, rect);
 }
 
 function plant(x, z, scale = 1, blooms = false) {
@@ -163,7 +180,7 @@ function plant(x, z, scale = 1, blooms = false) {
     cylinder(M.leaf, px, h + .13 * scale, pz, .018 * scale, .25 * scale, { seg: 5, res: 20 });
     const leaf = roundedBox(M.leaf, px, h + .19 * scale, pz, .18 * scale, .14 * scale, .12 * scale, .045, soft);
     transform(leaf, { rotY: i * 70, about: [px, h + .19 * scale, pz] });
-    if (blooms) cylinder(M.flower, px, h + .3 * scale, pz, .063 * scale, .055 * scale, { seg: 6, res: 20 });
+    if (blooms) cylinder(M.flower, px, h + .27 * scale, pz, .063 * scale, .055 * scale, { seg: 6, res: 20 });
   }
 }
 
@@ -177,6 +194,7 @@ function bench(x, z, width = 1.25) {
 }
 
 function bin(x, z) {
+  box(M.dark, x, .015, z, .3, .03, .28);
   roundedBox(M.accent, x, .34, z, .36, .66, .34, .04, soft);
   box(M.metal, x, .69, z, .41, .075, .39);
   box(M.dark, x, .6, z + .178, .23, .1, .018);
@@ -190,6 +208,32 @@ function infoBoard(x, z, type) {
     box(M.wood, x + s * .31, .475, z - .1, .065, .95, .07);
   }
   box(M.wood, x, .15, z - .12, .73, .07, .32);
+  box(M.wood, x, .91, z - .055, .73, .065, .14);
+}
+
+function flowerBox(f, u) {
+  wb(f, M.wood, u, .74, .105, .82, .18, .22);
+  wb(f, M.soil, u, .834, .105, .71, .012, .17);
+  for (const s of [-1, 1]) wb(f, M.metal, u + s * .28, .65, .065, .035, .19, .13);
+  for (let i = 0; i < 3; i++) {
+    const q = u + (i - 1) * .22;
+    wb(f, M.leaf, q, .9, .11, .04, .14, .04);
+    wb(f, M.leaf, q - .045, .89, .11, .12, .045, .075);
+    cylinder(M.flower, ...pos(f, q, .99, .11), .065, .06, { seg: 6, res: 20 });
+  }
+}
+
+function habitatCabinet(g) {
+  // A wall-mounted observation / insect hotel cabinet between the side windows.
+  const f = wall(g.ww / 2, g.cz, 1, 0);
+  wb(f, M.wood, 0, 1.2, .065, .68, .86, .16);
+  wb(f, M.dark, 0, 1.2, .153, .53, .69, .018);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    const p = pos(f, (c - 1) * .145, 1.0 + r * .2, .18);
+    cylinder(M.metal, ...p, .047, .035, { axis: 'x', seg: 6, res: 20 });
+    cylinder(M.dark, ...pos(f, (c - 1) * .145, 1.0 + r * .2, .203), .027, .012, { axis: 'x', seg: 6, res: 20 });
+  }
+  wb(f, M.accent, 0, 1.67, .105, .8, .09, .24);
 }
 
 function acAndPipes(g) {
@@ -204,9 +248,10 @@ function acAndPipes(g) {
     wb(back, M.metal, ax + dx, 2.32, .14, .045, .045, .22);
   }
   wb(back, M.trim, ax + .6, 1.47, .07, .045, 2.2, .07);
+  for (const y of [.82, 1.82]) wb(back, M.metal, ax + .6, y, .038, .09, .045, .1);
   for (const x of [-g.ww / 2 + .16, g.ww / 2 - .16]) {
     cylinder(M.accent, x, (g.top + .18) / 2, g.back - .1, .04, g.top - .18, { seg: 8, res: 20 });
-    for (const y of [.55, 1.8, g.top - .18]) box(M.metal, x, y, g.back - .1, .11, .055, .105);
+    for (const y of [.55, 1.8, g.top - .18]) box(M.metal, x, y, g.back - .05, .11, .055, .14);
     box(M.accent, x, .16, g.back - .13, .08, .14, .18);
   }
 }
@@ -228,6 +273,11 @@ function longGable(g, d) {
   const z0 = -2.55891, z1 = d / 2, e = 3.15, peak = 3.7;
   meshFace(M.roof, [[-.55, e, z0], [-.55, e, z1], [0, peak, z1], [0, peak, z0]], [-1, 1, 0]);
   meshFace(M.roof, [[0, peak, z0], [0, peak, z1], [.55, e, z1], [.55, e, z0]], [1, 1, 0]);
+  for (const [z, normal] of [[z0, -1], [z1, 1]]) {
+    meshFace(M.roof, [[-.55, e, z], [.55, e, z], [0, peak, z]], [0, 0, normal]);
+    meshFace(M.roof, [[-.55, 3.05, z], [.55, 3.05, z], [.55, e, z], [-.55, e, z]], [0, 0, normal]);
+  }
+  box(M.trim, 0, 3.06, (z0 + z1) / 2, 1.01, .02, z1 - z0);
   for (const x of [-.55, .55]) box(M.roof, x, 3.1, (z0 + z1) / 2, .09, .12, z1 - z0);
   cylinder(M.roof, 0, 3.725, (z0 + z1) / 2, .05, z1 - z0, { axis: 'z', seg: 6, res: 20 });
   for (const x of [-.47, .47]) {
@@ -288,6 +338,7 @@ export default async function make(row) {
     { name: 'Warm door and canopy light', color: rgb(P.butter) },
     { name: 'Painted doors, gutters and trim', color: rgb(accent, .73) },
     { name: 'Potting soil', color: rgb(P.charcoal, .5) },
+    { name: 'Smooth steel-blue flat roof and pavilion dome', color: rgb(P.navy, .42) },
   ];
 
   // Measured original closed shell, offset toward the rear to leave room for its canopy.
@@ -299,7 +350,7 @@ export default async function make(row) {
     for (const z of [back, front]) box(M.trim, s * (ww / 2 - .055), (top + .18) / 2, z, .11, top - .18, .09);
   }
   if (expanded) {
-    box(M.roof, 0, 3.745, cz, ww + .4, .13, bodyD + .4);
+    box(M.flatRoof, 0, 3.745, cz, ww + .4, .13, bodyD + .4);
     for (const s of [-1, 1]) {
       box(M.trim, s * (w / 2 - .05), 3.82, cz, .1, .28, bodyD + .5);
       box(M.trim, 0, 3.82, cz + s * (bodyD / 2 + .2), w - .1, .28, .1);
@@ -317,9 +368,16 @@ export default async function make(row) {
     dome(pz, radius + .12, 2.81, .75);
     // The original round lobby has its own forward door and framed flower sign.
     const df = wall(0, row.entrance.z - .075);
-    box(M.trim, 0, 1.2, row.entrance.z - .12, 1.24, 2.1, .3);
-    door(df, { width: .94, height: 1.84, stepDepth: d / 2 - df.z + .01, type });
+    const jambZ = row.entrance.z - .16;
+    for (const x of [-.59, .59]) box(M.trim, x, 1.18, jambZ, .14, 2.04, .22);
+    box(M.trim, 0, 2.16, jambZ, 1.32, .15, .22);
+    box(M.dark, 0, 1.13, row.entrance.z - .12, 1.06, 1.96, .1);
+    door(df, { width: .94, height: 1.84, stepDepth: d / 2 - df.z + .01, type, lamp: false });
+    wb(df, M.dark, .58, 1.84, .065, .1, .26, .07);
+    wb(df, M.light, .58, 1.84, .105, .12, .16, .07, true);
+    wb(df, M.dark, .58, 1.97, .1, .16, .045, .1);
     sign(wall(0, pz + radius + .025), type, 1.76, 2.38);
+    for (const x of [-.55, .55]) box(M.accent, x, 2.38, pz + radius - .02, .075, .22, .19);
     // Tangent panes sit outside the curved wall, with substantial original-scale frames.
     for (const s of [-1, 1]) {
       const a = s * .82, nx = Math.sin(a), nz = Math.cos(a);
@@ -334,7 +392,7 @@ export default async function make(row) {
     bench(-3.16, front + .32, 1.14);
     bin(3.45, front + .35);
     infoBoard(2.85, front + .54, type);
-    wd(fw, M.sign, -3.45, 2.4, .065, .49, .27, [128, 128, 128, 64]);
+    badge(fw, -3.45, 2.4, .49, .27, [128, 128, 128, 64]);
   } else {
     canopy(g);
     if (expanded) {
@@ -351,16 +409,19 @@ export default async function make(row) {
       for (const x of [-.44, .44]) box(M.metal, x, 2.98, z + .1, .035, .16, .035);
     } else {
       door(fw, { type, stepDepth: .68 });
-      sign(fw, type, 3.05);
     }
-    for (const s of [-1, 1]) window(fw, s * ww * .285, 1.62, 1.2, 1.23, type);
+    canopySign(g, type, expanded);
+    for (const s of [-1, 1]) {
+      window(fw, s * ww * .285, 1.62, 1.2, 1.23, type);
+      if (type === 0) flowerBox(fw, s * ww * .285);
+    }
     bench(-ww * .205, front + .48, 1.15);
     bin(ww * .2, front + .45);
     plant(-ww * .375, front + .45, .9, true);
     plant(ww * .375, front + .24, 1.06, true);
     infoBoard(ww * .405, front + .55, type);
-    wd(fw, M.sign, -.93, 1.95, .065, .44, .25, [type * 128, 128, 128, 64]);
-    wd(fw, M.sign, 1.02, 1.15, .065, .39, .39, [256, 128, 128, 64]);
+    badge(fw, -.93, 1.95, .44, .25, [type * 128, 128, 128, 64]);
+    badge(fw, 1.02, 1.15, .39, .39, [256, 128, 128, 64]);
   }
 
   // Retain the two original rear windows, and make the service entrance a real door.
@@ -369,11 +430,12 @@ export default async function make(row) {
   wb(bw, M.trim, 0, 2.42, .045, 1.05, .38, .07);
   wd(bw, M.sign, 0, 2.42, .085, .97, .3, [256, 192, 256, 64]);
   acAndPipes(g);
+  if (type === 1) habitatCabinet(g);
   for (const s of [-1, 1]) {
     const f = wall(s * ww / 2, cz, s, 0);
     for (const u of [-bodyD * .24, bodyD * .24]) window(f, u, 1.72, 1.08, 1.18, type);
     wb(f, M.accent, 0, 2.85, .055, .92, .15, .1);
     for (let i = 0; i < 4; i++) wb(f, M.trim, -.3 + i * .2, 2.85, .112, .08, .08, .018);
   }
-  return { materials, textures: await textures() };
+  return { materials, textures: await textures(), bake: { strength: .15 } };
 }
