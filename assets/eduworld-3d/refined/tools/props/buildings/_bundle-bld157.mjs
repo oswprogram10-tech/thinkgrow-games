@@ -97,7 +97,7 @@ function profileY(s, x) {
 }
 
 function roofY(s, x, z) {
-  return s.expanded ? profileY(s, x) : s.h - s.rise * Math.abs(z) / (s.d / 2);
+  return s.expanded ? profileY(s, x) : s.roofPeak - s.rise * Math.abs(z) / (s.d / 2);
 }
 
 function makeRoof(M, s) {
@@ -112,10 +112,10 @@ function makeRoof(M, s) {
     const run = s.d / 2;
     // Low gable roof: the ridge runs left to right, parallel to the front wall.
     addMesh(M.roof, [
-      [[-s.w / 2, s.eave, run], [s.w / 2, s.eave, run], [s.w / 2, s.h, 0], [-s.w / 2, s.h, 0]],
-      [[-s.w / 2, s.eave, -run], [-s.w / 2, s.h, 0], [s.w / 2, s.h, 0], [s.w / 2, s.eave, -run]],
+      [[-s.w / 2, s.eave, run], [s.w / 2, s.eave, run], [s.w / 2, s.roofPeak, 0], [-s.w / 2, s.roofPeak, 0]],
+      [[-s.w / 2, s.eave, -run], [-s.w / 2, s.roofPeak, 0], [s.w / 2, s.roofPeak, 0], [s.w / 2, s.eave, -run]],
     ]);
-    box(M.primary, 0, s.h - 0.035, 0, s.w, 0.07, 0.09);
+    box(M.primary, 0, s.roofPeak - 0.035, 0, s.w, 0.07, 0.09);
     for (const side of [-1, 1]) box(M.primary, 0, s.eave - 0.035, side * (run - 0.025), s.w, 0.07, 0.05);
     for (const side of [-1, 1]) for (const t of [0.34, 0.68]) {
       const z0 = side * run * t - 0.009, z1 = side * run * t + 0.009;
@@ -220,7 +220,7 @@ function backAndSides(M, s, windowYs = []) {
   if (!s.expanded) {
     const low = 0.20, outline = [
       [low, zBack], [low, zFront], [roofY(s, 0, zFront) - 0.15, zFront],
-      [s.h - 0.15, 0], [roofY(s, 0, zBack) - 0.15, zBack],
+      [roofY(s, 0, 0) - 0.15, 0], [roofY(s, 0, zBack) - 0.15, zBack],
     ];
     const triangles = [[0, 1, 2], [0, 2, 3], [0, 3, 4]];
     for (const side of [-1, 1]) {
