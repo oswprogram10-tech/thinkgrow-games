@@ -38,7 +38,7 @@ function quad(material, points) {
   const min = [0, 1, 2].map((k) => Math.min(...points.map((p) => p[k])));
   const max = [0, 1, 2].map((k) => Math.max(...points.map((p) => p[k])));
   // Wide roof repeats keep the tile pattern calm at the building's street-view scale.
-  const uvs = points.flatMap((p) => [p[0] / 3.2, (p[2] + p[1] * 0.7) / 3.2]);
+  const uvs = points.flatMap((p) => [p[0] / 3.8, (p[2] + p[1] * 0.7) / 3.8]);
   allParts().push({ material, positions: points.flat(), normals: points.flatMap(() => n), uvs,
     indices: points.length === 3 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3], box: { min, max } });
 }
@@ -372,8 +372,9 @@ export async function makeRestaurant(row, family) {
     cyl(M.metal, cx + w * 0.22, 2.91, cz - d * 0.18, 0.045, 0.34, 'y', 8);
     box(M.metal, cx + w * 0.22, 3.08, cz - d * 0.18, 0.14, 0.035, 0.14);
   }
-  badge(frontF, M, family === 'soup' ? 6 : 8, w * 0.43, 1.82, 0.012, 0.24, 0.22);
-  if (expanded) badge(frontF, M, family === 'soup' ? 5 : 12, 0, 2.95, 0.015, 0.26, 0.24);
+  // These tiny service notes sit a few centimetres forward of the opaque glazing.
+  badge(frontF, M, family === 'soup' ? 6 : 8, w * 0.43, 1.82, 0.14, 0.24, 0.22);
+  if (expanded) badge(frontF, M, family === 'soup' ? 5 : 12, 0, 2.95, 0.14, 0.26, 0.24);
 
   // A small rear-facing utility label on the wall and discreet exit lamps.
   const rear = face(cx + w * 0.39, back, '-z');

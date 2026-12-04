@@ -94,7 +94,10 @@ function importSource(row, mats, look) {
     if (Math.abs(r - .86316) < .004 && size[0] > 5 && size[1] > 2) { p.material = mats.wall; wall ||= p; }
     else if (Math.abs(r - .57758) < .004) p.material = mats.stone;
     else if (Math.abs(r - .94731) < .004) p.material = mats.trim;
-    else if (Math.abs(r - .12214) < .004 || Math.abs(r - .11786) < .004) { p.material = mats.roof; sourceRoof.push(p); }
+    else if (Math.abs(r - .12214) < .004 || Math.abs(r - .11786) < .004) {
+      p.material = size[0] > 5 && size[2] > 4 && size[1] < .18 ? mats.flatRoof : size[1] <= .13 ? mats.roofEdge : mats.roof;
+      sourceRoof.push(p);
+    }
     else if (Math.abs(r - .34670) < .004) p.material = mats.glass;
     else if (Math.abs(r - .13843) < .004) p.material = mats.door;
     else if (Math.abs(r - .61721) < .004) p.material = mats.wood;
@@ -127,8 +130,9 @@ function placedWindow(m, side, wallAt, u, y, w, h, variant) {
   part(m.trim, u, y - .035, .054, w - .15, .032, .026);
   part(m.stone, u, y - h / 2 - .06, .055, w + .13, .075, .15);
   // Thin interior silhouettes read as exhibit material behind the flat pane.
-  part(variant % 2 ? m.curtain : m.wood, u - w * .31, y + .015, -.006, .12, h - .22, .008);
-  for (let i = 0; i < 3; i++) part([m.artifact, m.brass, m.wood][(i + variant) % 3], u + (i - 1) * .11, y - .22, -.004, .07, .13 + (i % 2) * .06, .008);
+  part(m.curtain, u - w * .31, y + .015, .027, .12, h - .22, .008);
+  for (let i = 0; i < 3; i++) part([m.artifact, m.brass, m.accent][(i + variant) % 3], u + (i - 1) * .11, y - .22, .027, .07, .13 + (i % 2) * .06, .008);
+  part(m.wood, u, y - .32, .027, w - .25, .035, .012);
 }
 
 function addDoor(m, row, wall, type) {
@@ -185,31 +189,66 @@ function signboard(m, row, kind, src) {
   }
 }
 
+function exhibit(m, type, index, x, z, base) {
+  if (type < 2 && index === 0) {
+    roundedBox(m.accent, x, base + .105, z, .56, .19, .23, .065, soft);
+    box(m.wood, x, base + .205, z, .46, .035, .18);
+    if (type === 0) {
+      cylinder(m.brass, x, base + .43, z, .014, .46, { seg: 6, res: 10 });
+      const positions = [x - .018, base + .63, z, x - .018, base + .29, z, x - .24, base + .29, z];
+      allParts().push({ material: m.trim, positions, normals: [0, 0, 1, 0, 0, 1, 0, 0, 1], uvs: [0, 0, 0, 1, 1, 1], indices: [0, 1, 2, 2, 1, 0], box: bounds(positions) });
+    } else {
+      box(m.trim, x + .055, base + .31, z, .18, .18, .17);
+      box(m.glass, x + .055, base + .33, z + .09, .12, .08, .012);
+      box(m.roofEdge, x + .055, base + .41, z, .23, .035, .21);
+    }
+  } else if (type < 2) {
+    cylinder(m.wood, x, base + .19, z, .19, .38, { seg: 10, res: 10 });
+    for (const yy of [.05, .19, .35]) cylinder(m.brass, x, base + yy, z, .198, .024, { seg: 10, res: 10 });
+    for (const dx of [-.08, .07]) cylinder(m.steel, x + dx, base + .40, z, .025, .24, { axis: 'z', seg: 6, res: 10 });
+  } else if (index === 0) {
+    roundedBox(m.artifactBase, x, base + .23, z, .43, .46, .24, .035, soft);
+    for (const dx of [-.14, .14]) box(m.brass, x + dx, base + .23, z + .125, .025, .43, .018);
+    for (const dx of [-.07, .07]) box(m.brass, x + dx, base + .49, z, .025, .07, .04);
+    box(m.wood, x, base + .535, z, .17, .025, .05);
+    box(m.trim, x + .03, base + .30, z + .14, .12, .08, .008);
+  } else if (type === 3) {
+    cylinder(m.brass, x, base + .04, z, .19, .08, { seg: 10, res: 10 });
+    cylinder(m.wood, x, base + .16, z, .035, .20, { seg: 8, res: 10 });
+    roundedBox(m.globe, x, base + .40, z, .34, .34, .34, .16, { seg: 2, res: 10 });
+    box(m.leaf, x - .045, base + .43, z + .165, .11, .13, .025);
+    box(m.leaf, x + .055, base + .34, z + .16, .07, .10, .025);
+  } else {
+    box(m.wood, x, base + .14, z, .45, .28, .29);
+    for (const dx of [-.15, .15]) box(m.brass, x + dx, base + .14, z + .151, .035, .27, .018);
+    box(m.brass, x, base + .29, z, .48, .035, .32);
+    for (let i = 0; i < 3; i++) box(i % 2 ? m.curtain : m.trim, x + .02, base + .33 + i * .025, z, .30, .024, .20);
+  }
+}
+
 function porchLife(m, row, kind, artIndex, front, wallBack, variant) {
   // Timber-backed museum panels and artifact plinths sit beneath the original
   // open portico rather than closing the original facade.
-  for (const [i, x] of [-2.32, 2.32].entries()) {
-    const z = Math.min(row.d / 2 - .25, front + .17);
-    box(m.brick, x, .46, z, .66, .84, .34);
-    box(m.stone, x, .90, z, .78, .06, .42);
-    box(m.wood, x, 1.54, wallBack + .11, .83, 1.17, .06);
-    box(m.trim, x, 1.54, wallBack + .15, .73, 1.07, .02);
-    atlas(m.art, [i * 128, (artIndex % 2) * 128, 128, 128], x, 1.54, wallBack + .164, .69, 1.01, '+z', [256, 256]);
-    box(m.brass, x, 2.18, wallBack + .13, .52, .045, .04);
-    cylinder(m.artifact, x, 1.18, z, .17, .52, { seg: 10, res: 8 });
-    cylinder(m.brass, x, 1.46, z, .12, .04, { seg: 10, res: 8 });
-    box(m.accent, x, 1.70, wallBack + .17, .58, .20, .035);
-    atlas(m.art, [i * 128, (artIndex % 2) * 128, 128, 128], x, 1.70, wallBack + .191, .52, .15, '+z', [256, 256]);
+  const displayX = kind === 1 ? 2.64 : 1.68, artRow = Math.floor(artIndex / 2);
+  for (const [i, x] of [-displayX, displayX].entries()) {
+    const z = kind === 1 ? front - .54 : wallBack + .38;
+    box(m.brick, x, .35, z, .66, .70, .34);
+    box(m.stone, x, .735, z, .73, .07, .40);
+    box(m.wood, x, 1.62, wallBack + .03, .83, 1.09, .06);
+    box(m.trim, x, 1.62, wallBack + .071, .73, .99, .02);
+    atlas(m.art, [i * 128, artRow * 128, 128, 128], x, 1.62, wallBack + .084, .69, .93, '+z', [256, 256]);
+    box(m.brass, x, 2.18, wallBack + .05, .52, .045, .10);
+    exhibit(m, kind, i, x, z, .77);
   }
   // Slatted bench, recycling bin and small planters flank the visitor route.
-  const bx = -1.05, bz = Math.min(row.d / 2 - .36, front + .42);
+  const bx = -Math.min(row.w / 2 - .9, 3.35), bz = wallBack + .25;
   for (const x of [bx - .42, bx + .42]) {
     box(m.metal, x, .21, bz, .055, .42, .30);
     box(m.metal, x, .53, bz - .11, .045, .40, .055);
   }
   for (let i = 0; i < 3; i++) box(m.wood, bx, .43, bz - .12 + i * .12, 1.12, .055, .09);
   for (const y of [.57, .72]) box(m.wood, bx, y, bz - .13, 1.12, .09, .04);
-  const binX = 1.22, binZ = Math.min(row.d / 2 - .27, front + .32);
+  const binX = 3.10, binZ = wallBack + .34;
   roundedBox(m.accent, binX, .29, binZ, .34, .58, .34, .024, soft);
   box(m.metal, binX, .60, binZ, .38, .045, .38);
   box(m.brass, binX, .36, binZ + .177, .20, .13, .018);
@@ -226,11 +265,17 @@ function porchLife(m, row, kind, artIndex, front, wallBack, variant) {
   }
 }
 
-function serviceDetails(m, row, wall, variant) {
+function serviceDetails(m, row, wall, variant, src) {
   const b = wall.box, sideX = b.max[0], midZ = (b.min[2] + b.max[2]) / 2;
   // Two framed side windows with clear original-color panes and exhibit items.
   for (const [i, z] of [midZ - 1.25, midZ + 1.25].entries()) placedWindow(m, '+x', sideX, z, 1.55, .92, 1.16, variant + i);
   placedWindow(m, '-x', b.min[0], midZ, 1.55, .94, 1.18, variant);
+  for (const p of src.filter(p => Math.abs(p.sourceColor[0] - .34670) < .004)) {
+    const at = center(p), z = p.box.min[2] - .006;
+    box(m.curtain, at[0] - .29, at[1] + .03, z, .10, 1.02, .008);
+    box(m.wood, at[0] + .08, at[1] - .31, z, .45, .025, .012);
+    for (let i = 0; i < 3; i++) box([m.accent, m.brass, m.artifactBase][i], at[0] + (i - 1) * .11 + .08, at[1] - .22, z, .07, .15, .008);
+  }
   // A real service door at the rear: casing, leaf, upper lite, latch and sill.
   const rear = b.min[2] - .006;
   box(m.trim, 0, 1.08, rear - .025, 1.06, 2.16, .07);
@@ -243,20 +288,20 @@ function serviceDetails(m, row, wall, variant) {
   box(m.stone, 0, .03, edge + .035, 1.2, .06, .07);
   // AC cabinet, fan hub, slatted grille, brackets and condensate line on the
   // side wall; the casing touches the rendered wall, no floating hardware.
-  const x = sideX + .01, z = midZ;
-  roundedBox(m.trim, x, 2.52, z, .22, .72, .88, .035, soft);
-  cylinder(m.metal, x + .13, 2.52, z, .23, .022, { axis: 'x', seg: 10, res: 8 });
-  cylinder(m.steel, x + .15, 2.52, z, .17, .018, { axis: 'x', seg: 10, res: 8 });
-  for (const dy of [-.13, -.06, .06, .13]) box(m.trim, x + .17, 2.52 + dy, z, .022, .018, .51);
-  for (const zz of [-.3, -.1, .1, .3]) box(m.steel, x + .17, 2.52, z + zz, .02, .38, .016);
-  for (const y of [2.2, 2.82]) box(m.metal, x + .04, y, z, .28, .055, .98);
-  cylinder(m.trim, x + .06, 1.15, z + .47, .023, 1.05, { seg: 7, res: 10 });
+  const x = sideX + .082, z = midZ;
+  roundedBox(m.trim, x, 2.52, z, .164, .72, .88, .025, soft);
+  cylinder(m.metal, x + .09, 2.52, z, .23, .022, { axis: 'x', seg: 10, res: 8 });
+  cylinder(m.steel, x + .11, 2.52, z, .17, .018, { axis: 'x', seg: 10, res: 8 });
+  for (const dy of [-.13, -.06, .06, .13]) box(m.trim, x + .13, 2.52 + dy, z, .022, .018, .51);
+  for (const zz of [-.3, -.1, .1, .3]) box(m.steel, x + .13, 2.52, z + zz, .02, .38, .016);
+  for (const y of [2.2, 2.82]) box(m.metal, sideX + .09, y, z, .18, .055, .98);
+  cylinder(m.trim, sideX + .04, 1.62, z + .47, .023, 1.12, { seg: 7, res: 10 });
   // Downpipe with wall collars and bent shoes at the roof corners.
   for (const sign of [-1, 1]) {
-    const px = sign * (sideX - .11), pz = b.min[2] + .08;
+    const px = sign * (sideX - .10), pz = b.min[2] - .065;
     const top = b.max[1] + .025;
     cylinder(m.drain, px, (top + .08) / 2, pz, .035, top - .08, { seg: 8, res: 10 });
-    for (const y of [.38, 1.65, top - .22]) box(m.metal, px, y, pz + .04, .10, .035, .085);
+    for (const y of [.38, 1.65, top - .22]) box(m.metal, px, y, pz + .045, .10, .035, .095);
   }
   // A narrow roof vent sits on the upper roof plane, below the original ridge.
   if (row.short.endsWith('-b-v1')) {
@@ -281,6 +326,7 @@ export default async function make(row) {
   M.glass = materials.length;
   materials.push({ name: 'Original clean flat jade glass', color: [.3467040658, .6239603758, .5583403707, 1] });
   add('roof', 'Original roof form with soft tile texture', look.roof, 0);
+  add('flatRoof', 'Flat roof membrane', mix(look.roof, P.cream, .12));
   add('roofEdge', 'Roof edge', mix(look.roof, P.charcoal, .18));
   add('wood', 'Museum woodwork', null, 1);
   add('accent', 'Marine/immigration deep accent', look.accent);
@@ -292,6 +338,7 @@ export default async function make(row) {
   add('brick', 'Museum brick plinth', null, 2);
   add('artifactBase', 'Fisher or travel artifact', look.kind ? P.clay : P.teal);
   add('potA', 'Clay planter', P.clay); add('potB', 'Sage planter', P.sage);
+  add('soil', 'Planter soil', mix(P.charcoal, P.clay, .18));
   add('leaf', 'Soft green leaves', mix(P.sage, P.teal, .34));
   add('flower', 'Butter flowers', P.butter); add('flower2', 'Blush flowers', P.blush);
   add('light', 'Warm door light', P.butter);
@@ -299,6 +346,7 @@ export default async function make(row) {
   add('drain', 'Downpipe enamel', mix(P.navy, P.steel, .35));
   add('steel', 'Fan and grille metal', P.steel);
   add('curtain', 'Linen display curtain', P.cream);
+  add('globe', 'Travel globe', P.sky);
   add('sign', 'Museum Korean sign atlas', null, 3); add('art', 'Exhibit illustrations', null, 4);
   add('label', 'Korean address and visiting hours atlas', null, 5);
   const body = importSource(row, M, look), variant = /-b-v1$/.test(row.short) ? 1 : 0;
@@ -306,6 +354,6 @@ export default async function make(row) {
   const frontForStreet = addDoor(M, row, body.wall, look.kind * 2 + variant);
   signboard(M, row, look.kind * 2 + variant, body.src);
   porchLife(M, row, look.kind * 2 + variant, look.art, frontForStreet, frontWallZ, variant);
-  serviceDetails(M, row, body.wall, variant);
+  serviceDetails(M, row, body.wall, variant, body.src);
   return { materials, textures: await sharedTextures(), bake: { strength: .15 } };
 }
