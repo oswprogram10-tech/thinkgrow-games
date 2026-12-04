@@ -1,5 +1,5 @@
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE as P, WOODS, drawing, woodTexture, brickTexture } from '../../style.mjs';
+import { PALETTE as P, drawing, woodTexture, brickTexture } from '../../style.mjs';
 import { loadOriginal, components, bounds } from './_bundle-bld132-source.mjs';
 
 // The source meshes are the structural template. Their separate solids, exact roofs,
@@ -161,6 +161,11 @@ export default async function make(row) {
     box(M['teal trim'], x, 3.085, sz - 0.025, 0.06, 0.07, 0.13);
     box(M.butter, x, 3.051, sz + 0.032, 0.11, 0.025, 0.07);
   }
+  // A readable little scoreboard is bolted to the existing rear hall wall.
+  const scoreX = row.w * 0.255, scoreZ = hall.box.max[2];
+  box(M['ivory frames'], scoreX, 2.59, scoreZ + 0.025, 1.54, 0.46, 0.05);
+  box(M.charcoal, scoreX, 2.59, scoreZ + 0.058, 1.45, 0.37, 0.026);
+  atlas(atlasMat, scoreX, 2.59, scoreZ + 0.077, 1.36, 0.34, '+z', [192, 240, 64, 16]);
 
   // Ticket canopy/fascia is the original one, with an attached striped valance.
   const fascia = original[44], fz = fascia.box.max[2];
@@ -171,6 +176,7 @@ export default async function make(row) {
   const joinDepth = ez - booth.box.max[2];
   for (const x of [ex - 0.275, ex + 0.275]) box(M['ivory frames'], x, 0.94, booth.box.max[2] + joinDepth / 2, 0.045, 1.52, joinDepth);
   box(M['ivory frames'], ex, 1.71, booth.box.max[2] + joinDepth / 2, 0.59, 0.055, joinDepth);
+  box(M.sandstone, ex, 0.16, ez + 0.02, 0.55, 0.04, 0.12);
   box(M.brass, ex + 0.08, 0.91, ez + 0.025, 0.13, 0.026, 0.025);
   atlas(atlasMat, ex, 1.42, ez + 0.007, 0.30, 0.12, '+z', [64, 208, 64, 48]);
   const wallZ = booth.box.max[2];
@@ -219,6 +225,41 @@ export default async function make(row) {
   plant(ex - 0.77, Math.min(ez + 0.02, row.d / 2 - 0.18));
   plant(binX + 0.58, binZ, expanded ? 0.83 : 0.72);
 
+  // Small shared-equipment trolley. Balls sit on its shelf, bats in a real
+  // retaining rack; the football/baseball equipment makes the two uses distinct.
+  const cartX = row.w * 0.245, cartZ = Math.min(1.65, ez - 0.24);
+  for (const dx of [-0.38, 0.38]) for (const dz of [-0.16, 0.16]) {
+    tube(M.charcoal, cartX + dx, 0.075, cartZ + dz, 0.075, 0.045, 'x');
+    box(M['teal trim'], cartX + dx, 0.375, cartZ + dz, 0.035, 0.60, 0.035);
+  }
+  box(M['oak bench slats'], cartX, 0.25, cartZ, 0.84, 0.08, 0.40, { uv: 0.8 });
+  for (const dz of [-0.16, 0.16]) box(M['teal trim'], cartX, 0.59, cartZ + dz, 0.80, 0.04, 0.035);
+  for (const dx of [-0.38, 0.38]) box(M['teal trim'], cartX + dx, 0.59, cartZ, 0.035, 0.04, 0.35);
+  function sportsBall(x, y, z, radius) {
+    const positions = [], normals = [], uvs = [], indices = [], seg = 10, rings = 5;
+    for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) {
+      const a = j * Math.PI / rings, t = i * 2 * Math.PI / seg;
+      const nx = Math.sin(a) * Math.cos(t), ny = Math.cos(a), nz = Math.sin(a) * Math.sin(t);
+      positions.push(x + nx * radius, y + ny * radius, z + nz * radius); normals.push(nx, ny, nz);
+      uvs.push(((baseball ? 224 : 192) + (nx / 2 + 0.5) * 32) / 256, (208 + (0.5 - ny / 2) * 32) / 256);
+    }
+    for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) {
+      const n = j * (seg + 1) + i; indices.push(n, n + 1, n + seg + 2, n, n + seg + 2, n + seg + 1);
+    }
+    allParts().push({ material: atlasMat, positions, normals, uvs, indices, box: bounds(positions) });
+  }
+  if (baseball) {
+    for (const dx of [-0.25, 0, 0.25]) {
+      tube(M['oak bench slats'], cartX + dx, 0.39, cartZ - 0.08, 0.017, 0.20);
+      tube(M['oak bench slats'], cartX + dx, 0.705, cartZ - 0.08, 0.034, 0.43);
+      tube(M.brass, cartX + dx, 0.30, cartZ - 0.08, 0.025, 0.02);
+    }
+    sportsBall(cartX - 0.12, 0.36, cartZ + 0.09, 0.07);
+    sportsBall(cartX + 0.12, 0.36, cartZ + 0.09, 0.07);
+  } else {
+    for (const dx of [-0.25, 0, 0.25]) sportsBall(cartX + dx, 0.405, cartZ, 0.115);
+  }
+
   // Utilities touch the rear hall wall and remain inside the original bounds.
   const backZ = hall.box.min[2], acX = row.w * 0.29;
   for (const dx of [-0.29, 0.29]) box(M.steel, acX + dx, 1.96, backZ - 0.09, 0.045, 0.10, 0.18);
@@ -229,6 +270,7 @@ export default async function make(row) {
     tube(M['teal trim'], x, 1.53, backZ - 0.044, 0.033, 2.86);
     for (const y of [0.35, 1.55, 2.73]) box(M.steel, x, y, backZ - 0.023, 0.10, 0.035, 0.055);
   }
+  box(M['teal trim'], center(hall)[0], 2.975, backZ - 0.035, size(hall)[0] - 0.24, 0.07, 0.09);
   const backRoofY = 3.11, backRoofZ = center(hall)[2];
   for (const x of [row.w * 0.27, row.w * 0.37]) {
     box(M.steel, x, backRoofY + 0.10, backRoofZ, 0.21, 0.20, 0.21);
@@ -239,5 +281,7 @@ export default async function make(row) {
   const serviceZ = hall.box.max[2];
   box(M['teal trim'], 0, 1.81, serviceZ + 0.031, 0.39, 0.13, 0.055);
   atlas(atlasMat, 0, 1.81, serviceZ + 0.064, 0.35, 0.11, '+z', [64, 208, 64, 48]);
+  const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
+  if (points > 10000) throw new Error(`Stadium point budget exceeded: ${points}`);
   return { materials, textures: await textures(), bake: { strength: 0.15 } };
 }
