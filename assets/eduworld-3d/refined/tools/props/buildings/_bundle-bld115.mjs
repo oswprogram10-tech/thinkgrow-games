@@ -178,7 +178,7 @@ function entrance(M, row, coreFront, expanded, family, signIndex) {
   front.box(M.trim, 0, 1.48, 0.14, 0.025, 0.77, 0.014);
   front.box(M.brass, 0.28, 1.02, 0.14, 0.022, 0.27, 0.026);
   front.box(M.brass, 0, 0.32, 0.135, 0.68, 0.035, 0.018);
-  front.box(M.stone, 0, 0.065, 0.16, 1.1, 0.13, 0.30);
+  front.box(M.stone, 0, 0.065, 0.055, 1.1, 0.13, 0.18);
   badge(front, M, 0, -0.17, 1.77, 0.15, 0.33, 0.18);
   badge(front, M, family === 'soup' ? (expanded ? 2 : 1) : (expanded ? 10 : 9), -0.55, 1.57, 0.055, 0.22, 0.18);
   // Wall-mounted door light and compact house number plate.
