@@ -228,8 +228,9 @@ function entrance(M, f, row) {
   box(M.lamp, x, 1.605, z - .23, .25, .012, .12);
   const signZ = f.front + (f.annex ? .25 : .05);
   const signW = f.kind === 0 ? 3.5 : 2.65;
-  box(M.door, x, 1.95, signZ - .025, signW, .28, .05);
-  label(M.signs, [0, f.kind * 84, 256, 82], x, 1.95, signZ + .004, signW - .04, .265);
+  const signH = f.annex ? .4 : .35, signY = f.annex ? 2.01 : 1.95;
+  box(M.door, x, signY, signZ - .025, signW, signH, .05);
+  label(M.signs, [0, f.kind * 84, 256, 82], x, signY, signZ + .004, signW - .04, signH - .015);
   const plateX = x - .67;
   box(M.door, plateX, 1.63, f.front + .027, .31, .15, .054);
   label(M.labels, [f.kind * 84, 0, 84, 44], plateX, 1.63, f.front + .058, .29, .145);
@@ -388,5 +389,7 @@ export default async function make(row) {
   utilities(M, f, row);
   street(M, f, row);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // The first comparison showed the default .55 bake greying the source's
+  // cream, blue and jade. Preserve their colours and use the requested light bake.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
