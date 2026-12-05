@@ -157,10 +157,12 @@ function canopy(M, f, electronics) {
   const w = f.bw + (B ? .45 : .2), z = f.front - (B ? .025 : .02) + d / 2;
   box(M.canopy, f.cx, y, z, w, .13, d);
   const edge = z + d / 2;
-  box(M.canopy, f.cx, y - .04, edge - (B ? .01 : 0), w, .075, B ? .02 : .03);
+  // Cloth hangs below the solid slab; its stripes stand 6 mm clear of the face.
+  const clothFront = edge + (B ? 0 : .015);
+  box(M.canopy, f.cx, y - .1, clothFront - .018, w, .07, .024);
   const count = Math.floor(w / .4);
   for (let i = 0; i < count; i += 2) {
-    box(M.trim, f.cx - w / 2 + (i + .5) * w / count, y - .04, edge + (B ? -.004 : .008), w / count * .55, .065, .008);
+    box(M.trim, f.cx - w / 2 + (i + .5) * w / count, y - .1, clothFront - .004, w / count * .55, .062, .008);
   }
   if (B) {
     for (const s of [-1, 1]) box(M.post, f.cx + s * (w / 2 - .1), 1.075, edge - .1, .1, 2.15, .1);
@@ -254,6 +256,10 @@ function pavementCabinet(M, f, electronics) {
     box(M.dark, x - .15, .785, z, .06, .035, .18);
     box(M.cream, x + .33, .905, z, .2, .23, .22);
     cylinder(M.dark, x + .33, .905, z + .118, .067, .018, { axis: 'z', seg: 10, res: 8 });
+    // The service tray is fixed to the cabinet, rather than hovering by the shop.
+    box(M.steel, x, .29, z + .272, .69, .035, .11);
+    for (const s of [-1, 1]) box(M.steel, x + s * .337, .34, z + .272, .016, .1, .11);
+    label(M.labels, [128, 224, 128, 32], x, .195, z + .24, .56, .075);
   } else {
     for (let i = 0; i < 3; i++) {
       box([M.lilac, M.clay, M.mint][i], x - .25 + i * .015, .805 + i * .047, z, .36, .045, .28);
@@ -261,6 +267,37 @@ function pavementCabinet(M, f, electronics) {
     }
     box(M.mint, x + .27, .87, z, .28, .17, .27);
     box(M.cream, x + .27, .96, z, .3, .025, .29);
+    box(M.dark, x, .235, z + .247, .58, .052, .014);
+    box(M.brass, x, .267, z + .258, .64, .015, .045);
+    label(M.labels, [0, 224, 128, 32], x, .165, z + .25, .51, .067);
+  }
+}
+
+function finishing(M, f, electronics) {
+  // Notices are mounted on the blank side, inside the original roof overhang.
+  const z = f.cz + .12;
+  box(M.post, f.left - .026, 1.38, z, .052, .61, .52);
+  label(M.labels, [electronics ? 128 : 0, 130, 128, 60],
+    f.left - .058, 1.46, z, .46, .27, '-x');
+  label(M.labels, [0, 65, 256, 35], f.left - .059, 1.19, z, .46, .075, '-x');
+  if (!f.B) return;
+  // B's second floor has shallow, supported flower boxes under the outer windows.
+  for (let index = 0; index < 2; index++) {
+    const x = f.wx[index], width = Math.min(.78, f.ww * .55), y = 3.07, zz = f.front + .18;
+    for (const s of [-1, 1]) {
+      box(M.dark, x + s * width * .34, y - .065, f.front + .105, .035, .035, .21);
+      box(M.dark, x + s * width * .34, y - .025, f.front + .025, .035, .13, .05);
+    }
+    box(index ? M.pot : M.door, x, y + .02, zz, width, .15, .23);
+    box(M.dark, x, y + .103, zz, width - .045, .016, .18);
+    for (let i = -1; i <= 1; i++) {
+      const xx = x + i * width * .29;
+      box(M.leaf, xx, y + .18, zz, .018, .16, .018);
+      const leaf = box(M.leafLight, xx, y + .18, zz, .13, .065, .1);
+      transform(leaf, { rotZ: i * 22, about: [xx, y + .18, zz] });
+      roundedBox(electronics ? M.butter : M.lilac, xx, y + .28, zz,
+        .085, .06, .08, .018, soft);
+    }
   }
 }
 
@@ -323,7 +360,8 @@ export default async function make(row) {
   if (B) for (const x of [f.wx[0], f.cx, f.wx[1]]) window(M, x, 3.555, f.front + .012, .2 * f.bw + .13, .75, '+z');
   entrance(M, f, row, electronics); rearDoor(M, f); utilities(M, f);
   pavementCabinet(M, f, electronics);
+  finishing(M, f, electronics);
   bench(M, f.wx[1], f.front + .37, Math.min(.95, f.ww * .8));
   plant(M, f.right - .22, f.front + .66, B ? .95 : .8);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

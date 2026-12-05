@@ -236,6 +236,21 @@ function bench(m, x, z, width = 1) {
   for (const y of [.57, .68]) box(m.wood, x, y, z - .12, width, .075, .035);
 }
 
+function flowerBox(m, f, x, alternate) {
+  const width = Math.min(.85, f.uw * .68), z = f.front + .11;
+  for (const s of [-1, 1]) box(m.dark, x + s * width * .32, 3.005, f.front + .06, .035, .04, .12);
+  box(m.wood, x, 3.0525, z, width, .055, .22);
+  box(m.curtain, x, 3.115, z + .1, width, .13, .02);
+  for (const s of [-1, 1]) box(m.curtain, x + s * (width / 2 - .015), 3.115, z, .03, .13, .2);
+  box(m.soil, x, 3.087, z, width - .06, .012, .16);
+  for (let i = 0; i < 3; i++) {
+    const px = x + (i - 1) * width * .28;
+    box(m.leaf, px, 3.17, z, .018, .16, .018);
+    roundedBox(m.leafLight, px, 3.18 + i % 2 * .035, z, .17, .13, .13, .04, soft);
+    cylinder(alternate ? m.blush : m.lilac, px, 3.27 + i % 2 * .035, z, .05, .045, { seg: 6, res: 8 });
+  }
+}
+
 function merchandise(m, f, B, clothes) {
   // Preserve the original compact chest in front of the left window, with a
   // refined counter, legs and the shop's equipment in the same place.
@@ -272,9 +287,12 @@ export default async function make(row) {
   const B = row.h > 4, clothes = row.name.includes('의상'), f = form(row, B);
   const materials = [], m = {};
   const add = (name, color, extra = {}) => m[name] = materials.push({ name, color, ...extra }) - 1;
-  add('wall', rgba(B ? [238, 226, 196] : [242, 234, 214]));
+  // Calibrated against the original cream pixels after the 0.15 shade bake.
+  add('wall', rgba(B ? [255, 231, 183] : [255, 233, 188]));
   add('trim', [.9473, .8714, .7084, 1]); add('stone', [.5776, .521, .4125, 1]);
-  add('slate', [.1221, .1779, .2016, 1]); add('roof', [.1221, .1779, .2016, 1], { texture: 2 });
+  add('slate', [.1221, .1779, .2016, 1]);
+  // The sRGB shingle image absorbs light; this preserves the original rendered slate.
+  add('roof', [.189255, .275745, .31248, 1], { texture: 2 });
   add('canopy', B ? [.4851, .159, .0887, 1] : [.2831, .3663, .1812, 1]);
   add('post', [.6172, .402, .1651, 1]);
   add('door', clothes ? (B ? [.19, .13, .29, 1] : [.1384, .2623, .227, 1]) : (B ? [.10, .25, .25, 1] : [.10, .19, .30, 1]));
@@ -295,10 +313,18 @@ export default async function make(row) {
   // Flat painted walls and a small stone skirt, with no added plaza or base slab.
   box(m.stone, f.cx, .255, f.cz, f.bw + .012, .15, f.bd + .012);
   if (B) terrace(m, f, row.h); else hipRoof(m, f, row.h);
-  const crop = [(B ? 1 : 0) * 128, clothes ? 0 : 128, 128, 128];
-  for (const x of f.wx) window(m, x, 1.155, f.front, f.ww, 1.21, 0, crop);
+  for (const [i, x] of f.wx.entries()) {
+    const crop = [((B ? 1 : 0) + i) % 2 * 128, clothes ? 0 : 128, 128, 128];
+    window(m, x, 1.155, f.front, f.ww, 1.21, 0, crop);
+    const cy = B ? 2.215 : 2.015;
+    box(m.trim, x, cy - .083, f.front + .18, .49, .04, .12);
+    box(m.lamp, x, cy - .106, f.front + .18, .4, .009, .08);
+  }
   for (const z of f.sideZ) window(m, f.right, 1.14, z, .78, .98, 90);
-  if (B) for (const x of [f.wx[0], f.cx, f.wx[1]]) window(m, x, 3.555, f.front, f.uw, .75);
+  if (B) {
+    for (const x of [f.wx[0], f.cx, f.wx[1]]) window(m, x, 3.555, f.front, f.uw, .75);
+    flowerBox(m, f, f.wx[0], false); flowerBox(m, f, f.wx[1], true);
+  }
   canopy(m, f, B, clothes);
   entry(m, f, row, B, clothes); rearDoor(m, f); utilities(m, f, B);
   merchandise(m, f, B, clothes);

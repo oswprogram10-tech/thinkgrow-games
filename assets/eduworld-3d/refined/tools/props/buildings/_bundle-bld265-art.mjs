@@ -16,12 +16,15 @@ export function bundleTextures() {
       <text x="314" y="321" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="47" fill="#fff7df">방과후 돌봄센터</text><text x="314" y="354" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="#f4d298">확장 교실 · 함께 자라요</text>
     </svg>`, 512, 384),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
-      <rect width="256" height="256" fill="#fff4d9"/>
-      <rect x="4" y="4" width="120" height="52" rx="7" fill="#3d6c62"/><text x="64" y="39" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="26" fill="#fff4d9">영업중</text>
-      <rect x="132" y="4" width="120" height="52" rx="7" fill="#3f6f82"/><text x="192" y="39" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="28" fill="#fff4d9">12-3</text>
-      <rect x="4" y="67" width="120" height="52" rx="7" fill="#e7bb75"/><text x="64" y="101" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="25" fill="#584c42">안전한 놀이</text>
-      <rect x="132" y="67" width="120" height="52" rx="7" fill="#8a5546"/><text x="192" y="101" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="24" fill="#fff4d9">돌봄교실</text>
-      <path d="M13 140H243M13 165H218M13 190H232M13 215H198" stroke="#b5a37d" stroke-width="4"/><circle cx="226" cy="163" r="12" fill="#8bb69d"/><path d="M221 163l5 5 9-12" fill="none" stroke="#fff4d9" stroke-width="3"/>
+      <rect width="256" height="128" fill="#d5e9e4"/><path d="M0 99H256V128H0Z" fill="#d9c9a7"/><path d="M12 18H243V27H12Z" fill="#f8f2df"/>
+      <rect x="18" y="36" width="91" height="62" fill="#f7efdc" stroke="#b6a47f" stroke-width="5"/><path d="M63 37V97M19 68H107" stroke="#b6a47f" stroke-width="4"/><path d="M25 82H55V97H25M71 74H101V97H71" fill="#75aaa1"/>
+      <rect x="132" y="54" width="107" height="42" rx="4" fill="#9a7450"/><path d="M139 61H232V68H139M139 76H232V83H139M149 60V68M171 60V68M194 60V68M217 60V68M160 76V83M184 76V83M208 76V83" stroke="#f1d58c" stroke-width="5"/>
+      <circle cx="148" cy="109" r="12" fill="#e8a894"/><circle cx="183" cy="108" r="12" fill="#f0d27f"/><circle cx="216" cy="109" r="12" fill="#8bb69d"/>
+      <rect y="128" width="256" height="128" fill="#fff4d9"/>
+      <rect x="4" y="133" width="120" height="52" rx="7" fill="#3d6c62"/><text x="64" y="168" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="26" fill="#fff4d9">영업중</text>
+      <rect x="132" y="133" width="120" height="52" rx="7" fill="#3f6f82"/><text x="192" y="168" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="28" fill="#fff4d9">12-3</text>
+      <rect x="4" y="194" width="120" height="52" rx="7" fill="#e7bb75"/><text x="64" y="228" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="25" fill="#584c42">안전한 놀이</text>
+      <rect x="132" y="194" width="120" height="52" rx="7" fill="#8a5546"/><text x="192" y="228" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="24" fill="#fff4d9">돌봄교실</text>
     </svg>`, 256, 256),
     roofTexture([69, 84, 94], { size: 256, rows: 8, seed: 265 }),
     glassTexture({ tint: [137, 196, 194], curtain: [241, 235, 213], size: 128, seed: 265 }),

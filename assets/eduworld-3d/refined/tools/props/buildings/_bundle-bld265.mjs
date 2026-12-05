@@ -4,6 +4,7 @@ import { bundleTextures } from './_bundle-bld265-art.mjs';
 
 const rgba = (c, k = 1) => [...c.map(v => v / 255 * k), 1];
 const soft = { seg: 1, res: 0.08 };
+let M = {};
 
 function face(material, vertices, uv = 1.7) {
   const a = vertices[0], b = vertices[1], c = vertices[2];
@@ -26,20 +27,20 @@ function panel(material, x, y, z, w, h, facing, crop, tw, th) {
 }
 
 function plan(row) {
-  const B = row.h > 4, cx = B ? -0.1375 : 0, cz = -0.625;
+  const B = row.h > 4, cx = 0, cz = -0.625;
   const bw = row.w - (B ? 0.775 : 0.5), bd = row.d - 1.75;
   return { B, cx, cz, bw, bd, left: cx - bw / 2, right: cx + bw / 2, front: cz + bd / 2, back: cz - bd / 2,
-    top: B ? 4.13 : 2.63, roofDepth: row.d - 1.35, daycare: row.name.includes('어린이집') };
+    top: B ? 4.13 : 2.63, roofDepth: row.d, daycare: row.name.includes('어린이집') };
 }
 
 function hipRoof(M, row, g) {
   const x = row.w / 2 - 0.05, z = g.roofDepth / 2, e = 2.63, r = x / 2;
-  const fl = [-x, e, g.cz + z], fr = [x, e, g.cz + z], bl = [-x, e, g.cz - z], br = [x, e, g.cz - z];
-  const rl = [-r, row.h, g.cz], rr = [r, row.h, g.cz];
+  const fl = [-x, e, z], fr = [x, e, z], bl = [-x, e, -z], br = [x, e, -z];
+  const rl = [-r, row.h, 0], rr = [r, row.h, 0];
   face(M.roof, [fl, fr, rr, rl]); face(M.roof, [br, bl, rl, rr]); face(M.roof, [bl, fl, rl]); face(M.roof, [fr, br, rr]);
   for (const s of [-1, 1]) {
-    box(M.roofEdge, 0, e, g.cz + s * z, row.w - 0.1, 0.12, 0.1);
-    box(M.roofEdge, s * x, e, g.cz, 0.1, 0.12, g.roofDepth);
+    box(M.roofEdge, 0, e, s * z, row.w - 0.1, 0.12, 0.1);
+    box(M.roofEdge, s * x, e, 0, 0.1, 0.12, g.roofDepth);
   }
 }
 
@@ -93,19 +94,19 @@ function entry(M, g, row) {
 }
 
 function rearDoor(M, g) {
-  const x = g.cx - 0.29 * g.bw, edge = -g.rowD / 2;
-  box(M.door, x, 0.905, edge + 0.03, 0.65, 1.45, 0.06);
-  for (const s of [-1, 1]) box(M.trim, x + s * 0.37, 0.965, edge + 0.04, 0.08, 1.57, 0.08);
-  box(M.trim, x, 1.71, edge + 0.04, 0.81, 0.08, 0.08);
-  for (const dx of [-0.2, 0, 0.2]) box(M.brass, x + dx, 0.9, edge + 0.095, 0.018, 1.2, 0.014);
-  box(M.brass, x - 0.2, 0.92, edge + 0.12, 0.025, 0.2, 0.04);
-  box(M.plinth, x, 0.06, edge + 0.12, 0.88, 0.12, 0.22);
-  panel(M.labels, x, 1.83, edge + 0.091, 0.48, 0.11, '-z', [0.5, 0.25, .5, .25], 256, 256);
+  const x = g.cx - 0.29 * g.bw, edge = g.back;
+  box(M.door, x, 0.905, edge - 0.03, 0.65, 1.45, 0.06);
+  for (const s of [-1, 1]) box(M.trim, x + s * 0.37, 0.965, edge - 0.04, 0.08, 1.57, 0.08);
+  box(M.trim, x, 1.71, edge - 0.04, 0.81, 0.08, 0.08);
+  for (const dx of [-0.2, 0, 0.2]) box(M.brass, x + dx, 0.9, edge - 0.095, 0.018, 1.2, 0.014);
+  box(M.brass, x - 0.2, 0.92, edge - 0.12, 0.025, 0.2, 0.04);
+  box(M.plinth, x, 0.06, edge - 0.12, 0.88, 0.12, 0.22);
+  panel(M.labels, x, 1.83, edge - 0.091, 0.48, 0.11, '-z', [0.5, 0.25, .5, .25], 256, 256);
 }
 
 function canopyAndSign(M, g, row) {
-  const cY = g.B ? 2.215 : 2.015, depth = g.B ? 1.4 : 0.9;
-  const cz = g.B ? row.d / 2 - depth / 2 : g.front + depth / 2 - 0.0;
+  const cY = g.B ? 2.215 : 2.015, depth = g.B ? 1.35 : 0.9;
+  const cz = g.front + depth / 2 - (g.B ? 0.025 : 0.02);
   const width = g.B ? row.w - 0.325 : row.w - 0.3;
   box(M.canopy, g.cx, cY, cz, width, 0.13, depth);
   box(M.canopyEdge, g.cx, cY - 0.075, cz + depth / 2 - 0.015, width, 0.06, 0.035);
@@ -113,9 +114,9 @@ function canopyAndSign(M, g, row) {
     for (let i = 0; i < Math.floor(width / 0.45); i += 2) box(M.trim, g.cx - width / 2 + (i + 0.5) * 0.45, cY - 0.108, cz + depth / 2 - 0.035, 0.07, 0.1, 0.012);
   } else {
     for (const s of [-1, 1]) box(M.post, g.cx + s * (width / 2 - 0.1), 1.075, row.d / 2 - 0.1, 0.1, 2.15, 0.1);
-    box(M.canopy, g.right + 0.2, cY, g.cz, 0.65, 0.13, g.bd + 0.25);
+    box(M.canopy, g.right + 0.0625, cY, g.cz, 0.65, 0.13, g.bd + 0.25);
   }
-  const sy = g.B ? 2.7265 : 2.5665, sz = g.front + 0.505;
+  const sy = g.B ? 2.705 : 2.545, sz = g.front + 0.395;
   box(M.signEdge, g.cx, sy, sz, 1.65, 0.75, 0.09);
   const crop = g.daycare ? [0, 0, 512, 128] : g.B ? [0, 256, 512, 128] : [0, 128, 512, 128];
   panel(M.sign, g.cx, sy, sz + 0.051, 1.57, 0.67, '+z', crop, 512, 384);
