@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export function readGlb(path) {
@@ -35,7 +35,7 @@ function matrix(n) {
 const point = (p, m) => [0, 1, 2].map(k => p[0] * m[k] + p[1] * m[4 + k] + p[2] * m[8 + k] + m[12 + k]);
 const round = x => Math.round(x * 100000) / 100000;
 
-export function audit(path, detailed = false) {
+export function audit(path, detailed = false, components = false) {
   const { gltf: g, bin, bytes } = readGlb(path), parts = [];
   function visit(id, parent) {
     const n = g.nodes[id], m = multiply(parent, matrix(n));
@@ -43,6 +43,23 @@ export function audit(path, detailed = false) {
       const positions = accessorData(g, bin, p.attributes.POSITION).map(v => point(v, m));
       parts.push({ name: n.name || g.meshes[n.mesh].name || `node-${id}`, material: p.material, points: positions.length,
         min: [0, 1, 2].map(k => Math.min(...positions.map(v => v[k]))), max: [0, 1, 2].map(k => Math.max(...positions.map(v => v[k]))) });
+      if (components) {
+        const colors = p.attributes.COLOR_0 === undefined ? positions.map(() => [1, 1, 1]) : accessorData(g, bin, p.attributes.COLOR_0);
+        const roots = positions.map((_, i) => i), seen = new Map();
+        const root = a => roots[a] === a ? a : roots[a] = root(roots[a]);
+        const join = (a, b) => { roots[root(a)] = root(b); };
+        positions.forEach((v, i) => {
+          const key = [...v.map(round), ...colors[i].map(round)].join(',');
+          if (seen.has(key)) join(i, seen.get(key)); else seen.set(key, i);
+        });
+        const indices = p.indices === undefined ? positions.map((_, i) => i) : accessorData(g, bin, p.indices).flat();
+        for (let i = 0; i < indices.length; i += 3) { join(indices[i], indices[i + 1]); join(indices[i], indices[i + 2]); }
+        const groups = new Map();
+        positions.forEach((v, i) => { const r = root(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); });
+        parts.at(-1).components = [...groups.values()].map(ids => ({ points: ids.length, color: colors[ids[0]].map(round),
+          min: [0, 1, 2].map(k => round(Math.min(...ids.map(i => positions[i][k])))),
+          max: [0, 1, 2].map(k => round(Math.max(...ids.map(i => positions[i][k])))) }));
+      }
     }
     for (const child of n.children || []) visit(child, m);
   }
@@ -56,5 +73,11 @@ export function audit(path, detailed = false) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  for (const path of process.argv.slice(2).filter(p => p !== '--details')) console.log(JSON.stringify(audit(path, process.argv.includes('--details')), null, 2));
+  for (const path of process.argv.slice(2).filter(p => !p.startsWith('--'))) {
+    const a = audit(path, process.argv.includes('--details'), process.argv.includes('--components'));
+    if (process.argv.includes('--compact')) {
+      console.log(a.path);
+      for (const p of a.parts || []) for (const c of p.components || []) console.log(JSON.stringify({ mat: p.material, ...c }));
+    } else console.log(JSON.stringify(a, null, 2));
+  }
 }
