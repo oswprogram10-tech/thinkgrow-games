@@ -127,7 +127,8 @@ function door(g, m, x, z, back = false) {
     box(m.metal, x, 1.99, z - 0.09, 0.21, 0.11, 0.20);
     box(m.light, x, 1.93, z - 0.035, 0.15, 0.035, 0.15);
   } else {
-    box(m.stone, x, 0.055, z - 0.08, width + 0.16, 0.11, 0.25);
+    const stepD = Math.min(0.20, Math.max(0.06, g.D / 2 + z));
+    box(m.stone, x, 0.055, z - stepD / 2, width + 0.16, 0.11, stepD);
     box(m.metal, x, 1.83, z + 0.10, 0.17, 0.12, 0.12);
     box(m.light, x, 1.78, z + 0.045, 0.13, 0.035, 0.02);
   }
@@ -151,8 +152,8 @@ function acUnit(m, x, y, z) {
   // Wall brackets bear the condenser; circular fan and grille sit on its exposed end.
   for (const dz of [-0.2, 0.2]) box(m.steel, x - 0.02, y - 0.25, z + dz, 0.16, 0.06, 0.07);
   roundedBox(m.steel, x + 0.14, y, z, 0.09, 0.48, 0.64, 0.018, { seg: 1, res: 0.4 });
-  cylinder(m.darkMetal, x + 0.195, y, z - 0.08, 0.16, 0.012, { axis: 'x', seg: 10, res: 6 });
-  for (let i = -2; i <= 2; i++) box(m.brass, x + 0.204, y + i * 0.045, z - 0.08, 0.008, 0.014, 0.27);
+  cylinder(m.darkMetal, x + 0.188, y, z - 0.08, 0.16, 0.012, { axis: 'x', seg: 10, res: 6 });
+  for (let i = -2; i <= 2; i++) box(m.brass, x + 0.194, y + i * 0.045, z - 0.08, 0.008, 0.014, 0.27);
   box(m.steel, x + 0.17, y - 0.29, z, 0.035, 0.56, 0.035);
 }
 
@@ -255,7 +256,7 @@ function roofAndUtilities(g, m, B) {
 function serviceDetails(g, m, B, rearX) {
   const top = B ? 4.06 : 2.57;
   for (const x of [g.left + 0.12, g.right - 0.12]) {
-    cylinder(m.darkMetal, x, top / 2, g.back - 0.11, 0.032, top, { seg: 8, res: 0.16 });
+    cylinder(m.darkMetal, x, top / 2, g.back - 0.09, 0.032, top, { seg: 8, res: 0.16 });
     for (const y of [0.45, 1.6, top - 0.16]) box(m.brass, x, y, g.back - 0.075, 0.07, 0.032, 0.08);
   }
   acUnit(m, g.right, B ? 2.4 : 1.63, g.cz + 0.2);
