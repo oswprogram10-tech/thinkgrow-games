@@ -221,7 +221,7 @@ export async function makeTerminal(row) {
   add('canopy', 'Full-width terminal green canopy', rgba(canopyC));
   add('canopyEdge', 'Canopy fascia', rgba(cruise ? [126, 76, 64] : [77, 112, 67]));
   add('post', 'Timber canopy supports', rgba([151, 103, 52]));
-  add('glass', 'Clean opaque ferry-hall glazing', [1, 1, 1, 1], { texture: 3 });
+  add('glass', 'Clean flat jade ferry-hall glazing', [0.30, 0.57, 0.58, 1]);
   add('door', 'Deep saturated entry doors', rgba(doorC));
   add('metal', 'Dark painted steel', rgba([65, 76, 74], .88));
   add('dark', 'Deep door and grille shadow', rgba([37, 48, 49], .88));
@@ -244,13 +244,13 @@ export async function makeTerminal(row) {
   const W = row.w, D = row.d, H = row.h, x = row.entrance.x, frontEdge = D / 2, backEdge = -D / 2;
   const bodyW = W - (B ? 1.0 : .85), bodyBack = backEdge + (B ? .425 : .225), bodyFront = frontEdge - 1.85;
   const top = B ? 3.13 : 2.78, eave = B ? 3.03 : 2.70;
-  const f = { B, cruise, kind: cruise ? 'cruise' : 'ferry', x, z: 0, W, D, H, frontEdge, backEdge, front: bodyFront, back: bodyBack,
-    left: x - bodyW / 2, right: x + bodyW / 2, top, eave, doorX: 0 };
+  const f = { B, cruise, kind: cruise ? 'cruise' : 'ferry', x: 0, z: 0, W, D, H, frontEdge, backEdge, front: bodyFront, back: bodyBack,
+    left: -bodyW / 2, right: bodyW / 2, top, eave, doorX: row.entrance.x };
 
   // The floor slab is only the terminal's narrow foundation band.
   box(M.stone, x, .07, (bodyBack + bodyFront) / 2, bodyW + .14, .14, bodyFront - bodyBack + .12);
   // Core, side walls, and a cut front wall retain actual recessed glazing.
-  box(M.wall, x, top / 2, (bodyBack + bodyFront - .22) / 2, bodyW - .22, top, bodyFront - .22 - bodyBack);
+  box(M.wall, x, top / 2, (bodyBack + .22 + bodyFront - .11) / 2, bodyW - .22, top, bodyFront - bodyBack - .33);
   box(M.wall, f.left + .06, top / 2, (bodyBack + bodyFront) / 2, .12, top, bodyFront - bodyBack);
   box(M.wall, f.right - .06, top / 2, (bodyBack + bodyFront) / 2, .12, top, bodyFront - bodyBack);
   frontWalls(M, f);
