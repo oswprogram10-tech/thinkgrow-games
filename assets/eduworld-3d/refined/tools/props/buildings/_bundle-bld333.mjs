@@ -105,7 +105,7 @@ function terrace(M, f, H) {
   for (const dx of [-.16, .16]) box(M.dark, tx + dx, 4.3, tz, .045, .08, .37);
   cylinder(M.steel, tx, 4.6, tz, .23, .52, { seg: 10, res: 8 });
   for (const yy of [4.38, 4.83]) cylinder(M.pipe, tx, yy, tz, .242, .025, { seg: 10, res: 8 });
-  cylinder(M.steel, tx, 4.895, tz, .25, .05, { seg: 10, res: 8 });
+  cylinder(M.steel, tx, 4.885, tz, .25, .05, { seg: 10, res: 8 });
   box(M.pipe, tx + .26, 4.45, tz, .08, .04, .04);
   box(M.pipe, tx + .29, 4.35, tz, .04, .22, .04);
 }
