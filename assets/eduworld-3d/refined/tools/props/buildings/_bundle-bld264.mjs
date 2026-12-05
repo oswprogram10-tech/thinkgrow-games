@@ -185,7 +185,8 @@ function entrance(M, f, row) {
   box(M.tile, x, .04, z + .055, .98, .08, .32, { uv: .7 });
   box(M.trim, x, .11, z - .015, .9, .06, .24);
   box(M.door, x, .144, z + .015, .62, .008, .14);
-  atlas(M.labels, x, 1.39, z + .02, .39, .065, '+z', [0, 40, 256, 42]);
+  box(M.brass, x - .055, 1.39, z + .025, .35, .14, .02);
+  atlas(M.labels, x - .055, 1.39, z + .039, .31, .105, '+z', [20, 40, 96, 42]);
   const ly = bottom + height + .015;
   box(M.dark, x, ly, z + .035, .2, .115, .12);
   box(M.lamp, x, ly, z + .102, .14, .07, .016);
@@ -241,6 +242,32 @@ function aFrame(M, f) {
   transform(art, { rotX: -12, about: [x, cy, z + .075] });
 }
 
+function finishing(M, f, row) {
+  // Consultation cards occupy the old gap beside the entry rather than glass.
+  const x = row.entrance.x - .6;
+  roundedBox(M.signEdge, x, 1.35, f.front + .05, .24, .27, .1, .015, { seg: 1, res: 5 });
+  box(M.brass, x, 1.46, f.front + .105, .19, .022, .02);
+  atlas(M.labels, x, 1.3, f.front + .105, .2, .07, '+z', [0, 216, 128, 40]);
+  if (!f.B) return;
+  for (const c of f.windows) {
+    const width = f.uw * .7, z = f.front + .18, bottom = 3.01;
+    // Brackets join the original wall and sill; the box and every stem rest on
+    // their supports. Leave the middle window clear above the standing sign.
+    for (const s of [-1, 1]) box(M.brass, c + s * width * .32, bottom + .015, f.front + .1, .035, .09, .2);
+    box(M.wood, c, bottom + .035, z, width, .05, .2);
+    box(M.pot, c, bottom + .105, z + .085, width, .14, .03);
+    for (const s of [-1, 1]) box(M.pot, c + s * (width / 2 - .015), bottom + .105, z, .03, .14, .17);
+    box(M.soil, c, bottom + .135, z, width - .06, .025, .14);
+    for (let i = -1; i <= 1; i++) {
+      const xx = c + i * width * .28;
+      box(M.leaf, xx, bottom + .205, z, .014, .13, .014);
+      leaf(M.leafLight, xx - .045, bottom + .21, z, .085, .045, .06);
+      leaf(M.leaf, xx + .04, bottom + .255, z, .07, .05, .055);
+      leaf(i === 0 ? M.blush : M.lilac, xx, bottom + .31, z, .05, .04, .045);
+    }
+  }
+}
+
 function utilities(M, f) {
   const top = f.B ? 4.13 : 2.63, z = f.cz + .2, y = f.B ? 2.85 : 1.67;
   for (const s of [-1, 1]) box(M.dark, f.left - .11, y - .24, z + s * .23, .22, .04, .045);
@@ -252,6 +279,7 @@ function utilities(M, f) {
   for (const s of [-1, 1]) {
     const x = f.cx + s * (f.bw / 2 - .12), zz = f.back - .072;
     cylinder(M.pipe, x, (top + .15) / 2, zz, .032, top - .15, { seg: 8, res: 10 });
+    cylinder(M.pipe, x, top - .02, f.back - .145, .032, .15, { axis: 'z', seg: 8, res: 10 });
     for (let yy = .45; yy < top; yy += 1.2) box(M.dark, x, yy, f.back - .04, .085, .035, .08);
     cylinder(M.pipe, x, .16, f.back - .092, .032, .1, { axis: 'z', seg: 8, res: 10 });
   }
@@ -279,7 +307,9 @@ function utilities(M, f) {
 export default async function make(row) {
   const B = row.h > 4, f = form(row, B), materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
-  add('wall', rgba(B ? [236, 224, 198] : [238, 228, 200]));
+  // Warm cream was measured against the original's (223,214,186) front-wall
+  // pixels. Reduce the excess blue of the first pass without an ochre shift.
+  add('wall', rgba(B ? [236, 214, 168] : [238, 216, 170]));
   add('trim', [.947, .871, .708, 1]); add('cream', rgba(P.cream));
   add('plinth', [.64, .58, .46, 1]); add('tile', [1, 1, 1, 1], { texture: 3 });
   add('roof', [.122, .178, .202, 1], { texture: 4 }); add('roofEdge', [.122, .178, .202, 1]);
@@ -296,7 +326,7 @@ export default async function make(row) {
   add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
 
   box(M.plinth, f.cx, .1, f.cz, f.bw + .15, .16, f.bd + .15);
-  box(M.wall, f.cx, B ? 2.155 : 1.405, f.cz, f.bw, B ? 3.95 : 2.45, f.bd);
+  box(M.wall, f.cx, B ? 2.155 : 1.405, f.cz, f.bw, B ? 3.95 : 2.45, f.bd, { res: .85 });
   if (B) terrace(M, f, row.h); else hipRoof(M, f, row.h);
   canopy(M, f);
   for (let i = 0; i < 2; i++) pane(M, f, f.windows[i], 1.155, f.front, f.ww, 1.21, '+z', 'display', i === 1);
@@ -307,6 +337,7 @@ export default async function make(row) {
   plant(M, f.left + .22, f.front + .42, B ? .95 : .83, 0, true);
   plant(M, f.right - .16, f.front + .57, .72, 0, B);
   aFrame(M, f);
+  finishing(M, f, row);
   // The first comparison showed the default .55 bake darkening the nested
   // facade/roof boxes. Preserve their colours and soften only that baked shade.
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
