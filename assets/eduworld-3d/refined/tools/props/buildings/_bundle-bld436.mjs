@@ -307,7 +307,7 @@ function entrance(M, row, f, kind) {
       const cx = -s * .22;
       box(M.accent, cx, .76, -.025, .44, 1.52, .05);
       for (const dx of [-.15, -.05, .05, .15]) decal(M.brass, cx + dx, .76, .013, .012, 1.33, '+z');
-      for (const yy of [.17, 1.35]) box(M.frame, cx, yy, .011, .44, .045, .022);
+      for (const yy of [.17, 1.35]) wallBox(M.frame, cx, yy, .011, .44, .045, .022);
       tube(M.brass, -s * .365, .78, .034, .037, .020, 'z', 8);
     });
   }
@@ -329,8 +329,8 @@ function entrance(M, row, f, kind) {
 }
 
 function pot(M, x, z, scale = 1, floor = 0, flowers = false) {
-  tube(M.pot, x, floor + .13 * scale, z, .13 * scale, .26 * scale);
-  tube(M.brass, x, floor + .245 * scale, z, .14 * scale, .035 * scale);
+  tube(M.pot, x, floor + .13 * scale, z, .13 * scale, .26 * scale, 'y', 6);
+  tube(M.brass, x, floor + .245 * scale, z, .14 * scale, .035 * scale, 'y', 6);
   decal(M.soil, x, floor + .264 * scale, z, .19 * scale, .19 * scale, 'up');
   for (let i = 0; i < 3; i++) {
     const a = i * 2.4, xx = x + Math.cos(a) * .055 * scale, zz = z + Math.sin(a) * .055 * scale;

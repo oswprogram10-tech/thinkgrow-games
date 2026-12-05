@@ -9,7 +9,20 @@ const middle = p => p.box.min.map((v, k) => (v + p.box.max[k]) / 2);
 const size = p => p.box.max.map((v, k) => v - p.box.min[k]);
 const near = (a, b) => Math.abs(a - b) < .001;
 const soft = { seg: 1, res: 20 };
-const tube = (m, x, y, z, r, h, axis = 'y', seg = 8) => cylinder(m, x, y, z, r, h, { axis, seg, res: 20 });
+function tube(m, x, y, z, r, h, axis = 'y', seg = 8) {
+  const p = cylinder(m, x, y, z, r, h, { axis, seg, res: 20 });
+  const seen = new Map(), map = [], positions = [], normals = [], uvs = [];
+  for (let i = 0; i < p.positions.length / 3; i++) {
+    const xyz = p.positions.slice(i * 3, i * 3 + 3), n = p.normals.slice(i * 3, i * 3 + 3);
+    const key = [...xyz, ...n].map(v => v.toFixed(7)).join(',');
+    if (!seen.has(key)) {
+      seen.set(key, positions.length / 3); positions.push(...xyz); normals.push(...n); uvs.push(...p.uvs.slice(i * 2, i * 2 + 2));
+    }
+    map.push(seen.get(key));
+  }
+  Object.assign(p, { positions, normals, uvs, indices: p.indices.map(i => map[i]) });
+  return p;
+}
 
 function local(x, y, z, angle, fn) {
   const start = allParts().length;
@@ -37,12 +50,9 @@ function wallBox(m, x, y, z, w, h, d) {
 
 function foliage(m, x, y, z, w, h, d) {
   const points = [[0, h / 2, 0], [0, -h / 2, 0], [-w / 2, 0, 0], [0, 0, d / 2], [w / 2, 0, 0], [0, 0, -d / 2]];
-  const positions = [], normals = [], uvs = [], indices = [];
-  for (const [a, b, c] of [[0, 3, 2], [0, 4, 3], [0, 5, 4], [0, 2, 5], [1, 2, 3], [1, 3, 4], [1, 4, 5], [1, 5, 2]]) {
-    const A = points[a], B = points[b], C = points[c], ab = B.map((q, k) => q - A[k]), ac = C.map((q, k) => q - A[k]);
-    const n = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]], length = Math.hypot(...n);
-    for (const p of [A, B, C]) { indices.push(indices.length); positions.push(x + p[0], y + p[1], z + p[2]); normals.push(...n.map(q => q / length)); uvs.push(0, 0); }
-  }
+  const positions = points.flatMap(p => [x + p[0], y + p[1], z + p[2]]);
+  const normals = [[0, 1, 0], [0, -1, 0], [-1, 0, 0], [0, 0, 1], [1, 0, 0], [0, 0, -1]].flat();
+  const uvs = Array(12).fill(0), indices = [0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 2, 5, 1, 2, 3, 1, 3, 4, 1, 4, 5, 1, 5, 2];
   allParts().push({ material: m, positions, normals, uvs, indices, box: bounds(positions) });
 }
 
@@ -216,7 +226,7 @@ function ac(M, x, y, z, angle) {
       wallBox(M.iron, side * .20, -.10, .026, .035, .28, .052);
       box(M.iron, side * .20, -.1975, .14, .035, .035, .28);
     }
-    roundedBox(M.steel, 0, -.040, .145, .55, .28, .23, .012, soft);
+    wallBox(M.steel, 0, -.040, .145, .55, .28, .23);
     atlas(M.labels, [0, 128, 128, 128], -.105, -.040, .264, .25, .25);
     atlas(M.labels, [128, 128, 128, 128], .157, -.040, .266, .22, .25);
     tube(M.pipe, .305, -.19, .035, .013, .30);

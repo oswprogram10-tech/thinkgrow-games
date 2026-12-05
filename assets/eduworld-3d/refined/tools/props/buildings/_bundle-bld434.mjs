@@ -304,11 +304,6 @@ function utilities(M, f, kind) {
     for (const y of [.35, f.top - .20]) box(M.iron, x, y, z + .024, .075, .022, .058);
     box(M.pipe, x - side * .06, .095, z, .13, .05, .055);
   }
-  // These low vents sit on original flat roof strips, below every landmark top.
-  const vx = f.w / 2 - .73, vz = f.front - .71;
-  box(M.steel, vx, f.roof + .055, vz, .35, .11, .29);
-  box(M.iron, vx, f.roof + .125, vz, .39, .03, .33);
-  for (let i = 0; i < 3; i++) box(M.dark, vx - .11 + i * .11, f.roof + .055, vz + .151, .05, .06, .012);
   for (const side of [-1, 1]) {
     const y = f.top - .64;
     for (let i = 0; i < 3; i++) box(M.post, side * (f.w / 2 + .086), y - .10 + i * .10, 0, .018, .018, .18);
