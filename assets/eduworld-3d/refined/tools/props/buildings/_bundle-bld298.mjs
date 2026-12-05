@@ -125,7 +125,7 @@ function door(M, x, z, back = false) {
     if (!back) for (const s of [-1, 1]) box(M.glass, s * .16, 1.28, .013, .22, .30, .014);
     box(M.gold, .25, .90, .042, .025, .19, .026);
     for (const y of [.82, .98]) box(M.gold, .25, y, .022, .025, .025, .045);
-    box(M.stone, 0, .04, .16, .96, .08, .30);
+    box(M.stone, 0, .04, back ? .09 : .16, .96, .08, back ? .18 : .30);
     box(M.trim, 0, .11, .08, .90, .06, .26);
     box(M.dark, 0, .146, .09, .63, .012, .15);
   });
