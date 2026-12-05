@@ -165,6 +165,14 @@ function canopyAndSign(M, f) {
   // Original olive slab is one metre deep and 55% of the wall width, without posts.
   const w = .55 * f.bw;
   box(M.canopy, 0, 2.215, f.front + .45, w, .13, 1);
+  // Round one: a restrained striped valance hangs from the original solid slab.
+  // Both layers remain inside the measured front edge and are 3 mm apart.
+  box(M.canopy, 0, 2.115, f.limit - .016, w, .07, .024);
+  const stripes = Math.floor(w / .3);
+  for (let i = 0; i < stripes; i += 2) {
+    box(M.trim, -w / 2 + (i + .5) * w / stripes, 2.115, f.limit - .002,
+      w / stripes * .55, .065, .002);
+  }
   for (const s of [-1, 1]) {
     box(M.dark, s * w * .4, 2.095, f.front + .35, .035, .045, .7);
     box(M.dark, s * w * .4, 1.98, f.front + .035, .035, .27, .07);
@@ -238,6 +246,25 @@ function utilities(M, f) {
   }
 }
 
+function sideFlowerBox(M, f) {
+  const z = f.cz - .95, y = 1.53;
+  // The brackets meet the wall and planter; all projection stays inside the
+  // original 25 cm eave allowance rather than increasing the catalog width.
+  for (const s of [-1, 1]) {
+    box(M.dark, f.right + .1, y - .075, z + s * .2, .2, .035, .035);
+    box(M.dark, f.right + .018, y, z + s * .2, .036, .18, .035);
+  }
+  box(f.B ? M.door : M.pot, f.right + .14, y + .015, z, .18, .15, .6);
+  box(M.dark, f.right + .14, y + .097, z, .14, .012, .55);
+  for (let i = -1; i <= 1; i++) {
+    const zz = z + i * .18;
+    box(M.leaf, f.right + .14, y + .17, zz, .018, .15, .018);
+    const leaf = box(M.leafLight, f.right + .14, y + .16, zz, .11, .045, .12);
+    transform(leaf, { rotX: i * 20, about: [f.right + .14, y + .16, zz] });
+    roundedBox(f.B ? M.lilac : M.butter, f.right + .14, y + .255, zz, .075, .06, .085, .018, soft);
+  }
+}
+
 function rooftop(M, f, row) {
   if (f.B) {
     box(M.slate, 0, 3.145, f.cz, f.bw + .4, .13, f.bd + .4);
@@ -295,8 +322,11 @@ export default async function make(row) {
   rearDoor(M, f); utilities(M, f);
   window(M, f.bw * .34, 1.94, f.back, .95, .83, '-z');
   for (const z of [f.cz - .95, f.cz + .8]) window(M, f.right, 2.16, z, .98, .68, '+x');
+  sideFlowerBox(M, f);
   // A compact, wall-mounted exhibition case gives the previously blank side a purpose.
   box(M.door, f.right + .025, 1.28, f.cz + .8, .05, .76, .62);
   atlas(M.labels, [f.art ? 128 : 0, 166, 128, 90], f.right + .055, 1.28, f.cz + .8, .54, .65, '+x');
-  return { materials, textures: await bundleTextures() };
+  // First original/refined render: the default .55 bake greys the nested cream
+  // facade and jade glazing. Preserve their source colours with the reviewed .15 bake.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

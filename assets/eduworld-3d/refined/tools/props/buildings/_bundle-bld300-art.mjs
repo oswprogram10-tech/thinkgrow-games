@@ -1,4 +1,5 @@
 import { PALETTE as P, drawing, woodTexture, roofTexture } from '../../style.mjs';
+import sharp from 'sharp';
 
 // Every gallery embeds the same five images; variants select regions of the atlases.
 let shared;
@@ -43,12 +44,18 @@ function art() {
   </svg>`;
 }
 
+async function softRoof() {
+  const source = await roofTexture(P.white, { size: 128, rows: 4, seed: 300 });
+  // Keep the slate material's original colour; only soften the tile recipe's contrast.
+  return { ...source, data: await sharp(source.data).linear(.32, 255 * .68).jpeg({ quality: 86 }).toBuffer() };
+}
+
 export function bundleTextures() {
   return shared ??= Promise.all([
     drawing(signs(), 512, 256),
     drawing(labels(), 256, 256),
     drawing(art(), 256, 256),
     woodTexture('oak', { size: 128, marks: false, seed: 300 }),
-    roofTexture(P.white, { size: 128, rows: 4, seed: 300 }),
+    softRoof(),
   ]);
 }

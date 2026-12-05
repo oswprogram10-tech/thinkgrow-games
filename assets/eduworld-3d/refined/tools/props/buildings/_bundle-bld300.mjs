@@ -67,8 +67,21 @@ function hip(M, x, z, w, d, eave, ridge) {
   const fl = [x - hw, eave, z + hd], fr = [x + hw, eave, z + hd];
   const bl = [x - hw, eave, z - hd], br = [x + hw, eave, z - hd];
   const rl = [x - hw / 2, ridge, z], rr = [x + hw / 2, ridge, z];
+  const start = allParts().length;
   face(M.roof, [fl, fr, rr, rl]); face(M.roof, [br, bl, rl, rr]);
   face(M.roof, [bl, fl, rl]); face(M.roof, [fr, br, rr]);
+  // The original hip is one connected part. Combining its slopes also prevents
+  // their bounding boxes from falsely baking shade across neighbouring slopes.
+  const slopes = allParts().splice(start, 4), joined = {
+    material: M.roof, positions: [], normals: [], uvs: [], indices: [],
+    box: { min: [x - hw, eave, z - hd], max: [x + hw, ridge, z + hd] },
+  };
+  for (const slope of slopes) {
+    const base = joined.positions.length / 3;
+    joined.positions.push(...slope.positions); joined.normals.push(...slope.normals);
+    joined.uvs.push(...slope.uvs); joined.indices.push(...slope.indices.map(i => i + base));
+  }
+  allParts().push(joined);
   // The original 12 cm fascia and 10 cm edge rails establish the exact catalog bounds.
   for (const s of [-1, 1]) {
     box(M.slate, x, eave, z + s * hd, w, .12, .1);
@@ -94,7 +107,7 @@ function roof(M, f, row) {
   }
   const r = f.room;
   box(M.stone, r.x, 3.14, r.z, r.w + .15, .16, r.d + .15);
-  box(M.upper, r.x, 3.845, r.z, r.w, 1.25, r.d);
+  box(M.upper, r.x, 3.845, r.z, r.w, 1.25, r.d, { res: .55 });
   hip(M, r.x, r.z, r.w + .4, r.d + .4, 4.47, row.h);
   local(r.x + r.w * .15, 0, r.z + r.d / 2, 0, () => {
     box(M.accent, 0, 3.79, .018, .52, .6, .036);
@@ -328,7 +341,7 @@ export default async function make(row) {
   add('labels', [1, 1, 1, 1], { texture: 1 }); add('art', [1, 1, 1, 1], { texture: 2 });
 
   box(M.stone, 0, .1, f.cz, f.bw + .15, .16, f.bd + .15);
-  box(M.wall, 0, (.18 + f.wallTop) / 2, f.cz, f.bw, f.wallTop - .18, f.bd);
+  box(M.wall, 0, (.18 + f.wallTop) / 2, f.cz, f.bw, f.wallTop - .18, f.bd, { res: .65 });
   roof(M, f, row);
   canopy(M, f, design);
   for (let i = 0; i < 2; i++) window(M, f.wx[i], 1.44, f.front + .012, f.ww, 1.78, 0,
@@ -340,5 +353,5 @@ export default async function make(row) {
   bench(M, f.wx[1] + .1, f.front + .55, B ? 1.3 : 1.15);
   plant(M, f.right - .21, f.front + .48, B ? 1.1 : .9);
   plant(M, f.left + .2, f.front + .45, .8);
-  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15, far: .45 } };
 }

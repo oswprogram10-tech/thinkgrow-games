@@ -1,7 +1,7 @@
-import { drawing, labelTexture, roofTexture, woodTexture, PALETTE } from '../../style.mjs';
+import { drawing, woodTexture } from '../../style.mjs';
 
 const svg = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>`;
-const text = (x, y, s, fill, value, anchor = 'middle') => `<text x="${x}" y="${y}" font-family="WenQuanYi Zen Hei" font-size="${s}" fill="${fill}" text-anchor="${anchor}">${value}</text>`;
+const text = (x, y, s, fill, value, anchor = 'middle', weight = 400) => `<text x="${x}" y="${y}" font-family="WenQuanYi Zen Hei" font-size="${s}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${value}</text>`;
 let cached;
 
 export function bundleTextures() {
@@ -16,7 +16,7 @@ export function bundleTextures() {
       return `<g transform="translate(${x},${y})"><rect width="256" height="128" fill="${color}"/>` +
         `<rect x="5" y="5" width="246" height="118" rx="4" fill="none" stroke="${gold}" stroke-width="2"/>` +
         `<path d="M17 78L37 39L61 78Z" fill="#f5e5bf"/><circle cx="48" cy="39" r="8" fill="${gold}"/>` +
-        text(151, 62, 30, '#fff1d0', name) + text(151, 91, 12, gold, sub) + '</g>';
+        text(151, 62, 32, '#fff1d0', name, 'middle', 600) + text(151, 91, 12, gold, sub) + '</g>';
     }).join('');
 
     const addresses = ['6-1', '6-2', '7-1', '7-2'].map((n, i) => {
@@ -51,11 +51,20 @@ export function bundleTextures() {
       '<path d="M64 82L47 28M66 82L90 24M65 73L67 14" stroke="#526e4b" stroke-width="5"/>' +
       '<circle cx="46" cy="28" r="14" fill="#ead2a5"/><circle cx="90" cy="25" r="14" fill="#bc7258"/><circle cx="67" cy="15" r="11" fill="#ece0bb"/></g>';
 
+    // Round two: retain the source slate colour across the broad hip planes.
+    // Fine mortar lines replace the first render's excessively coarse quilted tiles.
+    const slateJoints = '<rect width="128" height="128" fill="#fffefd"/>' +
+      Array.from({ length: 8 }, (_, i) => {
+        const y = i * 16, x = i % 2 ? 16 : 0;
+        return `<path d="M0 ${y + .5}H128" stroke="#e4e3df" stroke-width=".8"/>` +
+          Array.from({ length: 4 }, (_, j) => `<path d="M${x + j * 32} ${y + 1}V${y + 16}" stroke="#efeeeb" stroke-width=".6"/>`).join('');
+      }).join('');
+
     return Promise.all([
       drawing(svg(512, 256, signs), 512, 256),
       drawing(svg(256, 256, labels), 256, 256),
       drawing(svg(256, 256, artwork), 256, 256),
-      roofTexture(PALETTE.white, { rows: 8, seed: 302, size: 128 }),
+      drawing(svg(128, 128, slateJoints), 128, 128),
       woodTexture('oak', { seed: 302, marks: false, size: 128 }),
     ]);
   })();

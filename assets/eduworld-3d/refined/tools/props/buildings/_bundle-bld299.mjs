@@ -300,6 +300,31 @@ function utilities(M, row, f) {
   plant(M, f.px - .28, f.front - .34, f.B ? .75 : 1);
 }
 
+// Merge the kit's repeated cylinder centres and bevel corners within each part.
+// Keep UV boundaries on textured parts, and preserve every original face normal.
+function compactParts(materials) {
+  for (const p of allParts()) {
+    const positions = [], normals = [], uvs = [], indices = [], remap = [], seen = new Map();
+    const textured = materials[p.material].texture !== undefined;
+    for (let i = 0; i < p.positions.length / 3; i++) {
+      const at = p.positions.slice(i * 3, i * 3 + 3), normal = p.normals.slice(i * 3, i * 3 + 3);
+      const uv = p.uvs.slice(i * 2, i * 2 + 2);
+      const key = [...at, ...normal, ...(textured ? uv : [])].map(v => Math.round(v * 1e6)).join(',');
+      let index = seen.get(key);
+      if (index === undefined) {
+        index = positions.length / 3; seen.set(key, index);
+        positions.push(...at); normals.push(...normal); uvs.push(...uv);
+      }
+      remap.push(index);
+    }
+    for (let i = 0; i < p.indices.length; i += 3) {
+      const [a, b, c] = p.indices.slice(i, i + 3).map(k => remap[k]);
+      if (a !== b && b !== c && c !== a) indices.push(a, b, c);
+    }
+    Object.assign(p, { positions, normals, uvs, indices });
+  }
+}
+
 export default async function make(row) {
   const f = form(row), materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
@@ -323,5 +348,6 @@ export default async function make(row) {
   roof(M, row, f); structure(M, row, f); parking(M, f); utilities(M, row, f);
   scooter(M, f.bays[0], .38, M.scooter);
   if (f.B) scooter(M, f.bays[3], .30, M.butter);
+  compactParts(materials);
   return { materials, textures: await bundleTextures() };
 }
