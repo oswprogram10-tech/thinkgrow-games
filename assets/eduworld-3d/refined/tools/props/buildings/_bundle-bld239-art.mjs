@@ -6,8 +6,8 @@ export function bundleTextures() {
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="128">
       <rect width="512" height="128" rx="8" fill="#24483e"/>
       <rect x="5" y="5" width="502" height="118" rx="5" fill="none" stroke="#e5bc58" stroke-width="5"/>
-      <g fill="#f7df87"><path d="M21 55h7v-9h7v9h9v8h-9v9h-7v-9h-7z"/><path d="M468 55h7v-9h7v9h9v8h-9v9h-7v-9h-7z"/></g>
-      <text x="256" y="82" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="50" font-weight="bold" fill="#fff0bc">아케이드 게임장</text>
+      <g fill="#f7df87"><path d="M35 51h15V29h15v22h22v20H65v23H50V71H35z"/><path d="M425 51h15V29h15v22h22v20h-22v23h-15V71h-15z"/></g>
+      <text x="0" y="100" transform="translate(256 0) scale(.34 1)" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="100" font-weight="bold" fill="#fff0bc">아케이드 게임장</text>
     </svg>`, 512, 128),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
       <rect width="256" height="256" fill="#f0dfb0"/>

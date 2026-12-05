@@ -64,6 +64,20 @@ function frontOpeningWall(m, x0, x1, front, bottom, top, openings) {
   if (edge < x1 - 0.015) box(m.wall, (edge + x1) / 2, (bottom + top) / 2, depthCenter, x1 - edge, top - bottom, t);
 }
 
+function sideWindowWall(m, side, bodyW, bodyZ, back, front, top) {
+  const t = 0.24, x = side * (bodyW / 2 - t / 2), center = bodyZ + 0.18, winW = 1.48;
+  const left = center - winW / 2, right = center + winW / 2, sill = 1.22, head = 2.64;
+  box(m.wall, x, (0.24 + top) / 2, (back + left) / 2, t, top - 0.24, left - back);
+  box(m.wall, x, (0.24 + top) / 2, (right + front) / 2, t, top - 0.24, front - right);
+  box(m.wall, x, (0.24 + sill) / 2, center, t, sill - 0.24, winW);
+  box(m.wall, x, (head + top) / 2, center, t, top - head, winW);
+  const glassX = side * (bodyW / 2 + 0.034), frameX = side * (bodyW / 2 + 0.085);
+  box(m.glass, glassX, (sill + head) / 2, center, 0.025, head - sill - 0.08, winW - 0.14);
+  for (const s of [-1, 1]) box(m.trim, frameX, (sill + head) / 2, center + s * (winW / 2 - 0.04), 0.11, head - sill, 0.10);
+  for (const s of [-1, 1]) box(m.trim, frameX, sill + s * ((head - sill) / 2 - 0.04), center, 0.11, 0.10, winW - 0.14);
+  box(m.metal, side * (bodyW / 2 + 0.14), (sill + head) / 2, center, 0.045, head - sill - 0.12, 0.035);
+}
+
 function windowAssembly(m, cx, front, w, y = 1.92, h = 1.44, display = 0) {
   const z = front + 0.095, border = 0.075, glassW = w - 2 * border, glassH = h - 2 * border;
   // The clear jade pane is set behind the projecting frame and interior shelves.
@@ -114,13 +128,13 @@ function portal(m, row, wallFront, frontEdge, canopyY) {
   box(m.stone, ex, 0.025, frontEdge - 0.66, 2.08, 0.05, 0.16);
   box(m.gold, ex + 0.97, 2.46, wallFront + 0.13, 0.11, 0.17, 0.13);
   box(m.lamp, ex + 0.97, 2.46, wallFront + 0.205, 0.085, 0.105, 0.025);
-  label(m, SMALL_LABELS, 'exit', ex - 0.62, 2.58, doorZ + 0.025, 0.35, 0.18);
+  label(m.smallSign, SMALL_LABELS, 'exit', ex - 0.62, 2.58, doorZ + 0.025, 0.35, 0.18);
   void canopyY;
 }
 
 function standingSign(m, key, x, y, z, w, h, backing, faceZ = z + 0.065) {
   box(backing, x, y, z, w, h, 0.12);
-  label(m, MAIN_LABELS, key, x, y, faceZ, w - 0.09, h - 0.065);
+  label(m.sign, MAIN_LABELS, key, x, y, faceZ, w - 0.09, h - 0.065);
   for (const s of [-1, 1]) box(m.gold, x + s * (w / 2 - 0.12), y, z - 0.13, 0.045, 0.10, 0.25);
 }
 
@@ -175,18 +189,18 @@ function stationUtilities(m, row, bounds, tall) {
     box(m.pipe, tx + 0.38, by + 0.27, tz, 0.04, 0.25, 0.04);
   } else {
     const vx = row.w * 0.24, vz = bounds.roofZ - 0.48;
-    box(m.steel, vx, row.h - 0.22, vz, 0.72, 0.36, 0.48);
+    box(m.steel, vx, row.h - 0.15, vz, 0.72, 0.22, 0.48);
     box(m.roofEdge, vx, row.h - 0.035, vz, 0.80, 0.05, 0.54);
-    for (let i = 0; i < 5; i++) box(m.dark, vx - 0.25 + i * 0.125, row.h - 0.22, vz + 0.246, 0.035, 0.22, 0.018);
+    for (let i = 0; i < 5; i++) box(m.dark, vx - 0.25 + i * 0.125, row.h - 0.15, vz + 0.246, 0.035, 0.15, 0.018);
   }
   // Small service hatch on the rear wall, with an honest frame and step.
   const dx = x0 + 1.15, doorY = 1.12;
-  box(m.door, dx, doorY, back - 0.145, 0.78, 1.82, 0.075);
-  for (const s of [-1, 1]) box(m.trim, dx + s * 0.43, doorY, back - 0.14, 0.08, 1.98, 0.11);
-  box(m.trim, dx, 2.10, back - 0.14, 0.94, 0.08, 0.11);
-  for (const s of [-1, 0, 1]) box(m.brass, dx + s * 0.22, doorY, back - 0.19, 0.014, 1.55, 0.018);
+  box(m.door, dx, doorY, back - 0.04, 0.78, 1.82, 0.075);
+  for (const s of [-1, 1]) box(m.trim, dx + s * 0.43, doorY, back - 0.035, 0.08, 1.98, 0.11);
+  box(m.trim, dx, 2.10, back - 0.035, 0.94, 0.08, 0.11);
+  for (const s of [-1, 0, 1]) box(m.brass, dx + s * 0.22, doorY, back - 0.085, 0.014, 1.55, 0.018);
   box(m.stone, dx, 0.07, back - 0.20, 0.94, 0.14, 0.32);
-  label(m, SMALL_LABELS, 'station', dx, 2.22, back - 0.055, 0.32, 0.19, '-z');
+  label(m.smallSign, SMALL_LABELS, 'station', dx, 2.22, back - 0.065, 0.32, 0.19, '-z');
 }
 
 function streetFurniture(m, row, frontEdge, frontWall, tall) {
@@ -216,7 +230,7 @@ function streetFurniture(m, row, frontEdge, frontWall, tall) {
   const bx = ex + row.w * 0.43;
   roundedBox(m.ticket, bx, 0.32, frontEdge - 1.15, 0.36, 0.60, 0.34, 0.04, soft);
   box(m.dark, bx, 0.64, frontEdge - 1.15, 0.38, 0.06, 0.36);
-  label(m, SMALL_LABELS, 'notice', bx, 0.34, frontEdge - 0.975, 0.30, 0.18);
+  label(m.smallSign, SMALL_LABELS, 'notice', bx, 0.34, frontEdge - 0.975, 0.30, 0.18);
   const rackX = ex - row.w * 0.43, rackZ = frontEdge - 0.91;
   box(m.metal, rackX, 0.035, rackZ, 1.00, 0.07, 0.18);
   for (const s of [-1, 1]) {
@@ -225,8 +239,8 @@ function streetFurniture(m, row, frontEdge, frontWall, tall) {
     box(m.metal, x, 0.43, rackZ - 0.02, 0.045, 0.055, 0.20);
   }
   // Address and platform plates, with a warm wall lamp beneath the fascia sign.
-  label(m, SMALL_LABELS, 'station', row.w * 0.40, 2.74, frontWall + 0.018, 0.46, 0.28);
-  label(m, SMALL_LABELS, tall ? 'platform' : 'transfer', -row.w * 0.39, 2.72, frontWall + 0.018, 0.72, 0.32);
+  label(m.smallSign, SMALL_LABELS, 'station', row.w * 0.40, 2.74, frontWall + 0.018, 0.46, 0.28);
+  label(m.smallSign, SMALL_LABELS, tall ? 'platform' : 'transfer', -row.w * 0.39, 2.72, frontWall + 0.018, 0.72, 0.32);
 }
 
 export async function makeStation(row) {
@@ -280,12 +294,19 @@ export async function makeStation(row) {
   const bodyW = W - 0.92, x0 = -bodyW / 2, x1 = bodyW / 2, bodyD = front - back, bodyZ = (front + back) / 2;
   const wallTop = tall ? 3.84 : 3.14, roofEave = tall ? 3.92 : 3.22, roofRidge = tall ? 5.25 : H;
   const roofD = Math.min(D - 0.42, bodyD + 0.78), roofZ = bodyZ - 0.06;
-  const canopyY = tall ? 3.30 : 2.62, canopyDepth = frontEdge - front + 0.05, canopyZ = (front + frontEdge) / 2;
+  const canopyY = tall ? 3.30 : 2.62, canopyDepth = frontEdge - front, canopyZ = (front + frontEdge) / 2;
 
   // Narrow foundation band only; no plaza plate.
   box(m.stone, 0, 0.12, bodyZ, bodyW + 0.10, 0.24, bodyD + 0.10);
-  box(m.wall, 0, (0.24 + wallTop) / 2, bodyZ, bodyW, wallTop - 0.24, bodyD);
-  // Rebuild the open front as wall piers with actual window and entrance apertures.
+  // End walls are genuinely divided around tall glazed openings.
+  for (const side of [-1, 1]) sideWindowWall(m, side, bodyW, bodyZ, back, front, wallTop);
+  // The rear wall is cut around its service door; the door leaf and return trim remain separate.
+  const rearDoorX = x0 + 1.15, rearDoorW = 0.86, rearDoorTop = 2.10;
+  const rearLeft = rearDoorX - rearDoorW / 2, rearRight = rearDoorX + rearDoorW / 2;
+  box(m.wall, (x0 + rearLeft) / 2, (0.24 + wallTop) / 2, back + 0.12, rearLeft - x0, wallTop - 0.24, 0.24);
+  box(m.wall, (rearRight + x1) / 2, (0.24 + wallTop) / 2, back + 0.12, x1 - rearRight, wallTop - 0.24, 0.24);
+  box(m.wall, rearDoorX, (rearDoorTop + wallTop) / 2, back + 0.12, rearDoorW, wallTop - rearDoorTop, 0.24);
+  // The front is rebuilt as wall piers with actual window and entrance apertures.
   const centers = [-W * 0.34, -W * 0.17, W * 0.17, W * 0.34];
   const openings = centers.map((x) => ({ x, w: 1.22, type: 'window' }));
   openings.push({ x: row.entrance.x, w: 1.78, type: 'door' });
@@ -304,7 +325,7 @@ export async function makeStation(row) {
     box(m.post, x, canopyY / 2 - 0.10, frontEdge - 0.19, 0.15, canopyY - 0.20, 0.15);
     box(m.gold, x, canopyY - 0.18, frontEdge - 0.19, 0.22, 0.09, 0.21);
   }
-  box(m.canopy, 0, canopyY - 0.06, (back + backEdge) / 2, W - 0.08, 0.15, back - backEdge + 0.02);
+  box(m.canopy, 0, canopyY - 0.06, (back + backEdge) / 2, W - 0.08, 0.15, back - backEdge);
   for (const x of [-W / 2 + 0.12, W / 2 - 0.12]) box(m.post, x, (canopyY - 0.17) / 2, backEdge + 0.10, 0.14, canopyY - 0.17, 0.14);
 
   portal(m, row, front, frontEdge, canopyY);
@@ -314,14 +335,6 @@ export async function makeStation(row) {
   for (const s of [-1, 1]) {
     box(m.gold, s * 1.63, signY, front + 0.12, 0.075, 0.14, 0.15);
     box(m.lamp, s * 1.63, signY - 0.18, front + 0.17, 0.17, 0.07, 0.13);
-  }
-  // Large framed side windows repeat the station's horizontal glazing on both ends.
-  for (const side of [-1, 1]) {
-    const x = side * (bodyW / 2 + 0.025), sideZ = bodyZ + 0.16;
-    box(m.glass, x + side * 0.03, 1.94, sideZ, 0.035, 1.36, 1.45);
-    for (const s of [-1, 1]) box(m.trim, x + side * 0.085, 1.94, sideZ + s * 0.77, 0.12, 1.52, 0.10);
-    for (const s of [-1, 1]) box(m.trim, x + side * 0.085, 1.94 + s * 0.76, sideZ, 0.12, 0.10, 1.55);
-    box(m.metal, x + side * 0.14, 1.94, sideZ, 0.055, 1.35, 0.045);
   }
   stationUtilities(m, row, { x0, x1, front, back, eave: wallTop, roofZ }, tall);
   streetFurniture(m, row, frontEdge, front, tall);
@@ -334,11 +347,11 @@ export async function makeStation(row) {
   if (tall) clockCupola(m, row, roofRidge);
 
   // Korean information panels, station number plates, and a timetable touch the wall on millimetre-offset faces.
-  label(m, SMALL_LABELS, 'timetable', -W * 0.38, 2.16, front + 0.025, 0.75, 0.34);
-  label(m, SMALL_LABELS, category === 'high' ? 'tickets' : 'info', W * 0.38, 2.16, front + 0.025, 0.72, 0.34);
+  label(m.smallSign, SMALL_LABELS, 'timetable', -W * 0.38, 2.16, front + 0.025, 0.75, 0.34);
+  label(m.smallSign, SMALL_LABELS, category === 'high' ? 'tickets' : 'info', W * 0.38, 2.16, front + 0.025, 0.72, 0.34);
   const noticeX = x0 + 0.55;
   box(m.signBack, noticeX, 2.47, front + 0.10, 0.82, 0.44, 0.10);
-  label(m, SMALL_LABELS, 'notice', noticeX, 2.47, front + 0.158, 0.75, 0.35);
+  label(m.smallSign, SMALL_LABELS, 'notice', noticeX, 2.47, front + 0.158, 0.75, 0.35);
   const textures = await bundleTextures();
   return { materials, textures, bake: { strength: 0.15 } };
 }

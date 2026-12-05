@@ -3,7 +3,11 @@ import { PALETTE as P } from '../../style.mjs';
 import { bundleTextures } from './_bundle-bld239-art.mjs';
 
 const rgb = (c, k = 1) => [...c.map(n => n / 255 * k), 1];
-const normal = a => { const len = Math.hypot(...a); return a.map(n => n / len); };
+const normal = a => {
+  const len = Math.hypot(...a);
+  if (len < 1e-9) throw new Error('Degenerate architectural face');
+  return a.map(n => n / len);
+};
 
 // Dimensions measured from both originals. All overall extents derive from the catalog row.
 export function form(row, B) {
@@ -60,6 +64,8 @@ function pane(M, x, y, z, gw, gh, facing, B, display = false) {
         box(s < 0 ? M.accent : M.blue, xx, -.12, .113, width, .55, .014);
         box(M.dark, xx, .006, .124, width * .85, .23, .008);
         box(s < 0 ? M.screen : M.gold, xx, .018, .131, width * .66, .12, .006);
+        box(M.dark, xx - width * .12, .033, .139, width * .18, .026, .006);
+        box(M.trim, xx + width * .14, .001, .139, width * .12, .025, .006);
         box(M.gold, xx - width * .14, -.155, .131, .022, .07, .008);
         box(M.trim, xx, -.20, .13, width * .85, .027, .01);
         box(M.dark, xx, -.30, .126, width * .72, .025, .008);
@@ -96,26 +102,25 @@ function roof(M, f, row, B) {
   face(M.roof, [[x1, 3.88, z1], [x1, 3.88, z0], [x1, e, z0], [x1, ridge, f.cz], [x1, e, z1]]);
   for (const s of [-1, 1]) box(M.roof, f.cx, 3.93, f.cz + s * d / 2, w, .12, .09);
   cylinder(M.roof, f.cx, row.h - .05, f.cz, .05, w, { axis: 'x', seg: 12, res: 20 });
-  // A low broad ventilation box, seated on a curb following the back roof slope.
+  // Preserve only the original vent's visible low hood above the sloping roof.
+  // Its leading edge meets the roof, instead of raising the box above the ridge silhouette.
   const vx = f.cx - f.bw * .32, vz = f.cz - f.bd * .22, vd = .585;
   const roofY = z => ridge - Math.abs(z - f.cz) * (ridge - e) / (d / 2);
-  const b = vz - vd / 2, fr = vz + vd / 2, upper = roofY(fr) + .04;
-  face(M.steel, [[vx - .45, roofY(b), b], [vx + .45, roofY(b), b], [vx + .45, upper, b], [vx - .45, upper, b]]);
-  face(M.steel, [[vx + .45, roofY(fr), fr], [vx - .45, roofY(fr), fr], [vx - .45, upper, fr], [vx + .45, upper, fr]]);
+  const b = vz - vd / 2, upper = 4.5;
+  const fr = f.cz - (ridge - upper) * (d / 2) / (ridge - e);
+  face(M.trim, [[vx + .45, roofY(b), b], [vx - .45, roofY(b), b], [vx - .45, upper, b], [vx + .45, upper, b]]);
   for (const s of [-1, 1]) {
-    const vertices = [[vx + s * .45, roofY(b), b], [vx + s * .45, roofY(fr), fr], [vx + s * .45, upper, fr], [vx + s * .45, upper, b]];
-    face(M.steel, s < 0 ? vertices : vertices.reverse());
+    const vertices = [[vx + s * .45, roofY(b), b], [vx + s * .45, upper, fr], [vx + s * .45, upper, b]];
+    face(M.trim, s < 0 ? vertices : vertices.reverse());
   }
-  box(M.trim, vx, upper + .07, vz, .9, .14, vd);
-  box(M.steel, vx, upper + .15, vz, .98, .02, vd + .07);
-  for (let i = 0; i < 3; i++) box(M.dark, vx, upper + .035 + .035 * i, fr + .007, .72, .018, .014);
+  box(M.trim, vx, upper, (b + fr) / 2, .9, .02, fr - b);
+  for (let i = 0; i < 2; i++) box(M.dark, vx, upper - .04 - .035 * i, b - .004, .71, .018, .008);
 }
 
 function door(M, f, row, B) {
   const { x, z } = row.entrance, fw = .88, fh = 1.52, bottom = .18;
   for (const s of [-1, 1]) {
     box(M.trim, x + s * (fw / 2 - .0325), bottom + fh / 2, z - .035, .065, fh, .14);
-    box(M.door, x + s * .216, .88, z + .01, .018, 1.2, .012);
   }
   box(M.trim, x, bottom + fh - .0325, z - .035, fw - .13, .065, .14);
   box(M.door, x, .88, z - .03, .72, 1.4, .06);
@@ -155,6 +160,18 @@ function entrance(M, f, row, B) {
   box(M.trim, f.x - .066, 2.69, row.entrance.z + .006, .07, .022, .01);
   box(M.trim, f.x - .066, 2.69, row.entrance.z + .007, .022, .07, .01);
   for (const s of [-1, 1]) cylinder(M.accent, f.x + .058 + (s + 1) * .025, 2.69 + s * .024, row.entrance.z + .006, .016, .012, { axis: 'z', seg: 8, res: 20 });
+  const invader = ['0100010', '0011100', '0111110', '1101011', '1111111', '1010101', '0010100'];
+  for (const s of [-1, 1]) for (let j = 0; j < invader.length; j++) {
+    // Join consecutive lit pixels into one cheap box. The back touches the standing sign.
+    const pattern = invader[j];
+    for (let i = 0; i < pattern.length;) {
+      if (pattern[i] === '0') { i++; continue; }
+      const start = i;
+      while (i < pattern.length && pattern[i] === '1') i++;
+      box(s < 0 ? M.gold : M.accent, f.x + s * .56 + ((start + i - 1) / 2 - 3) * .039,
+        2.79 - j * .039, row.entrance.z - .069, (i - start) * .039, .039, .012);
+    }
+  }
   decal(M.sign, f.x, 2.425, f.wallZ + .255, Math.min(f.entryW + .16, 3.5), .23, '+z');
   for (const wx of f.windowX) pane(M, wx, 1.165, f.wallZ, f.glassW, 1.1, '+z', B, true);
   door(M, f, row, B);
@@ -254,7 +271,8 @@ export default async function make(row) {
   add('screen', rgb([91, 207, 173])); add('dark', rgb(P.charcoal, .38));
   add('steel', rgb(P.steel, .48)); add('pipe', rgb(P.teal, .56));
   add('lamp', rgb(P.butter)); add('pot', rgb(P.clay, .82));
-  add('leaf', rgb(P.sage, .40)); add('leafLight', rgb(P.mint, .58));
+  add('leaf', rgb(P.sage.map((v, i) => v * [.30, .60, .28][i])));
+  add('leafLight', rgb(P.mint.map((v, i) => v * [.39, .64, .34][i])));
   add('wood', [1, 1, 1, 1], { texture: 2 }); add('brick', [1, 1, 1, 1], { texture: 3 });
   add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
 
@@ -265,6 +283,8 @@ export default async function make(row) {
   roof(M, f, row, B);
   entrance(M, f, row, B);
   for (const z of f.sideZ) pane(M, f.right, 2.39, z, f.sideW, .65, '+x', B);
+  box(M.door, f.right + .016, 1.44, f.cz, .032, .45, 1.8);
+  atlas(M.labels, f.right + .038, 1.44, f.cz, 1.72, .39, '+x', [0, 192, 256, 64]);
   const binZ = f.front + .3;
   const binX = f.bw * .35;
   if (!B) bin(M, f.cx - binX, binZ, B);
@@ -279,5 +299,5 @@ export default async function make(row) {
     plant(M, -2.38, 2.91, 1.1);
     plant(M, 3.08, 2.90, .7);
   }
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

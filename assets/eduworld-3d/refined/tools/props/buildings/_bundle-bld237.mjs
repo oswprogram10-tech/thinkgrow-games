@@ -181,7 +181,8 @@ function entranceRoof(m, f, row, play) {
   }
   const sz = row.entrance.z - .12;
   roundedBox(m.door, f.ax, 2.695, sz, 1.8, .75, .09, .022, soft);
-  atlas(m.sign, f.ax + .235, 2.705, sz + .05, 1.2, .55, [0, (play ? 0 : f.B ? 2 : 1) * 84, 256, 84]);
+  // Keep the original panel in place; its lettering clears the foreground parapet.
+  atlas(m.sign, f.ax + .235, 2.805, sz + .05, 1.2, .47, [0, (play ? 0 : f.B ? 2 : 1) * 84, 256, 84]);
   for (const s of [-1, 1]) box(m.dark, f.ax + s * .63, 2.405, sz - .025, .045, .25, .045);
   const bx = f.ax - .605;
   cylinder(m.trim, bx, 2.69, sz + .063, .218, .035, { axis: 'z', seg: 16, res: 10 });
@@ -361,5 +362,5 @@ export async function makeActivityHall(row, kind) {
   planter(m, f.B ? f.right - .28 : f.left + .4, row.entrance.z - .5, .9);
   planter(m, f.ax + f.aw * .43, row.entrance.z + .12, .72);
   board(m, f, row, play);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

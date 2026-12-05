@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import assert from 'node:assert/strict';
+import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
 
 export const originalDir = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -84,7 +86,65 @@ function summary(file, detailed) {
   return out;
 }
 
+async function verifyFinal() {
+  const { reset, allParts, sizeCheck } = await import('../../kit.mjs');
+  const { buildingRow } = await import('../../build.mjs');
+  const { default: make } = await import('./_bundle-bld239.mjs');
+  let sharedImages;
+  for (const s of shorts) {
+    const row = buildingRow(`model:ew3d-${s}`);
+    const file = path.join(refinedDir, `ew3d-${s}.glb`), a = glb(file), j = a.json;
+    let points = 0;
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (const m of j.meshes) for (const p of m.primitives) {
+      points += j.accessors[p.attributes.POSITION].count;
+      for (const attr of ['POSITION', 'NORMAL', 'TEXCOORD_0']) {
+        const values = accessor(a, p.attributes[attr]);
+        assert(values.every(Number.isFinite), `${s}: non-finite ${attr}`);
+        if (attr === 'POSITION') for (let i = 0; i < values.length; i += 3) for (let k = 0; k < 3; k++) {
+          min[k] = Math.min(min[k], values[i + k]); max[k] = Math.max(max[k], values[i + k]);
+        }
+      }
+    }
+    assert(points <= 10000, `${s}: point budget`);
+    assert(a.bytes <= 450 * 1024, `${s}: size budget`);
+    assert(j.textures.length <= 6, `${s}: texture budget`);
+    const dimensions = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
+    dimensions.forEach((v, i) => assert(Math.abs(v - [row.w, row.d, row.h][i]) < 1e-6, `${s}: exact dimension ${i}`));
+    assert(Math.abs(min[1]) < 1e-7, `${s}: ground`);
+    assert(Math.abs(min[0] + max[0]) < 1e-6 && Math.abs(min[2] + max[2]) < 1e-6, `${s}: centered`);
+    const images = j.images.map(im => {
+      const v = j.bufferViews[im.bufferView]; return a.binary.subarray(v.byteOffset, v.byteOffset + v.byteLength);
+    });
+    const textureSizes = [];
+    for (const [i, buffer] of images.entries()) {
+      const md = await sharp(buffer).metadata();
+      assert(Math.max(md.width, md.height) <= (i === 0 ? 512 : 256));
+      textureSizes.push(`${md.width}x${md.height}`);
+      if (sharedImages) assert(buffer.equals(sharedImages[i]), `${s}: shared bundle texture ${i}`);
+    }
+    sharedImages ??= images;
+    reset();
+    const output = await make(row), parts = allParts();
+    assert.equal(output.bake.strength, .15);
+    const door = parts.find(p => output.materials[p.material].name === 'door' &&
+      Math.abs(p.box.max[2] - row.entrance.z) < 1e-7 && Math.abs(p.box.max[1] - 1.58) < 1e-7 &&
+      Math.abs(p.box.max[0] - p.box.min[0] - .72) < 1e-7);
+    assert(door, `${s}: entrance door plane`);
+    assert(Math.abs((door.box.min[0] + door.box.max[0]) / 2 - row.entrance.x) < 1e-7);
+    assert.equal(row.entrance.nx, 0); assert.equal(row.entrance.nz, 1);
+    assert.equal(parts.reduce((sum, p) => sum + p.positions.length / 3, 0), points, `${s}: latest model`);
+    assert.deepEqual(output.materials.find(m => m.name === 'glass').color, [.3467, .624, .5583, 1]);
+    console.log(JSON.stringify({ short: s, KB: +(a.bytes / 1024).toFixed(2), points,
+      textures: textureSizes, size: sizeCheck(row).line, entrance: row.entrance, verified: true }));
+  }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--verify')) {
+    await verifyFinal();
+    process.exit(0);
+  }
   if (process.argv.includes('--roof')) {
     const pieces = originalParts(glb(path.join(originalDir, `${shorts[1]}.glb`)));
     for (const i of [40, 41, 42, 43]) {
