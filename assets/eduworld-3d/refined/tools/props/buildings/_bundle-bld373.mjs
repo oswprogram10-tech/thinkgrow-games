@@ -236,7 +236,7 @@ function elevatedAccess(m, f) {
     for (const i of [0, 2, 4, 6]) {
       const top = f.floor * (i + 1) / 7, z = f.edge - .18 * i - .09;
       box(m.metal, rx, top + .35, z, .038, .70, .038);
-      box(m.steel, rx, top + .015, z, .08, .03, .08);
+      box(m.steel, rx - s * .025, top + .015, z, .16, .03, .08);
     }
     beam(m.metal, [rx, f.floor / 7 + .70, f.edge - .09], [rx, f.floor + .70, f.edge - 1.17], .042);
     beam(m.metal, [rx, f.floor / 7 + .39, f.edge - .09], [rx, f.floor + .39, f.edge - 1.17], .028);
@@ -249,10 +249,10 @@ function elevatedAccess(m, f) {
 }
 
 function canopy(m, f, row) {
-  const w = f.bw + 1, z = f.front + 1.05;
+  const w = f.bw + 1, z = f.front + 1.00;
   box(m.canopy, f.cx, f.canopyY + .065, z, w, .13, 2);
-  // Connect the solid canopy to the facade without coplanar overlap.
-  box(m.canopy, f.cx, f.canopyY + .065, f.front + .025, f.bw, .13, .05);
+  // The full two-metre solid slab meets the facade. Its nameplate occupies the
+  // original outer 50 mm, so both the lettering and exact footprint stay clear.
   for (const s of [-1, 1]) {
     const x = f.cx + s * (w / 2 - .10), pz = f.front + 1.95;
     box(m.post, x, f.canopyY / 2, pz, .10, f.canopyY, .10);
@@ -260,9 +260,9 @@ function canopy(m, f, row) {
     box(m.post, x, f.canopyY - .04, pz - .10, .10, .08, .30);
   }
   if (f.B) {
-    const back = -row.d / 2, front = f.front + .05;
+    const back = -row.d / 2, front = f.front;
     box(m.canopy, f.left - .10, f.canopyY + .065, (front + back) / 2, 1.10, .13, front - back);
-    box(m.canopy, -row.w / 2 + .075, f.canopyY + .065, f.front + .275, .15, .13, .45);
+    box(m.canopy, -row.w / 2 + .075, f.canopyY + .065, f.front + .25, .15, .13, .50);
     for (const x of [f.left - .55, f.left + .35]) box(m.post, x, f.canopyY / 2, f.front + .40, .10, f.canopyY, .10);
   }
   box(m.accent, f.cx, f.floor + 2.245, f.front + .12, 1.8, .75, .09);
@@ -270,8 +270,12 @@ function canopy(m, f, row) {
   atlas(m.labels, [0, 32, 128, 32], f.cx, f.floor + 2.10, f.front + .172, 1.18, .16);
   for (const s of [-1, 1]) box(m.gold, f.cx + s * .70, f.canopyY + .20, f.front + .055, .045, .18, .11);
   // The Korean name follows the original canopy edge, with the sign touching it.
-  box(m.accent, f.cx, f.canopyY + .005, f.front + 2.025, 4.20, .32, .07);
-  atlas(m.names, [0, f.kind * 64, 512, 64], f.cx, f.canopyY + .005, f.front + 2.067, 4.08, .27, '+z', 512, 192);
+  box(m.accent, f.cx, f.canopyY + .005, f.front + 2.002, 4.20, .32, .07);
+  atlas(m.names, [0, f.kind * 64, 512, 64], f.cx, f.canopyY + .005, f.front + 2.044, 4.08, .27, '+z', 512, 192);
+  for (const s of [-1, 1]) {
+    box(m.gold, f.cx, f.canopyY + .005 + s * .1475, f.front + 2.026, 4.20, .025, .048);
+    box(m.gold, f.cx + s * 2.0875, f.canopyY + .005, f.front + 2.026, .025, .27, .048);
+  }
   for (const x of [f.cx - .27 * f.bw, f.cx + .27 * f.bw]) {
     box(m.metal, x, f.canopyY - .025, f.front + 1.18, .42, .05, .12);
     box(m.lamp, x, f.canopyY - .06, f.front + 1.18, .34, .018, .085);
@@ -334,7 +338,7 @@ function utilities(m, f) {
     box(m.pipe, x, f.eave - .05, f.back - .14, .075, .075, .22);
     box(m.pipe, x, .05, f.back - .08, .07, .07, .16);
   }
-  const x = f.right - .87, y = f.floor + 1.48, z = f.back - .13;
+  const x = f.right - .87, y = f.floor + 1.48, z = f.back - .115;
   for (const s of [-1, 1]) box(m.metal, x + s * .28, y - .29, f.back - .105, .055, .045, .25);
   roundedBox(m.trim, x, y, z, .78, .50, .26, .025, soft);
   cylinder(m.metal, x - .15, y, z - .145, .165, .025, { axis: 'z', seg: 12, res: 12 });
@@ -366,7 +370,7 @@ export async function makeStation(row, kind) {
   const f = form(row, kind), { materials, m } = palette(kind);
   shell(m, f); roof(m, f, row); windows(m, f); entrance(m, f, row);
   canopy(m, f, row); furniture(m, f); utilities(m, f);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
 
 export default async function make(row) {

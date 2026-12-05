@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const scratch = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const refined = fileURLToPath(new URL('../../../', import.meta.url));
@@ -39,6 +41,7 @@ if (process.argv.includes('--original')) {
     }
   }
 } else {
+  let sharedImages;
   for (const row of rows) {
     const file = path.join(refined, path.basename(row.library));
     const { json: j, bytes } = glb(file);
@@ -50,9 +53,30 @@ if (process.argv.includes('--original')) {
     const wanted = [row.w, row.d, row.h];
     const centered = Math.abs(min[0] + max[0]) < 1e-5 && Math.abs(min[2] + max[2]) < 1e-5;
     const exact = size.every((n, i) => Math.abs(n - wanted[i]) < 1e-5) && Math.abs(min[1]) < 1e-5;
-    const valid = points <= 10000 && bytes.length <= 450 * 1024 && (j.textures?.length || 0) <= 6 && centered && exact;
+    let geometryValid = true;
+    for (const p of j.meshes.flatMap(m => m.primitives)) {
+      const ps = values(j, bytes, p.attributes.POSITION), ns = values(j, bytes, p.attributes.NORMAL);
+      const indices = values(j, bytes, p.indices).flat();
+      geometryValid &&= ps.flat().every(Number.isFinite) && ns.flat().every(Number.isFinite)
+        && ns.every(n => Math.abs(Math.hypot(...n) - 1) < 1e-5)
+        && indices.every(i => i >= 0 && i < ps.length) && indices.length % 3 === 0;
+    }
+    const imageHashes = [], imageSizes = [];
+    for (const image of j.images || []) {
+      const view = j.bufferViews[image.bufferView], start = 28 + bytes.readUInt32LE(12) + (view.byteOffset || 0);
+      const data = bytes.subarray(start, start + view.byteLength), metadata = await sharp(data).metadata();
+      imageHashes.push(createHash('sha256').update(data).digest('hex'));
+      imageSizes.push([metadata.width, metadata.height]);
+    }
+    sharedImages ??= imageHashes;
+    const reusedTextures = JSON.stringify(sharedImages) === JSON.stringify(imageHashes);
+    const textureSizesValid = imageSizes.every(([w, h], i) => w <= (i === 0 || i === 4 ? 512 : 256) && h <= 256);
+    const manifest = JSON.parse(fs.readFileSync(path.join(refined, 'manifest', `building-${row.short}.json`), 'utf8'));
+    const manifestValid = manifest[row.id]?.file === path.basename(file) && manifest[row.id]?.path === row.library;
+    const valid = points <= 10000 && bytes.length <= 450 * 1024 && (j.textures?.length || 0) <= 6 && centered && exact
+      && geometryValid && textureSizesValid && reusedTextures && manifestValid;
     console.log(JSON.stringify({ short: row.short, KB: +(bytes.length / 1024).toFixed(2), points, textures: j.textures?.length || 0,
-      size: size.map(n => +n.toFixed(6)), floor: min[1], centered, exact, valid }));
+      size: size.map(n => +n.toFixed(6)), floor: min[1], centered, exact, geometryValid, imageSizes, reusedTextures, manifestValid, valid }));
     if (!valid) process.exitCode = 1;
   }
 }

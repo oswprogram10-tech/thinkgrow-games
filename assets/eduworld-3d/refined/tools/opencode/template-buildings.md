@@ -86,7 +86,8 @@ form), with clearly different colours and details. Read every row first.
   {{T}}/props/buildings/_bundle-bld351.mjs (makeOffice(row, kind)).
 - Bus terminals (a long low hall, A hipped, B a straight gable with the canopy returning along the right side; a
   full-width olive canopy on thin posts) and bus shelters (a small gable roof, a solid mint back wall, wooden
-  benches): no projecting entrance block, doors stay under the canopy. Reviewed example:
+  benches): no projecting entrance block, doors stay under the canopy; where the door is brought out to the
+  entrance marker, its short passage has dark door-coloured side jambs, never glass sides (no glass vestibule). Reviewed example:
   {{T}}/props/buildings/_bundle-bld365.mjs (terminal(row) and shelter(row); form(row, B) derives the plan).
 - Podiums, end walls and gable ends keep a colour as clear as the original cream or clearer, never off-white or grey.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.

@@ -138,8 +138,12 @@ function entrance(M, f, row) {
   // The catalog marker is 15 cm outside the geometry: meet its axis at the
   // footprint edge using slim glazed returns beneath the original canopy.
   for (const s of [-1, 1]) {
-    box(M.trim, x + s * .5225, 1.065, (front + back) / 2, .065, 1.77, depth);
-    box(M.door, x + s * .5225, 1.16, (front + back) / 2, .069, 1.20, depth - .06);
+    for (const py of [.2125, 1.9175]) box(M.trim, x + s * .5225, py, (front + back) / 2, .065, .065, depth);
+    box(M.door, x + s * .5225, 1.065, (front + back) / 2, .032, 1.64, depth - .16); // dark returned jambs, not a glass vestibule
+    // Rails sit outside the pane, with a 5 mm gap between their front faces.
+    box(M.trim, x + s * .5525, 1.065, (front + back) / 2, .018, .035, depth - .16);
+    box(M.trim, x + s * .5525, 1.065, (front + back) / 2, .018, 1.64, .035);
+    box(M.trim, x + s * .5225, 1.065, back + .04, .065, 1.77, .08);
     box(M.trim, x + s * .5225, 1.065, front - .015, .065, 1.77, .08);
   }
   box(M.trim, x, 1.9175, (front + back) / 2, 1.11, .065, depth + .08);
@@ -151,6 +155,7 @@ function entrance(M, f, row) {
   box(M.stone, x, .04, f.edge - .20, 1.16, .08, .40);
   box(M.trim, x, .12, f.edge - .27, 1.06, .08, .38);
   box(M.dark, x, .165, f.edge - .19, .76, .01, .22);
+  for (let i = 0; i < 6; i++) box(M.gold, x - .34 + i * .136, .087, f.edge - .025, .055, .014, .04);
   atlas(M.labels, [0, 224, 128, 32], x - .08, .66, front + .006, .57, .13);
   lamp(M, x + .65, 1.69, front - .11);
   box(M.trim, x + .584, 1.69, front - .035, .13, .23, .09);
@@ -201,6 +206,12 @@ function canopies(M, f, kind) {
   for (const x of [f.cx - f.bw * .25, f.cx + f.bw * .25]) {
     box(M.metal, x, 2.36, f.front + 1.30, .39, .04, .11);
     box(M.lamp, x, 2.333, f.front + 1.30, .32, .014, .075);
+  }
+  for (const s of [-1, 1]) {
+    const x = f.cx + s * f.bw * .31, z = f.edge - .05;
+    box(M.metal, x, 2.29, z, .025, .18, .025);
+    box(M.accent, x, 2.105, z, .80, .22, .06);
+    atlas(M.labels, [s < 0 ? 0 : 128, 64, 128, 32], x, 2.105, z + .037, .73, .17);
   }
 }
 

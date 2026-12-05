@@ -270,6 +270,12 @@ function streetDetails(M, f) {
   const pathStart = f.front + .60, pathEnd = f.edge - .12;
   box(M.stoneLight, f.row.entrance.x, .035, (pathStart + pathEnd) / 2,
     1.20, .07, pathEnd - pathStart);
+  const stairStart = f.row.entrance.z - .79;
+  for (let i = 0; i < 3; i++) {
+    const h = .08 * (i + 1), zz = stairStart + i * .20;
+    box(i === 1 ? M.stone : M.stoneLight, f.row.entrance.x, h / 2, zz,
+      .96, h, .20);
+  }
   for (const zz of [pathStart + .18, pathEnd - .18]) {
     box(M.stone, f.row.entrance.x, .074, zz, .84, .012, .035);
   }
