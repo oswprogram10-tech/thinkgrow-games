@@ -159,18 +159,18 @@ function window(M, x, y, z, w, h, angle, f, display = false) {
       box(M.wood, 0, -.34, .116, w - .21, .035, .04, { uv: .6 });
       if (f.diving) {
         for (let i = 0; i < 3; i++) {
-          box(i % 2 ? M.accent : M.curtain, -w * .23, -.29 + i * .065, .13, w * .23, .06, .025);
-          box(M.trim, -w * .23, -.29 + i * .065, .148, .035, .05, .012);
+          box(i % 2 ? M.accent : M.curtain, -w * .23, -.2925 + i * .06, .13, w * .23, .06, .025);
+          box(M.trim, -w * .23, -.2925 + i * .06, .148, .035, .05, .012);
         }
         // A low training platform and its rail are visible in the lobby.
-        for (const s of [-1, 1]) box(M.steel, w * .19 + s * w * .09, -.22, .127, .025, .20, .025);
-        box(M.accent, w * .19, -.09, .132, w * .29, .06, .035);
+        for (const s of [-1, 1]) box(M.steel, w * .19 + s * w * .09, -.2225, .127, .025, .20, .025);
+        box(M.accent, w * .19, -.0925, .132, w * .29, .06, .035);
         box(M.steel, w * .05, .035, .127, .018, .25, .018);
         box(M.steel, w * .18, .16, .127, w * .26, .018, .018);
       } else {
         for (let i = 0; i < 2; i++) {
           const xx = (i - .5) * w * .25;
-          roundedBox(i ? M.accent : M.lamp, xx, -.14, .129, w * .14, .32, .025, .025, soft);
+          roundedBox(i ? M.accent : M.lamp, xx, -.1625, .129, w * .14, .32, .025, .025, soft);
           box(M.trim, xx, -.14, .147, w * .07, .035, .012);
         }
         box(M.pot, w * .30, -.25, .123, .13, .15, .025);
@@ -245,10 +245,10 @@ function equipmentTrolley(M, f) {
   for (const s of [-1, 1]) box(M.steel, x + s * .25, .74, z, .025, .025, .30);
   for (let i = 0; i < 3; i++) {
     if (f.diving) {
-      box(i % 2 ? M.curtain : M.lamp, x, .25 + i * .07, z, .43, .06, .24);
-      box(M.accent, x, .25 + i * .07, z + .126, .07, .05, .008);
+      box(i % 2 ? M.curtain : M.lamp, x, .235 + i * .06, z, .43, .06, .24);
+      box(M.accent, x, .235 + i * .06, z + .126, .07, .05, .008);
     } else {
-      roundedBox(i % 2 ? M.accent : M.lamp, x + (i - 1) * .15, .395, z, .12, .38, .065, .025, soft);
+      roundedBox(i % 2 ? M.accent : M.lamp, x + (i - 1) * .15, .335, z, .12, .26, .065, .025, soft);
     }
   }
   box(M.accent, x, .565, z, .44, .12, .23);
