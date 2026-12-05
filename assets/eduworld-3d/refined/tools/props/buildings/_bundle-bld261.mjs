@@ -91,13 +91,13 @@ function skinDisplay(M, width, alt) {
   }
   if (alt) {
     // Folded treatment towels and a little skin-care serum display.
-    for (let i = 0; i < 3; i++) box(i % 2 ? M.blush : M.cream, -.2, .205 + i * .055, .091, width * .4, .05, .045);
-    cylinder(M.mint, width * .28, .24, .091, .065, .15, { seg: 8, res: 5 });
-    cylinder(M.brass, width * .28, .33, .091, .045, .03, { seg: 8, res: 5 });
+    for (let i = 0; i < 3; i++) box(i % 2 ? M.blush : M.cream, -.2, .1925 + i * .05, .091, width * .4, .05, .045);
+    box(M.mint, width * .28, .2425, .087, .14, .15, .035);
+    box(M.brass, width * .28, .3325, .087, .11, .03, .041);
   } else {
     for (let i = 0; i < 3; i++) {
-      box(colors[i], (i - 1) * width * .28, .29, .088, width * .19, .24, .035);
-      box(M.cream, (i - 1) * width * .28, .29, .111, width * .13, .075, .008);
+      box(colors[i], (i - 1) * width * .28, .2875, .088, width * .19, .24, .035);
+      box(M.cream, (i - 1) * width * .28, .2875, .111, width * .13, .075, .008);
     }
   }
 }
@@ -119,7 +119,7 @@ function makeupDisplay(M, width, alt) {
       box(M.dark, x, .18, .084, .13, .04, .05);
     }
   } else {
-    box(M.door, 0, .31, .086, width * .67, .26, .025);
+    box(M.door, 0, .2975, .086, width * .67, .26, .025);
     for (let i = 0; i < 6; i++) box([M.blush, M.clay, M.lilac][i % 3], (i % 3 - 1) * width * .18, .25 + Math.floor(i / 3) * .12, .106, width * .15, .09, .01);
   }
 }
@@ -204,6 +204,21 @@ function bench(M, x, z, w) {
   for (let i = 0; i < 2; i++) box(M.wood, x, .6 + i * .1, z - .13, w, .075, .035);
 }
 
+function windowPlanter(M, x, front, makeup) {
+  // Rear straps and horizontal brackets connect the projecting box to the wall.
+  for (const s of [-1, 1]) {
+    box(M.dark, x + s * .2, 3.0, front + .025, .035, .18, .05);
+    box(M.dark, x + s * .2, 2.98, front + .125, .035, .04, .25);
+  }
+  box(M.pot, x, 3.055, front + .2, .59, .14, .18);
+  box(M.dark, x, 3.123, front + .2, .52, .012, .13);
+  for (let i = 0; i < 3; i++) {
+    const xx = x + (i - 1) * .17;
+    leaf(i % 2 ? M.leafLight : M.leaf, xx, 3.19, front + .245, .095, .09, .025);
+    if (makeup) leaf(i % 2 ? M.blush : M.rose, xx, 3.27, front + .25, .045, .04, .025);
+  }
+}
+
 function utilities(M, f, B) {
   const left = f.cx - f.bw / 2, back = f.back, acz = f.cz + .23, acy = B ? 2.95 : 1.82;
   for (const s of [-1, 1]) box(M.dark, left - .11, acy - .25, acz + s * .25, .22, .04, .045);
@@ -260,7 +275,7 @@ export async function makeShop(row, kind) {
   for (const color of ['blush', 'mint', 'lilac', 'sage', 'clay']) add(color, rgb(P[color]));
   add('lamp', rgb(P.butter)); add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
 
-  box(M.plinth, f.cx, .1, f.cz, f.bw + .15, .16, f.bd + .15);
+  box(M.plinth, f.cx, .09, f.cz, f.bw + .15, .18, f.bd + .15);
   if (B) {
     box(M.wall, f.cx, 1.165, f.cz, f.bw, 1.97, f.bd);
     box(M.upper, f.cx, 3.14, f.cz, f.bw, 1.98, f.bd);
@@ -278,8 +293,11 @@ export async function makeShop(row, kind) {
   const canopyY = B ? 2.215 : 2.015, cd = B ? 1.35 : .9, cw = f.bw + (B ? .45 : .2);
   const cz = f.front - (B ? .025 : .02) + cd / 2;
   box(M.canopy, f.cx, canopyY, cz, cw, .13, cd);
+  // A shallow valance hangs from the solid original slab. Its stripes sit 6 mm forward
+  // of the backing, below the slab, so no surfaces compete in the same plane.
+  box(M.canopy, f.cx, canopyY - .0925, cz + cd / 2 - .026, cw, .057, .04);
   const stripeCount = Math.ceil(cw / .46);
-  for (let i = 0; i < stripeCount; i++) box(M.trim, f.cx - cw / 2 + (i + .5) * cw / stripeCount, canopyY - .012, cz + cd / 2 - .005, .07, .09, .01);
+  for (let i = 0; i < stripeCount; i++) box(M.trim, f.cx - cw / 2 + (i + .5) * cw / stripeCount, canopyY - .0925, cz + cd / 2 - .003, .07, .05, .006);
   if (B) {
     for (const s of [-1, 1]) box(M.post, f.cx + s * (cw / 2 - .1), 1.075, cz + cd / 2 - .1, .1, 2.15, .1);
     box(M.canopy, f.cx + f.bw / 2 + .2, canopyY, f.cz, .65, .13, f.bd + .25);
@@ -289,7 +307,10 @@ export async function makeShop(row, kind) {
   roundedBox(M.door, f.cx, sy, sz, 1.65, .75, .09, .024, { seg: 1, res: 5 });
   atlas(M.sign, f.cx, sy, sz + .049, 1.58, .64, '+z', [0, makeup ? 128 : 0, 512, 128], 512, 256);
   for (let i = 0; i < f.wx.length; i++) pane(M, f.wx[i], 1.155, f.front + .012, f.ww, 1.21, '+z', width => makeup ? makeupDisplay(M, width, i === 1) : skinDisplay(M, width, i === 1));
-  if (B) for (const x of [f.wx[0], f.cx, f.wx[1]]) pane(M, x, 3.555, f.front + .012, f.uw, .75);
+  if (B) {
+    for (const x of [f.wx[0], f.cx, f.wx[1]]) pane(M, x, 3.555, f.front + .012, f.uw, .75);
+    for (const x of f.wx) windowPlanter(M, x, f.front, makeup);
+  }
   for (const z of f.sideZ) pane(M, f.cx + f.bw / 2 + .012, 1.14, z, .78, .98, '+x');
   entry(M, f, row, B, makeup); rearDoor(M, f); utilities(M, f, B);
   const nearZ = f.front + .43;
