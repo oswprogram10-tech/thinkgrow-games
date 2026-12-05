@@ -1,370 +1,368 @@
-import { box, cylinder, decal, transform, allParts } from '../../kit.mjs';
-import { PALETTE as P, drawing, roofTexture, woodTexture } from '../../style.mjs';
+import { box, roundedBox, cylinder, prism, decal, transform, allParts } from '../../kit.mjs';
+import { PALETTE as P } from '../../style.mjs';
+import { bundleTextures } from './_bundle-bld292-art.mjs';
 
 const rgba = (c, k = 1) => [...c.map(v => v / 255 * k), 1];
+const soft = { seg: 1, res: 20 };
 
-function face(mat, points, repeat = 1.5) {
-  const a = points[1].map((v, i) => v - points[0][i]);
-  const b = points[2].map((v, i) => v - points[0][i]);
-  const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const len = Math.hypot(...n) || 1, normal = n.map(v => v / len);
-  const axis = normal.map(Math.abs).indexOf(Math.max(...normal.map(Math.abs)));
-  const uvAxes = axis === 1 ? [0, 2] : axis === 0 ? [2, 1] : [0, 1];
-  const positions = points.flat(), normals = points.flatMap(() => normal);
-  const uvs = points.flatMap(p => [p[uvAxes[0]] / repeat, p[uvAxes[1]] / repeat]);
-  const part = { material: mat, positions, normals, uvs, indices: [0, 1, 2, 0, 2, 3],
-    box: { min: [0, 1, 2].map(k => Math.min(...points.map(p => p[k]))), max: [0, 1, 2].map(k => Math.max(...points.map(p => p[k]))) } };
-  allParts().push(part);
+// Measured on the originals. A has a low x-ridge gable; B has a 16-panel
+// elliptical barrel and a broader, left-shifted lobby. The catalog envelope
+// includes the right window sills, rear gutter, and full-depth olive canopy.
+export function form(row) {
+  const B = row.short.includes('-b-'), cx = B ? -.0225 : -.06, cz = B ? -.775 : -.615;
+  const bw = row.w - (B ? .345 : .27), bd = row.d - (B ? 1.85 : 1.62);
+  const lw = bw * (B ? .6 : .45), ld = B ? 1.5 : .95;
+  const ex = row.entrance.x, ez = row.entrance.z, lf = ez - .2;
+  return { B, cx, cz, bw, bd, left: cx - bw / 2, right: cx + bw / 2,
+    front: cz + bd / 2, back: cz - bd / 2, top: B ? 3.98 : 3.53,
+    rw: bw + (B ? .3 : .1), rd: bd + .3,
+    ex, ez, lw, ld, lf, lx: ex - lw / 2, lr: ex + lw / 2,
+    lz: lf - ld / 2, ww: lw * .23 + .13,
+    wx: [ex - lw * .30, ex + lw * .30],
+    sw: bd * .17 + .13, sz: [-.3, 0, .3].map(t => cz + bd * t) };
+}
+
+function face(material, vertices) {
+  const u = vertices[1].map((p, k) => p - vertices[0][k]);
+  const v = vertices[2].map((p, k) => p - vertices[0][k]);
+  const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const len = Math.hypot(...n), normal = n.map(t => t / len), indices = [];
+  for (let i = 1; i < vertices.length - 1; i++) indices.push(0, i, i + 1);
+  const part = { material, positions: vertices.flat(), normals: vertices.flatMap(() => normal),
+    uvs: vertices.flatMap(p => [p[0], p[1] + p[2]]), indices,
+    box: { min: [0, 1, 2].map(k => Math.min(...vertices.map(p => p[k]))),
+      max: [0, 1, 2].map(k => Math.max(...vertices.map(p => p[k]))) } };
+  allParts().push(part); return part;
+}
+
+function local(x, y, z, angle, make) {
+  const start = allParts().length;
+  make();
+  for (const part of allParts().slice(start)) transform(part, { rotY: angle, move: [x, y, z] });
+}
+
+function label(material, rect, x, y, z, w, h, facing = '+z', tw = 256, th = 256) {
+  const part = decal(material, x, y, z, w, h, facing), [u, v, rw, rh] = rect;
+  part.uvs = part.uvs.map((q, i) => i % 2 ? (v + q * rh) / th : (u + q * rw) / tw);
   return part;
 }
 
-function triangle(mat, points, repeat = 1.5) {
-  const a = points[1].map((v, i) => v - points[0][i]), b = points[2].map((v, i) => v - points[0][i]);
-  const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const len = Math.hypot(...n) || 1, normal = n.map(v => v / len);
-  const part = { material: mat, positions: points.flat(), normals: points.flatMap(() => normal),
-    uvs: points.map(p => [p[0] / repeat, (p[1] + p[2]) / repeat]).flat(), indices: [0, 1, 2],
-    box: { min: [0, 1, 2].map(k => Math.min(...points.map(p => p[k]))), max: [0, 1, 2].map(k => Math.max(...points.map(p => p[k]))) } };
-  allParts().push(part);
-  return part;
+// Build a masonry face around real apertures, in its own local +z plane.
+function wall(material, x, z, w, top, angle, openings = []) {
+  local(x, 0, z, angle, () => {
+    let cursor = -w / 2;
+    for (const hole of openings.sort((a, b) => a.x - b.x)) {
+      const left = hole.x - hole.w / 2, right = hole.x + hole.w / 2;
+      if (left > cursor) box(material, (left + cursor) / 2, (top + .18) / 2, -.09, left - cursor, top - .18, .18);
+      if (hole.low > .18) box(material, hole.x, (.18 + hole.low) / 2, -.09, hole.w, hole.low - .18, .18);
+      if (hole.high < top) box(material, hole.x, (top + hole.high) / 2, -.09, hole.w, top - hole.high, .18);
+      cursor = right;
+    }
+    if (cursor < w / 2) box(material, (cursor + w / 2) / 2, (top + .18) / 2, -.09, w / 2 - cursor, top - .18, .18);
+  });
 }
 
-function layout(row) {
-  const B = row.short.includes('-b-'), animation = row.short.includes('-07-');
-  const side = row.w - (B ? .70 : .66), bodyW = row.w - .72;
-  const front = row.entrance.z - .02, back = -row.d / 2 + .52;
-  const wallT = .24, wallTop = B ? 4.18 : 4.22;
-  const left = -bodyW / 2, right = bodyW / 2, zc = (front + back) / 2;
-  return { B, animation, side, bodyW, wallT, wallTop, front, back, left, right, zc,
-    roofW: row.w, roofD: row.d, ex: row.entrance.x, ez: row.entrance.z,
-    windows: [row.entrance.x - 1.82, row.entrance.x + 1.82],
-    doorW: .98, doorTop: 2.13 };
-}
-
-function splitWall(M, x1, x2, y0, top, z, t, holes) {
-  let x = x1;
-  for (const h of [...holes].sort((a, b) => a.x - b.x)) {
-    const l = h.x - h.w / 2, r = h.x + h.w / 2;
-    if (l > x) box(M.wall, (x + l) / 2, (y0 + top) / 2, z, l - x, top - y0, t);
-    if (h.low > y0) box(M.wall, h.x, (y0 + h.low) / 2, z, h.w, h.low - y0, t);
-    if (top > h.high) box(M.wall, h.x, (h.high + top) / 2, z, h.w, top - h.high, t);
-    x = r;
-  }
-  if (x2 > x) box(M.wall, (x + x2) / 2, (y0 + top) / 2, z, x2 - x, top - y0, t);
-}
-
-function sideWall(M, f, sign) {
-  const xface = sign > 0 ? f.right : f.left;
-  const holes = sign > 0 ? [-2.1, .05, 2.2].map(z => ({ z, w: 1.08, low: .87, high: 2.76 })) : [];
-  let start = f.back;
-  for (const h of holes) {
-    const a = h.z - h.w / 2, b = h.z + h.w / 2;
-    if (a > start) box(M.wall, xface - sign * f.wallT / 2, (f.wallTop + .16) / 2,
-      (start + a) / 2, f.wallT, f.wallTop - .16, a - start);
-    if (h.low > .16) box(M.wall, xface - sign * f.wallT / 2, (.16 + h.low) / 2, h.z,
-      f.wallT, h.low - .16, h.w);
-    if (h.high < f.wallTop) box(M.wall, xface - sign * f.wallT / 2, (h.high + f.wallTop) / 2, h.z,
-      f.wallT, f.wallTop - h.high, h.w);
-    start = b;
-  }
-  if (f.front > start) box(M.wall, xface - sign * f.wallT / 2, (f.wallTop + .16) / 2,
-    (start + f.front) / 2, f.wallT, f.wallTop - .16, f.front - start);
-}
-
-function walls(M, f) {
-  const fy = .16, frontCenter = f.front - f.wallT / 2;
-  const door = { x: f.ex, w: f.doorW, low: fy, high: f.doorTop };
-  const windows = f.windows.map(x => ({ x, w: 1.48, low: .80, high: 2.62 }));
-  splitWall(M, f.left, f.right, fy, f.wallTop, frontCenter, f.wallT, [door, ...windows]);
-  sideWall(M, f, -1); sideWall(M, f, 1);
-  box(M.wall, 0, (fy + f.wallTop) / 2, f.back + f.wallT / 2,
-    f.bodyW, f.wallTop - fy, f.wallT);
-
-  // A slim foundation course sits under the plaster, not around the building as a plaza.
-  box(M.stone, 0, .10, f.zc, f.bodyW + .20, .20, f.front - f.back + .18);
-  box(M.floor, 0, .19, f.zc, f.bodyW - .42, .035, f.front - f.back - .42);
-  box(M.trim, 0, .31, f.front - .01, f.bodyW, .10, .055);
-  box(M.trim, 0, .31, f.back + .01, f.bodyW, .10, .055);
-  for (const x of [f.left + .01, f.right - .01]) box(M.trim, x, .31, f.zc, .055, .10, f.front - f.back);
-}
-
-function roofHip(M, f) {
-  const x = f.roofW / 2, z = f.roofD / 2, e = f.wallTop + .10, peak = 5.48;
-  const rl = -.27 * f.roofW, rr = .27 * f.roofW, rz = 0;
-  const fl = [-x, e, z], fr = [x, e, z], bl = [-x, e, -z], br = [x, e, -z];
-  const rlf = [rl, peak, rz], rrf = [rr, peak, rz];
-  face(M.roof, [fl, fr, rrf, rlf]);
-  face(M.roof, [br, bl, rlf, rrf]);
-  triangle(M.roof, [fl, rlf, bl]);
-  triangle(M.roof, [fr, br, rrf]);
-  // Narrow slate fascia and rain gutters follow the original eaves without widening the footprint.
+function shell(M, f) {
+  box(M.stone, f.cx, .10, f.cz, f.bw + .15, .16, f.bd + .15);
+  wall(M.wall, f.cx, f.front, f.bw, f.top, 0,
+    [{ x: f.ex - f.cx, w: f.lw - .36, low: .18, high: 2.20 }]);
+  wall(M.wall, f.cx, f.back, f.bw, f.top, 180,
+    [{ x: f.bw * .21, w: .91, low: .18, high: 1.94 }]);
+  wall(M.wall, f.left, f.cz, f.bd - .36, f.top, -90);
+  wall(M.wall, f.right, f.cz, f.bd - .36, f.top, 90,
+    f.sz.map(z => ({ x: f.cz - z, w: f.sw, low: 2, high: 2.78 })));
+  box(M.inner, f.cx, .192, f.cz, f.bw - .36, .024, f.bd - .36);
+  box(M.lobbyStone, f.ex, .1, f.lz, f.lw + .15, .16, f.ld + .15);
+  wall(M.trim, f.ex, f.lf, f.lw, 2.28, 0,
+    [{ x: 0, w: .88, low: .18, high: 1.7 },
+      ...f.wx.map(x => ({ x: x - f.ex, w: f.ww, low: .55, high: 1.78 }))]);
+  const sideDepth = f.lf - f.front;
+  for (const s of [-1, 1]) box(M.trim, f.ex + s * (f.lw / 2 - .09), 1.23,
+    (f.lf + f.front) / 2, .18, 2.10, sideDepth);
+  // Original lobby roof and its 10 cm parapets, clear of the slab top.
+  const pw = f.lw + .4, pd = f.ld + .4;
+  box(M.slate, f.ex, 2.345, f.lz, pw, .13, pd);
   for (const s of [-1, 1]) {
-    box(M.slate, 0, e - .055, s * (z - .055), f.roofW - .08, .11, .08);
-    box(M.pipe, s * (x - .055), e - .055, 0, .08, .11, f.roofD - .08);
+    box(M.wall, f.ex + s * (pw / 2), 2.42, f.lz, .10, .28, pd);
+    box(M.wall, f.ex, 2.42, f.lz + s * pd / 2, pw - .10, .28, .10);
   }
-  box(M.slate, (rl + rr) / 2, peak + .025, 0, rr - rl, .05, .075);
+  // Thin base courses leave the main cream render uninterrupted.
+  box(M.trim, f.cx, .35, f.front + .015, f.bw, .10, .03);
+  for (const s of [-1, 1]) box(M.trim, f.cx + s * (f.bw / 2 - .012), .35, f.cz, .024, .10, f.bd);
 }
 
-function archY(x, f) {
-  const radius = f.roofW / 2;
-  return 4.23 + 1.25 * (1 - (x / radius) ** 2);
+function roofY(f, x, z) {
+  if (f.B) return 3.98 + 1.5 * Math.sqrt(Math.max(0, 1 - ((x - f.cx) / (f.rw / 2)) ** 2));
+  return 3.49 + .7 * (1 - Math.abs(z - f.cz) / (f.rd / 2)) + .04;
 }
 
-function roofBarrel(M, f) {
-  const n = 12, x0 = -f.roofW / 2, z = f.roofD / 2, thickness = .10;
-  for (let i = 0; i < n; i++) {
-    const a = x0 + f.roofW * i / n, b = x0 + f.roofW * (i + 1) / n;
-    const ya = archY(a, f), yb = archY(b, f);
-    face(M.roof, [[a, ya, z], [b, yb, z], [b, yb, -z], [a, ya, -z]], 1.4);
-    face(M.slate, [[a, ya - thickness, -z], [b, yb - thickness, -z], [b, yb - thickness, z], [a, ya - thickness, z]], 1.4);
-    face(M.slate, [[a, ya, z], [a, ya, -z], [a, ya - thickness, -z], [a, ya - thickness, z]]);
-    face(M.slate, [[b, yb, -z], [b, yb, z], [b, yb - thickness, z], [b, yb - thickness, -z]]);
-
-    // The curved end cheeks are continuous and cream, as on the original barrel-roof variant.
-    const cheekFront = f.front + .012, cheekBack = -z + .015, baseY = 4.23;
-    face(M.wall, [[a, baseY, cheekFront], [b, baseY, cheekFront], [b, yb - thickness, cheekFront], [a, ya - thickness, cheekFront]]);
-    face(M.wall, [[b, baseY, cheekBack], [a, baseY, cheekBack], [a, ya - thickness, cheekBack], [b, yb - thickness, cheekBack]]);
-  }
-  for (const s of [-1, 1]) {
-    box(M.slate, s * (f.roofW / 2 - .045), 4.28, 0, .09, .10, f.roofD - .05);
-  }
-}
-
-function addWindowFront(M, x, f, photo, index) {
-  const y = 1.71, w = 1.48, h = 1.82, z = f.front + .025, trim = .075;
-  // Flat original-colour glass is recessed into the real wall opening; frame and pane are on separate planes.
-  box(M.glass, x, y, z, w - .14, h - .14, .026);
-  for (const s of [-1, 1]) {
-    box(M.trim, x + s * (w / 2 - trim / 2), y, z + .055, trim, h, .085);
-    box(M.trim, x, y + s * (h / 2 - trim / 2), z + .055, w - .12, trim, .085);
-  }
-  box(M.trim, x, y, z + .11, .045, h - .12, .025);
-  box(M.trim, x, y - .12, z + .11, w - .13, .035, .025);
-  box(M.trim, x, .76, z + .055, w + .12, .085, .23);
-  // Interior-facing ledge, curtain edge, and small studio display details sit behind the pane.
-  box(M.wood, x, 1.02, f.front - .13, w - .22, .045, .035);
-  for (const s of [-1, 1]) box(M.curtain, x + s * (w / 2 - .14), y, f.front - .055, .045, h - .22, .018);
-  if (photo) {
-    box(index ? M.paper : M.wood, x - .28, 1.30, f.front - .10, .36, .34, .035);
-    box(index ? M.sky : M.accent, x - .28, 1.30, f.front - .078, .28, .23, .012);
-    box(M.dark, x + .25, 1.29, f.front - .10, .37, .27, .045);
-    cylinder(M.brass, x + .25, 1.29, f.front - .073, .105, .018, { axis: 'z', seg: 10, res: 8 });
+function roof(M, f) {
+  if (!f.B) {
+    prism(M.slate, M.slate, f.cx, 3.49, f.cz, f.rw, f.rd, .7,
+      { ridge: 'x', slab: .08, res: 0 });
+    cylinder(M.slate, f.cx, 4.255, f.cz, .05, f.rw, { axis: 'x', seg: 6, res: 20 });
+    for (const s of [-1, 1]) box(M.slate, f.cx, 3.48, f.cz + s * (f.rd / 2), f.rw, .12, .09);
+    const length = Math.hypot(f.rd / 2, .7), angle = Math.atan2(.7, f.rd / 2) * 180 / Math.PI;
+    for (const x of [-1 / 3, 0, 1 / 3]) for (const s of [-1, 1]) {
+      const p = box(M.seam, 0, 0, 0, .025, .018, length);
+      transform(p, { rotX: s * angle, move: [f.cx + x * f.rw, 3.889, f.cz + s * f.rd / 4] });
+    }
   } else {
-    for (let i = 0; i < 3; i++) {
-      const px = x - .35 + i * .34;
-      box([M.coral, M.gold, M.sky][i], px, 1.29 + (i % 2) * .12, f.front - .10, .24, .32, .035);
-      box(M.paper, px, 1.31 + (i % 2) * .12, f.front - .077, .16, .08, .012);
+    const profile = Array.from({ length: 17 }, (_, i) => {
+      const a = Math.PI - i * Math.PI / 16;
+      return [f.cx + Math.cos(a) * f.rw / 2, 3.98 + Math.sin(a) * 1.5];
+    });
+    const front = f.cz + f.rd / 2, back = f.cz - f.rd / 2;
+    for (let i = 0; i < 16; i++) {
+      const [x, y] = profile[i], [xx, yy] = profile[i + 1];
+      face(M.slate, [[x, y, back], [x, y, front], [xx, yy, front], [xx, yy, back]]);
+      face(M.trim, [[f.cx, 3.98, front], [xx, yy, front], [x, y, front]]);
+      face(M.trim, [[f.cx, 3.98, back], [x, y, back], [xx, yy, back]]);
+      // Fine raised sheet-metal joints follow the barrel; its outline stays unchanged.
+      for (const t of [-.25, 0, .25]) {
+        const z = f.cz + t * f.rd;
+        face(M.seam, [[x, y + .009, z - .012], [x, y + .009, z + .012],
+          [xx, yy + .009, z + .012], [xx, yy + .009, z - .012]]);
+      }
     }
   }
-}
-
-function addWindowSide(M, f, z) {
-  const x = f.right + .012, y = 1.95, w = 1.08, h = 1.89, t = .07;
-  box(M.glass, x, y, z, .026, h - .14, w - .14);
+  // Antenna retains its original 70 mm mast, 600 mm arms, and 6.3 m tip.
+  const ax = f.cx - f.bw * .32, az = f.cz - f.bd * .2, base = roofY(f, ax, az);
+  box(M.metal, ax, base + .015, az, .13, .06, .13);
+  cylinder(M.slate, ax, (base + 6.3) / 2, az, .035, 6.3 - base, { seg: 6, res: 20 });
+  for (const y of [5, 5.3, 5.6]) if (y > base + .05) cylinder(M.slate, ax, y, az, .025, .6, { axis: 'x', seg: 6, res: 20 });
+  // A low, wide ventilator sits on a pair of brackets, rather than in the roof.
+  const vx = f.cx + f.bw * .23, vz = f.cz - f.bd * .25;
+  const by = Math.max(roofY(f, vx - .4, vz - .24), roofY(f, vx + .4, vz + .24));
   for (const s of [-1, 1]) {
-    box(M.trim, x + .044, y + s * (h / 2 - t / 2), z, .08, t, w - .12);
-    box(M.trim, x + .044, y, z + s * (w / 2 - t / 2), .08, h, t);
+    const x = vx + s * .3, sy = roofY(f, x, vz);
+    box(M.metal, x, (sy + by + .04) / 2, vz, .045, by + .04 - sy, .42);
   }
-  box(M.trim, x + .082, y, z, .025, h - .12, .04);
-  box(M.trim, x + .065, y - .12, z, .22, .08, w + .11);
-  box(M.curtain, f.right - .045, y, z - w * .34, .025, h - .24, .055);
+  box(M.trim, vx, by + .15, vz, .8, .22, .48);
+  box(M.slate, vx, by + .28, vz, .87, .04, .54);
+  for (let i = 0; i < 4; i++) box(M.metal, vx, by + .08 + i * .045, vz + .249, .65, .018, .012);
 }
 
-function entrance(M, f) {
+function window(M, x, y, z, w, h, angle, scene = -1) {
+  local(x, y, z, angle, () => {
+    // Original 65 mm borders and 35 mm glazing bars. Each surface has its own depth.
+    box(M.glass, 0, 0, .087, w - .13, h - .13, .036);
+    for (const s of [-1, 1]) {
+      box(M.trim, s * (w / 2 - .0325), 0, .04, .065, h, .075);
+      box(M.trim, 0, s * (h / 2 - .0325), .04, w - .13, .065, .075);
+    }
+    if (scene >= 0) label(M.rooms, [scene % 2 * 128, Math.floor(scene / 2) * 128, 128, 128],
+      0, 0, .109, w - .13, h - .13);
+    box(M.trim, 0, 0, .118, .035, h - .13, .024);
+    box(M.trim, 0, -.0475, .118, w - .13, .035, .024);
+    box(M.trim, 0, -h / 2 - .005, .1, w + .09, .07, .19);
+  });
+}
+
+function entrance(M, f, row, kind) {
   const x = f.ex, z = f.ez;
-  box(M.door, x, .16 + f.doorTop / 2, z - .005, f.doorW - .12, f.doorTop - .16, .07);
-  for (const s of [-1, 1]) box(M.trim, x + s * (f.doorW / 2 + .01), f.doorTop / 2 + .05,
-    z + .035, .08, f.doorTop + .10, .09);
-  box(M.trim, x, f.doorTop + .04, z + .035, f.doorW + .16, .08, .09);
-  // Dark glazed upper inset and narrow raised door panels keep the leaf saturated and legible.
-  box(M.glass, x, 1.64, z + .038, .42, .53, .025);
-  box(M.doorTrim, x, 1.64, z + .059, .48, .59, .035);
-  box(M.door, x - .26, .92, z + .057, .20, .40, .028);
-  box(M.door, x + .26, .92, z + .057, .20, .40, .028);
-  box(M.brass, x + .28, 1.02, z + .088, .035, .18, .04);
-  box(M.stone, x, .055, z + .06, 1.18, .11, .38);
-  box(M.trim, x, .125, z + .16, 1.02, .06, .20);
-  box(M.dark, x, .164, z + .15, .76, .014, .10);
-
-  // Solid projecting entrance canopy with posts, readable sign, lighting, and a small number plate.
-  const aw = f.B ? 5.05 : 4.65, canopyY = 3.12, canopyZ = f.front + .025;
-  box(M.canopy, x, canopyY, canopyZ, aw, .17, .82);
-  box(M.canopyEdge, x, 3.00, f.front + .415, aw, .09, .035);
-  for (let i = 0; i < 9; i++) if (i % 2 === 0) {
-    const sx = x - aw / 2 + (i + .5) * aw / 9;
-    box(M.trim, sx, 3.00, f.front + .439, aw / 9 * .52, .068, .012);
-  }
-  if (f.B) for (const s of [-1, 1]) {
-    const px = x + s * (aw / 2 - .10);
-    box(M.post, px, 2.12, f.front + .34, .10, 1.76, .10);
-    box(M.stone, px, .07, f.front + .34, .15, .14, .15);
-  }
+  // The real door leaf meets the catalog entrance plane, with returned jambs
+  // connecting it to the projecting lobby instead of floating ahead of it.
   for (const s of [-1, 1]) {
-    box(M.dark, x + s * .77, 2.89, f.front + .20, .12, .13, .12);
-    box(M.lamp, x + s * .77, 2.88, f.front + .266, .075, .085, .02);
+    box(M.trim, x + s * .4, .94, (f.lf + z) / 2, .08, 1.52, z - f.lf + .05);
+    box(M.gold, x + s * .37, .91, z + .013, .018, 1.42, .018);
   }
-
-  const signZ = f.front + .10;
-  box(M.signBoard, x, 3.70, signZ, 3.55, .74, .12);
-  decal(M.signArt, x, 3.70, signZ + .067, 3.42, .65, '+z');
-  box(M.numberBoard, x + 2.06, 3.56, signZ + .005, .60, .27, .10);
-  decal(M.smallArt, x + 2.06, 3.56, signZ + .060, .54, .22, '+z');
-  box(M.dark, x + .70, 1.94, f.front + .07, .14, .22, .12);
-  box(M.lamp, x + .70, 1.94, f.front + .14, .085, .13, .02);
-  box(M.dark, x + .70, 2.065, f.front + .095, .18, .035, .16);
+  box(M.trim, x, 1.66, (f.lf + z) / 2, .88, .08, z - f.lf + .05);
+  box(M.door, x, .88, z - .03, .72, 1.4, .06);
+  for (const s of [-1, 0, 1]) box(M.gold, x + s * .216, .88, z + .009, .018, 1.20, .012);
+  box(M.gold, x + .23, .94, z + .044, .025, .20, .028);
+  for (const yy of [.86, 1.02]) box(M.gold, x + .23, yy, z + .022, .025, .025, .04);
+  box(M.stone, x, .04, z + .10, .96, .08, .28);
+  box(M.lobbyStone, x, .11, z + .04, .90, .06, .28);
+  box(M.dark, x, .147, z + .025, .62, .014, .19);
+  const iy = kind * 32, ix = f.B ? 128 : 0;
+  box(M.accent, x + .61, 1.91, f.lf + .025, .33, .17, .05);
+  label(M.labels, [ix, iy, 128, 32], x + .61, 1.91, f.lf + .056, .30, .13);
+  box(M.metal, x - .60, 1.91, f.lf + .045, .16, .20, .09);
+  box(M.lamp, x - .60, 1.91, f.lf + .096, .11, .13, .012);
+  box(M.metal, x - .60, 2.025, f.lf + .06, .21, .03, .15);
+  label(M.labels, [kind * 128, 64, 128, 32], x, 1.36, z + .019, .57, .11);
+  // Full original olive slab: same width, 0.7 m depth, and 0.13 m thickness.
+  const aw = f.lw + .25;
+  box(M.canopy, x, 2.115, z + .10, aw, .13, .70);
+  for (const s of [-1, 1]) box(M.gold, x + s * (aw / 2 - .13), 2.025, f.lf + .12, .035, .07, .31);
+  box(M.lamp, x, 2.042, z + .07, .52, .012, .095);
+  // Original standing sign casing, including the camera emblem, stays above the lobby roof.
+  const sy = 2.695, sz = z - .12;
+  roundedBox(M.accent, x, sy, sz, 1.8, .75, .09, .018, soft);
+  label(M.names, [(f.B ? 256 : 0), kind * 128, 256, 128], x, sy, sz + .051,
+    1.71, .65, '+z', 512, 256);
 }
 
-function windowDetails(M, f) {
-  f.windows.forEach((x, i) => addWindowFront(M, x, f, !f.animation, i));
-  for (const z of [-2.1, .05, 2.2]) addWindowSide(M, f, z);
+function plant(M, x, z, scale = 1) {
+  cylinder(M.pot, x, .12 * scale, z, .14 * scale, .24 * scale, { seg: 8, res: 20 });
+  cylinder(M.pot, x, .245 * scale, z, .155 * scale, .03 * scale, { seg: 8, res: 20 });
+  cylinder(M.dark, x, .263 * scale, z, .127 * scale, .008, { seg: 8, res: 20 });
+  box(M.wood, x, .38 * scale, z, .025, .24 * scale, .025);
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.4;
+    const p = roundedBox(i % 2 ? M.leafLight : M.leaf,
+      x + Math.cos(a) * .06 * scale, (.43 + i * .06) * scale, z + Math.sin(a) * .06 * scale,
+      .23 * scale, .18 * scale, .16 * scale, .04 * scale, soft);
+    transform(p, { rotY: i * 57, about: [x, .5 * scale, z] });
+  }
 }
 
-function rooftop(M, f, row) {
-  // Aerial matches the original 6.30 m landmark height; crossbars stay within the roof footprint.
-  const x = f.B ? -.62 : -.78, z = f.B ? -1.68 : -1.72;
-  const base = f.B ? 5.31 : 5.05, height = row.h - base;
-  cylinder(M.steel, x, base + height / 2, z, .027, height, { seg: 8, res: .18 });
-  for (const y of f.B ? [5.75, 5.98, 6.12] : [5.55, 5.82, 6.06]) {
-    box(M.steel, x, y, z, .31, .025, .028);
+function bench(M, x, z, film) {
+  for (const s of [-1, 1]) {
+    box(M.metal, x + s * .44, .20, z, .055, .40, .32);
+    box(M.metal, x + s * .44, .56, z - .13, .045, .42, .045);
   }
-  if (f.B) {
-    // Low vents follow the arch and remain below the antenna top.
-    for (const dx of [-1.25, 1.25]) {
-      const xx = dx, y = archY(xx, f);
-      box(M.steel, xx, y + .12, -2.62, .66, .22, .44);
-      for (let i = 0; i < 3; i++) box(M.slate, xx, y + .09 + i * .055, -2.39, .50, .018, .012);
+  for (let i = 0; i < 3; i++) box(M.wood, x, .425, z - .11 + i * .105, 1.25, .05, .085);
+  for (const y of [.59, .72]) box(M.wood, x, y, z - .13, 1.25, .085, .035);
+  if (film) {
+    // A folded director's slate on the waiting bench.
+    box(M.dark, x + .31, .59, z + .01, .23, .28, .045);
+    box(M.paper, x + .31, .62, z + .038, .18, .12, .008);
+    for (let i = 0; i < 3; i++) box(M.paper, x + .23 + i * .07, .71, z + .039, .033, .035, .009);
+  }
+}
+
+function rearDoor(M, f) {
+  local(f.cx - f.bw * .21, 0, f.back, 180, () => {
+    box(M.door, 0, 1.02, .015, .75, 1.68, .06);
+    for (const s of [-1, 1]) box(M.trim, s * .415, 1.06, .01, .08, 1.76, .07);
+    box(M.trim, 0, 1.90, .01, .91, .08, .07);
+    box(M.gold, .25, 1.02, .071, .025, .20, .034);
+    for (let i = 0; i < 4; i++) box(M.metal, 0, .52 + i * .06, .054, .42, .022, .012);
+    box(M.stone, 0, .06, .06, .99, .12, .18);
+    box(M.lobbyStone, 0, .15, .025, .88, .06, .13);
+    label(M.labels, [0, 160, 256, 32], 0, 2.10, .012, .85, .13);
+    box(M.metal, -.62, 1.81, .033, .15, .20, .066);
+    box(M.lamp, -.62, 1.81, .073, .10, .12, .012);
+  });
+}
+
+function utilities(M, f) {
+  // All rear equipment fits in the original 15–19.5 cm setback.
+  local(f.cx + f.bw * .22, 0, f.back, 180, () => {
+    for (const s of [-1, 1]) box(M.metal, s * .27, 1.72, .06, .04, .04, .12);
+    roundedBox(M.paper, 0, 1.99, .06, .78, .48, .12, .018, soft);
+    cylinder(M.metal, -.15, 1.99, .128, .16, .014, { axis: 'z', seg: 12, res: 20 });
+    cylinder(M.paper, -.15, 1.99, .140, .054, .009, { axis: 'z', seg: 8, res: 20 });
+    for (let i = 0; i < 4; i++) box(M.metal, .22, 1.85 + i * .08, .128, .17, .018, .012);
+    box(M.pipe, .46, 1.80, .022, .045, .40, .044);
+    box(M.pipe, .40, 1.98, .04, .12, .045, .045);
+  });
+  const drainTop = f.B ? 3.93 : 3.44;
+  for (const x of [f.left + .15, f.right - .15]) {
+    cylinder(M.pipe, x, (drainTop + .14) / 2, f.back - .065, .032, drainTop - .14, { seg: 8, res: 20 });
+    box(M.pipe, x, .14, f.back - .085, .064, .07, .11);
+    for (const y of [.40, 1.65, drainTop - .18]) box(M.metal, x, y, f.back - .035, .085, .03, .07);
+    box(M.pipe, x, drainTop, f.back - .075, .064, .064, .12);
+  }
+  for (let i = 0; i < 2; i++) {
+    const x = f.right - .45 - i * .38;
+    box(i ? M.canopy : M.accent, x, .24, f.back - .065, .29, .48, .13);
+    box(M.metal, x, .495, f.back - .065, .31, .03, .14);
+    label(M.labels, [i * 128, 192, 128, 32], x, .31, f.back - .138, .22, .09, '-z');
+  }
+}
+
+function studioBadge(M, f, x, kind) {
+  const y = f.B ? 3.13 : 2.97, z = f.front;
+  if (kind) {
+    // A wall-mounted clapperboard makes the film hall legible from the street.
+    roundedBox(M.accent, x, y, z + .035, .59, .43, .07, .018, soft);
+    box(M.paper, x, y - .045, z + .076, .46, .20, .012);
+    box(M.dark, x, y + .14, z + .078, .53, .08, .016);
+    for (let i = 0; i < 5; i++) {
+      const stripe = box(M.paper, 0, 0, 0, .05, .073, .012);
+      transform(stripe, { rotZ: -25, move: [x - .215 + i * .105, y + .14, z + .093] });
     }
+    for (let i = 0; i < 2; i++) box(M.accent, x - .045, y - .015 - i * .055, z + .087, .29, .016, .008);
   } else {
-    const ventZ = -2.35, ventY = f.wallTop + .10 + (5.48 - (f.wallTop + .10)) * (1 - Math.abs(ventZ) / (f.roofD / 2));
-    box(M.steel, 1.45, ventY + .12, ventZ, .74, .22, .48);
-    for (let i = 0; i < 3; i++) box(M.slate, 1.45, ventY + .08 + i * .055, ventZ + .25, .56, .018, .012);
+    // A camera body with a lens, viewfinder hump and flash, mounted to a shallow plaque.
+    roundedBox(M.accent, x, y, z + .035, .59, .45, .07, .018, soft);
+    roundedBox(M.dark, x, y - .03, z + .095, .42, .25, .05, .02, soft);
+    box(M.dark, x - .06, y + .12, z + .095, .16, .07, .045);
+    box(M.paper, x + .13, y + .11, z + .095, .07, .04, .03);
+    cylinder(M.gold, x, y - .03, z + .145, .085, .06, { axis: 'z', seg: 20 });
+    cylinder(M.dark, x, y - .03, z + .178, .055, .012, { axis: 'z', seg: 20 });
   }
 }
 
-function exterior(M, f) {
-  // Rear and side utility details: drainpipes, wall AC on brackets, and a real service grille.
+function flowerBox(M, x, z, w) {
+  const width = Math.min(.69, w - .20);
   for (const s of [-1, 1]) {
-    const px = s * (f.bodyW / 2 - .10);
-    cylinder(M.pipe, px, 2.13, f.back + .04, .034, 4.05, { seg: 8, res: .42 });
-    for (const y of [.45, 1.65, 2.85, 3.95]) box(M.slate, px, y, f.back + .08, .10, .035, .055);
+    box(M.metal, x + s * width * .33, .37, z + .065, .035, .16, .13);
   }
-  const ax = f.left - .105, az = -.85;
-  for (const s of [-1, 1]) box(M.dark, ax - .015, 1.97, az + s * .25, .14, .045, .045);
-  box(M.ac, ax - .075, 2.27, az, .16, .60, .70);
-  box(M.paper, ax - .17, 2.27, az, .035, .46, .58);
-  cylinder(M.dark, ax - .195, 2.27, az, .20, .026, { axis: 'x', seg: 12, res: 8 });
-  cylinder(M.steel, ax - .214, 2.27, az, .06, .012, { axis: 'x', seg: 8, res: 8 });
-  for (let i = -2; i <= 2; i++) box(M.steel, ax - .224, 2.27 + i * .055, az, .012, .016, .30);
-
-  // Side address plaque and a rear emergency vent give the blank planes believable life.
-  box(M.signBoard, f.left - .025, 3.35, -.15, .06, .42, 1.05);
-  for (let i = 0; i < 5; i++) box(M.brass, f.left - .062, 3.35, -.48 + i * .16, .014, .018, .12);
-  box(M.dark, .62, 2.55, f.back + .14, 1.25, .55, .05);
-  box(M.steel, .62, 2.55, f.back + .175, 1.12, .41, .025);
-  for (let i = 0; i < 6; i++) box(M.dark, .62, 2.39 + i * .064, f.back + .196, 1.0, .018, .015);
-
-  // A bin and timber bench sit at the entrance edges, inside the catalog footprint.
-  const bx = f.left + .65, bz = f.front + .18;
-  box(M.dark, bx, .36, bz, .40, .68, .38);
-  box(M.accent, bx, .70, bz, .43, .06, .40);
-  for (let i = 0; i < 3; i++) box(M.trim, bx - .11 + i * .11, .39, bz + .197, .025, .33, .012);
-  const benchX = f.right - .65, benchZ = f.front + .18;
-  for (const s of [-1, 1]) {
-    box(M.dark, benchX + s * .43, .22, benchZ, .06, .42, .30);
-    box(M.dark, benchX + s * .43, .50, benchZ - .10, .04, .34, .04);
-  }
-  for (let i = 0; i < 3; i++) box(M.wood, benchX, .43, benchZ - .10 + i * .09, .98, .055, .075);
-  for (let i = 0; i < 2; i++) box(M.wood, benchX, .59 + i * .09, benchZ - .10, .98, .06, .04);
-  for (const s of [-1, 1]) {
-    const px = s < 0 ? f.left + .25 : f.right - .25, pz = f.front + .18;
-    cylinder(M.pot, px, .19, pz, .17, .34, { seg: 8, res: .12 });
-    cylinder(M.trim, px, .37, pz, .18, .04, { seg: 8, res: .12 });
-    for (let i = 0; i < 4; i++) {
-      const a = i * Math.PI / 2, lx = px + Math.cos(a) * .10, lz = pz + Math.sin(a) * .10;
-      const leaf = box(i % 2 ? M.leaf : M.leafLight, lx, .58 + (i % 2) * .06, lz, .19, .30, .12);
-      transform(leaf, { rotY: i * 45, about: [lx, .58 + (i % 2) * .06, lz] });
-    }
+  box(M.wood, x, .41, z + .13, width, .16, .22);
+  box(M.dark, x, .494, z + .13, width - .05, .008, .17);
+  for (let i = -1; i <= 1; i++) {
+    roundedBox(i ? M.leaf : M.leafLight, x + i * width * .27, .555, z + .13,
+      .19, .13, .15, .035, soft);
+    cylinder(i % 2 ? M.flower : M.lamp, x + i * width * .27, .63, z + .13,
+      .042, .032, { seg: 6, res: 20 });
   }
 }
 
-function makeMaterials(row, f) {
-  const materials = [], M = {};
-  const photoA = [
-    { wall: [.94, .86, .68, 1], canopy: [.29, .38, .18, 1], sign: [.10, .23, .17, 1], door: [.075, .205, .19, 1] },
-    { wall: [.96, .885, .70, 1], canopy: [.40, .19, .16, 1], sign: [.075, .20, .25, 1], door: [.075, .16, .29, 1] },
-  ];
-  const animationA = [
-    { wall: [.94, .86, .68, 1], canopy: [.12, .31, .40, 1], sign: [.065, .15, .30, 1], door: [.07, .14, .29, 1] },
-    { wall: [.96, .885, .70, 1], canopy: [.35, .17, .36, 1], sign: [.13, .09, .24, 1], door: [.09, .17, .32, 1] },
-  ];
-  const palette = (f.animation ? animationA : photoA)[f.B ? 1 : 0];
-  const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
-  add('wall', palette.wall);
-  add('trim', [.9473, .8714, .7084, 1]);
-  add('stone', [.5776, .521, .4125, 1]);
-  add('floor', rgba(P.sand));
-  add('slate', [.12, .17, .20, 1]);
-  add('roof', [1, 1, 1, 1], { texture: 0 });
-  add('glass', f.animation ? [.30, .56, .61, 1] : [.32, .62, .56, 1]);
-  add('wood', [1, 1, 1, 1], { texture: 1 });
-  add('door', palette.door);
-  add('doorTrim', f.animation ? [.13, .24, .38, 1] : [.12, .29, .25, 1]);
-  add('canopy', palette.canopy);
-  add('canopyEdge', f.animation ? [.80, .45, .19, 1] : (f.B ? [.72, .37, .23, 1] : [.64, .57, .27, 1]));
-  add('accent', f.animation ? (f.B ? [.48, .24, .08, 1] : [.90, .43, .13, 1]) : (f.B ? [.23, .43, .42, 1] : [.36, .49, .28, 1]));
-  add('post', [.6172, .402, .1651, 1]);
-  add('steel', rgba(P.charcoal, .62));
-  add('pipe', [.30, .40, .40, 1]);
-  add('ac', [.79, .82, .80, 1]);
-  add('brass', [.70, .49, .17, 1]);
-  add('curtain', f.animation ? rgba(P.sky, .85) : rgba(P.cream, .88));
-  add('paper', rgba(P.cream));
-  add('lamp', rgba(P.butter));
-  add('dark', rgba(P.charcoal, .48));
-  add('pot', rgba(f.B ? P.clay : P.teal, .82));
-  add('leaf', rgba(P.sage, .66));
-  add('leafLight', rgba(P.mint, .72));
-  add('coral', rgba(P.peach)); add('sky', rgba(P.sky)); add('gold', rgba(P.butter));
-  add('signBoard', palette.sign);
-  add('signArt', [1, 1, 1, 1], { texture: 2 });
-  add('numberBoard', palette.sign);
-  add('smallArt', [1, 1, 1, 1], { texture: 3 });
-  return { materials, M };
-}
-
-let commonTextures;
-function texturesFor(row, f) {
-  if (!commonTextures) {
-    // Slate stays a dark blue-grey under the tile joints; white-texture output would wash the original roof out.
-    const roof = roofTexture([66, 84, 90], { size: 256, rows: 6, seed: 292 });
-    const wood = woodTexture('oak', { size: 128, seed: 292, marks: false });
-    commonTextures = Promise.all([roof, wood]);
-  }
-  const brand = f.animation ? '애니메이션 제작센터' : '사진예술 스튜디오';
-  const caption = f.animation ? '그림이 움직이는 곳 · 07' : '사진 · 영상 촬영 스튜디오';
-  const sign = drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="128">
-    <rect width="512" height="128" rx="10" fill="#fff5dc"/>
-    <rect x="5" y="5" width="502" height="118" rx="8" fill="none" stroke="#b18a50" stroke-width="4"/>
-    <path d="M20 34h34v28H20zM27 28h20v8H27zM24 70h26v5H24z" fill="${f.animation ? '#345f83' : '#376c58'}"/>
-    ${f.animation ? '<path d="M22 84h30v19H22zM27 88l13 5-13 5z" fill="#dd8641"/>' : '<circle cx="37" cy="92" r="14" fill="#456b63"/><circle cx="37" cy="92" r="7" fill="#f6ddb1"/>'}
-    <text x="292" y="56" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="42" fill="${f.animation ? '#294d70' : '#315c4b'}">${brand}</text>
-    <text x="292" y="99" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="#886744">${caption}</text>
-  </svg>`, 512, 128);
-  const tinyText = f.animation ? '작업중 · 08-07' : '촬영중 · 08-06';
-  const tiny = drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="96">
-    <rect width="256" height="96" rx="7" fill="#fff3d8"/><rect x="4" y="4" width="248" height="88" rx="5" fill="none" stroke="#9a7444" stroke-width="4"/>
-    <text x="128" y="62" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="29" fill="#334e54">${tinyText}</text>
-  </svg>`, 256, 96);
-  return Promise.all([commonTextures, sign, tiny]).then(([shared, name, number]) => [...shared, name, number]);
+function equipmentCabinet(M, f, kind) {
+  const x = f.lr + .40, z = f.front + .17;
+  box(M.metal, x, .04, z, .56, .08, .34);
+  roundedBox(M.accent, x, .47, z, .52, .78, .34, .02, soft);
+  box(M.paper, x, .49, z + .176, .42, .62, .012);
+  for (const s of [-1, 1]) box(M.metal, x + s * .22, .49, z + .187, .025, .58, .012);
+  for (let i = 0; i < 4; i++) box(M.metal, x, .27 + i * .055, z + .187, .29, .015, .012);
+  box(M.gold, x + .15, .55, z + .20, .024, .13, .025);
+  label(M.labels, [kind * 128, 64, 128, 32], x, .70, z + .19, .35, .10);
+  // The expanded studios have a small tally light on the original front wall.
+  box(M.metal, f.ex + 1.13, 3.28, f.front + .04, .24, .14, .08);
+  box(M.flower, f.ex + 1.13, 3.28, f.front + .088, .17, .075, .016);
 }
 
 export default async function make(row) {
-  const f = layout(row), { materials, M } = makeMaterials(row, f);
-  walls(M, f);
-  if (f.B) roofBarrel(M, f); else roofHip(M, f);
-  windowDetails(M, f);
-  entrance(M, f);
-  rooftop(M, f, row);
-  exterior(M, f);
-  return { materials, textures: await texturesFor(row, f), bake: { strength: .15 } };
+  const f = form(row), kind = row.short.includes('-07-') ? 1 : 0;
+  if (row.entrance.nx !== 0 || row.entrance.nz !== 1) throw Error('Expected +z studio entrance');
+  const materials = [], M = {};
+  const add = (name, value) => { M[name] = materials.length; materials.push({ name, ...value }); };
+  add('wall', { color: f.B ? [.96, .885, .70, 1] : [.94, .86, .68, 1] });
+  add('trim', { color: [1, .94, .79, 1] });
+  add('inner', { color: rgba(P.cream) });
+  add('stone', { color: [.64, .57, .43, 1] });
+  add('lobbyStone', { color: [.79, .71, .53, 1] });
+  add('slate', { color: [.122, .178, .202, 1] });
+  add('seam', { color: [.16, .224, .24, 1] });
+  add('canopy', { color: f.B ? [.29, .39, .17, 1] : [.283, .366, .181, 1] });
+  const accents = [[.08, .23, .16, 1], [.065, .21, .28, 1], [.11, .14, .23, 1], [.25, .12, .20, 1]];
+  add('accent', { color: accents[kind * 2 + Number(f.B)] });
+  add('door', { color: f.B ? [.085, .22, .26, 1] : [.138, .262, .227, 1] });
+  add('glass', { color: [.347, .624, .558, 1] });
+  add('paper', { color: rgba(P.ivory) });
+  add('metal', { color: [.17, .22, .22, 1] });
+  add('dark', { color: [.075, .11, .105, 1] });
+  add('pipe', { color: [.48, .51, .40, 1] });
+  add('gold', { color: [.62, .40, .165, 1] });
+  add('lamp', { color: [1, .89, .58, 1] });
+  add('pot', { color: rgba(P.clay) });
+  add('leaf', { color: [.20, .36, .13, 1] });
+  add('leafLight', { color: [.36, .50, .22, 1] });
+  add('flower', { color: rgba(P.blush) });
+  add('wood', { texture: 2 });
+  add('names', { texture: 0 });
+  add('labels', { texture: 1 });
+  add('rooms', { texture: 3 });
+  shell(M, f); roof(M, f);
+  for (let i = 0; i < 2; i++) window(M, f.wx[i], 1.165, f.lf, f.ww, 1.23, 0, kind * 2 + i);
+  for (let i = 0; i < 3; i++) {
+    window(M, f.right, 2.39, f.sz[i], f.sw, .78, 90, kind * 2 + i % 2);
+    box(M.canopy, f.right + .073, 2.825, f.sz[i], .146, .055, f.sw + .08);
+  }
+  entrance(M, f, row, kind); rearDoor(M, f); utilities(M, f);
+  const bx = (f.lr + f.right) / 2, bz = f.front + .48;
+  bench(M, bx, bz, kind);
+  plant(M, f.lx - .26, f.ez - .08, .92);
+  plant(M, bx + .88, bz + .05, .8);
+  const px = bx, pz = f.front + .032;
+  box(M.wood, px, 2.03, pz, .92, .63, .064);
+  label(M.labels, [kind * 128, 96, 128, 64], px, 2.03, pz + .039, .84, .54);
+  studioBadge(M, f, bx, kind);
+  if (f.B) equipmentCabinet(M, f, kind);
+  else flowerBox(M, f.wx[0], f.lf, f.ww);
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
