@@ -78,11 +78,12 @@ function gableRoof(M, f, row) {
 }
 
 function window(M, x, y, z, w, h, facing, room = 0) {
+  const sideWindow = facing === '+x' || facing === '-x';
   local(x, y, z, facing === '+x' ? 90 : facing === '-x' ? -90 : facing === '-z' ? 180 : 0, () => {
     box(M.glass, 0, 0, .102, w - .14, h - .14, .035);
     for (const s of [-1, 1]) {
-      box(M.trim, s * (w / 2 - .035), 0, .055, .07, h, .085);
-      box(M.trim, 0, s * (h / 2 - .035), .055, w - .14, .07, .085);
+      box(M.trim, s * (w / 2 - .035), 0, .055, .07, h, sideWindow ? .04 : .085);
+      box(M.trim, 0, s * (h / 2 - .035), .055, w - .14, .07, sideWindow ? .04 : .085);
     }
     // Quiet, recessed interior silhouettes behind the source-coloured flat pane.
     if (room === 1) {
@@ -106,7 +107,8 @@ function window(M, x, y, z, w, h, facing, room = 0) {
     }
     box(M.trim, 0, 0, .135, .035, h - .14, .025);
     box(M.trim, 0, -.04, .135, w - .14, .035, .025);
-    box(M.trim, 0, -h / 2 - .005, .07, w + .09, .075, .14);
+    box(M.trim, 0, -h / 2 - .005, sideWindow ? .055 : .07,
+      w + .09, .075, sideWindow ? .04 : .14);
   });
 }
 
@@ -184,7 +186,7 @@ function gableY(f, z) {
 
 function sideWindows(M, f) {
   for (const side of [-1, 1]) {
-    const x = side > 0 ? f.right - .198 : f.left + .198, facing = side > 0 ? '+x' : '-x';
+    const x = side > 0 ? f.right - .075 : f.left + .075, facing = side > 0 ? '+x' : '-x';
     for (const [i, t] of [-.30, 0, .30].entries()) {
       const z = f.cz + t * f.bd;
       window(M, x, 2.15, z, .92, .78, facing, i === 1 ? (f.boulder ? 2 : 1) : 0);
@@ -354,7 +356,7 @@ export default async function make(row) {
   entranceFacade(M, f);
   for (const [i, t] of [-.30, 0, .30].entries()) {
     const z = f.cz + t * f.bd;
-    for (const side of [-1, 1]) window(M, side > 0 ? f.right - .198 : f.left + .198,
+    for (const side of [-1, 1]) window(M, side > 0 ? f.right - .075 : f.left + .075,
       2.23, z, .98, .82, side > 0 ? '+x' : '-x', i === 1 ? (f.boulder ? 2 : 1) : 0);
   }
   badge(M, f);

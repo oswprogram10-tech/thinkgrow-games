@@ -70,27 +70,24 @@ function curvedRoof(M, f) {
 
 function gableRoof(M, f) {
   const half = f.row.w / 2, rise = f.row.h - f.eave;
-  const front = f.roofFront, back = f.roofBack;
-  // A straight ridge along the hall's length; both full roof slopes and both gable ends remain visible.
-  face(M.roof, [[f.roofCx - half, f.eave, back], [f.roofCx - half, f.eave, front],
-    [f.roofCx, f.row.h, front], [f.roofCx, f.row.h, back]]);
-  face(M.roof, [[f.roofCx, f.row.h, back], [f.roofCx, f.row.h, front],
-    [f.roofCx + half, f.eave, front], [f.roofCx + half, f.eave, back]]);
+  const front = f.roofFront, back = f.roofBack, zr = (front + back) / 2, hd = (front - back) / 2;
+  const l = f.roofCx - half, r = f.roofCx + half;
+  // As in the original, the straight ridge runs left-right: slopes face front and back, gable ends face the sides
+  // (main review).
+  face(M.roof, [[l, f.eave, front], [r, f.eave, front], [r, f.row.h, zr], [l, f.row.h, zr]]);
+  face(M.roof, [[r, f.eave, back], [l, f.eave, back], [l, f.row.h, zr], [r, f.row.h, zr]]);
   for (const end of [-1, 1]) {
-    const z = end < 0 ? back : front;
-    const triangle = [[f.roofCx - half, f.eave, z], [f.roofCx + half, f.eave, z], [f.roofCx, f.row.h, z]];
-    face(M.gable, end > 0 ? triangle : triangle.reverse());
+    const x = end < 0 ? l : r;
+    const triangle = [[x, f.eave, back], [x, f.eave, front], [x, f.row.h, zr]];
+    face(M.roof, end > 0 ? triangle.reverse() : triangle); // slate gable ends, as in the original
   }
-  for (const side of [-1, 1]) {
-    box(M.roofEdge, f.roofCx + side * (half - .045), f.eave - .045,
-      (back + front) / 2, .09, .09, front - back);
-  }
-  // A low, thin pale roof hatch sits on the left slope, as on the source building.
-  const x = f.roofCx - half * .56, z = f.mainZ - .6;
-  const surfaceY = f.eave + rise * (1 - Math.abs(x - f.roofCx) / half);
+  for (const z of [front - .045, back + .045]) box(M.roofEdge, f.roofCx, f.eave - .045, z, r - l, .09, .09);
+  // A low, thin pale roof hatch sits on the back slope, left of centre, as on the source building.
+  const x = f.roofCx - half * .25, z = zr - hd * .45;
+  const surfaceY = f.eave + rise * (1 - Math.abs(z - zr) / hd);
   const hatch = box(M.hatch, x, surfaceY + .047, z, .76, .09, .46);
-  transform(hatch, { rotZ: Math.atan2(rise, half) * 180 / Math.PI, about: [x, surfaceY + .047, z] });
-  box(M.roofEdge, f.roofCx, f.row.h - .025, (back + front) / 2, .055, .05, front - back);
+  transform(hatch, { rotX: -Math.atan2(rise, hd) * 180 / Math.PI, about: [x, surfaceY + .047, z] });
+  box(M.roofEdge, f.roofCx, f.row.h - .025, zr, r - l, .05, .055);
 }
 
 function addMainShell(M, f) {
@@ -224,11 +221,13 @@ function sideUtilities(M, f) {
   // Two short roof vents remain low and clear of the ridge silhouette.
   const half = f.row.w / 2;
   const ventX = f.cx + half * .54;
+  const zr = (f.roofFront + f.roofBack) / 2, hd = (f.roofFront - f.roofBack) / 2;
+  const ventZ = f.B ? zr - hd * .62 : f.mainZ - .62;
   const ventY = f.B
-    ? f.eave + (f.row.h - f.eave) * (1 - Math.abs(ventX - f.cx) / half)
+    ? f.eave + (f.row.h - f.eave) * (1 - Math.abs(ventZ - zr) / hd)
     : f.eave + (f.row.h - f.eave) * Math.sqrt(1 - ((ventX - f.roofCx) / half) ** 2);
-  cylinder(M.roofEdge, ventX, ventY + .09, f.mainZ - .62, .12, .18, { seg: 8, res: 10 });
-  box(M.roofEdge, ventX, ventY + .185, f.mainZ - .62, .32, .035, .30);
+  cylinder(M.roofEdge, ventX, ventY + .09, ventZ, .12, .18, { seg: 8, res: 10 });
+  box(M.roofEdge, ventX, ventY + .185, ventZ, .32, .035, .30);
 }
 
 function streetDetails(M, f) {
