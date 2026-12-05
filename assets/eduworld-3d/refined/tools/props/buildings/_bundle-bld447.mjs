@@ -133,15 +133,15 @@ function houseBlock(M, b, skipLowerDoor) {
 function entry(M, row, kind, opts = {}) {
   const { x, z } = opts.entrance || row.entrance;
   const wall = opts.wall, w = opts.width || .98, start = .16, h = 1.3, front = z;
-  const passage = front - wall;
+  const passage = front - wall, door = opts.secondary ? M.canopy : M.door;
   // Move the real dark leaf to the interaction marker. Solid dark jambs join
   // it to the house beneath its original canopy, without glass side walls.
   for (const s of [-1, 1]) {
-    box(M.door, x + s * (w / 2 - .035), start + h / 2, wall + passage / 2, .07, h, passage);
+    box(door, x + s * (w / 2 - .035), start + h / 2, wall + passage / 2, .07, h, passage);
     box(M.trim, x + s * (w / 2 - .035), .87, front - .013, .07, 1.42, .08);
   }
   box(M.trim, x, 1.545, wall + passage / 2, w, .07, passage + .08);
-  box(M.door, x, start + h / 2, front - .023, w - .16, h, .046);
+  box(door, x, start + h / 2, front - .023, w - .16, h, .046);
   for (const s of [-1, 0, 1]) box(M.brass, x + s * .23, .81, front + .007, .018, 1.1, .012);
   box(M.brass, x + .24, .81, front + .038, .027, .18, .027);
   for (const yy of [.75, .87]) box(M.brass, x + .24, yy, front + .022, .027, .018, .046);
@@ -161,8 +161,10 @@ function entry(M, row, kind, opts = {}) {
   box(M.dark, x - .43, 1.444, front + .042, .14, .028, .068);
   box(M.brass, x + .43, 1.04, front + .047, .055, .1, .032);
   box(M.dark, x + .43, 1.055, front + .066, .025, .02, .008);
-  label(M, x, 1.493, front + .031, .32, .137, [(kind - 1) * 84, 168, 84, 36]);
-  if (opts.secondary) label(M, x, 1.16, front + .009, .35, .1, [170, 206, 86, 27]);
+  box(door, x, 1.545, front + .04, opts.secondary ? .4 : .3, .13, .02);
+  label(M, x, 1.545, front + .054, opts.secondary ? .36 : .26, .105,
+    opts.secondary ? [170, 206, 86, 27] : [(kind - 1) * 84, 168, 84, 36]);
+  if (kind === 2) label(M, x, 1.29, front + .02, .2, .07, [0, 233, 86, 23]);
 }
 
 function sign(M, kind, x, y, z, width, height) {
@@ -200,17 +202,26 @@ function stairAndBalcony(M, b) {
   }
   box(M.plinth, 2.29, 1.895, z + 1.175, .98, .13, .5);
   // The side opening is refined into a usable upper-family door at the landing.
-  onWall(1.8, 2.575, z + 1.1, '+x', () => {
-    box(M.door, 0, 0, .035, .6, 1.29, .07);
-    for (const s of [-1, 1]) box(M.trim, s * .3325, 0, .04, .065, 1.36, .075);
-    box(M.trim, 0, .6475, .04, .6, .065, .075);
-    box(M.glass, 0, .19, .076, .43, .6, .016);
-    box(M.brass, .22, -.11, .1, .025, .17, .03);
+  onWall(1.8, 2.595, z + 1.1, '+x', () => {
+    box(M.door, 0, 0, .035, .6, 1.27, .07);
+    for (const s of [-1, 1]) box(M.trim, s * .3325, 0, .04, .065, 1.27, .075);
+    box(M.trim, 0, .6025, .04, .6, .065, .075);
+    // Keep the original 60 x 80 cm green upper pane and thin crossbars.
+    box(M.glass, 0, .17, .087, .6, .8, .036);
+    box(M.trim, 0, .17, .113, .035, .8, .024);
+    box(M.trim, 0, .1225, .113, .6, .035, .024);
+    box(M.brass, .22, -.43, .1, .025, .17, .03);
+    label(M, 0, -.36, .074, .2, .075, [86, 233, 84, 23]);
   });
   box(M.plinth, -.4, 1.905, z + 2.1, 3.9, .11, .48);
   box(M.trim, -.4, 2.4575, z + 2.34, 3.9, .055, .055);
   for (const xx of [-2.35, 1.55]) box(M.trim, xx, 2.205, z + 2.1, .045, .55, .48);
   for (let i = 0; i <= 6; i++) box(M.canopy, -2.35 + i * .65, 2.18, z + 2.34, .035, .5, .035);
+  // A folded blanket hangs from the existing balcony rail, below the handrail.
+  box(M.curtain, .25, 2.3, z + 2.38, .45, .28, .03);
+  box(M.curtain, .25, 2.445, z + 2.345, .45, .035, .075);
+  for (let i = 0; i < 3; i++) box(M.trim, .1 + i * .15, 2.3, z + 2.397, .02, .26, .004);
+  plant(M, -2.03, z + 2.08, .73, 1.96);
 }
 
 function leaf(M, x, y, z, rx, ry, rz, material = M.leaf) {
@@ -261,8 +272,25 @@ function pipes(M, b) {
   for (const front of [false, true]) {
     const x = b.x - b.w / 2 + .1, z = b.z + (front ? 1 : -1) * (b.d / 2 + .04);
     cylinder(M.pipe, x, (top + .18) / 2, z, .025, top - .18, { seg: 8, res: 10 });
-    for (const y of [.42, 1.6, 2.8].filter(y => y < top)) box(M.dark, x, y, z, .065, .028, .06);
+    for (const y of [.42, 1.6, 2.8].filter(y => y < top)) box(M.dark, x, y, b.z + (front ? 1 : -1) * (b.d / 2 + .0225), .065, .028, .075);
+    cylinder(M.pipe, x, top + .02, z + (front ? .055 : -.055), .025, .11, { axis: 'z', seg: 8, res: 10 });
     cylinder(M.pipe, x, .18, z + (front ? .025 : -.025), .025, .08, { axis: 'z', seg: 8, res: 10 });
+  }
+}
+
+function flowerBox(M, x, sillBottom, wall, width = .48) {
+  const z = wall + .12;
+  for (const side of [-1, 1]) box(M.dark, x + side * width * .32, sillBottom - .13, wall + .075, .035, .13, .16);
+  box(M.pot, x, sillBottom - .075, z, width, .15, .14);
+  box(M.mat, x, sillBottom + .002, z, width - .04, .008, .1);
+  box(M.trim, x, sillBottom - .015, z + .074, width + .02, .035, .018);
+  for (let i = 0; i < 3; i++) {
+    const xx = x + (i - 1) * width * .26;
+    leaf(M, xx, sillBottom + .045, z, .075, .06, .048, i % 2 ? M.sage : M.leaf);
+    if (i !== 1) {
+      box(M.leaf, xx, sillBottom + .095, z, .012, .11, .012);
+      cylinder(i ? M.curtain : M.lamp, xx, sillBottom + .153, z, .038, .034, { axis: 'z', seg: 6, res: 10 });
+    }
   }
 }
 
@@ -336,7 +364,16 @@ export async function makeMultigeneration(row, kind) {
   for (const b of f.blocks) pipes(M, b);
   const binBlock = f.blocks.at(-1);
   bins(M, binBlock);
-  mailbox(M, kind === 3 ? -.61 : row.entrance.x - .73, .85, frontWall);
+  if (kind === 1) {
+    mailbox(M, -2.66, 1.02, frontWall);
+    flowerBox(M, -1.92667, 2.2, frontWall);
+  } else if (kind === 2) {
+    mailbox(M, -2.3, 1.02, frontWall);
+  } else {
+    mailbox(M, -2.84, 1.02, 1.4125);
+    flowerBox(M, -2.18333, 2.2, 1.4125, .44);
+    flowerBox(M, 2.18333, .55, 1.4125, .44);
+  }
   fitCatalog(row, start);
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
