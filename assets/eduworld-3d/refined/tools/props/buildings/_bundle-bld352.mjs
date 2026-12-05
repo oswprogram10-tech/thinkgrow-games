@@ -125,6 +125,23 @@ function frontWindows(M, row, f, B, exchange) {
   }
 }
 
+function upperFlowerBoxes(M, row, f) {
+  const y = 2.99, z = f.front + .14, width = .74;
+  for (const x of [-row.w * .29, row.w * .29]) {
+    for (const s of [-1, 1]) {
+      box(M.metal, x + s * width * .32, y - .105, f.front + .06, .04, .19, .07);
+      box(M.metal, x + s * width * .32, y - .19, z, .04, .035, .22);
+    }
+    box(M.pot, x, y, z, width, .16, .22);
+    box(M.metal, x, y + .083, z, width - .05, .018, .17);
+    for (let i = -1; i <= 1; i++) {
+      const xx = x + i * .2;
+      box(M.leaf, xx, y + .19, z, .045, .17, .055);
+      box(i === 0 ? M.flower : M.leafLight, xx, y + .27, z + (i % 2) * .025, .105, .09, .095);
+    }
+  }
+}
+
 function entry(M, row, f, B, exchange, signMat) {
   const { x, z, nx, nz } = row.entrance;
   if (nx !== 0 || nz !== 1) throw Error('C14 entrance must face +z');
@@ -288,6 +305,7 @@ export async function makeC14(row, exchange) {
   if (B) flatRoof(M, row, bodyH, row.d);
   else hipRoof(M, row, f.front, f.back, bodyH);
   frontWindows(M, row, f, B, exchange);
+  if (B) upperFlowerBoxes(M, row, f);
   canopyAndSign(M, row, f, B, exchange, M.signImage);
   entry(M, row, f, B, exchange, M.labelImage);
   roofUtilities(M, row, f, B);

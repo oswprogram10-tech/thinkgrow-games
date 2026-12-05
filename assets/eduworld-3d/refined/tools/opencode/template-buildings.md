@@ -76,6 +76,10 @@ form), with clearly different colours and details. Read every row first.
 - Open vehicle bays (bus or taxi garages: an open front with posts between bays; A a gable, B a barrel roof with a
   flat-roofed side office): keep both gable slopes over the full depth, B's wide low barrel and the office's size,
   and the cream walls. Reviewed example: {{T}}/props/buildings/_bundle-bld345.mjs (form(row, B) derives the plan).
+- Small libraries (one storey, big front windows, an olive canopy slab, a green sign panel over the door, a
+  wall-mounted return box; B adds a full-size hipped rooftop room on a flat roof with a cream parapet): keep the
+  rooftop room at full size and height, the olive canopy, the sign panel and the return box. Reviewed example:
+  {{T}}/props/buildings/_bundle-bld359.mjs (form(row) derives the plan).
 - Podiums, end walls and gable ends keep a colour as clear as the original cream or clearer, never off-white or grey.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 
