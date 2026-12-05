@@ -33,7 +33,7 @@ function materialsFor(kind, B) {
   add('glass', B ? [92, 153, 164] : [89, 144, 153]); add('dark', [52, 58, 58]); add('metal', [111, 125, 125]);
   add('brightMetal', [180, 184, 171]); add('safety', colors.safety); add('white', [247, 235, 204]);
   add('blue', [73, 125, 149]); add('wood', [151, 108, 70]); add('leaf', [88, 137, 73]);
-  add('pot', [171, 113, 78]); add('light', [255, 217, 119]); add('signPanel', [32, 92, 79]);
+  add('pot', [171, 113, 78]); add('light', [255, 217, 119]); add('signPanel', [58, 125, 103]);
   add('sign', [1, 1, 1], { texture: 0 }); add('platePanel', [245, 237, 207]); add('plate', [1, 1, 1], { texture: 1 });
   return { materials, M };
 }
@@ -69,13 +69,13 @@ function door(M, row, { x = row.entrance.x, z = row.entrance.z, w = 0.78, h = 2.
 function addressPlate(M, x, y, z, w = 0.47, h = 0.23) {
   box(M.trim, x, y, z, w + 0.08, h + 0.06, 0.045);
   box(M.platePanel, x, y, z + 0.024, w + 0.025, h + 0.01, 0.012);
-  decal(M.plate, x, y, z + 0.032, w, h, '+z');
+  decal(M.plate, x, y, z + 0.045, w, h, '+z');
 }
 
 function signboard(M, x, y, z, w = 2.05, h = 0.55) {
   box(M.signPanel, x, y, z, w + 0.1, h + 0.1, 0.13);
   box(M.trim, x, y + h / 2 + 0.055, z, w + 0.12, 0.035, 0.15);
-  decal(M.sign, x, y, z + 0.071, w, h, '+z');
+  decal(M.sign, x, y, z + 0.085, w, h, '+z');
 }
 
 function cone(M, x, z, s = 1) {
@@ -247,11 +247,27 @@ function archRoof(M, row, f) {
     const u = (x - cx) / (x1 - x0) * 2;
     profile.push([x, eave + (peak - eave) * Math.max(0, 1 - u * u)]);
   }
-  for (let i = 0; i < steps; i++) {
-    const [xa, ya] = profile[i], [xb, yb] = profile[i + 1];
-    polygon(M.roof, [[xa, ya, back], [xb, yb, back], [xb, yb, front], [xa, ya, front]], [0, 1, 0]);
-    polygon(M.roofEdge, [[xa, ya - 0.1, front], [xb, yb - 0.1, front], [xb, yb - 0.1, back], [xa, ya - 0.1, back]], [0, -1, 0]);
-  }
+  const surface = (material, offset, underside = false) => {
+    const positions = [], normals = [], uvs = [], indices = [];
+    for (let i = 0; i <= steps; i++) {
+      const [x, y] = profile[i];
+      const slope = i === 0 ? (profile[1][1] - y) / (profile[1][0] - x)
+        : i === steps ? (y - profile[i - 1][1]) / (x - profile[i - 1][0])
+          : (profile[i + 1][1] - profile[i - 1][1]) / (profile[i + 1][0] - profile[i - 1][0]);
+      const n = underside ? [slope, -1, 0] : [-slope, 1, 0], nl = Math.hypot(...n);
+      for (const z of [back, front]) {
+        positions.push(x, y + offset, z); normals.push(n[0] / nl, n[1] / nl, 0); uvs.push(x, z);
+      }
+    }
+    for (let i = 0; i < steps; i++) {
+      const a = i * 2, b = a + 2;
+      indices.push(...(underside ? [a, b, b + 1, a, b + 1, a + 1] : [a, a + 1, b + 1, a, b + 1, b]));
+    }
+    allParts().push({ material, positions, normals, uvs, indices,
+      box: { min: [x0, eave + offset, back], max: [x1, peak + offset, front] } });
+  };
+  surface(M.roof, 0);
+  surface(M.roofEdge, -0.1, true);
   // Slim curved front and rear fascia bands make the barrel edge read as a built roof, not a paper surface.
   for (let i = 0; i < steps; i++) {
     const [xa, ya] = profile[i], [xb, yb] = profile[i + 1];

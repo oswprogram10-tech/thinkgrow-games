@@ -22,19 +22,20 @@ function local(x, y, z, angle, fn) {
   for (const p of allParts().slice(start)) transform(p, { rotY: angle, move: [x, y, z] });
 }
 
-function frontWindow(M, x, y, z, w, h, face = '+z') {
+function frontWindow(M, x, y, z, w, h, face = '+z', compact = false) {
   const angle = face === '+x' ? 90 : face === '-x' ? -90 : face === '-z' ? 180 : 0;
   local(x, y, z, angle, () => {
     // A single clean flat pane sits behind the independently modelled frame.
-    box(M.glass, 0, 0, .018, w - .11, h - .11, .024);
-    box(M.curtain, -w * .37, 0, .034, .055, h - .17, .012);
+    const railZ = compact ? .028 : .048, railD = compact ? .045 : .075;
+    box(M.glass, 0, 0, compact ? .010 : .018, w - .11, h - .11, .024);
+    box(M.curtain, -w * .37, 0, compact ? .025 : .034, .055, h - .17, .012);
     for (const s of [-1, 1]) {
-      box(M.trim, s * (w / 2 - .028), 0, .048, .056, h, .075);
-      box(M.trim, 0, s * (h / 2 - .028), .048, w - .056, .056, .075);
+      box(M.trim, s * (w / 2 - .028), 0, railZ, .056, h, railD);
+      box(M.trim, 0, s * (h / 2 - .028), railZ, w - .056, .056, railD);
     }
-    box(M.trim, 0, 0, .072, .034, h - .11, .026);
-    box(M.trim, 0, -.045, .073, w - .11, .032, .026);
-    box(M.trim, 0, -h / 2 - .018, .09, w + .12, .065, .18);
+    box(M.trim, 0, 0, compact ? .046 : .072, .034, h - .11, compact ? .018 : .026);
+    box(M.trim, 0, -.045, compact ? .047 : .073, w - .11, .032, compact ? .018 : .026);
+    box(M.trim, 0, -h / 2 - .018, compact ? .018 : .09, w + .12, .065, compact ? .09 : .18);
     // A shallow indoor ledge and a few books/boxes make the opaque glazing read as occupied.
     box(M.wood, 0, -h * .24, .035, w - .18, .025, .025);
     for (let i = 0; i < 3; i++) {
@@ -270,10 +271,10 @@ function officeShell(M, row, B) {
   const sideX = w / 2 - thick / 2;
   const sideZs = B ? [-1.30, -.02, 1.02] : [-1.35, .05];
   for (const side of [-1, 1]) for (const y of floors) for (const z of sideZs) {
-    frontWindow(M, side * sideX, y, z, B ? .67 : .72, B ? .67 : .66, side > 0 ? '+x' : '-x');
+    frontWindow(M, side * sideX, y, z, B ? .67 : .72, B ? .67 : .66, side > 0 ? '+x' : '-x', true);
   }
   // Rear windows and a service exit retain the practical operational-building feel.
-  for (const x of [-w * .24, w * .24]) for (const y of floors) frontWindow(M, x, y, back, .68, B ? .67 : .64, '-z');
+  for (const x of [-w * .24, w * .24]) for (const y of floors) frontWindow(M, x, y, back, .68, B ? .67 : .64, '-z', true);
   return { top, front, back, w, thick };
 }
 
@@ -301,41 +302,43 @@ export async function makeTunnelOffice(row, B = false) {
   const { materials, M } = materialsFor('office', B);
   const textures = [await labelTexture([{ text: '터널 통합관리', size: 36 }, { text: '교통 운영실', size: 24 }],
     { paper: B ? '#f3e4d4' : '#f4ecd5', border: B ? '#754737' : '#426048', out: [256, 112] })];
+  const numberTexture = await labelTexture([{ text: B ? '관리동 05-B' : '관리동 05-A', size: 31 }],
+    { paper: '#f5ead5', border: B ? '#754737' : '#426048', out: [256, 96] });
+  textures.push(numberTexture);
   const labelMat = materials.push({ name: 'tunnel-korean-sign', color: [1, 1, 1, 1], texture: 0 }) - 1;
+  const numberMat = materials.push({ name: 'tunnel-number-plate', color: [1, 1, 1, 1], texture: 1 }) - 1;
   const shell = officeShell(M, row, B), { front, back, w, top } = shell;
   if (B) tunnelRoofB(M, row); else tunnelRoofA(M, row, top);
 
-  const canopyW = B ? 2.95 : 2.55, canopyD = B ? .59 : .56, canopyY = B ? 2.10 : 2.02;
+  const canopyW = B ? 2.95 : 2.55, canopyD = B ? .50 : .52, canopyY = B ? 2.10 : 2.02;
   const canopyZ = front + canopyD / 2 - .015;
   box(M.canopy, row.entrance.x, canopyY, canopyZ, canopyW, .14, canopyD);
-  box(M.canopy, row.entrance.x, canopyY - .10, front + canopyD - .005, canopyW, .08, .035);
+  box(M.canopy, row.entrance.x, canopyY - .10, front + canopyD - .04, canopyW, .08, .035);
   for (let i = 0; i < 7; i++) {
     const x = row.entrance.x - canopyW / 2 + (i + .5) * canopyW / 7;
-    box(M.trim, x, canopyY - .10, front + canopyD + .018, .055, .07, .012);
+    box(M.trim, x, canopyY - .10, front + canopyD - .02, .055, .07, .012);
   }
   for (const sx of [-1, 1]) {
     const x = row.entrance.x + sx * (canopyW / 2 - .12);
     box(M.canopy, x, (canopyY + .15) / 2, front + canopyD - .09, .085, canopyY - .15, .085);
     box(M.brass, x, .12, front + canopyD - .09, .10, .20, .10);
   }
-  sign(M, row.entrance.x, canopyY + .20, front + canopyD + .035, 2.05, .27, labelMat);
+  sign(M, row.entrance.x, canopyY + .20, front + canopyD - .08, 2.05, .27, labelMat);
 
   door(M, row.entrance.x, .99, row.entrance.z, .78, 1.84, front);
   lamp(M, row.entrance.x + .62, 1.63, front + .055);
   box(M.panel, row.entrance.x - .63, 1.62, front + .035, .27, .17, .05);
-  box(M.brass, row.entrance.x - .63, 1.62, front + .065, .14, .015, .012);
+  decal(numberMat, row.entrance.x - .63, 1.62, front + .065, .23, .13, '+z');
 
   if (!B) {
     for (const sx of [-1, 1]) {
       const x = sx * (w / 2 - .16);
       drain(M, x, top - .10, back - .015, -1);
     }
-    airConditioner(M, -w / 2 + .08, 1.78, -.48, -1);
-    cylinder(M.steel, .62, 2.73, back + .16, .11, .28, { seg: 8, res: 5 });
-    box(M.roof, .62, 2.88, back + .16, .33, .05, .33);
+    airConditioner(M, -w / 2 + .24, 1.78, -.48, -1);
   } else {
     for (const sx of [-1, 1]) drain(M, sx * (w / 2 - .14), 4.46, back - .015, -1);
-    airConditioner(M, -w / 2 + .08, 3.18, -.55, -1);
+    airConditioner(M, -w / 2 + .24, 3.18, -.55, -1);
     box(M.steel, -1.00, 4.54, back + .16, .45, .18, .32);
     for (let i = 0; i < 4; i++) box(M.dark, -.18 + i * .09, 4.54, back + .16, .025, .10, .24);
   }
