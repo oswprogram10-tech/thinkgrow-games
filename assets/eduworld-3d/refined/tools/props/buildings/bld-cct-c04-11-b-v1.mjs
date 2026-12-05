@@ -1,2 +1,1 @@
-import { makeRestaurant } from './_bundle-bld220.mjs';
-export default (row) => makeRestaurant(row, 'vegetarian');
+export { default } from './bld-cct-c04-11-a-v1.mjs';

@@ -1,5 +1,6 @@
 // Bundle-local source reader: preserve the catalog shells, roofs and landmarks.
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 export const SOURCE = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld/';
@@ -64,6 +65,62 @@ export function loadSource(short) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--audit')) {
+    const refined = fileURLToPath(new URL('../../../', import.meta.url));
+    const catalog = [[6.08, 4.7, 3.53], [7.0246, 4.8765, 5.7183], [5.36, 4.84, 3.53], [6.2182, 5.0067, 5.7183]];
+    const entrances = [[0, 2.1], [-.1375, 2.01325], [0, 2.17], [-.1375, 2.07835]];
+    let sharedHashes;
+    const sharp = (await import('sharp')).default;
+    for (const [modelIndex, short] of SHORTS.entries()) {
+      const file = `${refined}ew3d-${short}.glb`, b = readFileSync(file);
+      const jsonLength = b.readUInt32LE(12);
+      const gltf = JSON.parse(b.toString('utf8', 20, 20 + jsonLength));
+      const positions = gltf.meshes.flatMap(m => m.primitives.map(p => gltf.accessors[p.attributes.POSITION]));
+      const min = [0, 1, 2].map(k => Math.min(...positions.map(p => p.min[k])));
+      const max = [0, 1, 2].map(k => Math.max(...positions.map(p => p.max[k])));
+      const points = positions.reduce((s, a) => s + a.count, 0);
+      const result = { short, KB: +(b.length / 1024).toFixed(2), points, textures: gltf.textures?.length || 0,
+        size: [max[0] - min[0], max[2] - min[2], max[1] - min[1]].map(v => +v.toFixed(6)),
+        center: [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2].map(v => +v.toFixed(6)), floor: min[1] };
+      const doorMaterial = gltf.materials.findIndex(m => m.name === 'Deep saturated painted door');
+      const doorPrimitives = gltf.meshes.flatMap(m => m.primitives).filter(p => p.material === doorMaterial);
+      const entry = entrances[modelIndex], corners = new Set();
+      for (const primitive of doorPrimitives) {
+        const a = gltf.accessors[primitive.attributes.POSITION], v = gltf.bufferViews[a.bufferView];
+        const n = gltf.accessors[primitive.attributes.NORMAL], nv = gltf.bufferViews[n.bufferView];
+        for (let i = 0; i < a.count; i++) {
+          const offset = 28 + jsonLength + (v.byteOffset || 0) + (a.byteOffset || 0) + i * (v.byteStride || 12);
+          const normalOffset = 28 + jsonLength + (nv.byteOffset || 0) + (n.byteOffset || 0) + i * (nv.byteStride || 12);
+          const x = b.readFloatLE(offset), y = b.readFloatLE(offset + 4), z = b.readFloatLE(offset + 8);
+          if (Math.abs(z - entry[1]) < .00001 && b.readFloatLE(normalOffset + 8) > .99) {
+            for (const side of [-1, 1]) for (const yy of [.18, 1.58]) {
+              if (Math.abs(x - entry[0] - side * .36) < .00001 && Math.abs(y - yy) < .00001) corners.add(`${side}:${yy}`);
+            }
+          }
+        }
+      }
+      result.entranceExact = corners.size === 4;
+      const manifest = JSON.parse(readFileSync(`${refined}manifest/building-${short}.json`, 'utf8'));
+      result.manifestCorrect = manifest[`model:ew3d-${short}`]?.file === `ew3d-${short}.glb`;
+      const hashes = [], imageSizes = [];
+      for (const image of gltf.images || []) {
+        const view = gltf.bufferViews[image.bufferView];
+        const bytes = b.subarray(28 + jsonLength + (view.byteOffset || 0), 28 + jsonLength + (view.byteOffset || 0) + view.byteLength);
+        hashes.push(createHash('sha256').update(bytes).digest('hex'));
+        const info = await sharp(bytes).metadata(); imageSizes.push([info.width, info.height]);
+      }
+      if (sharedHashes && JSON.stringify(sharedHashes) !== JSON.stringify(hashes)) throw Error('Textures are not shared across bundle');
+      sharedHashes = hashes;
+      result.imageSizes = imageSizes;
+      result.catalogExact = result.size.every((v, i) => Math.abs(v - catalog[modelIndex][i]) < .00002) && result.center.every(v => Math.abs(v) < .00001) && Math.abs(result.floor) < .00001;
+      console.log(JSON.stringify(result));
+      if (points > 10000 || b.length > 450 * 1024 || result.textures > 6) throw Error('Bundle exceeds budget');
+      if (!result.catalogExact) throw Error('Model is not exactly centered at catalog size');
+      if (!result.entranceExact || !result.manifestCorrect) throw Error('Entrance or manifest verification failed');
+      if (imageSizes.some(([w, h], i) => w > (i === 0 ? 512 : 256) || h > (i === 0 ? 512 : 256))) throw Error('Texture exceeds resolution budget');
+    }
+    process.exit(0);
+  }
   for (const short of SHORTS) {
     const { materials, parts } = loadSource(short);
     console.log(short, 'points', parts.reduce((s, p) => s + p.positions.length / 3, 0));
