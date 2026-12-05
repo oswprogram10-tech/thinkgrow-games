@@ -85,6 +85,20 @@ function summary(file, detailed) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--roof')) {
+    const pieces = originalParts(glb(path.join(originalDir, `${shorts[1]}.glb`)));
+    for (const i of [40, 41, 42, 43]) {
+      const p = pieces[i];
+      const unique = new Map();
+      for (let j = 0; j < p.positions.length; j += 3) {
+        const v = p.positions.slice(j, j + 3).map(n => +n.toFixed(5));
+        const n = p.normals.slice(j, j + 3).map(n => +n.toFixed(5));
+        unique.set([...v, ...n].join(','), { v, n });
+      }
+      console.log(JSON.stringify({ i, vertices: [...unique.values()] }));
+    }
+    process.exit(0);
+  }
   if (process.argv.includes('--parts')) {
     for (const s of shorts) {
       const a = glb(path.join(originalDir, `${s}.glb`));
