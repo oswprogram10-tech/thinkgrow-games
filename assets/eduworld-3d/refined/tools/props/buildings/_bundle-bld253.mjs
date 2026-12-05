@@ -64,8 +64,8 @@ function hipRoof(M, f, H) {
   face(M.roof, [fl, fr, rr, rl]); face(M.roof, [br, bl, rl, rr]);
   face(M.roof, [bl, fl, rl]); face(M.roof, [fr, br, rr]);
   for (const s of [-1, 1]) {
-    box(M.roofEdge, x, e, z + s * hd, hw * 2, .12, .1);
-    box(M.roofEdge, x + s * hw, e, z, .1, .12, hd * 2);
+    box(M.roofEdge, x, e, z + s * hd, hw * 2 - .1, .12, .1);
+    box(M.roofEdge, x + s * hw, e, z, .1, .12, hd * 2 + .1);
   }
   box(M.roofEdge, x, H - .018, z, hw, .036, .075);
 }
@@ -116,7 +116,7 @@ function window(M, x, y, z, w, h, rotY = 0, contents) {
       box(M.trim, 0, s * (h / 2 - .0325), .045, w - .13, .065, .075);
     }
     box(M.trim, 0, 0, .117, .035, h - .13, .024);
-    box(M.trim, 0, -.0475, .117, w - .13, .035, .024);
+    box(M.trim, 0, -.0475, .120, w - .13, .035, .024);
     box(M.trim, 0, -h / 2 - .005, .105, w + .09, .07, .19);
     if (contents) contents(w - .2);
     else for (const s of [-1, 1]) box(M.curtain, s * (w / 2 - .115), .01, .109, .055, h - .16, .008);
@@ -248,10 +248,26 @@ function frontDetails(M, f, pharmacy, B) {
   box(M.wood, ax, .035, az, .48, .07, .30);
 }
 
+function herbWindowBoxes(M, f, pharmacy) {
+  for (const x of f.windows) {
+    const z = f.front + .16;
+    for (const s of [-1, 1]) box(M.metal, x + s * .23, 3.00, f.front + .11, .035, .07, .22);
+    box(M.pot, x, 3.105, z, .69, .15, .22);
+    box(M.soil, x, 3.185, z, .62, .012, .16);
+    for (let i = 0; i < 4; i++) {
+      const px = x - .24 + i * .16;
+      box(M.leaf, px, 3.245, z, .018, .12, .018);
+      leaf(M.leafLight, px - .03, 3.25, z, .075, .07, .05);
+      leaf(M.leaf, px + .035, 3.29, z, .07, .08, .05);
+      if (pharmacy) leaf(M.paper, px + .012, 3.36, z, .035, .035, .035);
+    }
+  }
+}
+
 export default async function make(row) {
   const B = row.h > 4, pharmacy = row.name.includes('약국'), f = form(row, B), M = {}, materials = [];
   const add = (key, name, color, extra = {}) => M[key] = materials.push({ name, color, ...extra }) - 1;
-  add('wall', 'Clear pale cream plaster', rgba(B ? (pharmacy ? [237, 231, 207] : P.cream) : [238, 228, 200]));
+  add('wall', 'Warm cream plaster matched to original masonry', B ? (pharmacy ? [.90, .82, .65, 1] : [.91, .83, .67, 1]) : [.89, .80, .63, 1]);
   add('trim', 'Original ivory window joinery', [.9473, .8714, .7084, 1]);
   add('stone', 'Warm sandstone plinth and steps', [.5776, .521, .4125, 1]);
   add('skirt', 'Fine pale masonry skirt', [1, 1, 1, 1], { texture: 4 });
@@ -282,13 +298,13 @@ export default async function make(row) {
   add('labels', 'Shared neighbourhood plates and notices', [1, 1, 1, 1], { texture: 1 });
 
   box(M.stone, f.cx, .10, f.cz, f.bw + .15, .16, f.bd + .15);
-  box(M.wall, f.cx, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd);
+  box(M.wall, f.cx, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd, { res: .85 });
   box(M.skirt, f.cx, .29, f.cz, f.bw + .014, .22, f.bd + .014, { uv: 1.4 });
   if (B) {
     box(M.roofEdge, f.cx, 4.195, f.cz, f.bw + .4, .13, f.bd + .4);
     for (const s of [-1, 1]) {
-      box(M.wall, f.cx + s * (f.bw / 2 + .20), 4.27, f.cz, .10, .28, f.bd + .4);
-      box(M.wall, f.cx, 4.27, f.cz + s * (f.bd / 2 + .20), f.bw + .4, .28, .10);
+      box(M.wall, f.cx + s * (f.bw / 2 + .20), 4.27, f.cz, .10, .28, f.bd + .5);
+      box(M.wall, f.cx, 4.27, f.cz + s * (f.bd / 2 + .20), f.bw + .3, .28, .10);
     }
     rooftopRoom(M, f, row.h);
   } else hipRoof(M, f, row.h);
@@ -298,7 +314,7 @@ export default async function make(row) {
   box(M.canopy, f.cx, cy, canopyZ, cw, .13, cd);
   if (B) {
     for (const s of [-1, 1]) box(M.post, f.cx + s * (cw / 2 - .10), 1.075, canopyZ + cd / 2 - .10, .10, 2.15, .10);
-    box(M.canopy, f.right + .20, cy, f.cz, .65, .13, f.bd + .25);
+    box(M.canopy, f.right + .20, cy - .004, f.cz, .65, .13, f.bd + .25);
   }
   // Keep the separate, full-depth green door canopy under the wider front slab.
   box(M.greenCanopy, row.entrance.x, 1.965, f.front + .80, 1.35, .13, 1.40);
@@ -313,5 +329,6 @@ export default async function make(row) {
   rearDoor(M, f, row);
   utilities(M, f, B);
   frontDetails(M, f, pharmacy, B);
+  if (B) herbWindowBoxes(M, f, pharmacy);
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

@@ -61,8 +61,8 @@ function hipRoof(M, f, H) {
   const hw = (f.bw + .4) / 2, hd = (f.bd + .4) / 2, x = f.cx, z = f.cz, e = 2.63;
   const fl = [x - hw, e, z + hd], fr = [x + hw, e, z + hd], bl = [x - hw, e, z - hd], br = [x + hw, e, z - hd];
   const rl = [x - hw / 2, H, z], rr = [x + hw / 2, H, z];
-  face(M.roof, [fl, fr, rr, rl], 1.5); face(M.roof, [br, bl, rl, rr], 1.5);
-  face(M.roof, [bl, fl, rl], 1.5); face(M.roof, [fr, br, rr], 1.5);
+  face(M.roof, [fl, fr, rr, rl], 2.2); face(M.roof, [br, bl, rl, rr], 2.2);
+  face(M.roof, [bl, fl, rl], 2.2); face(M.roof, [fr, br, rr], 2.2);
   for (const s of [-1, 1]) {
     box(M.slate, x, e, z + s * hd, hw * 2, .12, .1);
     box(M.slate, x + s * hw, e, z, .1, .12, hd * 2);
@@ -74,7 +74,7 @@ function roofRoom(M, f, H) {
   const [x, z, w, d] = f.room;
   box(M.stone, x, 4.22, z, w + .15, .16, d + .15);
   box(M.wall, x, 4.625, z, w, .65, d);
-  prism(M.roof, M.slate, x, 4.95, z, w + .4, d + .4, .7, { ridge: 'x', slab: .11, res: 0, uv: 1.5 });
+  prism(M.roof, M.slate, x, 4.95, z, w + .4, d + .4, .7, { ridge: 'x', slab: .11, res: 0, uv: 2.2 });
   for (const s of [-1, 1]) box(M.slate, x, 4.9, z + s * (d / 2 + .2), w + .4, .12, .09);
   cylinder(M.slate, x, 5.65, z, H - 5.65, w + .4, { axis: 'x', seg: 8, res: 8 });
   box(M.door, x, 4.6, z + d / 2 + .012, .45, .38, .024);
@@ -134,7 +134,8 @@ function entry(M, f, row) {
   // The interaction point is .1 m beyond the exact footprint. A narrow glazed
   // porch follows its x coordinate to the edge, beneath the original door canopy.
   const bottom = .18, top = 1.83, height = top - bottom;
-  box(M.stone, x, .09, f.front + depth / 2, .88, .18, depth);
+  // The porch floor stops before the two approach steps, so their risers remain visible.
+  box(M.stone, x, .09, f.front + (depth - .32) / 2, .88, .18, depth - .32);
   for (const s of [-1, 1]) {
     box(M.trim, x + s * .405, (top + bottom) / 2, front - .04, .07, height, .08);
     box(M.trim, x + s * .405, .205, f.front + depth / 2, .07, .05, depth);
@@ -191,6 +192,20 @@ function bench(M, x, z, w = 1) {
   }
   for (let i = 0; i < 3; i++) box(M.wood, x, .405, z - .08 + i * .08, w, .05, .07);
   for (const y of [.58, .7]) box(M.wood, x, y, z - .11, w, .085, .035);
+}
+
+function windowPlanter(M, x, front, exam) {
+  for (const s of [-1, 1]) {
+    box(M.metal, x + s * .23, 2.99, front + .12, .035, .035, .24);
+    box(M.metal, x + s * .23, 3.04, front + .225, .035, .13, .035);
+  }
+  box(M.pot, x, 3.075, front + .21, .65, .15, .18);
+  box(M.dark, x, 3.153, front + .21, .59, .006, .12);
+  for (let i = -1; i <= 1; i++) {
+    const xx = x + i * .19;
+    leaf(M.leafLight, xx, 3.21, front + .21, .12, .09, .08);
+    leaf(exam ? M.interior : M.lamp, xx, 3.29, front + .21, .05, .035, .045);
+  }
 }
 
 function utilities(M, f, B) {
@@ -261,7 +276,9 @@ export default async function make(row) {
 
   const top = B ? 4.13 : 2.63;
   box(M.stone, f.cx, .1, f.cz, f.bw + .15, .16, f.bd + .15);
-  box(M.wall, f.cx, (top + .18) / 2, f.cz, f.bw, top - .18, f.bd);
+  // Interior wall vertices keep eave/floor occlusion local to those edges instead
+  // of interpolating the shaded corner colours across an entire cream facade.
+  box(M.wall, f.cx, (top + .18) / 2, f.cz, f.bw, top - .18, f.bd, { res: .8 });
   box(M.brick, f.cx, .285, f.cz, f.bw + .014, .21, f.bd + .014, { uv: 1.4 });
   for (const xx of [f.left + .035, f.right - .035]) box(M.trim, xx, 1.18, f.front + .018, .07, 2, .036);
   if (B) {
@@ -281,7 +298,10 @@ export default async function make(row) {
     canopyY - .008, canopyZ + cd / 2 + .004, .055, .09, .012);
   if (B) {
     for (const s of [-1, 1]) box(M.post, f.cx + s * (cw / 2 - .1), 1.075, canopyZ + cd / 2 - .1, .1, 2.15, .1);
-    box(M.canopy, f.right + .2, canopyY, f.cz, .65, .13, f.bd + .25);
+    // Same wraparound silhouette, partitioned at the corner rather than overlapping
+    // the horizontal top faces of the original two canopy slabs.
+    box(M.canopy, f.right + .2, canopyY, f.cz - .075, .65, .13, f.bd + .1);
+    box(M.canopy, f.right + .375, canopyY, f.front + .05, .3, .13, .15);
   }
   const sy = B ? 2.705 : 2.545, sz = f.front + .395;
   for (const s of [-1, 1]) {
@@ -295,7 +315,10 @@ export default async function make(row) {
 
   f.wx.forEach((x, i) => clinicWindow(M, x, 1.155, f.front + .012, f.ww, 1.21, 0, i ? 'equipment' : 'waiting', exam, B));
   for (const z of f.sideZ) clinicWindow(M, f.right + .012, 1.14, z, .78, .98, 90, '', exam, B);
-  if (B) for (const x of [f.wx[0], f.cx, f.wx[1]]) clinicWindow(M, x, 3.555, f.front + .012, .2 * f.bw + .13, .75, 0, '', exam, B);
+  if (B) {
+    for (const x of [f.wx[0], f.cx, f.wx[1]]) clinicWindow(M, x, 3.555, f.front + .012, .2 * f.bw + .13, .75, 0, '', exam, B);
+    for (const x of f.wx) windowPlanter(M, x, f.front, exam);
+  }
   // Preserve the small medical cross above the right-hand ground-floor window.
   box(M.canopyGreen, f.wx[1], 2.05, f.front + .085, .54, .54, .17);
   box(M.trim, f.wx[1], 2.05, f.front + .18, .154, .495, .035);
@@ -306,9 +329,14 @@ export default async function make(row) {
   plant(M, f.right - .23, f.front + .63, .72);
   atlas(M.labels, row.entrance.x - .58, 1.68, f.front + .022, .25, .09,
     [signIndex % 2 * 128, Math.floor(signIndex / 2) * 36, 128, 36]);
-  atlas(M.labels, row.entrance.x - .59, 1.45, f.front + .022, .24, .15, [0, 216, 256, 40]);
+  // A shallow framed notice fits the original narrow pier between window and door.
+  roundedBox(M.door, row.entrance.x - .68, 1.235, f.front + .03, .33, .52, .06, .018, soft);
+  atlas(M.labels, row.entrance.x - .68, 1.32, f.front + .064, .285, .28, [exam ? 128 : 0, 150, 128, 66]);
+  atlas(M.labels, row.entrance.x - .68, 1.065, f.front + .064, .285, .1, [0, 216, 256, 40]);
+  box(M.trim, row.entrance.x + .57, 1.14, f.front + .035, .12, .18, .07);
+  cylinder(M.door, row.entrance.x + .57, 1.14, f.front + .079, .035, .018, { axis: 'z', seg: 8, res: 8 });
   box(M.metal, row.entrance.x + .58, 1.65, f.front + .065, .13, .21, .13);
   box(M.lamp, row.entrance.x + .58, 1.65, f.front + .139, .09, .14, .018);
   box(M.metal, row.entrance.x + .58, 1.77, f.front + .09, .17, .03, .18);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

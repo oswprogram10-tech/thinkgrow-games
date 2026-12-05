@@ -1,4 +1,4 @@
-import { PALETTE as P, drawing, roofTexture, woodTexture, brickTexture } from '../../style.mjs';
+import { PALETTE as P, drawing, woodTexture, brickTexture } from '../../style.mjs';
 
 let shared;
 export function bundleTextures() {
@@ -34,7 +34,12 @@ export function bundleTextures() {
       <text x="64" y="245" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="16" fill="#315e50">종이 · 재활용</text>
       <text x="192" y="245" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="16" fill="#315e50">약재 · 건강차</text>
     </svg>`, 256, 256),
-    roofTexture(P.white, { size: 128, rows: 6, seed: 253 }),
+    // Almost-white mortar lines retain the original slate colour instead of darkening every roof tile.
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128">
+      <rect width="128" height="128" fill="#ffffff"/>
+      <path d="M0 0h128M0 32h128M0 64h128M0 96h128M0 128h128" fill="none" stroke="#e9e9e9" stroke-width="1"/>
+      <path d="M0 0v32M64 0v32M32 32v32M96 32v32M0 64v32M64 64v32M32 96v32M96 96v32" fill="none" stroke="#ededed" stroke-width="1"/>
+    </svg>`, 128, 128),
     woodTexture('oak', { size: 128, marks: false, seed: 253 }),
     brickTexture(P.sand, { size: 128, rows: 5, mortar: P.cream, seed: 253 }),
   ]);
