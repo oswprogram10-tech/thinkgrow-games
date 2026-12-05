@@ -368,9 +368,6 @@ function courtyard(M, row, index) {
   box(M.timber, wing.x, 1.73, 2.3975, 1.3, .24, .045);
   atlas(M.art, wing.x, 1.73, 2.424, 1.25, .215, '+z', [0, index * 48, 256, 44]);
   windowBox(M, .95, .6, 1.501, '-x');
-  // A low ondol vent on the rear slope stays well below the original ridge height.
-  tube(M.slate, -.82, 2.4, -2.21, .075, .22);
-  box(M.slate, -.82, 2.525, -2.21, .22, .04, .22);
   veranda(M, 0, -.575, 2.4, 1.7);
   door(M, 0, -.675, 'tile', index);
   utility(M, back, row, 'tile', true);

@@ -189,6 +189,10 @@ function entry(M, row, f, kind) {
 
   for (let i = 1; i < f.modules.length; i++) {
     const a = f.modules[i], t = f.towers.find(t => t.x === a.x), face = t?.front ?? a.front;
+    // Solid, dark returns physically connect every projecting leaf/frame to its
+    // own wall. The other households retain their original shallow door relief.
+    for (const s of [-1, 1]) box(M.door, a.x + s * .35, .85, face + .07, .08, 1.38, .14);
+    box(M.door, a.x, 1.50, face + .07, .62, .08, .14);
     door(M, a.x, face + .155, false);
     const depth = Math.min(.34, row.d / 2 - face - .01), upper = Math.min(.21, depth * .72);
     box(M.stone, a.x, .04, face + depth / 2, .90, .08, depth);
@@ -291,9 +295,25 @@ function aircon(M, x, y, wall) {
 
 function drainpipe(M, x, back, top) {
   tube(M.pipe, x, (top + .15) / 2, back - .065, .027, top - .15);
-  tube(M.pipe, x, top, back - .035, .027, .10, 'z');
+  tube(M.pipe, x, top, back - .0925, .027, .185, 'z');
   for (const y of [.36, 1.9, top - .12]) bar(M.steel, x, y, back - .034, .075, .028, .09);
   bar(M.pipe, x, .15, back - .09, .054, .054, .12);
+}
+
+function laundry(M, x, back) {
+  local(x, 2.17, back, 180, () => {
+    // A compact rail below the existing upper sill, with two towel folds and
+    // four clips. Both wall brackets meet the rail and the rear solid wall.
+    for (const s of [-1, 1]) bar(M.iron, s * .27, 0, .065, .026, .035, .13);
+    bar(M.steel, 0, 0, .12, .65, .025, .025);
+    for (const s of [-1, 1]) {
+      const xx = s * .135, mat = s < 0 ? M.curtain : M.linen;
+      bar(mat, xx, -.125, .151, .19, .24, .012);
+      bar(mat, xx, -.0125, .12, .19, .025, .074);
+      for (const dx of [-.055, .055]) bar(M.wood, xx + dx, .002, .125, .014, .035, .06);
+      decal(s < 0 ? M.linen : M.curtain, xx, -.222, .160, .17, .013, '+z');
+    }
+  });
 }
 
 function awning(M, x, wall, y) {
@@ -326,6 +346,7 @@ function details(M, row, f, kind) {
   for (const m of [first, last]) drainpipe(M, m.x + (m === first ? -.67 : .67), m.back, m.top - .08);
   aircon(M, last.x - .35, 2.0, last.back);
   if (ms.length === 4) aircon(M, ms[1].x, 2.0, ms[1].back);
+  laundry(M, first.x, first.back);
   // Compact vents are seated on a roof slope, below the original ridge height.
   for (const m of [ms[1], last]) {
     const z = m.back + .60, top = f.flat ? 3.59 : m.top + .65 * (1 - Math.abs(z - m.z) / ((m.d + .30) / 2));
@@ -355,5 +376,5 @@ export default async function make(row) {
   entry(M, row, f, kind);
   details(M, row, f, kind);
   exactBounds(row);
-  return { materials, textures: await textures() };
+  return { materials, textures: await textures(), bake: { strength: .15 } };
 }
