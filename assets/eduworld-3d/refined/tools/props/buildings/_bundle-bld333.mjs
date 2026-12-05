@@ -143,7 +143,7 @@ function goods(M, width, rice, alternate) {
     const fruit = alternate ? [M.orange, M.pear, M.apple] : [M.apple, M.orange, M.pear];
     for (let row = 0; row < 2; row++) {
       for (let i = 0; i < 4; i++) {
-        const x = (i - 1.5) * width * .22, y = -.2 + row * .44;
+        const x = (i - 1.5) * width * .22, y = -.216 + row * .46;
         ellipsoid(fruit[(i + row) % 3], x, y, .087, .077, .087, .027);
         box(M.leaf, x, y + .092, .09, .024, .03, .015);
       }
@@ -251,12 +251,53 @@ function counter(M, f) {
       box(M.post, xx, .9, z, .08, .018, .1);
     }
   } else {
-    for (let i = 0; i < 4; i++) {
-      const xx = x + (i - 1.5) * .23;
+    for (let i = 0; i < 3; i++) {
+      const xx = x - .36 + i * .23;
       box(M.post, xx, .695, z, .21, .03, .34);
       for (const dz of [-.075, .075]) {
-        ellipsoid([M.apple, M.pear, M.orange, M.apple][i], xx, .775, z + dz, .078, .075, .074);
+        ellipsoid([M.apple, M.pear, M.orange][i], xx, .775, z + dz, .078, .075, .074);
       }
+    }
+    // A's dial scale and B's digital scale both stand on the retained produce counter.
+    const sx = x + .36;
+    box(M.door, sx, .715, z, .24, .07, .28);
+    box(M.steel, sx, .763, z, .27, .025, .31);
+    box(M.steel, sx, .82, z - .105, .025, .16, .025);
+    if (f.B) {
+      box(M.dark, sx, .91, z - .1, .23, .12, .045);
+      box(M.glass, sx, .917, z - .072, .185, .075, .012);
+      for (let i = 0; i < 3; i++) box(M.cream, sx - .055 + i * .052, .917, z - .062, .024, .035, .008);
+    } else {
+      cylinder(M.brass, sx, .9, z - .1, .105, .04, { axis: 'z', seg: 12, res: 8 });
+      cylinder(M.cream, sx, .9, z - .075, .087, .014, { axis: 'z', seg: 12, res: 8 });
+      const needle = box(M.dark, sx, .927, z - .062, .012, .065, .008);
+      transform(needle, { rotZ: -25, about: [sx, .9, z - .062] });
+    }
+  }
+}
+
+function finishing(M, f) {
+  // A compact notice cabinet is attached to the previously plain side wall.
+  local(f.left, 1.36, f.cz + .1, -90, () => {
+    box(M.wood, 0, 0, .0275, .48, .5, .055);
+    label(M.labels, [f.rice ? 128 : 0, 130, 128, 60], 0, .07, .062, .42, .21);
+    label(M.labels, [0, 65, 256, 34], 0, -.13, .063, .42, .07);
+    box(M.dark, .18, -.13, .075, .018, .07, .018);
+  });
+  if (!f.B) return;
+  for (const [index, x] of f.wx.entries()) {
+    const w = .68, z = f.front + .14;
+    for (const s of [-1, 1]) {
+      box(M.dark, x + s * .22, 3.04, f.front + .09, .03, .04, .18);
+      box(M.dark, x + s * .22, 3.095, f.front + .025, .03, .14, .05);
+    }
+    box(index ? M.pot : M.door, x, 3.13, z, w, .16, .21);
+    box(M.soil, x, 3.215, z, w - .045, .01, .165);
+    for (let i = -1; i <= 1; i++) {
+      const xx = x + i * .185;
+      ellipsoid(M.leaf, xx, 3.265, z, .09, .08, .07);
+      box(M.leaf, xx, 3.31, z, .014, .11, .014);
+      cylinder(f.rice ? M.pear : M.flower, xx, 3.37, z, .042, .035, { seg: 6, res: 8 });
     }
   }
 }
@@ -338,6 +379,7 @@ export default async function make(row) {
   add('apple', [P.blush[0] / 255 * .72, P.blush[1] / 255 * .19, P.blush[2] / 255 * .12, 1]);
   add('orange', [P.butter[0] / 255 * .9, P.butter[1] / 255 * .47, P.butter[2] / 255 * .12, 1]);
   add('pear', rgba(P.butter, .83));
+  add('flower', rgba(P.blush, .84));
   add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
 
   box(M.stone, f.cx, .1, f.cz, f.bw + .15, .16, f.bd + .15);
@@ -350,9 +392,11 @@ export default async function make(row) {
   for (const z of f.sideZ) window(M, f.right + .012, 1.14, z, .78, .98, 90);
   if (B) for (const x of [f.wx[0], f.cx, f.wx[1]]) window(M, x, 3.555, f.front + .012, .2 * f.bw + .13, .75, 0);
   entry(M, f, row); rearDoor(M, f); utilities(M, f); counter(M, f);
+  finishing(M, f);
   if (rice) silo(M, f);
   bench(M, f.wx[1], f.front + .38, Math.min(.98, f.ww * .82));
   plant(M, f.right - .22, f.front + .71, B ? .93 : .78);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // The first original/refined comparison showed nested walls and roof slopes darkening at .55.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

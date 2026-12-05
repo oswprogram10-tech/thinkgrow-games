@@ -84,8 +84,8 @@ function terrace(M, f, H) {
   box(M.slate, f.cx, 4.195, f.cz, f.bw + .4, .13, f.bd + .4);
   // Thin cream parapet, retaining the original 10 cm section and 28 cm height.
   for (const s of [-1, 1]) {
-    box(M.wall, f.cx + s * (f.bw / 2 + .2), 4.27, f.cz, .1, .28, f.bd + .4);
-    box(M.wall, f.cx, 4.27, f.cz + s * (f.bd / 2 + .2), f.bw + .4, .28, .1);
+    box(M.wall, f.cx + s * (f.bw / 2 + .2), 4.27, f.cz, .1, .28, f.bd + .3);
+    box(M.wall, f.cx, 4.27, f.cz + s * (f.bd / 2 + .2), f.bw + .5, .28, .1);
   }
   const r = f.room;
   box(M.stone, r.x, 4.22, r.z, r.w + .15, .16, r.d + .15);
@@ -135,7 +135,7 @@ function canopy(M, f, kind) {
   box(M.canopy, f.cx, y - .09, edge - .016, w, .05, .025);
   const n = Math.floor(w / .38);
   for (let i = 0; i < n; i += 2) decal(M.trim, f.cx - w / 2 + (i + .5) * w / n,
-    y - .09, edge + .003, w / n * .45, .045, '+z');
+    y - .09, edge - .001, w / n * .45, .045, '+z');
   if (B) {
     for (const s of [-1, 1]) box(M.post, f.cx + s * (w / 2 - .1), 1.075, edge - .1, .1, 2.15, .1);
     // The wrap is split at the corner to avoid overlapping, coplanar top faces.
@@ -276,10 +276,10 @@ function flowerBox(M, f, x, alternate) {
 
 function finishing(M, f, kind) {
   // A shallow timber notice case touches the side wall above its two original windows.
-  const x = f.right, z = f.cz - .025 * f.bd;
-  box(M.wood, x + .035, 2.015, z, .07, .47, .57);
-  atlas(M.labels, [kind * 128, 130, 128, 58], x + .076, 2.07, z, .51, .27, '+x');
-  atlas(M.labels, [kind * 128, 224, 128, 32], x + .077, 1.875, z, .48, .085, '+x');
+  const x = f.right, z = f.cz - .025 * f.bd, y = f.B ? 1.88 : 2.015;
+  box(M.wood, x + .035, y, z, .07, .47, .57);
+  atlas(M.labels, [kind * 128, 130, 128, 58], x + .076, y + .055, z, .51, .27, '+x');
+  atlas(M.labels, [kind * 128, 224, 128, 32], x + .077, y - .14, z, .48, .085, '+x');
   harvestCrate(M, f, kind);
   if (f.B) {
     flowerBox(M, f, f.wx[0], kind === 1);
@@ -315,9 +315,10 @@ function utilities(M, f) {
 }
 
 function exactBounds(row) {
-  const parts = allParts().filter(p => !p.decal);
-  const min = [0, 1, 2].map(k => Math.min(...parts.map(p => p.box.min[k])));
-  const max = [0, 1, 2].map(k => Math.max(...parts.map(p => p.box.max[k])));
+  // Include decal vertices: kit.sizeCheck intentionally excludes their padded boxes.
+  const positions = allParts().flatMap(p => p.positions);
+  const min = [0, 1, 2].map(k => Math.min(...positions.filter((_, i) => i % 3 === k)));
+  const max = [0, 1, 2].map(k => Math.max(...positions.filter((_, i) => i % 3 === k)));
   const expected = [row.w, row.h, row.d];
   for (let k = 0; k < 3; k++) if (Math.abs(max[k] - min[k] - expected[k]) > 1e-6)
     throw Error(`C22 exact bounds axis ${k}: ${min[k]} .. ${max[k]}, expected ${expected[k]}`);
