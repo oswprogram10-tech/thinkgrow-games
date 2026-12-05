@@ -322,7 +322,7 @@ function entrance(M, row, f, kind) {
   lantern(M, .76, 1.78, f.front + .008);
   // Add a narrow light tread below the retained half-metre-deep threshold.
   box(M.stone, x, .075, z + .10, 1.38, .15, .28);
-  box(M.trim, x, .165, z + .04, 1.15, .03, .24);
+  box(M.trim, x, .2775, z + .19, 1.15, .015, .08);
   const doorZ = f.courtBack + .155;
   lantern(M, .55, 1.72, doorZ - .10);
   if (kind === 3) lantern(M, .52, 1.72, .858);
@@ -397,7 +397,8 @@ function courtyard(M, f, kind) {
     pot(M, -1.67, 1.60, .78, .07);
   } else {
     const usable = f.inner * 2;
-    bench(M, -f.inner + .19, -.10, Math.min(.85, (f.courtFront - f.courtBack) * .37), .07, 90);
+    // Leave the source's two broad ceramic planters clear of the seat.
+    bench(M, -f.inner + .19, f.courtBack + .56, Math.min(.85, (f.courtFront - f.courtBack) * .34), .07, 90);
     if (usable > 2.4) {
       const tx = .72, tz = .14;
       tube(M.wood, tx, .31, tz, .035, .48);

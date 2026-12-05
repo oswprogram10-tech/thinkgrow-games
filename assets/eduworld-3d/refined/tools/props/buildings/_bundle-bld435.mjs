@@ -219,6 +219,20 @@ function flowerBox(M, w) {
   }
 }
 
+function laundryRail(M, width) {
+  for (const s of [-1, 1]) {
+    smallBox(M.iron, s * width * .44, -.25, .075, .025, .24, .15);
+    smallBox(M.steel, s * width * .44, -.23, .153, .022, .25, .025);
+  }
+  smallBox(M.steel, 0, -.10, .153, width, .025, .025);
+  smallBox(M.pipe, 0, -.34, .153, width, .022, .025);
+  for (const s of [-1, 1]) {
+    box(s < 0 ? M.cloth : M.curtain, s * width * .23, -.22, .155, width * .32, .22, .014);
+    box(s < 0 ? M.cloth : M.curtain, s * width * .23, -.105, .144, width * .32, .023, .044);
+    for (const dx of [-.045, .045]) smallBox(M.wood, s * width * .23 + dx, -.10, .158, .016, .043, .035);
+  }
+}
+
 function services(M, row, f, visible) {
   const edges = boundary(f.blocks.filter(b => !b.stair).map(b => rect(b)));
   const rear = edges.filter(e => e.nz < -.2 && e.length > 1.8).sort((a, b) => a.a[1] + a.b[1] - b.a[1] - b.b[1]);
@@ -226,10 +240,13 @@ function services(M, row, f, visible) {
     const angle = Math.atan2(e.nx, e.nz) * 180 / Math.PI, x = (e.a[0] + e.b[0]) / 2, z = (e.a[1] + e.b[1]) / 2;
     local(x, 0, z, angle, () => {
       const xx = e.length / 2 - .15;
-      tube(M.pipe, xx, (f.top + .30) / 2, .06, .025, f.top - .10);
+      tube(M.pipe, xx, (f.top + .18) / 2, .06, .025, f.top + .02);
       tube(M.pipe, xx, f.top + .04, .09, .025, .18, 'z');
       for (let y = .5; y < f.top; y += 3.3) box(M.steel, xx, y, .033, .065, .025, .066);
-      for (const floor of [0, 2, 4]) aircon(M, 0, 1.96 + floor * 1.65, 0, 0);
+      tube(M.pipe, xx, .105, .12, .025, .14, 'z');
+      box(M.steel, xx, .015, .12, .17, .03, .14);
+      for (const dx of [-.045, 0, .045]) decal(M.iron, xx + dx, .032, .12, .012, .10, 'up');
+      for (const floor of [0, 2, 4]) aircon(M, 0, 2.02 + floor * 1.65, 0, 0);
     });
   }
   // A shallow roof hatch and two low ventilation boxes fit below the existing
@@ -263,6 +280,11 @@ function services(M, row, f, visible) {
     relief(M.accent, 0, 0, .024, .38, .25, .048);
     atlas(M.labels, [(f.kind - 1) * 64, 0, 64, 64], 0, 0, .053, .34, .225);
   });
+  const frontService = visible.filter(w => w.floor === 3 && w.nz > .25 && Math.abs(w.x) > .9).sort((a, b) => b.z - a.z)[0];
+  if (frontService) aircon(M, frontService.x, frontService.y - .65, frontService.z, frontService.angle);
+  const rearLaundry = visible.filter(w => w.floor === 2 && w.nz < -.25).sort((a, b) => a.z - b.z)[0];
+  const frontLaundry = visible.filter(w => w.floor === 2 && w.nz > .25 && Math.abs(w.x) > .9).sort((a, b) => b.z - a.z).at(-1);
+  for (const w of [rearLaundry, frontLaundry].filter(Boolean)) local(w.x, w.y, w.z, w.angle, () => laundryRail(M, Math.min(.60, w.width + .02)));
 }
 
 function street(M, row, f) {

@@ -84,9 +84,12 @@ function palette(index) {
   return { materials, M };
 }
 
-function copy(part, material) {
+function copy(part, material, omitCaps = false) {
   // Individual planar shade boxes cannot make one tall facade occlude itself.
-  for (const p of planes(part)) allParts().push({ ...p, material });
+  for (const p of planes(part)) {
+    if (omitCaps && Math.abs(p.normals[1]) > .5) continue;
+    allParts().push({ ...p, material });
+  }
 }
 
 export function form(row, kind) {
@@ -114,7 +117,7 @@ function structure(M, groups) {
       for (const p of components(g)) copy(p, M.roof);
     } else if (c[0] > .14 && c[0] < .15) {
       // Exact original canopy, plus all original balcony balusters.
-      for (const p of components(g)) copy(p, M.blue);
+      for (const p of components(g)) copy(p, M.blue, near(size(p)[1], .50));
     }
   }
   return components(frames);
@@ -150,7 +153,7 @@ function window(M, pane, frames, scene) {
 }
 
 function light(M, x, z) {
-  local(x, 1.40, z, 0, () => {
+  local(x, 1.62, z, 0, () => {
     wallBox(M.iron, 0, 0, .018, .075, .19, .036);
     box(M.iron, 0, .040, .070, .035, .035, .14);
     box(M.linen, 0, -.030, .113, .09, .13, .085);
@@ -172,15 +175,34 @@ function entrance(M, row, f) {
   wallBox(M.brass, x + .24, .83, front + .028, .035, .115, .044);
   wallBox(M.stone, x, .04, (f.front + front + .06) / 2, 1.34, .08, front + .06 - f.front);
   wallBox(M.trim, x, .12, front - .115, 1.05, .08, .30);
-  const signY = 1.99;
-  wallBox(M.accent, x, signY, f.front + .027, 1.85, .30, .054);
-  atlas(M.names, [0, f.index * 64, 256, 64], x, signY, f.front + .058, 1.80, .278);
-  wallBox(M.accent, x + .87, 1.28, f.front + .022, .36, .20, .044);
-  atlas(M.labels, [f.index * 64, 66, 64, 28], x + .87, 1.28, f.front + .048, .34, .17);
-  light(M, x - .72, f.front); light(M, x + .72, f.front);
-  roundedBox(M.accent, x - .86, .79, f.front + .065, .25, .28, .13, .012, soft);
-  box(M.iron, x - .86, .87, f.front + .138, .19, .018, .016);
-  atlas(M.labels, [0, 96, 64, 32], x - .86, .76, f.front + .140, .22, .11);
+  const signY = 1.99, signW = f.kind === 4 ? 1.17 : 1.85;
+  wallBox(M.accent, x, signY, f.front + .027, signW, .30, .054);
+  atlas(M.names, [0, f.index * 64, 256, 64], x, signY, f.front + .058, signW - .05, .278);
+  wallBox(M.accent, x + 1.12, 1.63, f.front + .022, .36, .16, .044);
+  atlas(M.labels, [f.index * 64, 66, 64, 28], x + 1.12, 1.63, f.front + .048, .34, .14);
+  light(M, x - .84, f.front); light(M, x + .84, f.front);
+  // The mailbox hangs from the original left canopy post, clear of the panes.
+  const mailX = x - .665, mailZ = (f.stair ? 2.2475 : 2.2625) + .0375;
+  roundedBox(M.accent, mailX, .88, mailZ, .25, .25, .075, .012, soft);
+  box(M.iron, mailX, .95, mailZ + .046, .19, .018, .012);
+  atlas(M.labels, [0, 96, 64, 32], mailX, .84, mailZ + .051, .22, .10);
+  local(x + .385, 1.12, front + .006, 0, () => {
+    wallBox(M.iron, 0, 0, .012, .040, .10, .024);
+    decal(M.brass, 0, -.020, .027, .022, .025, '+z');
+  });
+}
+
+function windowBox(M, win) {
+  local(...win.c, win.angle, () => {
+    const y = -win.h / 2 - .18, w = win.w + .10;
+    wallBox(M.accent, 0, y, -.035, w, .14, .12);
+    decal(M.soil, 0, y + .073, -.033, w - .04, .09, 'up');
+    for (const side of [-1, 1]) wallBox(M.iron, side * w * .32, y - .045, -.061, .025, .14, .07);
+    for (const side of [-1, 0, 1]) {
+      foliage(side ? M.leaf : M.leafLight, side * w * .30, y + .12, -.010, .18, .15, .12);
+      box(M.flower, side * w * .30, y + .20, -.010, .055, .035, .055);
+    }
+  });
 }
 
 function awning(M, win) {
@@ -246,6 +268,10 @@ function street(M, f, row, windows) {
   const frontWindows = windows.filter(w => w.axis === 2 && w.sign === 1 && near(w.c[2], f.front + .09));
   const aw = frontWindows.filter(w => w.c[1] < 1.2 && w.c[0] > .8).sort((a, b) => b.c[0] - a.c[0])[0];
   if (aw) awning(M, aw);
+  const flowerWindows = f.kind === 4
+    ? frontWindows.filter(w => w.c[1] < 1.2).slice(0, 2)
+    : frontWindows.filter(w => w.c[1] > 2.4 && w.c[1] < 4.5 && w.c[0] > .7).slice(0, 2);
+  for (const win of flowerWindows) windowBox(M, win);
   ac(M, f.w / 2 - .82, 3.65, f.front, 0);
   ac(M, -f.w * .22, 5.30, f.back, 180);
   ac(M, f.w / 2, 2.00, -.26, 90);
@@ -295,5 +321,5 @@ export default async function make(row) {
   entrance(M, row, f);
   street(M, f, row, windows);
   if (kind === 4) balconyLife(M, groups);
-  return { materials, textures };
+  return { materials, textures, bake: { strength: .15 } };
 }
