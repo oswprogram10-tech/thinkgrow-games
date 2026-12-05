@@ -104,9 +104,9 @@ function canopy(M, f, pet) {
   box(M.canopy,f.cx,y,z,w,.13,d);
   const edge=z+d/2;
   // A restrained striped valance below a solid, full-depth canopy.
-  box(M.canopy,f.cx,y-.09,edge-.012,w,.05,.024);
+  box(M.canopy,f.cx,y-.09,edge-.018,w,.05,.024);
   const n=Math.floor(w/.34);
-  for(let i=0;i<n;i+=2) label(M.trim,[0,0,256,256],f.cx-w/2+(i+.5)*w/n,y-.09,edge+.005,w/n*.42,.043);
+  for(let i=0;i<n;i+=2) label(M.trim,[0,0,256,256],f.cx-w/2+(i+.5)*w/n,y-.09,edge-.002,w/n*.42,.043);
   if(B) {
     for(const s of [-1,1]) box(M.post,f.cx+s*(w/2-.1),1.075,edge-.1,.1,2.15,.1);
     // Disjoint top faces retain the original corner return without coplanar overlap.
@@ -315,8 +315,11 @@ export default async function make(row) {
   if(B) for(const x of [f.wx[0],f.cx,f.wx[1]]) window(M,x,3.555,f.front+.012,.2*f.bw+.13,.75);
   entrance(M,f,row,pet); rearDoor(M,f); shopLife(M,f,pet); utilities(M,f);
 
-  const bounds=allParts().filter(p=>!p.decal).map(p=>p.box);
-  const min=[0,1,2].map(k=>Math.min(...bounds.map(b=>b.min[k]))),max=[0,1,2].map(k=>Math.max(...bounds.map(b=>b.max[k])));
+  // Check every exported vertex, including decals that kit.sizeCheck deliberately omits.
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(const p of allParts()) for(let i=0;i<p.positions.length;i+=3) for(let k=0;k<3;k++) {
+    min[k]=Math.min(min[k],p.positions[i+k]); max[k]=Math.max(max[k],p.positions[i+k]);
+  }
   const target=[row.w,row.h,row.d];
   for(let k=0;k<3;k++) if(Math.abs(max[k]-min[k]-target[k])>1e-6) throw Error(`C12 exact bounds ${k}: ${min[k]} .. ${max[k]} expected ${target[k]}`);
   if(Math.abs(min[1])>1e-7||Math.abs(min[0]+max[0])>1e-6||Math.abs(min[2]+max[2])>1e-6) throw Error('C12 must stand on y=0 and be centered');

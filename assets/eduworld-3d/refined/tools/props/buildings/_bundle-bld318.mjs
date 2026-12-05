@@ -194,8 +194,9 @@ function canopy(M, f, kind) {
   box(M.canopy, f.cx, y, z, w, .13, d);
   // Thin front valance stays inside the measured full-depth solid canopy.
   const count = Math.floor(w / .38), edge = z + d / 2;
+  box(M.canopy, f.cx, y - .093, edge - .016, w, .07, .018);
   for (let i = 0; i < count; i += 2) {
-    decal(M.trim, f.cx - w / 2 + (i + .5) * w / count, y - .025, edge + .003, .065, .07, '+z');
+    decal(M.trim, f.cx - w / 2 + (i + .5) * w / count, y - .093, edge - .006, .065, .062, '+z');
   }
   if (B) {
     for (const s of [-1, 1]) box(M.post, f.cx + s * (w / 2 - .1), 1.075, edge - .1, .1, 2.15, .1);
@@ -278,6 +279,47 @@ function bench(M, x, z, width = 1) {
   for (let i = 0; i < 2; i++) box(M.wood, x, .59 + i * .1, z - .115, width, .075, .035);
 }
 
+function finishing(M, f, kind) {
+  // A small hinged care board fits between the original three pots and the door.
+  const x = f.cx - .9, z = f.front + (f.B ? .93 : .64), tilt = 12 * Math.PI / 180;
+  const y = .35 * Math.cos(tilt) + .0175 * Math.sin(tilt);
+  for (const s of [-1, 1]) {
+    const p = box(M.wood, x, y, z + s * .075, .48, .7, .035);
+    transform(p, { rotX: -s * 12, about: [x, y, z + s * .075] });
+  }
+  box(M.brass, x, .1, z, .39, .025, .27);
+  cylinder(M.brass, x, y + .35 * Math.cos(tilt), z, .015, .5, { axis: 'x', seg: 8, res: 8 });
+  for (const [rect, yy, h] of [
+    [[kind * 128, 130, 128, 60], y + .07, .29],
+    [[kind * 128, 224, 128, 32], y - .17, .09],
+  ]) {
+    const p = label(M.labels, rect, x, yy, z + .097, .41, h);
+    transform(p, { rotX: -12, about: [x, y, z + .075] });
+  }
+
+  // A wall-mounted care notice occupies the blank left wall, under the eaves.
+  box(M.wood, f.left - .026, 1.43, f.cz + .1, .052, .57, .47);
+  label(M.labels, [kind * 128, 130, 128, 60], f.left - .058, 1.49, f.cz + .1, .42, .24, '-x');
+  label(M.labels, [kind * 128, 224, 128, 32], f.left - .058, 1.26, f.cz + .1, .42, .08, '-x');
+  if (!f.B) return;
+
+  // Separate brackets carry the boxes; they touch the wall and each planter.
+  for (let index = 0; index < 2; index++) {
+    const xx = f.wx[index], width = .7, yy = 3.075, zz = f.front + .17;
+    for (const s of [-1, 1]) {
+      box(M.metal, xx + s * .23, yy - .04, f.front + .105, .035, .035, .21);
+      box(M.metal, xx + s * .23, yy + .005, f.front + .025, .035, .13, .05);
+    }
+    box(index ? M.pot : M.door, xx, yy + .04, zz, width, .15, .22);
+    box(M.soil, xx, yy + .121, zz, width - .045, .012, .17);
+    for (let i = -1; i <= 1; i++) {
+      leaf(M.leaf, xx + i * .19, yy + .18, zz, .095, .085, .075);
+      cylinder(index === kind ? M.gold : M.coral, xx + i * .19, yy + .275, zz,
+        .042, .04, { seg: 6, res: 8 });
+    }
+  }
+}
+
 function utilities(M, f) {
   const top = f.B ? 4.13 : 2.63, y = f.B ? 2.85 : 1.9, x = f.cx + .16 * f.bw, back = f.back;
   for (const s of [-1, 1]) {
@@ -319,7 +361,8 @@ export async function makeShop(row, kind = 0) {
   add('tank', [.14, .31, .29, 1]); add('metal', rgba(P.charcoal, .43));
   add('dark', rgba(P.charcoal, .27)); add('steel', rgba(P.steel, .48)); add('pipe', rgba(P.teal, .48));
   add('pot', rgba(P.clay, .72)); add('soil', rgba(WOODS.walnut.base, .27));
-  add('leaf', rgba(P.sage, .38)); add('leafLight', rgba(P.mint, .52));
+  // Preserve the originals' clear olive foliage rather than grey mint leaves.
+  add('leaf', [.23074, .31399, .10946, 1]); add('leafLight', [.28315, .36625, .18116, 1]);
   add('curtain', rgba(B ? P.lilac : P.peach)); add('cream', rgba(P.cream)); add('lamp', rgba(P.butter));
   add('gold', rgba(P.butter, .84)); add('orange', rgba(P.clay, .9)); add('coral', rgba(P.peach, .87));
   add('sky', rgba(P.sky, .8)); add('sand', rgba(P.sand, .8));
@@ -342,6 +385,7 @@ export async function makeShop(row, kind = 0) {
   entrance(M, f, row, kind); rearDoor(M, f); utilities(M, f);
   bench(M, f.wx[1], f.front + .43, Math.min(1.05, f.ww * .8));
   for (let i = 0; i < 3; i++) plant(M, f.wx[0] - .48 + i * .36, f.front + .58, [1, .86, 1.04][i]);
+  finishing(M, f, kind);
 
   const bounds = allParts().filter(p => !p.decal).map(p => p.box);
   const min = [0, 1, 2].map(k => Math.min(...bounds.map(b => b.min[k])));
