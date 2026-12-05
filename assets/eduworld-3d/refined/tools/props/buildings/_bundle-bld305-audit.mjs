@@ -75,6 +75,9 @@ for (const [id, short, library, name, width, depth, height] of rows) {
           const low = [0, 1, 2].map(k => Math.min(...indices.map(i => positions[i][k])));
           const high = [0, 1, 2].map(k => Math.max(...indices.map(i => positions[i][k])));
           console.log(`  ${indices.length}p c[${f(colors[indices[0]])}] [${f(low)}] [${f(high)}]`);
+          if (process.argv.includes('--vertices') && (low[1] > 2.7 || (primitive.material === 2 && low[1] > 1))) {
+            console.log(`    ${[...new Set(indices.map(i => f(positions[i])))].join(' | ')}`);
+          }
         }
       }
     }
