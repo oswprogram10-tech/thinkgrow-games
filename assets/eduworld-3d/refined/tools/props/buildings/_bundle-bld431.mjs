@@ -26,7 +26,7 @@ function roof(M, b) {
   box(M.roof, x, top + .065, z, w + .4, .13, d + .4);
   // The four rails butt together, avoiding coplanar overlaps at roof corners.
   for (const s of [-1, 1]) {
-    roundedBox(M.parapet, x + s * (w / 2 + .2), top + .14, z, .1, .28, d + .5, .012, { seg: 1, res: 10 });
+    box(M.parapet, x + s * (w / 2 + .2), top + .14, z, .1, .28, d + .5);
     roundedBox(M.parapet, x, top + .14, z + s * (d / 2 + .2), w + .3, .28, .1, .012, { seg: 1, res: 10 });
   }
 }
@@ -35,9 +35,14 @@ function window(M, x, y, z, facing, life = 0) {
   local(x, y, z, facing, () => {
     // Original outer dimensions .31 x .49; the original .20 x .38 dark pane
     // remains flat glass. Fine curtains and a ceramic silhouette sit within it.
-    for (const s of [-1, 1]) {
-      box(M.frame, s * .1275, .005, .030, .055, .49, .055);
-      box(M.frame, 0, .005 + s * .2175, .030, .20, .055, .055);
+    const outer = [[-.155, -.24], [.155, -.24], [.155, .25], [-.155, .25]];
+    const inner = [[-.10, -.19], [.10, -.19], [.10, .19], [-.10, .19]];
+    const at = (p, z) => [...p, z];
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      face(M.frame, [at(outer[i], .0575), at(outer[j], .0575), at(inner[j], .0575), at(inner[i], .0575)]);
+      face(M.frame, [at(outer[i], .0575), at(outer[i], 0), at(outer[j], 0), at(outer[j], .0575)]);
+      face(M.frame, [at(inner[i], .0575), at(inner[j], .0575), at(inner[j], 0), at(inner[i], 0)]);
     }
     box(M.glass, 0, 0, .070, .20, .38, .025);
     box(M.frame, 0, -.257, .065, .34, .035, .12);
@@ -100,8 +105,9 @@ function entry(M, x, bottom, wallZ, doorFront, width = .72, height = 1.4) {
 
 function steps(M, x, edge, bottom = 0) {
   box(M.stone, x, bottom + .04, edge - .14, .9, .08, .28);
-  box(M.trim, x, bottom + .10, edge - .22, .86, .08, .20);
-  box(M.iron, x, bottom + .145, edge - .22, .58, .01, .13);
+  box(M.trim, x, bottom + .10, edge - .20, .86, .08, .28);
+  box(M.trim, x, bottom + .16, edge - .10, .80, .04, .18);
+  box(M.iron, x, bottom + .185, edge - .10, .58, .01, .13);
 }
 
 function lamp(M, x, y, wallZ) {
@@ -123,7 +129,7 @@ function vigas(M, b) {
   for (let i = 0; i < 8; i++) {
     const x = b.x - 1.5 + i * .4, z = b.z + b.d / 2 + .075;
     tube(M.woodDark, x, 1.88, z, .055, .45, 'z', 6);
-    box(M.endGrain, x, 1.88, z + .228, .045, .012, .006);
+    decal(M.endGrain, x, 1.88, z + .228, .045, .012, '+z');
   }
 }
 
@@ -161,6 +167,18 @@ function plant(M, x, z, size = 1, bottom = 0, flowers = false) {
   if (flowers) for (const s of [-1, 1]) foliage(M.blossom, x + s * .075 * size, bottom + .49 * size, z + .035 * size, .04 * size, .04 * size, .035 * size);
 }
 
+function herbBox(M, x, y, z, facing = '+z') {
+  local(x, y, z, facing, () => {
+    for (const s of [-1, 1]) box(M.iron, s * .13, -.13, .07, .025, .10, .14);
+    box(M.pot, 0, -.10, .14, .40, .13, .17);
+    box(M.trim, 0, -.025, .14, .43, .025, .19);
+    for (const s of [-1, 1]) {
+      foliage(M.leaf, s * .105, .02, .15, .09, .07, .07);
+      foliage(M.blossom, s * .105 + .025, .085, .15, .032, .032, .028);
+    }
+  });
+}
+
 function ladder(M, x, front, edge) {
   const bottom = .10, top = 2.60, bz = edge - .055, tz = front + .285;
   const angle = Math.atan2(tz - bz, top - bottom) * 180 / Math.PI;
@@ -181,13 +199,9 @@ function ladder(M, x, front, edge) {
 
 function utilities(M, b, kind, index = 0) {
   const back = b.z - b.d / 2, roofY = b.top + .13;
-  // A low vent cap stays below the existing parapet, never extending the height.
-  const vx = b.x + b.w * .24, vz = b.z - b.d * .25;
-  tube(M.pipe, vx, roofY + .035, vz, .065, .07);
-  tube(M.utility, vx, roofY + .085, vz, .095, .03);
   if (index) return;
   const ax = b.x, ay = 1.43, az = back - .105;
-  for (const s of [-1, 1]) box(M.iron, ax + s * .23, ay - .235, back - .09, .035, .035, .18);
+  for (const s of [-1, 1]) box(M.iron, ax + s * .23, ay - .2225, back - .09, .035, .035, .18);
   roundedBox(M.utility, ax, ay, az, .61, .41, .18, .018, { seg: 1, res: 10 });
   tube(M.iron, ax - .11, ay, az - .098, .137, .012, 'z', 12);
   tube(M.utility, ax - .11, ay, az - .108, .042, .014, 'z');
@@ -232,12 +246,14 @@ function courtyard(M, row, f) {
   for (const zz of [1.95, 1.22, .49, -.24]) box(M.stone, 0, .083, zz, .48, .026, .42);
   const backDoorWall = -1.1;
   entry(M, 0, .15, backDoorWall, -.945);
-  steps(M, 0, -.65, .07);
+  box(M.trim, 0, .11, -.80, .9, .08, .30);
   nameplate(M, 0, 1.85, backDoorWall, f.kind, 1.20);
   lamp(M, .63, 1.71, backDoorWall);
   mailbox(M, -.64, backDoorWall, f.kind);
   nameplate(M, -2.3, 1.67, 2.5, f.kind, 1.18);
   awning(M, -1.6, 1.34, 1.672, .48, '+x');
+  herbBox(M, -1.6, .67, 1.672, '+x');
+  herbBox(M, 1.6, .67, 1.672, '-x');
   bench(M, 1.29, .74, .07, '-x', .94);
   plant(M, -.98, -.45, 1.08, .07, true);
   plant(M, 1.05, 2.12, .88, .07, true);
@@ -267,7 +283,7 @@ export default async function make(row) {
   const solids = [];
   if (kind === 3) box(M.roof, 0, .035, 0, 6, .07, 5);
   for (const [index, b] of f.blocks.entries()) {
-    const baseH = kind === 3 ? .16 : .16, baseBottom = b.bottom > .2 ? b.bottom - .16 : kind === 3 ? 0 : .02;
+    const baseH = .16, baseBottom = b.bottom > .2 ? b.bottom - .16 : kind === 3 ? 0 : .02;
     box(M.stone, b.x, baseBottom + baseH / 2, b.z, b.w + .15, baseH, b.d + .15);
     solids.push(box(M.wall, b.x, b.bottom + b.height / 2, b.z, b.w, b.height, b.d));
     roof(M, b);
@@ -280,18 +296,19 @@ export default async function make(row) {
     const b = f.blocks[0], front = b.z + b.d / 2, edge = row.entrance.z - .1, doorFront = edge - .045;
     solids.push(...entry(M, row.entrance.x, .18, front, doorFront));
     steps(M, row.entrance.x, edge);
-    nameplate(M, row.entrance.x, 1.76, doorFront - .05, kind, 1.23);
+    for (const s of [-1, 1]) box(M.iron, row.entrance.x + s * .36, 1.715, doorFront - .034, .025, .09, .05);
+    nameplate(M, row.entrance.x, 1.81, doorFront - .05, kind, 1.23);
     mailbox(M, kind === 4 ? -.83 : -.30, front, kind);
     lamp(M, row.entrance.x + .61, 1.72, front);
     vigas(M, b);
     awning(M, b.x - b.w * .28, 1.34, front);
+    herbBox(M, b.x - b.w * .28, .70, front);
     bench(M, kind === 4 ? -1.52 : -.97, edge - .145);
     plant(M, kind === 4 ? 2.77 : kind === 2 ? -1.56 : 1.51, edge - .15, .84, 0, true);
     if (kind === 2) {
       const upper = f.blocks[1];
       entry(M, upper.x, upper.bottom, upper.z + upper.d / 2, .435, .72, 1.2375);
       ladder(M, 1.6, front, edge);
-      tank(M, 1.40, -.65, 2.21);
       plant(M, -.98, 1.03, .72, 2.21, true);
     }
     if (kind === 4) {
@@ -299,7 +316,6 @@ export default async function make(row) {
       steps(M, 1.9, 2.07);
       entry(M, -2.1, .18, .18, .335, .54);
       ladder(M, 1.1, front, edge);
-      tank(M, -.38, -.54, 2.21);
       plant(M, -.24, .83, .74, 2.21, true);
     }
   }
@@ -312,5 +328,5 @@ export default async function make(row) {
     for (let i = 0; i < p.positions.length; i++) p.positions[i] *= scale[i % 3];
     for (const key of ['min', 'max']) p.box[key] = p.box[key].map((v, k) => v * scale[k]);
   }
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

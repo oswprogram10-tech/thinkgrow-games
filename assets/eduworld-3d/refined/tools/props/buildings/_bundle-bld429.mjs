@@ -54,7 +54,8 @@ function form(row, kind) {
   }
   if (kind === 5) blocks = [block(0, -.26, 5.5, 5, 9), block(-.55, -.71, 4.4, 4.1, 4, 15.01, 0, 3, 2),
     block(-.9, -.91, 3.6, 3.5, 2, 21.61, 0, 3, 2)];
-  const front = kind === 4 ? blocks[0].z + blocks[0].w / 2 : blocks[0].z + blocks[0].d / 2;
+  const front = kind === 4 ? blocks[0].z + blocks[0].w / 2 :
+    kind === 2 ? Math.max(...blocks.map(b => b.z + b.d / 2)) : blocks[0].z + blocks[0].d / 2;
   return { blocks, front, top: Math.max(...blocks.map(b => b.top)), kind };
 }
 
@@ -86,13 +87,18 @@ function structure(M, row, f) {
   // The landmark's original cream rooftop machinery box, at its original height
   // and position. Its short support now joins it to the existing slate slab.
   const roofZ = f.kind === 3 ? row.entrance.z - 4.04 : f.kind === 4 ? f.blocks[0].z : -.26;
-  box(M.trim, 0, row.h - .35, roofZ, 1.2, .70, 1.3);
+  box(M.trim, 0, row.h - .3675, roofZ, 1.2, .665, 1.3);
   const roofTop = f.top + (f.kind === 4 ? .14 : .13), support = row.h - .70 - roofTop;
   box(M.wall, 0, roofTop + support / 2, roofZ, .94, support, 1.04);
-  for (const s of [-1, 1]) {
-    relief(M.roof, s * .602, row.h - .38, roofZ, .012, .29, .62);
-  }
-  for (let i = 0; i < 4; i++) box(M.steel, .61, row.h - .49 + i * .073, roofZ, .014, .022, .54);
+  for (const s of [-1, 1]) local(s * .60, row.h - .38, roofZ, s * 90, () => {
+    relief(M.roof, 0, 0, .004, .62, .29, .008);
+    for (let i = 0; i < 4; i++) box(M.steel, 0, -.11 + i * .073, .014, .54, .022, .012);
+  });
+  // A narrow access hatch and top cap refine the original full-size equipment
+  // block without adding height or replacing it with a differently shaped tank.
+  relief(M.accent, 0, row.h - .36, roofZ + .654, .40, .47, .012);
+  box(M.brass, .12, row.h - .40, roofZ + .667, .02, .09, .016);
+  box(M.trim, 0, row.h - .0175, roofZ, 1.20, .035, 1.30);
   relief(M.steel, 0, row.h - .72, roofZ + .53, .59, .018, .035);
 }
 
@@ -196,28 +202,106 @@ function aircon(M, x, y, z, angle) {
   });
 }
 
+function serviceFace(f) {
+  if (f.kind === 4) {
+    const b = f.blocks[0];
+    return { x: 0, z: b.z - b.d / 2, angle: 180, width: b.d * Math.tan(Math.PI / 8), top: b.top };
+  }
+  const boundary = envelope(f.kind === 5 ? [f.blocks[0]] : f.blocks);
+  const candidates = boundary.map((a, i) => {
+    const b = boundary[(i + 1) % boundary.length], dx = b[0] - a[0], dz = b[1] - a[1], width = Math.hypot(dx, dz);
+    return { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2,
+      angle: Math.atan2(dz / width, -dx / width) * 180 / Math.PI, width, nz: -dx / width, top: f.blocks[0].top };
+  }).filter(e => e.width > 1.5 && e.nz < -.25).sort((a, b) => a.z - b.z || b.width - a.width);
+  return candidates[0];
+}
+
+function windowGarden(M, x, y, z, width = .61) {
+  for (const s of [-1, 1]) box(M.iron, x + s * width * .31, y - .035, z + .07, .026, .13, .14);
+  box(M.pot, x, y, z + .12, width, .14, .15);
+  box(M.iron, x, y + .074, z + .12, width - .045, .008, .10);
+  for (let i = 0; i < 3; i++) {
+    leaf(i % 2 ? M.leafLight : M.leaf, x - width * .31 + i * width * .31, y + .15, z + .12, .12, .105, .075);
+    if (i !== 1) leaf(M.flower, x - width * .31 + i * width * .31, y + .25, z + .12, .045, .035, .035);
+  }
+}
+
+function windowAwning(M, x, y, wall) {
+  // A shallow canvas hood fits under the original sill projection; no added
+  // balcony changes the narrow tower footprint or hides the original glazing.
+  const slab = box(M.accent, x, y, wall + .075, .91, .032, .17);
+  transform(slab, { rotX: 12, about: [x, y, wall + .075] });
+  for (const dx of [-.30, 0, .30]) {
+    const stripe = box(M.curtain, x + dx, y + .019, wall + .075, .09, .004, .168);
+    transform(stripe, { rotX: 12, about: [x, y, wall + .075] });
+  }
+  for (const s of [-1, 1]) box(M.iron, x + s * .32, y - .062, wall + .0425, .024, .13, .085);
+  box(M.accent, x, y - .026, wall + .155, .91, .045, .022);
+}
+
 function details(M, row, f) {
   const b = f.blocks[0], narrow = f.kind === 2 || f.kind === 3, wall = f.front;
-  plant(M, -.99, wall + .36, .86);
-  if (!narrow) bench(M, 1.58, wall, .95);
+  if (f.kind === 4) {
+    const center = b.w / 2 * (1 + Math.tan(Math.PI / 8)) / 2;
+    local(center, 0, b.z + center, 45, () => bench(M, 0, 0, .95));
+    local(-center, 0, b.z + center, -45, () => {
+      plant(M, -.47, .22, .72);
+      for (let i = 0; i < 2; i++) {
+        const x = .03 + i * .30;
+        box(i ? M.blue : M.accent, x, .215, .18, .26, .43, .26);
+        box(M.iron, x, .45, .18, .28, .04, .28);
+        atlas(M.labels, [i * 128, 104, 128, 24], x, .25, .316, .23, .065);
+      }
+    });
+  } else plant(M, -.99, wall + .36, .86);
+  if (!narrow && f.kind !== 4) bench(M, 1.58, wall, .95);
   else if (f.kind === 2) bench(M, 2.32, b.z + b.d / 2, 1.02);
-  else local(1.45, 0, 1.68, 90, () => bench(M, 0, 0, .88));
-  for (let i = 0; i < 2; i++) {
+  else if (f.kind === 3) local(1.45, 0, 1.68, 90, () => bench(M, 0, 0, .88));
+  for (let i = 0; i < (f.kind === 4 ? 0 : 2); i++) {
     const x = narrow ? .99 + i * .31 : -1.72 - i * .31, z = wall + .21;
     box(i ? M.blue : M.accent, x, .215, z, .26, .43, .26);
     box(M.iron, x, .45, z, .28, .04, .28);
     atlas(M.labels, [i * 128, 104, 128, 24], x, .25, z + .136, .23, .065);
   }
-  // The rear and side services fit inside the original 18-20 cm sill margins.
-  const back = b.polygon ? b.z - b.d / 2 : b.z - b.d / 2;
-  for (const s of [-1, 1]) {
-    const x = s * (f.kind === 4 ? .90 : b.w / 2 - .18), z = back - .065;
-    tube(M.pipe, x, (b.top + .20) / 2, z, .026, b.top - .20);
-    for (let y = .4; y < b.top; y += 3.3) box(M.steel, x, y, back - .0325, .065, .028, .065);
-    tube(M.pipe, x, b.top - .05, back - .10, .026, .20, 'z');
-  }
-  const serviceX = f.kind === 4 ? 1.07 : b.w / 2 - .31;
-  for (const level of [0, 3, 6]) aircon(M, serviceX, 1.72 + level * 1.65, back, 180);
+  // Service parts follow an exposed edge of the actual union, including the
+  // rotated rear Y wing. Every condenser/bracket/pipe meets a solid outer wall.
+  const service = serviceFace(f);
+  local(service.x, 0, service.z, service.angle, () => {
+    for (const s of [-1, 1]) {
+      const x = s * (service.width / 2 - .13);
+      tube(M.pipe, x, (service.top + .20) / 2, .065, .026, service.top - .20);
+      for (let y = .4; y < service.top; y += 3.3) box(M.steel, x, y, .0325, .065, .028, .065);
+      const outlet = f.kind === 3 ? .12 : .156;
+      tube(M.pipe, x, service.top - .05, outlet / 2, .026, outlet, 'z');
+    }
+    for (const level of [0, 3, 6]) aircon(M, 0, 1.72 + level * 1.65, 0, 0);
+    // Small rail, two towels and their clips remain within the sill margin.
+    for (const s of [-1, 1]) box(M.iron, s * .24, 2.19, .065, .025, .035, .13);
+    box(M.steel, 0, 2.19, .12, .60, .025, .025);
+    for (const s of [-1, 1]) {
+      box(s < 0 ? M.linen : M.curtain, s * .14, 2.06, .141, .21, .24, .016);
+      box(s < 0 ? M.linen : M.curtain, s * .14, 2.178, .12, .21, .025, .056);
+      for (const dx of [-.055, .055]) box(M.wood, s * .14 + dx, 2.19, .125, .015, .035, .05);
+    }
+  });
+  const gardenXs = f.kind === 4 ? [-.45463, .45463] : narrow ? [] : [-b.w * .30, b.w * .30];
+  for (const x of gardenXs) windowGarden(M, x, 2.13, wall, f.kind === 4 ? .53 : .61);
+  if (narrow) {
+    if (f.kind === 2) for (const s of [-1, 1]) windowGarden(M, s * 2.133333, 2.13, b.z + b.d / 2);
+    else local(1.45, 0, 1.67702, 90, () => windowGarden(M, 0, 2.13, 0));
+  } else windowAwning(M, b.w * .30, 3.235, wall);
+  // The number sits in the clear spandrel, between the belt and the next sill.
+  local(0, 0, wall, 0, () => {
+    box(M.accent, .68, 5.36, .025, .23, .27, .05);
+    atlas(M.labels, [(f.kind - 1) * 48, 0, 48, 64], .68, 5.36, .055, .19, .25);
+  });
+  // A roofed notice board uses the otherwise blank wall beside the entrance.
+  const noticeX = f.kind === 4 ? -.83 : narrow ? .99 : -.80;
+  local(noticeX, .54, wall, 0, () => {
+    box(M.accent, 0, 0, .026, .38, .28, .052);
+    atlas(M.labels, [124, 137, 128, 86], 0, 0, .056, .34, .23);
+    box(M.steel, 0, .163, .058, .43, .026, .116);
+  });
   // A low roof vent is separate from the original full-height cream block.
   const roofY = f.top + .13, roofBlock = f.blocks.at(-1);
   box(M.iron, roofBlock.x - .70, roofY + .055, roofBlock.z + .80, .54, .11, .45);

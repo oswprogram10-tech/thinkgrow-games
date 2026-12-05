@@ -35,7 +35,7 @@ function wallBox(m, x, y, z, w, h, d) {
 function foliage(m, x, y, z, w, h, d) {
   const v = [[0, h / 2, 0], [0, -h / 2, 0], [-w / 2, 0, 0], [0, 0, d / 2], [w / 2, 0, 0], [0, 0, -d / 2]];
   const positions = [], normals = [], uvs = [], indices = [];
-  for (const [a, b, c] of [[0, 3, 2], [0, 4, 3], [0, 5, 4], [0, 2, 5], [1, 2, 3], [1, 3, 4], [1, 4, 5], [1, 5, 2]]) {
+  for (const [a, b, c] of [[0, 2, 3], [0, 3, 4], [0, 4, 5], [0, 5, 2], [1, 3, 2], [1, 4, 3], [1, 5, 4], [1, 2, 5]]) {
     const A = v[a], B = v[b], C = v[c], ab = B.map((q, k) => q - A[k]), ac = C.map((q, k) => q - A[k]);
     const n = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]], l = Math.hypot(...n);
     for (const p of [A, B, C]) { indices.push(indices.length); positions.push(x + p[0], y + p[1], z + p[2]); normals.push(...n.map(q => q / l)); uvs.push(0, 0); }
@@ -206,6 +206,17 @@ function rail(M, x, y, z, w, axis = 'x', height = .45) {
   for (const h of [.20, height]) box(M.pipe, x, y + h, z, axis === 'x' ? w : post, post, axis === 'z' ? w : post);
 }
 
+function laundry(M, x, y, z, angle = 0) {
+  local(x, y, z, angle, () => {
+    for (const s of [-1, 1]) box(M.iron, s * .41, .27, 0, .025, .54, .025);
+    box(M.steel, 0, .54, 0, .85, .025, .025);
+    for (const s of [-1, 1]) {
+      box(s < 0 ? M.linen : M.cloth, s * .19, .395, .008, .24, .28, .012);
+      for (const dx of [-.07, .07]) decal(M.brass, s * .19 + dx, .535, .019, .018, .044, '+z');
+    }
+  });
+}
+
 function terraceDetails(M, f, kind, row) {
   for (let i = 0; i < f.blocks.length; i++) {
     const b = f.blocks[i], next = f.blocks[i + 1];
@@ -228,6 +239,11 @@ function terraceDetails(M, f, kind, row) {
       const gardenZ = next ? (b.front + next.front) / 2 : b.front - .23;
       box(M.trim, b.x, b.roofY + .065, gardenZ, b.w - .40, .13, next ? .57 : .43);
       box(M.garden, b.x, b.roofY + .138, gardenZ, b.w - .48, .016, next ? .49 : .35);
+      for (let j = 0; j < 3; j++) {
+        const x = b.x + (j - 1) * (b.w - 1) * .23;
+        foliage(j % 2 ? M.leafLight : M.leaf, x, b.roofY + .231, gardenZ, .32, .18, .25);
+        if (j !== 1) foliage(M.flower, x, b.roofY + .327, gardenZ + .02, .065, .05, .055);
+      }
       for (const s of [-1, 1]) {
         const x = b.x + s * (b.w / 2 - .34);
         const postH = next ? .43 : row.h - .07 - b.roofY;
@@ -244,11 +260,17 @@ function terraceDetails(M, f, kind, row) {
     }
     // Low, wide rooftop vents remain below the original roof parapets.
     if (i === f.blocks.length - 1 || kind === 3) {
-      box(M.steel, b.x + b.w * .21, b.roofY + .055, b.z - .52, .48, .11, .35);
-      box(M.slate, b.x + b.w * .21, b.roofY + .115, b.z - .52, .54, .025, .41);
-      for (let j = 0; j < 3; j++) box(M.iron, b.x + b.w * .21 - .15 + j * .15, b.roofY + .131, b.z - .52, .020, .008, .28);
+      const ventX = kind === 3 && next ? b.x - .75 : b.x + b.w * .21;
+      box(M.steel, ventX, b.roofY + .055, b.z - .52, .48, .11, .35);
+      box(M.slate, ventX, b.roofY + .115, b.z - .52, .54, .025, .41);
+      for (let j = 0; j < 3; j++) box(M.iron, ventX - .15 + j * .15, b.roofY + .131, b.z - .52, .020, .008, .28);
     }
   }
+  const first = f.blocks[0];
+  if (kind === 1) laundry(M, first.w * .14, first.roofY, first.front - .34);
+  if (kind === 2) laundry(M, first.w / 2 - .18, first.roofY, first.z - .65, 90);
+  if (kind === 3) laundry(M, first.x - .79, first.roofY, first.z - .55, 90);
+  if (kind === 4) laundry(M, first.w * .10, first.roofY, first.front - .45);
 }
 
 function aircon(M, x, y, z, angle) {
@@ -269,7 +291,7 @@ function services(M, f, kind) {
     const b = f.blocks[i];
     if (kind === 3 && i !== 0 && i !== 3) continue;
     const x = b.x + b.w / 2 - .13, z = b.back - .065;
-    tube(M.pipe, x, b.base + b.h / 2, z, .026, b.h);
+    tube(M.pipe, x, b.base + (b.h + .06) / 2, z, .026, b.h + .06);
     tube(M.pipe, x, b.top + .06, b.back - .10, .026, .18, 'z');
     for (const y of [b.base + .19, b.top - .17]) box(M.steel, x, y, b.back - .035, .075, .025, .09);
     if (i === 0 || i === f.blocks.length - 1) aircon(M, b.x + (kind === 3 && i === 0 ? -1 : 1) * b.w / 2, b.base + .29, b.z - .22, kind === 3 && i === 0 ? -90 : 90);
@@ -305,11 +327,25 @@ function rack(M, x, z) {
 
 function street(M, f, kind) {
   const b = kind === 3 ? f.blocks[3] : f.blocks[0];
-  bench(M, kind === 3 ? 2.25 : b.w * .32, b.front + .34, kind === 3 ? .85 : 1.0);
+  bench(M, kind === 3 ? 2.55 : b.w * .32, b.front + .34, kind === 3 ? .85 : 1.0);
   const binsBlock = kind === 3 ? f.blocks[1] : b;
   bins(M, kind === 3 ? -.60 : -b.w * .42, binsBlock.front);
   rack(M, kind === 3 ? .75 : -b.w * .24, (kind === 3 ? f.blocks[2] : b).front + .35);
   planter(M, kind === 3 ? 3.19 : b.w * .45, 0, b.front + .23, .43, .31);
+}
+
+function windowAwning(M, f, kind) {
+  const b = kind === 3 ? f.blocks[3] : f.blocks[0];
+  const n = Math.max(2, Math.floor((b.w + .00001) / 1.20));
+  const x = b.x - b.w / 2 + n * b.w / (n + 1);
+  local(x, 1.55, b.front, 0, () => {
+    const start = allParts().length;
+    box(M.accent, 0, 0, .125, .85, .035, .25);
+    for (const sx of [-.23, .23]) decal(M.linen, sx, .021, .125, .11, .245, 'up');
+    for (const part of allParts().slice(start)) transform(part, { rotX: 10, about: [0, 0, .125] });
+    box(M.accent, 0, -.070, .247, .85, .08, .025);
+    box(M.iron, 0, -.055, .085, .025, .07, .17);
+  });
 }
 
 export default async function make(row) {
@@ -322,5 +358,6 @@ export default async function make(row) {
   terraceDetails(M, f, kind, row);
   services(M, f, kind);
   street(M, f, kind);
-  return { materials, textures: await apartmentTextures() };
+  windowAwning(M, f, kind);
+  return { materials, textures: await apartmentTextures(), bake: { strength: .15 } };
 }
