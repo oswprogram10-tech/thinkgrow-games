@@ -156,6 +156,13 @@ function canopy(M,f,row,B) {
     box(M.dark,f.cx+dx,2.355,front-1.12,.55,.06,.17);
     box(M.lamp,f.cx+dx,2.317,front-1.12,.48,.016,.12);
   }
+  for (let i=0;i<2;i++) {
+    const xx=f.cx+(i?1:-1)*f.bw*.375, zz=front-.63;
+    for (const s of [-1,1]) box(M.brass,xx+s*.09,2.30,zz,.018,.17,.018);
+    box(M.accent,xx,2.10,zz,.31,.33,.045);
+    atlas(M.labels,xx,2.10,zz+.03,.25,.29,[80+i*24,64,24,32]);
+    atlas(M.labels,xx,2.10,zz-.03,.25,.29,[80+i*24,64,24,32],'-z');
+  }
   // Standing board carried by two short feet, just above the canopy fascia.
   for (const s of [-1,1]) box(M.brass,f.cx+s*1.18,2.59,front-.12,.045,.17,.045);
   box(M.accent,f.cx,2.88,front-.095,3.65,.55,.075);
@@ -182,7 +189,11 @@ function entrance(M,f,row) {
   box(M.plinth,x,.045,z-.04,1.25,.09,.23);
   box(M.trim,x,.118,z-.07,1.12,.056,.22);
   box(M.dark,x,.151,z-.03,.77,.012,.14);
+  for(let i=-3;i<=3;i++) box(M.brass,x+i*.085,.160,z-.03,.035,.006,.035);
   atlas(M.labels,x,1.80,z+.039,.38,.095,[128,64,128,32]);
+  box(M.dark,x,2.35,z-.35,.028,.08,.028);
+  cylinder(M.accent,x,2.28,z-.35,.13,.06,{seg:10,res:20});
+  box(M.lamp,x,2.23,z-.35,.15,.05,.15);
   // Existing wall opening and original door behind the vestibule remain visible.
   box(M.door,x,1.065,f.front+.091,.95,1.77,.06);
   for (const s of [-1,1]) box(M.trim,x+s*.535,1.065,f.front+.08,.065,1.77,.08);
@@ -206,7 +217,7 @@ function bench(M,x,z,w=1.2) {
     box(M.dark,x+s*w*.35,.2,z,.065,.4,.34);
     box(M.dark,x+s*w*.35,.55,z-.15,.045,.42,.045);
   }
-  for(let i=0;i<3;i++) box(M.wood,x,.43,z-.12+i*.12,w,.055,.095);
+  for(let i=0;i<3;i++) box(M.wood,x,.425,z-.12+i*.12,w,.055,.095);
   for(let i=0;i<2;i++) box(M.wood,x,.63+i*.11,z-.17,w,.08,.045);
 }
 
@@ -241,7 +252,7 @@ function rearDetails(M,f,row,B) {
   box(M.dark,x+.63,1.83,z-.065,.16,.24,.13);
   box(M.lamp,x+.63,1.83,z-.141,.11,.16,.025);
   const acx=f.cx+f.bw*.31, acy=B?2.25:2.04;
-  for(const s of [-1,1]) box(M.dark,acx+s*.27,acy-.28,z-.12,.045,.045,.24);
+  for(const s of [-1,1]) box(M.dark,acx+s*.27,acy-.265,z-.12,.045,.04,.24);
   roundedBox(M.trim,acx,acy,z-.135,.78,.49,.22,.025,{seg:1,res:20});
   cylinder(M.dark,acx-.13,acy,z-.252,.17,.014,{axis:'z',seg:12,res:20});
   cylinder(M.steel,acx-.13,acy,z-.264,.058,.012,{axis:'z',seg:8,res:20});
@@ -273,13 +284,13 @@ function street(M,f,row,B,kind) {
   const x=f.cx-f.bw*.16;
   if(kind==='border') {
     // Grounded baggage trolley with a pair of clearly separate suitcases.
-    box(M.steel,x,.20,z,.65,.055,.42);
-    for(const s of [-1,1]) cylinder(M.dark,x+s*.25,.11,z,.08,.055,{axis:'x',seg:8,res:20});
+    box(M.steel,x,.1875,z,.65,.055,.42);
+    for(const s of [-1,1]) cylinder(M.dark,x+s*.25,.08,z,.08,.055,{axis:'x',seg:8,res:20});
     for(const s of [-1,1]) box(M.steel,x+s*.28,.52,z-.2,.025,.65,.025);
     box(M.steel,x,.85,z-.2,.58,.025,.025);
     for(let i=0;i<2;i++) {
-      box(i?M.accent:M.post,x-.16+i*.31,.46,z,.25,.45+i*.08,.3);
-      box(M.brass,x-.16+i*.31,.70+i*.04,z,.12,.035,.04);
+      box(i?M.accent:M.post,x-.16+i*.31,.44+i*.04,z,.25,.45+i*.08,.3);
+      box(M.brass,x-.16+i*.31,.68+i*.08,z,.12,.035,.04);
     }
     atlas(M.labels,x,.35,z+.16,.44,.10,[85,224,85,32]);
   } else {

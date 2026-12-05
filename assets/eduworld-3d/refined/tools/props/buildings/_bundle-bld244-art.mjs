@@ -18,7 +18,7 @@ export async function stationTextures() {
     <rect x="128" width="128" height="32" fill="#794437"/>${text(160,23,'12-1',20)}${text(224,23,'12-2',20)}
     <rect y="32" width="128" height="32" fill="#254c45"/>${text(64,54,'출입국 · 세관',16)}
     <rect x="128" y="32" width="128" height="32" fill="#794437"/>${text(192,54,'상점 · 환승',16)}
-    <rect y="64" width="128" height="32" fill="#254c45"/>${text(64,86,'승차권',20)}
+    <rect y="64" width="128" height="32" fill="#254c45"/>${text(40,86,'승차권',19)}${text(92,88,'1',25)}${text(116,88,'2',25)}
     <rect x="128" y="64" width="128" height="32" fill="#254c45"/>${text(192,86,'출입문',20)}
     <rect y="96" width="128" height="96" fill="#193c43"/>${text(64,115,'열차 시간표',15)}
     <g stroke="#b8d2c2" stroke-width="2"><path d="M12 126H116M12 146H116M12 166H116"/></g>
