@@ -1,2 +1,1 @@
-import { make } from './_bundle-bld232.mjs';
-export default async function build(row) { return make(row, 'drive'); }
+export { default } from './bld-cct-c06-11-a-v1.mjs';

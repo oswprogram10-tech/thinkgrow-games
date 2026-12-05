@@ -25,6 +25,41 @@ export function accessor(asset, index) {
   return out;
 }
 
+export function originalParts(asset) {
+  const parts = [];
+  for (const mesh of asset.json.meshes) for (const p of mesh.primitives) {
+    const P = accessor(asset, p.attributes.POSITION), N = accessor(asset, p.attributes.NORMAL);
+    const C = accessor(asset, p.attributes.COLOR_0), I = accessor(asset, p.indices);
+    const ca = asset.json.accessors[p.attributes.COLOR_0];
+    const divisor = ca.normalized ? ({ 5121: 255, 5123: 65535 }[ca.componentType] || 1) : 1;
+    const parents = P.map((_, i) => i).filter(i => i % 3 === 0).map(i => i / 3);
+    const root = i => parents[i] === i ? i : (parents[i] = root(parents[i]));
+    const join = (a, b) => { parents[root(b)] = root(a); };
+    const at = new Map();
+    for (let i = 0; i < P.length / 3; i++) {
+      const key = P.slice(i * 3, i * 3 + 3).map(n => n.toFixed(5)).join(',');
+      if (at.has(key)) join(at.get(key), i); else at.set(key, i);
+    }
+    for (let i = 0; i < I.length; i += 3) { join(I[i], I[i + 1]); join(I[i], I[i + 2]); }
+    const groups = new Map();
+    for (let i = 0; i < P.length / 3; i++) { const r = root(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); }
+    const stride = ca.type === 'VEC4' ? 4 : 3;
+    for (const indices of groups.values()) {
+      const remap = new Map(indices.map((n, i) => [n, i]));
+      const positions = indices.flatMap(i => P.slice(i * 3, i * 3 + 3));
+      const colors = indices.flatMap(i => C.slice(i * stride, i * stride + 3).map(n => n / divisor));
+      const color = colors.slice(0, 3);
+      const min = [0, 1, 2].map(k => Math.min(...indices.map(i => P[i * 3 + k])));
+      const max = [0, 1, 2].map(k => Math.max(...indices.map(i => P[i * 3 + k])));
+      const triangles = [];
+      for (let i = 0; i < I.length; i += 3) if (remap.has(I[i])) triangles.push(remap.get(I[i]), remap.get(I[i + 1]), remap.get(I[i + 2]));
+      parts.push({ sourceMaterial: p.material, positions, normals: indices.flatMap(i => N.slice(i * 3, i * 3 + 3)),
+        indices: triangles, colors, color, box: { min, max } });
+    }
+  }
+  return parts;
+}
+
 function summary(file, detailed) {
   const a = glb(file), j = a.json;
   let points = 0;
@@ -50,6 +85,15 @@ function summary(file, detailed) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--parts')) {
+    for (const s of shorts) {
+      const a = glb(path.join(originalDir, `${s}.glb`));
+      console.log(s);
+      for (const [i, p] of originalParts(a).entries()) console.log(JSON.stringify({ i, m: p.sourceMaterial, n: p.positions.length / 3,
+        color: p.color.map(n => +n.toFixed(4)), min: p.box.min.map(n => +n.toFixed(5)), max: p.box.max.map(n => +n.toFixed(5)) }));
+    }
+    process.exit(0);
+  }
   const detailed = process.argv.includes('--originals');
   console.log(JSON.stringify(shorts.map(s => summary(path.join(detailed ? originalDir : refinedDir, `${detailed ? '' : 'ew3d-'}${s}.glb`), detailed)), null, 2));
 }

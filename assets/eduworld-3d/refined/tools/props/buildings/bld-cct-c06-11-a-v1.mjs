@@ -1,2 +1,5 @@
-import { make } from './_bundle-bld232.mjs';
-export default async function build(row) { return make(row, 'drive'); }
+import { makeShop } from './_bundle-bld232.mjs';
+
+export default async function make(row) {
+  return makeShop(row, 'drive');
+}
