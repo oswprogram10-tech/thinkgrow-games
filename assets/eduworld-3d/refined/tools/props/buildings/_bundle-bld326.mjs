@@ -30,7 +30,7 @@ function local(x, y, z, angle, make) {
 }
 
 function plan(row, B) {
-  const w = row.w, d = row.d, eave = B ? 2.55 : 2.57;
+  const w = row.w, d = row.d, eave = B ? 3.13 : 2.57;
   return { B, w, d, eave, front: d / 2 - .42, back: -d / 2 + .42,
     left: -w / 2 + .2, right: w / 2 - .2,
     wx: [-w * .285, w * .285], ww: B ? .93 : .88, sideZ: [-d * .22, d * .2] };
@@ -38,8 +38,9 @@ function plan(row, B) {
 
 function roofA(M, f, h) {
   const x = f.w / 2, z = f.d / 2, ridge = .02;
-  face(M.roof, [[-x, f.eave, -z], [x, f.eave, -z], [x, h, ridge], [-x, h, ridge]]);
-  face(M.roof, [[x, f.eave, z], [-x, f.eave, z], [-x, h, ridge], [x, h, ridge]]);
+  // Winding faces both gable slopes outward/up so they remain visible with back-face culling.
+  face(M.roof, [[-x, h, ridge], [x, h, ridge], [x, f.eave, -z], [-x, f.eave, -z]]);
+  face(M.roof, [[x, h, ridge], [-x, h, ridge], [-x, f.eave, z], [x, f.eave, z]]);
   face(M.gable, [[-x, f.eave, -z], [-x, f.eave, z], [-x, h, ridge]]);
   face(M.gable, [[x, f.eave, z], [x, f.eave, -z], [x, h, ridge]]);
   box(M.slate, 0, f.eave - .035, -z + .035, f.w - .02, .07, .07);

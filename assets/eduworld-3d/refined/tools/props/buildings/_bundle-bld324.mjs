@@ -83,9 +83,14 @@ function hipRoof(m, row, f) {
   }
   // A small vent on the back slope stays below the existing ridge.
   const vx = f.bw * 0.30, vz = f.cz - 0.69;
-  const ventFloor = ry - (ry - e) * (0.69 - 0.125) / z;
-  box(m.metal, vx, ventFloor + 0.045, vz, 0.23, 0.10, 0.25);
-  box(m.roof, vx, ventFloor + 0.11, vz, 0.30, 0.035, 0.31);
+  const frontY = ry - (ry - e) * (0.69 - 0.125) / z;
+  const backY = ry - (ry - e) * (0.69 + 0.125) / z, ventTop = frontY + 0.095;
+  const low = [[vx - 0.115, frontY - 0.002, vz + 0.125], [vx + 0.115, frontY - 0.002, vz + 0.125],
+    [vx + 0.115, backY - 0.002, vz - 0.125], [vx - 0.115, backY - 0.002, vz - 0.125]];
+  const high = low.map(([x, , z]) => [x, ventTop, z]);
+  for (let i = 0; i < 4; i++) face(m.metal, [low[i], low[(i + 1) % 4], high[(i + 1) % 4], high[i]]);
+  box(m.roof, vx, ventTop + 0.0175, vz, 0.30, 0.035, 0.31);
+  for (let i = 0; i < 2; i++) box(m.dark, vx, backY + 0.07 + i * 0.045, vz - 0.133, 0.16, 0.014, 0.015);
 }
 
 function flatRoof(m, row, f) {
@@ -205,6 +210,19 @@ function bench(m, x, z) {
   for (const y of [0.56, 0.69]) box(m.wood, x, y, z - 0.10, 0.98, 0.09, 0.045);
 }
 
+function patrolCone(m, x, z) {
+  box(m.dark, x, 0.024, z, 0.25, 0.048, 0.25);
+  const radius = (y) => 0.095 + (0.023 - 0.095) * (y - 0.048) / (0.34 - 0.048);
+  const at = (a, y) => [x + Math.cos(a) * radius(y), y, z + Math.sin(a) * radius(y)];
+  for (const [bottom, top, material] of [[0.048, 0.17, m.cone], [0.17, 0.224, m.trim], [0.224, 0.34, m.cone]]) {
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4, b = (i + 1) * Math.PI / 4;
+      face(material, [at(a, bottom), at(a, top), at(b, top), at(b, bottom)]);
+    }
+  }
+  face(m.cone, Array.from({ length: 8 }, (_, i) => at(-i * Math.PI / 4, 0.34)));
+}
+
 function street(m, row, f) {
   const z = f.front + 0.46;
   if (!f.B) bench(m, -f.bw * 0.30, z);
@@ -216,8 +234,8 @@ function street(m, row, f) {
       box(m.metal, x + dx, 0.51, z, 0.04, 0.04, 0.25);
       box(m.steel, x + dx, 0.018, z, 0.15, 0.036, 0.31);
     }
-    box(m.signBack, f.bw * 0.28, 1.97, f.front + 0.02, 0.70, 0.37, 0.04);
-    label(m.sign, 'map', f.bw * 0.28, 1.97, f.front + 0.045, 0.65, 0.33);
+    box(m.signBack, f.bw * 0.28, 1.855, f.front + 0.02, 0.70, 0.37, 0.04);
+    label(m.sign, 'map', f.bw * 0.28, 1.855, f.front + 0.045, 0.65, 0.33);
   }
   planter(m, f.bw * 0.30, f.front + 0.53, f.B);
   planter(m, -f.bw * 0.43, f.front + 0.43);
@@ -227,10 +245,7 @@ function street(m, row, f) {
   box(m.dark, bx, 0.46, bz + 0.151, 0.15, 0.045, 0.013);
   label(m.sign, 'bin', bx, 0.26, bz + 0.151, 0.23, 0.15);
   // Patrol cones are compact working equipment, clear of the central doorway.
-  const cx = f.bw * 0.43, cz = f.front + 0.77;
-  box(m.dark, cx, 0.024, cz, 0.25, 0.048, 0.25);
-  cylinder(m.cone, cx, 0.17, cz, 0.075, 0.25, { seg: 8, res: 8 });
-  cylinder(m.trim, cx, 0.20, cz, 0.078, 0.055, { seg: 8, res: 8 });
+  patrolCone(m, f.bw * 0.43, f.front + 0.77);
 }
 
 export default async function make(row) {

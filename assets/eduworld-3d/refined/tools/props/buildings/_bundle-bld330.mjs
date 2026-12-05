@@ -74,8 +74,8 @@ function terrace(M, f, H) {
   box(M.slate, f.cx, 4.195, f.cz, f.bw + .4, .13, f.bd + .4);
   // Original dark terrace with a thin cream parapet, not a second roof.
   for (const s of [-1, 1]) {
-    box(M.wall, f.cx + s * (f.bw / 2 + .2), 4.27, f.cz, .1, .28, f.bd + .4);
-    box(M.wall, f.cx, 4.27, f.cz + s * (f.bd / 2 + .2), f.bw + .4, .28, .1);
+    box(M.wall, f.cx + s * (f.bw / 2 + .2), 4.27, f.cz, .1, .28, f.bd + .5);
+    box(M.wall, f.cx, 4.27, f.cz + s * (f.bd / 2 + .2), f.bw + .3, .28, .1);
   }
   const [x, z, w, d] = f.room;
   box(M.stone, x, 4.22, z, w + .15, .16, d + .15);
@@ -146,10 +146,10 @@ function canopy(M, f, feed) {
   const y = f.B ? 2.215 : 2.015, d = f.B ? 1.35 : .9;
   const w = f.bw + (f.B ? .45 : .2), z = f.front - (f.B ? .025 : .02) + d / 2;
   box(M.canopy, f.cx, y, z, w, .13, d);
-  // Small edge stripes leave the original solid green/terracotta slab readable.
+  // Painted edge stripes sit 3 mm above the slab, within its original footprint.
   const n = Math.floor(w / .38);
   for (let i = 0; i < n; i += 2) decal(M.trim, f.cx - w / 2 + (i + .5) * w / n,
-    y, z + d / 2 + .004, .07, .065, '+z');
+    y + .068, z + d / 2 - .1, .07, .12, 'up');
   if (f.B) {
     for (const s of [-1, 1]) box(M.post, f.cx + s * (w / 2 - .1), 1.075, z + d / 2 - .1, .1, 2.15, .1);
     // Nonoverlapping rectangles retain the original full-depth wraparound canopy.
@@ -281,9 +281,59 @@ function utilities(M, f, feed) {
   if (!feed) {
     // The original repair-shop low rear blocks stay in place as a capped meter box.
     const xx = f.cx - .3172 * f.bw;
-    box(M.stone, xx, .1, back + .12, .4, .2, .2);
-    box(M.steel, xx, .255, back + .12, .31, .2, .16);
-    box(M.dark, xx, .362, back + .12, .35, .025, .19);
+    box(M.stone, xx, .1, back - .11, .4, .2, .2);
+    box(M.steel, xx, .255, back - .1, .31, .2, .2);
+    box(M.dark, xx, .362, back - .1, .35, .025, .21);
+  }
+}
+
+function flowerBox(M, f, x, alternate) {
+  const z = f.front + .13, w = .68;
+  for (const s of [-1, 1]) {
+    box(M.dark, x + s * .23, 3.015, f.front + .09, .035, .035, .18);
+    box(M.dark, x + s * .23, 3.06, f.front + .025, .035, .13, .05);
+  }
+  box(alternate ? M.pot : M.door, x, 3.1, z, w, .15, .23);
+  box(M.dark, x, 3.181, z, w - .045, .012, .18);
+  for (let i = -1; i <= 1; i++) {
+    const xx = x + i * .2;
+    box(M.leaf, xx, 3.235, z, .016, .11, .016);
+    foliage(M.leafLight, xx, 3.22, z, .095, .06, .065);
+    cylinder(alternate ? M.clay : M.butter, xx, 3.3, z, .041, .035, { seg: 6, res: 8 });
+  }
+}
+
+function tradeDetails(M, f, feed) {
+  if (feed) {
+    const x = f.cx - .14 * f.bw, z = f.front + .44;
+    for (const s of [-1, 1]) box(M.post, x + s * .14, .03, z, .045, .06, .34);
+    for (let i = -1; i <= 1; i++) box(M.wood, x, .0725, z + i * .115, .39, .025, .09);
+    const sackCount = f.B ? 2 : 1;
+    for (let i = 0; i < sackCount; i++) {
+      const h = i ? .27 : .35, bottom = .085 + i * .35;
+      const xx = x + (i ? .025 : 0);
+      roundedBox(i ? M.sage : M.butter, xx, bottom + h / 2, z, .34, h, .29, .045, soft);
+      label(M.labels, [128, 130, 128, 60], xx, bottom + h * .52, z + .15, .25, .13);
+      box(M.cream, xx, bottom + h - .015, z, .25, .018, .23);
+    }
+  } else {
+    // The tool board occupies the gap between the two original side windows.
+    local(f.right + .014, 1.27, f.cz - .1, 90, () => {
+      box(M.post, 0, 0, .018, .48, .57, .036);
+      box(M.steel, 0, 0, .042, .42, .5, .012);
+      for (let i = 0; i < 3; i++) {
+        const x = (i - 1) * .13;
+        box(M.brass, x, .1, .059, .025, .035, .022);
+        box(i === 1 ? M.door : M.dark, x, -.035, .067, .024, .25, .018);
+        box(i === 1 ? M.door : M.dark, x, .09, .073, .08, .04, .018);
+      }
+      label(M.labels, [0, 224, 128, 32], 0, -.19, .055, .36, .07);
+    });
+  }
+  plant(M, f.left + .19, f.front + .49, f.B ? .9 : .78);
+  if (f.B) {
+    flowerBox(M, f, f.wx[0], false);
+    flowerBox(M, f, f.wx[1], true);
   }
 }
 
@@ -321,13 +371,18 @@ export default async function make(row) {
   shopCabinet(M, f, feed);
   bench(M, f.wx[1], f.front + .4, Math.min(1.06, f.ww * .83));
   plant(M, f.right - .23, f.front + .67, B ? .98 : .83);
+  tradeDetails(M, f, feed);
 
-  const bounds = allParts().filter(p => !p.decal).map(p => p.box);
-  const min = [0, 1, 2].map(k => Math.min(...bounds.map(b => b.min[k])));
-  const max = [0, 1, 2].map(k => Math.max(...bounds.map(b => b.max[k])));
+  // Check all actual vertices, including signs and paint, beyond build.mjs's rounded size check.
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const p of allParts()) for (let i = 0; i < p.positions.length; i++) {
+    const k = i % 3;
+    min[k] = Math.min(min[k], p.positions[i]); max[k] = Math.max(max[k], p.positions[i]);
+  }
   const expectedMin = [-row.w / 2, 0, -row.d / 2], expectedMax = [row.w / 2, row.h, row.d / 2];
   for (let k = 0; k < 3; k++) if (Math.abs(min[k] - expectedMin[k]) > 1e-6 || Math.abs(max[k] - expectedMax[k]) > 1e-6) {
     throw Error(`C22 exact bounds axis ${k}: ${min[k]} .. ${max[k]}, expected ${expectedMin[k]} .. ${expectedMax[k]}`);
   }
-  return { materials, textures: await bundleTextures() };
+  // The first comparison showed the default .55 bake greying the nested walls.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

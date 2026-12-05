@@ -17,7 +17,7 @@ export function bundleTextures() {
       <rect x="4" y="4" width="248" height="72" rx="3" fill="none" stroke="#d8bc72" stroke-width="2"/>
       <path d="M18 21 L36 21 L36 40 Q27 49 18 40Z" fill="#e0bf6b"/>
       <path d="M22 31 L26 36 L33 26" fill="none" stroke="#325d58" stroke-width="3"/>
-      ${text(148, 37, 30, '도로 순찰대')}${text(128, 66, 17, '운영동 · 우리 동네 안전지킴이')}
+      ${text(148, 37, 34, '도로 순찰대')}${text(128, 66, 19, '운영동 · 24시간 순찰')}
       </g>`).join('');
     const labels = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
       <rect width="512" height="256" fill="#f5ecd3"/>${names}
@@ -47,7 +47,7 @@ export function bundleTextures() {
       </svg>`;
 
     // Tinted office silhouettes occupy only the bottom of an otherwise flat jade pane.
-    const glass = '#9fcdc5';
+    const glass = '#9fcfc5';
     const offices = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128">
       <rect width="256" height="128" fill="${glass}"/>
       <path d="M8 0 H18 V128 H8Z M110 0 H120 V128 H110Z M136 0 H146 V128 H136Z M238 0 H248 V128 H238Z" fill="#cbdbbf"/>
