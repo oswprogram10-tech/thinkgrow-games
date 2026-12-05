@@ -150,14 +150,24 @@ export function entry(M, row, kind, options = {}) {
   const { x, z } = row.entrance;
   // Keep the threshold on the catalog marker. Its tiny depth prevents a marker that is
   // just beyond the original plate edge from changing the landmark's footprint.
-  box(M.door, x, .16 + doorHeight / 2, z - .012, doorWidth, doorHeight, .024);
-  for (const s of [-1, 1]) box(M.frame, x + s * (doorWidth / 2 + .055), .16 + doorHeight / 2, z - .026, .085, doorHeight + .14, .07);
-  box(M.frame, x, .16 + doorHeight + .04, z - .026, doorWidth + .20, .08, .07);
-  box(M.doorInset, x, .16 + doorHeight * .50, z + .009, .035, doorHeight * .78, .018);
-  box(M.brass, x + doorWidth * .28, .16 + doorHeight * .50, z + .023, .03, .19, .022);
+  const cy = .16 + doorHeight / 2;
+  if (z > row.d / 2) {
+    // Some catalog entry markers lie just outside the nominal footprint. Keep the leaf
+    // exactly on that marker while leaving the dimension-measured structure centered.
+    decal(M.frame, x, cy, z - .004, doorWidth + .17, doorHeight + .14, '+z');
+    decal(M.door, x, cy, z, doorWidth, doorHeight, '+z');
+    decal(M.doorInset, x, cy, z + .002, .035, doorHeight * .78, '+z');
+    decal(M.brass, x + doorWidth * .28, cy, z + .004, .035, .19, '+z');
+  } else {
+    box(M.door, x, cy, z - .012, doorWidth, doorHeight, .024);
+    for (const s of [-1, 1]) box(M.frame, x + s * (doorWidth / 2 + .055), cy, z - .026, .085, doorHeight + .14, .07);
+    box(M.frame, x, .16 + doorHeight + .04, z - .026, doorWidth + .20, .08, .07);
+    box(M.doorInset, x, cy, z + .009, .035, doorHeight * .78, .018);
+    box(M.brass, x + doorWidth * .28, cy, z + .023, .03, .19, .022);
+  }
   box(M.stone, x, .205, Math.min(row.d / 2 - .12, z - .10), doorWidth + .34, .09, .25);
   box(M.stone, x, .255, Math.min(row.d / 2 - .08, z - .24), doorWidth + .20, .07, .18);
-  if (canopy) {
+  if (canopy && z <= row.d / 2) {
     box(M.cream2, x, .16 + doorHeight + .33, z - .05, doorWidth + .55, .12, .40);
     for (const s of [-1, 1]) box(M.frame, x + s * (doorWidth / 2 + .22), .16 + doorHeight + .12, z - .05, .05, .40, .05);
   }
@@ -168,8 +178,9 @@ export function entry(M, row, kind, options = {}) {
   box(M.signBack, sx, sy, sz - .03, signW, .43, .055);
   label(M, kind, sx, sy, sz + .002, Math.min(signW - .12, 1.70), .28);
   numberPlate(M, kind, sx + side * .65, 1.42, sz + .032);
-  box(M.darkFrame, sx - side * .56, 1.83, sz + .055, .12, .18, .06);
-  roundedBox(M.light, sx - side * .56, 1.78, sz + .095, .065, .11, .035, .012, SOFT);
+  const lampZ = Math.min(sz + .055, row.d / 2 - .055);
+  box(M.darkFrame, sx - side * .56, 1.83, lampZ, .12, .18, .05);
+  roundedBox(M.light, sx - side * .56, 1.78, lampZ + .04, .065, .11, .025, .01, SOFT);
 }
 
 export function plant(M, x, z, scale = 1) {
@@ -251,7 +262,7 @@ function lerp(a, b, t) { return a.map((v, i) => v + (b[i] - v) * t); }
 
 export function addPyramid(M, row, kind = 1) {
   plate(M, row);
-  const base = [[-6.02, .16, 6.46], [6.02, .16, 6.46], [6.02, .16, -6.46], [-6.02, .16, -6.46]], apex = [0, 7.21, 0];
+  const base = [[-6.02, .16, 6.46], [6.02, .16, 6.46], [6.02, .16, -6.46], [-6.02, .16, -6.46]], apex = [0, row.h, 0];
   for (let i = 0; i < 4; i++) {
     const a = base[i], b = base[(i + 1) % 4];
     face(M.glass, [a, b, apex], true);
@@ -269,11 +280,12 @@ export function addPyramid(M, row, kind = 1) {
     }
   }
   // The small projecting entry box is intentionally not a new wing: it is the original door landmark.
-  entry(M, row, kind, { doorWidth: 1.12, doorHeight: 1.84, signX: row.entrance.x, signY: 2.55, signZ: row.entrance.z - .02, signWidth: 1.62 });
-  box(M.cream, row.entrance.x, 1.30, row.entrance.z - .13, 1.72, 2.10, .22);
-  box(M.glassDark, row.entrance.x, 1.18, row.entrance.z - .255, .92, 1.66, .028);
-  for (const s of [-1, 1]) box(M.cream, row.entrance.x + s * .52, 1.18, row.entrance.z - .30, .075, 1.88, .08);
-  box(M.cream, row.entrance.x, 2.14, row.entrance.z - .30, 1.18, .09, .30);
+  entry(M, row, kind, { canopy: false, doorWidth: 1.12, doorHeight: 1.84, signX: row.entrance.x, signY: 2.55, signZ: row.d / 2 - .03, signWidth: 1.62 });
+  const vestibuleZ = row.entrance.z - .80;
+  box(M.cream, row.entrance.x, 1.30, vestibuleZ, 1.72, 2.10, .22);
+  box(M.glassDark, row.entrance.x, 1.18, vestibuleZ - .125, .92, 1.66, .028);
+  for (const s of [-1, 1]) box(M.cream, row.entrance.x + s * .52, 1.18, vestibuleZ - .17, .075, 1.88, .08);
+  box(M.cream, row.entrance.x, 2.14, vestibuleZ - .17, 1.18, .09, .30);
   bench(M, -4.75, 5.85, .76); plant(M, 4.85, 5.85, .82); bin(M, -5.35, 5.73);
 }
 
@@ -372,7 +384,7 @@ export function addLotus(M, row, kind = 3) {
   plate(M, row);
   // Fourteen separate pointed petals retain the original radial temple rather than becoming a cone.
   for (let i = 0; i < 12; i++) petalPart(M, row, i * Math.PI * 2 / 12, i % 3 === 0 ? M.cream2 : M.cream, i);
-  const vestibuleZ = row.entrance.z - .70;
+  const vestibuleZ = row.entrance.z - .80;
   box(M.cream, row.entrance.x, 1.25, vestibuleZ, 1.82, 2.18, 1.25);
   box(M.cream2, row.entrance.x, 2.37, vestibuleZ, 2.02, .12, 1.36);
   entry(M, row, kind, { doorWidth: 1.08, doorHeight: 1.84, signX: row.entrance.x, signY: 2.48, signZ: row.entrance.z - .055, signWidth: 1.82 });

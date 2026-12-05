@@ -87,16 +87,16 @@ function beam(mat, a, b, thickness = .06) {
   const q = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
   const corners = p => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([s, t]) => p.map((n, k) => n + s * v[k] + t * q[k]));
   const A = corners(a), B = corners(b);
-  face(mat, [...A].reverse()); face(mat, B);
-  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; face(mat, [A[i], A[j], B[j], B[i]]); }
+  face(mat, A); face(mat, [...B].reverse());
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; face(mat, [A[j], A[i], B[i], B[j]]); }
 }
 
 function ridge(mat, cx, top, cz, width) {
   const r = .05, center = top - Math.sqrt(3) * r / 2;
   const ring = x => Array.from({ length: 6 }, (_, i) => [x, center + Math.sin(i * Math.PI / 3) * r, cz + Math.cos(i * Math.PI / 3) * r]);
   const A = ring(cx - width / 2), B = ring(cx + width / 2);
-  face(mat, [...A].reverse()); face(mat, B);
-  for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; face(mat, [A[i], A[j], B[j], B[i]]); }
+  face(mat, A); face(mat, [...B].reverse());
+  for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; face(mat, [A[j], A[i], B[i], B[j]]); }
 }
 
 function gable(M, cx, cz, w, d, eave, peak, top, turf = false) {
@@ -224,7 +224,7 @@ function drain(M, x, z, top, angle = 0, base = .12) {
   local(x, 0, z, angle, () => {
     cylinder(M.pipe, 0, (top + base) / 2, .035, .025, top - base, { seg: 8, res: 8 });
     for (const y of [base + .20, top * .57, top - .13]) box(M.metal, 0, y, .018, .075, .025, .04);
-    box(M.pipe, 0, top, .005, .06, .06, .10);
+    box(M.pipe, 0, top + .015, .115, .055, .055, .23);
   });
 }
 
@@ -268,6 +268,7 @@ function house005(M, row) {
   gable(M, 0, cz, row.w, 3.20, 2.95, 4.05, row.h);
   ordinaryWindows(M, { left: -1.925, right: 1.925, front, back }, [-1.078, 1.078], [-1.16789, .34411], [-.9625, .9625], true);
   box(M.wood, -1.3, .685, 1.38811, 1.2, .13, .8);
+  for (let i = 1; i < 6; i++) box(M.darkWood, -1.9 + i * .20, .752, 1.38811, .008, .004, .78);
   for (const x of [-1.80, -.80]) for (const z of [1.055, 1.70811]) {
     box(M.darkWood, x, 1.225, z, .09, 2.25, .09);
     box(M.stone, x, .05, z, .13, .10, .13);
@@ -293,7 +294,7 @@ function house005(M, row) {
   chimney(M, -.95, -1.01189);
   for (const x of [-1.87, 1.87]) drain(M, x, back, 2.85, 180, .08);
   utilities(M, back, 0, .47);
-  for (const y of [.23, .48]) box(M.stoneLight, 0, y, front + .082, 3.96, .012, .008);
+  for (const y of [.23, .48]) box(M.stoneLight, 0, y, front + .079, 3.96, .012, .008);
 }
 
 function house006(M, row) {

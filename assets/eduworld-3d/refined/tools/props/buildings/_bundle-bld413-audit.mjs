@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -75,15 +76,26 @@ function final(row) {
   const g = glb(`${R}/${row.path.split('/').at(-1)}`);
   const ps = g.json.meshes.flatMap(m => m.primitives);
   const points = ps.reduce((sum, p) => sum + g.json.accessors[p.attributes.POSITION].count, 0);
-  const lo = [0, 1, 2].map(k => Math.min(...ps.map(p => g.json.accessors[p.attributes.POSITION].min[k])));
-  const hi = [0, 1, 2].map(k => Math.max(...ps.map(p => g.json.accessors[p.attributes.POSITION].max[k])));
+  const vertices = ps.flatMap(p => accessor(g, p.attributes.POSITION));
+  const lo = [0, 1, 2].map(k => Math.min(...vertices.map(p => p[k])));
+  const hi = [0, 1, 2].map(k => Math.max(...vertices.map(p => p[k])));
   const size = [hi[0] - lo[0], hi[2] - lo[2], hi[1] - lo[1]];
   const expected = [row.w, row.d, row.h];
+  const manifest = JSON.parse(readFileSync(`${R}/manifest/building-${row.short}.json`, 'utf8'));
+  const textures = (g.json.images || []).map(image => {
+    const view = g.json.bufferViews[image.bufferView];
+    const data = g.bin.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength);
+    return { width: data.readUInt32BE(16), height: data.readUInt32BE(20), sha256: createHash('sha256').update(data).digest('hex') };
+  });
+  const normalsOK = ps.every(p => accessor(g, p.attributes.NORMAL).every(n => Math.abs(Math.hypot(...n) - 1) < .0001));
   const ok = points <= 10000 && g.data.length <= 450 * 1024 && (g.json.images?.length || 0) <= 6
     && size.every((v, i) => Math.abs(v - expected[i]) < 0.00002) && Math.abs(lo[1]) < 0.00001
-    && Math.abs(lo[0] + hi[0]) < 0.00002 && Math.abs(lo[2] + hi[2]) < 0.00002;
+    && Math.abs(lo[0] + hi[0]) < 0.00002 && Math.abs(lo[2] + hi[2]) < 0.00002
+    && vertices.every(p => p.every(Number.isFinite)) && normalsOK
+    && textures.every(t => t.width <= 512 && t.height <= 256)
+    && manifest[row.id]?.file === row.path.split('/').at(-1);
   console.log(JSON.stringify({ short: row.short, KB: +(g.data.length / 1024).toFixed(1), points,
-    textures: g.json.images?.length || 0, min: lo, max: hi, size, expected, ok }));
+    textures, normalsOK, min: lo, max: hi, size, expected, ok }));
   if (!ok) process.exitCode = 1;
 }
 

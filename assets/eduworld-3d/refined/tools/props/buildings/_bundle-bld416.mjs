@@ -98,7 +98,7 @@ function materialSet(groups, kind, textures) {
   id.pot = add('pot', 'terracotta planters', rgb(PALETTE.clay, 0.82));
   id.light = add('light', 'warm door lamps', [1, 0.68, 0.28, 1]);
   id.paper = add('paper', 'notice board paper', rgb(PALETTE.cream, 0.96));
-  id.sign = materials.push({ name: 'bld416 shared Korean landmark signs', color: [1, 1, 1, 1], texture: textures.length }) - 1;
+  id.sign = materials.push({ name: 'bld416 shared Korean landmark signs', color: [1, 1, 1, 1], texture: 0 }) - 1;
   return { materials, id, ids };
 }
 

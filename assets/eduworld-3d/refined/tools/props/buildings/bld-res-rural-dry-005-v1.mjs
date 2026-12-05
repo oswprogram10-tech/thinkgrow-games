@@ -8,7 +8,7 @@ export default async function make(row) {
     signEdge: 21, lamp: 22 };
   const materials = [
     { name: 'Warm sun-baked lime plaster', color: [.78, .66, .43, 1] },
-    { name: 'Rounded ochre dome roof', color: [.90, .76, .53, 1] },
+    { name: 'Rounded ochre dome roof', color: [.66, .45, .25, 1] },
     { name: 'Ivory carved portal and window trim', color: C.trim },
     { name: 'Deep blue-grey porch cap', color: C.slate },
     { name: 'Saturated teal entry door', color: C.door },
@@ -33,11 +33,11 @@ export default async function make(row) {
   ];
   const textures = [await labelTexture('돔집')];
 
-  const radius = row.w / 2, cz = -0.4325, wallTop = 2.17;
+  const radius = row.w / 2, cz = -0.4325, wallTop = 1.96;
   // A round, solid house and its broad low dome; the doorway wedge remains open to the projecting vestibule.
   cylinderWall(M.wall, 0, .11, cz, radius, wallTop - .11, { segments: 32, gapHalf: .37 });
   cylinder(M.trim, 0, .075, cz, radius, .15, { seg: 32, res: .2 });
-  dome(M.dome, 0, wallTop, cz, radius, row.h - wallTop, 32, 8);
+  dome(M.dome, 0, wallTop, cz, radius, row.h - wallTop, 24, 7);
 
   // Deep front entry box with open side walls and a full-width flat cap, echoing the source's little portico.
   const { x: ex, z: ez } = row.entrance, wallBack = 1.38, face = ez;
@@ -62,11 +62,11 @@ export default async function make(row) {
   box(M.stone, ex, .075, ez + .1575, 1.14, .15, .315);
   box(M.trim, ex, .16, ez + .1575, 1.06, .035, .29);
   windowFrame(M, -1.12, 1.20, cz + radius * .87, .42, .62, '+z', { mullion: false });
-  cylinder(M.pipe, 1.52, 1.15, cz - radius + .035, .035, 2.05, { seg: 8, res: .3 });
-  box(M.pipe, 1.52, .24, cz - radius + .095, .035, .14, .12);
-  box(M.ac, 1.63, 1.02, cz - .30, .25, .43, .52);
-  box(M.dark, 1.63, 1.02, cz - .565, .19, .27, .02);
-  for (let i = 0; i < 4; i++) box(M.trim, 1.63, .92 + i * .065, cz - .58, .16, .018, .015);
+  cylinder(M.pipe, 0, 1.15, cz - radius + .035, .035, 2.05, { seg: 8, res: .3 });
+  box(M.pipe, 0, .24, cz - radius + .095, .035, .14, .12);
+  box(M.ac, 1.82, 1.02, cz - .30, .22, .43, .52);
+  box(M.dark, 1.82, 1.02, cz - .565, .17, .27, .02);
+  for (let i = 0; i < 4; i++) box(M.trim, 1.82, .92 + i * .065, cz - .58, .15, .018, .015);
   plant(M, -1.30, 1.89, .85);
   plant(M, 1.30, 1.89, .82);
   bench(M, -.02, cz - radius + .32, .92);

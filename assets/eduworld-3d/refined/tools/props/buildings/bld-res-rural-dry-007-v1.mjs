@@ -70,6 +70,7 @@ export default async function make(row) {
     windowFrame(M, right - .17, .82, z, .28, .46, '+x', { mullion: false, sill: false });
     windowFrame(M, left + .17, 2.28, z, .30, .42, '-x', { mullion: false, sill: false });
   }
+  for (const x of [-1.32, 1.32]) windowFrame(M, x, .78, back - .015, .34, .46, '-z', { mullion: false });
   entryDetails(M, row, { width: 1.10, labelY: 0, maxZ: row.d / 2 });
   box(M.wood, 0, 2.32, front + .105, 1.34, .34, .07);
   atlas(M.labels, 0, 2.32, front + .145, 1.22, .27);
@@ -95,5 +96,5 @@ export default async function make(row) {
   box(M.trim, 1.74, 1.11, 1.70, .37, .04, .20);
   box(M.brass, 1.74, .90, 1.80, .14, .09, .02);
 
-  return { materials, textures };
+  return { materials, textures, bake: { strength: .15 } };
 }
