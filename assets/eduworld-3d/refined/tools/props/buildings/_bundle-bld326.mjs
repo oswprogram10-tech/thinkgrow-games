@@ -144,7 +144,7 @@ function entrance(M, f, row, kind) {
 }
 
 function rearDoor(M, f) {
-  const x = f.w * -.25, z = f.back;
+  const x = 0, z = f.back;
   // Back-facing leaf and raised frame sit just outside the rear wall plane.
   box(M.door, x, .91, z - .045, .66, 1.48, .05);
   for (const s of [-1, 1]) box(M.trim, x + s * .37, .96, z - .035, .075, 1.58, .08);

@@ -14,7 +14,7 @@ function form(row, B) {
     wx: [-bw * .28, bw * .28], sideZ: [cz - bd * .27, cz + bd * .27] };
 }
 
-function face(material, vertices) {
+function face(material, vertices, occlude = true) {
   const a = vertices[0], b = vertices[1], c = vertices[2];
   const u = b.map((x, i) => x - a[i]), v = c.map((x, i) => x - a[i]);
   const n = normal([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]);
@@ -22,7 +22,7 @@ function face(material, vertices) {
   const indices = [];
   for (let i = 1; i < vertices.length - 1; i++) indices.push(0, i, i + 1);
   const p = { material, positions: vertices.flat(), normals: vertices.flatMap(() => n),
-    uvs: vertices.flatMap(p => [p[axes[0]], p[axes[1]]]), indices,
+    uvs: vertices.flatMap(p => [p[axes[0]], p[axes[1]]]), indices, ...(!occlude ? { decal: true } : {}),
     box: { min: [0, 1, 2].map(k => Math.min(...vertices.map(p => p[k]))), max: [0, 1, 2].map(k => Math.max(...vertices.map(p => p[k]))) } };
   allParts().push(p);
   return p;
@@ -41,12 +41,13 @@ function place(start, x, y, z, facing = '+z') {
 
 function gable(M, x, z, w, d, eave, ridge, capTop) {
   const l = x - w / 2, r = x + w / 2, b = z - d / 2, f = z + d / 2;
-  face(M.roof, [[l, eave, f], [r, eave, f], [r, ridge, z], [l, ridge, z]]);
-  face(M.roof, [[r, eave, b], [l, eave, b], [l, ridge, z], [r, ridge, z]]);
+  // Thin roof skins must not occlude one another as solid bounding-box volumes.
+  face(M.roof, [[l, eave, f], [r, eave, f], [r, ridge, z], [l, ridge, z]], false);
+  face(M.roof, [[r, eave, b], [l, eave, b], [l, ridge, z], [r, ridge, z]], false);
   for (const s of [-1, 1]) {
     const xx = x + s * w / 2;
     const p = [[xx, eave - .05, b], [xx, eave - .05, f], [xx, ridge, z]];
-    face(M.roof, s < 0 ? p : p.reverse());
+    face(M.roof, s < 0 ? p : p.reverse(), false);
     box(M.roof, x, eave + .05, z + s * d / 2, w, .12, .09);
   }
   // A low solid ridge cap preserves the original highest point exactly.
@@ -55,11 +56,13 @@ function gable(M, x, z, w, d, eave, ridge, capTop) {
 
 function hip(M, f, row) {
   const l = -f.bw / 2 - .2, r = -l, b = f.back - .2, fr = f.front + .2, e = 3.13;
-  const rl = [-f.bw * .24, row.h, f.cz], rr = [f.bw * .24, row.h, f.cz];
-  face(M.roof, [[l, e, fr], [r, e, fr], rr, rl]);
-  face(M.roof, [[r, e, b], [l, e, b], rl, rr]);
-  face(M.roof, [[l, e, b], [l, e, fr], rl]);
-  face(M.roof, [[r, e, fr], [r, e, b], rr]);
+  const ridgeHalf = (f.bw + .4) / 4;
+  const rl = [-ridgeHalf, row.h, f.cz], rr = [ridgeHalf, row.h, f.cz];
+  face(M.roof, [[l, e, fr], [r, e, fr], rr, rl], false);
+  face(M.roof, [[r, e, b], [l, e, b], rl, rr], false);
+  face(M.roof, [[l, e, b], [l, e, fr], rl], false);
+  face(M.roof, [[r, e, fr], [r, e, b], rr], false);
+  box(M.roof, 0, row.h - .01, f.cz, ridgeHalf * 2, .02, .035);
   for (const s of [-1, 1]) {
     box(M.roof, s * (f.bw / 2 + .2), e, f.cz, .1, .12, f.bd + .4);
     box(M.roof, 0, e, f.cz + s * (f.bd / 2 + .2), f.bw + .4, .12, .1);
@@ -193,6 +196,12 @@ function porch(M, f, row, B) {
   atlas(M.sign, 0, sy, sz + .024, 2.96, .43, '+z', [0, B ? 128 : 0, 512, 128], 512, 256);
   bench(M, f.wx[1], .18, f.front + .42, B ? 1.23 : 1.08);
   skis(M, f.wx[0], .18, f.front + .3, B);
+  box(M.iron, f.wx[0], .195, f.front + .58, .66, .03, .25);
+  for (let i = 0; i < 4; i++) {
+    const x = f.wx[0] + (i - 1.5) * .14;
+    box(i < 2 ? M.rust : M.navy, x, .26, f.front + .6, .105, .1, .19);
+    box(i < 2 ? M.rust : M.navy, x, .35, f.front + .56, .09, .17, .1);
+  }
   fir(M, f.bw / 2 - .28, .18, f.front + .37, .8);
   // Wall-mounted trail map has a timber frame and a short shade hood.
   const x = f.bw / 2 + .028, z = f.cz - .05;
@@ -256,7 +265,7 @@ export default async function make(row) {
   add('iron', rgb(P.charcoal, .4)); add('steel', rgb(P.steel, .52));
   add('brass', [.658, .44, .147, 1]); add('pipe', rgb(P.teal, .5));
   add('lamp', rgb(P.butter)); add('pot', rgb(P.clay, .74));
-  add('leaf', rgb(P.sage, .4)); add('leafLight', rgb(P.mint, .5));
+  add('leaf', [.14, .29, .12, 1]); add('leafLight', [.25, .4, .17, 1]);
   add('rust', rgb(P.clay, .75)); add('navy', rgb(P.navy, .65)); add('sage', rgb(P.sage, .65));
   add('sign', [1, 1, 1, 1], { texture: 0 });
   add('labels', [1, 1, 1, 1], { texture: 1 });
@@ -277,5 +286,5 @@ export default async function make(row) {
   porch(M, f, row, B);
   entry(M, f, row, B);
   utilities(M, f, B);
-  return { materials, textures: await lodgeTextures(), bake: { strength: .15 } };
+  return { materials, textures: await lodgeTextures(), bake: { strength: .15, far: .45 } };
 }
