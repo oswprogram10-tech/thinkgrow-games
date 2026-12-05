@@ -1,4 +1,4 @@
-import { drawing, woodTexture, roofTexture, brickTexture, PALETTE as P } from '../../style.mjs';
+import { drawing, woodTexture, brickTexture, PALETTE as P } from '../../style.mjs';
 
 export const REGIONS = {
   timetable: [0, 0, 128, 128], route: [128, 0, 128, 128],
@@ -47,11 +47,18 @@ export async function bundleTextures() {
     <path d="M52 244L48 249 M76 244L80 249 M47 250H81" stroke="#f5e6bd" stroke-width="2"/>
     ${cell(128, 208, 64, 48, '운행중', 16, '#e8d093')}${cell(192, 208, 64, 48, '재활용', 15, '#dce2b6')}
     </g></svg>`;
+  // A nearly uniform slate finish keeps the original dark blue-grey roof colour.
+  // Fine joints remain visible close up without turning the whole roof into blocks.
+  const slateJoints = Array.from({ length: 8 }, (_, row) => {
+    const y = row * 16, offset = row % 2 ? 8 : 0;
+    return `<path d="M0 ${y}H128"/>` + Array.from({ length: 9 }, (_, i) =>
+      `<path d="M${i * 16 + offset} ${y}v16"/>`).join('');
+  }).join('');
   cached = await Promise.all([
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256"><g font-family="WenQuanYi Zen Hei, sans-serif">${signs}</g></svg>`, 512, 256),
     drawing(art, 256, 256),
     woodTexture('oak', { size: 128, seed: 241, marks: false }),
-    roofTexture(P.white, { size: 128, rows: 5, seed: 241 }),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#f9faf7"/><g fill="none" stroke="#e9ede9" stroke-width=".7">${slateJoints}</g></svg>`, 128, 128),
     brickTexture(P.sand, { size: 128, rows: 7, mortar: P.cream, seed: 241 }),
   ]);
   return cached;

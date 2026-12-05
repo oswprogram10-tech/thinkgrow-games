@@ -68,7 +68,7 @@ function materialsFor(kind, B) {
   const materials = [], add = (name, color, extra = {}) => materials.push({ name, color, ...extra }) - 1;
   const wallColor = kind === 'metro'
     ? (B ? [94, 163, 151] : [128, 184, 168])
-    : (B ? [190, 153, 101] : [202, 176, 127]);
+    : (B ? [226, 202, 161] : [244, 234, 210]);
   const trimColor = kind === 'metro' ? [235, 218, 171] : [239, 226, 191];
   const m = {};
   m.wall = add('Warm station render', rgba(wallColor));
@@ -302,20 +302,21 @@ function stationUtilities(m, row, B, back, left, right, wallTop, cx) {
 }
 
 function clockTower(m, cx, cz, row) {
-  const x = cx + 2.55, z = cz - 0.03, w = 1.16, d = 1.05, bottom = 4.86, top = 5.55;
+  const x = cx - 3.05, z = cz - 0.075, w = 1.15, d = 1.27, bottom = 4.60, top = 5.25;
   box(m.stone, x, bottom + 0.055, z, w + 0.12, 0.11, d + 0.12);
   box(m.trim, x, (bottom + top) / 2, z, w, top - bottom, d);
   box(m.wall, x, bottom + 0.36, z, w - 0.08, 0.61, d - 0.08);
   // The original clock face sits high on the tower, framed but kept separate from the cream tower walls.
-  cylinder(m.brass, x, 5.31, z + d / 2 + 0.025, 0.25, 0.045, { axis: 'z', seg: 12, res: 5 });
-  cylinder(m.trim, x, 5.31, z + d / 2 + 0.052, 0.205, 0.022, { axis: 'z', seg: 12, res: 5 });
-  box(m.dark, x, 5.31, z + d / 2 + 0.067, 0.018, 0.15, 0.012);
-  box(m.dark, x + 0.035, 5.335, z + d / 2 + 0.074, 0.10, 0.018, 0.012);
+  const clockY = 4.81;
+  cylinder(m.brass, x, clockY, z + d / 2 + 0.025, 0.25, 0.045, { axis: 'z', seg: 12, res: 5 });
+  cylinder(m.trim, x, clockY, z + d / 2 + 0.052, 0.205, 0.022, { axis: 'z', seg: 12, res: 5 });
+  box(m.dark, x, clockY, z + d / 2 + 0.067, 0.018, 0.15, 0.012);
+  box(m.dark, x + 0.035, clockY + 0.025, z + d / 2 + 0.074, 0.10, 0.018, 0.012);
   for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4;
-    box(m.dark, x + Math.sin(a) * 0.165, 5.31 + Math.cos(a) * 0.165, z + d / 2 + 0.071, 0.018, 0.035, 0.012);
+    box(m.dark, x + Math.sin(a) * 0.165, clockY + Math.cos(a) * 0.165, z + d / 2 + 0.071, 0.018, 0.035, 0.012);
   }
-  hipRoof(m, x, z, w + 0.12, d + 0.12, top, row.h);
+  hipRoof(m, x, z, 1.65, 1.65, top, row.h);
 }
 
 export async function makeHeritage(row) {

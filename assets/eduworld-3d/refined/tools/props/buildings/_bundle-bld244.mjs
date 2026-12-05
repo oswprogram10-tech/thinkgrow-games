@@ -160,6 +160,7 @@ function canopy(M,f,row,B) {
   for (const s of [-1,1]) box(M.brass,f.cx+s*1.18,2.59,front-.12,.045,.17,.045);
   box(M.accent,f.cx,2.88,front-.095,3.65,.55,.075);
   atlas(M.sign,f.cx,2.88,front-.052,3.54,.48,[0,row.short.includes('-11-')?0:128,512,128],'+z',512,256);
+  atlas(M.sign,f.cx,2.88,front-.138,3.54,.48,[0,row.short.includes('-11-')?0:128,512,128],'-z',512,256);
 }
 
 function entrance(M,f,row) {
@@ -188,7 +189,8 @@ function entrance(M,f,row) {
   box(M.trim,x,1.98,f.front+.08,1.13,.065,.08);
   box(M.dark,x+.69,1.91,f.front+.092,.16,.23,.18);
   box(M.lamp,x+.69,1.91,f.front+.191,.11,.15,.025);
-  atlas(M.labels,x-.74,1.94,f.front+.013,.29,.11,[row.short.includes('-11-')?0:128,0,128,32]);
+  const numberColumn=(row.short.includes('-11-')?0:2)+(row.h>4?1:0);
+  atlas(M.labels,x-.74,1.94,f.front+.013,.29,.13,[numberColumn*64,0,64,32]);
 }
 
 function board(M,x,y,z,which=0,facing='+z') {
@@ -289,6 +291,16 @@ function street(M,f,row,B,kind) {
     }
     box(M.dark,x,.28,z+.206,.38,.17,.025);
     atlas(M.labels,x,1.36,z+.205,.43,.16,[170,224,86,32]);
+    // A small striped cafe awning sits on the side wall below the main eave.
+    const start=allParts().length;
+    const awning=box(M.accent,0,0,.17,1.39,.065,.35);
+    transform(awning,{rotX:12});
+    for(let i=0;i<5;i++) {
+      const stripe=box(M.trim,-.55+i*.275,.035,.17,.105,.012,.35);
+      transform(stripe,{rotX:12});
+    }
+    for(const p of allParts().slice(start)) transform(p,{rotY:90,move:[f.right,2.23,f.cz+.4]});
+    atlas(M.labels,f.right+.016,2.55,f.cz+.4,.76,.17,[128,192,128,32],'+x');
   }
   if(B) {
     const bx=f.left-.27,bz=f.cz+.2;
@@ -332,5 +344,5 @@ export async function makeStation(row,kind) {
   entrance(M,f,row);
   rearDetails(M,f,row,B);
   street(M,f,row,B,kind);
-  return {materials,textures:await stationTextures()};
+  return {materials,textures:await stationTextures(),bake:{strength:.15}};
 }

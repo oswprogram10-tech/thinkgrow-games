@@ -129,7 +129,11 @@ function roof(M, f, row) {
     // The low, wide original vent is supported by a curb; never a floating chimney.
     const z = f.cz - (f.raised ? 1.55 : .4), low = f.raised ? 4.1 : 3.5, high = f.raised ? 4.28 : row.h;
     const support = f.raised ? 3.96 : 3.1;
-    box(M.slate, f.cx, (support + low) / 2, z, .82, low - support, .54);
+    if (f.raised) box(M.slate, f.cx, (support + low) / 2, z, .82, low - support, .54);
+    else {
+      for (const s of [-1, 1]) for (const t of [-1, 1]) box(M.metal, f.cx + s * .32, (support + low) / 2, z + t * .18, .045, low - support, .045);
+      box(M.metal, f.cx, low - .02, z, .86, .04, .56);
+    }
     roundedBox(M.trim, f.cx, (low + high) / 2, z, .9, high - low, .585, .018, soft);
     for (let i = 0; i < 4; i++) box(M.pipe, f.cx, low + .045 + i * (high - low - .09) / 3, z + .3, .72, .021, .018);
     box(M.trim, f.cx, high - .018, z, .94, .036, .62);
@@ -336,7 +340,7 @@ function utilities(M, f) {
 export default async function make(row) {
   const f = form(row), materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name: `bld241-${name}`, color, ...extra }) - 1;
-  add('wall', f.B ? [.88, .745, .485, 1] : [.87, .78, .57, 1]);
+  add('wall', f.B ? [.9, .81, .62, 1] : [.91, .84, .66, 1]);
   add('trim', [.947, .871, .708, 1]); add('stone', rgb(P.sand, .74));
   add('brick', [1, 1, 1, 1], { texture: 4 });
   add('roof', [.143, .209, .237, 1], { texture: 3 }); add('slate', [.122, .178, .202, 1]);

@@ -14,8 +14,8 @@ export async function stationTextures() {
   </svg>`;
   const labels = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
     <rect width="256" height="256" fill="#f2ead6"/>
-    <rect width="128" height="32" fill="#254c45"/>${text(64,23,'11-1',23)}
-    <rect x="128" width="128" height="32" fill="#794437"/>${text(192,23,'12-2',23)}
+    <rect width="128" height="32" fill="#254c45"/>${text(32,23,'11-1',20)}${text(96,23,'11-2',20)}
+    <rect x="128" width="128" height="32" fill="#794437"/>${text(160,23,'12-1',20)}${text(224,23,'12-2',20)}
     <rect y="32" width="128" height="32" fill="#254c45"/>${text(64,54,'출입국 · 세관',16)}
     <rect x="128" y="32" width="128" height="32" fill="#794437"/>${text(192,54,'상점 · 환승',16)}
     <rect y="64" width="128" height="32" fill="#254c45"/>${text(64,86,'승차권',20)}
