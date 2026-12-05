@@ -115,7 +115,7 @@ function window(M, x, y, z, w, h, angle, display = 0) {
     box(M.trim, 0, -.0475, .111, w - .13, .035, .024);
     box(M.trim, 0, -h / 2 - .005, .09, w + .09, .07, .19);
     // Recessed curtain edges and tiny equipment displays read behind the proud cream rails.
-    for (const s of [-1, 1]) box(M.curtain, s * (w / 2 - .105), .015, .102, .045, h - .18, .010);
+    for (const s of [-1, 1]) decal(M.curtain, s * (w / 2 - .105), .015, .107, .045, h - .18, '+z');
     if (display) {
       box(M.wood, 0, -h * .29, .108, w - .21, .027, .035, { uv: .6 });
       if (display === 1) {
@@ -358,5 +358,5 @@ export async function makeClubhouse(row, kind) {
   add('names', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
   shell(M, f); roof(M, f, row.h); windows(M, f); door(M, f, row); door(M, f, row, true);
   canopy(M, f); equipment(M, f); utilities(M, f); street(M, f);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
