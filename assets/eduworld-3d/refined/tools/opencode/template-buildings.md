@@ -76,6 +76,10 @@ form), with clearly different colours and details. Read every row first.
   Cinemas swap them (A a straight gable, B a barrel) and keep the same projecting entrance block with its parapet;
   the roofs end at the walls' eaves, never overhanging far, and add no box on the barrel (an original unit buried
   inside it stays hidden): reviewed example _bundle-bld385.mjs.
+- Ice rinks and indoor sports halls (cct-l13: A a wide barrel, B a straight gable whose ridge runs LEFT-RIGHT with
+  slate gable ends at the sides; a projecting solid entrance block with its own flat roof, parapet and canopy at the
+  front left): keep the entrance block, the ridge direction and the roof ending at the walls. Reviewed example:
+  {{T}}/props/buildings/_bundle-bld389.mjs (form(row) derives the plan; per-kind sign texts in TEXTS).
 - Open vehicle bays (bus or taxi garages: an open front with posts between bays; A a gable, B a barrel roof with a
   flat-roofed side office): keep both gable slopes over the full depth, B's wide low barrel and the office's size,
   and the cream walls. Reviewed example: {{T}}/props/buildings/_bundle-bld345.mjs (form(row, B) derives the plan).

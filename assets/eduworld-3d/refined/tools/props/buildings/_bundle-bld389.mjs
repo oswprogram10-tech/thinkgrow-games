@@ -1,290 +1,346 @@
-import { box, roundedBox, cylinder, decal, transform, allParts } from '../../kit.mjs';
-import { PALETTE as P } from '../../style.mjs';
-import { bundleTextures } from './_bundle-bld389-art.mjs';
+import { box, cylinder, decal, transform, allParts } from '../../kit.mjs';
+import { PALETTE as P, drawing } from '../../style.mjs';
 
-const soft = { seg: 1, res: 12 };
-const rgb = (c, k = 1) => [...c.map(v => v / 255 * k), 1];
+const FACE_SEGMENTS = 18;
+const art = {};
 
-export function form(row) {
-  const B = /-b-v1$/.test(row.short || '') || row.name.includes('B ·');
-  const eave = B ? row.h - .93 : row.h - 1.13;
-  const cx = 0, cz = 0, wallW = row.w - .24;
-  const front = row.entrance.z - .12, back = -row.d / 2 + .21, wallD = front - back;
-  const bodyZ = (front + back) / 2;
-  const wingW = B ? 5.05 : 4.85, wingD = .72, doorZ = row.entrance.z;
-  return { B, cx, cz, bodyZ, wallW, wallD, front, back, left: -wallW / 2, right: wallW / 2,
-    eave, wingW, wingD, px: row.entrance.x, doorZ, wingBack: doorZ - wingD, wingFront: doorZ + .035,
-    peak: row.h, roofW: row.w, roofD: row.d };
+const rgb = color => [...color.map(v => v / 255), 1];
+
+function bounds(points) {
+  return { min: [0, 1, 2].map(k => Math.min(...points.map(p => p[k]))),
+    max: [0, 1, 2].map(k => Math.max(...points.map(p => p[k]))) };
 }
 
-function face(material, vertices, normals) {
-  const a = vertices[1].map((v, k) => v - vertices[0][k]);
-  const b = vertices[2].map((v, k) => v - vertices[0][k]);
-  const n0 = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const len = Math.hypot(...n0) || 1, n = n0.map(v => v / len), indices = [];
-  for (let i = 1; i < vertices.length - 1; i++) indices.push(0, i, i + 1);
-  const p = { material, positions: vertices.flat(), normals: normals ? normals.flat() : vertices.flatMap(() => n),
-    uvs: vertices.flatMap(v => [v[0] + v[2], v[1]]), indices,
-    box: { min: [0, 1, 2].map(k => Math.min(...vertices.map(v => v[k]))), max: [0, 1, 2].map(k => Math.max(...vertices.map(v => v[k]))) } };
-  allParts().push(p); return p;
+function face(material, points) {
+  const a = points[1].map((v, k) => v - points[0][k]);
+  const b = points[2].map((v, k) => v - points[0][k]);
+  const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const length = Math.hypot(...n) || 1;
+  const normal = n.map(v => v / length), indices = [];
+  for (let i = 1; i < points.length - 1; i++) indices.push(0, i, i + 1);
+  const part = { material, positions: points.flat(), normals: points.flatMap(() => normal),
+    uvs: points.flatMap(p => [p[0], p[1]]), indices, box: bounds(points) };
+  allParts().push(part);
+  return part;
 }
 
-function local(x, y, z, rotY, draw) {
-  const start = allParts().length; draw();
-  for (const p of allParts().slice(start)) transform(p, { rotY, move: [x, y, z] });
+function form(row) {
+  const B = row.name.includes('B ·') || row.short.includes('-b-');
+  const e = row.entrance, cx = B ? -.06 : -.0225;
+  const eave = B ? 3.72 : 3.24;
+  const mainFront = e.z - (B ? 1.25 : 1.18);
+  const mainBack = -row.d / 2 + .12;
+  const mainDepth = mainFront - mainBack;
+  const mainZ = (mainFront + mainBack) / 2;
+  const bodyW = row.w - .32;
+  const roofBack = -row.d / 2;
+  const roofFront = mainFront + .14;
+  const entryW = B ? 5.1 : 4.8;
+  const entryBack = mainFront - .06;
+  return { row, B, cx, roofCx: 0, e, eave, mainFront, mainBack, mainDepth, mainZ, bodyW,
+    left: cx - bodyW / 2, right: cx + bodyW / 2, roofBack, roofFront,
+    roofDepth: roofFront - roofBack, entryW, entryBack, entryDepth: e.z - entryBack,
+    entryZ: (e.z + entryBack) / 2, entryHalf: entryW / 2 };
 }
 
-function atlas(mat, rect, x, y, z, w, h, facing = '+z', tw = 256, th = 256) {
-  const p = decal(mat, x, y, z, w, h, facing), [u, v, rw, rh] = rect;
-  p.uvs = [u / tw, (v + rh) / th, (u + rw) / tw, (v + rh) / th, (u + rw) / tw, v / th, u / tw, v / th];
-  return p;
-}
-
-function barrelRoof(M, f) {
-  const rx = f.roofW / 2, rise = f.peak - f.eave, halfD = f.roofD / 2;
-  const arc = Array.from({ length: 17 }, (_, i) => {
-    const a = Math.PI * i / 16;
-    return [f.cx - rx * Math.cos(a), f.eave + rise * Math.sin(a)];
+function curvedRoof(M, f) {
+  const half = f.row.w / 2, rise = f.row.h - f.eave;
+  const arc = Array.from({ length: FACE_SEGMENTS + 1 }, (_, i) => {
+    const angle = Math.PI * i / FACE_SEGMENTS;
+    return [f.roofCx - half * Math.cos(angle), f.eave + rise * Math.sin(angle)];
   });
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < FACE_SEGMENTS; i++) {
     const a = arc[i], b = arc[i + 1];
-    face(M.roof, [[...a, -halfD], [...a, halfD], [...b, halfD], [...b, -halfD]]);
+    face(M.roof, [[a[0], a[1], f.roofBack], [a[0], a[1], f.roofFront],
+      [b[0], b[1], f.roofFront], [b[0], b[1], f.roofBack]]);
   }
-  for (const s of [-1, 1]) {
-    const endZ = s > 0 ? f.front : f.back;
-    const end = [[f.cx, f.eave, endZ], ...arc.map(([x, y]) => [x, y, endZ])];
-    face(M.wall, s > 0 ? end.reverse() : end);
-    box(M.roof, f.cx + s * (rx - .025), f.eave - .035, 0, .05, .07, f.roofD);
+  for (const end of [-1, 1]) {
+    const z = end < 0 ? f.roofBack : f.roofFront;
+    for (let i = 0; i < FACE_SEGMENTS; i++) {
+      const a = [arc[i][0], arc[i][1], z], b = [arc[i + 1][0], arc[i + 1][1], z];
+      face(M.gable, end > 0 ? [[f.roofCx, f.eave, z], b, a] : [[f.roofCx, f.eave, z], a, b]);
+    }
+  }
+  // Continuous restrained gutters at the eaves, no oversized roof overhang.
+  for (const side of [-1, 1]) {
+    box(M.roofEdge, f.roofCx + side * (half - .045), f.eave - .045,
+      (f.roofBack + f.roofFront) / 2, .09, .09, f.roofDepth);
   }
 }
 
 function gableRoof(M, f) {
-  const halfW = f.roofW / 2, halfD = f.roofD / 2, ridge = f.peak;
-  face(M.roof, [[-halfW, f.eave, -halfD], [halfW, f.eave, -halfD], [halfW, ridge, 0], [-halfW, ridge, 0]].reverse());
-  face(M.roof, [[halfW, f.eave, halfD], [-halfW, f.eave, halfD], [-halfW, ridge, 0], [halfW, ridge, 0]].reverse());
-  for (const x of [-halfW, halfW]) {
-    const end = [[x, f.eave, -halfD], [x, f.eave, halfD], [x, ridge, 0]];
-    face(M.wall, x < 0 ? end : end.reverse());
+  const half = f.row.w / 2, rise = f.row.h - f.eave;
+  const front = f.roofFront, back = f.roofBack, zr = (front + back) / 2, hd = (front - back) / 2;
+  const l = f.roofCx - half, r = f.roofCx + half;
+  // As in the original, the straight ridge runs left-right: slopes face front and back, gable ends face the sides
+  // (main review).
+  face(M.roof, [[l, f.eave, front], [r, f.eave, front], [r, f.row.h, zr], [l, f.row.h, zr]]);
+  face(M.roof, [[r, f.eave, back], [l, f.eave, back], [l, f.row.h, zr], [r, f.row.h, zr]]);
+  for (const end of [-1, 1]) {
+    const x = end < 0 ? l : r;
+    const triangle = [[x, f.eave, back], [x, f.eave, front], [x, f.row.h, zr]];
+    face(M.roof, end > 0 ? triangle.reverse() : triangle); // slate gable ends, as in the original
   }
-  box(M.roof, 0, ridge - .025, 0, f.roofW, .05, .10);
+  for (const z of [front - .045, back + .045]) box(M.roofEdge, f.roofCx, f.eave - .045, z, r - l, .09, .09);
+  // A low, thin pale roof hatch sits on the back slope, left of centre, as on the source building.
+  const x = f.roofCx - half * .25, z = zr - hd * .45;
+  const surfaceY = f.eave + rise * (1 - Math.abs(z - zr) / hd);
+  const hatch = box(M.hatch, x, surfaceY + .047, z, .76, .09, .46);
+  transform(hatch, { rotX: -Math.atan2(rise, hd) * 180 / Math.PI, about: [x, surfaceY + .047, z] });
+  box(M.roofEdge, f.roofCx, f.row.h - .025, zr, r - l, .05, .055);
 }
 
-function lowVent(M, f) {
-  if (!f.B) return;
-  const x = f.B ? -.95 : -.85, z = -.95;
-  if (f.B) {
-    const y = f.eave + (f.peak - f.eave) * (1 - Math.abs(z) / (f.roofD / 2));
-    box(M.dark, x, y + .055, z, .84, .11, .38);
-    box(M.trim, x, y + .12, z, .96, .04, .44);
-    for (let i = 0; i < 4; i++) box(M.steel, x - .28 + i * .19, y + .125, z + .21, .035, .018, .25);
+function addMainShell(M, f) {
+  const wallBottom = .17;
+  box(M.foundation, f.cx, .08, f.mainZ, f.bodyW + .12, .16, f.mainDepth + .12);
+  box(M.wall, f.cx, (wallBottom + f.eave) / 2, f.mainZ, f.bodyW,
+    f.eave - wallBottom, f.mainDepth);
+  box(M.wallBand, f.cx, .27, f.mainZ, f.bodyW + .018, .20, f.mainDepth + .02);
+  if (f.B) gableRoof(M, f); else curvedRoof(M, f);
+  // The front extension is a closed, solid-walled entrance room with its own flat roof and parapet.
+  const entryBottom = .17, entryTop = 2.84;
+  box(M.wall, f.e.x, (entryBottom + entryTop) / 2, f.entryZ,
+    f.entryW, entryTop - entryBottom, f.entryDepth);
+  box(M.foundation, f.e.x, .08, f.entryZ, f.entryW + .12, .16, f.entryDepth + .08);
+  box(M.roofEdge, f.e.x, 2.91, f.entryZ, f.entryW + .24, .14, f.entryDepth + .20);
+  for (const side of [-1, 1]) {
+    box(M.trim, f.e.x + side * (f.entryHalf + .09), 3.06, f.entryZ,
+      .10, .20, f.entryDepth + .2);
+  }
+  box(M.trim, f.e.x, 3.06, f.entryBack - .035, f.entryW + .12, .20, .10);
+}
+
+function frontWindow(M, x, y, wallZ, w, h, scene = 0) {
+  box(M.glass, x, y, wallZ + .035, w - .13, h - .13, .025);
+  for (const side of [-1, 1]) {
+    box(M.trim, x + side * (w / 2 - .035), y, wallZ + .078, .07, h, .085);
+    box(M.trim, x, y + side * (h / 2 - .035), wallZ + .078, w - .13, .07, .085);
+  }
+  box(M.trim, x, y, wallZ + .092, .035, h - .13, .025);
+  box(M.trim, x, y - .05, wallZ + .092, w - .13, .035, .025);
+  box(M.trim, x, y - h / 2 - .012, wallZ + .09, w + .10, .075, .18);
+  // Displayed climbing gear is set just in front of the flat opaque jade pane.
+  const z = wallZ + .061;
+  if (scene === 0) {
+    for (let i = 0; i < 3; i++) {
+      const px = x + (i - 1) * w * .24;
+      box(i === 1 ? M.accent : M.wood, px, y - .19, z, .15, .34, .045);
+      box(M.lamp, px, y + .05, z + .028, .09, .12, .018);
+    }
+    box(M.dark, x, y + .31, z, w * .55, .045, .05);
   } else {
-    const y = f.eave + (f.peak - f.eave) * Math.sqrt(Math.max(.01, 1 - (x / (f.roofW / 2)) ** 2));
-    const slope = -(f.peak - f.eave) * x / ((f.roofW / 2) ** 2 * Math.sqrt(Math.max(.01, 1 - (x / (f.roofW / 2)) ** 2)));
-    const p = box(M.steel, x, y + .045, z, .72, .08, .36);
-    transform(p, { rotZ: Math.atan(slope) * 180 / Math.PI, about: [x, y, z] });
-    const cap = box(M.trim, x, y + .10, z, .78, .045, .40);
-    transform(cap, { rotZ: Math.atan(slope) * 180 / Math.PI, about: [x, y, z] });
-  }
-}
-
-function shell(M, f) {
-  box(M.stone, f.cx, .08, f.bodyZ, f.wallW + .12, .16, f.wallD + .12);
-  box(M.wall, f.cx, (.16 + f.eave) / 2, f.bodyZ, f.wallW, f.eave - .16, f.wallD);
-  if (f.B) gableRoof(M, f); else barrelRoof(M, f);
-  lowVent(M, f);
-  for (const x of [f.left + .03, f.right - .03]) {
-    cylinder(M.pipe, x, (f.eave + .16) / 2, f.back - .035, .032, f.eave - .16, { seg: 8, res: 12 });
-    for (const y of [.55, 1.7, 2.85]) box(M.dark, x, y, f.back - .07, .08, .026, .06);
-    box(M.pipe, x, .18, f.back - .08, .07, .08, .12);
-  }
-  if (f.B) {
-    for (const s of [-1, 1]) box(M.pipe, 0, f.eave - .05, s * (f.roofD / 2 - .03), f.wallW - .15, .06, .06);
-  } else {
-    for (const s of [-1, 1]) box(M.pipe, s * (f.roofW / 2 - .03), f.eave - .05, 0, .06, .06, f.roofD - .15);
-  }
-}
-
-function lamp(M, x, y, z, facing = '+z') {
-  local(x, y, z, facing === '-z' ? 180 : 0, () => {
-    box(M.dark, 0, 0, .035, .14, .22, .07);
-    box(M.lamp, 0, 0, .077, .095, .14, .018);
-    box(M.dark, 0, .13, .05, .19, .035, .10);
-  });
-}
-
-function door(M, x, z, facing = '+z', rear = false) {
-  local(x, 0, z, facing === '-z' ? 180 : 0, () => {
-    const h = rear ? 1.72 : 1.78, w = rear ? .78 : .78;
-    box(M.door, 0, .18 + h / 2, .025, w, h, .06);
-    for (const s of [-1, 1]) box(M.trim, s * (w / 2 + .045), .18 + h / 2, .045, .07, h + .08, .08);
-    box(M.trim, 0, .18 + h + .04, .045, w + .16, .08, .08);
-    if (rear) {
-      box(M.glass, 0, 1.38, .062, .44, .30, .016);
-      box(M.trim, 0, 1.38, .075, .025, .30, .02);
-      for (let i = 0; i < 3; i++) box(M.dark, 0, .40 + i * .07, .07, .42, .018, .014);
-    } else {
-      for (const s of [-1, 1]) box(M.glass, s * .16, 1.30, .062, .22, .62, .018);
-      for (const s of [-1, 1]) box(M.brass, s * .27, 1.04, .08, .018, 1.20, .018);
-      atlas(M.labels, [0, 0, 128, 32], -.03, .58, .062, .50, .12);
+    for (let i = 0; i < 4; i++) {
+      const px = x + (i - 1.5) * w * .20;
+      box(i % 2 ? M.accent : M.wood, px, y - .15, z, .105, .30, .04);
+      box(M.trim, px, y + .06, z + .025, .11, .035, .02);
     }
-    box(M.brass, .25, 1.02, .095, .026, .22, .028);
-    box(M.stone, 0, .045, .035, w + .22, .09, .28);
-    box(M.trim, 0, .12, .025, w + .08, .07, .18);
-    box(M.dark, 0, .157, .055, w - .12, .008, .12);
-  });
-}
-
-function window(M, x, y, z, w, h, facing = '+z', show = null) {
-  const rot = facing === '+x' ? 90 : facing === '-x' ? -90 : facing === '-z' ? 180 : 0;
-  local(x, y, z, rot, () => {
-    box(M.glass, 0, 0, .045, w - .14, h - .14, .035);
-    for (const s of [-1, 1]) {
-      box(M.trim, s * (w / 2 - .035), 0, .065, .07, h, .08);
-      box(M.trim, 0, s * (h / 2 - .035), .065, w - .14, .07, .08);
-    }
-    box(M.trim, 0, 0, .092, .035, h - .14, .025);
-    box(M.trim, 0, -.03, .092, w - .14, .035, .025);
-    box(M.trim, 0, -h / 2 - .006, .055, w + .10, .075, .18);
-    if (show) show(w - .22);
-    else {
-      box(M.curtain, -w / 2 + .15, 0, .074, .09, h - .20, .014);
-      box(M.curtain, w / 2 - .15, 0, .074, .09, h - .20, .014);
-      box(M.plant, w * .20, -h / 2 + .15, .084, .11, .14, .025);
-      box(M.leaf, w * .20, -h / 2 + .27, .092, .16, .15, .02);
-    }
-  });
-}
-
-function frontDisplay(M, width, hockey, B) {
-  box(M.wood, 0, -.32, .10, width, .04, .05);
-  if (hockey) {
-    box(M.dark, -.16 * width, -.18, .12, .035, .33, .022);
-    transform(allParts()[allParts().length - 1], { rotZ: 25, about: [-.16 * width, -.18, .12] });
-    box(M.brass, -.16 * width + .04, .10, .12, .06, .025, .025);
-    cylinder(M.red, .20 * width, -.15, .125, .09, .025, { axis: 'z', seg: 10, res: 10 });
-    box(M.steel, .20 * width, -.03, .113, .16, .035, .025);
-  } else {
-    for (const x of [-.22, .02, .26].map(v => v * width)) {
-      cylinder(M.stone, x, -.20, .12, .08, .14, { seg: 10, res: 10 });
-      cylinder(M.red, x, -.115, .12, .05, .025, { seg: 10, res: 10 });
-    }
-    box(M.wood, -.25 * width, -.03, .13, .028, .38, .028);
-    transform(allParts()[allParts().length - 1], { rotZ: 23, about: [-.25 * width, -.03, .13] });
+    box(M.dark, x, y + .31, z, w * .57, .045, .05);
   }
-  if (B) box(M.accent, .30 * width, .02, .12, .18, .12, .025);
 }
 
-function frontWing(M, f) {
-  const z = f.doorZ - f.wingD / 2 + .03;
-  box(M.stone, f.px, .08, z, f.wingW + .12, .16, f.wingD + .12);
-  box(M.wall, f.px, 1.25, z, f.wingW, 2.18, f.wingD);
-  const left = f.px - f.wingW / 2, right = f.px + f.wingW / 2;
-  for (const dx of [-1.45, 1.45]) window(M, f.px + dx, 1.23, f.wingFront, 1.58, 1.18, '+z', w => frontDisplay(M, w, !f.curling, f.B));
-  door(M, f.px, f.doorZ - .005);
-  box(M.canopy, f.px, 2.36, f.doorZ + .22, f.wingW + .20, .15, .46);
-  box(M.canopy, f.px, 2.275, f.doorZ + .425, f.wingW + .20, .025, .035);
-  for (const dx of [-f.wingW / 2 + .18, f.wingW / 2 - .18]) {
-    box(M.dark, f.px + dx, 2.23, f.doorZ + .22, .23, .045, .14);
-    box(M.lamp, f.px + dx, 2.20, f.doorZ + .22, .16, .018, .075);
-  }
-  roundedBox(M.signBacking, f.px, 2.93, f.doorZ + .08, 2.64, .58, .09, .016, soft);
-  atlas(M.sign, [f.B ? 256 : 0, (f.curling ? 128 : 0) + (f.B ? 64 : 0), 256, 64],
-    f.px, 2.93, f.doorZ + .131, 2.52, .50, '+z', 512, 256);
-  atlas(M.labels, [f.B ? 128 : 0, 192, 128, 32], f.px - .58, 1.82, f.doorZ + .057, .44, .11);
-  lamp(M, f.px + .56, 1.83, f.doorZ - .01);
-  box(M.trim, f.px, .16, f.doorZ + .09, .96, .06, .28);
-  box(M.trim, f.px, .23, f.doorZ + .12, .84, .06, .20);
-  void left; void right;
-}
-
-function sideDetails(M, f) {
-  const y = f.B ? 2.42 : 2.26;
-  for (const z of [-1.45, 0, 1.45]) window(M, f.right - .035, y, z, 1.16, .78, '+x');
-  // A mounted rink-rules board: its back touches the side wall, with print
-  // offset a few millimetres beyond the frame so neither surface z-fights.
-  roundedBox(M.signBacking, f.right + .025, 1.35, 2.05, .08, .92, .78, .012, soft);
-  atlas(M.labels, [0, 128, 256, 32], f.right + .071, 1.35, 2.05, .62, .72, '+x');
-}
-
-function rearDetails(M, f) {
-  const x = f.B ? 1.65 : -.9;
-  door(M, x, f.back + .01, '-z', true);
-  lamp(M, x + .58, 1.82, f.back + .01, '-z');
-  atlas(M.labels, [0, 96, 256, 32], x, 2.10, f.back - .012, .95, .13, '-z');
-  // Compact compressor/AC box and its grille, fully attached to the rear wall.
-  roundedBox(M.ac, f.B ? -1.45 : 1.25, 2.42, f.back - .085, .86, .48, .18, .025, soft);
-  for (let i = 0; i < 5; i++) box(M.steel, (f.B ? -1.45 : 1.25) - .22, 2.25 + i * .075, f.back - .18, .32, .018, .012);
-  box(M.pipe, (f.B ? -1.45 : 1.25) + .40, 1.88, f.back - .025, .045, 1.05, .06);
+function sideWindow(M, x, y, z, w, h, side, scene = 0) {
+  const sign = side;
+  box(M.glass, x + sign * .028, y, z, .025, h - .13, w - .13);
   for (const s of [-1, 1]) {
-    const bx = f.left + 1.0 + (s + 1) * .55;
-    roundedBox(s < 0 ? M.bin : M.accent, bx, .34, f.back - .06, .22, .42, .24, .015, soft);
-    box(M.dark, bx, .57, f.back - .06, .25, .035, .26);
-    atlas(M.labels, [s < 0 ? 0 : 128, 64, 128, 32], bx, .35, f.back - .186, .15, .07, '-z');
+    box(M.trim, x + sign * .06, y, z + s * (w / 2 - .035), .07, h, .07);
+    box(M.trim, x + sign * .06, y + s * (h / 2 - .035), z, .07, .07, w - .13);
+  }
+  box(M.trim, x + sign * .075, y, z, .025, h - .13, .035);
+  box(M.trim, x + sign * .075, y - .05, z, .025, .035, w - .13);
+  box(M.trim, x + sign * .05, y - h / 2 - .012, z, .075, .075, w + .10);
+  const faceX = x + sign * .061;
+  if (scene === 0) {
+    for (let i = 0; i < 3; i++) {
+      const zz = z + (i - 1) * w * .23;
+      box(i === 1 ? M.accent : M.wood, faceX, y - .16, zz, .045, .30, .12);
+      box(M.lamp, faceX + sign * .026, y + .05, zz, .018, .10, .08);
+    }
+  } else {
+    for (let i = 0; i < 3; i++) {
+      const zz = z + (i - 1) * w * .23;
+      box(i % 2 ? M.accent : M.wood, faceX, y - .14, zz, .04, .27, .10);
+      box(M.trim, faceX + sign * .024, y + .05, zz, .018, .035, .11);
+    }
   }
 }
 
-function plant(M, x, z, scale = 1) {
-  cylinder(M.pot, x, .14 * scale, z, .14 * scale, .28 * scale, { seg: 8, res: 12 });
-  cylinder(M.trim, x, .285 * scale, z, .15 * scale, .04 * scale, { seg: 8, res: 12 });
-  for (let i = 0; i < 4; i++) {
-    const a = i * 2.4, xx = x + Math.cos(a) * .06 * scale, zz = z + Math.sin(a) * .06 * scale;
-    box(M.leaf, xx, .43 * scale, zz, .022, .26 * scale, .022);
-    box(i % 2 ? M.leafLight : M.leaf, xx, .58 * scale, zz, .13 * scale, .11 * scale, .09 * scale);
+function entrance(M, f) {
+  const { x, z } = f.e, faceZ = z - .025;
+  // Cream jambs frame a dark, saturated leaf directly at the catalog interaction point.
+  for (const side of [-1, 1]) {
+    box(M.trim, x + side * .48, 1.08, faceZ + .016, .09, 2.08, .10);
   }
+  box(M.trim, x, 2.13, faceZ + .016, 1.05, .10, .10);
+  box(M.door, x, 1.08, faceZ, .84, 1.96, .055);
+  box(M.doorInset, x - .20, 1.23, faceZ + .032, .31, 1.48, .016);
+  box(M.accent, x + .20, 1.23, faceZ + .034, .31, 1.48, .016);
+  box(M.brass, x + .30, 1.08, faceZ + .055, .026, .18, .028);
+  box(M.foundation, x, .055, z + .13, 1.10, .11, .43);
+  box(M.trim, x, .13, z + .10, 1.00, .06, .30);
+  box(M.dark, x, .16, z + .10, .78, .012, .17);
+  // Full-depth canopy terminates precisely at the catalog footprint edge.
+  box(M.canopy, x, 2.61, z, f.entryW + .38, .18, .90);
+  box(M.canopy, x, 2.505, z + .414, f.entryW + .38, .035, .035);
+  for (const side of [-1, 1]) {
+    box(M.canopyEdge, x + side * (f.entryW / 2 + .14), 2.57, z + .04, .075, .10, .77);
+    box(M.lamp, x + side * (f.entryW / 2 - .17), 2.505, z - .23, .30, .025, .12);
+  }
+  // Korean hall sign stands above the canopy, forward of the entry-room roof line.
+  box(M.signBacking, x, 3.30, z + .068, 2.88, .62, .10);
+  const sign = decal(M.sign, x, 3.30, z + .122, 2.78, .52, '+z');
+  sign.uvs = f.B ? [0, .5, 1, .5, 1, .25, 0, .25] : [0, .25, 1, .25, 1, 0, 0, 0];
+  // Small service and address plates flank the frame without lying coplanar on it.
+  for (const side of [-1, 1]) {
+    const px = side < 0 ? x - f.entryHalf + .34 : x + f.entryHalf - .35;
+    box(M.numberPlate, px, 1.92, z + .012, .48, .20, .028);
+    const plate = decal(M.sign, px, 1.92, z + .032, .42, .15, '+z');
+    plate.uvs = !f.B
+      ? (side < 0 ? [0, .75, .5, .75, .5, .5, 0, .5] : [.5, .75, 1, .75, 1, .5, .5, .5])
+      : (side < 0 ? [0, 1, .5, 1, .5, .75, 0, .75] : [.5, 1, 1, 1, 1, .75, .5, .75]);
+  }
+  const lampX = x + f.entryHalf - .16;
+  box(M.dark, lampX, 2.25, z - .02, .18, .055, .12);
+  box(M.lamp, lampX, 2.17, z + .05, .11, .12, .04);
 }
 
-function bench(M, x, z) {
-  for (const s of [-1, 1]) {
-    box(M.dark, x + s * .50, .20, z, .055, .40, .30);
-    box(M.dark, x + s * .50, .59, z - .13, .04, .46, .04);
+function sideUtilities(M, f) {
+  // Wall-mounted outdoor AC with narrow brackets, at the side facing the street.
+  const acX = f.right + .01, acY = 2.18, acZ = f.mainZ + .32;
+  for (const dz of [-.22, .22]) box(M.dark, f.right + .025, acY - .24, acZ + dz, .10, .04, .06);
+  box(M.trim, acX, acY, acZ, .24, .48, .68);
+  box(M.dark, acX + .126, acY, acZ - .11, .018, .31, .30);
+  cylinder(M.dark, acX + .142, acY, acZ - .12, .13, .022, { axis: 'x', seg: 12, res: 10 });
+  cylinder(M.steel, acX + .156, acY, acZ - .12, .045, .012, { axis: 'x', seg: 8, res: 10 });
+  for (let i = -2; i <= 2; i++) box(M.steel, acX + .14, acY + i * .052, acZ + .22, .018, .018, .25);
+  for (const side of [-1, 1]) {
+    const x = side < 0 ? f.left - .04 : f.right + .04;
+    cylinder(M.pipe, x, (f.eave + .12) / 2, f.mainBack + .14, .035, f.eave - .12, { seg: 8, res: 12 });
+    box(M.pipe, x, .14, f.mainBack + .14, .09, .12, .10);
+    for (const y of [.62, 1.78, 2.94]) box(M.dark, x, y, f.mainBack + .14, .10, .045, .08);
   }
-  for (let i = 0; i < 3; i++) box(M.wood, x, .42, z - .10 + i * .10, 1.48, .05, .08);
-  for (let i = 0; i < 2; i++) box(M.wood, x, .63 + i * .11, z - .13, 1.48, .075, .035);
+  // Two short roof vents remain low and clear of the ridge silhouette.
+  const half = f.row.w / 2;
+  const ventX = f.cx + half * .54;
+  const zr = (f.roofFront + f.roofBack) / 2, hd = (f.roofFront - f.roofBack) / 2;
+  const ventZ = f.B ? zr - hd * .62 : f.mainZ - .62;
+  const ventY = f.B
+    ? f.eave + (f.row.h - f.eave) * (1 - Math.abs(ventZ - zr) / hd)
+    : f.eave + (f.row.h - f.eave) * Math.sqrt(1 - ((ventX - f.roofCx) / half) ** 2);
+  cylinder(M.roofEdge, ventX, ventY + .09, ventZ, .12, .18, { seg: 8, res: 10 });
+  box(M.roofEdge, ventX, ventY + .185, ventZ, .32, .035, .30);
 }
 
-function street(M, f) {
-  bench(M, f.px + (f.B ? 1.75 : 2.0), f.doorZ + .12);
-  plant(M, f.px - f.wingW / 2 + .22, f.doorZ + .10, .72);
-  plant(M, f.px + f.wingW / 2 - .22, f.doorZ + .10, .86);
+function streetDetails(M, f) {
+  const z = f.mainFront + .48;
+  const benchX = Math.min(f.right - .95, f.e.x + f.entryHalf + 1.05);
+  for (const side of [-1, 1]) {
+    const bx = benchX + side * .38;
+    box(M.dark, bx, .21, z, .055, .42, .34);
+    box(M.wood, bx, .43, z, .07, .055, .38);
+    box(M.dark, bx, .63, z - .13, .045, .40, .045);
+  }
+  for (let i = 0; i < 3; i++) box(M.wood, benchX, .43, z + (i - 1) * .115, .92, .055, .09);
+  box(M.wood, benchX, .62, z - .13, .92, .075, .035);
+  // Two compact planted pots and a pair of colour-coded recycling bins.
+  for (const side of [-1, 1]) {
+    const x = f.e.x + side * (f.entryHalf + .27), pz = f.e.z - .22;
+    cylinder(M.pot, x, .16, pz, .15, .30, { seg: 8, res: 10 });
+    cylinder(M.trim, x, .315, pz, .16, .035, { seg: 8, res: 10 });
+    box(side < 0 ? M.leaf : M.leafLight, x, .57, pz, .16, .48, .15);
+    box(M.leafLight, x + side * .08, .52, pz + .035, .11, .31, .11);
+  }
   for (let i = 0; i < 2; i++) {
-    const x = f.px + f.wingW / 2 + .33 + i * .28;
-    roundedBox(i ? M.steel : M.accent, x, .25, f.doorZ + .16, .23, .50, .25, .015, soft);
-    box(M.dark, x, .52, f.doorZ + .16, .25, .035, .27);
-    atlas(M.labels, [i ? 128 : 0, 64, 128, 32], x, .27, f.doorZ + .29, .16, .07);
-  }
-  // Two grounded hoops suggest a bicycle rack without a plaza or added base.
-  const rx = f.px - f.wingW / 2 + .65, rz = f.doorZ + .20;
-  for (const dx of [-.25, .25]) {
-    cylinder(M.pipe, rx + dx, .30, rz - .16, .026, .60, { seg: 6, res: 12 });
-    cylinder(M.pipe, rx + dx, .59, rz, .026, .34, { axis: 'z', seg: 6, res: 12 });
+    const x = f.right - .62 - i * .39, bz = f.mainFront + .39;
+    box(i ? M.accent : M.canopyEdge, x, .32, bz, .31, .64, .35);
+    box(M.dark, x, .655, bz, .34, .035, .38);
+    box(M.trim, x, .42, bz + .18, .13, .08, .016);
   }
 }
 
-function exactBounds(row) {
-  const ps = allParts().filter(p => !p.decal), low = [-row.w / 2, 0, -row.d / 2], high = [row.w / 2, row.h, row.d / 2];
-  for (let k = 0; k < 3; k++) {
-    const lo = Math.min(...ps.map(p => p.box.min[k])), hi = Math.max(...ps.map(p => p.box.max[k]));
-    if (Math.abs(lo - low[k]) > 0.00001 || Math.abs(hi - high[k]) > 0.00001) throw Error(`L13 bounds ${k}: ${lo} .. ${hi}, expected ${low[k]} .. ${high[k]}`);
-  }
+const TEXTS = {"curl": {"a": "컬링장", "asub": "컬링 시트 · 체험 교실", "b": "컬링 경기장", "bsub": "시트 4면 · 동호회 리그", "p1": "03-1", "p1s": "영업중", "p2": "체험 안내", "p2s": "예약 문의", "p3": "03-2", "p3s": "경기장", "p4": "안전수칙", "p4s": "미끄럼 주의"}, "hock": {"a": "아이스하키 전용관", "asub": "아이스링크 · 하키 교실", "b": "하키 아레나", "bsub": "링크 대관 · 유소년 리그", "p1": "02-1", "p1s": "영업중", "p2": "링크 안내", "p2s": "대관 문의", "p3": "02-2", "p3s": "경기장", "p4": "안전수칙", "p4s": "보호장구 착용"}};
+async function bundleArt(kind) {
+  if (art[kind]) return art[kind];
+  const t = TEXTS[kind];
+  art[kind] = drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
+    <rect width="512" height="128" fill="#315b48"/>
+    <rect x="7" y="7" width="498" height="114" rx="8" fill="none" stroke="#f3dfad" stroke-width="5"/>
+    <text x="256" y="65" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="48" fill="#fff4d2">${t.a}</text>
+    <text x="256" y="101" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="#e5d5ad">${t.asub}</text>
+    <rect y="128" width="512" height="128" fill="#754638"/>
+    <rect x="7" y="135" width="498" height="114" rx="8" fill="none" stroke="#f3d4a9" stroke-width="5"/>
+    <text x="256" y="191" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="48" fill="#fff1d2">${t.b}</text>
+    <text x="256" y="228" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="#f1d5bf">${t.bsub}</text>
+    <rect y="256" width="512" height="128" fill="#315b48"/>
+    <rect x="7" y="263" width="498" height="114" rx="8" fill="none" stroke="#f3dfad" stroke-width="5"/>
+    <path d="M256 270v100" stroke="#f3dfad" stroke-width="3"/>
+    <text x="128" y="319" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="38" fill="#fff4d2">${t.p1}</text>
+    <text x="128" y="354" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="26" fill="#e5d5ad">${t.p1s}</text>
+    <text x="384" y="319" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="34" fill="#fff4d2">${t.p2}</text>
+    <text x="384" y="354" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="25" fill="#e5d5ad">${t.p2s}</text>
+    <rect y="384" width="512" height="128" fill="#754638"/>
+    <rect x="7" y="391" width="498" height="114" rx="8" fill="none" stroke="#f3d4a9" stroke-width="5"/>
+    <path d="M256 398v100" stroke="#f3d4a9" stroke-width="3"/>
+    <text x="128" y="447" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="38" fill="#fff1d2">${t.p3}</text>
+    <text x="128" y="482" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="25" fill="#f1d5bf">${t.p3s}</text>
+    <text x="384" y="447" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="34" fill="#fff1d2">${t.p4}</text>
+    <text x="384" y="482" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="25" fill="#f1d5bf">${t.p4s}</text>
+  </svg>`, 512, 512);
+  return art[kind];
 }
 
 export default async function make(row) {
-  const f = form(row); f.curling = row.name.includes('컬링');
-  const materials = [], M = {};
-  const add = (name, color, extra = {}) => { M[name] = materials.push({ name: `ice-${name}`, color, ...extra }) - 1; };
-  add('wall', f.B ? [.96, .885, .70, 1] : [.94, .86, .68, 1]);
-  add('trim', [.947, .871, .708, 1]); add('stone', [.58, .52, .41, 1]);
-  add('roof', [.122, .178, .202, 1]); add('glass', [.347, .624, .558, 1]);
-  add('canopy', f.curling ? (f.B ? [.28, .40, .27, 1] : [.36, .43, .18, 1]) : (f.B ? [.12, .29, .42, 1] : [.12, .40, .43, 1]));
-  add('door', f.curling ? (f.B ? [.12, .22, .23, 1] : [.20, .29, .16, 1]) : (f.B ? [.06, .17, .30, 1] : [.07, .25, .30, 1]));
-  add('accent', f.curling ? (f.B ? [.20, .42, .34, 1] : [.45, .42, .14, 1]) : (f.B ? [.08, .28, .48, 1] : [.08, .42, .45, 1]));
-  add('signBacking', f.curling ? [.16, .30, .24, 1] : [.08, .24, .34, 1]);
-  add('brass', [.66, .44, .15, 1]); add('dark', rgb(P.charcoal, .36)); add('steel', rgb(P.steel, .48));
-  add('pipe', rgb(P.warmGrey, .55)); add('lamp', rgb(P.butter)); add('curtain', rgb(f.B ? P.lilac : P.peach, .92));
-  add('plant', rgb(P.clay, .72)); add('pot', rgb(P.clay, .74)); add('leaf', rgb(P.sage, .42)); add('leafLight', rgb(P.mint, .58));
-  add('red', [.56, .10, .08, 1]); add('ac', rgb(P.mint, .74)); add('bin', rgb(P.sage, .72));
-  add('wood', [1, 1, 1, 1], { texture: 2 }); add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
-  shell(M, f); frontWing(M, f); sideDetails(M, f); rearDetails(M, f); street(M, f);
-  exactBounds(row);
-  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
+  const f = form(row), materials = [], M = {};
+  const keys = {
+    'warm cream render': 'wall', 'cream trim': 'trim', 'foundation stone': 'foundation',
+    'wall base band': 'wallBand', 'deep slate roof': 'roof', 'gable end render': 'gable',
+    'slate edge metal': 'roofEdge', 'clean jade glazing': 'glass', 'olive canopy': 'canopy',
+    'dark door leaf': 'door', 'door inset': 'doorInset', 'accent equipment': 'accent',
+    'oak wood': 'wood', 'steel details': 'steel', 'aged brass': 'brass', 'lamp glow': 'lamp',
+    'dark hardware': 'dark', 'sign artwork': 'sign', 'number plate enamel': 'numberPlate',
+    'clay planter': 'pot', 'leaf green': 'leaf', 'pale leaf': 'leafLight',
+    'thin pale roof hatch': 'hatch', 'metal pipes': 'pipe', 'slate canopy trim': 'canopyEdge',
+  };
+  const add = (name, color, extra = {}) => M[keys[name]] = materials.push({ name, color, ...extra }) - 1;
+  add('warm cream render', f.B ? [.96, .885, .70, 1] : [.94, .86, .68, 1]);
+  add('cream trim', [.98, .92, .80, 1]);
+  add('foundation stone', [.62, .54, .41, 1]);
+  add('wall base band', f.B ? [.76, .69, .55, 1] : [.70, .60, .44, 1]);
+  add('deep slate roof', [.12, .175, .20, 1]);
+  add('gable end render', f.B ? [.96, .885, .70, 1] : [.94, .86, .68, 1]);
+  add('slate edge metal', [.22, .27, .28, 1]);
+  add('clean jade glazing', [.35, .62, .56, 1]);
+  add('olive canopy', f.B ? [.49, .16, .09, 1] : [.28, .37, .18, 1]);
+  add('dark door leaf', f.B ? [.27, .075, .12, 1] : [.075, .22, .20, 1]);
+  add('door inset', f.B ? [.37, .10, .14, 1] : [.10, .29, .24, 1]);
+  add('accent equipment', f.B ? rgb(P.peach) : rgb(P.mint));
+  add('oak wood', rgb(f.B ? [160, 101, 75] : [214, 184, 144]));
+  add('steel details', [.34, .40, .42, 1]);
+  add('aged brass', [.67, .47, .19, 1]);
+  add('lamp glow', [.98, .72, .31, 1]);
+  add('dark hardware', [.12, .13, .13, 1]);
+  add('sign artwork', [1, 1, 1, 1], { texture: 0 });
+  add('number plate enamel', f.B ? [.52, .32, .22, 1] : [.23, .40, .29, 1]);
+  add('clay planter', f.B ? [.56, .27, .18, 1] : [.57, .31, .20, 1]);
+  add('leaf green', [.31, .46, .23, 1]);
+  add('pale leaf', [.47, .60, .30, 1]);
+  add('thin pale roof hatch', [.88, .84, .68, 1]);
+  add('metal pipes', [.34, .42, .40, 1]);
+  add('slate canopy trim', f.B ? [.33, .17, .14, 1] : [.19, .28, .15, 1]);
+  M.signBacking = M.canopy;
+
+  addMainShell(M, f);
+  // The entrance room's flat green/terracotta awning is separate from its little flat parapeted roof.
+  entrance(M, f);
+  for (const side of [-1, 1]) {
+    frontWindow(M, f.e.x + side * 1.34, 1.40, f.e.z - .055, 1.12, 1.20, side < 0 ? 0 : 1);
+  }
+  const windowZ = [f.mainZ - f.mainDepth * .31, f.mainZ, f.mainZ + f.mainDepth * .31];
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < windowZ.length; i++) {
+      sideWindow(M, side < 0 ? f.left : f.right, 2.08, windowZ[i], 1.12, .94, side, i % 2);
+    }
+  }
+  sideUtilities(M, f);
+  streetDetails(M, f);
+  return { materials, textures: [await bundleArt(row.short.includes('-02-') ? 'hock' : 'curl')], bake: { strength: .15 } };
 }

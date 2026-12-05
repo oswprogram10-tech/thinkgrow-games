@@ -67,7 +67,8 @@ function gableRoof(M, f, row) {
   face(M.wall, [[left, f.eave - .06, zb], [left, f.eave - .06, zf], [left, f.eave, zf], [left, peak, f.cz], [left, f.eave, zb]]);
   face(M.wall, [[right, f.eave - .06, zf], [right, f.eave - .06, zb], [right, f.eave, zb], [right, peak, f.cz], [right, f.eave, zf]]);
   for (const z of [zb, zf]) box(M.slate, f.cx, f.eave - .05, z, f.rw, .12, .09);
-  const radius = .045, ridgeY = row.h - radius;
+  // The roof ridge stays low; the separate rooftop room, not a lifted ridge tube, reaches catalog height.
+  const radius = .045, ridgeY = 4.853;
   for (let i = 0; i < 6; i++) {
     const a = i * Math.PI / 3, b = (i + 1) * Math.PI / 3;
     face(M.slate, [[left, ridgeY + radius * Math.sin(a), f.cz + radius * Math.cos(a)],
