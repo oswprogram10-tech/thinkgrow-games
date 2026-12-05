@@ -122,10 +122,16 @@ function entry(M, f, row, kind) {
   // complete threshold inside the bounds, on that same +z approach axis.
   const doorZ = Math.min(row.entrance?.z ?? end, end - .095), depth = doorZ - f.front, h = 1.7, y0 = .14, cy = y0 + h / 2;
   for (const s of [-1, 1]) {
-    box(M.trim, x + s * .425, cy, f.front + depth / 2, .065, h, depth);
-    box(M.door, x + s * .426, cy, f.front + depth / 2, .072, h - .16, depth - .04);
-    box(M.glass, x + s * .465, cy + .14, f.front + depth / 2, .014, .82, depth - .18);
+    // A light storm porch under the existing green canopy. Only these new
+    // side panes are translucent; all original windows remain opaque green.
+    for (const zz of [f.front + .025, doorZ - .025]) box(M.trim, x + s * .425, cy, zz, .065, h, .065);
+    box(M.clearGlass, x + s * .425, cy, f.front + depth / 2, .018, h - .14, depth - .09);
+    for (const yy of [y0 + .035, y0 + h - .035]) box(M.door, x + s * .425, yy, f.front + depth / 2, .068, .07, depth);
+    box(M.door, x + s * .425, .77, f.front + depth / 2, .027, .03, depth - .065);
   }
+  // The original wall doorway remains visible through the porch sides.
+  box(M.door, x, .88, f.front + .11, .72, 1.4, .06);
+  for (const dx of [-.216, 0, .216]) box(M.brass, x + dx, .88, f.front + .15, .018, 1.2, .012);
   box(M.trim, x, y0 + h - .0325, f.front + depth / 2, .915, .065, depth + .07);
   box(M.door, x, cy - .03, doorZ - .028, .78, h - .12, .056);
   for (const s of [-1, 1]) {
@@ -219,6 +225,7 @@ export default async function make(row) {
   add('trim', [.947, .871, .708, 1]); add('cream', rgb(P.cream)); add('plinth', [.578, .521, .413, 1]);
   add('door', kind === 1 ? [.10, .26, .29, 1] : B ? [.12, .26, .225, 1] : [.10, .23, .21, 1]);
   add('glass', [.347, .624, .558, 1]);
+  add('clearGlass', [.347, .624, .558, .26], { alpha: 'blend' });
   add('slate', [.122, .178, .202, 1]); add('roof', [1, 1, 1, 1], { texture: 2 });
   add('canopy', B ? [.485, .159, .089, 1] : [.283, .366, .181, 1]); add('greenCanopy', [.283, .366, .181, 1]);
   add('post', [.617, .402, .165, 1]); add('brass', [.658, .440, .147, 1]);
@@ -245,6 +252,11 @@ export default async function make(row) {
 
   const canopyY = B ? 2.215 : 2.06, cd = B ? 1.35 : .9, cw = f.bw + (B ? .45 : .2), cz = f.front - (B ? .025 : .02) + cd / 2;
   box(M.canopy, f.cx, canopyY, cz, cw, B ? .13 : .22, cd);
+  const stripeCount = Math.ceil(cw / .44);
+  for (let i = 0; i < stripeCount; i++) {
+    const x = f.cx - cw / 2 + (i + .5) * cw / stripeCount;
+    box(M.trim, x, canopyY - (B ? .012 : .045), cz + cd / 2 + .004, .045, .063, .008);
+  }
   if (B) {
     for (const s of [-1, 1]) box(M.post, f.cx + s * (cw / 2 - .1), 1.075, cz + cd / 2 - .1, .1, 2.15, .1);
     box(M.canopy, f.cx + f.bw / 2 + .2, canopyY, f.cz, .65, .13, f.bd + .25);
@@ -255,23 +267,30 @@ export default async function make(row) {
   atlas(M.sign, f.cx, sy, sz + .05, sw - .08, .64, '+z', [0, kind * 84, 512, 80], 512, 256);
   const emblemX = f.cx - sw / 2 + .36;
   box(M.trim, emblemX, sy, sz + .064, .145, .465, .022);
-  box(M.trim, emblemX, sy, sz + .065, .465, .145, .022);
+  box(M.trim, emblemX, sy, sz + .069, .465, .145, .022);
   for (let i = 0; i < 2; i++) pane(M, f.wx[i], 1.155, f.front + .012, f.ww, 1.21, '+z', i === 0 ? 'display' : 'curtains', kind);
   if (B) for (const x of [f.wx[0], f.cx, f.wx[1]]) pane(M, x, 3.555, f.front + .012, f.uw, .75);
   for (const z of f.sideZ) pane(M, f.cx + f.bw / 2 + .012, 1.14, z, .78, .98, '+x');
   // The original second medical cross remains above the right-hand window.
-  const crossX = f.wx[1], crossY = 2.05, crossZ = f.front + .18;
+  const crossX = f.wx[1], crossY = 2.05, crossZ = f.front + .026;
+  box(M.door, crossX, crossY, f.front + .006, .53, .53, .012);
   box(M.trim, crossX, crossY, crossZ, .154, .495, .035);
   box(M.trim, crossX, crossY, crossZ + .002, .495, .154, .035);
 
   entry(M, f, row, kind); rearDoor(M, f); utilities(M, f, B);
   const nearZ = f.front + .67;
   bench(M, f.wx[0] - .05, nearZ, kind === 1 ? 1.13 : 1.0);
+  if (kind === 1) {
+    // One low padded place for a child, with a matching small waiting stool.
+    roundedBox(M.coral, f.wx[0] - .31, .45, nearZ, .36, .04, .26, .017, { seg: 1, res: 5 });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(M.wood, f.wx[0] + .72 + sx * .12, .13, nearZ + sz * .1, .04, .26, .04);
+    roundedBox(M.mint, f.wx[0] + .72, .285, nearZ, .34, .05, .3, .02, { seg: 1, res: 5 });
+  }
   plant(M, f.cx + f.bw / 2 - .29, f.front + .76, B ? .95 : .82);
   plant(M, f.cx - f.bw / 2 + .25, f.front + .32, .77);
   // The consultation-hours board is wall-mounted, with a physical backing.
-  box(M.trim, f.cx + f.bw / 2 + .024, 1.75, f.cz + f.bd * .09, .048, .33, .56);
-  atlas(M.labels, f.cx + f.bw / 2 + .052, 1.75, f.cz + f.bd * .09, .52, .28, '+x', [0, 0, 256, 77]);
+  box(M.trim, f.cx + f.bw / 2 + .024, 1.86, f.cz + f.bd * .09, .048, .29, .56);
+  atlas(M.labels, f.cx + f.bw / 2 + .052, 1.86, f.cz + f.bd * .09, .52, .25, '+x', [0, 0, 256, 77]);
   const textures = await clinicTextures();
   return { materials, textures, bake: { strength: .15 } };
 }
