@@ -121,6 +121,11 @@ function canopy(M, f, charging) {
   const y = f.B ? 2.215 : 2.015, d = f.B ? 1.35 : .9;
   const w = f.bw + (f.B ? .45 : .2), z = f.front - (f.B ? .025 : .02) + d / 2;
   box(M.canopy, f.cx, y, z, w, .13, d);
+  // Narrow fabric trim hangs below the original solid canopy, wholly inside its depth.
+  box(M.canopy, f.cx, y - .1, z + d / 2 - .02, w, .07, .032);
+  const stripes = Math.floor(w / .4);
+  for (let i = 0; i < stripes; i += 2) box(M.trim, f.cx - w / 2 + (i + .5) * w / stripes,
+    y - .1, z + d / 2 - .001, w / stripes * .53, .06, .006);
   if (f.B) {
     for (const s of [-1, 1]) box(M.post, f.cx + s * (w / 2 - .1), 1.075, z + d / 2 - .1, .1, 2.15, .1);
     box(M.canopy, f.right + .2, y, f.cz, .65, .13, f.bd + .25);
@@ -231,6 +236,55 @@ function rack(M, f, charging) {
   }
 }
 
+function wheel(material, x, y, z) {
+  // Open low-poly tyres, rather than solid discs: 65 points per tyre.
+  const positions = [], normals = [], uvs = [], indices = [], seg = 12, sides = 4;
+  for (let i = 0; i <= seg; i++) for (let j = 0; j <= sides; j++) {
+    const a = i / seg * Math.PI * 2, b = j / sides * Math.PI * 2, r = .255 + Math.cos(b) * .025;
+    positions.push(x + Math.cos(a) * r, y + Math.sin(a) * r, z + Math.sin(b) * .025);
+    normals.push(Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b));
+    uvs.push(i / seg, j / sides);
+  }
+  for (let i = 0; i < seg; i++) for (let j = 0; j < sides; j++) {
+    const k = i * (sides + 1) + j;
+    indices.push(k, k + sides + 1, k + 1, k + 1, k + sides + 1, k + sides + 2);
+  }
+  allParts().push({ material, positions, normals, uvs, indices,
+    box: { min: [x - .28, y - .28, z - .025], max: [x + .28, y + .28, z + .025] } });
+}
+
+function bicycle(M, f, charging) {
+  const x = f.cx + .3 * f.bw, z = f.front + .74;
+  local(x, 0, z, 0, () => {
+    const rod = (mat, a, b, thick = .035) => {
+      const p = box(mat, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0,
+        Math.hypot(b[0] - a[0], b[1] - a[1]), thick, thick);
+      transform(p, { rotZ: Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI,
+        about: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0] });
+    };
+    for (const xx of [-.39, .39]) {
+      wheel(M.dark, xx, .28, 0);
+      for (const angle of [0, 90]) {
+        const p = box(M.steel, xx, .28, .001, .48, .012, .012);
+        transform(p, { rotZ: angle, about: [xx, .28, .001] });
+      }
+      cylinder(M.steel, xx, .28, 0, .035, .07, { axis: 'z', seg: 8, res: 8 });
+    }
+    const accent = charging ? M.mint : (f.B ? M.sky : M.clay);
+    const rear = [-.39, .28], crank = [-.02, .28], seat = [-.17, .62], head = [.24, .64], front = [.39, .28];
+    for (const [a, b] of [[rear, crank], [rear, seat], [seat, crank], [seat, head], [crank, head], [head, front]]) rod(accent, a, b);
+    rod(M.steel, seat, [-.17, .69], .025);
+    rod(M.steel, head, [.21, .76], .025);
+    box(M.dark, -.17, .71, 0, .19, .045, .15);
+    box(M.dark, .21, .77, 0, .045, .035, .24);
+    box(M.steel, -.39, .57, 0, .28, .025, .15);
+    rod(M.steel, rear, [-.48, .57], .018);
+    box(M.door, -.4, .48, .075, .2, .16, .07);
+    box(M.brass, -.4, .48, .115, .07, .025, .012);
+    if (charging) box(M.door, .02, .43, .025, .15, .19, .08);
+  });
+}
+
 function utilities(M, f) {
   const top = f.B ? 4.13 : 2.63, y = f.B ? 2.75 : 1.9, x = f.cx + .16 * f.bw, back = f.back;
   for (const s of [-1, 1]) {
@@ -284,6 +338,7 @@ async function make(row, charging) {
   for (const z of f.sideZ) window(M, f.right, 1.14, z, .78, .98, 90);
   if (B) for (const x of [f.wx[0], f.cx, f.wx[1]]) window(M, x, 3.555, f.front, .2 * f.bw + .13, .75, 0);
   entrance(M, f, row, charging); rearDoor(M, f); cabinet(M, f, charging); rack(M, f, charging); utilities(M, f);
+  bicycle(M, f, charging);
   plant(M, f.left + .2, f.front + .59, .85);
   plant(M, f.right - .18, f.front + .59, .72);
 
@@ -296,7 +351,8 @@ async function make(row, charging) {
     if (Math.abs(max[k] - min[k] - target) > 1e-6) throw Error(`T09 exact bounds axis ${k}: ${min[k]} .. ${max[k]} expected ${target}`);
   }
   if (Math.abs(min[1]) > 1e-8 || Math.abs(max[0] + min[0]) > 1e-8 || Math.abs(max[2] + min[2]) > 1e-8) throw Error('T09 must stand centred on y=0');
-  return { materials, textures: await bundleTextures() };
+  // Comparison pass one: the default .55 bake made nested walls and slate too dark.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
 
 export async function makeSupport(row) { return make(row, false); }
