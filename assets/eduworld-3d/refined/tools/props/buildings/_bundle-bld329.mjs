@@ -144,6 +144,7 @@ function entry(M, f, row, B) {
   // Lightweight glazed storm lobby beneath the retained porch, not a new roof.
   for (const s of [-1, 1]) {
     box(M.trim, x + s * .415, y, z, .05, h, .07);
+    box(M.trim, x + s * .415, y, f.front + .015, .05, h, .03);
     box(M.trim, x + s * .415, 1.65, f.front + depth / 2, .05, .06, depth);
     box(M.trim, x + s * .415, .24, f.front + depth / 2, .05, .06, depth);
     box(M.glass, x + s * .415, y, f.front + depth / 2, .023, 1.31, depth - .06);
@@ -170,6 +171,7 @@ function entry(M, f, row, B) {
   box(M.door, x - .62, 1.56, f.front + .018, .28, .115, .036);
   atlas(M.labels, x - .62, 1.56, f.front + .04, .255, .09, '+z', [B ? 128 : 0, 0, 128, 40]);
   // Keep the source's wall sign, with its small alpine-flower badge.
+  for (const s of [-1, 1]) box(M.post, s * .6, 2.075, f.front + .035, .04, .55, .08);
   box(M.door, 0, 2.075, f.front + .1, 1.8, .75, .09);
   for (let i = 0; i < 5; i++) {
     const a = i * Math.PI * 2 / 5;
@@ -217,9 +219,9 @@ function porch(M, f, row, B) {
   fir(M, f.bw / 2 - .28, .18, f.front + .37, .8);
   // Wall-mounted trail map has a timber frame and a short shade hood.
   const x = f.bw / 2 + .028, z = f.cz - .05;
-  box(M.wood, x + .015, 1.29, z, .065, .86, .67);
+  box(M.wood, x + .009, 1.29, z, .078, .86, .67);
   atlas(M.map, x + .052, 1.29, z, .59, .77, '+x', [0, 0, 256, 256]);
-  box(M.roof, x + .065, 1.77, z, .17, .055, .75);
+  box(M.roof, x + .059, 1.77, z, .18, .055, .75);
 }
 
 function utilities(M, f, B) {
@@ -243,7 +245,7 @@ function utilities(M, f, B) {
   box(M.steel, .87, roofY + .145, ventZ, .38, .04, .37);
   for (let i = 0; i < 3; i++) box(M.iron, .87, roofY - .07 + i * .06, ventZ - .155, .22, .019, .014);
   // A genuine rear service door, with projecting trim, leaf, handle and two steps.
-  const dx = 0, dz = f.back - .045;
+  const dx = 0, dz = f.back - .04;
   for (const s of [-1, 1]) box(M.trim, dx + s * .37, .95, dz, .055, 1.54, .08);
   box(M.trim, dx, 1.69, dz, .795, .06, .08);
   box(M.door, dx, .91, dz - .022, .66, 1.46, .055);
@@ -288,13 +290,13 @@ export default async function make(row) {
   if (B) hip(M, f, row);
   else gable(M, 0, f.cz, f.bw + .4, f.bd + .4, 2.43, 3.83, row.h);
 
-  for (let i = 0; i < 2; i++) window(M, f.wx[i], B ? 1.16375 : 1.185, f.front + .008, .77, B ? .8675 : .91, '+z', i + 1);
+  for (let i = 0; i < 2; i++) window(M, f.wx[i], B ? 1.16375 : 1.185, f.front, .77, B ? .8675 : .91, '+z', i + 1);
   for (const s of [-1, 1]) for (let i = 0; i < 2; i++) {
-    window(M, s * (f.bw / 2 + .008), 1.145, f.sideZ[i], .73, .83, s > 0 ? '+x' : '-x', i ? 2 : 0);
-    if (B) window(M, s * (f.bw / 2 + .008), 2.62, f.sideZ[i], .73, .83, s > 0 ? '+x' : '-x', i ? 1 : 0);
+    window(M, s * f.bw / 2, 1.145, f.sideZ[i], .73, .83, s > 0 ? '+x' : '-x', i ? 2 : 0);
+    if (B) window(M, s * f.bw / 2, 2.62, f.sideZ[i], .73, .83, s > 0 ? '+x' : '-x', i ? 1 : 0);
   }
-  if (B) for (const x of f.wx) window(M, x, 2.63875, f.front + .008, .77, .8675, '+z', 1);
-  for (const s of [-1, 1]) window(M, s * f.bw * .25, 1.22, f.back - .008, .73, .78, '-z', s > 0 ? 1 : 2);
+  if (B) for (const x of f.wx) window(M, x, 2.63875, f.front, .77, .8675, '+z', 1);
+  for (const s of [-1, 1]) window(M, s * f.bw * .25, 1.22, f.back, .73, .78, '-z', s > 0 ? 1 : 2);
   porch(M, f, row, B);
   entry(M, f, row, B);
   utilities(M, f, B);

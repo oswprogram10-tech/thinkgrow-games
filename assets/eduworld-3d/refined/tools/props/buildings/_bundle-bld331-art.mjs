@@ -16,7 +16,7 @@ export function bundleTextures() {
         <path d="M17 45Q37 20 58 45Q37 70 17 45L10 33V57Z" fill="#f2ead6"/>
         <circle cx="47" cy="42" r="2.5" fill="${bg}"/>
         <path d="M13 78Q25 69 37 78T61 78M13 90Q25 81 37 90T61 90" stroke="#d9b77c" stroke-width="3" fill="none"/>
-        <text x="156" y="59" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="29" font-weight="bold" fill="#fff4d9">${name}</text>
+        <text x="156" y="59" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="33" font-weight="bold" fill="#fff4d9">${name}</text>
         <path d="M76 72H241" stroke="#d9b77c" stroke-width="1.5"/>
         <text x="156" y="99" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="12" fill="#f2ddb0">${sub}</text>
       </g>`).join('')}

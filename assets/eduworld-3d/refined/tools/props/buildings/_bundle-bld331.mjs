@@ -328,6 +328,24 @@ function flowerBoxes(M, f, kind) {
   });
 }
 
+function tradeMarker(M, f, kind) {
+  // A short peg physically fixes each rope coil / life ring to the wall between
+  // the original side windows. All pieces fit under the existing roof overhang.
+  local(f.right, 1.27, f.cz - .025, 90, () => {
+    box(M.post, 0, .19, .025, .12, .12, .05);
+    box(M.brass, 0, .19, .088, .025, .025, .126);
+    box(M.brass, 0, .225, .14, .025, .075, .025);
+    if (kind) loop(M.cream, 0, 0, .117, .175, .042, { bands: M.orange });
+    else {
+      loop(M.rope, 0, 0, .107, .165, .025);
+      loop(M.rope, 0, 0, .139, .165, .025);
+      box(M.rope, .085, -.22, .132, .025, .18, .025);
+    }
+    box(M.door, 0, -.37, .018, .36, .15, .036);
+    label(M.labels, [kind * 128, 224, 128, 32], 0, -.37, .041, .33, .1);
+  });
+}
+
 export default async function make(row) {
   const kind = row.short.includes('-05-') ? 1 : 0, B = row.h > 4, f = form(row, B), materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
@@ -360,6 +378,7 @@ export default async function make(row) {
     flowerBoxes(M, f, kind);
   }
   entrance(M, f, row, kind); rearDoor(M, f); utilities(M, f, kind); cabinet(M, f, kind);
+  tradeMarker(M, f, kind);
   bench(M, f.wx[1], f.front + .39, Math.min(1.05, f.ww * .8));
   plant(M, f.right - .22, f.front + .67, B ? .94 : .82);
 
