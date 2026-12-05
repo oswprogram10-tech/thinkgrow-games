@@ -1,4 +1,4 @@
-import { drawing, roofTexture, brickTexture, woodTexture } from '../../style.mjs';
+import { drawing, brickTexture, woodTexture } from '../../style.mjs';
 
 let shared;
 
@@ -31,7 +31,6 @@ export function bundleTextures() {
         <rect x="4" y="210" width="248" height="40" rx="5" fill="#e6c98f"/><text x="128" y="237" font-size="20" fill="#4a5840">동네 식물 상담</text>
       </g>
     </svg>`, 256, 256),
-    roofTexture([105, 125, 133], { size: 128, rows: 6, seed: 315 }),
     brickTexture([189, 139, 106], { size: 128, rows: 6, mortar: [235, 222, 194], seed: 315 }),
     woodTexture('oak', { size: 128, marks: false, seed: 315 }),
   ]);

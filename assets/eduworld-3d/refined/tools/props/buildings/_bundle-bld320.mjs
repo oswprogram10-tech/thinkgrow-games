@@ -52,6 +52,9 @@ function roof(M, f, H) {
   if (f.office && !f.B) {
     // The original olive roof is a solid 15 cm slab, not a new pitched roof.
     box(M.olive, 0, 3.025, 0, f.rw, .15, f.rd);
+    // A compact soffit vent attaches to its underside without raising the roof.
+    box(M.steel, f.bw * .24, 2.935, -.51, .46, .03, .19);
+    for (let i = 0; i < 4; i++) box(M.metal, f.bw * .24 - .15 + i * .10, 2.912, -.51, .038, .016, .13);
   } else {
     const hw = f.rw / 2, hd = f.rd / 2, z = f.cz;
     const fl = [-hw, f.eave, z + hd], fr = [hw, f.eave, z + hd];
@@ -98,7 +101,7 @@ function window(M, x, y, z, w, h, angle, scene = 0) {
       }
     } else if (scene === 2) {
       box(M.metal, .04, -.08, .104, .26, .19, .018);
-      box(M.sky, .04, -.065, .118, .21, .13, .008);
+      box(M.sky, .04, -.065, .115, .21, .13, .008);
       box(M.metal, .04, -.20, .105, .035, .07, .02);
       box(M.wood, .04, -.245, .104, .38, .025, .03);
     } else {
@@ -246,9 +249,9 @@ function restCanopy(M, f, row) {
   atlas(M.names, [256 + Number(f.B) * 128, 0, 128, 128], 0, 2.075, f.front + .151, 1.70, .66, '+z', 512, 256);
   // Readable hanging repeat and subtle valance marks on the full-width slab.
   const signY = 1.94;
-  box(M.accent, 0, signY, edge - .034, 3.35, .32, .065);
-  atlas(M.names, [6, Number(f.B) * 64 + 6, 244, 34], 0, signY, edge - .0005, 3.26, .25, '+z', 512, 256);
-  for (const x of [-1.35, 1.35]) box(M.metal, x, 2.105, edge - .034, .022, .04, .022);
+  box(M.accent, 0, signY, edge - .040, 3.35, .32, .065);
+  atlas(M.names, [6, Number(f.B) * 64 + 6, 244, 34], 0, signY, edge - .0015, 3.26, .25, '+z', 512, 256);
+  for (const x of [-1.35, 1.35]) box(M.metal, x, 2.105, edge - .040, .022, .04, .022);
   for (let i = 0, n = Math.floor(row.w / .40); i < n; i += 2) {
     box(M.trim, -row.w / 2 + (i + .5) * row.w / n, 2.155, edge - .005, .075, .065, .010);
   }
@@ -291,6 +294,20 @@ function restDetails(M, f, row) {
     box(M.accent, s * f.bw * .28, 1.82, f.front + .035, .72, .19, .07);
     atlas(M.labels, [s < 0 ? 0 : 128, 64, 128, 32], s * f.bw * .28, 1.82, f.front + .076, .66, .14);
   }
+  if (f.B) {
+    // Two anchored cycle hoops distinguish the expanded rest building.
+    const x = f.left + 1.02, z = f.front + .97;
+    for (const dx of [-.19, .19]) {
+      box(M.steel, x + dx, .018, z, .10, .036, .39);
+      for (const dz of [-.15, .15]) box(M.pipe, x + dx, .31, z + dz, .035, .59, .035);
+      box(M.pipe, x + dx, .615, z, .035, .035, .335);
+    }
+  } else {
+    // A's shallow cream wall box is fixed beneath the information notice.
+    box(M.trim, -1.20, .71, f.front + .055, .40, .23, .11);
+    box(M.accent, -1.20, .79, f.front + .116, .29, .027, .014);
+    atlas(M.labels, [0, 160, 128, 32], -1.20, .69, f.front + .117, .32, .07);
+  }
 }
 
 function officeShell(M, f) {
@@ -302,6 +319,10 @@ function officeShell(M, f) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     box(M.trim, sx * (f.bw / 2 - .08), 1.52, sz * (f.bd / 2 - .08), .09, 2.8, .09);
     box(M.brass, sx * (f.bw / 2 - .08), .18, sz * (f.bd / 2 - .08), .094, .12, .094);
+    if (f.B) {
+      const z = sz * (f.bd / 2 - .08), high = f.eave + (f.ridge - f.eave) * (1 - Math.abs(z) / (f.rd / 2));
+      box(M.trim, sx * (f.bw / 2 - .08), (2.92 + high) / 2, z, .09, high - 2.92, .09);
+    }
   }
   for (const sx of [-1, 1]) box(M.trim, sx * (f.bw / 2 - .08), 2.925, 0, .09, .09, f.bd - .07);
   box(M.trim, 0, 2.925, f.back + .04, f.bw - .16, .09, .09);
@@ -337,7 +358,7 @@ function booth(M, f) {
 function officeFurniture(M, f, row) {
   // Original bench locations and warm wooden seats, now with actual supports.
   // The left seat is set just behind the booth rather than intersecting its box.
-  bench(M, -.32 * f.bw, f.back + .30, .22 * f.bw, .136, .429);
+  bench(M, -.32 * f.bw, -.77, .22 * f.bw, .136, .429);
   bench(M, .32 * f.bw, -.18 * f.bd, .22 * f.bw, .136, .429);
   const ix = 2 + Number(f.B);
   box(M.accent, 0, 2.525, f.back + .10, 1.50, .75, .09);
@@ -372,6 +393,30 @@ function officeFurniture(M, f, row) {
   for (const x of [-1.22, 1.22]) box(M.metal, x, 2.925, f.front - .02, .025, .07, .025);
   box(M.accent, f.left + .08, 2.04, f.front - .052, .30, .15, .04);
   atlas(M.labels, [Number(f.B) * 128, 32, 128, 32], f.left + .08, 2.04, f.front - .026, .27, .11);
+  if (f.B) {
+    const x = 1.08, z = f.front - .39;
+    box(M.metal, x, .16, z, .46, .048, .37);
+    box(M.metal, x, .55, z, .11, .74, .14);
+    roundedBox(M.accent, x, 1.08, z, .43, .39, .20, .025, soft);
+    box(M.dark, x, 1.10, z + .108, .35, .25, .016);
+    atlas(M.notices, [128, 160, 128, 96], x, 1.10, z + .123, .30, .20);
+    box(M.gold, x + .13, .94, z + .118, .04, .035, .018);
+    box(M.steel, x, .83, z + .075, .40, .035, .29);
+    box(M.accent, x, .73, z + .235, .32, .16, .035);
+    atlas(M.labels, [128, 160, 128, 32], x, .73, z + .258, .29, .11);
+  } else {
+    const x = f.right - 1.23, z = f.back + .23;
+    roundedBox(M.trim, x, .61, z, .36, .94, .30, .022, soft);
+    box(M.accent, x, .74, z + .157, .28, .27, .018);
+    for (const s of [-1, 1]) {
+      box(s < 0 ? M.sky : M.peach, x + s * .065, .78, z + .184, .035, .04, .037);
+      box(M.steel, x + s * .065, .73, z + .182, .018, .07, .034);
+    }
+    box(M.steel, x, .57, z + .19, .28, .025, .12);
+    cylinder(M.sky, x, 1.22, z, .115, .28, { seg: 8, res: 8 });
+    cylinder(M.paper, x, 1.083, z, .08, .035, { seg: 8, res: 8 });
+    atlas(M.labels, [0, 224, 128, 32], x, .45, z + .158, .27, .07);
+  }
 }
 
 function officeUtilities(M, f) {
