@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { basename } from 'node:path';
 import sharp from 'sharp';
 import { buildingRow } from '../../build.mjs';
-import { readModel, original, colorGroups } from './_bundle-bld438-source.mjs';
+import { readModel, original, colorGroups, planes } from './_bundle-bld438-source.mjs';
 
 const ROOT = new URL('../../../', import.meta.url);
 const vector = a => a.map(x => +x.toFixed(5));
@@ -54,7 +54,15 @@ for (const kind of [1, 2, 4, 5]) {
     const material = model.json.materials.findIndex(m => m.name.includes(name)), p = model.parts.find(p => p.material === material);
     const actual = new Set(Array.from({ length: p.positions.length / 3 }, (_, i) => key(p.positions, i)));
     const expected = new Set(originalGroups.filter(matches).flatMap(p => Array.from({ length: p.positions.length / 3 }, (_, i) => key(p.positions, i))));
-    assert.deepEqual(actual, expected, `${short}: exact original ${name} geometry`);
+    if (name.includes('plaster')) {
+      for (const vertex of expected) assert(actual.has(vertex), `${short}: original wall corner retained`);
+      const faces = originalGroups.filter(matches).flatMap(planes);
+      for (let i = 0; i < p.positions.length / 3; i++) {
+        const at = p.positions.slice(i * 3, i * 3 + 3), n = p.normals.slice(i * 3, i * 3 + 3);
+        assert(faces.some(face => n.every((v, k) => Math.abs(v - face.normals[k]) < .0001)
+          && at.every((v, k) => v >= face.box.min[k] - .00001 && v <= face.box.max[k] + .00001)), `${short}: subdivided vertex remains on an original wall face`);
+      }
+    } else assert.deepEqual(actual, expected, `${short}: exact original ${name} geometry`);
   }
   const glass = model.json.materials.find(m => m.name.includes('opaque mint'));
   assert.deepEqual(glass.pbrMetallicRoughness.baseColorFactor, [.34670, .62396, .55834, 1]);
@@ -62,10 +70,6 @@ for (const kind of [1, 2, 4, 5]) {
   console.log(`${short}: ${(model.bytes / 1024).toFixed(1)} KB; ${points} points; ${model.json.images.length} textures`);
   console.log(`  ${got[0].toFixed(3)} x ${got[2].toFixed(3)} x ${got[1].toFixed(3)} (catalog ${row.w} x ${row.d} x ${row.h}), floor at ${model.box.min[1].toFixed(3)}`);
   console.log(`  min=${vector(model.box.min)} max=${vector(model.box.max)}; exact entrance, walls, stair/canopy/rails and roofs PASS`);
-  if (process.argv.includes('--image')) {
-    const wall = model.parts.find(p => model.json.materials[p.material].name.includes('pale cream solid plaster'));
-    console.log(`  Wall baked shade factors: ${[...new Set(wall.colors.map(v => +v.toFixed(4)))].sort((a, b) => a - b).join(', ')}`);
-  }
 }
 
 if (process.argv.includes('--image')) {

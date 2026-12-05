@@ -94,10 +94,16 @@ function shell(row, f, materials, M) {
 
 function entrance(M, f) {
   const e = f.entrance, signY = f.kind === 6 ? 2.56 : f.kind === 5 ? 2.25 : 2.31;
-  const signZ = e.z + .053, signW = f.kind === 5 ? 2.20 : 2.12;
-  box(M.accent, e.x, signY, signZ, signW, .25, .075);
+  const signZ = f.kind === 4 ? 7.180 : f.kind === 5 ? 4.045 : e.z + .053;
+  const signW = f.kind === 5 ? 2.20 : 2.12;
+  if (f.kind !== 6) for (const side of [-1, 1]) {
+    const back = e.z + .038, front = signZ + .012;
+    box(M.accent, e.x + side * f.jamb, signY - .025, (back + front) / 2,
+      .07, .10, front - back);
+  }
+  box(M.accent, e.x, signY, signZ, signW, .35, .075);
   atlas(M.names, [0, f.index * 128, 512, 128], e.x, signY, signZ + .041,
-    signW - .05, .225, 512, 384);
+    signW - .05, .325, 512, 384);
   for (const side of [-1, 1]) {
     const x = e.x + side * f.jamb, y = f.kind === 6 ? 3.03 : 1.82;
     box(M.iron, x, y, e.z + .060, .09, .19, .035);
@@ -219,10 +225,28 @@ function flatWindow(M, x, y, z, w, h, angle = 0, scene = false) {
 function jewel(M, f) {
   for (const s of [-1, 1]) planter(M, s * 1.63, 6.76, .16, .88);
   bench(M, 3.23, 6.50, .16, 0, 1.18);
+  bench(M, -4.40, -6.44, .16, 180, 1.35);
+  planter(M, -5.55, -6.15, .16, .82);
   bins(M, 4.65, 5.90);
   information(M, -2.95, 6.58);
   ac(M, 1.005, 1.73, 6.59, 90);
   drain(M, -1.005, 6.67, .20, 2.22, -90);
+}
+
+function serviceDoor(M) {
+  local(0, 0, -3.6, 180, () => {
+    box(M.door, 0, 1.14, .021, .91, 1.96, .042);
+    for (const s of [-1, 1]) box(M.trim, s * .49, 1.14, .044, .07, 2.10, .088);
+    box(M.trim, 0, 2.155, .044, .91, .07, .088);
+    box(M.accent, 0, .58, .049, .70, .55, .014);
+    box(M.brass, .30, 1.10, .068, .025, .18, .034);
+    box(M.stone, 0, .195, .14, 1.17, .07, .33);
+    box(M.trim, 0, .238, .11, 1.03, .016, .25);
+    box(M.iron, -.66, 1.96, .035, .12, .20, .07);
+    roundedBox(M.lamp, -.66, 1.96, .099, .11, .13, .07, .012, soft);
+    box(M.accent, -.66, 2.046, .099, .16, .035, .13);
+    atlas(M.labels, [0, 64, 128, 64], 0, 1.73, .047, .57, .28);
+  });
 }
 
 function flightCenter(M, f) {
@@ -237,6 +261,25 @@ function flightCenter(M, f) {
   information(M, -3.49, 4.11);
   ac(M, 5.25, 1.74, -2.57, 90);
   for (const s of [-1, 1]) drain(M, s * 5.25, -3.35, .20, 2.29, s * 90);
+  serviceDoor(M);
+}
+
+function stationClock(M, f) {
+  const x = f.entrance.x, y = 4.98, z = 6.205;
+  tube(M.accent, x, y, z, .25, .048, 'z', 20);
+  tube(M.trim, x, y, z + .027, .219, .012, 'z', 20);
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2, xx = x + Math.sin(a) * .181, yy = y + Math.cos(a) * .181;
+    transform(box(M.accent, xx, yy, z + .037, .012, .027, .008), { rotZ: -i * 30, about: [xx, yy, z] });
+  }
+  transform(box(M.iron, x, y + .043, z + .047, .017, .10, .009), { rotZ: -55, about: [x, y, z] });
+  transform(box(M.iron, x, y + .070, z + .052, .012, .145, .009), { rotZ: 60, about: [x, y, z] });
+  tube(M.brass, x, y, z + .061, .021, .010, 'z', 8);
+}
+
+function tactile(M, x, z) {
+  box(M.lamp, x, .466, z, .29, .012, .91);
+  for (const s of [-1, 0, 1]) box(M.brass, x + s * .074, .477, z, .024, .010, .84);
 }
 
 function station(M, f) {
@@ -249,6 +292,9 @@ function station(M, f) {
     planter(M, s * 5.31, 5.32, .46, .90);
   }
   bins(M, 5.28, 4.18, .46);
+  information(M, 2.05, -5.43, .46, 180);
+  for (const s of [-1, 1]) tactile(M, s * 2.02, 4.78);
+  stationClock(M, f);
   ac(M, 1.105, 3.56, 5.89, 90);
   drain(M, -1.105, 5.98, .20, 5.23, -90);
 }
@@ -284,5 +330,5 @@ export default async function make(row) {
   if (kind === 5) flightCenter(M, f);
   if (kind === 6) station(M, f);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

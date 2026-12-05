@@ -112,7 +112,20 @@ function structure(M, groups) {
         copy(p, M.trim);
       }
     } else if (g.sourceMaterial === 0) {
-      for (const p of components(g)) copy(p, c[0] > .8 ? M.wall : c[0] > .5 ? M.stone : M.blue);
+      for (const p of components(g)) {
+        if (c[0] > .8) {
+          // Original boxes, subdivided only to keep shade local at their edges.
+          // Four corner vertices would smear a roof/podium joint over a tower.
+          const [x, y, z] = middle(p), [w, h, d] = size(p);
+          const wall = box(M.wall, x, y, z, w, h, d, { res: 1.8 });
+          for (let i = 1; i < wall.positions.length; i += 3) {
+            const yy = wall.positions[i];
+            // Sampling exactly on every 1.65 m floor band darkens the whole
+            // facade; sample the flat plaster between those bands instead.
+            if (yy > y - h / 2 + .001 && yy < y + h / 2 - .001) wall.positions[i] += .30;
+          }
+        } else copy(p, c[0] > .5 ? M.stone : M.blue);
+      }
     } else if (c[0] < .13) {
       for (const p of components(g)) copy(p, M.roof);
     } else if (c[0] > .14 && c[0] < .15) {
