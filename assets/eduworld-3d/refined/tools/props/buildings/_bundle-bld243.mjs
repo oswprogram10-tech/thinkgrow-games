@@ -130,7 +130,7 @@ function frontDoor(m, x, y, z, w, h, facing = '+z') {
   // One clean glazed panel in the leaf sits proud of the dark paint.
   box(m.glass, x - w * 0.19, y + h * 0.17, front, w * 0.3, h * 0.53, 0.018);
   box(m.trim, x + w * 0.26, y, front + backSign * 0.018, 0.022, h - 0.12, 0.018);
-  box(m.brass, x + w * 0.29, y - 0.03, front + backSign * 0.03, 0.045, 0.16, 0.035);
+  box(m.brass, x + w * 0.29, y - 0.03, front + backSign * 0.02, 0.045, 0.16, 0.035);
   return front;
 }
 
@@ -144,8 +144,8 @@ function sideWindow(m, x, y, z, w, h, side = 1, product = true) {
   box(m.trim, x + side * 0.07, y, z, 0.025, h - 0.1, 0.035);
   box(m.stone, x + side * 0.06, y - h / 2 - 0.065, z, 0.16, 0.07, w + 0.12);
   if (product) {
-    box(m.wood, x + side * 0.085, y - 0.15, z, 0.08, 0.035, w - 0.18);
-    for (let i = 0; i < 3; i++) box([m.butter, m.mint, m.blue][i], x + side * 0.12, y - 0.015, z + (i - 1) * (w * 0.23), 0.10, 0.23 + (i % 2) * 0.06, 0.12);
+    box(m.wood, x - side * 0.085, y - 0.15, z, 0.08, 0.035, w - 0.18);
+    for (let i = 0; i < 3; i++) box([m.butter, m.mint, m.blue][i], x - side * 0.12, y - 0.015, z + (i - 1) * (w * 0.23), 0.10, 0.23 + (i % 2) * 0.06, 0.12);
   }
 }
 
@@ -155,7 +155,7 @@ function metroUtilities(m, row, B, wallFront, bodyLeft, bodyRight, roofTop) {
     cylinder(m.dark, x, top / 2, back, 0.027, top, { seg: 8, res: 8 });
     for (const y of [0.35, top - 0.28]) box(m.brass, x, y, back + 0.035, 0.075, 0.035, 0.08);
   }
-  const ax = bodyRight + 0.08, az = 0.1, ay = B ? 2.7 : 1.88;
+  const ax = bodyRight + 0.045, az = 0.1, ay = B ? 2.7 : 1.88;
   for (const s of [-1, 1]) box(m.dark, bodyRight + 0.045, ay - 0.22, az + s * 0.21, 0.17, 0.045, 0.045);
   box(m.trim, ax, ay, az, 0.2, 0.4, 0.55);
   cylinder(m.dark, ax + 0.1, ay, az - 0.07, 0.13, 0.018, { axis: 'x', seg: 10, res: 5 });

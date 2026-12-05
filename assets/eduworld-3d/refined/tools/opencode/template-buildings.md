@@ -52,6 +52,9 @@ form), with clearly different colours and details. Read every row first.
 - Walls keep the original's hue (ochre stays ochre, not cream, mint or salmon). The renderer pales and greys input
   colours a lot: an ochre wall that renders like the original needs a saturated input such as [166, 104, 30]. Compare
   the wall pixels of original and refined in cmp.png; A and B may differ in shade within the same hue family.
+- Railway stations (a long low hipped roof with a full-width green canopy on posts): B's clock tower is a full square
+  masonry tower rising from the main ridge to the catalog height with its own hipped cap and a big clock face, never a
+  small cupola, and the main ridge stays low (about 4.1). Reviewed example: {{T}}/props/buildings/_bundle-bld240.mjs.
 - Podiums, end walls and gable ends keep a colour as clear as the original cream or clearer, never off-white or grey.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 

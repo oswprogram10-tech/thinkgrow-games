@@ -137,29 +137,36 @@ function standingSign(m, key, x, y, z, w, h, backing, faceZ = z + 0.065) {
   for (const s of [-1, 1]) box(m.gold, x + s * (w / 2 - 0.12), y, z - 0.13, 0.045, 0.10, 0.25);
 }
 
-function clockCupola(m, row, roofTop) {
-  const x = -row.w * 0.255, z = -0.18, w = 0.98, d = 0.88;
-  box(m.cream, x, 5.18, z, w + 0.16, 0.16, d + 0.16);
-  box(m.wall2, x, 5.47, z, w, 0.54, d);
-  box(m.trim, x, 5.76, z, w + 0.12, 0.10, d + 0.12);
-  // Four small slate planes make a short hipped cap, retaining the clock's familiar square lantern form.
-  const e = 5.81, top = row.h, hx = (w + 0.26) / 2, hz = (d + 0.26) / 2;
-  const corners = [[x - hx, e, z + hz], [x + hx, e, z + hz], [x + hx, e, z - hz], [x - hx, e, z - hz]], peak = [x, top, z];
+// The original's landmark: a full square masonry clock tower rising from the ridge, with its own hipped slate cap.
+function clockTower(m, row) {
+  const x = -row.w * 0.262, z = -0.575, w = 1.3, d = 1.31, base = 3.55, top = 5.25;
+  box(m.wall2, x, (base + top) / 2, z, w, top - base, d);
+  box(m.trim, x, 5.15, z, w + 0.08, 0.12, d + 0.08);
+  box(m.trim, x, 3.86, z, w + 0.06, 0.1, d + 0.06);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(m.trim, x + sx * (w / 2 - 0.04), 4.5, z + sz * (d / 2 - 0.04), 0.1, 1.2, 0.1);
+  const e = 5.25, hx = 0.825, hz = 0.825;
+  const corners = [[x - hx, e, z + hz], [x + hx, e, z + hz], [x + hx, e, z - hz], [x - hx, e, z - hz]], peak = [x, row.h, z];
   for (let i = 0; i < 4; i++) face(m.roof, [corners[i], corners[(i + 1) % 4], peak]);
   for (let i = 0; i < 4; i++) {
     const a = corners[i], b = corners[(i + 1) % 4];
-    box(m.roofEdge, (a[0] + b[0]) / 2, e - 0.018, (a[2] + b[2]) / 2, i % 2 ? 0.09 : w + 0.26, 0.08, i % 2 ? d + 0.26 : 0.09);
+    box(m.roofEdge, (a[0] + b[0]) / 2, e - 0.03, (a[2] + b[2]) / 2, i % 2 ? 0.08 : hx * 2, 0.1, i % 2 ? hz * 2 : 0.08);
   }
-  for (const side of [-1, 1]) {
-    const faceZ = z + side * (d / 2 + 0.027);
-    cylinder(m.clockEdge, x, 5.49, faceZ, 0.245, 0.045, { axis: 'z', seg: 16, res: 4 });
-    cylinder(m.clockFace, x, 5.49, faceZ + side * 0.03, 0.204, 0.018, { axis: 'z', seg: 16, res: 4 });
-    box(m.clockHand, x, 5.53, faceZ + side * 0.044, 0.018, 0.13, 0.012);
-    box(m.clockHand, x + 0.035, 5.48, faceZ + side * 0.045, 0.08, 0.016, 0.012);
-    cylinder(m.gold, x, 5.49, faceZ + side * 0.052, 0.022, 0.012, { axis: 'z', seg: 8, res: 3 });
-  }
-  box(m.cream, x, 4.9, z, 1.04, 0.18, 0.94);
-  void roofTop;
+  const faceZ = z + d / 2 + 0.03;
+  cylinder(m.clockEdge, x, 4.6, faceZ, 0.37, 0.05, { axis: 'z', seg: 20, res: 4 });
+  cylinder(m.clockFace, x, 4.6, faceZ + 0.035, 0.31, 0.02, { axis: 'z', seg: 20, res: 4 });
+  box(m.clockHand, x, 4.67, faceZ + 0.05, 0.026, 0.19, 0.012);
+  box(m.clockHand, x + 0.06, 4.59, faceZ + 0.051, 0.14, 0.024, 0.012);
+  cylinder(m.gold, x, 4.6, faceZ + 0.058, 0.03, 0.012, { axis: 'z', seg: 8, res: 3 });
+  // Narrow louvred openings on the tower's other faces.
+  for (const side of [-1, 1]) for (let i = 0; i < 4; i++) box(m.roofEdge, x + side * (w / 2 + 0.012), 4.4 + i * 0.12, z, 0.02, 0.04, 0.5);
+}
+
+// Variant A's low, wide rooftop ventilation unit stands on the ridge, as in the original.
+function roofUnit(m, ridge, z) {
+  box(m.trim, 0, (ridge - 0.1 + 3.5) / 2, z, 0.8, 3.5 - ridge + 0.1, 0.5);
+  box(m.wall2, 0, 3.725, z, 0.9, 0.45, 0.59);
+  box(m.trim, 0, 3.975, z, 0.96, 0.05, 0.65);
+  for (let i = 0; i < 5; i++) box(m.roofEdge, 0, 3.6 + i * 0.075, z + 0.3, 0.72, 0.035, 0.02);
 }
 
 function stationUtilities(m, row, bounds, tall) {
@@ -250,10 +257,10 @@ export async function makeStation(row) {
   const materials = [], m = {};
   const add = (key, name, color) => { m[key] = materials.push({ name, color }) - 1; };
   const palettes = {
-    city: { wall: [177, 162, 135], upper: [218, 201, 160], canopy: [83, 112, 51], accent: [31, 89, 87], door: [26, 63, 58], trim: [244, 222, 174] },
-    high: { wall: [174, 157, 138], upper: [221, 197, 166], canopy: [90, 112, 52], accent: [116, 52, 42], door: [72, 37, 40], trim: [243, 220, 185] },
-    transferA: { wall: [180, 165, 137], upper: [224, 207, 166], canopy: [95, 125, 59], accent: [41, 94, 80], door: [27, 75, 67], trim: [245, 224, 177] },
-    transferB: { wall: [155, 146, 121], upper: [208, 184, 139], canopy: [61, 105, 65], accent: [35, 86, 109], door: [26, 53, 77], trim: [238, 219, 171] },
+    city: { wall: [232, 214, 168], upper: [240, 226, 186], canopy: [83, 112, 51], accent: [31, 89, 87], door: [26, 63, 58], trim: [244, 222, 174] },
+    high: { wall: [234, 210, 166], upper: [242, 224, 188], canopy: [90, 112, 52], accent: [116, 52, 42], door: [72, 37, 40], trim: [243, 220, 185] },
+    transferA: { wall: [232, 214, 168], upper: [240, 226, 186], canopy: [95, 125, 59], accent: [41, 94, 80], door: [27, 75, 67], trim: [245, 224, 177] },
+    transferB: { wall: [228, 206, 160], upper: [238, 220, 180], canopy: [61, 105, 65], accent: [35, 86, 109], door: [26, 53, 77], trim: [238, 219, 171] },
   };
   const c = category === 'transfer' ? (variantA ? palettes.transferA : palettes.transferB) : palettes[category];
   add('wall', 'Station ochre mineral render', rgba(c.wall));
@@ -291,9 +298,9 @@ export async function makeStation(row) {
   const frontEdge = D / 2, backEdge = -D / 2;
   const front = frontEdge - 1.60, back = backEdge + 0.42;
   const bodyW = W - 0.92, x0 = -bodyW / 2, x1 = bodyW / 2, bodyD = front - back, bodyZ = (front + back) / 2;
-  const wallTop = tall ? 3.84 : 3.14, roofEave = tall ? 3.92 : 3.22, roofRidge = tall ? 5.25 : H;
+  const wallTop = tall ? 3.13 : 2.8, roofEave = tall ? 3.16 : 2.84, roofRidge = tall ? 4.1 : 3.25;
   const roofD = Math.min(D - 0.42, bodyD + 0.60), roofZ = bodyZ;
-  const canopyY = tall ? 3.30 : 2.62, canopyDepth = frontEdge - front, canopyZ = (front + frontEdge) / 2;
+  const canopyY = 2.6, canopyDepth = frontEdge - front, canopyZ = (front + frontEdge) / 2;
 
   // Narrow foundation band only; no plaza plate.
   box(m.stone, 0, 0.12, bodyZ, bodyW + 0.10, 0.24, bodyD + 0.10);
@@ -331,8 +338,8 @@ export async function makeStation(row) {
 
   portal(m, row, front, frontEdge, canopyY);
   const mainKey = category === 'city' ? 'city' : category === 'high' ? 'high' : variantA ? 'transfer' : 'transferB';
-  const signY = canopyY + 0.41, signZ = front + 0.16;
-  standingSign(m, mainKey, 0, signY, signZ, category === 'high' ? 2.55 : 2.70, 0.62, m.signBack, signZ + 0.067);
+  const signY = canopyY + (tall ? 0.41 : 0.35), signZ = front + 0.16;
+  standingSign(m, mainKey, 0, signY, signZ, category === 'high' ? 2.55 : 2.70, tall ? 0.62 : 0.5, m.signBack, signZ + 0.067);
   for (const s of [-1, 1]) {
     box(m.gold, s * 1.63, signY, front + 0.12, 0.075, 0.14, 0.15);
     box(m.lamp, s * 1.63, signY - 0.18, front + 0.17, 0.17, 0.07, 0.13);
@@ -345,7 +352,7 @@ export async function makeStation(row) {
     box(m.roofEdge, x, roofEave + 0.08, roofZ + roofD / 2 - 0.08, 0.12, 0.12, 0.12);
     box(m.pipe, x, 0.04, roofZ + roofD / 2 - 0.08, 0.055, 0.08, 0.16);
   }
-  if (tall) clockCupola(m, row, roofRidge);
+  if (tall) clockTower(m, row); else roofUnit(m, roofRidge, roofZ);
 
   // Korean information panels, station number plates, and a timetable touch the wall on millimetre-offset faces.
   label(m.smallSign, SMALL_LABELS, 'timetable', -W * 0.38, 2.16, front + 0.025, 0.75, 0.34);
