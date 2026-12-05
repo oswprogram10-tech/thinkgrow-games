@@ -58,6 +58,9 @@ form), with clearly different colours and details. Read every row first.
 - Railway stations (a long low hipped roof with a full-width green canopy on posts): B's clock tower is a full square
   masonry tower rising from the main ridge to the catalog height with its own hipped cap and a big clock face, never a
   small cupola, and the main ridge stays low (about 4.1). Reviewed example: {{T}}/props/buildings/_bundle-bld240.mjs.
+- Waterfront terminals (a long low hipped roof, a full-width green canopy on posts and a wooden deck with railings in
+  front): keep the deck, its railings and posts in the original's warm wood colour, the olive green canopy, and no
+  added entrance porch. Reviewed example: {{T}}/props/buildings/_bundle-bld282.mjs (form(row) derives the plan).
 - Podiums, end walls and gable ends keep a colour as clear as the original cream or clearer, never off-white or grey.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 
