@@ -51,8 +51,8 @@ function hipRoof(M, f, H) {
   face(M.roof, [fl, fr, rr, rl]); face(M.roof, [br, bl, rl, rr]);
   face(M.roof, [bl, fl, rl]); face(M.roof, [fr, br, rr]);
   for (const s of [-1, 1]) {
-    box(M.slate, x, e, z + s * hd, hw * 2, .12, .1);
-    box(M.slate, x + s * hw, e, z, .1, .12, hd * 2);
+    box(M.slate, x, e, z + s * hd, hw * 2 - .1, .12, .1);
+    box(M.slate, x + s * hw, e, z, .1, .12, hd * 2 + .1);
   }
   box(M.slate, x, H - .016, z, hw, .032, .065);
   const vz = z - .85, vy = e + (H - e) * (1 - .85 / hd);
@@ -64,8 +64,8 @@ function terrace(M, f, H) {
   box(M.slate, f.cx, 4.195, f.cz, f.bw + .4, .13, f.bd + .4);
   // Original 10 cm parapet, 28 cm high, and the full rooftop room with an x ridge.
   for (const s of [-1, 1]) {
-    box(M.wall, f.cx + s * (f.bw / 2 + .2), 4.27, f.cz, .1, .28, f.bd + .4);
-    box(M.wall, f.cx, 4.27, f.cz + s * (f.bd / 2 + .2), f.bw + .4, .28, .1);
+    box(M.wall, f.cx + s * (f.bw / 2 + .2), 4.27, f.cz, .1, .28, f.bd + .5);
+    box(M.wall, f.cx, 4.27, f.cz + s * (f.bd / 2 + .2), f.bw + .3, .28, .1);
   }
   const [x, z, w, d] = f.room;
   box(M.stone, x, 4.22, z, w + .15, .16, d + .15);
@@ -275,6 +275,37 @@ function serviceBoard(M, f, audio) {
   transform(p, { rotX: -angle, about: [x, y, z + .075] });
 }
 
+function flowerBox(M, x, z, audio) {
+  // Short steel brackets connect each shallow upper-storey planter to the wall.
+  for (const s of [-1, 1]) {
+    box(M.dark, x + s * .23, 3.07, z + .075, .035, .035, .15);
+    box(M.dark, x + s * .23, 3.12, z + .022, .035, .13, .045);
+  }
+  box(M.pot, x, 3.13, z + .13, .68, .16, .22);
+  box(M.dark, x, 3.214, z + .13, .63, .008, .17);
+  for (let i = -1; i <= 1; i++) {
+    box(M.leaf, x + i * .19, 3.28, z + .13, .018, .14, .018);
+    const leaf = box(M.leafLight, x + i * .19, 3.27, z + .13, .13, .065, .11);
+    transform(leaf, { rotZ: i * 20, about: [x + i * .19, 3.27, z + .13] });
+    cylinder(audio ? M.lilac : M.lamp, x + i * .19, 3.37, z + .13,
+      .043, .045, { seg: 6, res: 8 });
+  }
+}
+
+function shopHardware(M, f, audio) {
+  for (const x of f.wx) {
+    // The shutter housing touches the facade, clear of both canopy and glazing.
+    box(M.trim, x, 1.835, f.front + .044, f.ww + .08, .105, .088);
+    box(M.pipe, x, 1.79, f.front + .093, f.ww + .025, .015, .012);
+  }
+  const z = f.cz + .1;
+  box(M.wood, f.left - .025, 1.43, z, .05, .61, .49);
+  label(M.labels, [audio ? 128 : 0, 130, 128, 60],
+    f.left - .056, 1.5, z, .43, .28, '-x');
+  label(M.labels, [0, 65, 256, 35],
+    f.left - .057, 1.26, z, .43, .075, '-x');
+}
+
 function utilities(M, f) {
   const top = f.B ? 4.13 : 2.63, y = f.B ? 2.75 : 1.9, x = f.cx + .16 * f.bw, back = f.back;
   for (const s of [-1, 1]) {
@@ -336,7 +367,9 @@ export default async function make(row) {
   if (B) for (const x of [f.wx[0], f.cx, f.wx[1]]) {
     window(M, x, 3.555, f.front + .012, .2 * f.bw + .13, .75, '+z');
   }
+  if (B) for (const x of f.wx) flowerBox(M, x, f.front, audio);
   entrance(M, f, row, audio); rearDoor(M, f); utilities(M, f);
+  shopHardware(M, f, audio);
   bench(M, f.wx[1], f.front + .4, Math.min(1.08, f.ww * .83));
   plant(M, f.left + .21, f.front + .59, B ? 1 : .84);
   plant(M, f.right - .21, f.front + .62, .74);
@@ -352,5 +385,6 @@ export default async function make(row) {
   if (Math.abs(min[1]) > 1e-6 || Math.abs(min[0] + max[0]) > 1e-6 || Math.abs(min[2] + max[2]) > 1e-6) {
     throw Error('C10 must stand on y=0 with its complete footprint centred');
   }
-  return { materials, textures: await bundleTextures() };
+  // Comparison pass 1: the default .55 bake darkened overlapping cream walls.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
