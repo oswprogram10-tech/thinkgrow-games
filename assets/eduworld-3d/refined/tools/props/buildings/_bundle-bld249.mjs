@@ -78,7 +78,7 @@ function window(M, f, x) {
   box(M.trim, x, f.y0 + 1.535, z - .13, .92, .07, .19);
   for (const s of [-1, 1]) box(M.curtain, x + s * .285, y + .02, z - .14, .065, .54, .012);
   box(M.wood, x, f.y0 + 1.47, z + .27, .84, .065, .19);
-  for (let i = 0; i < 3; i++) box(i % 2 ? M.panel : M.brass, x - .2 + i * .14, f.y0 + 1.62, z + .27, .095, .23, .10);
+  for (let i = 0; i < 3; i++) box(i % 2 ? M.panel : M.brass, x - .2 + i * .14, f.y0 + 1.6175, z + .27, .095, .23, .10);
 }
 function entry(M, row, f, index) {
   const x = row.entrance.x, z = f.front, b = f.y0;
@@ -143,7 +143,7 @@ function utilities(M, f) {
   box(M.roof, f.cx, b + 2.94, f.back - .028, f.bw, .11, .08);
   for (const s of [-1, 1]) {
     const xx = f.cx + s * (f.bw / 2 - .25);
-    pipe(M, xx, b + 1.50, f.back - .07, .033, 2.70);
+    pipe(M, xx, b + 1.55, f.back - .07, .033, 2.80);
     for (const y of [.42, 1.50, 2.58]) box(M.pipe, xx, b + y, f.back - .038, .085, .035, .076);
     pipe(M, xx, b + .16, f.back - .10, .033, .12, 'z');
   }
@@ -221,7 +221,7 @@ function isolation(M, row, f) {
   box(M.glass, gx, 1.55, gz, 2.48, 2.015, .155);
   box(M.roof, row.w / 2 - .2325, .3875, gz, .465, .775, .465);
   for (const dx of [-1.4725, 1.4725]) for (let i = 0; i < 3; i++) box(i % 2 ? M.dark : M.brass, gx + dx, .24 + i * .12, gz + .239, .23, .085, .012);
-  plate(M, gx, 3.565, gz + .283, .91, .20, 6);
+  plate(M, gx, 3.565, gz + .283, .44, .22, 6);
   const controlX = row.w / 2 - .2325;
   box(M.dark, controlX, .52, gz + .245, .25, .21, .023);
   box(M.sky, controlX, .55, gz + .261, .19, .09, .012);
@@ -237,16 +237,16 @@ function radiation(M, row, f) {
   const rise = 3.8881254, run = 1.395;
   for (const s of [-1, 1]) beam(M, [x + s * run, b, z], [x, rise, z], .0775, .0775, M.roof);
   const cx = f.cx + .65, cz = -.43;
-  box(M.accent, cx, .23, cz, .76, .20, .64);
-  box(M.trim, cx, .87, cz, .61, 1.08, .43);
-  box(M.panel, cx, 1.44, cz + .01, .69, .12, .49);
-  box(M.dark, cx, 1.11, cz + .231, .38, .27, .026);
-  box(M.sky, cx, 1.13, cz + .249, .29, .16, .012);
-  for (const dx of [-.13, .13]) cylinder(dx < 0 ? M.red : M.lamp, cx + dx, .85, cz + .247, .036, .018, { axis: 'z', seg: 8 });
+  box(M.accent, cx, b + .23, cz, .76, .20, .64);
+  box(M.trim, cx, b + .87, cz, .61, 1.08, .43);
+  box(M.panel, cx, b + 1.44, cz + .01, .69, .12, .49);
+  box(M.dark, cx, b + 1.11, cz + .231, .38, .27, .026);
+  box(M.sky, cx, b + 1.13, cz + .249, .29, .16, .012);
+  for (const dx of [-.13, .13]) cylinder(dx < 0 ? M.red : M.lamp, cx + dx, b + .85, cz + .247, .036, .018, { axis: 'z', seg: 8 });
   plate(M, x, 2.06, z + .14, .48, .32, 9);
   box(M.pipe, x, 2.06, z + .09, .14, .09, .16);
-  box(M.panel, f.cx, .138, .55, 1.55, .016, 1.7);
-  for (const sx of [-1, 1]) box(M.brass, f.cx + sx * .73, .15, .55, .06, .012, 1.66);
+  box(M.panel, f.cx, b + .138, .55, 1.55, .016, 1.7);
+  for (const sx of [-1, 1]) box(M.brass, f.cx + sx * .73, b + .15, .55, .06, .012, 1.66);
   // A compact status lamp stays below the source mast's full height.
   box(M.pipe, x + .18, 3.69, z, .36, .05, .11);
   pipe(M, x + .31, 3.90, z, .035, .42);
@@ -310,8 +310,8 @@ function welfare(M, row, f) {
   // Notice board mounted on the inside rear wall, beside the reading corner.
   box(M.wood, f.cx + 1.58, 1.65, f.back + .219, .91, .71, .07);
   for (let i = 0; i < 3; i++) box(i % 2 ? M.sky : M.lamp, f.cx + 1.30 + i * .27, 1.68, f.back + .263, .20, .39, .016);
-  const bx = f.cx + 1.58, bz = f.back + .40;
-  box(M.wood, bx, .73, f.back + .226, 1.13, 1.20, .05);
+  const bx = f.cx + 1.58, bz = .55;
+  box(M.wood, bx, .73, bz - .174, 1.13, 1.20, .05);
   for (const s of [-1, 1]) box(M.wood, bx + s * .57, .73, bz, .06, 1.20, .38);
   for (const y of [.17, .61, 1.05, 1.33]) box(M.wood, bx, y, bz, 1.15, .055, .38);
   for (let level = 0; level < 2; level++) for (let i = 0; i < 6; i++) {
