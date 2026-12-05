@@ -8,7 +8,7 @@ export default async function make(row) {
     signEdge: 21, lamp: 22 };
   const materials = [
     { name: 'Warm sun-baked lime plaster', color: [.78, .66, .43, 1] },
-    { name: 'Rounded ochre dome roof', color: [.66, .45, .25, 1] },
+    { name: 'Rounded ochre dome roof', color: [.80, .65, .42, 1] },
     { name: 'Ivory carved portal and window trim', color: C.trim },
     { name: 'Deep blue-grey porch cap', color: C.slate },
     { name: 'Saturated teal entry door', color: C.door },

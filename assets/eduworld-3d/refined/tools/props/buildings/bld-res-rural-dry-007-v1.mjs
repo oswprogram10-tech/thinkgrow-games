@@ -40,7 +40,11 @@ export default async function make(row) {
 
   // Closed solid side and rear walls keep the original compact two-level window rhythm.
   box(M.stone, 0, .08, (back + front) / 2, row.w - .16, .16, front - back);
-  box(M.wall, 0, wallTop / 2 + .08, wallBack, row.w - .20, wallTop - .16, .18);
+  // Rear wall panels leave genuine openings for two small recessed, glazed windows.
+  for (const [y, h] of [[.355, .39], [2.015, 2.01]])
+    box(M.wall, 0, y, wallBack, row.w - .20, h, .18);
+  for (const x of [-1.82, 0, 1.82])
+    box(M.wall, x, .78, wallBack, x === 0 ? 2.30 : .76, .46, .18);
   for (const s of [-1, 1]) box(M.wall, s * sideX, wallTop / 2 + .08, (wallBack + front) / 2,
     .18, wallTop - .16, wallDepth);
 
@@ -70,7 +74,7 @@ export default async function make(row) {
     windowFrame(M, right - .17, .82, z, .28, .46, '+x', { mullion: false, sill: false });
     windowFrame(M, left + .17, 2.28, z, .30, .42, '-x', { mullion: false, sill: false });
   }
-  for (const x of [-1.32, 1.32]) windowFrame(M, x, .78, back - .015, .34, .46, '-z', { mullion: false });
+  for (const x of [-1.32, 1.32]) windowFrame(M, x, .78, back + .105, .34, .46, '-z', { mullion: false, sill: false });
   entryDetails(M, row, { width: 1.10, labelY: 0, maxZ: row.d / 2 });
   box(M.wood, 0, 2.32, front + .105, 1.34, .34, .07);
   atlas(M.labels, 0, 2.32, front + .145, 1.22, .27);

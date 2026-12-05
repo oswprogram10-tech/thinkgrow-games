@@ -248,6 +248,14 @@ function tubePath(material, points, radius, sides = 4) {
   emit({ positions: P, normals: N, uvs: U, indices: I, box: bounds(P) }, material);
 }
 
+function tri(material, a, b, c) {
+  const u = b.map((v, k) => v - a[k]), w = c.map((v, k) => v - a[k]);
+  let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+  const l = Math.hypot(...n) || 1; n = n.map(v => v / l);
+  const P = [...a, ...b, ...c];
+  emit({ positions: P, normals: [...n, ...n, ...n], uvs: [0, 0, 1, 0, 0, 1], indices: [0, 1, 2], box: bounds(P) }, material);
+}
+
 function lathe(M, material, profile, segments = 28) {
   // Flat-colour smooth silhouette, with each vertical strip kept as its own clean surface.
   for (let j = 0; j < profile.length - 1; j++) {
@@ -256,7 +264,7 @@ function lathe(M, material, profile, segments = 28) {
       const a = i * Math.PI * 2 / segments, x = rx * Math.cos(a), z = rz * Math.sin(a), n = [Math.cos(a) / Math.max(0.01, rx), 0, Math.sin(a) / Math.max(0.01, rz)], l = Math.hypot(...n);
       P.push(x, y, z); N.push(n[0] / l, n[1], n[2] / l); U.push(i / segments, y);
     }
-    for (let i = 0; i < segments; i++) { const a = i, b = i + segments + 1; I.push(a, a + 1, b + 1, a, b + 1, b); }
+    for (let i = 0; i < segments; i++) { const a = i, b = i + segments + 1; I.push(a, b + 1, a + 1, a, b, b + 1); } // same winding as kit cylinder
     emit({ positions: P, normals: N, uvs: U, indices: I, box: bounds(P) }, material);
   }
 }
@@ -287,7 +295,10 @@ function makeCanton(M, row) {
     tubePath(M.mast, path, 0.036, 4);
   }
   // The original broad, pale-aqua crown and its needle remain the top silhouette.
-  lathe(M, M.mast, [[26.70, 1.55, 1.55], [26.84, 2.22, 2.22], [27.08, 2.30, 2.30], [27.34, 2.16, 2.16], [28.05, 1.78, 1.78], [29.05, 1.13, 1.13], [29.88, 0.34, 0.34], [30.20, 0.15, 0.15]], 28);
+  // Profile measured from the original: a broad band (r 2.3) rounding into a low dome.
+  lathe(M, M.mast, [[26.70, 1.50], [26.90, 2.10], [27.40, 2.30], [28.80, 2.20], [29.20, 1.70], [29.70, 1.30], [30.20, 0.75], [30.40, 0.25]], 28);
+  for (let i = 0; i < 28; i++) { const a0 = i * Math.PI * 2 / 28, a1 = (i + 1) * Math.PI * 2 / 28;
+    tri(M.mast, [0, 26.70, 0], [1.50 * Math.cos(a0), 26.70, 1.50 * Math.sin(a0)], [1.50 * Math.cos(a1), 26.70, 1.50 * Math.sin(a1)]); }
   cylinder(M.cream, 0, 34.10, 0, 0.21, 7.80, { seg: 12, res: 20 });
   // The original door kiosk stays at the front foot of the tower.
   box(M.door, 0, 1.225, 1.869, 1.81, 2.15, 3.372);

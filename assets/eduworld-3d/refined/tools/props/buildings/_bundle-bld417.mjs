@@ -165,7 +165,7 @@ export function entry(M, row, kind, options = {}) {
     box(M.doorInset, x, cy, z + .009, .035, doorHeight * .78, .018);
     box(M.brass, x + doorWidth * .28, cy, z + .023, .03, .19, .022);
   }
-  box(M.stone, x, .205, Math.min(row.d / 2 - .12, z - .10), doorWidth + .34, .09, .25);
+  box(M.stone, x, .205, Math.min(row.d / 2 - .13, z - .10), doorWidth + .34, .09, .25);
   box(M.stone, x, .255, Math.min(row.d / 2 - .08, z - .24), doorWidth + .20, .07, .18);
   if (canopy && z <= row.d / 2) {
     box(M.cream2, x, .16 + doorHeight + .33, z - .05, doorWidth + .55, .12, .40);
@@ -344,7 +344,7 @@ export function addHeydar(M, row, kind = 2) {
       box(M.frame, x, .16 + y - .07, z + .052, 1.06, .065, .045);
     }
   }
-  entry(M, row, kind, { doorWidth: 1.18, doorHeight: 1.84, signX: row.entrance.x, signY: 2.42, signZ: row.d / 2 + .035, signWidth: 2.05 });
+  entry(M, row, kind, { doorWidth: 1.18, doorHeight: 1.84, signX: row.entrance.x, signY: 2.42, signZ: row.d / 2, signWidth: 2.05 });
   box(M.glassDark, row.entrance.x, 1.18, row.entrance.z - .05, 1.02, 1.62, .028);
   for (const s of [-1, 1]) box(M.frame, row.entrance.x + s * .53, 1.18, row.entrance.z - .085, .065, 1.80, .075);
   bench(M, -5.05, 4.72, .82); plant(M, 5.10, 4.74, .86); bin(M, -5.60, 5.05);

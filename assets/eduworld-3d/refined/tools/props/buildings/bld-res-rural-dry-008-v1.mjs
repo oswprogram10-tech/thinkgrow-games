@@ -8,11 +8,11 @@ export default async function make(row) {
     labels: 21, signEdge: 22, lamp: 23 };
   const materials = [
     { name: 'Warm ochre courtyard plaster', color: [.80, .63, .38, 1] },
-    { name: 'Pale inner courtyard render', color: [.88, .77, .58, 1] },
+    { name: 'Pale sandstone courtyard paving', color: [.72, .62, .45, 1] },
     { name: 'Cream arch moulding and coping', color: C.trim },
     { name: 'Original pale sandstone rooftop strips', color: [.91, .78, .54, 1] },
-    { name: 'Rich blue-green doorway', color: [.035, .13, .12, 1] },
-    { name: 'Raised deep door panels', color: [.055, .20, .17, 1] },
+    { name: 'Rich blue-green doorway', color: [.018, .055, .05, 1] },
+    { name: 'Raised deep door panels', color: [.03, .09, .08, 1] },
     { name: 'Clean flat turquoise glass', color: C.glass },
     { name: 'Deep window reveal shadow', color: C.glassDeep },
     { name: 'Ivory stone trim', color: C.cream },
@@ -38,6 +38,8 @@ export default async function make(row) {
   const backZ = -2.56, backDepth = .18;
 
   // Open U-plan: full solid side wings and a full back wall, with no front facade or floor plate.
+  // The source's sheltered courtyard paving is inset flush between the open side wings.
+  box(M.inner, 0, .035, 0, row.w - .36, .07, row.d - .18);
   for (const s of [-1, 1]) {
     box(M.stone, s * wingX, .08, 0, sideThickness, .16, row.d - .18);
     box(M.wall, s * wingX, yWall, (sideFront + sideBack) / 2, sideThickness, height, sideLength);
