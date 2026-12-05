@@ -249,7 +249,7 @@ function counter(M, f, B, photo) {
     box(M.brass, x - .17, 1.04, front - .052, .045, .035, .012);
     for (let i = 0; i < 3; i++) {
       box([M.navy, M.blush, M.butter][i], x + .3, .815 + i * .031, z - .015, .27, .025, .25);
-      box(M.cream, x + .3, .815 + i * .031, z + .115, .24, .017, .008);
+      box(M.cream, x + .3, .815 + i * .031, z + .112, .24, .017, .008);
     }
   } else {
     const front = f.front + .895;
@@ -257,7 +257,7 @@ function counter(M, f, B, photo) {
     roundedBox(M.cream, x + .03, .91, z - .035, .66, .22, .25, .018, { seg: 1, res: 5 });
     box(M.dark, x + .03, 1.026, z - .035, .57, .012, .19);
     box(M.door, x + .03, .895, z + .097, .56, .05, .014);
-    box(M.cream, x + .03, .855, z + .173, .43, .009, .14);
+    box(M.cream, x + .03, .855, z + .153, .43, .009, .18);
     box(M.sky, x + .03, .861, z + .173, .33, .003, .08);
     box(M.brass, x, .83, front - .085, .055, .1, .16);
     for (const s of [-1, 1]) {
@@ -323,7 +323,8 @@ export async function makeShop(row, kind) {
   add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
 
   box(M.plinth, f.cx, .1, f.cz, f.bw + .15, .16, f.bd + .15);
-  box(M.wall, f.cx, B ? 2.155 : 1.405, f.cz, f.bw, B ? 3.95 : 2.45, f.bd);
+  // A coarse grid localises baked corner shade instead of dimming whole facades.
+  box(M.wall, f.cx, B ? 2.155 : 1.405, f.cz, f.bw, B ? 3.95 : 2.45, f.bd, { res: .7 });
   box(M.brick, f.cx, .295, f.cz, f.bw + .014, .23, f.bd + .014, { uv: 1.5 });
   if (B) {
     box(M.roofEdge, f.cx, 4.195, f.cz, f.bw + .4, .13, f.bd + .4);

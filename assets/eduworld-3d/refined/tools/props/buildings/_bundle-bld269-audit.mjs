@@ -41,17 +41,31 @@ for (const row of rows) {
       const a = j.accessors[p.attributes.POSITION], v = j.bufferViews[a.bufferView];
       if (a.componentType !== 5126) throw Error('Expected float POSITION');
       points += a.count;
-      const pmin = [Infinity, Infinity, Infinity], pmax = [-Infinity, -Infinity, -Infinity];
+      const pmin = [Infinity, Infinity, Infinity], pmax = [-Infinity, -Infinity, -Infinity], colors = new Map();
+      const ca = j.accessors[p.attributes.COLOR_0], cv = ca && j.bufferViews[ca.bufferView];
       for (let i = 0; i < a.count; i++) {
         const xyz = [0, 1, 2].map(k => bin.readFloatLE((v.byteOffset || 0) + (a.byteOffset || 0) + i * (v.byteStride || 12) + k * 4));
+        const world = [];
         for (let k = 0; k < 3; k++) {
           const value = matrix[k] * xyz[0] + matrix[4 + k] * xyz[1] + matrix[8 + k] * xyz[2] + matrix[12 + k];
+          world.push(value);
           min[k] = Math.min(min[k], value); max[k] = Math.max(max[k], value);
           pmin[k] = Math.min(pmin[k], value); pmax[k] = Math.max(pmax[k], value);
         }
+        if (originals && ca) {
+          const channels = ca.type === 'VEC4' ? 4 : 3, step = ca.componentType === 5126 ? 4 : 1;
+          const color = Array.from({ length: channels }, (_, k) => {
+            const offset = (cv.byteOffset || 0) + (ca.byteOffset || 0) + i * (cv.byteStride || channels * step) + k * step;
+            return round(step === 4 ? bin.readFloatLE(offset) : bin[offset] / (ca.normalized ? 255 : 1));
+          }).join(',');
+          if (!colors.has(color)) colors.set(color, { color, min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity], points: 0 });
+          const group = colors.get(color); group.points++;
+          for (let k = 0; k < 3; k++) { group.min[k] = Math.min(group.min[k], world[k]); group.max[k] = Math.max(group.max[k], world[k]); }
+        }
       }
       const material = j.materials[p.material];
-      parts.push({ name: n.name, material: material.name, min: pmin.map(round), max: pmax.map(round) });
+      parts.push({ name: n.name, material: material.name, min: pmin.map(round), max: pmax.map(round),
+        ...(originals && row.short.includes('-09-') ? { colors: [...colors.values()].map(c => ({ ...c, min: c.min.map(round), max: c.max.map(round) })) } : {}) });
     }
     for (const child of n.children || []) visit(child, matrix);
   }
