@@ -89,7 +89,7 @@ function terrace(M, f, H) {
   }
   const r = f.room;
   box(M.stone, r.x, 4.22, r.z, r.w + .15, .16, r.d + .15);
-  box(M.wall, r.x, 4.625, r.z, r.w, .65, r.d);
+  box(M.wall, r.x, 4.625, r.z, r.w, .65, r.d, { res: .75 });
   prism(M.slate, M.slate, r.x, 4.95, r.z, r.w + .4, r.d + .4, .7,
     { ridge: 'x', slab: .11, res: 0 });
   for (const s of [-1, 1]) box(M.slate, r.x, 4.895, r.z + s * (r.d / 2 + .2), r.w + .4, .11, .09);
@@ -231,6 +231,62 @@ function plant(M, x, z, scale = 1) {
   }
 }
 
+function harvestCrate(M, f, kind) {
+  const x = f.left + .205, z = f.front + .57;
+  box(M.wood, x, .0175, z, .36, .035, .32);
+  for (const s of [-1, 1]) {
+    box(M.post, x + s * .17, .115, z, .025, .195, .32);
+    for (const y of [.075, .165]) box(M.wood, x, y, z + s * .15, .32, .06, .025);
+  }
+  box(M.honey, x, .105, z, .31, .14, .27);
+  if (kind) {
+    // A labelled rice sack and two apples distinguish the cooperative storefront.
+    roundedBox(M.cream, x, .315, z - .065, .23, .28, .14, .025, soft);
+    box(M.green, x, .325, z + .009, .16, .11, .012);
+    box(M.trim, x, .325, z + .019, .09, .025, .008);
+    for (const s of [-1, 1]) {
+      leaf(M.fruit, x + s * .075, .23, z + .08, .065, .06, .06);
+      box(M.wood, x + s * .075, .294, z + .08, .012, .03, .012);
+    }
+  } else {
+    for (let i = 0; i < 3; i++) {
+      const xx = x - .105 + i * .105;
+      box([M.gift, M.green, M.fruit][i], xx, .305, z, .085, .26, .19);
+      box(M.cream, xx, .305, z + .101, .018, .24, .012);
+      box(M.cream, xx, .28, z + .103, .07, .035, .014);
+    }
+  }
+}
+
+function flowerBox(M, f, x, alternate) {
+  const z = f.front + .18, width = .69;
+  for (const s of [-1, 1]) {
+    box(M.metal, x + s * .23, 3.015, f.front + .105, .035, .035, .21);
+    box(M.metal, x + s * .23, 3.07, f.front + .025, .035, .14, .05);
+  }
+  box(alternate ? M.door : M.pot, x, 3.055, z, width, .15, .22);
+  box(M.soil, x, 3.135, z, width - .05, .01, .17);
+  for (let i = -1; i <= 1; i++) {
+    const xx = x + i * .2;
+    box(M.leaf, xx, 3.2, z, .018, .14, .018);
+    leaf(M.leafLight, xx, 3.2, z, .095, .09, .07);
+    cylinder(alternate ? M.gift : M.fruit, xx, 3.3, z, .043, .045, { seg: 6, res: 8 });
+  }
+}
+
+function finishing(M, f, kind) {
+  // A shallow timber notice case touches the side wall above its two original windows.
+  const x = f.right, z = f.cz - .025 * f.bd;
+  box(M.wood, x + .035, 2.015, z, .07, .47, .57);
+  atlas(M.labels, [kind * 128, 130, 128, 58], x + .076, 2.07, z, .51, .27, '+x');
+  atlas(M.labels, [kind * 128, 224, 128, 32], x + .077, 1.875, z, .48, .085, '+x');
+  harvestCrate(M, f, kind);
+  if (f.B) {
+    flowerBox(M, f, f.wx[0], kind === 1);
+    flowerBox(M, f, f.wx[1], kind === 0);
+  }
+}
+
 function utilities(M, f) {
   const y = f.B ? 2.85 : 1.9, x = f.cx + f.bw * .16, back = f.back;
   for (const s of [-1, 1]) {
@@ -284,6 +340,7 @@ export default async function make(row) {
   add('signEdge', kind ? [.105, .22, .25, 1] : [.13843, .26225, .22697, 1]);
   add('post', [.61721, .40198, .16513, 1]); add('brass', [.65837, .43966, .14703, 1]);
   add('green', [.28315, .36625, .18116, 1]); add('honey', rgba(P.brass, .77));
+  add('fruit', rgba(B ? P.peach : P.clay, .7)); add('gift', rgba(B ? P.lilac : P.sky, .7));
   add('wood', [1, 1, 1, 1], { texture: 3 });
   add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
   add('rooms', [1, 1, 1, 1], { texture: 2 });
@@ -295,7 +352,8 @@ export default async function make(row) {
 
   const top = B ? 4.13 : 2.63;
   box(M.stone, f.cx, .1, f.cz, f.bw + .15, .16, f.bd + .15);
-  box(M.wall, f.cx, (.18 + top) / 2, f.cz, f.bw, top - .18, f.bd);
+  // Subdivision confines the gentle bake to edges instead of darkening a whole wall.
+  box(M.wall, f.cx, (.18 + top) / 2, f.cz, f.bw, top - .18, f.bd, { res: .75 });
   // Small masonry skirt; smooth, untextured cream walls and slate roofs above.
   box(M.skirt, f.cx, .285, f.cz, f.bw + .012, .21, f.bd + .012, { uv: 1.4 });
   if (B) terrace(M, f, row.h); else hipRoof(M, f, row.h);
@@ -307,6 +365,7 @@ export default async function make(row) {
   entrance(M, f, row, kind); rearDoor(M, f); cabinet(M, f, kind); utilities(M, f);
   bench(M, f.wx[1], f.front + .38, Math.min(1.05, f.ww * .8));
   plant(M, f.right - .22, f.front + .66, B ? .95 : .8);
+  finishing(M, f, kind);
   exactBounds(row);
   // The first game-light comparison showed the .55 bake greying nested cream walls.
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
