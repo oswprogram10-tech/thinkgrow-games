@@ -528,7 +528,7 @@ export default async function make(row) {
     { name: 'Warm stone footings and real door steps', color: [0.5776, 0.5210, 0.4125, 1] },
     { name: 'Original dark blue slate roof', color: [0.1221, 0.1779, 0.2016, 1] },
     { name: 'Dark folded roof edges and drainpipes', color: [0.105, 0.151, 0.165, 1] },
-    { name: B ? 'Deep green canopy B' : 'Olive green canopy A', color: B ? [0.13, 0.33, 0.19, 1] : [0.2831, 0.3663, 0.1812, 1] },
+    { name: B ? 'Deep green canopy B' : 'Olive green canopy A', color: B ? [0.255, 0.355, 0.17, 1] : [0.2831, 0.3663, 0.1812, 1] },
     { name: B ? 'Saturated blue teal doors B' : 'Saturated green doors A', color: B ? [0.073, 0.205, 0.235, 1] : [0.1384, 0.2623, 0.2270, 1] },
     { name: 'Original clean opaque mint glass', color: [0.3467, 0.6240, 0.5583, 1] },
     { name: 'New clean translucent mint display panes', color: [0.3467, 0.6240, 0.5583, 0.44], alpha: 'blend' },
