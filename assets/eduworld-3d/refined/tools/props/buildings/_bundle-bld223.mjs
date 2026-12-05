@@ -133,9 +133,8 @@ function portico(M, f) {
     box(M.trim, x, 1.55, z, .15, 2.8, .16);
     box(M.trim, x, 2.905, z, .23, .09, .24);
   }
-  box(M.wall, 0, 3.05, f.front + .35, f.porticoWidth, .2, 1.05);
+  box(M.wall, 0, 3.025, f.front + .35, f.porticoWidth, .15, 1.05);
   box(M.trim, 0, 3.125, f.front + .35, f.porticoWidth + .025, .05, 1.05);
-  box(M.trim, 0, 2.975, f.front + .85, f.porticoWidth, .05, .05);
 }
 
 function dinosaurCanopy(M, f, row) {
@@ -145,13 +144,14 @@ function dinosaurCanopy(M, f, row) {
   face(M.roof, [[0, ridge, front], [.55, eave, front], [.55, eave, back], [0, ridge, back]], 1.3);
   face(M.roofEdge, [[-.55, 3.05, front], [.55, 3.05, front], [.55, eave, front], [0, ridge, front], [-.55, eave, front]]);
   face(M.roofEdge, [[.55, 3.05, back], [-.55, 3.05, back], [-.55, eave, back], [0, ridge, back], [.55, eave, back]]);
+  face(M.roofEdge, [[-.55, 3.05, back], [.55, 3.05, back], [.55, 3.05, front], [-.55, 3.05, front]]);
   for (const s of [-1, 1]) box(M.roofEdge, s * .55, 3.1, (front + back) / 2, .09, .12, front - back);
   cylinder(M.roofEdge, 0, 3.725, (front + back) / 2, .05, front - back, { axis: 'z', seg: 6, res: 20 });
   // Slender new supports make the long arrival canopy believable without changing its profile or span.
   for (const s of [-1, 1]) {
-    box(M.trim, s * .47, .055, front - .25, .15, .11, .16);
-    box(M.pipe, s * .47, 1.575, front - .25, .07, 2.93, .07);
-    rod(M.pipe, [s * .47, 2.7, front - .25], [s * .47, 3.09, front - .65], .023);
+    box(M.trim, s * .51, .055, front - .25, .15, .11, .16);
+    box(M.pipe, s * .51, 1.575, front - .25, .07, 2.93, .07);
+    rod(M.pipe, [s * .51, 2.7, front - .25], [s * .51, 3.09, front - .65], .023);
   }
   for (const z of [f.front + 1.65, front - .8]) {
     box(M.dark, 0, 3.04, z, .32, .045, .16);
@@ -181,11 +181,11 @@ function pane(M, x, y, z, w, h, facing, kind = 0) {
   box(M.trim, 0, -.0475, .099, w - .13, .035, .024);
   box(M.trim, 0, -h / 2 - .005, .083, w + .09, .07, .19);
   if (kind === 0) {
-    for (const s of [-1, 1]) box(M.curtain, s * (w / 2 - .115), .02, .064, .07, h - .18, .014);
-    box(M.pot, w * .23, -h / 2 + .14, .067, .13, .14, .025);
+    for (const s of [-1, 1]) box(M.curtain, s * (w / 2 - .115), .02, .064, .07, h - .17, .014);
+    box(M.pot, w * .23, -h / 2 + .135, .067, .13, .14, .025);
     ellipsoid(M.leaf, w * .23, -h / 2 + .27, .068, .095, .12, .018, 6);
   } else {
-    box(M.wood, 0, -.37, .073, w - .21, .035, .05);
+    box(M.wood, 0, -.3675, .073, w - .21, .035, .05);
     if (kind === 1) {
       // A mineral display stands in the glazed recess, below the cross bar.
       for (let i = 0; i < 3; i++) {
@@ -194,13 +194,13 @@ function pane(M, x, y, z, w, h, facing, kind = 0) {
         transform(p, { rotZ: (i - 1) * 12, about: [xx, -.35 + hh / 2, .069] });
       }
     } else {
-      cylinder(M.brass, -.2, -.23, .066, .11, .018, { axis: 'z', seg: 12, res: 20 });
-      cylinder(M.pot, -.2, -.23, .078, .052, .009, { axis: 'z', seg: 8, res: 20 });
+      cylinder(M.brass, -.2, -.24, .066, .11, .018, { axis: 'z', seg: 12, res: 20 });
+      cylinder(M.pot, -.2, -.24, .078, .052, .009, { axis: 'z', seg: 8, res: 20 });
       box(M.navy, .21, -.22, .071, .23, .28, .025);
       box(M.cream, .21, -.22, .087, .16, .2, .006);
     }
-    box(M.cream, -.17, .29, .065, .25, .23, .014);
-    box(M.wood, .18, .28, .065, .14, .27, .014);
+    box(M.cream, -.17, .29, .059, .25, .23, .014);
+    box(M.wood, .18, .28, .059, .14, .27, .014);
   }
   const rotY = facing === '+x' ? 90 : facing === '-x' ? -90 : facing === '-z' ? 180 : 0;
   for (const p of allParts().slice(start)) transform(p, { rotY, move: [x, y, z] });
@@ -222,7 +222,7 @@ function entry(M, f, row, round) {
     box(M.trim, x + s * (width / 2 + .04), bottom + height / 2, z - .024, .08, height, .08);
   }
   box(M.trim, x, bottom + height - .04, start + depth / 2, width, .08, depth);
-  box(M.door, x, bottom + (height - .12) / 2, z - .031, width, height - .12, .062);
+  box(M.door, x, bottom + (height - .08) / 2, z - .031, width, height - .08, .062);
   box(M.trim, x, bottom + height - .04, z - .025, width + .16, .08, .09);
   for (const s of [-1, 1]) {
     box(M.brass, x + s * width * .26, bottom + (height - .12) / 2, z + .007, .018, height - .3, .012);
@@ -252,6 +252,12 @@ function frontSign(M, f, row, dinosaur, round) {
   roundedBox(M.signBack, 0, y, z, w, .75, .09, .02, { seg: 1, res: 20 });
   atlas(M.signs, 0, y, z + .05, w - .07, .66, '+z', [0, (dinosaur ? 2 : round ? 1 : 0) * 128, 512, 128], 512, 384);
   for (const s of [-1, 1]) {
+    const x = s * .52, r = .23 * f.bw;
+    const wall = round ? f.front + .2 + Math.sqrt(r * r - x * x) - .005 : f.front;
+    const end = z - .035;
+    box(M.brass, x, y, (wall + end) / 2, .045, .11, end - wall);
+  }
+  for (const s of [-1, 1]) {
     box(M.brass, s * w * .36, y + .45, z - .02, .04, .15, .08);
     box(M.dark, s * w * .36, y + .48, z + .045, .2, .045, .17);
     box(M.lamp, s * w * .36, y + .455, z + .07, .14, .012, .08);
@@ -261,11 +267,11 @@ function frontSign(M, f, row, dinosaur, round) {
 function frontBoards(M, f, dinosaur, round) {
   if (round) return;
   for (const s of [-1, 1]) {
-    const x = s * f.bw * .195, z = f.front + .041, y = 1.78;
+    const x = s * f.bw * .195, z = f.front + .0275, y = 1.78;
     box(M.brass, x, y, z, .78, .84, .055);
     atlas(M.art, x, y, z + .033, .71, .77, '+z', [dinosaur ? 128 : 0, 168, 128, 88]);
   }
-  const z = f.front + .049;
+  const z = f.front + .04;
   box(M.signBack, f.bw * .365, 2.07, z, .6, .36, .08);
   atlas(M.labels, f.bw * .365, 2.07, z + .046, .56, .32, '+z', [0, 0, 256, 55]);
 }
@@ -274,7 +280,7 @@ function rearDoor(M, f) {
   const x = 0, z = f.back;
   for (const s of [-1, 1]) box(M.trim, x + s * .43, 1.02, z - .035, .065, 1.72, .07);
   box(M.trim, x, 1.85, z - .035, .92, .07, .07);
-  box(M.door, x, .98, z - .087, .78, 1.64, .055);
+  box(M.door, x, .995, z - .087, .78, 1.67, .055);
   box(M.glass, x, 1.43, z - .12, .55, .38, .012);
   box(M.brass, x - .28, .94, z - .15, .025, .2, .04);
   box(M.plinth, x, .045, z - .125, 1.0, .09, .25);
@@ -287,7 +293,7 @@ function rearDoor(M, f) {
 
 function bench(M, x, z, w = 1.1) {
   for (const s of [-1, 1]) {
-    box(M.dark, x + s * w * .34, .19, z, .07, .38, .3);
+    box(M.dark, x + s * w * .34, .195, z, .07, .39, .3);
     box(M.dark, x + s * w * .34, .54, z - .12, .045, .44, .045);
   }
   for (let i = 0; i < 3; i++) box(M.wood, x, .415, z - .1 + i * .1, w, .06, .08);
@@ -339,6 +345,7 @@ function smallBoard(M, f, dinosaur, round) {
     transform(p, { rotX: -s * angle, about: [x, y, z + s * .085] });
   }
   box(M.brass, x, .15, z, .4, .025, .27);
+  cylinder(M.brass, x, y + .35 * Math.cos(angle * Math.PI / 180), z, .028, .49, { axis: 'x', seg: 8, res: 20 });
   const p = atlas(M.labels, x, y + .035, z + .107, .4, .39, '+z', [dinosaur ? 128 : 0, 141, 128, 62]);
   transform(p, { rotX: -angle, about: [x, y, z + .085] });
 }
@@ -347,12 +354,12 @@ function dinosaurStatue(M, f) {
   const x = 1.62, z = f.front + 2.15, y = .12;
   box(M.plinth, x, .06, z, 1.28, .12, .55);
   ellipsoid(M.leafLight, x, y + .4, z, .39, .22, .17, 8);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) rod(M.leafLight, [x + sx * .24, y + .36, z + sz * .1], [x + sx * .25, y + .035, z + sz * .12], .055, 6);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) rod(M.leafLight, [x + sx * .24, y + .36, z + sz * .1], [x + sx * .25, y, z + sz * .12], .055, 6);
   rod(M.leafLight, [x + .27, y + .42, z], [x + .43, y + .94, z], .075, 8);
   ellipsoid(M.leafLight, x + .49, y + .95, z, .15, .09, .095, 8);
   ellipsoid(M.dark, x + .54, y + .97, z + .086, .015, .015, .009, 6);
   rod(M.leafLight, [x - .3, y + .42, z], [x - .58, y + .2, z], .055, 6);
-  for (let i = 0; i < 3; i++) ellipsoid(M.leaf, x - .18 + i * .18, y + .565, z + .04, .045, .015, .055, 6);
+  for (let i = 0; i < 3; i++) ellipsoid(M.leaf, x - .18 + i * .18, y + .59, z + .04, .045, .015, .055, 6);
 }
 
 export async function makeMuseum(row, dinosaur = false) {
@@ -401,8 +408,8 @@ export async function makeMuseum(row, dinosaur = false) {
       box(M.signBack, x, 2.35, f.front + .1, 1.18, .07, .2);
       for (const dx of [-.43, .43]) box(M.brass, x + dx, 2.29, f.front + .06, .035, .12, .12);
     }
-    box(M.signBack, f.bw * .34, .68, f.front + .049, .62, .31, .08);
-    atlas(M.labels, f.bw * .34, .68, f.front + .095, .58, .27, '+z', [0, 0, 256, 55]);
+    box(M.signBack, f.bw * .34, .68, f.front + .04, .62, .31, .08);
+    atlas(M.labels, f.bw * .34, .68, f.front + .086, .58, .27, '+z', [0, 0, 256, 55]);
   }
   for (const x of [-.34 * f.bw, .34 * f.bw]) pane(M, x, 1.34, f.back - .0025, .93, 1.28, '-z');
   for (const [i, z] of [f.back + 1.35, f.front - 1.3].entries()) {
