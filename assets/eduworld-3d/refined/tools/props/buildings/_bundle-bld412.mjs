@@ -217,7 +217,7 @@ function house001(M, row) {
   windowAt(M, 1.08, 1.52, front + .018, .76, .91);
   windowAt(M, 1.785, 1.52, -.18, .70, .82, 90);
   windowAt(M, -1.36, 1.53, -.44, .64, .78, -90);
-  windowAt(M, -.98, 1.48, back - .015, .66, .78, 180);
+  for (const x of [-1.08, 0, 1.08]) windowAt(M, x, 1.48, back - .015, .66, .78, 180);
   houseFront(M, row, 0, doorFace, 2.24, { doorZ: doorFace + .02, doorW: .80, doorH: 1.80 });
   // Door porch lantern, compact roof vent, gutters and utility unit.
   box(M.slate2, 0, 2.42, porchFront - .035, 1.80, .07, .075);
@@ -235,6 +235,7 @@ function house002(M, row) {
   for (const x of [-1.26, 1.26]) windowAt(M, x, 2.36, front + .018, .68, .78);
   windowAt(M, -1.91, 1.15, -.18, .68, .78, -90);
   windowAt(M, 1.91, 1.18, -.25, .68, .78, 90);
+  windowAt(M, 0, 1.18, back - .015, .67, .78, 180);
   windowAt(M, -.98, 1.17, back - .015, .65, .76, 180);
   windowAt(M, .98, 1.17, back - .015, .65, .76, 180);
   houseFront(M, row, 1, front + .025, 2.91, { doorZ: front + .035, doorW: .82, doorH: 1.84 });
@@ -250,7 +251,9 @@ function house003(M, row) {
   roofPanel(M, [[x0, eave, z0], [0, peak, z0], [0, peak, z1], [x0, eave, z1]], .105);
   roofPanel(M, [[0, peak, z0], [x1, eave, z0], [x1, eave, z1], [0, peak, z1]], .105);
   face(M.wall, [[x0, eave, z1 - .12], [x1, eave, z1 - .12], [0, peak - .06, z1 - .12]]);
-  face(M.wall, [[x1, eave, z0 + .12], [x0, eave, z0 + .12], [0, peak - .06, z0 + .12]]);
+  face(M.slate, [[x1, eave, z0 + .12], [x0, eave, z0 + .12], [0, peak - .06, z0 + .12]]);
+  // The original rear gable is slate, with two simple light horizontal vents low in the end.
+  for (const x of [-.88, .88]) box(M.trim, x, .92, z0 + .082, .52, .055, .045);
   // Low inner walls and a raised side window bay are visible under the steep roof.
   box(M.base, 0, .08, 0, 2.72, .16, row.d - .34);
   box(M.wall2, 0, 1.24, 0, 2.60, 2.16, row.d - .40);
@@ -267,7 +270,7 @@ function house003(M, row) {
   const boardZ = z1 - .095;
   signAndPlate(M, 2, -1.02, 2.16, boardZ, 1.26, -1.30);
   box(M.dark, .65, 1.94, z1 - .06, .12, .18, .07);
-  roundedBox(M.lamp, .65, 1.92, z1 - .01, .065, .11, .035, .012, soft);
+  roundedBox(M.lamp, .65, 1.92, z1 - .055, .065, .11, .035, .012, soft);
   plant(M, -1.50, row.d / 2 - .35, .72);
   chimney(M, -.73, -.73, 2.30, 3.48);
   utilityDetails(M, row, 1.75, 1);
@@ -298,7 +301,7 @@ function house004(M, row) {
   windowAt(M, 1.94, 1.33, -.48, .66, .78, 90);
   windowAt(M, 1.94, 1.33, .70, .66, .78, 90);
   windowAt(M, -1.94, 1.30, -.40, .62, .74, -90);
-  windowAt(M, -.98, 1.32, back - .015, .64, .76, 180);
+  for (const x of [-.98, 0, .98]) windowAt(M, x, 1.32, back - .015, .64, .76, 180);
   windowAt(M, .98, 1.32, back - .015, .64, .76, 180);
   houseFront(M, row, 3, doorZ, 2.32, { doorZ: doorZ + .02, doorW: .82, doorH: 1.82 });
   chimney(M, .90, -.72, 2.76, 3.43);

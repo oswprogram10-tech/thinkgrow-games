@@ -41,6 +41,9 @@ function gableRoof(M, { w, d, eave, ridge, zc = 0, thickness = .075 }) {
   // A slim ridge cap and eave fascia retain the recognisable deep, low-pitched roof silhouette.
   box(M.roofEdge, 0, ridge - .025, zc, w, .05, .075);
   for (const z of [z0 + .04, z1 - .04]) box(M.roofEdge, 0, eave - .04, z, w, .08, .06);
+  // The original closes both gable ends in slate at the roof edge.
+  surface(M.roof, [[x0, eave, z0], [x0, eave, z1], [x0, ridge, zc]], [-1, 0, 0]);
+  surface(M.roof, [[x1, eave, z1], [x1, eave, z0], [x1, ridge, zc]], [1, 0, 0]);
 }
 
 function triangle(M, x, sign, zBack, zFront, eaveBack, eaveFront, ridge, zc) {
@@ -132,7 +135,7 @@ function windowPane(M, x, y, wall, w, h, facing = '+z', display = 0) {
 }
 
 function frontDoor(M, row, z, { tunnelFrom = null } = {}) {
-  const x = row.entrance.x, h = 1.91, w = .84, y = h / 2 + .10;
+  const x = row.entrance.x, h = tunnelFrom !== null ? 1.84 : 1.91, w = .84, y = h / 2 + .10;
   if (tunnelFrom !== null && z - tunnelFrom > .1) {
     for (const s of [-1, 1]) box(M.wall, x + s * .49, y, (tunnelFrom + z) / 2, .085, h, z - tunnelFrom);
     box(M.trim, x, .10, (tunnelFrom + z) / 2, 1.0, .10, z - tunnelFrom);
@@ -141,9 +144,9 @@ function frontDoor(M, row, z, { tunnelFrom = null } = {}) {
   box(M.door, x, y, z + .017, w, h, .055);
   box(M.doorInset, x - .19, y, z + .05, .28, 1.55, .018);
   box(M.doorInset, x + .17, y, z + .05, .25, 1.55, .018);
-  box(M.glass, x - .18, y + .49, z + .065, .20, .40, .018);
-  box(M.glass, x + .18, y + .49, z + .065, .18, .40, .018);
-  box(M.brass, x + .27, .98, z + .065, .025, .16, .025);
+  box(M.glass, x - .18, y + .49, z + .04, .20, .40, .018);
+  box(M.glass, x + .18, y + .49, z + .04, .18, .40, .018);
+  box(M.brass, x + .27, .98, z + .045, .025, .16, .025);
   if (tunnelFrom !== null) {
     const mx = x - .65, mz = z - .12;
     box(M.mailbox, mx, 1.12, mz, .25, .27, .25);
@@ -225,6 +228,7 @@ function materialsFor(kind) {
   add('roofUnder', 'slate roof shadow', [.105, .155, .17, 1]);
   add('roofEdge', 'slate fascia', [.12, .17, .185, 1]);
   add('wood', 'warm veranda timber', kind ? [.62, .39, .18, 1] : [.43, .235, .13, 1]);
+  add('deck', 'golden veranda deck', [.70, .45, .19, 1]);
   add('glass', 'flat jade window glass', [.34, .68, .61, 1]);
   add('door', 'deep saturated entry door', kind ? [.10, .23, .30, 1] : [.105, .27, .22, 1]);
   add('doorInset', 'painted door panels', kind ? [.17, .37, .43, 1] : [.18, .40, .32, 1]);
@@ -277,8 +281,13 @@ function addSideDetails(M, row, form, kind) {
   }
   for (const x of [-.92, .92]) windowPane(M, x, 1.28, zBack - .012, .78, .84, '-z', x < 0 ? 0 : 2);
   // Deep coloured drainpipes remain outside the windows but tucked inside the wide roof edge.
-  pipe(M, -sideX - .10, zBack + .06, Math.min(row.h - .28, kind ? 2.18 : 2.26));
-  pipe(M, sideX + .10, zBack + .06, Math.min(row.h - .28, kind ? 2.18 : 2.26));
+  const pipeZ = zBack + .06;
+  const roofEave = kind ? 2.30 : 2.40, roofRidge = kind ? 3.00 : row.h;
+  const roofHalf = kind ? (row.d - .50) / 2 : row.d / 2, roofCenter = kind ? form.zc : 0;
+  const roofTopAtPipe = roofEave + (roofRidge - roofEave) * (1 - Math.min(1, Math.abs(pipeZ - roofCenter) / roofHalf));
+  const pipeTop = roofTopAtPipe - (kind ? .07 : .08);
+  pipe(M, -sideX - .02, pipeZ, pipeTop);
+  pipe(M, sideX + .02, pipeZ, pipeTop);
   acUnit(M, sideX - .10, 1.64, zFront - .43);
 }
 
@@ -290,7 +299,7 @@ function addPorch(M, row, bodyFront, door, roofEave) {
   const d = row.d, deckFront = d / 2 - .045;
   const depth = deckFront - bodyFront + .02;
   const deckZ = (deckFront + bodyFront) / 2;
-  box(M.wood, 0, .095, deckZ, row.w - .22, .19, depth);
+  box(M.deck, 0, .095, deckZ, row.w - .22, .19, depth);
   for (const x of [-row.w / 2 + .27, row.w / 2 - .27]) {
     box(M.wood, x, roofEave / 2, deckFront - .07, .13, roofEave, .13);
   }
@@ -313,12 +322,9 @@ function makeDeepGableHouse(M, row) {
   // The side gable tops follow the long ridge, while the main front remains a sheltered veranda opening.
   addFrontWindows(M, zFront, [-1.34, 1.34], 1.30);
   addSideDetails(M, row, form, 0);
-  const door = frontDoor(M, row, entryZ - .04, { tunnelFrom: zFront });
+  const door = frontDoor(M, row, entryZ - .0175, { tunnelFrom: zFront });
   addPorch(M, row, zFront, door, eave);
   signAndEntryDetails(M, row, door, 0);
-  // A pair of low-profile ridge vents sits below the exact roof peak.
-  vent(M, -.77, -.42, 3.46, .16);
-  vent(M, .77, -.42, 3.46, .16);
   return { form, bodyW, zBack, zFront };
 }
 
@@ -338,9 +344,6 @@ function makeDoubleVentHouse(M, row) {
   addSideDetails(M, row, form, 1);
   const door = frontDoor(M, row, row.entrance.z, {});
   signAndEntryDetails(M, row, door, 1);
-  // Short louvred ridge vents live in the open air slot, below and behind the upper roof.
-  vent(M, -.62, zc + 1.40, 2.48, .25);
-  vent(M, .62, zc + 1.40, 2.48, .25);
   plant(M, -1.48, 1.91, .68);
   plant(M, 1.52, 1.91, .68);
   return { form, bodyW, zBack, zFront };
