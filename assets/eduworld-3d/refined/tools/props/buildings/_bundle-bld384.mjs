@@ -210,7 +210,8 @@ function street(M, f) {
   bench(M, bx, f.front + .44, f.B ? 1.55 : 1.30);
   plant(M, f.right - .34, f.front + .77, f.B ? 1.05 : .95);
   plant(M, f.B ? f.pr + .32 : f.pl - .32, f.pf + .13, .80);
-  const sx = f.B ? f.pr + .90 : f.pl - .80;
+  // Second comparison: A's original left-hand board was hidden by its wing.
+  const sx = f.pr + (f.B ? .90 : .58);
   box(M.accent, sx, 1.61, f.front + .04, .93, 1.10, .08);
   label(M.labels, [f.B ? 128 : 0, 32, 128, 96], sx, 1.64, f.front + .087, .82, .88);
   const rx = f.cx + (f.B ? .37 : .35) * f.bw;
@@ -234,6 +235,28 @@ function street(M, f) {
       box(M.brass, x, 1.56, .15, .025, .025, .07);
       box(M.brass, x, 1.52, .175, .025, .06, .025);
     }
+    box(M.trim, 0, 1.87, .055, .84, .18, .11);
+    label(M.labels, [128, 224, 128, 32], 0, 1.87, .118, .77, .13);
+  });
+}
+
+function hoseReel(M, f) {
+  local(f.cx + .31 * f.bw, 1.10, f.back, 180, () => {
+    box(M.dark, 0, 0, .035, .15, .34, .07);
+    cylinder(M.accent, 0, 0, .065, .27, .05, { axis: 'z', seg: 16, res: 20 });
+    for (let j = 0; j < 3; j++) {
+      const r = .23 - j * .052;
+      for (let i = 0; i < 16; i++) {
+        const a = i * Math.PI / 8, b = (i + 1) * Math.PI / 8;
+        face(M.pool, [[r * Math.cos(a), r * Math.sin(a), .098],
+          [r * Math.cos(b), r * Math.sin(b), .098],
+          [(r - .035) * Math.cos(b), (r - .035) * Math.sin(b), .098],
+          [(r - .035) * Math.cos(a), (r - .035) * Math.sin(a), .098]]);
+      }
+    }
+    cylinder(M.steel, 0, 0, .107, .055, .018, { axis: 'z', seg: 8, res: 20 });
+    cylinder(M.pool, -.22, -.40, .113, .019, .80, { seg: 8, res: 20 });
+    box(M.brass, -.22, -.84, .113, .035, .08, .035);
   });
 }
 
@@ -284,6 +307,7 @@ function utilities(M, f) {
     cylinder(M.steel, x, surface + .065, z, .085, .24, { seg: 8, res: 20 });
     cylinder(M.slate, x, surface + .195, z, .14, .045, { seg: 8, res: 20 });
   }
+  hoseReel(M, f);
 }
 
 function exactBounds(row) {
@@ -320,5 +344,7 @@ export default async function make(row) {
   street(M, f);
   utilities(M, f);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // First comparison: the default .55 bake darkened the nested entrance wing
+  // and the barrel's overlapping bounds. Preserve the source hues instead.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

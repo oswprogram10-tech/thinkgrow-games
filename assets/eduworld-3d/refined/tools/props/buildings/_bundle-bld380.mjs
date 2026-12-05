@@ -96,10 +96,10 @@ function door(M, x, z, front, B, rear = false) {
     for (const s of [-1, 1]) box(M.trim, x + s * .43, y, z - .075, .07, h + .10, .08);
     box(M.trim, x, y + h / 2 + .035, z - .075, .93, .07, .08);
     box(M.brass, x - .24, y, z - .115, .025, .28, .025);
-    box(M.step, x, .045, z - .06, 1.04, .09, .22);
+    box(M.step, x, .045, z - .04, 1.04, .09, .16);
     atlas(M.labels, x, 1.90, z - .122, .55, .10, '-z', [3, 43, 122, 33], 256, 256);
-    box(M.dark, x + .62, 1.65, z - .12, .17, .21, .10);
-    box(M.lamp, x + .62, 1.65, z - .18, .11, .13, .025);
+    box(M.dark, x + .62, 1.65, z - .08, .17, .21, .08);
+    box(M.lamp, x + .62, 1.65, z - .12, .11, .13, .02);
   }
 }
 
@@ -222,17 +222,17 @@ function buildA(row, M) {
   hipRoof(M, 0, 0, W, D, 2.63, H);
   box(M.canopy, 0, 2.03, 2.225, W, .14, .72);
   box(M.canopy, 0, 1.94, 2.555, W, .08, .05);
-  for (let i = 0; i < 12; i++) box(i % 2 ? M.trim : M.step, -W / 2 + (i + .5) * W / 12, 1.94, 2.585, .22, .065, .012);
+  for (let i = 0; i < 12; i++) box(i % 2 ? M.trim : M.step, -W / 2 + (i + .5) * W / 12, 1.94, 2.579, .22, .065, .012);
   roundedBox(M.teal, -1.12, 2.51, 2.535, 1.58, .60, .08, .025, soft);
   atlas(M.art, -1.12, 2.51, 2.583, 1.50, .50, '+z', [0, 0, 512, 120]);
   window(M, -1.88, 1.30, front, 1.03, .98, '+z', [0, 260, 128, 112]);
   window(M, 1.18, 1.30, front, 1.34, .98, '+z', [128, 260, 128, 112]);
-  window(M, f.right, 1.27, -.82, .88, .92, '+x', [256, 260, 128, 112]);
-  window(M, f.right, 1.27, .63, .88, .92, '+x', [384, 260, 128, 112]);
+  window(M, f.right - .05, 1.27, -.82, .88, .92, '+x', [256, 260, 128, 112]);
+  window(M, f.right - .05, 1.27, .63, .88, .92, '+x', [384, 260, 128, 112]);
   window(M, -.70, 1.30, back + .12, .86, .90, '-z', [128, 260, 128, 112]);
   door(M, row.entrance.x, row.entrance.z, front, false);
-  door(M, 1.45, back - .04, front, false, true);
-  hoopRack(M, .92, 2.42, 2); displayBike(M, -1.76, 2.42);
+  door(M, 1.45, back - .02, front, false, true);
+  hoopRack(M, .92, 2.415, 2); displayBike(M, -1.76, 2.42);
   bench(M, .42, 2.04, .92); plant(M, 2.18, 2.34, .82);
   const boardX = 1.92, boardZ = 2.40;
   box(M.wood, boardX, .40, boardZ, .48, .62, .045);
@@ -275,7 +275,7 @@ function buildB(row, M) {
   window(M, f.right, 1.30, -1.05, .88, .90, '+x', [0, 260, 128, 112]);
   window(M, f.right, 3.34, -.55, .82, .70, '+x', [128, 260, 128, 112]);
   door(M, row.entrance.x, row.entrance.z, front, true);
-  door(M, 1.45, back - .04, front, true, true);
+  door(M, 1.45, back - .02, front, true, true);
   hoopRack(M, 1.73, 2.47, 2); bench(M, .72, 1.98, 1.00); plant(M, 2.22, 2.40, .92); plant(M, -2.48, 2.35, .78);
   const boardX = -2.05, boardZ = 2.42;
   box(M.wood, boardX, .40, boardZ, .48, .62, .045);
