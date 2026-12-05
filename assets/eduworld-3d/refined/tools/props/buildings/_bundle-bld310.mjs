@@ -129,7 +129,8 @@ function entry(M, f, row, rear = false) {
     box(M.trim, 0, 1.9175, .08, w + .16, .065, .08);
     if (rear) {
       for (let i = 0; i < 4; i++) box(M.steel, 0, 1.35 + i * .075, .165, .42, .025, .018);
-      label(M, 'labels', [0, 32, 128, 40], 0, 2.12, .02, .67, .19);
+      box(M.trim, 0, 2.12, .012, .72, .23, .024);
+      label(M, 'labels', [0, 32, 128, 40], 0, 2.12, .031, .67, .19);
     } else {
       for (const s of [-1, 1]) box(M.glass, s * .22, 1.38, .166, .32, .53, .018);
       box(M.gold, 0, 1.02, .177, .018, 1.45, .012);
@@ -166,6 +167,7 @@ function canopies(M, f, row) {
   }
   // The original standing sign keeps its position and 1.8 x .75 casing.
   box(M.accent, f.cx, 2.425, f.front + .12, 1.8, .75, .09);
+  for (const s of [-1, 1]) box(M.gold, f.cx + s * .69, 2.70, f.front + .04, .045, .09, .10);
   label(M, 'names', [0, f.signRow * 64, 512, 64], f.cx, 2.67, f.front + .171, 1.72, .21);
   // A readable, modest hanging board attaches to the leading canopy fascia.
   const sz = f.edge - .08;
@@ -182,6 +184,10 @@ function canopies(M, f, row) {
   // The catalog uses a 15 cm approach offset beyond the exact centered footprint.
   // Preserve its x/normal and the original unobstructed route under the canopy.
   if (Math.abs(row.entrance.z - f.edge - .15) > 1e-4 || row.entrance.nx !== 0 || row.entrance.nz !== 1) throw Error('Unexpected terminal entrance');
+  for (let i = -1; i <= 1; i++) {
+    box(M.gold, row.entrance.x + i * .25, .013, f.edge - .28, .23, .026, .25);
+    for (const dx of [-.065, 0, .065]) box(M.lamp, row.entrance.x + i * .25 + dx, .029, f.edge - .28, .018, .006, .19);
+  }
 }
 
 function plant(M, x, z, scale = 1) {
@@ -296,5 +302,5 @@ export default async function make(row) {
   for (let i = 0; i < f.wx.length; i++) window(M, f, f.wx[i], i);
   entry(M, f, row); entry(M, f, row, true); canopies(M, f, row);
   utilities(M, f); passengerDetails(M, f);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
