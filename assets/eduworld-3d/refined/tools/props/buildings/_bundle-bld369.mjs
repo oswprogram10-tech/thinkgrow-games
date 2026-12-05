@@ -168,7 +168,7 @@ function roofAndUnit(M, f) {
   const roofBack = -f.row.d / 2, roofFront = f.front + .205;
   const roofW = f.row.w - .4, roofD = roofFront - roofBack;
   box(M.slate, 0, 2.78, (roofFront + roofBack) / 2, roofW, .12, roofD);
-  box(M.slateEdge, 0, 2.725, roofBack + .02, roofW, .08, .08);
+  box(M.slateEdge, 0, 2.725, roofBack + .04, roofW, .08, .08);
   box(M.slateEdge, 0, 2.725, roofFront - .015, roofW, .08, .07);
   // Modest exposed eaves and seam lines keep the broad flat slate roof plain, not tiled.
   for (const x of [-roofW / 2 + .045, roofW / 2 - .045]) box(M.slateEdge, x, 2.725,
@@ -197,7 +197,7 @@ function canopy(M, f) {
     const z = frontZ - .055;
     box(M.post, x, 1.36, z, .10, 2.72, .10);
     box(M.gold, x, .055, z, .10, .11, .10);
-    box(M.post, x, 2.67, z - .11, .12, .07, .31);
+    box(M.post, x, 2.67, z - .11, .10, .07, .31);
   }
   // Expanded B keeps the original one-sided return canopy, with slim posts under its outer edge.
   if (f.B) {

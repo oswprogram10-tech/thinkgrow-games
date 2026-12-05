@@ -4,7 +4,7 @@ import { bundleTextures } from './_bundle-bld355-art.mjs';
 const slate = [.122, .178, .202, 1];
 const creamTrim = [.947, .871, .708, 1];
 const glassTint = [.347, .624, .558, 1];
-const soften = { seg: 1, res: .16 };
+const soften = { seg: 1, res: 5 };
 
 function addFace(material, vertices, repeat = 1.5) {
   const a = vertices[0], b = vertices[1], c = vertices[2];
@@ -27,7 +27,7 @@ function addFace(material, vertices, repeat = 1.5) {
   return part;
 }
 
-function hipRoof(material, cx, cz, width, depth, eave, peak, ridgeFraction = .22) {
+function hipRoof(material, cx, cz, width, depth, eave, peak, ridgeFraction = .25) {
   const x = width / 2, z = depth / 2, rx = width * ridgeFraction;
   const fl = [cx - x, eave, cz + z], fr = [cx + x, eave, cz + z];
   const bl = [cx - x, eave, cz - z], br = [cx + x, eave, cz - z];
@@ -58,17 +58,17 @@ function buildFrontWall(M, f) {
     const left = xs[i], right = xs[i + 1], mid = (left + right) / 2;
     const opening = f.openings.find(o => mid > o.x - o.w / 2 + 1e-4 && mid < o.x + o.w / 2 - 1e-4);
     const ranges = opening
-      ? [[0, opening.bottom], [opening.top, f.wallTop]]
-      : [[0, f.wallTop]];
+      ? [[.18, opening.bottom], [opening.top, f.wallTop]]
+      : [[.18, f.wallTop]];
     for (const [lo, hi] of ranges) if (hi - lo > .025) {
       box(M.wall, (left + right) / 2, (lo + hi) / 2, f.front - .08, right - left, hi - lo, .16);
     }
   }
   // Side returns and the uninterrupted rear preserve the original closed, solid massing.
-  for (const s of [-1, 1]) box(M.wall, s * (f.bw / 2 - .08), f.wallTop / 2, f.cz, .16, f.wallTop, f.bd);
-  box(M.wall, 0, f.wallTop / 2, f.back + .08, f.bw, f.wallTop, .16);
-  box(M.floor, 0, .075, f.cz, f.bw - .2, .15, f.bd - .22);
-  box(M.stone, 0, .105, f.cz + .06, f.bw + .12, .21, f.bd + .12);
+  for (const s of [-1, 1]) box(M.wall, s * (f.bw / 2 - .08), (f.wallTop + .18) / 2, f.cz, .16, f.wallTop - .18, f.bd);
+  box(M.wall, 0, (f.wallTop + .18) / 2, f.back + .08, f.bw, f.wallTop - .18, .16);
+  box(M.floor, 0, .15, f.cz, f.bw - .2, .06, f.bd - .22);
+  box(M.stone, 0, .10, f.cz, f.bw + .15, .16, f.bd + .15);
 }
 
 function windowAssembly(M, f, x, index) {
@@ -81,8 +81,8 @@ function windowAssembly(M, f, x, index) {
   box(M.trim, x, y, z + .105, .037, h - .12, .025);
   box(M.trim, x, y - .08, z + .105, w - .12, .037, .025);
   box(M.stone, x, y - h / 2 - .035, z + .07, w + .13, .075, .20);
-  const shelfZ = z - .12;
-  box(M.wood, x, y - .22, shelfZ, w - .25, .045, .16);
+  const shelfZ = z - .10;
+  box(M.wood, x, y - .44, shelfZ, w - .25, .045, .16);
   box(M.wood, x, y + .24, shelfZ, w - .25, .045, .16);
   const bookColors = index === 0
     ? [M.bookGreen, M.bookBlue, M.bookGold, M.bookRose, M.bookGreen]
@@ -98,54 +98,55 @@ function windowAssembly(M, f, x, index) {
 
 function frontDoor(M, f, row) {
   const x = row.entrance.x, z = f.front;
-  const w = .94, bottom = .12, top = 2.06, h = top - bottom, y = (top + bottom) / 2;
+  const w = .90, bottom = .18, top = 1.90, h = top - bottom, y = (top + bottom) / 2;
   // Recessed dark leaf in a real jamb, with a clear glass vision light and a brass pull.
   box(M.trim, x - w / 2 - .035, y, z + .055, .07, h + .04, .10);
   box(M.trim, x + w / 2 + .035, y, z + .055, .07, h + .04, .10);
   box(M.trim, x, top + .025, z + .055, w + .14, .07, .10);
   box(M.door, x, y, z + .045, w, h, .065);
-  box(M.doorPanel, x - .19, .72, z + .084, .37, .68, .014);
-  box(M.doorPanel, x - .19, 1.53, z + .084, .37, .36, .014);
-  box(M.doorGlass, x + .19, 1.39, z + .086, .22, .72, .018);
-  box(M.brass, x + .34, 1.03, z + .094, .028, .26, .022);
-  cylinder(M.brass, x + .35, 1.17, z + .111, .045, .025, { axis: 'z', seg: 8, res: 5 });
+  for (const xx of [-.27, 0, .27]) box(M.brass, x + xx, 1.04, z + .084, .018, 1.45, .012);
+  box(M.doorPanel, x, .46, z + .086, .45, .32, .014);
+  box(M.doorGlass, x - .135, 1.42, z + .086, .19, .40, .018);
+  box(M.brass, x + .30, 1.03, z + .11, .028, .24, .025);
+  for (const yy of [.92, 1.14]) box(M.brass, x + .30, yy, z + .089, .03, .03, .045);
 
   // Two shallow steps reach the door without extending beyond the original roof footprint.
-  box(M.stone, x, .065, z + .15, 1.12, .13, .20);
-  box(M.trim, x, .16, z + .345, 1.02, .12, .19);
-  box(M.stone, x, .025, z + .345, 1.12, .05, .20);
-  label(M.labels, 0, x + .66, 1.94, z + .01, .38, .14);
-  box(M.lampCase, x + .66, 2.26, z + .055, .18, .30, .12);
-  box(M.lamp, x + .66, 2.25, z + .125, .12, .19, .015);
-  label(M.labels, 3, x - .69, 1.94, z + .015, .40, .14);
+  box(M.stone, x, .04, z + .34, 1.02, .08, .30);
+  box(M.trim, x, .11, z + .18, .96, .14, .25);
+  label(M, 0, x + .66, 1.92, z + .014, .38, .14);
+  box(M.lampCase, x + .66, 2.40, z + .07, .18, .24, .14);
+  box(M.lamp, x + .66, 2.39, z + .148, .12, .15, .016);
+  label(M, 3, x - .69, 1.94, z + .015, .40, .14);
 }
 
 function bookReturn(M, f) {
-  const x = .86, y = .91, z = f.front + .055;
-  box(M.stone, x, .82, z, .48, .62, .13);
-  box(M.boxTeal, x, .86, z + .076, .39, .49, .035);
-  box(M.dark, x, 1.045, z + .098, .25, .025, .012);
-  box(M.trim, x, 1.20, z + .10, .42, .035, .035);
-  label(M.labels, 2, x, 1.13, z + .122, .34, .12);
+  const x = f.bw * .33, z = f.front + .185;
+  for (const yy of [.62, 1.15]) box(M.metal, x, yy, f.front + .035, .52, .05, .09);
+  box(M.boxTeal, x, .875, z, .65, .75, .25);
+  box(M.dark, x, 1.10, z + .132, .43, .04, .014);
+  box(M.trim, x, 1.15, z + .125, .47, .045, .08);
+  label(M, 2, x, .94, z + .135, .42, .15);
+  box(M.metal, x, .675, z + .135, .45, .25, .016);
 }
 
 function canopyAndSign(M, f, kind, variant) {
-  const width = f.bw * .54, depth = f.d / 2 - f.front - .055;
-  const front = f.d / 2 - .028, back = f.front + .015, cz = (front + back) / 2;
-  const y = 2.20;
+  const width = f.bw * .55, depth = 1.0;
+  const front = f.d / 2, back = front - depth, cz = (front + back) / 2;
+  const y = 2.215;
   // Retain the low, centered solid olive awning and its original canopy position.
-  box(M.canopy, 0, y, cz, width, .14, depth);
-  box(M.canopyValance, 0, y - .12, front - .018, width, .10, .038);
+  box(M.canopy, 0, y, cz, width, .13, depth);
+  box(M.canopyValance, 0, y - .085, front - .024, width, .04, .048);
   const n = Math.max(5, Math.floor(width / .34));
   for (let i = 0; i < n; i += 2) {
     const x = -width / 2 + (i + .5) * width / n;
-    box(M.valanceStripe, x, y - .12, front + .004, width / n * .5, .085, .008);
+    box(M.valanceStripe, x, y - .085, front - .004, width / n * .5, .035, .008);
   }
   // Small proud fascia carries a readable Korean branch name, above rather than flush to the awning.
-  const panelW = kind ? 1.82 : 1.68, panelH = .56, panelY = 2.77, panelZ = f.front + .075;
+  const panelW = 1.80, panelH = .75, panelY = 2.795, panelZ = f.front + .13;
+  for (const x of [-.65, .65]) box(M.metal, x, panelY, f.front + .055, .08, .40, .14);
   roundedBox(M.signEdge, 0, panelY, panelZ, panelW, panelH, .09, .025, soften);
   atlas(M.sign, [variant * 256, kind ? 128 : 0, 256, 128],
-    0, panelY, panelZ + .047, panelW - .10, panelH - .07);
+     0, panelY, panelZ + .052, panelW - .07, panelH - .07);
 }
 
 function pottedPlant(M, x, z, scale = 1) {
@@ -176,7 +177,7 @@ function streetBins(M, f) {
     roundedBox(body, xx, .30, z, .32, .58, .36, .025, soften);
     box(M.dark, xx, .60, z, .36, .055, .39);
     box(M.trim, xx, .45, z + .185, .21, .055, .012);
-    label(M.labels, i ? 12 : 12, xx, .43, z + .197, .22, .08);
+    label(M, 12, xx, .43, z + .197, .22, .08);
   }
 }
 
@@ -192,22 +193,23 @@ function airConditioner(M, f, isB) {
 
 function drains(M, f) {
   for (const s of [-1, 1]) {
-    const x = s * (f.bw / 2 + .035), y = (f.wallTop - .18) / 2, h = f.wallTop - .18;
+    const x = s * (f.bw / 2 + .027), y = (f.wallTop + .18) / 2, h = f.wallTop - .18;
     cylinder(M.pipe, x, y, f.back + .28, .032, h, { seg: 8, res: 7 });
     for (const yy of [.42, 1.55, f.wallTop - .34]) box(M.metal, x, yy, f.back + .28, .085, .035, .08);
-    cylinder(M.pipe, x, .14, f.back + .14, .032, .20, { axis: 'z', seg: 8, res: 5 });
+    cylinder(M.pipe, x, .18, f.back + .18, .032, .20, { axis: 'z', seg: 8, res: 5 });
   }
 }
 
 function roofA(M, row, f) {
   const eave = 3.28;
-  hipRoof(M.roof, 0, 0, row.w, row.d, eave, row.h, .22);
+  const w = row.w - .10, d = row.d - .80;
+  hipRoof(M.roof, 0, f.cz, w, d, eave, row.h);
   for (const s of [-1, 1]) {
-    box(M.roofEdge, 0, eave - .045, s * (row.d / 2 - .045), row.w, .09, .09);
-    box(M.roofEdge, s * (row.w / 2 - .045), eave - .045, 0, .09, .09, row.d - .09);
+    box(M.roof, 0, eave, f.cz + s * d / 2, w, .12, .10);
+    box(M.roof, s * w / 2, eave, f.cz, .10, .12, d);
   }
-  const ventZ = -row.d / 2 + .62;
-  const ventY = eave + (row.h - eave) * (1 - Math.abs(ventZ) / (row.d / 2));
+  const ventZ = f.cz - d / 2 + .62;
+  const ventY = eave + (row.h - eave) * (1 - Math.abs(ventZ - f.cz) / (d / 2));
   box(M.vent, 0, ventY + .105, ventZ, .32, .21, .27);
   box(M.roofEdge, 0, ventY + .22, ventZ, .37, .035, .32);
   for (let i = 0; i < 3; i++) box(M.metal, 0, ventY + .055 + i * .045, ventZ + .14, .24, .018, .018);
@@ -215,29 +217,30 @@ function roofA(M, row, f) {
 
 function roofB(M, row, f) {
   // Original dark slate terrace roof remains low, with its thin cream perimeter parapet.
-  box(M.flatRoof, 0, 4.11, 0, row.w - .12, .12, row.d - .12);
+  const w = row.w - .10, d = row.d - .80;
+  box(M.flatRoof, 0, 3.145, f.cz, w, .13, d);
   for (const s of [-1, 1]) {
-    box(M.parapet, 0, 4.30, s * (row.d / 2 - .05), row.w, .26, .10);
-    box(M.parapet, s * (row.w / 2 - .05), 4.30, 0, .10, .26, row.d - .20);
+    box(M.parapet, 0, 3.22, f.cz + s * d / 2, w, .28, .10);
+    box(M.parapet, s * w / 2, 3.22, f.cz, .10, .28, d);
   }
 
-  const roomW = row.w * .50, roomD = row.d * .42, roomZ = -.30;
-  box(M.roofEdge, 0, 4.205, roomZ, roomW + .16, .07, roomD + .16);
-  box(M.rooftop, 0, 4.425, roomZ, roomW, .51, roomD);
-  const eave = 4.68, roofW = roomW + .18, roofD = roomD + .18;
-  hipRoof(M.roof, 0, roomZ, roofW, roofD, eave, row.h, .22);
+  const roomW = f.bw * .55, roomD = f.bd * .60, roomZ = f.cz - f.bd * .15, roomX = -f.bw * .20;
+  box(M.stone, roomX, 3.14, roomZ, roomW + .15, .16, roomD + .15);
+  box(M.rooftop, roomX, 3.845, roomZ, roomW, 1.25, roomD);
+  const eave = 4.47, roofW = roomW + .40, roofD = roomD + .40;
+  hipRoof(M.roof, roomX, roomZ, roofW, roofD, eave, row.h);
   for (const s of [-1, 1]) {
-    box(M.roofEdge, 0, eave - .035, roomZ + s * roofD / 2, roofW, .07, .08);
-    box(M.roofEdge, s * roofW / 2, eave - .035, roomZ, .08, .07, roofD);
+    box(M.roof, roomX, eave, roomZ + s * roofD / 2, roofW, .12, .10);
+    box(M.roof, roomX + s * roofW / 2, eave, roomZ, .10, .12, roofD);
   }
   // A modest rooftop water tank stays on the main terrace, separate from the hipped rooftop room.
-  const tz = -row.d * .36;
-  box(M.dark, .64, 4.205, tz, .52, .07, .52);
-  cylinder(M.tank, .64, 4.42, tz, .24, .40, { seg: 10, res: 7 });
-  for (const yy of [4.25, 4.58]) cylinder(M.pipe, .64, yy, tz, .25, .025, { seg: 10, res: 6 });
-  cylinder(M.trim, .64, 4.63, tz, .25, .07, { seg: 10, res: 6 });
-  box(M.pipe, .91, 4.43, tz, .12, .04, .04);
-  box(M.pipe, .96, 4.34, tz, .04, .20, .04);
+  const tz = f.cz - .55, tx = f.bw / 2 - .65;
+  box(M.dark, tx, 3.25, tz, .58, .08, .58);
+  cylinder(M.tank, tx, 3.51, tz, .25, .44, { seg: 10, res: 7 });
+  for (const yy of [3.34, 3.68]) cylinder(M.pipe, tx, yy, tz, .26, .025, { seg: 10, res: 6 });
+  cylinder(M.trim, tx, 3.75, tz, .26, .04, { seg: 10, res: 6 });
+  box(M.pipe, tx + .27, 3.51, tz, .12, .04, .04);
+  box(M.pipe, tx + .32, 3.38, tz, .04, .26, .04);
 }
 
 function materialsFor(kind, variant) {
@@ -261,9 +264,9 @@ function materialsFor(kind, variant) {
   add('doorPanel', kids ? [.42, .15, .18, 1] : [.16, .29, .24, 1]);
   add('doorGlass', glassTint);
   add('brass', [.67, .45, .16, 1]);
-  add('canopy', kids ? (variant ? [.46, .19, .15, 1] : [.61, .29, .17, 1]) : (variant ? [.23, .33, .17, 1] : [.31, .42, .20, 1]));
-  add('canopyValance', kids ? (variant ? [.64, .32, .22, 1] : [.76, .43, .23, 1]) : (variant ? [.32, .43, .23, 1] : [.42, .52, .28, 1]));
-  add('valanceStripe', kids ? [.92, .70, .43, 1] : [.86, .82, .58, 1]);
+  add('canopy', variant ? [.28, .38, .18, 1] : [.31, .42, .20, 1]);
+  add('canopyValance', variant ? [.32, .43, .23, 1] : [.42, .52, .28, 1]);
+  add('valanceStripe', [.86, .82, .58, 1]);
   add('signEdge', kids ? (variant ? [.25, .19, .32, 1] : [.42, .16, .11, 1]) : (variant ? [.10, .23, .29, 1] : [.10, .29, .23, 1]));
   add('sign', [1, 1, 1, 1], { texture: 0 });
   add('labels', [1, 1, 1, 1], { texture: 1 });
@@ -307,13 +310,14 @@ function exactBounds(row) {
 
 export async function makeLibrary(row, kind = 0) {
   const variant = row.h > 4.8 ? 1 : 0;
-  const wallTop = variant ? 4.05 : 3.28;
-  const front = row.d / 2 - .51;
-  const back = variant ? -row.d / 2 : -row.d / 2 + .175;
-  const bw = row.w - .35, bd = front - back, cz = (front + back) / 2;
-  const windowW = bw * .24, windowH = 1.20, windowY = 1.28;
-  const windows = [-bw * .29, bw * .29].map(x => ({ x, w: windowW, bottom: windowY - windowH / 2, top: windowY + windowH / 2 }));
-  const openings = [...windows, { x: row.entrance.x, w: .94, bottom: .12, top: 2.06 }];
+  const wallTop = variant ? 3.08 : 3.28;
+  // The catalog entrance is the interaction point .20 beyond the canopy edge.
+  // Retain the original centered door inside that canopy rather than exceed the footprint.
+  const front = row.d / 2 - .95, back = -row.d / 2 + .25;
+  const bw = row.w - .50, bd = front - back, cz = (front + back) / 2;
+  const windowW = bw * .25 + .13, windowH = 1.78, windowY = 1.44;
+  const windows = [-bw * .30, bw * .30].map(x => ({ x, w: windowW, bottom: windowY - windowH / 2, top: windowY + windowH / 2 }));
+  const openings = [...windows, { x: row.entrance.x, w: .90, bottom: .18, top: 1.90 }];
   const f = { d: row.d, bw, bd, front, back, cz, wallTop, windowW, windowH, windowY, openings };
   const { materials, M } = materialsFor(kind, variant);
 
@@ -328,7 +332,7 @@ export async function makeLibrary(row, kind = 0) {
 
   // One bench, two small sorting bins, and paired planters sit within the roof's original footprint.
   const halfFront = row.d / 2;
-  bench(M, -bw / 2 + .58, halfFront - .24, .96);
+  bench(M, -bw * .31, halfFront - .24, 1.10);
   streetBins(M, f);
   pottedPlant(M, -bw / 2 + .27, halfFront - .22, .82);
   pottedPlant(M, bw / 2 - .26, halfFront - .22, .70);
