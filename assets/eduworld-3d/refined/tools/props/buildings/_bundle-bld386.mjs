@@ -32,7 +32,7 @@ function form(row) {
   const portW = B ? 4.62 : 4.38, portD = e.z - bodyFront + .08;
   const panelX = e.x, panelZ = e.z - .04, roofRun = .85;
   const slot = special ? (B ? 3 : 2) : (B ? 1 : 0);
-  return { B, special, e, eave, bodyW, bodyBack, bodyFront, bodyD, roofBack, roofFront, cx, cz,
+  return { B, special, e, depth: row.d, eave, bodyW, bodyBack, bodyFront, bodyD, roofBack, roofFront, cx, cz,
     portW, portD, panelX, panelZ, roofRun, slot, left: -bodyW / 2, right: bodyW / 2 };
 }
 
@@ -76,7 +76,7 @@ function hipRoof(M, f, row) {
   box(M.roofEdge, -x + .045, y0 - .045, (z0 + z1) / 2, .09, .09, z1 - z0);
   box(M.roofEdge, x - .045, y0 - .045, (z0 + z1) / 2, .09, .09, z1 - z0);
   box(M.roofEdge, 0, y1 - .025, (zr + zf) / 2, .045, .05, zf - zr);
-  rooftopUnit(M, f, row, .95, z0 + 2.5, false);
+  rooftopUnit(M, f, row, 2.55, z0 + 2.5, false);
 }
 
 function barrelRoof(M, f, row) {
@@ -87,18 +87,16 @@ function barrelRoof(M, f, row) {
   });
   for (let i = 0; i < n; i++) {
     const [x0, y0] = arch[i], [x1, y1] = arch[i + 1];
-    let vertices = [[x0, y0, z0], [x0, y0, z1], [x1, y1, z1], [x1, y1, z0]];
-    if ((x0 + x1) * .5 > 0) vertices = vertices.reverse();
-    face(M.roof, vertices);
+    face(M.roof, [[x0, y0, z0], [x0, y0, z1], [x1, y1, z1], [x1, y1, z0]].reverse());
   }
   // Closed arched masonry end walls preserve the broad curved front landmark.
-  const outline = [[-rx, f.eave, 0], ...arch.slice(1, -1).map(([x, y]) => [x, y, 0]), [rx, f.eave, 0]];
+  const outline = arch.map(([x, y]) => [x, y, 0]);
   for (const z of [f.bodyFront - .006, f.bodyBack + .006]) {
     const vertices = outline.map(([x, y]) => [x, y, z]);
-    face(M.wall, z > f.cz ? vertices.reverse() : vertices);
+    face(M.wall, z > f.cz ? vertices : vertices.reverse());
   }
-  box(M.roofEdge, -rx + .045, f.eave - .045, (z0 + z1) / 2, .09, .09, z1 - z0);
-  box(M.roofEdge, rx - .045, f.eave - .045, (z0 + z1) / 2, .09, .09, z1 - z0);
+  box(M.roofEdge, -rx + .045, f.eave - .045, f.cz, .09, .09, f.bodyD);
+  box(M.roofEdge, rx - .045, f.eave - .045, f.cz, .09, .09, f.bodyD);
   rooftopUnit(M, f, row, 2.85, z0 + 2.55, true);
 }
 
@@ -146,7 +144,7 @@ function entry(M, f) {
   box(M.trim, e.x, 2.225, e.z - .012, 1.00, .07, .07);
   for (const s of [-1, 1]) box(M.accent, e.x + s * .22, 1.37, e.z + .006, .025, 1.30, .014);
   box(M.metal, e.x + .30, 1.05, e.z + .025, .035, .22, .025);
-  box(M.stone, e.x, .055, e.z + .19, 1.30, .11, .56);
+  box(M.stone, e.x, .055, e.z + .16, 1.30, .11, .52);
   box(M.trim, e.x, .13, e.z + .31, 1.22, .10, .28);
   box(M.dark, e.x, .19, e.z + .31, .88, .025, .15);
   box(M.lamp, e.x, 2.43, z + .075, .20, .06, .05);
@@ -167,7 +165,7 @@ function entry(M, f) {
   atlasLabel(M.sign, f.slot, x, signY, z + .102, signW - .10, .51);
   for (let i = 0; i < 7; i++) {
     const bx = x + (i - 3) * (pw - .48) / 6;
-    cylinder(M.lamp, bx, canopyY - .095, front - .009, .032, .045, { axis: 'z', seg: 8, res: 12 });
+    cylinder(M.lamp, bx, canopyY - .13, front - .04, .032, .045, { axis: 'z', seg: 8, res: 12 });
   }
   // A compact notice plaque beside the entry, above the window sill.
   box(M.accent, x - pw * .43, 2.36, z + .03, .33, .22, .045);
@@ -190,17 +188,19 @@ function sideWindow(M, f, row, z, y = 2.05) {
 }
 
 function rearDoor(M, f) {
-  const x = f.B ? -.72 : .68, z = f.bodyBack - .045;
-  box(M.frame, x, 1.04, z, 1.07, 2.02, .10);
-  box(M.door, x, 1.03, z - .05, .86, 1.84, .07);
-  box(M.glass, x, 1.50, z - .09, .43, .27, .02);
-  for (const s of [-1, 1]) box(M.trim, x + s * .26, 1.5, z - .105, .025, .26, .012);
-  box(M.trim, x, 1.5, z - .105, .43, .025, .012);
-  box(M.metal, x + .28, .95, z - .10, .03, .20, .02);
-  box(M.stone, x, .06, z - .14, 1.15, .12, .32);
-  box(M.trim, x, .14, z - .15, 1.03, .08, .23);
-  box(M.canopy, x, 2.05, z - .08, 1.35, .10, .40);
+  const x = f.B ? -.72 : .68, plane = f.bodyBack - .015;
+  box(M.frame, x, 1.04, plane, 1.07, 2.02, .10);
+  box(M.door, x, 1.03, plane - .035, .86, 1.84, .07);
+  box(M.glass, x, 1.50, plane - .076, .43, .27, .02);
+  for (const s of [-1, 1]) box(M.trim, x + s * .26, 1.5, plane - .087, .025, .26, .012);
+  box(M.trim, x, 1.5, plane - .087, .43, .025, .012);
+  box(M.metal, x + .28, .95, plane - .085, .03, .20, .02);
+  box(M.stone, x, .06, -rowDepthHalf(f) + .09, 1.15, .12, .18);
+  box(M.trim, x, .14, -rowDepthHalf(f) + .09, 1.03, .08, .15);
+  box(M.canopy, x, 2.05, -rowDepthHalf(f) + .11, 1.35, .10, .22);
 }
+
+function rowDepthHalf(f) { return f.depth / 2; }
 
 function utilities(M, f, row) {
   const px = f.right - .12, z = f.bodyFront - 2.55;
@@ -237,16 +237,17 @@ function streetDetails(M, f) {
     box(M.dark, bx, .26, front - .43, .08, .48, .34);
     box(M.wood, bx, .53, front - .43, .82, .075, .36);
     for (let i = 0; i < 3; i++) box(M.wood, bx, .79 + i * .11, front - .57, .82, .07, .045);
-    box(M.pot, bx + s * .60, .20, front - .48, .34, .40, .34);
-    box(M.soil, bx + s * .60, .405, front - .48, .28, .035, .27);
+    const planterX = Math.max(-f.bodyW / 2 + .18, Math.min(f.bodyW / 2 - .18, bx + s * .60));
+    box(M.pot, planterX, .20, front - .48, .34, .40, .34);
+    box(M.soil, planterX, .405, front - .48, .28, .035, .27);
     for (let i = 0; i < 3; i++) {
-      const lx = bx + s * .60 + (i - 1) * .09;
+      const lx = planterX + (i - 1) * .09;
       box(i === 1 ? M.leaf : M.leafLight, lx, .63, front - .48, .05, .45 + (i % 2) * .12, .05);
     }
   }
   // Two recycling bins stay on the entry apron, with lids and contrasting sorting labels.
   for (let i = 0; i < 2; i++) {
-    const bx = x + (i ? 1 : -1) * (f.portW / 2 - .22), bz = front - .16;
+    const bx = x + (i ? 1 : -1) * (f.portW / 2 - .22), bz = front - .22;
     box(i ? M.canopy : M.door, bx, .40, bz, .30, .70, .30);
     box(M.dark, bx, .765, bz, .34, .055, .34);
     box(M.lamp, bx, .54, bz + .156, .18, .08, .015);

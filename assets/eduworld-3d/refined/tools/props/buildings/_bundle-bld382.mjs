@@ -20,14 +20,14 @@ function form(row) {
     roofZ: rz, roofD: rd, roofBack, roofFront, doorZ: row.entrance.z };
 }
 
-function face(mat, verts) {
+function face(mat, verts, smooth = null) {
   const a = verts[1].map((v, k) => v - verts[0][k]), b = verts[2].map((v, k) => v - verts[0][k]);
   let n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const len = Math.hypot(...n) || 1; n = n.map(v => v / len);
   const indices = [];
   for (let i = 1; i < verts.length - 1; i++) indices.push(0, i, i + 1);
   const P = verts.flat();
-  const part = { material: mat, positions: P, normals: verts.flatMap(() => n),
+  const part = { material: mat, positions: P, normals: smooth ? smooth.flat() : verts.flatMap(() => n),
     uvs: verts.flatMap(v => [v[0], v[1]]), indices,
     box: { min: [0, 1, 2].map(k => Math.min(...verts.map(v => v[k]))), max: [0, 1, 2].map(k => Math.max(...verts.map(v => v[k]))) } };
   allParts().push(part); return part;
@@ -53,11 +53,11 @@ function roof(M, f, row) {
       const a = Math.PI * i / 24;
       return [rx * -Math.cos(a), f.eave + rise * Math.sin(a)];
     });
-    // Faceted panels retain the source's broad, clean curved barrel surface.
+    // Keep the original's clean matte slate tone across the curved barrel.
     for (let i = 0; i < arc.length - 1; i++) {
-      const a = arc[i], b = arc[i + 1];
+      const a = arc[i], b = arc[i + 1], n = [0, 1, 0];
       face(M.slate, [[a[0], a[1], f.roofBack], [a[0], a[1], f.roofFront],
-        [b[0], b[1], f.roofFront], [b[0], b[1], f.roofBack]]);
+        [b[0], b[1], f.roofFront], [b[0], b[1], f.roofBack]], [n, n, n, n]);
     }
     for (const z of [f.roofBack, f.roofFront]) {
       const outline = [[left, f.eave, z], [right, f.eave, z], ...arc.slice().reverse().slice(1, -1).map(p => [p[0], p[1], z])];
@@ -78,10 +78,10 @@ function roof(M, f, row) {
       const gable = [[x, f.eave, z0], [x, f.eave, z1], [x, peak, rz]];
       face(M.wall, sign < 0 ? gable.reverse() : gable);
     }
-    for (const z of [z0, z1]) box(M.slate, 0, f.eave - .05, z, row.w, .10, .09);
-    const cy = row.h - .04;
+    for (const [z, dz] of [[z0, .02], [z1, -.02]]) box(M.slate, 0, f.eave - .05, z + dz, row.w, .10, .04);
+    const ridgeRadius = .05, cy = row.h - ridgeRadius * Math.sqrt(3) / 2;
     for (let i = 0; i < 6; i++) {
-      const a = i * Math.PI / 3, b = (i + 1) * Math.PI / 3, r = .04;
+      const a = i * Math.PI / 3, b = (i + 1) * Math.PI / 3, r = ridgeRadius;
       face(M.slate, [[left, cy + r * Math.sin(a), rz + r * Math.cos(a)],
         [right, cy + r * Math.sin(a), rz + r * Math.cos(a)],
         [right, cy + r * Math.sin(b), rz + r * Math.cos(b)],
@@ -110,7 +110,7 @@ function shell(M, f, row) {
     box(M.trim, f.px, 2.40, f.pz + s * (f.pd / 2 + .19), f.pw + .38, .26, .10);
   }
   box(M.canopy, f.px, 2.09, f.pf + .30, f.pw + .24, .14, .70);
-  box(M.canopy, f.px, 2.012, f.pf + .645, f.pw + .24, .025, .035);
+  box(M.canopy, f.px, 2.012, f.pf + .6325, f.pw + .24, .025, .035);
   // Two discreet downlights are attached to the canopy underside.
   for (const dx of [-.32, .32]) {
     box(M.dark, f.px + dx * f.pw, 2.007, f.pf + .18, .27, .045, .11);
@@ -182,9 +182,9 @@ function window(M, x, y, z, w, h, angle = 0, display = 0) {
 function mainWindows(M, f) {
   // Five clean framed bays on the visible long elevations, matching the originals' rhythm.
   const count = 4, spacing = f.bd / (count + 1), ww = f.B ? 1.18 : 1.05;
-  for (const side of [-1, 1]) for (let i = 1; i <= count; i++) {
+  for (const side of [1]) for (let i = 1; i <= count; i++) {
     const z = f.cz - f.bd / 2 + i * spacing;
-    window(M, side > 0 ? f.right : f.left, 2.22, z, ww, .98, side > 0 ? 90 : -90, i === 2 ? 2 : i === 3 ? 1 : 0);
+    window(M, side > 0 ? f.right : f.left + .05, 2.22, z, ww, .98, side > 0 ? 90 : -90, i === 2 ? 2 : i === 3 ? 1 : 0);
   }
   // The foyer's two broad sidelights flank the exact entrance.
   for (const s of [-1, 1]) window(M, f.px + s * 1.23, 1.20, f.pf + .015, .92, 1.20, 0, s < 0 ? 1 : 2);
@@ -270,7 +270,7 @@ function street(M, f, row) {
 function sideDetails(M, f) {
   // Rain downpipes, clips, one wall AC unit, and a compact outdoor shower/towel rack.
   for (const side of [-1, 1]) {
-    const x = side > 0 ? f.right + .045 : f.left - .045;
+    const x = side > 0 ? f.right + .045 : f.left + .055;
     for (const z of [f.back + .22, f.front - .18]) {
       cylinder(M.pipe, x, f.eave / 2, z, .035, f.eave, { seg: 8, res: 12 });
       for (const y of [.55, 1.65, 2.75]) box(M.steel, x, y, z, .085, .035, .08);
@@ -283,7 +283,7 @@ function sideDetails(M, f) {
   for (let i = 0; i < 5; i++) box(M.steel, x + .26, 1.68 + i * .105, z, .025, .035, .68);
   box(M.pipe, x + .12, 1.52, z, .04, .08, .10);
   // Shower and towel bar fixed to the left elevation.
-  local(f.left + .18, 0, f.cz + .55, -90, () => {
+  local(f.left + .30, 0, f.cz + .55, -90, () => {
     box(M.steel, 0, 1.24, .04, .06, 1.55, .06);
     box(M.steel, 0, 2.03, .13, .06, .06, .24);
     cylinder(M.steel, 0, 2.05, .20, .07, .06, { seg: 8, res: 12 });
@@ -292,25 +292,6 @@ function sideDetails(M, f) {
     box(M.steel, 0, 1.66, .06, .06, .06, .24);
     for (let i = 0; i < 3; i++) box([M.blue, M.lamp, M.accent][i], (i - 1) * .14, 1.49, .06, .11, .30, .055);
   });
-}
-
-function rearDetails(M, f) {
-  // Closed, unbroken rear wall with a modest attached outdoor condenser and drain line.
-  const z = f.back - .055, x = f.cx + .22 * f.bw, y = 2.18;
-  for (const s of [-1, 1]) box(M.steel, x + s * .39, y - .29, z, .055, .045, .13);
-  roundedBox(M.trim, x, y, z, .88, .50, .15, .02, soft);
-  box(M.dark, x, y, z - .082, .64, .30, .014);
-  cylinder(M.steel, x - .19, y, z - .10, .13, .025, { axis: 'z', seg: 12, res: 12 });
-  for (let i = -2; i <= 2; i++) box(M.steel, x - .19, y + i * .045, z - .117, .22, .012, .008);
-  for (let i = 0; i < 4; i++) box(M.pipe, x + .20, y - .12 + i * .07, z - .10, .16, .016, .01);
-  const dx = f.cx - .35 * f.bw;
-  cylinder(M.pipe, dx, f.eave / 2, z, .03, f.eave, { seg: 8, res: 12 });
-  box(M.trim, dx, 1.14, z - .015, .92, 1.96, .055);
-  box(M.door, dx, 1.12, z - .05, .78, 1.78, .05);
-  box(M.glass, dx, 1.49, z - .082, .48, .36, .012);
-  for (const s of [-1, 1]) box(M.brass, dx + s * .16, .98, z - .085, .018, .22, .016);
-  box(M.brass, dx + .26, 1.00, z - .09, .025, .16, .02);
-  box(M.stone, dx, .045, z - .02, .98, .09, .22);
 }
 
 function exactBounds(row) {
@@ -357,7 +338,6 @@ export default async function make(row) {
   mainWindows(M, f);
   street(M, f, row);
   sideDetails(M, f);
-  rearDetails(M, f);
   exactBounds(row);
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

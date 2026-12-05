@@ -73,6 +73,8 @@ form), with clearly different colours and details. Read every row first.
   its axis (the curved gable ends face front and back), B's straight gable ridge (never hipped), and the projecting
   entrance block or storefront with its own flat roof and canopy. Reviewed examples: {{T}}/props/buildings/_bundle-bld341.mjs
   (sports halls) and _bundle-bld337.mjs (market halls with a projecting storefront); form(row) derives the plan.
+  Cinemas swap them (A a straight gable, B a barrel) and keep the same projecting entrance block with its parapet;
+  the roofs end at the walls' eaves, never overhanging far: reviewed example _bundle-bld385.mjs.
 - Open vehicle bays (bus or taxi garages: an open front with posts between bays; A a gable, B a barrel roof with a
   flat-roofed side office): keep both gable slopes over the full depth, B's wide low barrel and the office's size,
   and the cream walls. Reviewed example: {{T}}/props/buildings/_bundle-bld345.mjs (form(row, B) derives the plan).
