@@ -177,7 +177,7 @@ function entrance(M, f, row, kind) {
   box(M.metal, x, .166, z - .05, .64, .012, .17);
   label(M.labels, [0, 64, 256, 32], x, 1.35, z + .019, .55, .085);
   const lx = x + .51;
-  box(M.metal, lx, 1.64, z - .07, .13, .2, .14);
+  box(M.metal, x + .485, 1.64, z - .07, .17, .2, .14);
   box(M.lamp, lx, 1.64, z + .007, .087, .13, .014);
   box(M.metal, lx, 1.755, z - .04, .18, .03, .18);
   box(M.door, f.cx - .59, 1.76, f.front + .025, .31, .12, .05);
@@ -271,6 +271,22 @@ function utilities(M, f) {
   }
 }
 
+function serviceDetails(M, f, kind) {
+  // A small service notice on the original blank left wall, with a physically attached frame.
+  box(M.wood, f.left - .028, 1.39, f.cz + .1, .056, .55, .51);
+  label(M.labels, [kind * 128, 128, 128, 64], f.left - .062, 1.46, f.cz + .1, .45, .27, '-x');
+  label(M.labels, [kind * 128, 224, 128, 32], f.left - .063, 1.23, f.cz + .1, .45, .09, '-x');
+  // Rear electricity meter and conduit sit clear of the retained service door and downpipe.
+  const mx = f.left + .34, mz = f.back - .04;
+  box(M.steel, mx, 1.4, mz, .24, .34, .08);
+  cylinder(M.metal, mx, 1.46, f.back - .088, .067, .016, { axis: 'z', seg: 10, res: 8 });
+  cylinder(M.glass, mx, 1.46, f.back - .099, .049, .008, { axis: 'z', seg: 10, res: 8 });
+  box(M.trim, mx, 1.32, f.back - .085, .12, .038, .01);
+  box(M.metal, mx + .065, 1.32, f.back - .094, .015, .022, .009);
+  cylinder(M.pipe, mx, .66, f.back - .017, .017, 1.32, { seg: 8, res: 8 });
+  for (const y of [.37, 1.1]) box(M.metal, mx, y, f.back - .02, .065, .025, .04);
+}
+
 export default async function make(row) {
   const kind = row.short.includes('-03-') ? 1 : 0, B = row.h > 4, f = form(row, B);
   const materials = [], M = {};
@@ -304,7 +320,7 @@ export default async function make(row) {
     flowerBox(M, f.wx[0], f.front, false);
     flowerBox(M, f.wx[1], f.front, true);
   }
-  entrance(M, f, row, kind); rearDoor(M, f); utilities(M, f);
+  entrance(M, f, row, kind); rearDoor(M, f); utilities(M, f); serviceDetails(M, f, kind);
   bench(M, f.wx[1], f.front + .43, Math.min(1.05, f.ww * .82), B);
   pavementSign(M, f, kind);
   plant(M, f.left + .22, f.front + .5, B ? 1.02 : .85);
@@ -319,5 +335,6 @@ export default async function make(row) {
       throw Error(`C10 exact bounds axis ${k}: ${min[k]} .. ${max[k]}`);
     }
   }
-  return { materials, textures: await bundleTextures() };
+  // Comparison 1: the .55 bake darkened nested walls and the roof's bounding volume.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

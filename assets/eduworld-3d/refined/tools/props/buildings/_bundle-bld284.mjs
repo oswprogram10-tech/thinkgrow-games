@@ -92,37 +92,52 @@ function frontWall(M, f, top, windows, doorX) {
     f.cx + f.bw / 2 - edge, head - sill, depth);
 }
 
-function hipRoof(M, row, eave) {
-  const x = row.w / 2, z = row.d / 2, ridgeHalf = row.w * 0.265;
-  const y = row.h, rx = ridgeHalf;
-  // Four dark slate planes retain the original shallow, long hipped roof.
-  polygon(M.roof, [[-x, eave, z], [x, eave, z], [rx, y, 0], [-rx, y, 0]]);
-  polygon(M.roof, [[x, eave, -z], [-x, eave, -z], [-rx, y, 0], [rx, y, 0]]);
-  polygon(M.roof, [[-x, eave, -z], [-x, eave, z], [-rx, y, 0]]);
-  polygon(M.roof, [[x, eave, z], [x, eave, -z], [rx, y, 0]]);
+function mainRoof(M, f, row, B, eave) {
+  const roofW = f.bw + (B ? 0.50 : 0.35), roofD = f.bd + (B ? 0.60 : 0.50);
+  const x = roofW / 2, z = roofD / 2, cx = f.cx, cz = f.cz, y = row.h;
+  const front = cz + z, back = cz - z;
+  if (B) {
+    // B's altered roof is a full-width low gable, with intact triangular end walls.
+    polygon(M.roof, [[cx - x, eave, front], [cx + x, eave, front], [cx + x, y, cz], [cx - x, y, cz]]);
+    polygon(M.roof, [[cx + x, eave, back], [cx - x, eave, back], [cx - x, y, cz], [cx + x, y, cz]]);
+    polygon(M.wall, [[cx - x, eave, back], [cx - x, eave, front], [cx - x, y, cz]]);
+    polygon(M.wall, [[cx + x, eave, front], [cx + x, eave, back], [cx + x, y, cz]]);
+    for (const side of [-1, 1]) box(M.roofEdge, cx, eave - 0.025, cz + side * (z - 0.035), roofW, 0.085, 0.07);
+    for (const side of [-1, 1]) box(M.roofEdge, cx + side * (x - 0.035), eave - 0.025, cz, 0.07, 0.085, roofD);
+    box(M.roofEdge, cx, y - 0.025, cz, roofW, 0.05, 0.075);
+    return { roofD, roofW };
+  }
+  // A keeps its measured shallow hip roof and short left-to-right ridge.
+  const ridgeHalf = roofW * 0.25;
+  polygon(M.roof, [[cx - x, eave, front], [cx + x, eave, front], [cx + ridgeHalf, y, cz], [cx - ridgeHalf, y, cz]]);
+  polygon(M.roof, [[cx + x, eave, back], [cx - x, eave, back], [cx - ridgeHalf, y, cz], [cx + ridgeHalf, y, cz]]);
+  polygon(M.roof, [[cx - x, eave, back], [cx - x, eave, front], [cx - ridgeHalf, y, cz]]);
+  polygon(M.roof, [[cx + x, eave, front], [cx + x, eave, back], [cx + ridgeHalf, y, cz]]);
   // Thin slate eaves, hip edges, and ridge cap give the roof a finished thickness.
   for (const side of [-1, 1]) {
-    box(M.roofEdge, 0, eave - 0.025, side * (z - 0.035), row.w, 0.085, 0.07);
-    box(M.roofEdge, side * (x - 0.035), eave - 0.025, 0, 0.07, 0.085, row.d);
+    box(M.roofEdge, cx, eave - 0.025, cz + side * (z - 0.035), roofW, 0.085, 0.07);
+    box(M.roofEdge, cx + side * (x - 0.035), eave - 0.025, cz, 0.07, 0.085, roofD);
   }
-  box(M.roofEdge, 0, y - 0.025, 0, ridgeHalf * 2, 0.05, 0.075);
+  box(M.roofEdge, cx, y - 0.025, cz, ridgeHalf * 2, 0.05, 0.075);
+  return { roofD, roofW };
 }
 
-function mainSign(M, f, row, B, canopyY) {
-  const y = B ? canopyY + 0.42 : canopyY + 0.37, z = f.front + 0.12;
+function mainSign(M, f, row, B, canopyY, edge) {
+  const y = B ? canopyY + 0.40 : canopyY + 0.37, z = edge - 0.08;
   const w = B ? 2.68 : 2.48, h = B ? 0.40 : 0.36;
   box(M.signBack, row.entrance.x, y, z, w, h, 0.105);
   for (const s of [-1, 1]) box(M.signFrame, row.entrance.x + s * (w / 2 - 0.035), y, z + 0.061, 0.07, h, 0.025);
   for (const s of [-1, 1]) box(M.signFrame, row.entrance.x, y + s * (h / 2 - 0.035), z + 0.061, w, 0.07, 0.025);
-  atlasLabel(M.sign, row.entrance.x, y, z + 0.063, w - 0.13, h - 0.12,
+  atlasLabel(M.sign, row.entrance.x, y, z + 0.064, w - 0.13, h - 0.12,
     B ? [0, 128, 512, 128] : [0, 0, 512, 128], 512, 256);
-  // Two short hangers meet the underside of the name panel and the facade fascia.
-  for (const s of [-1, 1]) box(M.metal, row.entrance.x + s * 0.84, canopyY + 0.17, f.front + 0.08, 0.055, 0.23, 0.07);
+  // Two short brackets rise from the canopy edge and meet the standing name panel.
+  for (const s of [-1, 1]) box(M.metal, row.entrance.x + s * 0.84, canopyY + 0.18, z - 0.025, 0.055, 0.22, 0.07);
+  void f;
 }
 
 function entrance(M, row, f, B, edge, wallTop) {
   const x = row.entrance.x, doorW = 1.12, doorH = 1.98, doorY = 0.18 + doorH / 2;
-  const doorZ = edge - 0.075;
+  const doorZ = edge - 0.10;
   const corridorStart = f.front + 0.01, corridorEnd = doorZ - 0.07, corridorD = corridorEnd - corridorStart;
   const corridorZ = (corridorStart + corridorEnd) / 2;
   // Glazed vestibule returns bring the door out to the catalog entrance beneath the deep canopy.
@@ -252,7 +267,7 @@ function utilities(M, row, f, B, eave) {
     box(M.pipe, pipeX, 0.055, pz + 0.09, 0.055, 0.09, 0.18);
   }
   // A real condenser touches the right side wall; its fan, grille, bracket, and drain remain separate.
-  const acx = right + 0.215, acy = B ? 1.72 : 1.48, acz = f.cz - 0.55;
+  const acx = right + 0.175, acy = B ? 1.72 : 1.48, acz = f.cz - 0.55;
   for (const dz of [-0.27, 0.27]) box(M.metal, right + 0.015, acy - 0.25, acz + dz, 0.13, 0.045, 0.08);
   roundedBox(M.ac, acx, acy, acz, 0.40, 0.48, 0.72, 0.035, soft);
   cylinder(M.dark, acx + 0.207, acy, acz - 0.12, 0.15, 0.026, { axis: 'x', seg: 12, res: 0.35 });
@@ -261,11 +276,11 @@ function utilities(M, row, f, B, eave) {
   cylinder(M.pipe, right + 0.045, 0.75, acz + 0.31, 0.02, 1.42, { seg: 6, res: 0.5 });
 
   // A low, wide rooftop ventilation unit sits on the rear roof slope without becoming a chimney.
-  const vz = -1.42, roofY = eave + (row.h - eave) * (1 - Math.abs(vz) / (row.d / 2));
-  const ventY = Math.min(roofY + 0.035, row.h - 0.12);
-  box(M.ac, 0.48, ventY + 0.09, vz, 1.05, 0.18, 0.56);
-  box(M.roofEdge, 0.48, ventY + 0.19, vz, 1.12, 0.035, 0.61);
-  for (let i = 0; i < 5; i++) box(M.metal, 0.48, ventY + 0.035 + i * 0.031, vz + 0.29, 0.79, 0.012, 0.018);
+  const vz = f.cz - f.bd * 0.28, roofY = eave + (row.h - eave) * (1 - Math.abs(vz - f.cz) / (f.bd + (B ? 0.60 : 0.50)) * 2);
+  const ventY = roofY + 0.02;
+  box(M.ac, 0.48, ventY + 0.07, vz, 1.05, 0.14, 0.56);
+  box(M.roofEdge, 0.48, ventY + 0.15, vz, 1.12, 0.03, 0.61);
+  for (let i = 0; i < 5; i++) box(M.metal, 0.48, ventY + 0.025 + i * 0.024, vz + 0.29, 0.79, 0.012, 0.018);
 
   // Side address plate and an inset service notice sit proud of the painted wall.
   box(M.signBack, right + 0.035, 1.02, f.cz + 0.55, 0.085, 0.34, 0.58);
@@ -315,7 +330,7 @@ export default async function makeTerminal(row) {
   M.labels = materials.push({ name: 'Shared Korean arrivals and address plates', color: [1, 1, 1, 1], texture: 1 }) - 1;
 
   const bodyW = W - (B ? 1.15 : 0.85), bodyD = D - (B ? 2.58 : 2.37);
-  const cx = B ? e.x : 0, front = B ? 1.79 : 1.84, back = front - bodyD;
+  const cx = B ? e.x : 0, front = B ? 1.79 : 1.83, back = front - bodyD;
   const f = { cx, bw: bodyW, bd: bodyD, front, back, cz: (front + back) / 2 };
   const wallTop = B ? 3.13 : 2.78, eave = wallTop, edge = Math.min(D / 2, e.z);
   const canopyY = B ? 2.59 : 2.27;
@@ -336,9 +351,9 @@ export default async function makeTerminal(row) {
   box(M.wood, cx + bodyW * 0.25, 1.00, f.front - 0.23, 1.28, 0.08, 0.30);
   box(M.inside, cx + bodyW * 0.25, 1.18, f.front - 0.28, 0.48, 0.28, 0.20);
 
-  hipRoof(M, row, eave);
+  mainRoof(M, f, row, B, eave);
   frontCanopy(M, row, f, B, canopyY, edge);
-  mainSign(M, f, row, B, canopyY);
+  mainSign(M, f, row, B, canopyY, edge);
   entrance(M, row, f, B, edge, wallTop);
 
   // Four framed bays preserve the original continuous glazed front band.

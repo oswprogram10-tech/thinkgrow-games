@@ -1,4 +1,4 @@
-import { PALETTE as P, drawing, roofTexture, brickTexture, woodTexture } from '../../style.mjs';
+import { PALETTE as P, drawing, brickTexture, woodTexture } from '../../style.mjs';
 
 // All four shops embed the same six images; only the main sign atlas exceeds 256 px.
 let shared;
@@ -16,9 +16,9 @@ export function bundleTextures() {
         ${phone
           ? '<rect x="18" y="29" width="31" height="55" rx="5" fill="none" stroke="#f2ead6" stroke-width="4"/><path d="M28 35H39M30 77H37" stroke="#f2ead6" stroke-width="3"/><rect x="24" y="43" width="19" height="24" rx="2" fill="#9fcfc5"/>'
           : '<path d="M14 32H57V64H14ZM35 65V79M24 80H46" stroke="#f2ead6" stroke-width="4" fill="none"/><path d="M20 40H49V56H20Z" fill="#9fcfc5"/>'}
-        <text x="156" y="57" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${phone ? 34 : 30}" font-weight="bold" fill="#fff3d2">${name}</text>
-        <path d="M73 71H239" stroke="#ceb070" stroke-width="1.5"/>
-        <text x="156" y="96" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${phone ? 19 : 15}" fill="#f0dea0">${sub}</text>
+        ${phone
+          ? `<text x="156" y="47" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="31" font-weight="bold" fill="#fff3d2">${name}</text><text x="156" y="80" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="28" font-weight="bold" fill="#fff3d2">판매점</text><path d="M73 89H239" stroke="#ceb070" stroke-width="1.5"/><text x="156" y="112" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="14" fill="#f0dea0">${i > 1 ? '개통 · 상담 · 기기 체험' : '개통 · 요금 상담'}</text>`
+          : `<text x="156" y="57" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="30" font-weight="bold" fill="#fff3d2">${name}</text><path d="M73 71H239" stroke="#ceb070" stroke-width="1.5"/><text x="156" y="96" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#f0dea0">${sub}</text>`}
       </g>`).join('')}
     </svg>`, 512, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
@@ -45,7 +45,12 @@ export function bundleTextures() {
       <g transform="translate(0,128)"><use href="#room"/>${[18, 48, 78].map((x, i) => `<use href="#phone" x="${x}" y="51"/><path d="M${x - 2} 88H${x + 22}L${x + 18} 83H${x + 2}Z" fill="#f2ead6"/>`).join('')}<rect x="14" y="16" width="27" height="17" rx="2" fill="#ccbfe2"/><rect x="51" y="16" width="27" height="17" rx="2" fill="#e0bb94"/><rect x="88" y="16" width="23" height="17" rx="2" fill="#f2ead6"/><path d="M12 36H116" stroke="#b28c5e" stroke-width="3"/></g>
       <g transform="translate(128,128)"><use href="#room"/><rect x="16" y="45" width="42" height="42" rx="3" fill="#344c60"/><rect x="20" y="50" width="34" height="30" fill="#b0d0e0"/><use href="#phone" x="77" y="51"/><path d="M74 88H100L96 83H78Z" fill="#f2ead6"/><path d="M20 17H33V32H20ZM43 17H56V32H43ZM66 17H79V32H66ZM89 17H102V32H89Z" stroke="#e0bb94" stroke-width="4" fill="#ccbfe2"/><path d="M12 37H116" stroke="#b28c5e" stroke-width="3"/></g>
     </svg>`, 256, 256),
-    roofTexture(P.white, { size: 128, rows: 5, seed: 285 }),
+    // Fine slate joints keep the measured roof colour; a broad dark texture washed it out in comparison 2.
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128">
+      <rect width="128" height="128" fill="#ffffff"/>
+      <path d="M0 0H128M0 32H128M0 64H128M0 96H128M0 128H128M0 0V32M43 0V32M86 0V32M21 32V64M64 32V64M107 32V64M0 64V96M43 64V96M86 64V96M21 96V128M64 96V128M107 96V128" fill="none" stroke="#d9dedb" stroke-width="1"/>
+      <path d="M1 2H127M1 34H127M1 66H127M1 98H127" stroke="#f4f6f2" stroke-width="1"/>
+    </svg>`, 128, 128),
     woodTexture('oak', { size: 128, marks: false, seed: 285 }),
     brickTexture(P.sand, { size: 128, rows: 5, mortar: P.cream, seed: 285 }),
   ]);
