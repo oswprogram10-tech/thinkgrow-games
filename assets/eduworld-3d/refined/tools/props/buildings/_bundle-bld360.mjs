@@ -173,13 +173,13 @@ function entry(M, f) {
 }
 
 function canopy(M, f) {
-  const width = Math.min(3.92, f.bw * .55), depth = f.edge - f.front, y = 2.56;
-  const cz = f.front + depth / 2;
+  const width = Math.min(3.92, f.bw * .55), depth = .78, y = 2.56;
+  const cz = f.edge - depth / 2;
   box(M.canopy, 0, y, cz, width, .14, depth);
   // The fascia stays below the solid awning, carrying the Korean name on its street-facing face.
   const fasciaZ = f.edge - .055;
-  box(M.canopy, 0, y - .13, fasciaZ, width, .16, .085);
-  atlas(M.sign, 0, y - .13, fasciaZ + .044, width - .18, .132, '+z', [f.B ? 256 : 0, f.kind * 128, 256, 128], 512, 256);
+  box(M.canopy, 0, y - .14, fasciaZ, width, .22, .085);
+  atlas(M.sign, 0, y - .14, fasciaZ + .044, width - .18, .18, '+z', [f.B ? 256 : 0, f.kind * 128, 256, 128], 512, 256);
   for (const s of [-1, 1]) {
     const bx = s * (width * .39);
     box(M.metal, bx, 2.48, f.front + .12, .045, .06, .24);

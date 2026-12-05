@@ -152,10 +152,10 @@ function bench(M, x, z) {
 }
 
 function sideUtilities(M, f, B) {
-  const x = f.right + (B ? .075 : .065), y = B ? 2.05 : 1.95, z = -.25;
+  const x = f.right + (B ? .05 : .065), y = B ? 2.05 : 1.95, z = -.25;
   for (const s of [-1, 1]) box(M.metal, f.right + .035, y - .22, z + s * .29, .11, .045, .08);
   box(M.ac, x, y, z, B ? .22 : .20, .48, .72);
-  const faceX = x + (B ? .115 : .105);
+  const faceX = x + (B ? .10 : .105);
   for (let i = 0; i < 5; i++) box(M.vent, faceX, y - .14 + i * .07, z + .02, .015, .025, .49);
   box(M.vent, faceX, y, z - .19, .02, .27, .035);
   // A slim drainpipe hugs the side wall, with visible elbows and ground shoe.
@@ -184,13 +184,13 @@ function rearService(M, f) {
     box(M.vent, x, .58, back + .12, .35, .04, .27);
     box(M.paper, x, .34, back + .245, .22, .13, .01);
   }
-  box(M.noticeBoard, .18, 1.98, back + .035, .52, .20, .06);
-  decal(M.notice, .18, 1.98, back + .068, .45, .14, '-z');
+  box(M.noticeBoard, .18, 1.98, back - .025, .52, .20, .045);
+  decal(M.notice, .18, 1.98, back - .049, .45, .14, '-z');
 }
 
 function artMedallion(M, x, y, z) {
   cylinder(M.brass, x, y, z, .12, .028, { axis: 'z', seg: 12, res: 8 });
-  cylinder(M.signBoard, x, y, z + .018, .085, .012, { axis: 'z', seg: 12, res: 8 });
+  cylinder(M.door, x, y, z + .018, .085, .012, { axis: 'z', seg: 12, res: 8 });
   for (let i = 0; i < 3; i++) {
     const petal = roundedBox(i % 2 ? M.yellow : M.leafLight,
       x + (i - 1) * .035, y + (i === 1 ? .025 : 0), z + .029, .045, .09, .015, .015, soft);
@@ -227,7 +227,7 @@ async function make(row) {
   add('ceramic planter', B ? [.50, .26, .18, 1] : [.72, .36, .22, 1]);
   add('planter lip', B ? [.64, .38, .25, 1] : [.82, .48, .27, 1]);
   add('potting soil', [.22, .15, .09, 1]);
-  add('warm wood bench', [1, 1, 1, 1]);
+  add('warm wood bench', [.48, .29, .16, 1]);
   add('bench metal', [.29, .33, .31, 1]);
   add('blue gallery accent', [.18, .39, .62, 1]);
   add('clay gallery accent', [.70, .31, .19, 1]);
@@ -244,8 +244,6 @@ async function make(row) {
 
   // A narrow footing, an interior floor, and four continuous walls keep both originals fully enclosed.
   box(M.stone, 0, .08, cz, bw + .10, .16, bd + .08);
-  box(M.wall, 0, (bodyTop + .16) / 2, cz, thick, bodyTop - .16, bd - thick, M.wall);
-  box(M.wall, 0, (bodyTop + .16) / 2, cz, thick, bodyTop - .16, bd - thick, M.wall);
   box(M.wall, -bw / 2 + thick / 2, (bodyTop + .16) / 2, cz, thick, bodyTop - .16, bd);
   box(M.wall, bw / 2 - thick / 2, (bodyTop + .16) / 2, cz, thick, bodyTop - .16, bd);
   box(M.wall, 0, (bodyTop + .16) / 2, back + thick / 2, bw - thick, bodyTop - .16, thick);

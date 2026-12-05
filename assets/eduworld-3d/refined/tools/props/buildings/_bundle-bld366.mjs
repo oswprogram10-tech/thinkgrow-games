@@ -173,8 +173,8 @@ function terminalRoof(M, f) {
     face(M.roof, [[xl, eave - t, zf], [xr, eave - t, zf], [xr, h - t, cz], [xl, h - t, cz]]);
     face(M.roof, [[xr, eave - t, zb], [xl, eave - t, zb], [xl, h - t, cz], [xr, h - t, cz]]);
     // Triangular gable ends preserve the shallow roof form at both long ends.
-    face(M.wall, [[xl, eave + .015, zf - .02], [xr, eave + .015, zf - .02], [cx, h - .11, cz]]);
-    face(M.wall, [[xr, eave + .015, zb + .02], [xl, eave + .015, zb + .02], [cx, h - .11, cz]]);
+    face(M.wall, [[xl + .02, eave + .015, zf - .02], [xl + .02, eave + .015, zb + .02], [xl + .02, h - .11, cz]]);
+    face(M.wall, [[xr - .02, eave + .015, zb + .02], [xr - .02, eave + .015, zf - .02], [xr - .02, h - .11, cz]]);
     box(M.roof, 0, eave - .035, zf, rw, .07, .08);
     box(M.roof, 0, eave - .035, zb, rw, .07, .08);
   } else {
@@ -270,7 +270,7 @@ function terminalSignAndCanopy(M, f, B) {
     box(M.brass, x, .045, edgeZ - .11, .13, .09, .13);
   }
   // Suspended Korean fascia board is spaced a few millimetres in front of the canopy edge.
-  const sy = cy - .30, sw = Math.min(3.35, width * .48);
+  const sy = cy - .02, sw = Math.min(3.35, width * .48);
   box(M.accent, 0, sy, edgeZ + .024, sw + .12, .48, .07);
   raisedDecal(M.sign, 0, sy, edgeZ + .064, sw, .38);
   for (const x of [-sw / 2 + .08, sw / 2 - .08]) box(M.brass, x, sy, edgeZ + .075, .025, .42, .025);
@@ -289,8 +289,8 @@ function terminalSignAndCanopy(M, f, B) {
 
 function terminalDetails(M, f, row, B) {
   // Wall mounted AC condenser, brackets, conduit and two rear drainpipes.
-  const acx = f.right + .05, acy = B ? 2.15 : 1.93, acz = f.cz - .3;
-  for (const z of [acz - .27, acz + .27]) box(M.steel, f.right + .04, acy - .20, z, .27, .035, .045);
+  const acx = f.right - .20, acy = B ? 2.15 : 1.93, acz = f.cz - .3;
+  for (const z of [acz - .27, acz + .27]) box(M.steel, f.right - .12, acy - .20, z, .27, .035, .045);
   roundedBox(M.trim, acx + .12, acy, acz, .27, .43, .63, .025, { seg: 1, res: 5 });
   cylinder(M.dark, acx + .265, acy, acz - .08, .14, .014, { axis: 'x', seg: 10, res: 6 });
   cylinder(M.steel, acx + .275, acy, acz - .08, .055, .016, { axis: 'x', seg: 8, res: 5 });
