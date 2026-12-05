@@ -80,6 +80,7 @@ function gable(M, x, z, w, d, eave, ridge, capTop, material = M.roof) {
   // Filled slate/terracotta gable ends are landmarks in the original, rather than plaster triangles.
   face(material, [[l, eave - .1, back], [l, eave - .1, front], [l, eave, front], [l, ridge, z], [l, eave, back]]);
   face(material, [[r, eave - .1, front], [r, eave - .1, back], [r, eave, back], [r, ridge, z], [r, eave, front]]);
+  face(material, [[l, eave - .1, back], [r, eave - .1, back], [r, eave - .1, front], [l, eave - .1, front]]);
   for (const zz of [back, front]) box(material, x, eave - .05, zz, w, .12, .09);
   cylinder(material, x, capTop - .05, z, .05, w, { axis: 'x', seg: 8, res: 8 });
 }
@@ -115,7 +116,7 @@ function shell(M, f, row) {
     for (const s of [-1, 1]) box(M.post, s * 2.8, 1.08, f.front + .92, .09, 1.8, .09);
     gable(M, 0, f.front + .5, 6, 1.16, 1.98, 2.33, 2.3983);
     // The original slender posts keep their section; a timber beam and knee braces join them to the roof.
-    box(M.post, 0, 2.035, f.front + .92, 5.69, .11, .09);
+    box(M.post, 0, 1.9, f.front + .92, 5.69, .08, .09);
     for (const s of [-1, 1]) {
       const p = box(M.wood, s * 2.69, 1.9, f.front + .92, .045, .31, .055);
       transform(p, { rotZ: s * 40, about: [s * 2.69, 1.9, f.front + .92] });

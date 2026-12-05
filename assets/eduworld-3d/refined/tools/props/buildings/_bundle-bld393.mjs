@@ -231,15 +231,15 @@ async function colosseum(row) {
   const M = {}; ['wall', 'trim', 'stone', 'roof', 'dome', 'door', 'brass', 'dark', 'lamp', 'steel', 'pipe', 'accent', 'paper', 'clay', 'leaf', 'wood'].forEach((k, i) => M[k] = i);
   const G = geometry(), rx = row.w / 2, rz = row.d / 2, n = 28, levels = [[0.12, 1.83], [2.02, 3.64], [3.83, 5.40]], springOffset = 0.54, openingW = 0.69;
   // Continuous curved arcade tiers: each bay is open all the way through to the arena.
-  ovalBand(G, M.stone, rx, rz, 0.58, 0.00, 0.20, 40);
-  for (const [lo, hi] of [[1.89, 2.08], [3.70, 3.89]]) ovalBand(G, M.trim, rx, rz, 0.46, lo, hi, 40);
-  ovalBand(G, M.trim, rx, rz, 0.56, 5.60, row.h, 40);
+  ovalBand(G, M.stone, rx, rz, 0.58, 0.00, 0.20, 32);
+  for (const [lo, hi] of [[1.89, 2.08], [3.70, 3.89]]) ovalBand(G, M.trim, rx, rz, 0.46, lo, hi, 32);
+  ovalBand(G, M.trim, rx, rz, 0.56, 5.60, row.h, 32);
   for (let level = 0; level < levels.length; level++) {
     const [base, top] = levels[level], spring = base + springOffset, rise = Math.min(0.63, top - spring - 0.14);
     for (let i = 0; i < n; i++) {
       const a = (i + 0.5) * 2 * Math.PI / n, archRx = rx - 0.48, archRz = rz - 0.48, px = archRx * Math.cos(a), pz = archRz * Math.sin(a);
-      const tx = -archRx * Math.sin(a), tz = archRz * Math.cos(a), yaw = Math.atan2(-tx, tz) * 180 / Math.PI;
       const nx = Math.cos(a) / rx, nz = Math.sin(a) / rz, nl = Math.hypot(nx, nz), outX = nx / nl, outZ = nz / nl;
+      const yaw = Math.atan2(outX, outZ) * 180 / Math.PI;
       const pierColor = (i + level) % 5 === 0 ? M.stone : M.wall;
       const pierW = 0.32, pierDepth = 0.56;
       for (const side of [-1, 1]) {
@@ -247,13 +247,13 @@ async function colosseum(row) {
         const dz = -side * (openingW + 0.20) * Math.sin(yaw * Math.PI / 180);
         const col = box(pierColor, px + dx, (base + spring) / 2, pz + dz, pierW, spring - base, pierDepth);
         transform(col, { rotY: yaw, about: [px + dx, (base + spring) / 2, pz + dz] });
-        const pilaster = box(M.trim, px + dx, (base + spring) / 2, pz + dz + outZ * 0.30, 0.075, spring - base, 0.045);
-        transform(pilaster, { rotY: yaw, about: [px + dx, (base + spring) / 2, pz + dz + outZ * 0.30] });
       }
-      archBand(G, (i + level) % 4 === 0 ? M.trim : M.wall, px, spring, pz, openingW, rise, pierDepth, yaw, 5);
-      // A small projecting keystone caps each arch without filling its opening.
-      const keystone = box(M.trim, px + outX * 0.30, spring + rise + 0.055, pz + outZ * 0.30, 0.20, 0.22, 0.66);
-      transform(keystone, { rotY: yaw, about: [px + outX * 0.30, spring + rise + 0.055, pz + outZ * 0.30] });
+      archBand(G, (i + level) % 4 === 0 ? M.trim : M.wall, px, spring, pz, openingW, rise, pierDepth, yaw, 4);
+      // Occasional projecting keystones mark the rhythm without filling any bay.
+      if (i % 3 === 0) {
+        const keystone = box(M.trim, px + outX * 0.30, spring + rise + 0.055, pz + outZ * 0.30, 0.20, 0.22, 0.66);
+        transform(keystone, { rotY: yaw, about: [px + outX * 0.30, spring + rise + 0.055, pz + outZ * 0.30] });
+      }
     }
   }
   // Upper attic band with spaced pilasters and little recessed plaques above the third arcade.
@@ -297,7 +297,7 @@ async function pantheon(row) {
   cylinder(M.stone, 0, 0.28, centerZ, radius + 0.12, 0.42, { seg: 32, res: 0.3 });
   cylinder(M.trim, 0, 4.43, centerZ, radius + 0.08, 0.16, { seg: 32, res: 0.3 });
   dome(G, M.dome, 0, centerZ, [[4.50, 4.56], [4.78, 4.38], [5.20, 4.00], [5.72, 3.42], [6.12, 2.70], [6.40, 1.85], [6.56, 0.90], [6.60, 0.10]], 32);
-  cylinder(M.trim, 0, 6.62, centerZ, 0.12, 0.08, { seg: 12, res: 0.2 });
+  cylinder(M.trim, 0, row.h - 0.02, centerZ, 0.12, 0.04, { seg: 12, res: 0.2 });
   // Deep classical portico: full pedimented roof, two ranks of columns, and uninterrupted side colonnades.
   prism(M.roof, M.wall, 0, eave, roofCenter, row.w, roofD, 1.20, { ridge: 'z', slab: 0.18, res: 0.9 });
   const colH = eave - 0.34, xFront = [-4.55, -3.35, -2.15, 2.15, 3.35, 4.55];

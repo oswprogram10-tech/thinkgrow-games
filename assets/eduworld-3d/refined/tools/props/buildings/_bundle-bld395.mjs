@@ -31,7 +31,7 @@ function triPyramid(material, cx, cz, w, d, baseY, peakY) {
 function pyramidCourses(material, cx, cz, w, d, baseY, peakY, count, ridgeMaterial) {
   const h = peakY - baseY;
   for (let i = 1; i <= count; i++) {
-    const y = baseY + (h * i) / (count + 1), low = baseY + (h * (i - 0.035)) / (count + 1),
+    const y = baseY + (h * i) / (count + 1), low = baseY + (h * (i - 0.12)) / (count + 1),
       k0 = 1 - (low - baseY) / h, k1 = 1 - (y - baseY) / h;
     for (const s of [-1, 1]) {
       const z0 = cz + s * (d / 2) * k0 + s * 0.012, z1 = cz + s * (d / 2) * k1 + s * 0.012;
@@ -40,10 +40,10 @@ function pyramidCourses(material, cx, cz, w, d, baseY, peakY, count, ridgeMateri
         [cx + (w / 2) * k1, y, z1], [cx - (w / 2) * k1, y, z1],
       ]]);
       const x0 = cx + s * (w / 2) * k0 + s * 0.012, x1 = cx + s * (w / 2) * k1 + s * 0.012;
-      polygons(ridgeMaterial, [[
-        [x0, low, cz - (d / 2) * k0], [x0, low, cz + (d / 2) * k0],
-        [x1, y, cz + (d / 2) * k1], [x1, y, cz - (d / 2) * k1],
-      ]]);
+      const side = s > 0
+        ? [[x0, low, cz + (d / 2) * k0], [x0, low, cz - (d / 2) * k0], [x1, y, cz - (d / 2) * k1], [x1, y, cz + (d / 2) * k1]]
+        : [[x0, low, cz - (d / 2) * k0], [x0, low, cz + (d / 2) * k0], [x1, y, cz + (d / 2) * k1], [x1, y, cz - (d / 2) * k1]];
+      polygons(ridgeMaterial, [side]);
     }
   }
 }
@@ -94,7 +94,7 @@ export async function makeGate(row) {
     // Pale corner quoins and a projecting cap course around the gateway.
     for (const s of [-1, 1]) {
       for (let y = 0.5; y <= 3.15; y += 0.67) bx(WALLCAP, s * 5.72, y, faceZ + z * 0.37, 0.18, 0.28, 0.06);
-      bx(WALLCAP, s * 3.83, 3.62, faceZ + z * 0.39, 4.55, 0.1, 0.1);
+      bx(WALLCAP, s * 3.75, 3.62, faceZ + z * 0.29, 4.5, 0.1, 0.1);
     }
     // crenellations retain the original fortified wall crown
     for (let x = -5.55; x <= 5.56; x += 0.72) {
@@ -116,7 +116,7 @@ export async function makeGate(row) {
   bx(GOLD, 0, 4.69, 0, 10.6, 0.24, 5.35);
   const levels = [
     { bottom: 4.81, top: 5.62, w: 10.15, d: 4.82, roof: 5.79, peak: 6.42 },
-    { bottom: 6.3, top: 7.68, w: 9.86, d: 4.62, roof: 7.82, peak: H - 0.10 },
+    { bottom: 6.3, top: 7.68, w: 9.86, d: 4.62, roof: 7.82, peak: H },
   ];
   for (const [li, level] of levels.entries()) {
     const halfW = level.w / 2 - 0.15, halfD = level.d / 2 - 0.14;
@@ -162,7 +162,7 @@ export async function makeGate(row) {
       { name: 'Vermilion dancheong timber', color: color(158, 55, 37) }, { name: 'Honey gold joinery', color: color(214, 164, 76) },
       { name: 'Deep slate roof', color: color(60, 78, 83) }, { name: 'Dark lacquered gate leaves', color: color(85, 38, 27) },
       { name: 'Door inlay', color: color(126, 70, 40) }, { name: 'Name board', texture: 0 },
-    ], textures: [texture],
+    ], textures: [texture], bake: { strength: 0.15 },
   };
 }
 
@@ -183,10 +183,10 @@ export async function makeGiza(row) {
   const texture = await signTex('기자의 대피라미드', { paper: '#76502e', ink: '#ffdf9a', border: '#d5ae69' });
   return {
     materials: [
-      { name: 'Limestone foundation', color: color(200, 164, 111) }, { name: 'Golden limestone faces', color: color(220, 182, 119) },
-      { name: 'Course edges', color: color(189, 144, 82) }, { name: 'Capstone', color: color(238, 203, 132) },
+      { name: 'Limestone foundation', color: color(218, 181, 122) }, { name: 'Golden limestone faces', color: color(244, 203, 132) },
+      { name: 'Course edges', color: color(219, 171, 96) }, { name: 'Capstone', color: color(255, 225, 150) },
       { name: 'Bronze plaque frame', color: color(119, 82, 48) }, { name: 'Korean landmark plaque', texture: 0 },
-    ], textures: [texture],
+    ], textures: [texture], bake: { strength: 0.15 },
   };
 }
 
@@ -220,13 +220,13 @@ export async function makeCastillo(row) {
   // Four steep, centered processional stairways climb the original nine-tier silhouette.
   for (let i = 0; i < levels; i++) {
     const y = base + stepH * (i + 1) - 0.045, pos = (W / 2 - 0.45) - (i + 0.5) * 0.86;
-    bx(LIGHT, 0, y, pos, 1.22, 0.09, 0.92);
-    bx(LIGHT, 0, y, -pos, 1.22, 0.09, 0.92);
-    bx(LIGHT, pos, y, 0, 0.92, 0.09, 1.22);
-    bx(LIGHT, -pos, y, 0, 0.92, 0.09, 1.22);
+    bx(LIGHT, 0, y + 0.045, pos, 1.48, 0.18, 0.92);
+    bx(LIGHT, 0, y + 0.045, -pos, 1.48, 0.18, 0.92);
+    bx(LIGHT, pos, y + 0.045, 0, 0.92, 0.18, 1.48);
+    bx(LIGHT, -pos, y + 0.045, 0, 0.92, 0.18, 1.48);
     // Narrow darker risers articulate the stair rhythm without turning it into a railing.
-    bx(EDGE, 0, y - 0.16, pos + 0.39, 1.22, 0.28, 0.08);
-    bx(EDGE, pos + 0.39, y - 0.16, 0, 0.08, 0.28, 1.22);
+    bx(EDGE, 0, y - 0.14, pos + 0.42, 1.48, 0.34, 0.08);
+    bx(EDGE, pos + 0.42, y - 0.14, 0, 0.08, 0.34, 1.48);
   }
   // Upper landing and a horizontal bilingual-look Korean name plaque above the portal.
   bx(LIGHT, 0, topY + 0.04, 1.12, 4.25, 0.18, 2.35);
@@ -236,11 +236,11 @@ export async function makeCastillo(row) {
   const texture = await signTex('엘 카스티요', { paper: '#76552d', ink: '#ffe6a8', border: '#d8ab57' });
   return {
     materials: [
-      { name: 'Sun-warmed limestone', color: color(207, 166, 105) }, { name: 'Terrace coping', color: color(230, 194, 133) },
-      { name: 'Pale carved stone', color: color(241, 215, 164) }, { name: 'Carved gold trim', color: color(192, 139, 58) },
+      { name: 'Sun-warmed limestone', color: color(219, 177, 112) }, { name: 'Terrace coping', color: color(238, 203, 137) },
+      { name: 'Pale carved stone', color: color(245, 220, 170) }, { name: 'Carved gold trim', color: color(192, 139, 58) },
       { name: 'Dark turquoise wooden door', color: color(39, 83, 77) }, { name: 'Door jewel', color: color(48, 119, 112) },
       { name: 'Temple title plaque', texture: 0 },
-    ], textures: [texture],
+    ], textures: [texture], bake: { strength: 0.15 },
   };
 }
 
@@ -257,7 +257,7 @@ function spire(material, x, z, y0, radius, top, sides = 8) {
   const R = rings.map((r, i) => ring(r, i));
   for (let k = 0; k < R.length - 1; k++) for (let j = 0; j < sides; j++) {
     const n = (j + 1) % sides;
-    faces.push([R[k][j], R[k][n], R[k + 1][n], R[k + 1][j]]);
+    faces.push([R[k][n], R[k][j], R[k + 1][j], R[k + 1][n]]);
   }
   polygons(material, faces);
 }
@@ -337,10 +337,10 @@ export async function makeSagrada(row) {
   const texture = await signTex('사그라다 파밀리아', { paper: '#79432e', ink: '#ffe6aa', border: '#d5a15c' });
   return {
     materials: [
-      { name: 'Warm ivory basilica stone', color: color(230, 218, 184) }, { name: 'Sunlit carved stone', color: color(242, 228, 193) },
-      { name: 'Pale stone tracery', color: color(244, 232, 205) }, { name: 'Roof slate', color: color(92, 106, 107) },
+      { name: 'Warm ivory basilica stone', color: color(220, 201, 160) }, { name: 'Sunlit carved stone', color: color(241, 219, 174) },
+      { name: 'Pale stone tracery', color: color(244, 230, 193) }, { name: 'Roof slate', color: color(92, 106, 107) },
       { name: 'Opaque blue-green glass', color: color(69, 128, 129) }, { name: 'Dark walnut entrance doors', color: color(87, 38, 30) },
       { name: 'Ceramic and brass details', color: color(191, 128, 54) }, { name: 'Heritage sign', texture: 0 },
-    ], textures: [texture],
+    ], textures: [texture], bake: { strength: 0.15 },
   };
 }
