@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
 const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
@@ -56,6 +57,7 @@ function worldMeshes(json, bin) {
 }
 
 const original = process.argv.includes('--original');
+let sharedTextureHashes;
 for (const row of rows) {
   const file = original ? `${RUN}/refine/orig-bld/${row.short}.glb` : new URL(basename(row.path), ROOT);
   const { json, bin, bytes } = load(file), meshes = worldMeshes(json, bin);
@@ -111,15 +113,30 @@ for (const row of rows) {
       }
     }
   } else {
+    const hashes = [];
     for (const image of json.images || []) {
       const view = json.bufferViews[image.bufferView];
-      const metadata = await sharp(bin.subarray(view.byteOffset, view.byteOffset + view.byteLength)).metadata();
+      const data = bin.subarray(view.byteOffset, view.byteOffset + view.byteLength), metadata = await sharp(data).metadata();
+      hashes.push(createHash('sha256').update(data).digest('hex'));
       console.log('TEXTURE', metadata.width, metadata.height);
+      if (metadata.width > (hashes.length === 1 ? 512 : 256) || metadata.height > 256) throw Error(`Texture too large: ${row.short}`);
     }
+    sharedTextureHashes ??= hashes;
+    if (JSON.stringify(hashes) !== JSON.stringify(sharedTextureHashes)) throw Error('Bundle textures differ');
     if (pts > 10000 || bytes > 450 * 1024 || (json.textures?.length || 0) > 6) throw Error(`Budget exceeded: ${row.short}`);
     for (const [axis, expected] of [[0, row.w], [2, row.d], [1, row.h]]) {
       if (Math.abs(max[axis] - min[axis] - expected) > .00001) throw Error(`Size mismatch: ${row.short}`);
     }
     if (Math.abs(min[1]) > .00001 || Math.abs(max[0] + min[0]) > .00001 || Math.abs(max[2] + min[2]) > .00001) throw Error(`Placement mismatch: ${row.short}`);
+    let entranceFace = false;
+    for (const mesh of json.meshes) for (const p of mesh.primitives) if (json.materials[p.material].name === 'door') {
+      const points = values(json, bin, p.attributes.POSITION), normals = values(json, bin, p.attributes.NORMAL);
+      entranceFace ||= [-.36, .36].every(dx => [.18, 1.58].every(y => points.some((p, i) =>
+        Math.abs(p[0] - row.entrance.x - dx) < .00001 && Math.abs(p[1] - y) < .00001 && Math.abs(p[2] - row.entrance.z) < .00001 && normals[i][2] > .999)));
+    }
+    if (!entranceFace) throw Error(`Entrance face mismatch: ${row.short}`);
+    const manifest = JSON.parse(readFileSync(new URL(`manifest/building-${row.short}.json`, ROOT), 'utf8'));
+    if (manifest[row.id]?.file !== basename(row.path)) throw Error(`Manifest mismatch: ${row.short}`);
+    console.log('PASS exact bounds, centered, y=0, entrance x/z/+z, budgets, shared textures, manifest');
   }
 }
