@@ -83,9 +83,17 @@ function splitComponents(p) {
   });
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)) {
-  for(const short of process.argv.slice(2)) {
+  const args=process.argv.slice(2),profiles=args.includes('--profiles');
+  for(const short of args.filter(v=>!v.startsWith('--'))) {
     const s=readSource(short);
     console.log(short);
-    s.parts.forEach((p,i)=>console.log(`${i} m${p.material} rgb ${p.color.map(v=>v.toFixed(4)).join(',')} ${p.positions.length/3}pts [${p.box.min.map(v=>v.toFixed(4))}] .. [${p.box.max.map(v=>v.toFixed(4))}]`));
+    s.parts.forEach((p,i)=>{
+      if(profiles) {
+        if((p.color[0]<.13&&p.box.max[1]>4.6)||(p.color[0]>.94&&p.box.max[1]>6.7)) {
+          const vertices=[];for(let k=0;k<p.positions.length;k+=3)vertices.push(p.positions.slice(k,k+3).map(v=>+v.toFixed(5)));
+          console.log(i,JSON.stringify([...new Map(vertices.map(v=>[v.join(','),v])).values()]));
+        }
+      } else console.log(`${i} m${p.material} rgb ${p.color.map(v=>v.toFixed(4)).join(',')} ${p.positions.length/3}pts [${p.box.min.map(v=>v.toFixed(4))}] .. [${p.box.max.map(v=>v.toFixed(4))}]`);
+    });
   }
 }
