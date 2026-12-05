@@ -74,6 +74,7 @@ function sideGlassDoor(M, row, f) {
   for (const zz of [z - 0.90, z + 0.90]) box(M.trim, outside + 0.012, 1.054, zz, 0.024, 1.86, 0.06);
   for (const yy of [0.154, 1.954]) box(M.trim, outside + 0.012, yy, z, 0.024, 0.06, 1.86);
   box(M.doorTrim, outside + 0.012, 0.96, z - 0.62, 0.024, 0.27, 0.035);
+  for (const yy of [0.85, 1.07]) box(M.brass, outside + 0.032, yy, z - 0.62, 0.04, 0.035, 0.035);
   box(M.step, (outside + f.left + 0.12) / 2, 0.065, z, f.left + 0.12 - outside, 0.130, 1.96);
 }
 
@@ -161,7 +162,7 @@ function airConditioner(M, bodyHalf, back) {
   cylinder(M.machine, x, 1.43, z + 0.30, 0.09, 0.018, { axis: 'z', seg: 10, res: 4 });
   for (let i = 0; i < 5; i++) box(M.trim, x + 0.24, 1.31 + i * 0.052, z + 0.29, 0.15, 0.018, 0.016);
   for (const side of [-1, 1]) box(M.metal, x + side * 0.24, 1.215, z + 0.12, 0.18, 0.04, 0.27);
-  box(M.pipe, x + 0.36, 1.06, z + 0.10, 0.035, 0.22, 0.035);
+  box(M.pipe, x + 0.345, 1.15, z + 0.10, 0.035, 0.22, 0.035);
   // A low, broad extractor on the wall keeps ventilation below the catalog roof height.
   box(M.machine, x, 2.42, back + 0.24, 0.56, 0.28, 0.12);
   for (let i = 0; i < 4; i++) box(M.trim, x, 2.325 + i * 0.062, back + 0.311, 0.46, 0.025, 0.018);
@@ -239,9 +240,9 @@ function icePlant(M, f) {
   box(M.wood, mx, 0.39125, sz, 0.465, 0.5425, 0.5425);
   box(M.machine, mx + 0.32, 0.64, sz + 0.47, 0.30, 0.35, 0.22);
   // Clear ice blocks stacked in a shallow insulated crate.
-  for (let i = 0; i < 4; i++) box(M.ice, -0.88 + (i % 2) * 0.20, 0.24 + Math.floor(i / 2) * 0.17, 1.70, 0.16, 0.14, 0.16);
-  box(M.wood, -0.78, 0.10, 1.70, 0.56, 0.18, 0.54);
-  for (const x of [-1.04, -0.52]) box(M.roofEdge, x, 0.20, 1.70, 0.035, 0.20, 0.56);
+  for (let i = 0; i < 4; i++) box(M.ice, -0.88 + (i % 2) * 0.20, 0.37 + Math.floor(i / 2) * 0.14, 1.70, 0.16, 0.14, 0.16);
+  box(M.wood, -0.78, 0.21, 1.70, 0.56, 0.18, 0.54);
+  for (const x of [-1.04, -0.52]) box(M.roofEdge, x, 0.31, 1.70, 0.035, 0.20, 0.56);
   cylinder(M.blue, mx + 0.32, 0.64, sz + 0.595, 0.13, 0.03, { axis: 'z', seg: 10, res: 4 });
 }
 
@@ -257,13 +258,14 @@ function waterStation(M) {
     cylinder(M.brass, x + 1.13, y + 0.015, z + 0.045, 0.045, 0.026, { axis: 'z', seg: 8, res: 4 });
   }
   for (const dx of [0.12, 0.94]) box(M.metal, x + dx, 1.08, z - 0.12, 0.055, 0.95, 0.045);
+  box(M.metal, x + 0.22, 1.58, z - 0.04, 0.60, 0.06, 0.12);
   box(M.dark, x + 0.44, 1.70, z + 0.05, 0.42, 0.38, 0.20);
   cylinder(M.white, x + 0.44, 1.72, z + 0.16, 0.11, 0.026, { axis: 'z', seg: 10, res: 4 });
   cylinder(M.brass, x + 0.44, 1.72, z + 0.18, 0.012, 0.035, { axis: 'z', seg: 8, res: 4 });
-  box(M.machine, x + 0.56, 0.36, z + 0.28, 0.84, 0.58, 0.30);
-  box(M.roofEdge, x + 0.56, 0.67, z + 0.28, 0.88, 0.06, 0.34);
-  cylinder(M.dark, x + 0.56, 0.37, z + 0.45, 0.17, 0.028, { axis: 'z', seg: 10, res: 4 });
-  for (let i = 0; i < 3; i++) box(M.trim, x + 0.56, 0.27 + i * 0.09, z + 0.472, 0.24, 0.025, 0.015);
+  box(M.machine, x + 0.56, 0.41, z + 0.28, 0.84, 0.58, 0.30);
+  box(M.roofEdge, x + 0.56, 0.72, z + 0.28, 0.88, 0.06, 0.34);
+  cylinder(M.dark, x + 0.56, 0.42, z + 0.45, 0.17, 0.028, { axis: 'z', seg: 10, res: 4 });
+  for (let i = 0; i < 3; i++) box(M.trim, x + 0.56, 0.32 + i * 0.09, z + 0.472, 0.24, 0.025, 0.015);
   // Coiled hose and a short fill spout beside the manifold.
   cylinder(M.blue, 0.12, 0.75, 1.84, 0.23, 0.065, { axis: 'z', seg: 12, res: 4 });
   cylinder(M.dark, 0.12, 0.75, 1.88, 0.14, 0.025, { axis: 'z', seg: 10, res: 4 });
@@ -284,15 +286,19 @@ function netWorkshop(M, f) {
   const x = -1.34, z = 1.35;
   box(M.wood, x, 0.95, z, 1.70, 0.10, 0.12);
   box(M.wood, x, 1.54, z, 1.70, 0.10, 0.12);
+  for (const dx of [-0.78, 0.78]) {
+    box(M.metal, x + dx, 0.855, z, 0.055, 1.47, 0.08);
+    box(M.metal, x + dx, 0.145, z, 0.24, 0.05, 0.36);
+  }
   for (const dx of [-0.78, 0, 0.78]) box(M.metal, x + dx, 1.24, z, 0.055, 0.62, 0.08);
   // Open hanging net: fine rails and individual cords, not a solid panel over the cut-away.
   for (let i = 0; i < 9; i++) {
     const xx = x - 0.70 + i * 0.175;
-    box(M.accent, xx, 1.24, z + 0.08, 0.018, 0.53, 0.018);
+    box(M.accent, xx, 1.24, z + 0.065, 0.018, 0.53, 0.018);
   }
   for (let i = 0; i < 6; i++) {
     const yy = 1.00 + i * 0.095;
-    box(M.accent, x, yy, z + 0.09, 1.57, 0.018, 0.018);
+    box(M.accent, x, yy, z + 0.075, 1.57, 0.018, 0.018);
   }
   // Floats and lead weights along the bottom edge of the net.
   for (let i = 0; i < 6; i++) {
@@ -305,13 +311,13 @@ function netWorkshop(M, f) {
   for (const dx of [-0.60, 0.60]) for (const dz of [-0.25, 0.25]) box(M.metal, 0.26 + dx, 0.43, 1.00 + dz, 0.055, 0.72, 0.055);
   for (let i = 0; i < 4; i++) {
     const xx = -0.22 + i * 0.30;
-    cylinder(M.rope, xx, 1.01, 1.04, 0.10, 0.16, { seg: 8, res: 4 });
-    cylinder(M.doorTrim, xx, 1.10, 1.04, 0.026, 0.035, { seg: 8, res: 4 });
+    cylinder(M.rope, xx, 0.97, 1.04, 0.10, 0.16, { seg: 8, res: 4 });
+    cylinder(M.doorTrim, xx, 1.0675, 1.04, 0.026, 0.035, { seg: 8, res: 4 });
   }
-  box(M.machine, 0.24, 1.10, 0.67, 0.50, 0.37, 0.10);
-  box(M.blue, 0.24, 1.12, 0.73, 0.37, 0.25, 0.018);
-  for (let i = 0; i < 3; i++) cylinder(M.rope, 0.78 + i * 0.18, 0.24, 1.40, 0.075, 0.14, { seg: 8, res: 4 });
-  box(M.wood, 0.96, 0.10, 1.40, 0.72, 0.16, 0.42);
+  box(M.machine, 0.24, 1.075, 0.67, 0.50, 0.37, 0.10);
+  box(M.blue, 0.24, 1.095, 0.73, 0.37, 0.25, 0.018);
+  for (let i = 0; i < 3; i++) cylinder(M.rope, 0.78 + i * 0.18, 0.35, 1.40, 0.075, 0.14, { seg: 8, res: 4 });
+  box(M.wood, 0.96, 0.20, 1.40, 0.72, 0.16, 0.42);
 }
 
 function shellPlant(M, f) {
@@ -332,11 +338,13 @@ function shellPlant(M, f) {
   }
   // Return channel, raised filter drum and an exterior-facing handwheel motif inside the open room.
   box(M.pipe, 1.08, 0.55, 1.17, 0.58, 0.12, 0.14);
+  for (const dx of [-0.20, 0.20]) for (const dz of [-0.20, 0.20]) box(M.metal, 1.47 + dx, 0.3275, 1.17 + dz, 0.055, 0.415, 0.055);
   box(M.machine, 1.47, 0.81, 1.17, 0.54, 0.55, 0.55);
   cylinder(M.dark, 1.47, 0.81, 1.47, 0.18, 0.035, { axis: 'z', seg: 10, res: 4 });
   cylinder(M.brass, 1.47, 0.81, 1.50, 0.11, 0.035, { axis: 'z', seg: 8, res: 4 });
   cylinder(M.metal, 1.47, 1.10, 1.17, 0.22, 0.08, { seg: 10, res: 4 });
-  cylinder(M.trim, 1.47, 1.16, 1.17, 0.25, 0.035, { seg: 10, res: 4 });
+  cylinder(M.trim, 1.47, 1.1575, 1.17, 0.25, 0.035, { seg: 10, res: 4 });
+  for (const dx of [-0.12, 0.12]) for (const dz of [-0.14, 0.14]) box(M.metal, 2.03 + dx, 0.1975, 1.00 + dz, 0.055, 0.155, 0.055);
   box(M.machine, 2.03, 0.70, 1.00, 0.40, 0.85, 0.42);
   box(M.roofEdge, 2.03, 1.14, 1.00, 0.44, 0.07, 0.46);
   for (let i = 0; i < 4; i++) box(M.metal, 1.88 + i * 0.10, 0.69, 1.22, 0.025, 0.48, 0.025);
@@ -413,7 +421,7 @@ export async function makeMarine(row, kind) {
   for (const x of [0.15, 0.65]) box(M.metal, x, 2.86, -0.78, 0.025, 0.15, 0.025);
   box(M.dark, 0.40, 2.76, -0.78, 0.72, 0.06, 0.20);
   box(M.lamp, 0.40, 2.72, -0.78, 0.54, 0.025, 0.12);
-  for (let i = 0; i < 4; i++) box(M.metal, 2.45 + i * 0.055, 0.135, front - 0.88, 0.018, 0.014, 0.42);
+  for (let i = 0; i < 4; i++) box(M.metal, 2.45 + i * 0.055, 0.127, front - 0.88, 0.018, 0.014, 0.42);
 
   return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };
 }

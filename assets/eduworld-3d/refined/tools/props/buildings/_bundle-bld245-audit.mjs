@@ -80,9 +80,16 @@ for (const row of rows.filter(r => !process.argv[3] || r.short.includes(process.
     if (dimensions.some((v, k) => Math.abs(v - [row.w, row.d, row.h][k]) > 0.0001)
       || Math.abs(box.min[1]) > 0.00001 || Math.abs(box.min[0] + box.max[0]) > 0.0001
       || Math.abs(box.min[2] + box.max[2]) > 0.0001) throw Error(`${row.short}: exact bounds failed`);
-    console.log('texture hashes', JSON.stringify((json.images || []).map(image => {
+    if (parsed.parts.some(p => p.positions.some(v => !Number.isFinite(v)))) throw Error(`${row.short}: non-finite geometry`);
+    const manifest = JSON.parse(readFileSync(new URL(`manifest/building-${row.short}.json`, REFINED), 'utf8'))[row.id];
+    if (manifest?.file !== row.path.split('/').pop() || manifest.path !== row.path) throw Error(`${row.short}: manifest mismatch`);
+    console.log('textures', JSON.stringify((json.images || []).map((image, i) => {
       const view = json.bufferViews[image.bufferView];
-      return createHash('sha256').update(parsed.bin.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength)).digest('hex').slice(0, 16);
+      const bytes = parsed.bin.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength);
+      const width = bytes.readUInt32BE(16), height = bytes.readUInt32BE(20);
+      if (width > (i === 0 ? 512 : 256) || height > 256) throw Error(`${row.short}: texture dimensions exceeded`);
+      return { width, height, hash: createHash('sha256').update(bytes).digest('hex').slice(0, 16) };
     })));
+    console.log(`${dimensions.map(v => v.toFixed(3)).join(' x ')} (catalog ${row.w} x ${row.d} x ${row.h}), floor at ${box.min[1].toFixed(3)}`);
   }
 }
