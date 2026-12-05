@@ -70,7 +70,7 @@ function leaf(material, x, y, z, rx, ry, rz) {
   const v = [[x, y - ry, z], [x - rx, y, z], [x, y, z + rz], [x + rx, y, z], [x, y, z - rz], [x, y + ry, z]];
   for (let i = 0; i < 4; i++) {
     const a = 1 + i, b = 1 + (i + 1) % 4;
-    face(material, [v[0], v[a], v[b]]); face(material, [v[5], v[b], v[a]]);
+    face(material, [v[0], v[b], v[a]]); face(material, [v[5], v[a], v[b]]);
   }
 }
 
