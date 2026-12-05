@@ -1,5 +1,4 @@
 import { box, roundedBox, cylinder, decal, transform, allParts } from '../../kit.mjs';
-import { PALETTE as P } from '../../style.mjs';
 import { bundleTextures } from './_bundle-bld245-art.mjs';
 
 const rgba = (c) => [...c.map((v) => v / 255), 1];
@@ -75,7 +74,7 @@ function sideGlassDoor(M, row, f) {
   for (const zz of [z - 0.90, z + 0.90]) box(M.trim, outside + 0.012, 1.054, zz, 0.024, 1.86, 0.06);
   for (const yy of [0.154, 1.954]) box(M.trim, outside + 0.012, yy, z, 0.024, 0.06, 1.86);
   box(M.doorTrim, outside + 0.012, 0.96, z - 0.62, 0.024, 0.27, 0.035);
-  box(M.step, (outside + f.left + 0.12) / 2, 0.062, z, f.left + 0.12 - outside, 0.124, 1.96);
+  box(M.step, (outside + f.left + 0.12) / 2, 0.065, z, f.left + 0.12 - outside, 0.130, 1.96);
 }
 
 function atlasLabel(material, cx, cy, cz, w, h, facing, index, { columns, rows, width, height }) {
@@ -142,10 +141,12 @@ function makeDoor(M, row, front) {
   }
 
   const plateZ = doorZ + 0.12;
+  for (const dx of [-0.23, 0.23]) box(M.metal, x + dx, 1.87, plateZ - 0.012, 0.025, 0.16, 0.04);
   box(M.signBoard, x, 1.98, plateZ, 0.62, 0.27, 0.055);
   atlasLabel(M.plateInk, x, 1.98, plateZ + 0.032, 0.56, 0.23, '+z', styles[row.short.endsWith('141-v1') ? 'ice' : row.short.endsWith('142-v1') ? 'water' : row.short.endsWith('143-v1') ? 'net' : 'shell'].sign,
     { columns: 2, rows: 2, width: 256, height: 128 });
   // Warm wall lamp beside the frame.
+  box(M.dark, x + 0.55, 1.59, doorZ + 0.01, 0.19, 0.055, 0.07);
   box(M.dark, x + 0.63, 1.59, doorZ + 0.01, 0.17, 0.22, 0.10);
   roundedBox(M.lamp, x + 0.63, 1.57, doorZ + 0.075, 0.11, 0.15, 0.045, 0.018, { seg: 1, res: 5 });
   for (const dy of [-0.065, 0.065]) box(M.metal, x + 0.63, 1.57 + dy, doorZ + 0.103, 0.15, 0.018, 0.018);
@@ -159,42 +160,46 @@ function airConditioner(M, bodyHalf, back) {
   cylinder(M.dark, x, 1.43, z + 0.285, 0.145, 0.022, { axis: 'z', seg: 12, res: 4 });
   cylinder(M.machine, x, 1.43, z + 0.30, 0.09, 0.018, { axis: 'z', seg: 10, res: 4 });
   for (let i = 0; i < 5; i++) box(M.trim, x + 0.24, 1.31 + i * 0.052, z + 0.29, 0.15, 0.018, 0.016);
-  for (const side of [-1, 1]) box(M.metal, x + side * 0.24, 1.18, z + 0.12, 0.18, 0.035, 0.22);
+  for (const side of [-1, 1]) box(M.metal, x + side * 0.24, 1.215, z + 0.12, 0.18, 0.04, 0.27);
   box(M.pipe, x + 0.36, 1.06, z + 0.10, 0.035, 0.22, 0.035);
+  // A low, broad extractor on the wall keeps ventilation below the catalog roof height.
+  box(M.machine, x, 2.42, back + 0.24, 0.56, 0.28, 0.12);
+  for (let i = 0; i < 4; i++) box(M.trim, x, 2.325 + i * 0.062, back + 0.311, 0.46, 0.025, 0.018);
 }
 
-function interiorLife(M, bodyHalf, front, back) {
+function interiorLife(M, f) {
+  const bodyHalf = f.right, { front, back } = f;
   // Narrow service aisle, waste sorting, a waiting bench and a hardy potted plant.
   box(M.floorAccent, 0.08, 0.126, 0.45, Math.min(1.55, bodyHalf * 0.63), 0.012, 1.10);
   for (let i = 0; i < 3; i++) {
     const x = bodyHalf - 1.18 + i * 0.31;
-    box(i === 1 ? M.blue : M.machine, x, 0.31, front - 0.44, 0.26, 0.50, 0.30);
-    box(M.dark, x, 0.57, front - 0.44, 0.28, 0.045, 0.32);
-    box(M.trim, x, 0.34, front - 0.602, 0.12, 0.12, 0.02);
-    box(M.doorTrim, x, 0.18, front - 0.60, 0.18, 0.018, 0.014);
+    box(i === 1 ? M.blue : M.machine, x, 0.37, front - 0.44, 0.26, 0.50, 0.30);
+    box(M.dark, x, 0.63, front - 0.44, 0.28, 0.045, 0.32);
+    box(M.trim, x, 0.40, front - 0.602, 0.12, 0.12, 0.02);
+    box(M.doorTrim, x, 0.24, front - 0.60, 0.18, 0.018, 0.014);
   }
-  const bx = Math.max(-0.55, bodyHalf - 2.05), bz = front - 0.74;
+  const bx = Math.max(-0.55, bodyHalf - 2.05), bz = front - 0.24;
   for (const side of [-1, 1]) {
-    box(M.dark, bx + side * 0.40, 0.21, bz, 0.07, 0.40, 0.30);
-    box(M.dark, bx + side * 0.40, 0.53, bz - 0.12, 0.045, 0.42, 0.045);
+    box(M.dark, bx + side * 0.40, 0.32, bz, 0.07, 0.40, 0.30);
+    box(M.dark, bx + side * 0.40, 0.64, bz - 0.12, 0.045, 0.42, 0.045);
   }
-  for (let i = 0; i < 3; i++) box(M.wood, bx, 0.42, bz - 0.10 + i * 0.10, 0.94, 0.055, 0.075);
-  box(M.wood, bx, 0.62, bz - 0.13, 0.94, 0.065, 0.035);
+  for (let i = 0; i < 3; i++) box(M.wood, bx, 0.53, bz - 0.10 + i * 0.10, 0.94, 0.055, 0.075);
+  box(M.wood, bx, 0.73, bz - 0.13, 0.94, 0.065, 0.035);
 
-  const px = bodyHalf - 0.55, pz = front - 0.55;
-  cylinder(M.pot, px, 0.16, pz, 0.14, 0.28, { seg: 8, res: 4 });
-  cylinder(M.doorTrim, px, 0.305, pz, 0.15, 0.035, { seg: 8, res: 4 });
-  box(M.wood, px, 0.51, pz, 0.035, 0.40, 0.035);
+  const px = bodyHalf - 0.55, pz = front - 0.95;
+  cylinder(M.pot, px, 0.26, pz, 0.14, 0.28, { seg: 8, res: 4 });
+  cylinder(M.doorTrim, px, 0.405, pz, 0.15, 0.035, { seg: 8, res: 4 });
+  box(M.wood, px, 0.70, pz, 0.035, 0.65, 0.035);
   for (const [dx, dy, dz, rot] of [[-0.10, 0.58, 0.0, -22], [0.10, 0.66, 0.02, 28], [-0.08, 0.78, -0.02, 18], [0.09, 0.86, 0.0, -26]]) {
-    const leaf = roundedBox(M.leaf, px + dx, dy, pz + dz, 0.19, 0.14, 0.08, 0.025, { seg: 1, res: 0.12 });
-    transform(leaf, { rotZ: rot, about: [px + dx, dy, pz + dz] });
+    const leaf = roundedBox(M.leaf, px + dx, dy + 0.10, pz + dz, 0.19, 0.14, 0.08, 0.025, { seg: 1, res: 0.12 });
+    transform(leaf, { rotZ: rot, about: [px + dx, dy + 0.10, pz + dz] });
   }
 
   // Downpipes run along the two inside wall corners and finish at the floor drain.
-  for (const side of [-1, 1]) {
-    const x = side * (bodyHalf - 0.13), z = back + 0.38;
-    cylinder(M.pipe, x, 1.44, z, 0.032, 2.72, { seg: 8, res: 4 });
-    for (const y of [0.45, 1.48, 2.46]) box(M.metal, x, y, back + 0.205, 0.08, 0.035, 0.055);
+  for (const x of [f.left + 0.13, f.right - 0.13]) {
+    const z = back + 0.215;
+    cylinder(M.pipe, x, 1.44, z, 0.032, 2.64, { seg: 8, res: 4 });
+    for (const y of [0.45, 1.48, 2.46]) box(M.metal, x, y, back + 0.205, 0.08, 0.035, 0.10);
     cylinder(M.pipe, x, 0.15, z + 0.14, 0.032, 0.28, { axis: 'z', seg: 8, res: 4 });
   }
   airConditioner(M, bodyHalf, back);
@@ -212,32 +217,32 @@ function cone(M, x, y, z, radius, height, material, segments = 12) {
   }
   for (let i = 0; i < segments; i++) {
     const k = i * 2;
-    indices.push(k, k + 2, k + 3, k, k + 3, k + 1);
+    indices.push(k, k + 3, k + 2, k, k + 1, k + 3);
   }
   const part = { material, positions, normals, uvs, indices,
     box: { min: [x - radius, y, z - radius], max: [x + radius, y + height, z + radius] } };
   allParts().push(part);
 }
 
-function icePlant(M, row, front) {
-  const sx = -2.20, sz = 0.80;
-  cylinder(M.ice, sx, 1.18, sz, 0.46, 1.76, { seg: 12, res: 0.16 });
-  cylinder(M.trim, sx, 0.35, sz, 0.49, 0.09, { seg: 12, res: 0.08 });
-  for (const y of [0.52, 1.27, 1.86]) cylinder(M.metal, sx, y, sz, 0.475, 0.045, { seg: 12, res: 0.06 });
-  cone(M, sx, 2.06, sz, 0.48, 0.36, M.roof, 12);
-  cylinder(M.metal, sx, 2.44, sz, 0.055, 0.09, { seg: 8, res: 0.04 });
-  // Insulated ice chute and loading hopper, separate from the silo as in the source.
-  box(M.machine, -1.20, 1.31, 1.23, 0.76, 0.48, 0.58);
-  box(M.roofEdge, -1.20, 1.57, 1.23, 0.83, 0.055, 0.63);
-  box(M.ice, -1.20, 1.84, 1.23, 0.65, 0.47, 0.52);
-  box(M.trim, -1.20, 2.09, 1.23, 0.76, 0.045, 0.60);
-  for (let i = 0; i < 4; i++) box(M.metal, -1.47 + i * 0.18, 1.85, 1.505, 0.025, 0.34, 0.025);
-  box(M.doorTrim, -1.20, 0.30, 1.23, 0.38, 0.18, 0.04);
+function icePlant(M, f) {
+  const sx = f.x - 2.3808, sz = 0.02;
+  cylinder(M.floor, sx, 0.093, sz, 0.8215, 0.186, { seg: 12, res: 4 });
+  cylinder(M.cream, sx, 1.271, sz, 0.6975, 2.17, { seg: 12, res: 0.30 });
+  for (const y of [0.6975, 1.705]) cylinder(M.roof, sx, y, sz, 0.7254, 0.062, { seg: 12, res: 4 });
+  cone(M, sx, 2.356, sz, 0.6975, 0.651, M.roof, 12);
+  // The low, wide roller machine remains separate from the original full-height silo.
+  const mx = f.x - 1.1408;
+  for (const dx of [-0.558, 0.558]) box(M.machine, mx + dx, 0.568, sz, 0.1395, 0.896, 0.992);
+  box(M.machine, mx, 1.10, sz, 1.395, 0.186, 0.992);
+  box(M.roofEdge, mx, 1.1935, sz, 1.395, 0.062, 0.961);
+  for (let i = 0; i < 6; i++) box(M.trim, mx - 0.57735 + i * 0.19995, 1.23225, sz, 0.155, 0.0465, 0.93);
+  box(M.wood, mx, 0.39125, sz, 0.465, 0.5425, 0.5425);
+  box(M.machine, mx + 0.32, 0.64, sz + 0.47, 0.30, 0.35, 0.22);
   // Clear ice blocks stacked in a shallow insulated crate.
   for (let i = 0; i < 4; i++) box(M.ice, -0.88 + (i % 2) * 0.20, 0.24 + Math.floor(i / 2) * 0.17, 1.70, 0.16, 0.14, 0.16);
   box(M.wood, -0.78, 0.10, 1.70, 0.56, 0.18, 0.54);
   for (const x of [-1.04, -0.52]) box(M.roofEdge, x, 0.20, 1.70, 0.035, 0.20, 0.56);
-  cylinder(M.blue, -1.18, 0.60, 1.83, 0.17, 0.045, { axis: 'z', seg: 10, res: 4 });
+  cylinder(M.blue, mx + 0.32, 0.64, sz + 0.595, 0.13, 0.03, { axis: 'z', seg: 10, res: 4 });
 }
 
 function waterStation(M) {
@@ -265,7 +270,17 @@ function waterStation(M) {
   for (const y of [0.54, 0.95]) cylinder(M.trim, 0.12, y, 1.86, 0.035, 0.40, { axis: 'y', seg: 8, res: 4 });
 }
 
-function netWorkshop(M) {
+function netWorkshop(M, f) {
+  // Original computer-controlled repair bench, in the glazed end bay.
+  const deskX = f.x - 3.2736, deskZ = 0.00125;
+  box(M.roof, deskX, 0.062, deskZ, 2.325, 0.124, 1.86);
+  box(M.insidePlaster, deskX, 1.054, deskZ - 0.93, 2.325, 1.86, 0.124);
+  box(M.trim, deskX, 1.18575, deskZ, 1.395, 0.1395, 1.054);
+  for (const dx of [-0.558, 0.558]) box(M.machine, deskX + dx, 0.62, deskZ, 0.1085, 1.00, 0.837);
+  box(M.machine, deskX, 1.61975, deskZ - 0.279, 1.1625, 0.6975, 0.124);
+  box(M.glass, deskX, 1.581, deskZ - 0.204, 0.93, 0.465, 0.018);
+  box(M.dark, deskX, 1.269, deskZ - 0.279, 0.10, 0.04, 0.10);
+  box(M.doorTrim, deskX, 1.273, deskZ + 0.20, 0.62, 0.035, 0.17);
   const x = -1.34, z = 1.35;
   box(M.wood, x, 0.95, z, 1.70, 0.10, 0.12);
   box(M.wood, x, 1.54, z, 1.70, 0.10, 0.12);
@@ -366,7 +381,7 @@ export async function makeMarine(row, kind) {
   add('plateInk', [255, 255, 255], { texture: 1 });
   add('step', [193, 180, 150]);
 
-  const f = form(row, kind), { front, back } = f, bodyHalf = f.right;
+  const f = form(row, kind), { front, back } = f;
   // The facade and reviewed side cut-aways remain open; the original 18 cm masonry thickness is retained.
   box(M.floor, f.x, 0.06, f.z, f.w, 0.12, f.depth);
   // Assign the existing wall's inner face a warmer plaster material, without adding an overlay.
@@ -385,16 +400,17 @@ export async function makeMarine(row, kind) {
   }
   addSign(M, kind);
   makeDoor(M, row, front);
-  interiorLife(M, bodyHalf, front, back);
+  interiorLife(M, f);
 
-  if (kind === 'ice') icePlant(M, row, front);
+  if (kind === 'ice') icePlant(M, f);
   if (kind === 'water') waterStation(M);
-  if (kind === 'net') netWorkshop(M);
+  if (kind === 'net') netWorkshop(M, f);
   if (kind === 'net') sideGlassDoor(M, row, f);
   if (kind === 'shell') shellPlant(M, f);
   sideRungs(M, f, kind);
 
   // Low interior ceiling light and a drain grate complete the open working room.
+  for (const x of [0.15, 0.65]) box(M.metal, x, 2.86, -0.78, 0.025, 0.15, 0.025);
   box(M.dark, 0.40, 2.76, -0.78, 0.72, 0.06, 0.20);
   box(M.lamp, 0.40, 2.72, -0.78, 0.54, 0.025, 0.12);
   for (let i = 0; i < 4; i++) box(M.metal, 2.45 + i * 0.055, 0.135, front - 0.88, 0.018, 0.014, 0.42);
