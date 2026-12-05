@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-tower-002-v1": {
+  "file": "ew3d-bld-res-urban-tower-002-v1.glb",
+  "refines": "0f79e0f04ee1fa6cf02e5bab08b8b204dd13bc9b4dc5bd647f4a9302c0cbc315",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/20-tower/ew3d-bld-res-urban-tower-002-v1.glb"
+ }
+}

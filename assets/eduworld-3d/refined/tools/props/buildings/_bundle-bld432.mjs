@@ -18,6 +18,20 @@ function atlas(m, rect, x, y, z, w, h, facing = '+z') {
   return p;
 }
 
+function wallBox(m, x, y, z, w, h, d) {
+  const p = box(m, x, y, z, w, h, d), map = new Map(), positions = [], normals = [], uvs = [];
+  // The back touches a solid wall, so it cannot contribute visible geometry.
+  for (let i = 0; i < p.positions.length / 3; i++) if (p.normals[i * 3 + 2] > -.5) {
+    map.set(i, positions.length / 3);
+    positions.push(...p.positions.slice(i * 3, i * 3 + 3));
+    normals.push(...p.normals.slice(i * 3, i * 3 + 3));
+    uvs.push(...p.uvs.slice(i * 2, i * 2 + 2));
+  }
+  p.indices = p.indices.filter(i => map.has(i)).map(i => map.get(i));
+  Object.assign(p, { positions, normals, uvs });
+  return p;
+}
+
 function foliage(m, x, y, z, w, h, d) {
   const v = [[0, h / 2, 0], [0, -h / 2, 0], [-w / 2, 0, 0], [0, 0, d / 2], [w / 2, 0, 0], [0, 0, -d / 2]];
   const positions = [], normals = [], uvs = [], indices = [];
@@ -97,7 +111,7 @@ function window(M, x, y, z, angle, w, scene = 0) {
   local(x, y, z, angle, () => {
     const h = .77, edge = .055;
     // Opaque glazing permits one cheap solid reveal behind the intact pane.
-    box(M.trim, 0, 0, .040, w + 2 * edge, h + 2 * edge, .08);
+    wallBox(M.trim, 0, 0, .040, w + 2 * edge, h + 2 * edge, .08);
     decal(M.glass, 0, 0, .086, w, h, '+z');
     for (const s of [-1, 1]) decal(M.linen, s * (w / 2 - .018), .012, .091, .025, h - .03, '+z');
     if (scene === 1) {
@@ -109,7 +123,7 @@ function window(M, x, y, z, angle, w, scene = 0) {
     }
     decal(M.trim, 0, 0, .101, .025, h, '+z');
     decal(M.trim, 0, -.0475, .105, w, .025, '+z');
-    box(M.trim, 0, -h / 2 - .045, .065, w + .16, .055, .17);
+    wallBox(M.trim, 0, -h / 2 - .045, .065, w + .16, .055, .17);
   });
 }
 
@@ -175,15 +189,16 @@ function entrance(M, row, f, kind) {
 function planter(M, x, y, z, w = .66, d = .25) {
   box(M.pot, x, y + .075, z, w, .15, d);
   decal(M.soil, x, y + .152, z, w - .05, d - .05, 'up');
-  for (let i = 0; i < 3; i++) {
-    const xx = x - w * .29 + i * w * .29;
+  const count = w < .35 ? 2 : 3;
+  for (let i = 0; i < count; i++) {
+    const xx = x - w * .29 + i * w * .58 / (count - 1);
     foliage(i % 2 ? M.leafLight : M.leaf, xx, y + .24, z, w * .36, .21, d * .90);
     if (i !== 1) foliage(M.flower, xx, y + .35, z + .02, .055, .05, .05);
   }
 }
 
 function rail(M, x, y, z, w, axis = 'x', height = .45) {
-  const post = .025, count = Math.max(2, Math.ceil(w / 1.25));
+  const post = .025, count = axis === 'z' ? 2 : Math.max(2, Math.ceil(w / 1.25));
   for (let i = 0; i <= count; i++) {
     const q = -w / 2 + i * w / count;
     box(M.iron, x + (axis === 'x' ? q : 0), y + height / 2, z + (axis === 'z' ? q : 0), post, height, post);
@@ -203,7 +218,7 @@ function terraceDetails(M, f, kind, row) {
       for (const s of [-1, 1]) {
         const x = b.x + s * (b.w / 2 + .06);
         rail(M, x, b.roofY, b.z, b.d - .20, 'z');
-        planter(M, b.x + s * (b.w / 2 - .19), b.roofY, b.front - .38, .26, .40);
+        if (s === (i % 2 ? -1 : 1)) planter(M, b.x + s * (b.w / 2 - .19), b.roofY, b.front - .38, .26, .40);
       }
     } else if (kind === 3 && i < 3) {
       const exposedX = b.x - .81;
@@ -215,7 +230,8 @@ function terraceDetails(M, f, kind, row) {
       box(M.garden, b.x, b.roofY + .138, gardenZ, b.w - .48, .016, next ? .49 : .35);
       for (const s of [-1, 1]) {
         const x = b.x + s * (b.w / 2 - .34);
-        box(M.trim, x, b.roofY + .215, gardenZ + .12, .13, .43, .13);
+        const postH = next ? .43 : row.h - .07 - b.roofY;
+        box(M.trim, x, b.roofY + postH / 2, gardenZ + .12, .13, postH, .13);
         foliage(M.leaf, x, b.roofY + .23, gardenZ, .24, .17, .25);
       }
       // Top garden gateposts preserve the original's 10.58 m landmark height.
@@ -239,12 +255,11 @@ function aircon(M, x, y, z, angle) {
   local(x, y, z, angle, () => {
     for (const s of [-1, 1]) {
       box(M.iron, s * .20, -.145, .080, .025, .025, .16);
-      box(M.iron, s * .20, -.095, .015, .025, .13, .03);
     }
     roundedBox(M.trim, 0, 0, .095, .59, .27, .15, .010, soft);
     tube(M.soil, -.115, 0, .176, .092, .008, 'z', 10);
-    for (let i = -2; i <= 2; i++) box(M.steel, -.115, i * .030, .185, .16, .010, .008);
-    for (let i = 0; i < 3; i++) box(M.pipe, .18, -.07 + i * .065, .176, .10, .014, .008);
+    for (let i = -2; i <= 2; i++) decal(M.steel, -.115, i * .030, .188, .16, .010, '+z');
+    for (let i = 0; i < 3; i++) decal(M.pipe, .18, -.07 + i * .065, .177, .10, .014, '+z');
     box(M.pipe, .32, -.12, .025, .025, .26, .05);
   });
 }
@@ -257,7 +272,7 @@ function services(M, f, kind) {
     tube(M.pipe, x, b.base + b.h / 2, z, .026, b.h);
     tube(M.pipe, x, b.top + .06, b.back - .10, .026, .18, 'z');
     for (const y of [b.base + .19, b.top - .17]) box(M.steel, x, y, b.back - .035, .075, .025, .09);
-    aircon(M, b.x + (kind === 3 && i === 0 ? -1 : 1) * b.w / 2, b.base + .29, b.z - .22, kind === 3 && i === 0 ? -90 : 90);
+    if (i === 0 || i === f.blocks.length - 1) aircon(M, b.x + (kind === 3 && i === 0 ? -1 : 1) * b.w / 2, b.base + .29, b.z - .22, kind === 3 && i === 0 ? -90 : 90);
   }
 }
 

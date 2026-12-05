@@ -103,8 +103,8 @@ function window(M, x, y, z, angle, width, height, scene) {
     const variant = scene % 9 === 0 ? 2 : scene % 7 === 0 ? 3 : scene % 3 ? 1 : 0;
     atlas(M.windows, [variant % 2 * 128, Math.floor(variant / 2) * 128, 128, 128], 0, 0, .091, width - .13, height - .13);
     const w = width / 2 + .045, bottom = -height / 2 - .04, top = bottom + .07;
-    face(M.trim, [[-w, top, .19], [w, top, .19], [w, top, 0], [-w, top, 0]], [0, 1, 0]);
-    face(M.trim, [[-w, bottom, .19], [w, bottom, .19], [w, top, .19], [-w, top, .19]], [0, 0, 1]);
+    face(M.trim, [[-w, top, .18], [w, top, .18], [w, top, -.01], [-w, top, -.01]], [0, 1, 0]);
+    face(M.trim, [[-w, bottom, .18], [w, bottom, .18], [w, top, .18], [-w, top, .18]], [0, 0, 1]);
   });
 }
 

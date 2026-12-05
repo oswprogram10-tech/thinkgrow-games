@@ -173,19 +173,6 @@ function utilities(M, f, row) {
     box(M.iron, bx, .425, bz, .29, .035, .23);
     atlas(M.art, bx, .25, bz - .108, .19, .12, [i ? 86 : 0, 196, 82, 56], '-z');
   }
-  if (f.kind !== 3) {
-    const tx = f.cx + f.bw * .25, tz = f.cz - .35, floor = f.wallTop + .13;
-    box(M.iron, tx, floor + .03, tz, .46, .06, .46);
-    tube(M.utility, tx, floor + .23, tz, .205, .34, 'y', 10);
-    for (const y of [floor + .09, floor + .37]) tube(M.pipe, tx, y, tz, .213, .028, 'y', 10);
-    tube(M.utility, tx, floor + .415, tz, .22, .05, 'y', 10);
-    box(M.pipe, tx + .25, floor + .18, tz, .09, .035, .035);
-    box(M.pipe, tx + .285, floor + .10, tz, .035, .19, .035);
-  } else {
-    const vz = -1.85, base = 4.48 + (vz + 2.235) / 1.95 * 1.05;
-    tube(M.iron, .65, base + .07, vz, .055, .16);
-    tube(M.utility, .65, base + .16, vz, .08, .035);
-  }
   // A pair of electrical boxes and tidy conduits reads on the unadorned rear.
   box(M.utility, f.cx - .76, 1.86, back - .035, .22, .27, .07);
   box(M.pipe, f.cx - .76, 1.34, back - .026, .025, .78, .035);
