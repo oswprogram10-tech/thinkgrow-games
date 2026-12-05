@@ -99,13 +99,14 @@ function veranda(M, f, row, kind) {
   gable(M, z, w, 1.06, 2.08, 2.43, 2.4983);
 
   // Original upright wall sign and its cream lotus/gold centre remain behind the veranda roof.
+  for (const x of [-.65, .65]) box(M.dark, x, 2.075, f.front + .03, .065, .065, .06);
   roundedBox(M.door, 0, 2.075, f.front + .1, 1.8, .75, .09, .018, soft);
   for (const s of [-1, 0, 1]) {
-    const p = roundedBox(M.trim, s * .11, 2.08, f.front + .164, .15, .31, .025, .035, soft);
-    transform(p, { rotZ: -s * 28, about: [s * .11, 2.08, f.front + .164] });
+    const p = roundedBox(M.trim, s * .11, 2.08, f.front + .1575, .15, .31, .025, .035, soft);
+    transform(p, { rotZ: -s * 28, about: [s * .11, 2.08, f.front + .1575] });
   }
-  cylinder(M.brass, 0, 2.07, f.front + .225, .069, .035, { axis: 'z', seg: 10, res: 8 });
-  box(M.leaf, 0, 1.83, f.front + .175, .027, .21, .025);
+  cylinder(M.brass, 0, 2.07, f.front + .1875, .069, .035, { axis: 'z', seg: 10, res: 8 });
+  box(M.leaf, 0, 1.83, f.front + .1575, .027, .21, .025);
 
   // A readable name on the attached front fascia; the slate canopy keeps its original profile.
   const signZ = f.front + 1.003;
@@ -159,7 +160,7 @@ function window(M, x, y, z, w, h, angle, kind, detailed = false) {
     }
     windowContents(M, w, h, kind, detailed);
     box(M.trim, 0, 0, .119, .035, h - .13, .024);
-    box(M.trim, 0, -.0475, .119, w - .13, .035, .024);
+    box(M.trim, 0, -.0475, .122, w - .13, .035, .024);
     box(M.trim, 0, -h / 2 - .005, .09, w + .09, .07, .19);
   });
 }
@@ -175,7 +176,7 @@ function entrance(M, f, row, kind) {
   }
   box(M.trim, x, 1.66, (f.front + z) / 2, .88, .08, z - f.front);
   box(M.door, x, .88, z - .03, .72, 1.4, .06);
-  for (const s of [-1, 0, 1]) box(M.brass, x + s * .225, .88, z + .008, .018, 1.2, .012);
+  for (const s of [-1, 0, 1]) box(M.brass, x + s * .225, .88, z + .005, .018, 1.2, .012);
   box(M.brass, x + .25, .88, z + .027, .03, .2, .026);
   for (const yy of [.8, .96]) box(M.brass, x + .25, yy, z + .009, .03, .025, .04);
   const edge = row.d / 2;
@@ -197,8 +198,9 @@ function rearDoor(M, f) {
     box(M.door, 0, .9, .055, .63, 1.44, .06);
     for (const s of [-1, 1]) box(M.trim, s * .36, .94, .03, .07, 1.52, .075);
     box(M.trim, 0, 1.665, .03, .79, .07, .075);
-    for (const s of [-1, 0, 1]) box(M.brass, s * .2, .91, .093, .016, 1.23, .012);
+    for (const s of [-1, 0, 1]) box(M.brass, s * .2, .91, .09, .016, 1.23, .012);
     box(M.brass, .21, .92, .116, .028, .18, .03);
+    for (const y of [.85, .99]) box(M.brass, .21, y, .095, .028, .024, .04);
     box(M.stone, 0, .04, .12, .87, .08, .24);
     box(M.trim, 0, .125, .075, .75, .09, .15);
     atlas(M.labels, [0, 96, 256, 32], 0, 1.87, .009, .6, .13);
@@ -225,7 +227,7 @@ function bench(M, x, z, width = 1.08, floor = .18) {
     box(M.dark, x + s * width * .36, floor + .55, z - .12, .035, .4, .035);
   }
   for (let i = 0; i < 3; i++) box(M.wood, x, floor + .405, z - .1 + i * .095, width, .05, .08);
-  for (const y of [.59, .7]) box(M.wood, x, floor + y, z - .12, width, .075, .035);
+  for (const y of [.59, .7]) box(M.wood, x, floor + y, z - .095, width, .075, .035);
 }
 
 function streetDetails(M, f, kind) {
@@ -249,9 +251,9 @@ function streetDetails(M, f, kind) {
     // Low tea table and cushions make the meditation veranda different from the spa.
     for (const s of [-1, 1]) box(M.post, x + s * .27, .33, z, .045, .3, .28);
     box(M.wood, x, .5, z, .76, .045, .36);
-    cylinder(M.cream, x + .1, .57, z, .075, .09, { seg: 8, res: 8 });
-    cylinder(M.brass, x - .14, .57, z, .09, .09, { seg: 10, res: 8 });
-    cylinder(M.dark, x - .14, .619, z, .064, .006, { seg: 10, res: 8 });
+    cylinder(M.cream, x + .1, .565, z, .075, .09, { seg: 8, res: 8 });
+    cylinder(M.brass, x - .14, .565, z, .09, .09, { seg: 10, res: 8 });
+    cylinder(M.dark, x - .14, .612, z, .064, .006, { seg: 10, res: 8 });
     roundedBox(M.lilac, x, .27, z + .34, .47, .18, .3, .04, soft);
   }
   // A small programme board sits on the wall, rather than in the doorway.
@@ -286,10 +288,10 @@ function utilities(M, f, kind) {
       box(M.dark, s * .25, -.16, .018, .035, .2, .036);
     }
     roundedBox(M.trim, 0, 0, .085, .69, .44, .17, .022, soft);
-    cylinder(M.dark, -.12, 0, .18, .145, .018, { axis: 'z', seg: 12, res: 8 });
-    cylinder(M.steel, -.12, 0, .195, .05, .01, { axis: 'z', seg: 8, res: 8 });
+    cylinder(M.dark, -.12, 0, .178, .145, .018, { axis: 'z', seg: 12, res: 8 });
+    cylinder(M.steel, -.12, 0, .19, .05, .01, { axis: 'z', seg: 8, res: 8 });
     for (let i = -2; i <= 2; i++) box(M.steel, -.12, i * .047, .201, .235, .012, .012);
-    for (let i = 0; i < 5; i++) box(M.pipe, .21, -.13 + i * .065, .178, .13, .014, .012);
+    for (let i = 0; i < 5; i++) box(M.pipe, .21, -.13 + i * .065, .175, .13, .014, .012);
     box(M.trim, .38, -.31, .02, .04, .42, .04);
   });
   box(M.roof, 0, f.eave - .055, f.back - .19, f.bw + .25, .07, .08);
