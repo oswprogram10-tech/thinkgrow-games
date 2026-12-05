@@ -5,11 +5,65 @@ import { bundleTextures } from './_bundle-bld245-art.mjs';
 const rgba = (c) => [...c.map((v) => v / 255), 1];
 
 const styles = {
-  ice: { wall: [211, 173, 101], door: [24, 78, 82], machine: [49, 122, 132], accent: [76, 167, 174], sign: 0 },
-  water: { wall: [216, 180, 105], door: [25, 67, 86], machine: [37, 113, 137], accent: [98, 180, 190], sign: 1 },
-  net: { wall: [203, 164, 99], door: [85, 48, 37], machine: [151, 96, 52], accent: [52, 132, 150], sign: 2 },
-  shell: { wall: [211, 174, 103], door: [22, 76, 70], machine: [37, 125, 126], accent: [83, 179, 169], sign: 3 },
+  ice: { wall: [238, 228, 200], door: [24, 78, 82], machine: [49, 122, 132], accent: [76, 167, 174], sign: 0 },
+  water: { wall: [238, 228, 200], door: [25, 67, 86], machine: [37, 113, 137], accent: [98, 180, 190], sign: 1 },
+  net: { wall: [238, 228, 200], door: [85, 48, 37], machine: [151, 96, 52], accent: [52, 132, 150], sign: 2 },
+  shell: { wall: [238, 228, 200], door: [22, 76, 70], machine: [37, 125, 126], accent: [83, 179, 169], sign: 3 },
 };
+
+function form(row, kind) {
+  // The catalog envelope includes the side equipment, not just the masonry room.
+  // These plans are measured from the source meshes; the entrance locates the room within that envelope.
+  const w = kind === 'net' ? 8.8 : 6.4, x = row.entrance.x + w * 0.34;
+  const back = -row.d / 2 + 0.225, front = row.entrance.z - 0.59;
+  return { w, x, left: x - w / 2, right: x + w / 2, back, front, z: (back + front) / 2,
+    depth: front - back, roofFront: kind === 'net' ? -0.223 : -0.233 };
+}
+
+function sideWalls(M, f, kind) {
+  const wall = (x, start, end, low = 0.12, high = 2.92) => {
+    if (end > start) box(M.wall, x, (low + high) / 2, (start + end) / 2, 0.18, high - low, end - start);
+  };
+  wall(f.right - 0.09, f.back, f.front);
+  const x = f.left + 0.09;
+  // The right-hand end in the rear view is the -x end. Keep the reviewed side bays open.
+  if (kind === 'ice') wall(x, f.back, -0.86);
+  if (kind === 'water') {
+    wall(x, f.back, -0.59);
+    wall(x, 1.04, f.front);
+    wall(x, -0.59, 1.04, 2.04);
+  }
+  if (kind === 'net') {
+    wall(x, f.back, -1.01);
+    wall(x, 1.01, f.front);
+    wall(x, -1.01, 1.01, 2.08);
+  }
+  if (kind === 'shell') wall(x, 1.20, f.front);
+}
+
+function sideRungs(M, f, kind) {
+  if (kind !== 'water' && kind !== 'shell') return;
+  const left = kind === 'water' ? f.left - 0.4208 : f.x + 0.9424;
+  const right = left + 2.015, back = kind === 'water' ? -0.445 : -0.104, front = back + 1.395;
+  const postX = kind === 'water' ? f.x - 2.3808 : f.x + 2.1824;
+  box(M.machine, postX, 0.99, kind === 'water' ? 0.02 : 0.361, 0.186, 1.74, 0.186);
+  for (const y of [0.6975, 1.1625, 1.6275]) {
+    cylinder(M.trim, (left + right) / 2, y, back, 0.06975, right - left, { axis: 'x', seg: 8, res: 4 });
+    cylinder(M.trim, right, y, (back + front) / 2, 0.06975, front - back, { axis: 'z', seg: 8, res: 4 });
+    box(M.metal, postX, y, back + 0.08, 0.26, 0.055, 0.18);
+  }
+  for (const z of [back, front - 0.12]) box(M.metal, right, 0.99, z, 0.055, 1.74, 0.055);
+}
+
+function sideGlassDoor(M, row, f) {
+  // A complete opaque mint pane, with its original broad proportions, remains visible from the side.
+  const outside = -row.w / 2, x = outside + 0.044, z = 0.00125;
+  box(M.glass, x, 1.054, z, 0.012, 1.74, 1.74);
+  for (const zz of [z - 0.90, z + 0.90]) box(M.trim, outside + 0.012, 1.054, zz, 0.024, 1.86, 0.06);
+  for (const yy of [0.154, 1.954]) box(M.trim, outside + 0.012, yy, z, 0.024, 0.06, 1.86);
+  box(M.doorTrim, outside + 0.012, 0.96, z - 0.62, 0.024, 0.27, 0.035);
+  box(M.step, (outside + f.left + 0.12) / 2, 0.062, z, f.left + 0.12 - outside, 0.124, 1.96);
+}
 
 function atlasLabel(material, cx, cy, cz, w, h, facing, index, { columns, rows, width, height }) {
   const part = decal(material, cx, cy, cz, w, h, facing);
@@ -32,16 +86,15 @@ function addSign(M, kind) {
   transform(sign, { move: [0, 0, 0.006] });
 }
 
-function windowUnit(M, x, y, z, facing) {
+function windowUnit(M, x, y, wallFace, facing) {
   const s = facing === '-z' ? -1 : 1;
   // Glass stays a single clean flat pane; the frame sits a few millimetres toward the viewer.
-  box(M.glass, x, y, z, 0.59, 0.43, 0.012);
-  const front = z + s * 0.036;
-  for (const dx of [-0.35, 0.35]) box(M.trim, x + dx, y, front, 0.055, 0.60, 0.07);
-  for (const dy of [-0.275, 0.275]) box(M.trim, x, y + dy, front, 0.75, 0.055, 0.07);
-  box(M.trim, x, y, front + s * 0.018, 0.035, 0.43, 0.026);
-  box(M.trim, x, y - 0.02, front + s * 0.018, 0.59, 0.032, 0.026);
-  box(M.trim, x, y - 0.335, front + s * 0.025, 0.84, 0.075, 0.16);
+  box(M.glass, x, y, wallFace + s * 0.117, 0.70, 0.60, 0.016);
+  for (const dx of [-0.3825, 0.3825]) box(M.trim, x + dx, y, wallFace + s * 0.08, 0.065, 0.73, 0.16);
+  for (const dy of [-0.3325, 0.3325]) box(M.trim, x, y + dy, wallFace + s * 0.08, 0.83, 0.065, 0.16);
+  box(M.trim, x, y, wallFace + s * 0.165, 0.035, 0.60, 0.024);
+  box(M.trim, x, y - 0.0475, wallFace + s * 0.165, 0.70, 0.035, 0.024);
+  box(M.trim, x, y - 0.370, wallFace + s * 0.1125, 0.92, 0.07, 0.225);
 }
 
 function makeDoor(M, row, front) {
@@ -233,17 +286,21 @@ function netWorkshop(M) {
   box(M.wood, 0.96, 0.10, 1.40, 0.72, 0.16, 0.42);
 }
 
-function shellPlant(M, bodyHalf) {
+function shellPlant(M, f) {
   // Main wash trough, open top with visible water and oyster baskets.
-  const x = -0.56, z = 1.27;
-  box(M.machine, x, 0.43, z, 1.48, 0.70, 1.02);
-  box(M.trim, x, 0.80, z, 1.56, 0.08, 1.10);
-  box(M.water, x, 0.76, z, 1.33, 0.018, 0.88);
-  for (const side of [-1, 1]) box(M.trim, x + side * 0.61, 0.54, z, 0.055, 0.42, 0.94);
+  const x = f.x - 2.3808, z = 0.02;
+  box(M.floor, x, 0.1085, z, 2.914, 0.217, 2.294);
+  box(M.water, x, 0.279, z, 2.635, 0.018, 2.015);
+  for (const side of [-1, 1]) {
+    box(M.trim, x + side * 1.3175, 0.48825, z, 0.186, 0.5425, 2.015);
+    box(M.trim, x, 0.48825, z + side * 1.0075, 2.635, 0.5425, 0.186);
+  }
+  for (const side of [-1, 1]) box(M.machine, x + side * 1.22, 0.56, z, 0.055, 0.79, 0.07);
+  box(M.roof, x, 0.9145, z, 2.79, 0.124, 0.2635);
   for (let i = 0; i < 4; i++) {
-    const xx = x - 0.42 + i * 0.28;
-    box(i % 2 ? M.cream : M.sand, xx, 0.83, z, 0.19, 0.12, 0.48);
-    for (let j = 0; j < 2; j++) box(M.doorTrim, xx, 0.90, z - 0.12 + j * 0.23, 0.14, 0.025, 0.03);
+    const xx = x - 0.84 + i * 0.56;
+    box(M.machine, xx, 0.36, z + 0.40, 0.43, 0.16, 0.55);
+    for (let j = 0; j < 3; j++) box(i % 2 ? M.cream : M.sand, xx - 0.12 + j * 0.12, 0.46, z + 0.40, 0.08, 0.055, 0.30);
   }
   // Return channel, raised filter drum and an exterior-facing handwheel motif inside the open room.
   box(M.pipe, 1.08, 0.55, 1.17, 0.58, 0.12, 0.14);
@@ -255,11 +312,6 @@ function shellPlant(M, bodyHalf) {
   box(M.machine, 2.03, 0.70, 1.00, 0.40, 0.85, 0.42);
   box(M.roofEdge, 2.03, 1.14, 1.00, 0.44, 0.07, 0.46);
   for (let i = 0; i < 4; i++) box(M.metal, 1.88 + i * 0.10, 0.69, 1.22, 0.025, 0.48, 0.025);
-  // A narrow return trough on the right side echoes the original small external tank without leaving the footprint.
-  box(M.sand, bodyHalf - 0.54, 0.26, -0.05, 0.86, 0.46, 0.58);
-  box(M.trim, bodyHalf - 0.54, 0.51, -0.05, 0.94, 0.06, 0.66);
-  box(M.water, bodyHalf - 0.54, 0.53, -0.05, 0.72, 0.015, 0.44);
-  box(M.machine, bodyHalf - 0.54, 0.68, 0.31, 0.50, 0.08, 0.18);
 }
 
 export async function makeMarine(row, kind) {
@@ -268,12 +320,12 @@ export async function makeMarine(row, kind) {
   const materials = [], M = {};
   const add = (key, color, extra = {}) => { M[key] = materials.push({ name: key, color: rgba(color), ...extra }) - 1; };
   add('wall', style.wall);
-  add('insidePlaster', [220, 191, 129]);
-  add('floor', [175, 145, 94]);
+  add('insidePlaster', [244, 232, 208]);
+  add('floor', [188, 177, 149]);
   add('floorAccent', [111, 150, 143]);
   add('roof', [43, 88, 98]);
   add('roofEdge', [31, 66, 75]);
-  add('trim', [244, 222, 168]);
+  add('trim', [246, 238, 216]);
   add('door', style.door);
   add('doorPanel', style.machine.map((v) => Math.max(20, Math.round(v * 0.74))));
   add('doorTrim', [221, 175, 97]);
@@ -282,7 +334,7 @@ export async function makeMarine(row, kind) {
   add('metal', [125, 139, 139]);
   add('dark', [52, 62, 65]);
   add('brass', [196, 143, 58]);
-  add('glass', [100, 181, 184]);
+  add('glass', [88, 159, 142]);
   add('water', [59, 168, 179]);
   add('ice', [165, 220, 219]);
   add('blue', [56, 123, 159]);
@@ -299,25 +351,26 @@ export async function makeMarine(row, kind) {
   add('signBoard', [224, 185, 101]);
   add('signInk', [255, 255, 255], { texture: 0 });
   add('plateInk', [255, 255, 255], { texture: 1 });
-  add('step', [184, 143, 81]);
+  add('step', [193, 180, 150]);
 
-  const front = row.entrance.z - 0.59;
-  const back = -row.d / 2 + 0.225;
-  const bodyW = row.w - 0.18, bodyHalf = bodyW / 2, bodyDepth = front - back, bodyZ = (front + back) / 2;
-  // Shallow industrial room: floor, continuous rear wall, two side returns, and no wall across the open front.
-  box(M.floor, 0, 0.06, bodyZ, bodyW, 0.12, bodyDepth);
-  box(M.wall, 0, 1.52, back + 0.09, bodyW, 2.80, 0.18);
-  for (const side of [-1, 1]) box(M.wall, side * (bodyHalf - 0.09), 1.52, bodyZ, 0.18, 2.80, bodyDepth);
+  const f = form(row, kind), { front, back } = f, bodyHalf = f.right;
+  // The facade and reviewed side cut-aways remain open; the original 18 cm masonry thickness is retained.
+  box(M.floor, f.x, 0.06, f.z, f.w, 0.12, f.depth);
+  box(M.wall, f.x, 1.52, back + 0.09, f.w, 2.80, 0.18);
+  const rearWall = allParts().at(-1);
+  // Warm interior face is on the same wall mesh, rather than a coplanar plaster overlay.
+  rearWall.colors = rearWall.positions.map(() => 1);
+  sideWalls(M, f, kind);
   // The distinctive teal flat roof remains a narrow rear strip, not a new full-depth roof.
-  const roofFront = -0.233, roofBack = -row.d / 2;
-  box(M.roof, 0, row.h - 0.08, (roofBack + roofFront) / 2, row.w, 0.16, roofFront - roofBack);
-  for (const side of [-1, 1]) box(M.roofEdge, side * (row.w / 2 - 0.07), row.h - 0.07, (roofBack + roofFront) / 2, 0.14, 0.14, roofFront - roofBack);
-  box(M.roofEdge, 0, row.h - 0.07, roofFront - 0.025, row.w, 0.14, 0.10);
+  const roofFront = f.roofFront, roofBack = back, roofW = f.w + 0.18;
+  box(M.roof, f.x, row.h - 0.08, (roofBack + roofFront) / 2, roofW, 0.16, roofFront - roofBack);
+  for (const side of [-1, 1]) box(M.roofEdge, f.x + side * (roofW / 2 - 0.035), row.h - 0.07, (roofBack + roofFront) / 2, 0.07, 0.14, roofFront - roofBack);
+  box(M.roofEdge, f.x, row.h - 0.07, roofFront - 0.025, roofW, 0.14, 0.05);
 
-  const winXs = [-Math.min(1.45, bodyHalf * 0.48), 0, Math.min(1.45, bodyHalf * 0.48)];
+  const winXs = [-0.23, 0, 0.23].map(k => f.x + k * f.w);
   for (const x of winXs) {
-    windowUnit(M, x, 1.88, back - 0.012, '-z');
-    windowUnit(M, x, 1.88, back + 0.192, '+z');
+    windowUnit(M, x, 1.905, back, '-z');
+    windowUnit(M, x, 1.905, back + 0.18, '+z');
   }
   addSign(M, kind);
   makeDoor(M, row, front);
@@ -326,7 +379,9 @@ export async function makeMarine(row, kind) {
   if (kind === 'ice') icePlant(M, row, front);
   if (kind === 'water') waterStation(M);
   if (kind === 'net') netWorkshop(M);
-  if (kind === 'shell') shellPlant(M, bodyHalf);
+  if (kind === 'net') sideGlassDoor(M, row, f);
+  if (kind === 'shell') shellPlant(M, f);
+  sideRungs(M, f, kind);
 
   // Low interior ceiling light and a drain grate complete the open working room.
   box(M.dark, 0.40, 2.76, -0.78, 0.72, 0.06, 0.20);
