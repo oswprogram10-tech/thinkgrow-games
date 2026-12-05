@@ -267,8 +267,12 @@ function streetLife(M, f) {
     box(M.post, bx + s * bw * .34, .13, bz, .045, .26, .23);
     box(M.post, bx + s * bw * .34, .34, bz - .09, .03, .29, .03);
   }
-  for (let i = 0; i < 3; i++) box(M.grain, bx, .285, bz - .08 + i * .075, bw, .04, .063);
+  // The seat now meets the 260 mm legs exactly; cushions rest on its 300 mm top.
+  for (let i = 0; i < 3; i++) box(M.grain, bx, .28, bz - .08 + i * .075, bw, .04, .063);
   box(M.grain, bx, .415, bz - .085, bw, .08, .035);
+  for (const s of [-1, 1]) {
+    roundedBox(M.accent, bx + s * bw * .21, .3225, bz + .002, .22, .045, .17, .012, soft);
+  }
   plant(M, f.left + .39, f.front + .43, f.kind === 1 ? 1.05 : .9);
   plant(M, f.right - .43, f.front + .38, .72);
   const binX = f.right - .15, binZ = f.front + .35;
@@ -282,10 +286,16 @@ function streetLife(M, f) {
     for (const s of [-1, 1]) box(M.post, tx + s * .26, .29, tz, .04, .58, .31);
     box(M.grain, tx, .60, tz, .68, .055, .40);
     box(M.accent, tx, .635, tz, .31, .018, .26);
+    // Two separated layers suggest the small loom mat without coplanar surfaces.
+    for (let i = 0; i < 4; i++) box(M.rope, tx, .6455, tz - .09 + i * .06, .30, .003, .007);
+    for (let i = 0; i < 5; i++) box(M.grain, tx - .12 + i * .06, .6485, tz, .007, .003, .25);
     basket(M, tx + .20, .6275, tz, .07, .12);
   } else if (f.kind === 2) {
     const x = .46, z = f.cz - .13;
     roundedBox(M.timber, x, .22, z, .76, .40, .47, .015, soft);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      box(M.post, x + sx * .29, .01, z + sz * .17, .055, .02, .055);
+    }
     box(M.grain, x, .432, z, .80, .035, .50);
     for (const s of [-1, 1]) box(M.dark, x + s * .25, .245, z + .24, .028, .36, .018);
     box(M.brass, x, .33, z + .26, .055, .07, .025);
@@ -294,6 +304,7 @@ function streetLife(M, f) {
   } else {
     box(M.grain, .21, .13, f.cz - .16, .42, .26, .33);
     for (const yy of [.07, .18]) box(M.post, .21, yy, f.cz + .009, .43, .025, .025);
+    for (const sx of [-1, 1]) box(M.timber, .21 + sx * .185, .13, f.cz + .016, .035, .26, .025);
     box(M.dark, .21, .22, f.cz + .026, .13, .025, .012);
   }
 }

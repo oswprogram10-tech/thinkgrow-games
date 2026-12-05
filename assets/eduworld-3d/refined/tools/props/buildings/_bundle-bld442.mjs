@@ -153,11 +153,26 @@ function inside(v, x, y, z, margin = .002) {
     z > v.z - v.d / 2 + margin && z < v.z + v.d / 2 - margin && y > .16 && y < v.top;
 }
 
-function room(M, w, h, index) {
+function room(M, w, h, index, scene) {
   for (const s of [-1, 1]) decal(M.curtain, s * (w / 2 - .025), .015, .093, .035, h - .04, '+z');
   // Restrained flat silhouettes suggest rooms; most glass stays the exact
   // original jade. No reflection streaks, noise, or coplanar surface layers.
-  if (index % 4 === 0) {
+  if (scene === 'dining') {
+    const bottom = -h / 2;
+    decal(M.wood, 0, bottom + .20, .094, w - .12, .04, '+z');
+    for (const s of [-1, 1]) {
+      decal(M.wood, s * w * .28, bottom + .11, .094, .025, .16, '+z');
+      decal(M.accent, s * w * .28, bottom + .29, .095, .09, .15, '+z');
+      decal(M.curtain, s * w * .15, bottom + .26, .097, .055, .065, '+z');
+    }
+  } else if (scene === 'lounge') {
+    const bottom = -h / 2;
+    decal(M.wood, 0, bottom + .105, .094, w - .12, .035, '+z');
+    decal(M.accent, -w * .18, bottom + .21, .095, .11, .18, '+z');
+    decal(M.sky, -.005, bottom + .19, .095, .07, .14, '+z');
+    decal(M.pot, w * .25, bottom + .17, .095, .08, .10, '+z');
+    decal(M.leafLight, w * .25, bottom + .28, .097, .13, .14, '+z');
+  } else if (index % 4 === 0) {
     decal(M.wood, 0, -h / 2 + .065, .094, w - .12, .026, '+z');
     for (let j = -1; j <= 1; j++) decal(j ? M.sky : M.accent, j * .10, -h / 2 + .14, .096, .06, .13, '+z');
   } else if (index % 4 === 1) {
@@ -166,11 +181,11 @@ function room(M, w, h, index) {
   }
 }
 
-function window(M, x, y, z, w, h, angle, index) {
+function window(M, x, y, z, w, h, angle, index, scene) {
   local(x, y, z, angle, () => {
     wallBox(M.trim, 0, 0, .025, w + .13, h + .13, .075);
     decal(M.glass, 0, 0, .09, w, h, '+z');
-    room(M, w, h, index);
+    room(M, w, h, index, scene);
     wallBox(M.trim, 0, 0, .098, .035, h, .024, 1);
     wallBox(M.trim, 0, -.0475, .098, w, .035, .024, 0);
     wallBox(M.trim, 0, -h / 2 - .07, .085, w + .22, .07, .19);
@@ -185,7 +200,7 @@ function windows(M, f) {
     if (f.volumes.some(other => other !== v && inside(other, x + nx * .105, y, z + nz * .105))) return;
     const door = f.door;
     if (angle === 0 && Math.abs(z - door.wall) < .001 && y < 1.5 && Math.abs(x - door.x) < (w + 1.02) / 2) return;
-    window(M, x, y, z, w, h, angle, index++);
+    window(M, x, y, z, w, h, angle, index++, v.annex ? (f.kind === 2 ? 'dining' : 'lounge') : undefined);
     visible.push({ x, y, z, w, h, angle });
   };
   for (const v of f.volumes) {
@@ -241,18 +256,21 @@ function entrance(M, f, row) {
     box(M.canopy, x, 1.77, canopy, 1.42, .08, .46);
     for (const s of [-1, 1]) box(M.iron, x + s * .53, 1.66, wall + .09, .03, .18, .18);
   }
-  const sy = f.kind === 3 ? 2.04 : 2.02;
-  wallBox(M.door, x, sy, wall + .04, 2.12, .33, .08);
-  atlas(M.sign, [0, (f.kind - 1) * 80, 256, 80], x, sy, wall + .086, 2.08, .305);
+  const sy = f.kind === 2 ? 1.95 : 2.02, sh = f.kind === 2 ? .25 : .36;
+  const signBack = f.kind === 2 ? 2.63 : wall;
+  wallBox(M.door, x, sy, signBack + .04, 2.12, sh, .08);
+  atlas(M.sign, [0, (f.kind - 1) * 80, 256, f.kind === 2 ? 30 : 44], x, sy, signBack + .086, 2.08, sh - .025);
   lantern(M, x + .70, 1.51, wall);
   wallBox(M.door, x - .72, 1.58, wall + .022, .34, .15, .044);
   atlas(M.labels, [(f.kind - 1) * 85, 0, 85, 32], x - .72, 1.58, wall + .048, .31, .127);
-  roundedBox(M.accent, x - .72, 1.20, wall + .055, .26, .27, .11, .015, soft);
-  box(M.iron, x - .72, 1.28, wall + .116, .19, .014, .012);
-  atlas(M.labels, [0, 32, 85, 32], x - .72, 1.17, wall + .115, .23, .085);
-  const noticeX = f.kind === 2 ? x + 1.14 : x + 1.15;
-  wallBox(M.wood, noticeX, 1.48, wall + .022, .49, .52, .044);
-  atlas(M.labels, [f.kind === 2 ? 128 : 0, 64, 128, 88], noticeX, 1.48, wall + .048, .44, .45);
+  roundedBox(M.accent, x + .70, 1.12, wall + .055, .26, .27, .11, .015, soft);
+  box(M.iron, x + .70, 1.20, wall + .116, .19, .014, .012);
+  atlas(M.labels, [0, 32, 85, 32], x + .70, 1.09, wall + .115, .23, .085);
+  const notice = f.kind === 3 ? [-2.15, 1.88, 1.10, 90] : [x + .49, .94, (wall + z) / 2, 90];
+  local(...notice, () => {
+    wallBox(M.wood, 0, 0, .018, f.kind === 3 ? .49 : deep * .8, .46, .036);
+    atlas(M.labels, [f.kind === 2 ? 128 : 0, 64, 128, 88], 0, 0, .041, f.kind === 3 ? .44 : deep * .72, .41);
+  });
 }
 
 function plant(M, x, z, ground = 0, scale = 1) {
@@ -385,5 +403,7 @@ export default async function make(row) {
   street(M, f, wins);
   for (const p of allParts()) if (materials[p.material].texture === undefined) compact(p);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // The first comparison visibly darkened the nested roof/parapet and cream
+  // walls under the default .55 bake. Keep their hues and use the requested .15.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

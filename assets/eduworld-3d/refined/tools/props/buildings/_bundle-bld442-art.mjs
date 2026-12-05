@@ -6,12 +6,12 @@ export function bundleTextures() {
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
       <rect width="256" height="256" fill="#244f55"/>
       <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="#fff2d4">
-        <rect x="4" y="4" width="248" height="72" rx="3" fill="#285a5e" stroke="#d5bd83" stroke-width="2"/>
-        <text x="128" y="34" font-size="25">근로자 기숙사</text><text x="128" y="61" font-size="19">생활관 날개</text>
-        <rect x="4" y="84" width="248" height="72" rx="3" fill="#31536b" stroke="#d5bd83" stroke-width="2"/>
-        <text x="128" y="114" font-size="25">근로자 기숙사</text><text x="128" y="141" font-size="19">공동 식당부</text>
-        <rect x="4" y="164" width="248" height="72" rx="3" fill="#54643b" stroke="#d5bd83" stroke-width="2"/>
-        <text x="128" y="194" font-size="25">근로자 기숙사</text><text x="128" y="221" font-size="19">휴게 중정형</text>
+        <rect x="3" y="2" width="250" height="40" rx="2" fill="#285a5e" stroke="#d5bd83" stroke-width="1.5"/>
+        <text x="128" y="21" font-size="19">근로자 기숙사</text><text x="128" y="36" font-size="12">생활관 날개</text>
+        <rect x="3" y="82" width="250" height="26" rx="2" fill="#31536b" stroke="#d5bd83" stroke-width="1.5"/>
+        <text x="128" y="101" font-size="17">근로자 기숙사 · 공동 식당부</text>
+        <rect x="3" y="162" width="250" height="40" rx="2" fill="#54643b" stroke="#d5bd83" stroke-width="1.5"/>
+        <text x="128" y="181" font-size="19">근로자 기숙사</text><text x="128" y="196" font-size="12">휴게 중정형</text>
       </g></svg>`, 256, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
       <rect width="256" height="256" fill="#f2ead6"/>
