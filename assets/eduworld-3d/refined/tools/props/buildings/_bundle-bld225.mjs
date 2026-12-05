@@ -152,8 +152,12 @@ function door(M, x, z, height = 1.96, width = .9, facing = '+z', rear = false) {
 }
 
 function sign(M, x, y, z, w, h, weather) {
-  roundedBox(M.door, x, y, z - .045, w, h, .09, .018, { seg: 1, res: 10 });
-  atlas(M.sign, x, y, z + .005, w - .055, h - .055, '+z', [0, weather ? 0 : 128, 512, 128], 512, 256);
+  roundedBox(M.door, x, y, z - .055, w, h, .09, .018, { seg: 1, res: 10 });
+  for (const s of [-1, 1]) {
+    box(M.brass, x + s * (w / 2 - .016), y, z - .0075, .032, h, .015);
+    box(M.brass, x, y + s * (h / 2 - .016), z - .0075, w - .064, .032, .015);
+  }
+  atlas(M.sign, x, y, z - .004, w - .07, h - .07, '+z', [0, weather ? 0 : 128, 512, 128], 512, 256);
 }
 
 function poster(M, x, y, z, weather, facing = '+z') {
@@ -237,7 +241,7 @@ function weatherDetails(M, f) {
     cylinder(M.sky, mx + dx, 4.9, mz + dz, .075, .065, { seg: 8, res: 10 });
   box(M.cream, mx, 4.62, mz, .53, .025, .025);
   box(M.coral, mx + .2, 4.7, mz, .16, .16, .025);
-  poster(M, -3.45, 2.2, f.front + .008, true);
+  poster(M, -2.8, 2.78, f.front + .008, true);
 }
 
 function portico(M, f, B) {
@@ -317,11 +321,14 @@ export async function makeMuseum(row, weather = false) {
     cylinder(M.trim, 0, 1.485, drumZ, radius, 2.65, { seg: 24, res: 10 });
     dome(M, drumZ, radius + .12, 2.81, .75);
     const ez = row.entrance.z;
-    box(M.trim, 0, 1.06, (drumZ + radius + ez) / 2, 1.08, 1.84, ez - drumZ - radius + .08);
+    const faceZ = drumZ + radius, depth = ez - faceZ;
+    for (const s of [-1, 1]) box(M.trim, s * .505, 1.06, faceZ + (depth - .13) / 2, .1, 1.84, depth + .155);
+    box(M.trim, 0, 1.96, faceZ + (depth - .13) / 2, 1.11, .12, depth + .155);
     door(M, row.entrance.x, ez, 1.69, .9);
     sign(M, 0, 2.325, row.d / 2, 1.3, .75, true);
-    for (const s of [-1, 1]) lamp(M, s * .7, 1.6, drumZ + radius - .07);
-    atlas(M.labels, -.76, 2.08, drumZ + radius - .09, .28, .1, '+z', [0, 136, 128, 36]);
+    for (const s of [-1, 1]) lamp(M, s * .7, 1.6, drumZ + Math.sqrt(radius * radius - .7 * .7) - .025);
+    box(M.door, -2.04, 1.95, f.front + .022, .34, .14, .044);
+    atlas(M.labels, -2.04, 1.95, f.front + .049, .3, .11, '+z', [0, 136, 128, 36]);
     for (const s of [-1, 1]) pane(M, s * 2.8, 1.55, f.front + .012, 1.15, 1.32, '+z', true);
     weatherDetails(M, f);
     bench(M, 2.75, f.front + .46, 1.5);
@@ -338,10 +345,10 @@ export async function makeMuseum(row, weather = false) {
     lamp(M, .69, 1.88, f.front + .012);
     atlas(M.labels, -.69, 1.88, f.front + .025, .32, .12, '+z', [128, 136, 128, 36]);
     for (const s of [-1, 1]) pane(M, s * f.bw * .325, 1.43, f.front + .012, 1.35, 1.3, '+z', true, true);
-    poster(M, -1.65, 1.56, f.front + .01, false);
+    poster(M, -1.5, 1.56, f.front + .01, false);
     bench(M, f.bw / 2 - .86, f.front + .38, 1.35);
     plant(M, -f.bw / 2 + .35, f.front + .42, .95);
     plant(M, f.bw / 2 - .24, f.front + .5, .7);
   }
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
