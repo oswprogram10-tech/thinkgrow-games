@@ -36,6 +36,32 @@ function atlas(material, rect, x, y, z, w, h, facing = '+z', tw = 256, th = 256)
   p.uvs = [u / tw, (v + rh) / th, (u + rw) / tw, (v + rh) / th, (u + rw) / tw, v / th, u / tw, v / th];
 }
 
+function tire(M, x, y, z) {
+  const segments = 12, positions = [], normals = [], uvs = [], indices = [];
+  for (const face of ['outer', 'inner', 'top', 'bottom']) {
+    const start = positions.length / 3, rings = face === 'outer' ? 4 : 2;
+    const outerRadius = [.305, .33, .33, .305], outerY = [-.095, -.065, .065, .095];
+    for (let ring = 0; ring < rings; ring++) for (let i = 0; i <= segments; i++) {
+      const a = i * Math.PI * 2 / segments, c = Math.cos(a), s = Math.sin(a);
+      const side = face === 'outer' || face === 'inner';
+      const r = side ? (face === 'outer' ? outerRadius[ring] : .16) : (ring ? .305 : .16);
+      const yy = face === 'outer' ? outerY[ring] : side ? (ring ? .095 : -.095) : (face === 'top' ? .095 : -.095);
+      const sign = face === 'inner' || face === 'bottom' ? -1 : 1;
+      positions.push(x + r * c, y + yy, z + r * s);
+      const bevelY = face === 'outer' ? (ring === 0 ? -.64 : ring === 3 ? .64 : 0) : 0;
+      const radial = Math.sqrt(1 - bevelY * bevelY);
+      normals.push(...(side ? [c * sign * radial, bevelY, s * sign * radial] : [0, sign, 0])); uvs.push(i / segments, ring / (rings - 1));
+    }
+    for (let ring = 0; ring < rings - 1; ring++) for (let i = 0; i < segments; i++) {
+      const a = start + ring * (segments + 1) + i, b = a + segments + 1;
+      const flip = face === 'inner' || face === 'top';
+      indices.push(...(flip ? [a, b + 1, b, a, a + 1, b + 1] : [a, b, b + 1, a, b + 1, a + 1]));
+    }
+  }
+  allParts().push({ material: M.dark, positions, normals, uvs, indices,
+    box: { min: [x - .33, y - .095, z - .33], max: [x + .33, y + .095, z + .33] } });
+}
+
 // Plans follow the original measured slabs and overhangs, rather than filling
 // the entire catalog envelope with walls or an extra paved base.
 function form(row, B) {
@@ -73,6 +99,7 @@ function materialsFor(kind, B) {
   add('paper', rgb(P.cream)); add('curtain', rgb(B ? P.peach : P.ivory));
   add('leaf', rgb(P.sage, .44)); add('leafLight', rgb(P.mint, .56));
   add('pot', rgb(B ? P.teal : P.clay, .73)); add('light', rgb(P.butter));
+  add('red', rgb([183, 57, 44]));
   add('screen', rgb(P.sky, .68));
   add('names', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
   add('wood', [1, 1, 1, 1], { texture: 2 });
@@ -121,7 +148,7 @@ function sideWall(M, x, f, holes, angle) {
 function shell(M, f, row) {
   box(M.stone, f.cx, .09, f.cz, f.bw, .18, f.bd);
   box(M.floor, f.cx, .186, f.cz, f.bw - .32, .012, f.bd - .30);
-  box(M.wall, f.cx, (floorY + f.top) / 2, f.back + .06, f.bw, f.top - floorY, .15);
+  box(M.wall, f.cx, (floorY + f.top) / 2, f.back + .06, f.bw - .32, f.top - floorY, .15);
   box(M.inner, f.cx, (floorY + f.top - .10) / 2, f.back + .141, f.bw - .32, f.top - floorY - .10, .012);
   sideWall(M, f.left + .08, f, [], -90);
   sideWall(M, f.right - .08, f, f.B ? [] : [-.7, 1.45].map((z, i) => ({ z, y: 1.55, w: .82, h: .86, scene: i })), 90);
@@ -139,7 +166,7 @@ function shell(M, f, row) {
   for (let i = 0; i < 3; i++) {
     const x = f.bays[i];
     box(M.accent, x, f.top - .57, f.front + .035, .62, .20, .06);
-    atlas(M.labels, [i % 2 * 128, 32, 128, 32], x, f.top - .57, f.front + .073, .56, .14);
+    atlas(M.labels, [i === 2 ? 0 : i * 128, i === 2 ? 192 : 32, 128, 32], x, f.top - .57, f.front + .073, .56, .14);
   }
   for (const x of [f.cx - f.bw * .31, f.cx + f.bw * .31]) {
     box(M.metal, x, f.top - .37, f.front - .04, .49, .08, .17);
@@ -248,6 +275,9 @@ function entrance(M, f, row) {
     wallZ + depth / 2 - .025, .075, h + .08, depth);
   box(M.trim, x, floorY + h + .055, wallZ + depth / 2 - .025, w + .155, .075, depth);
   box(M.door, x, floorY + h / 2, z - .030, w, h, .06);
+  // A narrow threshold joins the door return to the original floor slab.
+  const thresholdBack = B ? f.office.front + .075 : f.front;
+  box(M.stone, x, .165, (thresholdBack + z + .014) / 2, w + .15, .03, z + .014 - thresholdBack);
   for (const dx of [-.30, 0, .30]) box(M.gold, x + dx * w, floorY + h / 2, z + .008, .018, h - .20, .012);
   const handleX = x + w * .29, handleY = floorY + h * .51;
   box(M.gold, handleX, handleY, z + .021, .024, .16, .024);
@@ -286,7 +316,7 @@ function office(M, f) {
   if (start < o.right - .16) box(M.wall, (start + o.right - .16) / 2, 1.28, o.back + .075, o.right - .16 - start, 2.2, .15);
   // Front staff-door opening stays real, rather than a door pasted on a solid wall.
   const dw = .71;
-  for (const s of [-1, 1]) box(M.wall, o.x + s * (.7 + dw / 2) / 2, 1.28, o.front - .075, .7 - dw / 2, 2.2, .15);
+  for (const s of [-1, 1]) box(M.wall, o.x + s * (.54 + dw / 2) / 2, 1.28, o.front - .075, .54 - dw / 2, 2.2, .15);
   box(M.wall, o.x, 2.115, o.front - .075, dw, .53, .15);
   box(M.roof, o.x, 2.445, f.cz, 1.8, .13, o.depth + .4);
   // Original 100 mm parapet, with a narrow cream coping rather than a pale roof.
@@ -346,6 +376,7 @@ function cone(M, x, z, s = 1) {
 
 function toolsAndBench(M, f, kind) {
   const x = f.cx + f.bw * .25, z = f.back + .24;
+  for (const dx of [-.44, .44]) box(M.metal, x + dx, 1.43, f.back + .163, .055, .28, .075);
   box(M.accent, x, 1.43, z, 1.12, 1.22, .12);
   for (const s of [-1, 1]) box(M.steel, x + s * .44, 1.43, z + .073, .025, 1.1, .02);
   for (let i = 0; i < 4; i++) {
@@ -392,14 +423,16 @@ function roadEquipment(M, f) {
   cone(M, f.bays[0] + .83, f.front - 1.0, .84);
   if (f.B) cone(M, f.bays[2] - .36, f.front - .76, 1.06);
   const tx = f.bays[2] + .24, tz = f.front - 2.65;
-  for (let i = 0; i < 3; i++) cylinder(M.dark, tx, floorY + .10 + i * .20, tz, .33, .19, { inner: .16, seg: 12, res: 8 });
-  box(M.steel, tx, floorY + .615, tz, .15, .025, .15);
+  for (let i = 0; i < 3; i++) tire(M, tx, floorY + .095 + i * .19, tz);
   // Low road patching machine, recognisable by its broad plate and push handle.
   const px = f.bays[2] - .20, pz = f.front - 1.08;
   box(M.metal, px, floorY + .06, pz, .68, .12, .79);
   roundedBox(M.safety, px, floorY + .30, pz, .49, .37, .49, .03, soft);
   box(M.roof, px, floorY + .53, pz - .04, .40, .10, .35);
-  for (const s of [-1, 1]) box(M.steel, px + s * .24, floorY + .67, pz - .27, .035, .76, .035);
+  for (const s of [-1, 1]) {
+    box(M.steel, px + s * .24, floorY + .67, pz - .27, .035, .76, .035);
+    box(M.steel, px + s * .24, floorY + .35, pz - .24, .055, .055, .10);
+  }
   box(M.dark, px, floorY + 1.04, pz - .27, .53, .045, .045);
 }
 
@@ -430,6 +463,11 @@ function snowEquipment(M, f) {
     const [a, az] = section[i], [b, bz] = section[i + 1];
     polygon(M.blue, [[px - width / 2, floorY + a, pz + az], [px + width / 2, floorY + a, pz + az],
       [px + width / 2, floorY + b, pz + bz], [px - width / 2, floorY + b, pz + bz]], [0, 0, 1]);
+    polygon(M.accent, [[px - width / 2, floorY + a, pz + az - .045], [px + width / 2, floorY + a, pz + az - .045],
+      [px + width / 2, floorY + b, pz + bz - .045], [px - width / 2, floorY + b, pz + bz - .045]], [0, 0, -1]);
+    for (const s of [-1, 1]) polygon(M.blue, [[px + s * width / 2, floorY + a, pz + az],
+      [px + s * width / 2, floorY + a, pz + az - .045], [px + s * width / 2, floorY + b, pz + bz - .045],
+      [px + s * width / 2, floorY + b, pz + bz]], [s, 0, 0]);
   }
   box(M.steel, px, floorY + .18, pz + .11, width + .05, .07, .08);
   for (const s of [-1, 1]) {
@@ -442,7 +480,7 @@ function snowEquipment(M, f) {
   const sx = f.bays[0] + .35, sz = f.back + 1.4;
   box(M.wood, sx, floorY + .055, sz, 1.35, .11, .86);
   for (let i = 0; i < (f.B ? 5 : 3); i++) {
-    const xx = sx - .44 + i % 3 * .44, yy = floorY + .27 + Math.floor(i / 3) * .30;
+    const xx = sx - .44 + i % 3 * .44, yy = floorY + .26 + Math.floor(i / 3) * .30;
     roundedBox(M.paper, xx, yy, sz, .40, .30, .64, .035, soft);
     atlas(M.labels, [0, 128, 128, 32], xx, yy, sz + .327, .31, .075);
   }
@@ -501,6 +539,13 @@ function streetDetails(M, f, kind) {
   box(M.metal, sx, .25, f.front - .04, .30, .14, .25);
   atlas(M.labels, [128, 160, 128, 32], sx, 1.94, f.front + .007, .38, .11);
   box(M.paper, sx, 1.77, f.front + .007, .29, .11, .012);
+  // The extinguisher's back plate touches the original left post / staff wall.
+  const fireZ = f.front + (f.B ? 0 : .05), fireX = f.left;
+  box(M.metal, fireX, floorY + .68, fireZ + .0125, .20, .62, .025);
+  cylinder(M.red, fireX, floorY + .61, fireZ + .10, .075, .38, { seg: 8, res: 8 });
+  cylinder(M.paper, fireX, floorY + .62, fireZ + .10, .076, .095, { seg: 8, res: 8 });
+  box(M.metal, fireX + .025, floorY + .82, fireZ + .10, .18, .05, .045);
+  box(M.dark, fireX + .09, floorY + .66, fireZ + .10, .025, .28, .025);
   if (kind === 'road') roadEquipment(M, f); else snowEquipment(M, f);
 }
 

@@ -109,10 +109,10 @@ function veranda(M, f, kind) {
   box(M.leaf, 0, 1.83, f.front + .175, .027, .21, .025);
 
   const signZ = f.front + 1.003;
-  roundedBox(M.signPanel, 0, 1.805, signZ, 2.8, .3, .04, .012, soft);
+  roundedBox(M.signPanel, 0, 1.79, signZ, 3.12, .34, .04, .012, soft);
   for (const x of [-1.05, 1.05]) box(M.brass, x, 1.965, signZ - .01, .025, .04, .025);
   atlas(M.sign, [0, (kind * 2 + (f.B ? 1 : 0)) * 64, 512, 64],
-    0, 1.805, signZ + .023, 2.72, .252, '+z', 512, 256);
+    0, 1.79, signZ + .021, 3.04, .3, '+z', 512, 256);
 
   if (f.B) {
     const left = f.left, right = -.1 * f.bw;
@@ -241,18 +241,79 @@ function streetDetails(M, f, kind) {
     box(M.steel, x - .05, .84, z, .28, .012, .2);
     box(M.pipe, x - .18, .96, z - .13, .026, .26, .026);
     box(M.pipe, x - .11, 1.08, z - .13, .16, .026, .026);
-    cylinder(M.mint, x + .24, .92, z, .045, .17, { seg: 8, res: 8 });
-    box(M.brass, x + .24, 1.02, z, .045, .03, .045);
-    roundedBox(M.clay, x, .43, z, .4, .17, .26, .025, soft);
+    cylinder(M.mint, x + .24, .9175, z, .045, .17, { seg: 8, res: 8 });
+    box(M.brass, x + .24, 1.0175, z, .045, .03, .045);
+    roundedBox(M.clay, x, .4175, z, .4, .17, .26, .025, soft);
   } else {
     // Towel and sunscreen shelves belong to the beach facilities.
     for (const s of [-1, 1]) box(M.post, x + s * .3, .53, z, .05, .7, .34);
     for (const yy of [.3, .58, .9]) box(M.wood, x, yy, z, .68, .045, .36);
     for (let i = 0; i < 3; i++) roundedBox(i % 2 ? M.sky : M.cream,
-      x - .1, .955 + i * .065, z, .33, .06, .24, .016, soft);
-    cylinder(M.butter, x + .23, 1.015, z, .047, .18, { seg: 8, res: 8 });
-    box(M.brass, x + .23, 1.12, z, .045, .03, .045);
-    roundedBox(M.mint, x, .405, z, .43, .17, .27, .025, soft);
+      x - .1, .9525 + i * .06, z, .33, .06, .24, .016, soft);
+    cylinder(M.butter, x + .23, 1.0125, z, .047, .18, { seg: 8, res: 8 });
+    box(M.brass, x + .23, 1.1175, z, .045, .03, .045);
+    roundedBox(M.mint, x, .4075, z, .43, .17, .27, .025, soft);
+  }
+}
+
+function lifeRing(M) {
+  // Four shared-vertex quarter strips make a rounded, open life ring in just 80 points.
+  for (let q = 0; q < 4; q++) {
+    const positions = [], normals = [], uvs = [], indices = [];
+    for (let i = 0; i <= 3; i++) for (let j = 0; j <= 4; j++) {
+      const a = (q * 3 + i) / 12 * Math.PI * 2, b = j / 4 * Math.PI * 2;
+      const r = .175 + .045 * Math.cos(b);
+      positions.push(Math.cos(a) * r, Math.sin(a) * r, .09 + .045 * Math.sin(b));
+      normals.push(Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b));
+      uvs.push(i / 3, j / 4);
+    }
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) {
+      const k = i * 5 + j;
+      indices.push(k, k + 5, k + 6, k, k + 6, k + 1);
+    }
+    allParts().push({ material: q % 2 ? M.clay : M.cream, positions, normals, uvs, indices,
+      box: { min: [0, 1, 2].map(k => Math.min(...positions.filter((_, i) => i % 3 === k))),
+        max: [0, 1, 2].map(k => Math.max(...positions.filter((_, i) => i % 3 === k))) } });
+  }
+  box(M.dark, 0, .2, .035, .055, .08, .07);
+  box(M.brass, 0, .24, .065, .055, .035, .06);
+}
+
+function finishing(M, f, kind) {
+  // Comparison pass 2: readable larger names, a shallow valance and attached sign lights.
+  const w = f.bw + .45, count = Math.floor(w / .55);
+  box(M.signPanel, 0, 1.943, f.front + 1.008, w, .055, .02);
+  for (let i = 0; i < count; i += 2) {
+    box(M.trim, -w / 2 + (i + .5) * w / count, 1.943, f.front + 1.02,
+      w / count * .4, .051, .006);
+  }
+  for (const x of [-1.76, 1.76]) {
+    box(M.dark, x, 1.955, f.front + .98, .18, .045, .07);
+    box(M.lamp, x, 1.952, f.front + 1.019, .12, .025, .006);
+  }
+
+  // The blank centre of the right side receives a framed local-use notice and the role's equipment.
+  local(f.right, 0, f.cz, 90, () => {
+    box(M.post, 0, 2.03, .026, .58, .44, .052);
+    atlas(M.labels, [kind * 128, 128, 128, 80], 0, 2.03, .055, .52, .38);
+    if (kind === 1) {
+      local(0, 1.35, 0, 0, () => lifeRing(M));
+    } else {
+      box(M.dark, 0, 1.64, .026, .075, .2, .052);
+      box(M.dark, 0, 1.725, .08, .035, .035, .16);
+      box(M.dark, 0, 1.63, .139, .022, .18, .022);
+      cylinder(M.lamp, 0, 1.46, .139, .065, .16, { seg: 8, res: 8 });
+      box(M.dark, 0, 1.555, .139, .17, .03, .17);
+      box(M.dark, 0, 1.365, .139, .15, .03, .15);
+    }
+  });
+
+  if (f.B) {
+    // A climbing vine follows B's existing pergola post, staying within its original outline.
+    const x = f.left - .025, z = f.front + 1.388;
+    box(M.leaf, x, .96, z, .016, 1.3, .016);
+    for (let i = 0; i < 3; i++) foliage(i % 2 ? M.leafLight : M.leaf,
+      x + (i % 2 ? .055 : -.035), .63 + i * .34, z, .105, .15, .032);
   }
 }
 
@@ -337,7 +398,8 @@ export default async function make(row) {
   }
   for (const x of [-.25 * f.bw, .25 * f.bw]) window(M, x, 1.22, f.back, .73, .78, 180, kind);
   entrance(M, f, row, kind); rearDoor(M, f);
-  streetDetails(M, f, kind); utilities(M, f);
+  streetDetails(M, f, kind); utilities(M, f); finishing(M, f, kind);
   checkBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // Comparison pass 1: overlapping roof bounds darken the default .55 bake substantially.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

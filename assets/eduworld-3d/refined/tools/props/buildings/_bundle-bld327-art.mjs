@@ -13,8 +13,8 @@ export function bundleTextures() {
       ].map(([title, color, subtitle], i) => `<g transform="translate(0 ${i * 64})">
         <rect width="512" height="64" rx="5" fill="${color}"/>
         <rect x="4" y="4" width="504" height="56" rx="4" fill="none" stroke="#dec38a" stroke-width="2"/>
-        <text x="256" y="34" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="32" fill="#fff1cd">${title}</text>
-        <text x="256" y="54" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#eddfb8">${subtitle}</text>
+        <text x="256" y="43" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="43" fill="#fff1cd">${title}</text>
+        <text x="256" y="59" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="14" fill="#eddfb8">${subtitle}</text>
       </g>`).join('')}
     </svg>`, 512, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
