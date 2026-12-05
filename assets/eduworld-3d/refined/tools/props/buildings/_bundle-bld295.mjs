@@ -93,6 +93,10 @@ function bench(M, x, z, floor, width, back = true) {
 }
 
 function parkingSign(M, f, z) {
+  const wall = f.tower ? f.front : -f.bd / 2 + .04;
+  const reach = z - .045 - wall;
+  for (const s of [-1, 1]) box(M.steel, s * .57, 2.375, wall + reach / 2,
+    .10, .19, Math.max(.012, reach + .012));
   box(M.accent, 0, 2.375, z, 1.5, .75, .09);
   label(M.labels, [f.B ? 64 : 0, 0, 64, 64], 0, 2.375, z + .052, .59, .59);
   for (const s of [-1, 1]) box(M.gold, s * .69, 2.375, z + .051, .018, .61, .015);
@@ -182,9 +186,10 @@ function tower(M, row, f) {
   // Closed original tower envelope; the front wall has a real door recess.
   for (const s of [-1, 1]) {
     const l = s < 0 ? f.left : .44, r = s < 0 ? -.44 : f.right;
-    box(M.wall, (l + r) / 2, (low + f.top) / 2, f.front - t / 2, r - l, f.top - low, t, { res: .9 });
+    box(M.wall, (l + r) / 2, low + dh / 2, f.front - t / 2, r - l, dh, t, { res: .55 });
   }
-  box(M.wall, 0, (low + dh + f.top) / 2, f.front - t / 2, .88, f.top - low - dh, t, { res: .9 });
+  // One continuous upper face avoids shade seams and sample rows coinciding with every band.
+  box(M.wall, 0, (low + dh + f.top) / 2, f.front - t / 2, f.bw, f.top - low - dh, t, { res: .55 });
   box(M.wall, 0, (low + f.top) / 2, f.back + t / 2, f.bw, f.top - low, t, { res: .9 });
   for (const s of [-1, 1]) box(M.wall, s * (f.bw / 2 - t / 2),
     (low + f.top) / 2, f.cz, t, f.top - low, f.bd - t * 2, { res: .9 });
@@ -215,6 +220,7 @@ function tower(M, row, f) {
   for (const y of [.835, .965]) box(M.gold, ex + .208, y, ez + .029, .028, .024, .06);
   box(M.stone, ex, .04, f.edge - .14, .90, .08, .28);
   box(M.trim, ex, .11, f.edge - .24, .90, .06, .28);
+  box(M.trim, ex, .16, ez - .02, .72, .04, .17);
   box(M.dark, ex, .147, f.edge - .24, .65, .014, .18);
   parkingSign(M, f, f.front + .12);
   // Korean name plate stays on the tower wall, well below the existing roof edge.
@@ -262,7 +268,19 @@ function drainage(M, f, top, z) {
 
 function shelterRoof(M, row, f) {
   if (!f.B) {
-    box(M.canopy, 0, 2.875, 0, row.w, .15, row.d);
+    // An inset roof ventilator sits inside the original slab thickness, below its exact top.
+    const vx = -row.w * .25, vz = -row.d * .23, vw = .60, vd = .42;
+    const l = vx - vw / 2, r = vx + vw / 2, b = vz - vd / 2, fr = vz + vd / 2;
+    box(M.canopy, (-row.w / 2 + l) / 2, 2.875, 0, l + row.w / 2, .15, row.d);
+    box(M.canopy, (r + row.w / 2) / 2, 2.875, 0, row.w / 2 - r, .15, row.d);
+    box(M.canopy, vx, 2.875, (-row.d / 2 + b) / 2, vw, .15, b + row.d / 2);
+    box(M.canopy, vx, 2.875, (fr + row.d / 2) / 2, vw, .15, row.d / 2 - fr);
+    box(M.dark, vx, row.h - .065, vz, vw, .10, vd);
+    for (const s of [-1, 1]) {
+      box(M.steel, vx + s * (vw / 2 - .012), row.h - .004, vz, .024, .008, vd);
+      box(M.steel, vx, row.h - .004, vz + s * (vd / 2 - .012), vw - .048, .008, .024);
+    }
+    for (let i = 0; i < 7; i++) box(M.steel, vx - .24 + i * .08, row.h - .012, vz, .045, .01, vd - .07);
   } else {
     // A full low gable with both slopes, filled triangular ends, and the original ridge along x.
     const xl = -row.w / 2, xr = row.w / 2, run = row.d / 2 - .045, e = 2.81, ridge = 3.31;
@@ -273,10 +291,19 @@ function shelterRoof(M, row, f) {
       face(M.roof, sign < 0 ? points : points.reverse());
     }
     // Undersides follow the two slopes, rather than a solid box cutting through the open room.
-    face(M.roof, [[xl, e - .1, -run], [xr, e - .1, -run], [xr, ridge - .1, 0], [xl, ridge - .1, 0]].reverse());
-    face(M.roof, [[xr, e - .1, run], [xl, e - .1, run], [xl, ridge - .1, 0], [xr, ridge - .1, 0]].reverse());
+    face(M.roof, [[xl, e - .1, -run], [xr, e - .1, -run], [xr, ridge - .1, 0], [xl, ridge - .1, 0]]);
+    face(M.roof, [[xr, e - .1, run], [xl, e - .1, run], [xl, ridge - .1, 0], [xr, ridge - .1, 0]]);
     for (const s of [-1, 1]) box(M.roof, 0, 2.76, s * (row.d / 2 - .045), row.w, .12, .09);
     cylinder(M.roof, 0, row.h - .05, 0, .05, row.w, { ...tube, axis: 'x', seg: 6 });
+    const first = allParts().length, vx = -row.w * .25, vz = -.83;
+    box(M.roof, 0, .006, 0, .69, .018, .45);
+    box(M.steel, 0, .073, 0, .60, .12, .36);
+    box(M.dark, 0, .138, 0, .62, .014, .38);
+    for (let i = 0; i < 6; i++) box(M.steel, -.25 + i * .10, .151, 0, .045, .012, .32);
+    for (const p of allParts().slice(first)) transform(p, {
+      rotX: -Math.atan2(.5, run) * 180 / Math.PI,
+      move: [vx, ridge + vz * .5 / run, vz],
+    });
   }
   const px = f.bw / 2 - .08, pz = f.bd / 2 - .08;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -326,12 +353,15 @@ function shelter(M, row, f) {
   // A working boom gate is the entrance leaf, centred on the catalog interaction point.
   const ex = row.entrance.x, ez = row.entrance.z;
   box(M.stone, ex, .045, (f.front + ez + .035) / 2, 1.98, .09, ez + .035 - f.front);
+  box(M.stone, ex - 1.01, .045, ez - .075, .28, .09, .16);
   box(M.accent, ex - 1.01, .63, ez - .075, .24, 1.08, .15);
   box(M.gold, ex - 1.01, 1.19, ez - .075, .25, .05, .15);
   box(M.door, ex, 1.03, ez - .0225, 1.76, .075, .045);
+  box(M.steel, ex - .90, 1.03, ez - .04, .06, .13, .09);
   for (let i = 0; i < 5; i++) box(M.gold, ex - .68 + i * .34, 1.03, ez + .005, .14, .068, .012);
   box(M.dark, ex + .96, .52, ez - .02, .055, .80, .055);
   box(M.gold, ex + .96, .95, ez - .02, .085, .06, .085);
+  box(M.steel, ex + .96, 1.00, ez - .02, .17, .03, .07);
   label(M.labels, [128, 32, 128, 32], ex - 1.01, .72, ez + .008, .20, .12);
   for (const s of [-1, 1]) {
     plant(M, s * (f.bw / 2 - .42), f.front - .48, .13, f.B ? .92 : .80);

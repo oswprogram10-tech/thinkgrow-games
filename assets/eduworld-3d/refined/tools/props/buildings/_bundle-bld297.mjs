@@ -178,7 +178,16 @@ function drain(M, x, back, top) {
   const z = back - .07;
   cylinder(M.pipe, x, (top + .12) / 2, z, .031, top - .12, { seg: 8, res: 8 });
   for (const yy of [.36, 1.5, top - .18]) box(M.metal, x, yy, back - .035, .08, .035, .07);
+  box(M.pipe, x, top - .035, back - .07, .062, .06, .1);
   box(M.pipe, x, .12, back - .085, .062, .065, .09);
+}
+
+function windowAwning(M, x, y, z, B) {
+  const p = box(B ? M.blue : M.canopy, x, y, z + .13, .98, .055, .32);
+  transform(p, { rotX: 9, about: [x, y, z + .13] });
+  box(B ? M.blue : M.canopy, x, y - .063, z + .285, .98, .1, .035);
+  for (let i = 0; i < 7; i++) decal(M.trim, x - .42 + i * .14, y - .065, z + .307, .047, .075, '+z');
+  for (const s of [-1, 1]) box(M.metal, x + s * .37, y - .09, z + .07, .025, .17, .14);
 }
 
 // The reviewed bld202 form(row, B) method, with the actual T06 office offsets measured from both originals.
@@ -248,13 +257,15 @@ export async function makeOffice(row) {
     box(M.slate, .76, 3.44, f.cz - .95, .47, .03, .37);
   }
   bench(M, f.bw * .28, f.front + .52, 1.05);
+  for (const s of [-1, 1]) windowAwning(M, s * f.bw * .28, 1.78, f.front, B);
   plant(M, f.left + .3, f.front + .52, .93);
   plant(M, f.right - .25, f.front + .6, .72);
   bins(M, f.right - .82, f.back - .12, 180);
   box(M.wood, -.7, 1.29, f.front + .035, .3, .37, .07);
   atlas(M.labels, -.7, 1.29, f.front + .075, .26, .3, '+z', [0, 138, 128, 60]);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // First comparison: the default .55 bake darkened the nested cream walls and hip slopes.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
 
 function storageForm(row, B) {
@@ -269,6 +280,13 @@ function gableStorage(M, f, row) {
   const z0 = f.cz - hd, z1 = f.cz + hd;
   face(M.slate, [[-hw, f.top, z1], [hw, f.top, z1], [hw, ridge, f.cz], [-hw, ridge, f.cz]]);
   face(M.slate, [[hw, f.top, z0], [-hw, f.top, z0], [-hw, ridge, f.cz], [hw, ridge, f.cz]]);
+  // Fine standing seams follow the same two slopes, separated from them by 4 mm.
+  for (let x = -hw + .47; x < hw - .2; x += .86) {
+    face(M.seam, [[x - .008, f.top + .004, z1], [x + .008, f.top + .004, z1],
+      [x + .008, ridge + .004, f.cz], [x - .008, ridge + .004, f.cz]]);
+    face(M.seam, [[x + .008, f.top + .004, z0], [x - .008, f.top + .004, z0],
+      [x - .008, ridge + .004, f.cz], [x + .008, ridge + .004, f.cz]]);
+  }
   for (const s of [-1, 1]) {
     const x = s * hw;
     const v = [[x, f.top - .1, z0], [x, f.top - .1, z1], [x, f.top, z1], [x, ridge, f.cz], [x, f.top, z0]];
@@ -285,7 +303,7 @@ function barrelStorage(M, f) {
     const a = i / 16 * Math.PI, b = (i + 1) / 16 * Math.PI;
     const x0 = f.cx + hw * Math.cos(a), x1 = f.cx + hw * Math.cos(b);
     const y0 = f.top + .9 * Math.sin(a), y1 = f.top + .9 * Math.sin(b);
-    face(M.slate, [[x0, y0, z0], [x0, y0, z1], [x1, y1, z1], [x1, y1, z0]]);
+    face(M.slate, [[x0, y0, z0], [x1, y1, z0], [x1, y1, z1], [x0, y0, z1]]);
     if (i < 8) {
       const nx = f.cx - hw * Math.cos(a), ny = y0;
       const mx = f.cx - hw * Math.cos(b), my = y1;
@@ -294,6 +312,12 @@ function barrelStorage(M, f) {
         face(M.trim, z === z1 ? v : v.toReversed());
       }
     }
+  }
+  for (const i of [2, 4, 6, 10, 12, 14]) {
+    const a = i / 16 * Math.PI - .002, b = i / 16 * Math.PI + .002;
+    const x0 = f.cx + hw * Math.cos(a), x1 = f.cx + hw * Math.cos(b);
+    const y0 = f.top + .9 * Math.sin(a) + .004, y1 = f.top + .9 * Math.sin(b) + .004;
+    face(M.seam, [[x0, y0, z0], [x1, y1, z0], [x1, y1, z1], [x0, y0, z1]]);
   }
 }
 
@@ -329,8 +353,9 @@ function storageEquipment(M, f, B) {
     box(M.stone, x, .28, back + .1, .16, .2, .2);
     atlas(M.labels, x, f.top - .56, f.front + .111, .28, .145, '+z', [i * 64, 200, 64, 32]);
     // Simple attached linear ceiling lights and visible cross beams above the bays.
-    box(M.metal, x, f.top - .14, f.cz + .6, .8, .06, .16);
-    box(M.lamp, x, f.top - .177, f.cz + .6, .7, .014, .1);
+    const lightZ = f.cz + f.bd * .22;
+    box(M.metal, x, f.top - .14, lightZ, .8, .06, .16);
+    box(M.lamp, x, f.top - .177, lightZ, .7, .014, .1);
   }
   for (const z of [f.cz - f.bd * .22, f.cz + f.bd * .22]) {
     box(M.trim, f.cx, f.top - .09, z, f.bw - .3, .14, .12);
@@ -367,6 +392,29 @@ function storageEquipment(M, f, B) {
   box(M.dark, f.right - .21, .7, f.back + .2, .02, .3, .02);
   bins(M, f.right - .82, f.front - .45, 0, .18);
   if (!B) bench(M, f.left + 1.55, f.front - .36, .85, .18);
+  // The ladder stands on the floor, with its hooks fixed to the inside of the left wall.
+  local(f.left + .162, .18, f.front - 1.25, 90, () => {
+    for (const s of [-1, 1]) {
+      box(M.blue, s * .22, .725, .11, .045, 1.45, .045);
+      box(M.metal, s * .22, 1.34, .06, .055, .045, .12);
+    }
+    for (let i = 0; i < 6; i++) box(M.steel, 0, .16 + i * .23, .11, .48, .035, .035);
+  });
+  for (let i = 1; i < 4; i++) {
+    const x = f.left + i * f.bw / 3;
+    box(M.gold, x, .43, f.front + .004, .14, .48, .012);
+    for (const yy of [.31, .48]) box(M.metal, x, yy, f.front + .014, .14, .035, .008);
+  }
+  const coneX = f.right - .47, coneZ = f.front - 1.02;
+  box(M.dark, coneX, .2, coneZ, .27, .04, .27);
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2, b = (i + 1) / 8 * Math.PI * 2;
+    face(M.pot, [[coneX + .105 * Math.cos(a), .22, coneZ + .105 * Math.sin(a)],
+      [coneX + .105 * Math.cos(b), .22, coneZ + .105 * Math.sin(b)],
+      [coneX + .024 * Math.cos(b), .6, coneZ + .024 * Math.sin(b)],
+      [coneX + .024 * Math.cos(a), .6, coneZ + .024 * Math.sin(a)]]);
+  }
+  cylinder(M.white, coneX, .43, coneZ, .061, .065, { seg: 8, res: 8 });
 }
 
 export async function makeStorage(row) {
@@ -411,7 +459,7 @@ export async function makeStorage(row) {
   for (const x of [f.left + .17, f.right - .17]) drain(M, x, f.back, f.top - .06);
   box(M.slate, f.cx, f.top - .04, f.back - .095, f.bw + .15, .07, .075);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
 
 function exactBounds(row) {
