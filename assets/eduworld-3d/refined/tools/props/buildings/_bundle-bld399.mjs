@@ -67,6 +67,16 @@ function gableZ(M, x0, x1, z0, z1, eave, ridge) {
   quad(M.wall, [[x0, eave, z1], [x1, eave, z1], [xm, ridge, z1]]);
 }
 
+// The modern farmhouse wing keeps its four sloping hips instead of gable ends.
+function hippedZ(M, x0, x1, z0, z1, eave, ridge) {
+  const xm = (x0 + x1) / 2, halfW = (x1 - x0) / 2;
+  const hipFront = Math.min(z1 - .08, z1 - halfW), hipBack = Math.max(z0 + .08, z0 + halfW);
+  roofSlab(M, [[x0, eave, z0], [x0, eave, z1], [xm, ridge, hipFront], [xm, ridge, hipBack]], .055, M.clay);
+  roofSlab(M, [[xm, ridge, z0 + halfW], [xm, ridge, z1 - halfW], [x1, eave, z1], [x1, eave, z0]], .055, M.clay);
+  roofSlab(M, [[x0, eave, z1], [x1, eave, z1], [xm, ridge, hipFront]], .055, M.clay);
+  roofSlab(M, [[x1, eave, z0], [x0, eave, z0], [xm, ridge, hipBack]], .055, M.clay);
+}
+
 function local(x, y, z, turn, make) {
   const start = allParts().length;
   make();
@@ -212,8 +222,8 @@ export async function makeFarm(row) {
     box(M.roof, 0, 2.32, porchZ, row.w - .12, .15, porchD);
     for (const x of [left + .22, right - .22]) box(M.post, x, 1.20, row.d / 2 - .18, .10, 2.22, .10);
     box(M.post, 0, 2.37, row.d / 2 - .14, row.w - .16, .12, .11);
-    // Ochre farmhouse nameboard sits on the front gable fascia, as in the original.
-    box(M.board, 0, 2.90, roofFront + .04, 2.78, .46, .08);
+    // Keep the broad ochre fascia band above the porch, with the name centered on it.
+    box(M.board, 0, 2.90, roofFront + .04, row.w - .58, .46, .08);
     decal(M.sign, 0, 2.90, roofFront + .084, 2.64, .36, '+z');
 
     // Deep green entrance leaf, stepped stone threshold and warm wall lantern.
@@ -264,7 +274,7 @@ export async function makeFarm(row) {
       mainRight - doorRight, eave - .18, passageDepth);
     box(M.wall, dx, (2.10 + eave) / 2, passageZ, doorW, eave - 2.10, passageDepth);
     gableX(M, left, mainRight, back, row.d / 2, eave, row.h);
-    gableZ(M, wingLeft, wingRight, wingBack, wingFront, wingEave, wingRidge);
+    hippedZ(M, wingLeft, wingWallRight, wingBack, wingFront, wingEave, wingRidge);
 
     // Front porch remains a distinct turquoise lean-to canopy on its original narrow posts.
     const porchZ = row.d / 2 - .37, porchD = .62;
@@ -276,8 +286,12 @@ export async function makeFarm(row) {
     decal(M.sign, dx, 2.56, row.d / 2 - .082, 2.18, .32, '+z');
     door(M, row, front, row.d / 2, .84);
 
-    // Tall front clerestory band and two-storey windows retain the larger home's bright character.
-    for (const x of [-2.05, -.92, .23]) windowUnit(M, x, 2.48, front + .025, .66, .35, 0, false);
+    // The continuous teal clerestory strip sits directly above the front porch roof.
+    const skyW = 2.42, skyH = .19, skyY = 2.51, skyZ = front + .075;
+    box(M.glass, dx, skyY, skyZ, skyW - .10, skyH - .08, .025);
+    for (const s of [-1, 1]) box(M.trim, dx + s * (skyW / 2 - .035), skyY, skyZ + .025, .07, skyH, .06);
+    for (const s of [-1, 1]) box(M.trim, dx, skyY + s * (skyH / 2 - .035), skyZ + .025, skyW, .07, .06);
+    // Lower windows and the upper side glazing retain the original home's rhythm.
     for (const x of [-2.05, .12]) windowUnit(M, x, 1.13, front + .025, .72, .82, 0, true);
     for (const z of [-1.64, -.30, 1.02]) windowUnit(M, mainLeft - .055, 1.12, z, .76, .82, -90, false);
     for (const z of [-1.48, .40]) windowUnit(M, mainLeft - .055, 2.05, z, .68, .52, -90, false);

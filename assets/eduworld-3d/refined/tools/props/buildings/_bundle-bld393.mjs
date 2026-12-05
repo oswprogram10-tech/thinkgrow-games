@@ -231,8 +231,8 @@ async function taj(row) {
   groundPlate(M.ground, row);
   // The Taj's low, chamfered square hall remains broad, with carved-looking iwans on each face.
   octagonalMass(G, M.wall, 0, 0.37, cz, 6.35, bd, 1.18, 4.92);
-  box(M.stone, 0, 0.46, cz, 6.56, 0.22, 6.70);
-  box(M.trim, 0, 4.93, cz, 5.84, 0.16, 5.98);
+  octagonalMass(G, M.stone, 0, 0.22, cz, 6.56, 6.50, 1.18, 0.59);
+  octagonalMass(G, M.trim, 0, 4.85, cz, 5.84, 5.98, 1.05, 5.02);
   const facade = [
     { x: 0, z: front, yaw: 0, width: 1.24, spring: 3.00, rise: 1.12, door: true },
     { x: 0, z: back, yaw: 180, width: 1.05, spring: 3.00, rise: 1.06 },
@@ -332,11 +332,13 @@ async function colosseum(row) {
   ovalBand(G, M.trim, rx - 0.22, rz - 0.22, 0.56, 1.87, 2.04, n);
   ovalBand(G, M.trim, rx - 0.22, rz - 0.22, 0.56, 3.60, 3.77, n);
   ovalBand(G, M.stone, rx - 0.22, rz - 0.22, 0.56, 5.30, 5.51, n);
-  // The recognisable broken, raised section of the rear parapet, separated by a central gap.
-  box(M.wall, -5.20, 5.775, -rz + 0.48, 4.70, 0.53, 0.62);
-  box(M.wall, 4.85, 5.775, -rz + 0.48, 4.10, 0.53, 0.62);
-  box(M.stone, -5.20, 6.02, -rz + 0.48, 4.78, 0.04, 0.68);
-  box(M.stone, 4.85, 6.02, -rz + 0.48, 4.18, 0.04, 0.68);
+  // The high rear wall breaks into raised masonry blocks instead of a pair of floating ledges.
+  const rear = -rz + 0.48;
+  for (const [x, w, h] of [[-6.75, 2.55, 0.53], [-4.10, 2.35, 0.36], [-2.00, 1.55, 0.26],
+    [3.05, 1.72, 0.30], [5.20, 2.24, 0.53], [7.35, 1.45, 0.26]]) {
+    const top = h > 0.5 ? row.h : (h > 0.28 ? 5.88 : 5.77);
+    box(M.wall, x, top - h / 2, rear, w, h, 0.62);
+  }
   // A real dark double-leaf entry, jambs, threshold, lamp and Korean visitor plaque at the catalog marker.
   entranceDoor(M, row, { w: 1.45, h: 2.18, wallZ: row.entrance.z, color: M.door });
   archPanel(G, M.dark, 0, 0.32, row.entrance.z + 0.01, 0.79, 2.42, 0.48, 0, 0.04);
@@ -426,7 +428,7 @@ async function pantheon(row) {
 
 async function hagia(row) {
   const materials = materialsFor('Hagia Sophia', {
-    wall: [224, 212, 183], trim: [237, 224, 198], stone: [170, 105, 81], roof: [107, 91, 78],
+    wall: [216, 198, 164], trim: [232, 216, 187], stone: [170, 105, 81], roof: [107, 91, 78],
     dome: [216, 198, 165], door: [64, 47, 43], brass: [183, 135, 57], dark: [53, 49, 43],
     lamp: [249, 218, 137], steel: [141, 149, 137], pipe: [107, 127, 104], accent: [46, 100, 89],
     paper: [241, 223, 190], clay: [164, 94, 65], leaf: [84, 131, 70], wood: [129, 86, 55], ground: [149, 136, 111],
