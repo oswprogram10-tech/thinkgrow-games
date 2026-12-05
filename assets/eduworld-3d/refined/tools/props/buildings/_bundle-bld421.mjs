@@ -82,6 +82,26 @@ function relief(mat, x, y, z, w, h, d) {
   return p;
 }
 
+// Small crossbars keep their source dimensions. Share their eight corners with
+// soft averaged edge normals, rather than spending 24 vertices per tiny bar.
+function bar(mat, x, y, z, w, h, d) {
+  const p = box(mat, x, y, z, w, h, d), map = new Map(), P = [], N = [], U = [], I = [];
+  const remap = [];
+  for (let i = 0; i < p.positions.length / 3; i++) {
+    const at = p.positions.slice(i * 3, i * 3 + 3), key = at.join(',');
+    if (!map.has(key)) { map.set(key, P.length / 3); P.push(...at); N.push(0, 0, 0); U.push(...p.uvs.slice(i * 2, i * 2 + 2)); }
+    const to = map.get(key); remap.push(to);
+    for (let k = 0; k < 3; k++) N[to * 3 + k] += p.normals[i * 3 + k];
+  }
+  for (let i = 0; i < N.length; i += 3) {
+    const len = Math.hypot(...N.slice(i, i + 3));
+    for (let k = 0; k < 3; k++) N[i + k] /= len;
+  }
+  I.push(...p.indices.map(i => remap[i]));
+  Object.assign(p, { positions: P, normals: N, uvs: U, indices: I });
+  return p;
+}
+
 // Rectangular unions eliminate source roof/belt overdraw at adjoining modules.
 // Their visible staggered perimeter, inner roof strips and parapets are retained.
 function unionRects(rects) {
@@ -143,8 +163,8 @@ function window(M, x, y, z, w = .79, h = .90, angle = 0, scene = 0) {
         decal(M.leaf, .15, -h / 2 + .33, .104, .12, .16, '+z');
       }
     }
-    relief(M.trim, 0, 0, .098, .035, h - .13, .024);
-    relief(M.trim, 0, -.0475, .101, w - .13, .035, .024);
+    bar(M.trim, 0, 0, .098, .035, h - .13, .024);
+    bar(M.trim, 0, -.0475, .101, w - .13, .035, .024);
     relief(M.trim, 0, -h / 2 - .005, .085, w + .09, .07, .19);
   });
 }
@@ -335,7 +355,7 @@ function second(M, row, f) {
   rack(M, 2.43, 2.31);
   pipe(M, -3.14, f.modules[0][1] - 1.65, 8.41);
   pipe(M, 3.14, f.modules[0][1] - 1.65, 8.41);
-  aircon(M, 1.60, 2.00, f.modules[0][1] - 1.65);
+  aircon(M, 2.58, 2.00, f.modules[0][1] + 1.65, 0);
   roofUtilities(M, -.25, -1.39, 8.41);
 }
 
@@ -349,7 +369,7 @@ function third(M, row, f) {
   rack(M, 1.21, 2.28);
   pipe(M, -3.25, f.modules[0][1] - 2.1, 6.76);
   pipe(M, 3.24, f.modules[1][1] - 2.1, 5.11);
-  aircon(M, 1.78, 1.99, f.modules[1][1] - 2.1);
+  aircon(M, 2.50, 3.61, f.modules[1][1] + 2.1, 0);
   roofUtilities(M, 1.95, -.81, 5.11);
 }
 

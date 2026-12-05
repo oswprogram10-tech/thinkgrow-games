@@ -302,6 +302,23 @@ function plant(M, x, z, scale = 1, floor = 0) {
   }
 }
 
+function flowerBox(M, x, y, z, angle = 0) {
+  local(x, y, z, angle, () => {
+    // Pair of L brackets visibly connects the planter to its window wall.
+    for (const s of [-1, 1]) {
+      box(M.metal, s * .22, -.025, .12, .032, .035, .24);
+      box(M.metal, s * .22, .035, .015, .032, .14, .03);
+    }
+    box(M.accent, 0, .035, .20, .66, .14, .21);
+    box(M.soil, 0, .108, .20, .60, .008, .15);
+    for (const s of [-1, 1]) {
+      box(M.leaf, s * .18, .16, .20, .014, .11, .014);
+      foliage(M.leafLight, s * .18, .17, .20, .10, .06, .07);
+      foliage(M.flower, s * .18, .235, .20, .047, .04, .043);
+    }
+  });
+}
+
 function bench(M, x, z, width = 1.05, angle = 0, floor = 0) {
   local(x, floor, z, angle, () => {
     for (const s of [-1, 1]) {
@@ -390,6 +407,7 @@ function arch(M, front, back) {
   for (const s of [-1, 1]) {
     box(M.door, s * .565, .74, front - .32, .045, 1.14, .56);
     box(M.brass, s * .534, .77, front - .52, .018, .12, .025);
+    for (const yy of [.38, 1.1]) box(M.brass, s * .6, yy, front - .065, .08, .055, .07);
   }
 }
 
@@ -404,6 +422,7 @@ function first(M, row, f) {
   for (const s of [-1, 1]) window(M, cx + s * .84, .955, front, .81, 1.15, 0, s > 0 ? 2 : 1);
   entry(M, row, 0, f.core);
   sign(M, 0, cx, 2.76, front, 1.98, .40);
+  for (const xx of [-2.95, 2.95]) flowerBox(M, xx, 2.08, f.front);
   bench(M, -2.27, f.front + .48, 1.04);
   plant(M, -3.23, f.front + .49, .85);
   rack(M, 2.7, f.front + .53);
@@ -443,10 +462,13 @@ function second(M, row, f) {
   box(M.lamp, .91, 1.6, f.front + .10, .08, .13, .016);
   box(M.steel, -.9, .92, f.front + .032, .11, .24, .064);
   cylinder(M.brass, -.9, .90, f.front + .073, .025, .018, { axis: 'z', seg: 8, res: 8 });
+  box(M.accent, -1.07, 1.25, f.front + .045, .24, .23, .09);
+  box(M.dark, -1.07, 1.30, f.front + .097, .18, .025, .014);
   // Both original pots stay in place in the open garden.
   plant(M, -.6, -.4, 1.0, .07); plant(M, .6, -.4, 1.0, .07);
   bench(M, -1.72, .4, 1.05, 90, .06);
   bench(M, 1.72, .4, 1.05, -90, .06);
+  flowerBox(M, 0.5714286, 2.08, -f.courtD / 2);
   // Outside furniture fits the source's narrow front eave margin.
   bins(M, -3.48, f.back - .045, 180);
   for (const x of [-3.68, 3.68]) pipe(M, x, f.back - .07, 3.46);
@@ -467,12 +489,13 @@ function third(M, row, f) {
   const [x, z, w, d] = f.core, front = z + d / 2;
   for (let i = 0; i < 4; i++) {
     const xx = x - w * .35 + i * w * .7 / 3;
-    // The pair of source panes behind the door is hidden by the solid passage.
-    if (i === 0 || i === 3) window(M, xx, .955, front, .81, 1.15, 0, 2);
+    // Keep all four source panes, including the parts visible beside the door.
+    window(M, xx, .955, front, .81, 1.15, 0, 2);
   }
   for (let floor = 0; floor < 3; floor++) window(M, sx, 1.015 + floor * 1.65, sz + sd / 2, .48, 1.03, 0, 0);
   entry(M, row, 2, f.core);
   sign(M, 2, x, 1.95, front + .19, 2.35, .28);
+  for (const xx of [-2.3166667, 2.2166667]) flowerBox(M, xx, 3.73, f.front);
   bench(M, -2.82, f.front + .48, .92);
   plant(M, 2.74, f.front + .53, .86);
   rack(M, 1.32, front + .35);
