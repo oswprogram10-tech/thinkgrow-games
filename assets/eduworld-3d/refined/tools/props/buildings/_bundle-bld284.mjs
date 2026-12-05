@@ -93,7 +93,7 @@ function frontWall(M, f, top, windows, doorX) {
 }
 
 function mainRoof(M, f, row, B, eave) {
-  const roofW = f.bw + (B ? 0.50 : 0.35), roofD = f.bd + (B ? 0.60 : 0.50);
+  const roofW = f.bw + (B ? 0.50 : 0.35), roofD = f.bd + 0.50;
   const x = roofW / 2, z = roofD / 2, cx = f.cx, cz = f.cz, y = row.h;
   const front = cz + z, back = cz - z;
   if (B) {
@@ -102,7 +102,7 @@ function mainRoof(M, f, row, B, eave) {
     polygon(M.roof, [[cx + x, eave, back], [cx - x, eave, back], [cx - x, y, cz], [cx + x, y, cz]]);
     polygon(M.wall, [[cx - x, eave, back], [cx - x, eave, front], [cx - x, y, cz]]);
     polygon(M.wall, [[cx + x, eave, front], [cx + x, eave, back], [cx + x, y, cz]]);
-    for (const side of [-1, 1]) box(M.roofEdge, cx, eave - 0.025, cz + side * (z - 0.035), roofW, 0.085, 0.07);
+    for (const side of [-1, 1]) box(M.roofEdge, cx, eave - 0.025, cz + side * z, roofW, 0.085, 0.10);
     for (const side of [-1, 1]) box(M.roofEdge, cx + side * (x - 0.035), eave - 0.025, cz, 0.07, 0.085, roofD);
     box(M.roofEdge, cx, y - 0.025, cz, roofW, 0.05, 0.075);
     return { roofD, roofW };
@@ -115,8 +115,9 @@ function mainRoof(M, f, row, B, eave) {
   polygon(M.roof, [[cx + x, eave, front], [cx + x, eave, back], [cx + ridgeHalf, y, cz]]);
   // Thin slate eaves, hip edges, and ridge cap give the roof a finished thickness.
   for (const side of [-1, 1]) {
-    box(M.roofEdge, cx, eave - 0.025, cz + side * (z - 0.035), roofW, 0.085, 0.07);
-    box(M.roofEdge, cx + side * (x - 0.035), eave - 0.025, cz, 0.07, 0.085, roofD);
+    const eaveZ = cz + side * z;
+    box(M.roofEdge, cx, eave - 0.025, eaveZ + (side > 0 ? 0.025 : -0.02), roofW + 0.10, 0.085, side > 0 ? 0.05 : 0.04);
+    box(M.roofEdge, cx + side * (x + 0.025), eave - 0.025, cz, 0.05, 0.085, roofD);
   }
   box(M.roofEdge, cx, y - 0.025, cz, ridgeHalf * 2, 0.05, 0.075);
   return { roofD, roofW };
@@ -276,7 +277,8 @@ function utilities(M, row, f, B, eave) {
   cylinder(M.pipe, right + 0.045, 0.75, acz + 0.31, 0.02, 1.42, { seg: 6, res: 0.5 });
 
   // A low, wide rooftop ventilation unit sits on the rear roof slope without becoming a chimney.
-  const vz = f.cz - f.bd * 0.28, roofY = eave + (row.h - eave) * (1 - Math.abs(vz - f.cz) / (f.bd + (B ? 0.60 : 0.50)) * 2);
+  const roofD = f.bd + 0.50;
+  const vz = f.cz - f.bd * 0.28, roofY = eave + (row.h - eave) * (1 - Math.abs(vz - f.cz) / roofD * 2);
   const ventY = roofY + 0.02;
   box(M.ac, 0.48, ventY + 0.07, vz, 1.05, 0.14, 0.56);
   box(M.roofEdge, 0.48, ventY + 0.15, vz, 1.12, 0.03, 0.61);

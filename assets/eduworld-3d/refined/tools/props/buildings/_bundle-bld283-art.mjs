@@ -1,73 +1,60 @@
-import { drawing, woodTexture } from '../../style.mjs';
+import { PALETTE as P, drawing, woodTexture, roofTexture } from '../../style.mjs';
 
-export const MAIN = {
-  ferryA: [0, 0, 256, 128], ferryB: [256, 0, 256, 128],
-  riverA: [0, 128, 256, 128], riverB: [256, 128, 256, 128],
-};
-export const LABELS = {
-  timetable: [0, 0, 128, 96], route: [128, 0, 128, 96],
-  tickets: [0, 96, 128, 32], waiting: [128, 96, 128, 32],
-  boarding: [0, 128, 128, 32], rescue: [128, 128, 128, 32],
-  rubbish: [0, 160, 128, 32], recycle: [128, 160, 128, 32],
-  service: [0, 192, 128, 32], welcome: [128, 192, 128, 32],
-  ferryA: [0, 224, 64, 32], ferryB: [64, 224, 64, 32],
-  riverA: [128, 224, 64, 32], riverB: [192, 224, 64, 32],
-};
-
-function namePanel(x, y, title, subtitle, color, ferry) {
-  return `<g transform="translate(${x} ${y})">
-    <rect x="2" y="2" width="252" height="124" rx="7" fill="${color}"/>
-    <rect x="7" y="7" width="242" height="114" rx="4" fill="none" stroke="#e7cc8a" stroke-width="2"/>
-    <text x="128" y="51" font-size="${ferry ? 31 : 27}" font-weight="bold" fill="#fff2d0" text-anchor="middle">${title}</text>
-    <path d="M18 68H238" stroke="#a9cbb7" stroke-width="1.5"/>
-    <path d="M21 93H65L58 105H30Z M27 89V81H57V89 M40 81V75" fill="none" stroke="#efcf83" stroke-width="3"/>
-    ${ferry ? '<path d="M34 84h17m-13-3v8m10-8v8" stroke="#efcf83" stroke-width="2"/>' : '<path d="M23 109q7-5 14 0t14 0t14 0" fill="none" stroke="#b2d6cb" stroke-width="2"/>'}
-    <text x="158" y="96" font-size="16" fill="#efe4bf" text-anchor="middle">${subtitle}</text>
-    <text x="158" y="114" font-size="10" fill="#c5d8cc" letter-spacing="1" text-anchor="middle">${ferry ? 'CAR FERRY TERMINAL' : 'RIVER CRUISE TERMINAL'}</text>
-  </g>`;
-}
-
-const mainSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
-  <rect width="512" height="256" fill="#e9ddba"/>
-  <g font-family="WenQuanYi Zen Hei, sans-serif">
-    ${namePanel(0, 0, '차도선 터미널', '차량 · 여객  01', '#285e4c', true)}
-    ${namePanel(256, 0, '차도선 터미널', '차량 · 여객  02', '#204e62', true)}
-    ${namePanel(0, 128, '강 유람선 터미널', '강변 순환  01', '#3c6857', false)}
-    ${namePanel(256, 128, '강 유람선 터미널', '강변 야경  02', '#2b5270', false)}
-  </g></svg>`;
-
-function smallPanel(x, y, text, bg = '#f7edcf', ink = '#29574f') {
-  return `<g transform="translate(${x} ${y})"><rect x="1" y="1" width="126" height="30" rx="3" fill="${bg}" stroke="${ink}" stroke-width="1.5"/><text x="64" y="22" font-size="17" text-anchor="middle" fill="${ink}">${text}</text></g>`;
-}
-
-const labelsSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
-  <rect width="256" height="256" fill="#f4ead3"/>
-  <g font-family="WenQuanYi Zen Hei, sans-serif">
-    <rect x="2" y="2" width="124" height="92" rx="3" fill="#faf0d5" stroke="#3a6e60" stroke-width="3"/>
-    <rect x="4" y="4" width="120" height="25" fill="#3a6e60"/>
-    <text x="64" y="22" font-size="17" text-anchor="middle" fill="#fff3d6">출항 시간표</text>
-    <g fill="#33584f" font-size="13"><text x="12" y="47">09:00</text><text x="72" y="47">첫 배</text><text x="12" y="66">11:30</text><text x="72" y="66">순 환</text><text x="12" y="85">17:00</text><text x="72" y="85">막 배</text></g>
-    <rect x="130" y="2" width="124" height="92" rx="3" fill="#f2edd9" stroke="#497d83" stroke-width="3"/>
-    <text x="192" y="22" font-size="16" text-anchor="middle" fill="#28595d">강변 뱃길 안내</text>
-    <path d="M138 79Q164 32 186 59T247 39" stroke="#b3d9d6" fill="none" stroke-width="16"/>
-    <path d="M139 76Q164 29 186 56T246 36" stroke="#507c70" fill="none" stroke-width="2" stroke-dasharray="3 3"/>
-    <g fill="#d5a249" stroke="#fff3d6" stroke-width="2"><circle cx="145" cy="67" r="5"/><circle cx="192" cy="59" r="5"/><circle cx="242" cy="40" r="5"/></g>
-    <g fill="#34564f" font-size="10"><text x="134" y="90">터미널</text><text x="177" y="82">강변공원</text><text x="218" y="31">선착장</text></g>
-    ${smallPanel(0, 96, '매표소 · TICKETS')}
-    ${smallPanel(128, 96, '대합실 · WAITING')}
-    ${smallPanel(0, 128, '승선 입구 ↑', '#285f50', '#fff0c4')}
-    ${smallPanel(128, 128, '구명 장비', '#e9bb76', '#754329')}
-    ${smallPanel(0, 160, '일반 쓰레기', '#dce4ce')}
-    ${smallPanel(128, 160, '분리 배출', '#d5e9e3')}
-    ${smallPanel(0, 192, '직원 출입구')}
-    ${smallPanel(128, 192, '어서 오세요', '#f4e3bb')}
-    ${['12-8A', '12-8B', '12-9A', '12-9B'].map((n, i) => `<g transform="translate(${i * 64} 224)"><rect x="1" y="1" width="62" height="30" rx="3" fill="#254f61" stroke="#e7ce93" stroke-width="2"/><text x="32" y="22" font-size="16" fill="#fff1cd" text-anchor="middle">${n}</text></g>`).join('')}
-  </g></svg>`;
-
-export async function bundleTextures() {
-  return [
-    await drawing(mainSvg, 512, 256),
-    await drawing(labelsSvg, 256, 256),
-    await woodTexture('oak', { size: 256, marks: false, seed: 283 }),
-  ];
+// Every building embeds the same five images; the model selects atlas cells only.
+let shared;
+export function bundleTextures() {
+  return shared ??= Promise.all([
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
+      ${['차도선 터미널', '강 유람선 터미널'].map((name, i) => `<g transform="translate(0 ${i * 128})">
+        <rect width="512" height="128" rx="5" fill="${i ? '#294c66' : '#285f50'}"/>
+        <rect x="5" y="5" width="502" height="118" rx="4" fill="none" stroke="#dfc38b" stroke-width="3"/>
+        <path d="M22 65H88L77 84H34ZM36 61V40H72V61M48 40V26M22 98Q33 88 44 98T66 98T88 98" fill="none" stroke="#fff0ce" stroke-width="6" stroke-linejoin="round"/>
+        <text x="294" y="61" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${i ? 42 : 47}" fill="#fff4d8">${name}</text>
+        <text x="293" y="101" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="25" fill="#e4c88f">${i ? '강바람 따라 유람 · 관광 안내' : '차량 · 승객 함께 건너요'}</text>
+      </g>`).join('')}
+    </svg>`, 512, 256),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+      <rect width="256" height="256" fill="#f2ead6"/>
+      ${['12-8A', '12-8B', '12-9A', '12-9B'].map((s, i) => `<g transform="translate(${i % 2 * 128} ${Math.floor(i / 2) * 32})">
+        <rect x="3" y="2" width="122" height="28" rx="3" fill="${i < 2 ? '#285f50' : '#294c66'}"/>
+        <text x="64" y="24" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="23" fill="#fff2d5">${s}</text>
+      </g>`).join('')}
+      <rect x="3" y="66" width="122" height="60" rx="3" fill="#285f50"/>
+      <text x="64" y="88" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="19" fill="#fff2d5">운항 안내</text>
+      <text x="64" y="109" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#fff2d5">09:00 · 09:30</text>
+      <path d="M16 117H110" stroke="#e1c88c" stroke-width="2"/>
+      <rect x="131" y="66" width="122" height="60" rx="3" fill="#294c66"/>
+      <text x="192" y="88" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="19" fill="#fff2d5">승선권 · 안내</text>
+      <text x="192" y="112" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="18" fill="#e1c88c">교통카드 이용</text>
+      <text x="128" y="150" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="21" fill="#285f50">관계자 출입구</text>
+      <rect x="3" y="163" width="122" height="29" rx="3" fill="#285f50"/>
+      <text x="64" y="185" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="20" fill="#fff2d5">승선 입구 →</text>
+      <rect x="131" y="163" width="122" height="29" rx="3" fill="#294c66"/>
+      <text x="192" y="185" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="19" fill="#fff2d5">안전한 물길</text>
+      <text x="64" y="215" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="20" fill="#285f50">종이</text>
+      <text x="192" y="215" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="20" fill="#294c66">재활용</text>
+      <rect x="3" y="227" width="250" height="27" rx="3" fill="#b26b40"/>
+      <text x="128" y="247" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="19" fill="#fff2d5">구명환 · 비상시 사용</text>
+    </svg>`, 256, 256),
+    woodTexture('oak', { size: 128, seed: 283, marks: false }),
+    roofTexture(P.white, { size: 256, rows: 5, seed: 283 }),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+      <rect width="256" height="256" fill="#f2ead6"/>
+      <rect x="4" y="4" width="248" height="136" rx="4" fill="none" stroke="#325e55" stroke-width="4"/>
+      <text x="128" y="28" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="23" fill="#294c66">우리 동네 물길</text>
+      <path d="M12 94Q53 42 104 83T244 66" fill="none" stroke="#aecfce" stroke-width="22"/>
+      <path d="M22 94Q65 48 111 84T232 72" fill="none" stroke="#356f86" stroke-width="3" stroke-dasharray="5 4"/>
+      ${[[35, 84], [126, 88], [221, 79]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="#f6edce" stroke="#b77a3d" stroke-width="4"/>`).join('')}
+      <text x="42" y="126" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#294c66">마을나루</text>
+      <text x="128" y="126" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#294c66">강변공원</text>
+      <text x="215" y="126" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#294c66">건너마을</text>
+      <rect x="3" y="147" width="122" height="61" rx="3" fill="#294c66"/>
+      <text x="64" y="173" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="24" fill="#fff2d5">승선권</text>
+      <text x="64" y="197" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="#dfc38b">카드 결제</text>
+      <rect x="131" y="147" width="122" height="61" rx="3" fill="#285f50"/>
+      <text x="192" y="173" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="#fff2d5">물길 지도</text>
+      <text x="192" y="197" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="#dfc38b">무료 안내</text>
+      <text x="128" y="239" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="#285f50">나루에서 만나요</text>
+    </svg>`, 256, 256),
+  ]);
 }
