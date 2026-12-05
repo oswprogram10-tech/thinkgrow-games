@@ -207,7 +207,8 @@ function entry(M, f, row, B, grocery) {
   box(M.brass, x + .26, .95, z + .04, .026, .22, .032);
   for (const yy of [.85, 1.05]) box(M.brass, x + .26, yy, z + .02, .026, .02, .05);
   atlas(M.labels, x - .04, 1.35, z + .006, .49, .09, '+z', [0, 80, 256, 48]);
-  box(M.tile, x, .04, z - .01, 1.0, .08, .4);
+  box(M.tile, x, .04, z - .08, 1.0, .08, .24);
+  box(M.tile, x, .02, z + .14, .88, .04, .2);
   box(M.trim, x, .105, z - .075, .9, .05, .26);
   box(M.dark, x, .138, z - .02, .65, .016, .17);
   const lx = x + .61;
