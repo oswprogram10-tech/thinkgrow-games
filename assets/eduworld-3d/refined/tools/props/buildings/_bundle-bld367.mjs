@@ -113,8 +113,8 @@ function shell(M, f) {
   const windows = f.wx.map(x => ({ x, w: f.ww, low: .73, high: 2.21 }));
   windows.push({ x: f.cx, w: 1.12, low: .18, high: 2.10 });
   wallWithOpenings(M, f, false, windows);
-  const backX = f.cx - .29 * f.bw;
-  wallWithOpenings(M, f, true, [{ x: backX, w: .88, low: .18, high: 1.98 }]);
+  // The source's rear wall is uninterrupted masonry, so keep it fully closed.
+  wallWithOpenings(M, f, true, []);
   for (const s of [-1, 1]) {
     box(M.trim, s < 0 ? f.left - .008 : f.right + .008, .29, f.cz, .025, .12, f.bd);
   }
@@ -165,28 +165,15 @@ function entrance(M, f, row) {
   for (const s of [-1, 1]) box(M.glass, ex + s * .20, 1.49, faceZ - .013, .25, .52, .014);
   box(M.brass, ex + .30, 1.10, faceZ - .015, .022, 1.38, .016);
   box(M.gold, ex + .30, 1.02, faceZ - .017, .028, .20, .024);
+  box(M.signBase, ex - .31, 1.91, faceZ - .05, .32, .14, .05);
+  atlas(M.labels, [0, 0, 128, 32], ex - .31, 1.91, faceZ - .019, .27, .105, '+z', 256, 128);
   box(M.stone, ex, .06, faceZ - .18, 1.18, .12, .36);
   box(M.trim, ex, .125, faceZ - .22, 1.06, .07, .28);
-  // The wall lamp and house number are fixed to the front wall beside the opening.
-  box(M.dark, ex + .76, 1.76, f.front + .035, .14, .20, .12);
-  box(M.lamp, ex + .76, 1.76, f.front + .105, .09, .14, .025);
+  // An illuminated door-side sconce remains visible at the outer entrance face.
+  box(M.dark, ex + .73, 1.78, faceZ - .065, .16, .22, .10);
+  box(M.lamp, ex + .73, 1.78, faceZ - .012, .10, .15, .018);
   box(M.signBase, ex - .84, 2.23, f.front + .035, .56, .21, .07);
   atlas(M.labels, [0, 0, 128, 32], ex - .84, 2.23, f.front + .076, .48, .14, '+z', 256, 128);
-}
-
-function rearDoor(M, f) {
-  const x = f.cx - .29 * f.bw, z = f.back;
-  for (const s of [-1, 1]) box(M.trim, x + s * .43, 1.08, z + .045, .07, 1.82, .11);
-  box(M.trim, x, 1.995, z + .045, .93, .07, .11);
-  box(M.door, x, 1.00, z + .03, .78, 1.64, .08);
-  for (const dx of [-.23, -.08, .08, .23]) box(M.brass, x + dx, 1.0, z - .018, .018, 1.38, .012);
-  box(M.gold, x + .25, 1.02, z - .021, .024, .20, .024);
-  box(M.stone, x, .055, z - .15, .97, .11, .30);
-  box(M.trim, x, .12, z - .19, .88, .07, .25);
-  box(M.signBase, x, 2.17, z - .035, .80, .20, .07);
-  atlas(M.labels, [0, 64, 128, 32], x, 2.17, z - .075, .70, .13, '-z', 256, 128);
-  box(M.dark, x + .62, 1.72, z + .045, .14, .18, .10);
-  box(M.lamp, x + .62, 1.72, z - .012, .08, .13, .02);
 }
 
 function canopies(M, f, kind) {
@@ -217,8 +204,8 @@ function canopies(M, f, kind) {
     box(M.lamp, x, y - .135, centerZ, .28, .018, .11);
   }
   // A standing sign touches the canopy's front edge; the printed face is offset from its frame.
-  const sw = kind ? (f.B ? 2.65 : 2.45) : (f.B ? 2.50 : 2.30);
-  const sh = f.B ? .62 : .55, sy = y + slab / 2 + sh / 2, sz = frontZ - .05;
+  const sw = kind ? (f.B ? 3.40 : 3.15) : (f.B ? 3.20 : 2.95);
+  const sh = f.B ? .70 : .62, sy = y + slab / 2 + sh / 2, sz = frontZ - .05;
   box(M.signBase, f.cx, sy, sz, sw, sh, .09);
   const rowIndex = kind * 2 + Number(f.B);
   atlas(M.sign, [0, rowIndex * 128, 512, 128], f.cx, sy, frontZ - .003, sw - .12, sh - .08, '+z', 512, 512);
@@ -372,7 +359,6 @@ export async function makeTerminal(row, kind) {
   roof(M, f, H);
   canopies(M, f, kind);
   entrance(M, f, row);
-  rearDoor(M, f);
   sideUtilities(M, f, H);
   frontDetails(M, f, kind);
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };

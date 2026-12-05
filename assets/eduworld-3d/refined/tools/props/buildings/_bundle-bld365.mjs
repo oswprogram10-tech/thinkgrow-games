@@ -58,7 +58,7 @@ function materialsFor(index) {
   add('floor', rgb(P.sand)); add('screen', rgb(P.sky, .78)); add('clay', rgb(P.clay, .74));
   add('lamp', rgb(P.butter)); add('pot', rgb(index === 0 ? P.clay : P.teal, .72));
   add('leaf', rgb(P.sage, .43)); add('leafLight', rgb(P.mint, .57));
-  for (const [key, texture] of [['names', 0], ['labels', 1], ['routes', 2], ['wood', 3], ['standing', 4]]) {
+  for (const [key, texture] of [['names', 0], ['labels', 1], ['routes', 2], ['wood', 3], ['standing', 4], ['schedules', 5]]) {
     add(key, key === 'wood' ? [.78, .66, .46, 1] : [1, 1, 1, 1], { texture });
   }
   return { materials, M };
@@ -226,9 +226,16 @@ function terminalCanopies(M, f, index) {
     2.425, f.front + .171, 1.72, .66, '+z', 512, 192);
   for (const s of [-1, 1]) box(M.gold, f.cx + s * .70, 2.61, f.front + .055, .045, .12, .11);
   // Repeat the full name on a modest hanging fascia, clear of the solid slab.
-  for (const s of [-1, 1]) box(M.metal, f.cx + s * 1.39, 2.31, f.edge - .10, .025, .14, .025);
-  box(M.accent, f.cx, 2.165, f.edge - .10, 3.72, .35, .075);
-  atlas(M.names, [0, index * 64, 512, 64], f.cx, 2.165, f.edge - .056, 3.63, .29, '+z', 512, 256);
+  for (const s of [-1, 1]) box(M.metal, f.cx + s * 1.60, 2.3475, f.edge - .10, .025, .065, .025);
+  box(M.accent, f.cx, 2.13, f.edge - .10, 4.10, .37, .075);
+  atlas(M.names, [0, index * 64, 512, 64], f.cx, 2.13, f.edge - .056, 4.01, .31, '+z', 512, 256);
+  // Departure/arrival markers occupy the outer bays, with hangers meeting the slab.
+  for (const s of [-1, 1]) {
+    const x = f.cx + s * .34 * f.bw;
+    box(M.metal, x, 2.2975, f.edge - .13, .025, .165, .025);
+    box(M.accent, x, 2.10, f.edge - .13, .82, .23, .06);
+    atlas(M.labels, [s < 0 ? 0 : 128, 64, 128, 32], x, 2.10, f.edge - .094, .75, .17);
+  }
   const count = Math.floor(w / .46);
   for (let i = 0; i < count; i++) if (i % 2 === 0) box(M.trim,
     f.cx - w / 2 + (i + .5) * w / count, 2.435, f.edge - .007, w / count * .48, .055, .014);
@@ -284,7 +291,7 @@ function terminalLife(M, f, index) {
   else {
     box(M.wood, x, .33, z, .42, .60, .30);
     box(M.accent, x, .65, z, .46, .04, .33);
-    atlas(M.routes, [0, 128, 128, 128], x, .36, z + .157, .34, .43);
+    atlas(M.schedules, [0, 0, 128, 128], x, .36, z + .157, .34, .43);
     for (let i = 0; i < 3; i++) box([M.paper, M.screen, M.clay][i], x - .12 + i * .12, .75, z - .05, .08, .16, .06);
   }
   for (const s of [-1, 1]) bench(M, f.cx + s * .255 * f.bw, f.edge - .68, index === 2 ? 1.14 : 1.32);
@@ -297,7 +304,8 @@ function terminalLife(M, f, index) {
   });
   const nx = f.cx - .275 * f.bw;
   box(M.accent, nx, 1.70, f.front + .032, .42, .65, .064);
-  atlas(M.routes, [0, 128, 128, 128], nx, 1.70, f.front + .071, .35, .56);
+  atlas(M.schedules, [index % 2 * 128, Math.floor(index / 2) * 128, 128, 128], nx,
+    1.70, f.front + .071, .35, .56);
   const ny = f.B ? 2.80 : 2.21;
   box(M.accent, f.right - .24, ny, f.front + .025, .38, .17, .05);
   atlas(M.labels, [index % 2 * 128, Math.floor(index / 2) * 32, 128, 32], f.right - .24,
@@ -345,7 +353,7 @@ async function terminal(row) {
   for (let i = 0; i < f.wx.length; i++) ticketWindow(M, f, f.wx[i], i);
   terminalCanopies(M, f, index); entrance(M, f, row); rearDoor(M, f);
   terminalLife(M, f, index); terminalUtilities(M, f);
-  return { materials, textures: await bundleTextures(), bake: { strength: .55 } };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
 
 function shelterRoof(M, row) {
@@ -376,14 +384,24 @@ async function shelter(row) {
     box(M.trim, x, 1.245, z, .09, 2.25, .09);
     box(M.gold, x, .17, z, .095, .10, .095);
   }
+  // Slim original-size cross rails connect the four posts to the sloped underside.
+  for (const s of [-1, 1]) box(M.trim, 0, 2.405, s * (bd / 2 - .08), bw - .07, .09, .09);
   shelterRoof(M, row);
   for (const s of [-1, 1]) bench(M, s * bw * .32, -.18 * bd, bw * .22, .12, .47);
   // The original 1.5 x .75 m sign remains on the rear panel.
-  box(M.accent, 0, 1.975, back + .09, 1.5, .75, .09);
-  atlas(M.standing, [256, 96, 256, 96], 0, 1.975, back + .141, 1.42, .66, '+z', 512, 192);
+  box(M.accent, 0, 1.975, back + .085, 1.5, .75, .09);
+  atlas(M.standing, [256, 96, 256, 96], 0, 1.975, back + .136, 1.42, .66, '+z', 512, 192);
+  // A small readable repeat hangs from the eave; the front remains completely open.
+  const nameZ = (row.d - .09) / 2 - .025;
+  for (const s of [-1, 1]) {
+    box(M.metal, s * 1.03, 2.365, (front - .08 + nameZ) / 2, .028, .04, nameZ - front + .08);
+    box(M.metal, s * 1.03, 2.2925, nameZ, .025, .145, .025);
+  }
+  box(M.accent, 0, 2.08, nameZ, 2.70, .28, .055);
+  atlas(M.names, [0, 192, 512, 64], 0, 2.08, nameZ + .034, 2.62, .23, '+z', 512, 256);
   const boardX = -bw * .32;
   box(M.accent, boardX, 1.49, back + .065, .66, .82, .13);
-  atlas(M.routes, [0, 128, 128, 128], boardX, 1.49, back + .137, .57, .71);
+  atlas(M.schedules, [128, 128, 128, 128], boardX, 1.49, back + .137, .57, .71);
   box(M.accent, bw * .32, 1.49, back + .065, .68, .82, .13);
   atlas(M.routes, [0, 0, 256, 128], bw * .32, 1.49, back + .137, .59, .65);
   // A low threshold step marks the supplied entrance without closing the opening.
@@ -402,8 +420,8 @@ async function shelter(row) {
   for (const y of [.36, 1.35, 2.20]) box(M.metal, px, y, back - .04, .07, .025, .06);
   box(M.metal, 0, 2.64, 0, .52, .045, .13);
   box(M.lamp, 0, 2.61, 0, .44, .015, .09);
-  box(M.metal, 0, 2.73, 0, .045, .18, .045);
-  return { materials, textures: await bundleTextures(), bake: { strength: .55 } };
+  box(M.metal, 0, 2.73, 0, .045, .20, .045);
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
 
 export default async function make(row) {

@@ -1,6 +1,6 @@
 import { drawing, woodTexture } from '../../style.mjs';
 
-// Every model embeds the same five images; the signs select cells of these atlases.
+// Every model embeds the same six images; the signs select cells of these atlases.
 let shared;
 export function bundleTextures() {
   return shared ??= Promise.all([
@@ -12,7 +12,7 @@ export function bundleTextures() {
         <rect x="22" y="16" width="29" height="15" rx="2" fill="#60958a"/>
         <circle cx="25" cy="48" r="4" fill="#fff2d3"/><circle cx="48" cy="48" r="4" fill="#fff2d3"/>
         <path d="M24 38H30M44 38H50" stroke="#a5673e" stroke-width="3"/>
-        <text x="283" y="32" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${i === 2 ? 31 : 33}" fill="#fff4db">${name}</text>
+        <text x="283" y="33" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${i === 2 ? 34 : 36}" fill="#fff4db">${name}</text>
         <text x="283" y="53" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#e7ca93">${['편안한 여행의 시작 · A', '전국으로 이어지는 길 · B', '간선 · 지선 · 마을버스', '마을 01 · 마을 02 · 순환'][i]}</text>
       </g>`).join('')}
     </svg>`, 512, 256),
@@ -64,5 +64,19 @@ export function bundleTextures() {
         <text x="128" y="88" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#e7ca93">${['EXPRESS BUS · A', 'EXPRESS BUS · B', 'CITY BUS TRANSFER', 'VILLAGE BUS'][i]}</text>
       </g>`).join('')}
     </svg>`, 512, 192),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+      ${[
+        ['출발 시간표', '서울  09:10', '부산  10:20', '대전  11:35', '광주  12:10'],
+        ['고속버스 안내', '서울  09:20', '부산  10:30', '대구  11:20', '목포  12:40'],
+        ['실시간 도착', '104   3분', '2011  5분', '701   8분', '급행3  12분'],
+        ['마을버스 안내', '마을01  8분', '마을02  12분', '마을05  15분', '순환    20분'],
+      ].map((lines, i) => `<g transform="translate(${i % 2 * 128} ${Math.floor(i / 2) * 128})">
+        <rect width="128" height="128" rx="3" fill="${['#275d50', '#2c4d70', '#24655f', '#416c45'][i]}"/>
+        <rect x="3" y="3" width="122" height="122" rx="2" fill="none" stroke="#e0c28d" stroke-width="2"/>
+        <text x="64" y="24" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" font-weight="bold" fill="#fff3d5">${lines[0]}</text>
+        <path d="M12 32H116" stroke="#dfbe82" stroke-width="1"/>
+        ${lines.slice(1).map((line, j) => `<text x="64" y="${52 + j * 22}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="16" fill="${j ? '#fff3d5' : '#e7c478'}">${line}</text>`).join('')}
+      </g>`).join('')}
+    </svg>`, 256, 256),
   ]);
 }

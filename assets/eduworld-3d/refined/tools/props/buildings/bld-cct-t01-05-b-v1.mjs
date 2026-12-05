@@ -1,1 +1,2 @@
-export { makeShelter as default } from './_bundle-bld366.mjs';
+import { makeShelter } from './_bundle-bld366.mjs';
+export default async function make(row) { return makeShelter(row); }
