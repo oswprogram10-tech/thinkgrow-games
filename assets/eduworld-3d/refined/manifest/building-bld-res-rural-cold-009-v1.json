@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-rural-cold-009-v1": {
+  "file": "ew3d-bld-res-rural-cold-009-v1.glb",
+  "refines": "e0c376a8f58106be4c22dfff3aab8a5172518b748cf77e3ec63db1a38ca9b8a2",
+  "role": "building",
+  "path": "assets/library/buildings/rural-climate-terrain-60/02-cold/ew3d-bld-res-rural-cold-009-v1.glb"
+ }
+}

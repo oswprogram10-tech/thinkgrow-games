@@ -75,12 +75,12 @@ function mats(kind) {
   return { materials, M };
 }
 
-function roofGable(M, w, d, eave, peak, cz = 0, ridgeMat = M.roof, gableMat = M.wall) {
+function roofGable(M, w, d, eave, peak, cz = 0, ridgeMat = M.roof, gableMat = M.roof) {
   const x0=-w/2,x1=w/2,z0=cz-d/2,z1=cz+d/2;
   doubleFace(ridgeMat,[[x0,eave,z1],[x1,eave,z1],[x1,peak,cz],[x0,peak,cz]]);
   doubleFace(ridgeMat,[[x1,eave,z0],[x0,eave,z0],[x0,peak,cz],[x1,peak,cz]]);
-  face(gableMat,[[x0,eave,z1-.01],[x1,eave,z1-.01],[0,peak-.01,z1-.01]]);
-  face(gableMat,[[x1,eave,z0+.01],[x0,eave,z0+.01],[0,peak-.01,z0+.01]]);
+  face(gableMat,[[x0,eave,z0+.01],[x0,eave,z1-.01],[x0,peak,cz]]);
+  face(gableMat,[[x1,eave,z1-.01],[x1,eave,z0+.01],[x1,peak,cz]]);
   box(M.edge,0,eave-.045,z1-.0225,w,.09,.045); box(M.edge,0,eave-.045,z0+.0225,w,.09,.045);
 }
 
@@ -96,16 +96,16 @@ function roofHip(M, w, d, eave, peak, cz, ridgeHalf = null) {
 
 function roofProfile(M, row) {
   const x0=-row.w/2,x1=row.w/2,z0=-row.d/2,z1=row.d/2;
-  const p=[[-row.w/2,2.16],[-1.30,2.66],[-.52,row.h],[.52,row.h],[1.30,2.66],[row.w/2,2.16]];
+  const p=[[-row.w/2,2.16],[0,row.h],[row.w/2,2.16]];
   for(let i=0;i<p.length-1;i++) {
     const [xa,ya]=p[i],[xb,yb]=p[i+1];
     doubleFace(M.green,[[xa,ya,z0],[xb,yb,z0],[xb,yb,z1],[xa,ya,z1]]);
   }
-  face(M.wall, p.map(([x,y])=>[x,y,z1-.015]));
-  face(M.wall, [...p].reverse().map(([x,y])=>[x,y,z0+.015]));
+  face(M.green, p.map(([x,y])=>[x,y,z1-.015]));
+  face(M.green, [...p].reverse().map(([x,y])=>[x,y,z0+.015]));
   // Crisp timber edging follows the original bent roof profile.
   for (const z of [z0+.03,z1-.03]) for (let i=0;i<p.length-1;i++) {
-    const [xa,ya]=p[i],[xb,yb]=p[i+1],dx=xb-xa,dy=yb-ya,len=Math.hypot(dx,dy),midX=(xa+xb)/2,midY=(ya+yb)/2;
+    const [xa,ya]=p[i],[xb,yb]=p[i+1],dx=xb-xa,dy=yb-ya,len=Math.hypot(dx,dy),midX=(xa+xb)/2,midY=(ya+yb)/2-.028;
     const r=box(M.wood,midX,midY,z,Math.max(.1,len-.10),.055,.035); transform(r,{rotZ:-Math.atan2(dy,dx)*180/Math.PI,about:[midX,midY,z]});
   }
 }
@@ -118,10 +118,10 @@ function window(M,x,y,z,w=.76,h=.82,angle=0,detail=0) {
     for(const s of [-1,1]) box(M.trim,0,s*(h/2-.035),.043,w-.12,.07,.07);
     box(M.trim,0,0,.058,.035,h-.14,.02);
     box(M.trim,0,-.05,.06,w-.14,.035,.02);
-    box(M.snow,0,-h/2-.045,.03,w+.12,.065,.13);
-    for(const s of [-1,1]) box(M.curtain,s*(w/2-.11),0,.074,.075,h-.18,.012);
+    box(M.snow,0,-h/2-.045,.03,w+.12,.065,angle===0?.13:.07);
+    for(const s of [-1,1]) box(M.curtain,s*(w/2-.11),0,angle===0?.074:.038,.075,h-.18,angle===0?.012:.006);
     if(detail%2===0){box(M.wood,0,-.22,.078,w*.52,.045,.018);box(M.leaf,w*.20,-.10,.084,.11,.15,.04);box(M.pot,w*.20,-.26,.083,.16,.12,.035);}
-    else {box(M.curtain,0,-.20,.078,w*.45,.08,.025);box(M.snow,-w*.20,.13,.082,.10,.20,.02);}
+    else {box(M.curtain,0,-.20,angle===0?.078:.018,w*.45,.08,angle===0?.025:.01);if(angle===0) box(M.snow,-w*.20,.13,.082,.10,.20,.02);}
   });
 }
 
@@ -229,15 +229,15 @@ function house006(M,row) {
   const wingX=-.69,wingW=row.w/2+wingX,wingZ=(row.d/2+front)/2,wingD=row.d/2-front;
   box(M.base,( -row.w/2+wingX)/2,.13,wingZ,wingW,.26,wingD);
   box(M.wall,(-row.w/2+wingX)/2,(.26+eave)/2,wingZ,wingW,eave-.26,wingD);
-  roofGable(M,row.w,mainD,eave,row.h,(front+back)/2,M.roof,M.wall2);
-  roofGable(M,wingW,wingD,eave,3.38,wingZ,M.roof,M.wall2);
+  roofGable(M,row.w,mainD,eave,row.h,(front+back)/2,M.roof,M.roof);
+  roofGable(M,wingW,wingD,eave,3.38,wingZ,M.roof,M.roof);
   box(M.edge,0,eave-.06,-row.d/2+.035,row.w,.09,.07);
   // Porch door lands at the catalog interaction point in the inside corner of the L.
   window(M,-1.42,1.55,front+.14,.78,.83,0,0); window(M,1.53,1.55,front+.14,.74,.83,0,1);
   entry(M,row,1,front,{z:front+.02,signY:2.38});
   // Return windows face the courtyard and the outer side, giving the L wing its original rhythm.
-  window(M,-row.w/2-.02,1.54,1.58,.74,.8,90,2);
-  window(M,-row.w/2-.02,1.54,2.12,.68,.78,90,3);
+  window(M,-row.w/2+.078,1.54,1.58,.74,.8,-90,3);
+  window(M,-row.w/2+.078,1.54,2.00,.68,.78,-90,3);
   commonOutside(M,row,1,front,1.55);
   // Snow guard and compact chimney on the main roof.
   box(M.wood,-1.55,2.72,front+.34,.11,.12,.72);
@@ -248,7 +248,7 @@ function house007(M,row) {
   const front=.96,back=-row.d/2+.18,mainD=front-back,eave=3.0;
   box(M.base,0,.15,(front+back)/2,row.w-.18,.30,mainD-.05);
   box(M.wall,0,(.30+eave)/2,(front+back)/2,row.w-.34,eave-.30,mainD-.22);
-  roofGable(M,row.w,row.d-.54,eave,row.h,-.08,M.roof,M.wall2);
+  roofGable(M,row.w,row.d-.54,eave,row.h,-.08,M.roof,M.roof);
   // A shallow glazed sunroom projects from the south wall, with a framed door at its marker.
   const sunFront=row.entrance.z+.015,sunBack=front-.10,sunD=sunFront-sunBack,sunZ=(sunFront+sunBack)/2;
   const bayX=-.52,bayW=1.72,doorZ=sunFront+.012;
@@ -268,7 +268,7 @@ function house007(M,row) {
   box(M.leaf,.14,.91,sunFront-.22,.30,.34,.15);
   entry(M,row,2,sunFront,{z:Math.min(row.entrance.z,row.d/2-.035),signY:2.12,w:.78,h:1.82});
   window(M,-1.30,1.54,front+.12,.76,.82,0,0); window(M,1.30,1.54,front+.12,.76,.82,0,1);
-  window(M,-row.w/2-.02,1.57,-.55,.72,.80,90,2); window(M,row.w/2+.02,1.57,-.60,.72,.80,-90,3);
+  window(M,-row.w/2+.17,1.57,-.55,.72,.80,-90,3); window(M,row.w/2-.17,1.57,-.60,.72,.80,90,3);
   for(const x of [-row.w/2+.08,row.w/2-.08]) cylinder(M.pipe,x,1.32,-row.d/2+.1,.027,2.5,{seg:8,res:8});
   box(M.base,0,.12,row.d/2-.025,row.w-.50,.24,.05);
   box(M.base,0,.12,-row.d/2+.025,row.w-.15,.24,.05);
@@ -284,7 +284,7 @@ function house008(M,row) {
   roofProfile(M,row);
   // Deep gable windows and a compact recessed porch remain within the kinked turf roof silhouette.
   for(const x of [-1.20,1.20]) window(M,x,1.38,front+.15,.72,.82,0,x<0?0:1);
-  window(M,-row.w/2-.01,1.38,-.50,.66,.76,90,2); window(M,row.w/2+.01,1.38,-.55,.66,.76,-90,3);
+  window(M,-row.w/2+.14,1.38,-.50,.66,.76,-90,3); window(M,row.w/2-.14,1.38,-.55,.66,.76,90,3);
   entry(M,row,3,front,{z:Math.min(row.entrance.z-.04,row.d/2-.035),signY:2.26,w:.80,h:1.82});
   // A small timbered loft dormer with its own slate cap marks the attic without changing the roof outline.
   const dx=.66,dz=front-.56;

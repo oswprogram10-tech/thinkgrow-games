@@ -9,10 +9,11 @@ function addMats(kind) {
   const materials = [], M = {};
   const add = (key, name, color, extra = {}) => { M[key] = materials.push({ name: `bld412 ${name}`, color, ...extra }) - 1; };
   const walls = [
-    [.96, .875, .70, 1], [.97, .885, .71, 1], [.985, .925, .79, 1], [.96, .88, .72, 1],
+    [.96, .875, .70, 1], [.97, .885, .71, 1], [.94, .86, .68, 1], [.96, .88, .72, 1],
   ];
   add('wall', 'warm cream exterior plaster', walls[kind]);
-  add('wall2', 'sun-warmed cream side bay', kind === 2 ? [.91, .82, .65, 1] : [.92, .84, .68, 1]);
+  add('wall2', 'sun-warmed cream side bay', kind === 2 ? [.92, .82, .63, 1] : [.92, .84, .68, 1]);
+  add('brick', 'warm red-brown entry brick', [.50, .21, .12, 1]);
   add('base', 'warm stone foundation', [.58, .51, .39, 1]);
   add('stone', 'pale entry stone', [.78, .70, .55, 1]);
   add('trim', 'ivory window and door trim', [.98, .94, .82, 1]);
@@ -191,45 +192,79 @@ function utilityDetails(M, row, y = 1.95, side = 1) {
   for (const yy of [.30, y - .18]) box(M.dark, px, yy, row.d / 2 - .40, .06, .025, .07);
 }
 
-function chimney(M, x, z, y0, top) {
-  box(M.wood, x, (y0 + top - .10) / 2, z, .30, top - y0 - .10, .32);
+function chimney(M, x, z, y0, top, material = M.wood) {
+  box(material, x, (y0 + top - .10) / 2, z, .30, top - y0 - .10, .32);
   box(M.trim, x, top - .04, z, .42, .08, .42);
   box(M.slate2, x, top - .09, z, .33, .025, .34);
 }
 
 function house001(M, row) {
-  const front = 1.43, back = -1.82, top = 2.60;
+  const front = .55, back = -2.18, top = 2.60;
   baseAndWalls(M, 3.55, 3.25, front, back, top, .15, 3.55);
-  // Original low, broad hipped roof and its full eave silhouette.
-  hipRoof(M, row.w, row.d, top + .04, row.h, .66, 0);
-  // Distinct projecting, small gabled entrance and its two sturdy porch posts.
-  const doorFace = row.entrance.z - .035, porchY = 2.43, porchFront = Math.min(row.d / 2 - .08, doorFace + .36);
-  box(M.wall2, 0, 1.27, (front + doorFace - .03) / 2, 1.58, 2.24, doorFace - front + .03);
-  for (const x of [-.72, .72]) {
-    box(M.wood, x, 1.22, (doorFace + porchFront) / 2, .12, 2.30, .12);
-    box(M.trim, x, 2.34, (doorFace + porchFront) / 2, .16, .10, porchFront - doorFace + .12);
-  }
-  // A short gable canopy aligned front-to-back, matching the original entrance landmark.
-  roofPanel(M, [[-.86, porchY, doorFace - .03], [0, 3.08, doorFace - .03], [0, 3.08, porchFront], [-.86, porchY, porchFront]]);
-  roofPanel(M, [[0, 3.08, doorFace - .03], [.86, porchY, doorFace - .03], [.86, porchY, porchFront], [0, 3.08, porchFront]]);
+  // The main roof ends just behind the projecting vestibule, leaving its own gable roof legible.
+  hipRoof(M, row.w, row.d - 1.63, top + .04, row.h, .66, (front + back) / 2);
+  // Enclosed double-entry vestibule: brick side walls, a true front opening, and its own front-to-back gable.
+  const doorFace = Math.min(row.entrance.z, row.d / 2 - .30), backFace = .55, eave = 2.22, ridge = 2.91;
+  for (const x of [-.67, .67]) box(M.brick, x, (eave + .15) / 2, (backFace + doorFace) / 2, .16, eave - .15, doorFace - backFace);
+  for (const x of [-.585, .585]) box(M.brick, x, (eave + .15) / 2, doorFace, .33, eave - .15, .12);
+  box(M.brick, 0, 2.075, doorFace, .84, .29, .12);
+  face(M.brick, [[-.75, eave, doorFace - .06], [.75, eave, doorFace - .06], [0, ridge, doorFace - .06]]);
+  face(M.brick, [[.75, eave, backFace + .06], [-.75, eave, backFace + .06], [0, ridge, backFace + .06]]);
+  roofPanel(M, [[-.78, eave, backFace], [0, ridge, backFace], [0, ridge, doorFace], [-.78, eave, doorFace]]);
+  roofPanel(M, [[0, ridge, backFace], [.78, eave, backFace], [.78, eave, doorFace], [0, ridge, doorFace]]);
   // Main windows and a side window, framed with clear jade panes.
   windowAt(M, -1.02, 1.55, front + .018, .72, .88);
   windowAt(M, 1.08, 1.52, front + .018, .76, .91);
   windowAt(M, 1.785, 1.52, -.18, .70, .82, 90);
   windowAt(M, -1.36, 1.53, -.44, .64, .78, -90);
   for (const x of [-1.08, 0, 1.08]) windowAt(M, x, 1.48, back - .015, .66, .78, 180);
-  houseFront(M, row, 0, doorFace, 2.24, { doorZ: doorFace + .02, doorW: .80, doorH: 1.80 });
-  // Door porch lantern, compact roof vent, gutters and utility unit.
-  box(M.slate2, 0, 2.42, porchFront - .035, 1.80, .07, .075);
-  chimney(M, -.72, -.72, 2.86, 3.48);
+  door(M, row.entrance.x, .13, doorFace - .02, .82, 1.80);
+  door(M, row.entrance.x, .13, front - .025, .72, 1.72);
+  // Korean fascia and number plate sit flush on the vestibule face above the outer door.
+  box(M.board, 0, 2.075, doorFace + .08, 1.12, .22, .07);
+  label(M, 0, 0, 2.075, doorFace + .121, 1.05, .17);
+  box(M.trim, .58, 1.63, doorFace + .08, .25, .16, .05);
+  label(M, 0, .58, 1.63, doorFace + .111, .22, .13, true);
+  for (let i = 0; i < 3; i++) {
+    const stepZ = i === 2 ? row.d / 2 - .10 : row.entrance.z + .03 + i * .10;
+    box(M.stone, 0, .045 + i * .065, stepZ, .98 - i * .07, .09, i === 2 ? .20 : .13);
+  }
+  const lx = -1.55;
+  box(M.dark, lx, 2.02, front + .10, .12, .18, .08);
+  roundedBox(M.lamp, lx, 2.00, front + .15, .065, .11, .035, .012, soft);
+  chimney(M, -.72, -.72, 2.82, 3.57, M.brick);
   utilityDetails(M, row, 1.78, 1);
+  plant(M, 1.42, row.d / 2 - .38, .78);
+  box(M.bin, -1.57, .21, row.d / 2 - .27, .30, .42, .30);
+  box(M.dark, -1.57, .435, row.d / 2 - .27, .32, .035, .32);
   bench(M, -1.16, row.d / 2 - .40);
+}
+
+function roofLineY(row, eaveY, peakY, z) {
+  return eaveY + (peakY - eaveY) * (1 - Math.abs(z) / (row.d / 2));
+}
+
+function shedDormer(M, row, { x, width, outerZ, innerZ, outerTop, innerTop, rearFacing = false }) {
+  const eaveY = 3.08, peakY = row.h;
+  const outerBottom = roofLineY(row, eaveY, peakY, outerZ);
+  const innerBottom = roofLineY(row, eaveY, peakY, innerZ);
+  const x0 = x - width / 2, x1 = x + width / 2;
+  face(M.wall2, [[x0, outerBottom, outerZ], [x1, outerBottom, outerZ], [x1, outerTop, outerZ], [x0, outerTop, outerZ]]);
+  for (const side of [x0, x1]) face(M.wall, [[side, outerBottom, outerZ], [side, innerBottom, innerZ], [side, innerTop, innerZ], [side, outerTop, outerZ]]);
+  roofPanel(M, [[x0 - .06, outerTop, outerZ], [x1 + .06, outerTop, outerZ], [x1 + .06, innerTop, innerZ], [x0 - .06, innerTop, innerZ]], .07);
+  const centerY = (outerBottom + outerTop) / 2;
+  windowAt(M, x, centerY, outerZ + (rearFacing ? -.008 : .008), width * .60, Math.min(.56, outerTop - outerBottom - .18), rearFacing ? 180 : 0);
 }
 
 function house002(M, row) {
   const front = 1.53, back = -1.66, top = 3.05;
   baseAndWalls(M, 3.78, 3.19, front, back, top, .16, 3.78);
   hipRoof(M, row.w, row.d, top + .03, row.h, .73, 0);
+  // A broad shed dormer grows from the right half of the front slope, below the roof ridge.
+  shedDormer(M, row, { x: .72, width: 1.30, outerZ: 1.47, innerZ: .57, outerTop: 4.25, innerTop: 4.52 });
+  // Two small rear-slope dormer windows sit to the left of the back ridge.
+  shedDormer(M, row, { x: -1.28, width: .42, outerZ: -1.48, innerZ: -.98, outerTop: 4.08, innerTop: 4.24, rearFacing: true });
+  shedDormer(M, row, { x: -.38, width: .42, outerZ: -1.48, innerZ: -.98, outerTop: 4.08, innerTop: 4.24, rearFacing: true });
   // Two storey window rhythm retained below the steep snow-country roof.
   for (const x of [-1.29, 1.28]) windowAt(M, x, 1.10, front + .018, .68, .78);
   for (const x of [-1.26, 1.26]) windowAt(M, x, 2.36, front + .018, .68, .78);
@@ -239,7 +274,6 @@ function house002(M, row) {
   windowAt(M, -.98, 1.17, back - .015, .65, .76, 180);
   windowAt(M, .98, 1.17, back - .015, .65, .76, 180);
   houseFront(M, row, 1, front + .025, 2.91, { doorZ: front + .035, doorW: .82, doorH: 1.84 });
-  chimney(M, .72, -.70, 3.60, 4.32);
   utilityDetails(M, row, 2.0, 1);
   // A small sheltered timber bench beside the front step.
   bench(M, -1.20, row.d / 2 - .40);
@@ -268,7 +302,10 @@ function house003(M, row) {
   for (let i = 0; i < 3; i++) box(M.stone, 0, .045 + i * .065, Math.min(row.d / 2 - .10, row.entrance.z + .13 + i * .12), 1.02 - i * .08, .09, .20);
   // Sign and number plate on the gable wall, offset forward from the solid gable face.
   const boardZ = z1 - .095;
-  signAndPlate(M, 2, -1.02, 2.16, boardZ, 1.26, -1.30);
+  box(M.board, 0, 2.08, boardZ + .02, 1.40, .22, .07);
+  label(M, 2, 0, 2.08, boardZ + .061, 1.33, .17);
+  box(M.trim, .84, 1.67, boardZ + .02, .25, .16, .05);
+  label(M, 2, .84, 1.67, boardZ + .051, .22, .13, true);
   box(M.dark, .65, 1.94, z1 - .06, .12, .18, .07);
   roundedBox(M.lamp, .65, 1.92, z1 - .055, .065, .11, .035, .012, soft);
   plant(M, -1.50, row.d / 2 - .35, .72);

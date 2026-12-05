@@ -53,7 +53,7 @@ function materialsFor(kind) {
   const materials = [], M = {};
   const add = (key, color, extra = {}) => M[key] = materials.push({ name: `bld414 ${key}`, color: rgba(color), ...extra }) - 1;
   // The stone house keeps its warm mineral taupe; the second house stays pale cream with a russet entry.
-  add('wall', kind === 9 ? [.60, .51, .37] : [.93, .84, .66]);
+  add('wall', kind === 9 ? [.46, .42, .34] : [.80, .72, .54]);
   add('wallLight', kind === 9 ? [.72, .63, .47] : [.98, .91, .76]);
   add('entry', kind === 9 ? [.44, .28, .16] : [.48, .22, .12]);
   add('foundation', kind === 9 ? [.38, .34, .27] : [.62, .52, .37]);
@@ -62,8 +62,8 @@ function materialsFor(kind) {
   add('trim', [.96, .88, .69]);
   add('glass', [.28, .59, .53]);
   add('curtain', kind === 9 ? [.88, .75, .53] : [.76, .76, .60]);
-  add('door', kind === 9 ? [.075, .23, .17] : [.075, .16, .25]);
-  add('doorInset', kind === 9 ? [.12, .34, .24] : [.12, .25, .36]);
+  add('door', kind === 9 ? [.075, .23, .17] : [.06, .20, .16]);
+  add('doorInset', kind === 9 ? [.12, .34, .24] : [.10, .30, .23]);
   add('wood', [.58, .34, .15]);
   add('balcony', [.69, .43, .19]);
   add('metal', [.30, .36, .34]);
@@ -148,11 +148,11 @@ function bench(M, x, z, width = .95) {
 
 function acUnit(M, side, xwall, y, z) {
   local(xwall, y, z, side === '+x' ? 90 : -90, () => {
-    box(M.dark, 0, -.245, .08, .72, .045, .20);
-    box(M.metal, 0, 0, .10, .70, .45, .18);
-    cylinder(M.dark, 0, 0, .20, .145, .018, { axis: 'z', seg: 12, res: 6 });
-    cylinder(M.trim, 0, 0, .215, .045, .012, { axis: 'z', seg: 8, res: 6 });
-    for (let i = -2; i <= 2; i++) box(M.trim, 0, i * .045, .228, .24, .012, .012);
+    box(M.dark, 0, -.245, .06, .72, .045, .15);
+    box(M.metal, 0, 0, .08, .70, .45, .16);
+    cylinder(M.dark, 0, 0, .12, .11, .018, { axis: 'z', seg: 12, res: 6 });
+    cylinder(M.trim, 0, 0, .134, .04, .012, { axis: 'z', seg: 8, res: 6 });
+    for (let i = -2; i <= 2; i++) box(M.trim, 0, i * .045, .15, .20, .012, .012);
   });
 }
 
@@ -183,7 +183,7 @@ function house009(M, row) {
   face(M.slate, [[x1, eave, zFront], [x1, eave, zBack], [x1, ridge, peakZ]]);
   face(M.slate, [[x0, eave, zBack], [x0, eave, zFront], [x0, ridge, peakZ]]);
   for (const z of [zFront, zBack]) {
-    box(M.slateEdge, 0, eave - .055, z, w, .11, .075);
+    box(M.slateEdge, 0, eave - .055, z - Math.sign(z) * .0375, w, .11, .075);
     box(M.slateEdge, 0, ridge - .025, peakZ, w, .05, .07);
   }
 
@@ -216,70 +216,60 @@ function house009(M, row) {
     for (const y of [.98, 3.00]) for (const z of [cz - .88, cz + .93]) {
       windowAt(M, wx, y, z, .75, .91, side < 0 ? '-x' : '+x', z > 0 && y > 2);
     }
-    for (const x of [-1.37, 1.37]) windowAt(M, x, .99, back, .72, .86, '-z', false);
-    for (const x of [-1.37, 1.37]) windowAt(M, x, 3.00, back, .72, .86, '-z', false);
   }
+  for (const x of [-1.37, 1.37]) windowAt(M, x, .99, back, .72, .86, '-z', false);
+  for (const x of [-1.37, 1.37]) windowAt(M, x, 3.00, back, .72, .86, '-z', false);
 
   // House name above the entrance, safely clear of the deck and its railing.
-  box(M.wood, 0, 3.48, front + .045, 1.72, .39, .08);
-  atlas(M, [8, 5, 496, 102], 0, 3.48, front + .09, 1.62, .30);
+  box(M.wood, 0, 2.92, front + .045, 1.72, .39, .08);
+  atlas(M, [8, 5, 496, 102], 0, 2.92, front + .09, 1.62, .30);
   box(M.trim, -.68, 1.60, row.entrance.z + .045, .38, .23, .065);
   atlas(M, [8, 222, 148, 29], -.68, 1.60, row.entrance.z + .082, .34, .17);
 
-  // Gutter, restrained roof vents, rain pipes, side AC, and a small seated garden corner.
+  // Gutter, rain pipes, side AC, and a small seated garden corner.
   for (const z of [zFront, zBack]) box(M.slateEdge, 0, eave - .13, z - Math.sign(z) * .035, w - .16, .07, .07);
   drains(M, [-w / 2 + .16, w / 2 - .16], zFront - .04, zBack + .04, eave - .10);
-  acUnit(M, '-x', -wallW / 2, 2.35, cz - .20);
-  for (const x of [-.62, .62]) {
-    const z = 1.08, y = eave + (1 - Math.abs(z - peakZ) / (d / 2)) * (ridge - eave);
-    cylinder(M.metal, x, y + .10, z, .06, .30, { seg: 8, res: 6 });
-    cylinder(M.slateEdge, x, y + .26, z, .10, .035, { seg: 8, res: 6 });
-  }
+  acUnit(M, '-x', -wallW / 2 + .08, 2.35, cz - .20);
   plant(M, -1.86, zFront - .22, .72);
   bench(M, 1.52, zFront - .28, .78);
 }
 
 function house010(M, row) {
   const w = row.w, d = row.d, eave = 2.70, peak = 3.48;
-  const front = row.entrance.z - .06 * d, back = -d / 2 + .155;
+  // As in the original, the main block stops well behind the lot front and a small brick
+  // vestibule with its own side-to-side slate gable projects in front of it.
+  const front = .85, back = -d / 2 + .155, roofFrontZ = 1.21;
   const wallW = w - .30, cz = (front + back) / 2, wallD = front - back;
-  const x0 = -w / 2, x1 = w / 2, z0 = -d / 2, z1 = d / 2;
+  const x0 = -w / 2, x1 = w / 2, z0 = -d / 2, z1 = roofFrontZ;
 
   box(M.foundation, 0, .09, cz, wallW + .10, .18, wallD + .10);
   box(M.wall, 0, (eave + .18) / 2, cz, wallW, eave - .18, wallD);
   box(M.foundation, 0, .27, cz, wallW + .012, .18, wallD + .012);
 
   // Original low hipped slate roof, with a short central ridge and four clean roof planes.
-  const ridgeHalf = .78, rz0 = cz;
+  const ridgeHalf = .78, rz0 = (z0 + z1) / 2, roofD = z1 - z0;
   roofFace(M.slate, [[x0, eave, z1], [x1, eave, z1], [ridgeHalf, peak, rz0], [-ridgeHalf, peak, rz0]]);
   roofFace(M.slate, [[x1, eave, z0], [x0, eave, z0], [-ridgeHalf, peak, rz0], [ridgeHalf, peak, rz0]]);
   face(M.slate, [[x0, eave, z0], [x0, eave, z1], [-ridgeHalf, peak, rz0]]);
   face(M.slate, [[x1, eave, z1], [x1, eave, z0], [ridgeHalf, peak, rz0]]);
-  for (const z of [z0, z1]) box(M.slateEdge, 0, eave - .045, z, w, .09, .075);
-  for (const x of [x0, x1]) box(M.slateEdge, x, eave - .045, cz, .075, .09, wallD + .30);
+  for (const z of [z0, z1]) box(M.slateEdge, 0, eave - .045, z - Math.sign(z) * .0375, w, .09, .075);
+  for (const x of [x0, x1]) box(M.slateEdge, x - Math.sign(x) * .0375, eave - .045, rz0, .075, .09, roofD);
 
-  // The small projecting entrance block retains its own forward-facing gable and brown masonry cheeks.
-  const entryW = 1.48, entryBack = front - .02, entryFront = row.entrance.z;
+  const entryW = 1.48, entryTop = 1.83, entryBack = front - .02, entryFront = Math.min(row.entrance.z, 2.05);
   const entryZ = (entryBack + entryFront) / 2, entryD = entryFront - entryBack;
-  box(M.entry, 0, 1.34, entryZ, entryW, 2.30, entryD);
-  // Gabled roof runs front-to-back; its triangular front end remains slate, not a flat canopy.
-  const ex0 = -entryW / 2 - .08, ex1 = entryW / 2 + .08, roofBack = entryBack - .12, roofFront = Math.min(z1 - .10, entryFront + .12);
-  const entryEave = 2.68, entryPeak = 3.10;
-  roofFace(M.slate, [[ex0, entryEave, roofFront], [0, entryPeak, roofFront], [0, entryPeak, roofBack], [ex0, entryEave, roofBack]]);
-  roofFace(M.slate, [[0, entryPeak, roofFront], [ex1, entryEave, roofFront], [ex1, entryEave, roofBack], [0, entryPeak, roofBack]]);
-  face(M.slate, [[ex0, entryEave, roofFront], [ex1, entryEave, roofFront], [0, entryPeak, roofFront]]);
-  face(M.slate, [[ex1, entryEave, roofBack], [ex0, entryEave, roofBack], [0, entryPeak, roofBack]]);
-  for (const x of [ex0, ex1]) box(M.slateEdge, x, entryEave - .035, entryZ, .065, .07, entryD + .20);
+  box(M.entry, 0, (.12 + entryTop) / 2, entryZ, entryW, entryTop - .12, entryD);
+  box(M.foundation, 0, .09, entryZ, entryW + .10, .18, entryD + .10);
+  const ex0 = -entryW / 2 - .08, ex1 = entryW / 2 + .08, rb = entryBack - .10, rf = entryFront + .10, rm = (rb + rf) / 2;
+  const entryEave = 1.84, entryPeak = 2.80;
+  roofFace(M.slate, [[ex0, entryEave, rf], [ex1, entryEave, rf], [ex1, entryPeak, rm], [ex0, entryPeak, rm]]);
+  roofFace(M.slate, [[ex1, entryEave, rb], [ex0, entryEave, rb], [ex0, entryPeak, rm], [ex1, entryPeak, rm]]);
+  face(M.slate, [[ex0, entryEave, rb], [ex0, entryEave, rf], [ex0, entryPeak, rm]]);
+  face(M.slate, [[ex1, entryEave, rf], [ex1, entryEave, rb], [ex1, entryPeak, rm]]);
+  box(M.slateEdge, 0, entryEave - .035, rf - .03, ex1 - ex0, .07, .065);
 
-  // Door is centred exactly on the entrance marker; slender sidelights brighten the deep entry.
-  const doorW = .78, doorH = 1.91, zdoor = row.entrance.z;
+  const doorW = .74, doorH = 1.55, zdoor = entryFront;
   doorFront(M, row, .12, doorH, doorW, zdoor);
-  for (const x of [-.59, .59]) {
-    box(M.trim, x, 1.07, zdoor + .023, .18, 1.67, .065);
-    box(M.glass, x, 1.08, zdoor + .063, .105, 1.52, .024);
-    box(M.wood, x, 1.08, zdoor + .081, .018, 1.48, .014);
-  }
-  step(M, row.entrance.x, z1 - .23, 2);
+  step(M, row.entrance.x, Math.min(d / 2 - .23, zdoor + .25), 2);
 
   // Main front wall windows sit on either side of the projecting doorway.
   for (const x of [-1.30, 1.30]) windowAt(M, x, 1.30, front, .78, .88, '+z', x > 0);
@@ -290,10 +280,8 @@ function house010(M, row) {
   for (const x of [-1.15, 1.15]) windowAt(M, x, 1.30, back, .72, .82, '-z', false);
 
   // Korean house plaque and a number sign mounted just to the right of the door.
-  box(M.wood, 1.13, 2.32, front + .055, 1.35, .39, .08);
-  atlas(M, [8, 113, 496, 102], 1.13, 2.32, front + .101, 1.25, .30);
-  box(M.trim, .59, 1.77, zdoor + .045, .36, .22, .06);
-  atlas(M, [180, 222, 148, 29], .59, 1.77, zdoor + .081, .32, .16);
+  box(M.wood, 1.32, 2.30, front + .055, .98, .32, .08);
+  atlas(M, [8, 113, 496, 102], 1.32, 2.30, front + .101, .92, .25);
 
   // Original chimney remains low and warm-toned, rising to the exact catalog crown height.
   const chimneyX = -.72, chimneyZ = cz - .55;
@@ -303,13 +291,12 @@ function house010(M, row) {
   box(M.trim, chimneyX, row.h - .04, chimneyZ, .48, .08, .46);
 
   for (const x of [-1.82, 1.82]) {
-    box(M.slateEdge, x, eave - .12, 0, .07, .07, d - .18);
-    cylinder(M.pipe, x, (eave + .14) / 2, z1 - .05, .03, eave - .14, { seg: 8, res: 6 });
-    for (const y of [.4, 1.4, eave - .24]) box(M.dark, x, y, z1 - .05, .065, .025, .06);
+    cylinder(M.pipe, x, (eave + .14) / 2, front + .05, .03, eave - .14, { seg: 8, res: 6 });
+    for (const y of [.4, 1.4, eave - .24]) box(M.dark, x, y, front + .05, .065, .025, .06);
   }
-  acUnit(M, '-x', -wallW / 2, 1.91, cz - .22);
-  plant(M, -1.60, z1 - .24, .72);
-  bench(M, 1.48, z1 - .26, .78);
+  acUnit(M, '-x', -wallW / 2 + .08, 1.91, cz - .22);
+  plant(M, -1.60, front + .45, .72);
+  bench(M, 1.48, front + .45, .78);
 }
 
 function checkBounds(row) {
