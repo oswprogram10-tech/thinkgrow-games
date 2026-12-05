@@ -111,7 +111,7 @@ function info(M,kind,x,z,floor=.16) {
   label(M,x,floor+.80,z+.053,.69,.15,[347,226,162,28]);
 }
 
-function entryDoor(M,kind,x,z,floor=.16,w=1.20,h=1.86) {
+function entryDoor(M,kind,x,z,floor=.16,w=1.20,h=1.86,stepForward=.12,stepDepth=.27) {
   // The door leaf's outward face is exactly at the catalog entrance plane.
   box(M.door,x,floor+h/2,z-.025,w,h,.05);
   for(const s of [-1,1]) box(M.frame,x+s*(w/2+.045),floor+h/2,z-.01,.09,h+.12,.10);
@@ -119,14 +119,16 @@ function entryDoor(M,kind,x,z,floor=.16,w=1.20,h=1.86) {
   box(M.frame,x,floor+h/2,z+.015,.032,h,.032);
   box(M.frame,x,floor+h*.69,z+.024,w,.030,.025);
   for(const s of [-1,1]) box(M.brass,x+s*.13,floor+h*.49,z+.050,.022,.29,.035);
-  box(M.stone,x,floor+.035,z+.12,w+.32,.07,.27);
-  label(M,x,floor+h*.82,z+.021,.43,.08,[0,226,168,28]);
-  label(M,x+w/2+.19,floor+h-.28,z+.051,.22,.15,[kind*128,194,128,28]);
-  lamp(M,x-w/2-.19,floor+h-.24,z-.05);
+  box(M.stone,x,floor+.035,z+stepForward,w+.32,.07,stepDepth);
+  label(M,x,floor+h*.82,z+.042,.43,.08,[0,226,168,28]);
+  box(M.frame,x+w/2+.045,floor+h-.28,z+.057,.19,.15,.04);
+  label(M,x+w/2+.045,floor+h-.28,z+.080,.17,.12,[kind*128,194,128,28]);
+  lamp(M,x-w/2-.045,floor+h-.24,z-.06);
 }
 
 function liftGate(M,row,kind,floor) {
   const x=row.entrance.x,z=row.entrance.z,iron=kind===0?M.bronze:M.red,top=floor+2.30;
+  if(kind===0)box(M.stone,x,floor/2,z-.20,1.66,floor,.98);
   for(const s of [-1,1]) for(const back of [0,-.66]) box(iron,x+s*.76,floor+1.13,z+back,.07,2.26,.07);
   box(iron,x,top,z-.33,1.62,.10,.78);
   for(const s of [-1,1]) for(let i=0;i<3;i++) box(iron,x+s*.76,floor+.60+i*.54,z-.33,.055,.04,.66);
@@ -267,7 +269,7 @@ function skytree(M,row) {
   const cx=-.1105495,front=3.453757;
   // Keep the original small, fully walled gable-roofed entry kiosk and its original location.
   for(const s of [-1,1]) box(M.door,cx+s*.79,1.27,(front+row.entrance.z)/2,.10,2.18,row.entrance.z-front+.025);
-  entryDoor(M,2,row.entrance.x,row.entrance.z,.22,1.45,1.98);
+  entryDoor(M,2,row.entrance.x,row.entrance.z,.22,1.45,1.98,-.035,.20);
   plaque(M,2,cx,2.51,3.745,1.82,.23);
   galleryRound(M,cx,24.35,24.90,2.12,24);
   galleryRound(M,cx,28.15,28.70,1.27,20);
@@ -308,5 +310,5 @@ export default async function make(row) {
     for(let i=0;i<p.positions.length;i+=3)for(let k=0;k<3;k++)p.positions[i+k]=(p.positions[i+k]-center[k])*s[k];
     p.box=bounds(p.positions);
   }
-  return {materials,textures:await sharedTextures()};
+  return {materials,textures:await sharedTextures(),bake:{strength:.15}};
 }

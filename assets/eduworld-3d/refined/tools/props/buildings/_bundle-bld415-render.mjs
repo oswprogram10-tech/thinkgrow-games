@@ -8,7 +8,12 @@ const refined = fileURLToPath(new URL('../../../', import.meta.url));
 const originalOnly = process.argv.includes('--original');
 const detail = process.argv.includes('--detail');
 // Keep the shared viewer untouched. Its 50 m far plane clips every tower at the prescribed 61.2 m distance.
-const html = readFileSync(`${scratch}/refine/ev.html`, 'utf8').replace('4/3,.05,50)', '4/3,.05,220)');
+const ordering = originalOnly ? 'const ordered=list;' : `const ordered=[];for(let i=0;i<list.length;i+=2)for(const view of [['앞',.55],['뒤',Math.PI+.7]])ordered.push({...list[i],views:[view]},{...list[i+1],views:[view]});`;
+let html = readFileSync(`${scratch}/refine/ev.html`, 'utf8')
+  .replace('4/3,.05,50)', '4/3,.05,220)')
+  .replace("for(const p of list)for", `${ordering}for(const p of ordered)for`)
+  .replace('cam.lookAt(0,p.ly||.36,0);', `cam.lookAt(0,p.ly||.36,0);cam.zoom=${detail ? '1' : '.87'};cam.updateProjectionMatrix();`);
+if(detail)html=html.replace('el=(k=="위"?1.9:k=="낮"?0.25:0.62)','el=0.26');
 const createServer = http.createServer;
 http.createServer = function (listener) {
   return createServer.call(this, (req, res) => {

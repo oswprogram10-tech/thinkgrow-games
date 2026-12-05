@@ -199,10 +199,11 @@ function chimney(M, x, z, y0, top, material = M.wood) {
 }
 
 function house001(M, row) {
-  const front = .55, back = -2.18, top = 2.60;
+  const front = .55, back = -2.06, top = 2.60;
   baseAndWalls(M, 3.55, 3.25, front, back, top, .15, 3.55);
   // The main roof ends just behind the projecting vestibule, leaving its own gable roof legible.
-  hipRoof(M, row.w, row.d - 1.63, top + .04, row.h, .66, (front + back) / 2);
+  // As in the original: a full-width gable (slate ends), ridge at z -0.6 and 3.548 high.
+  hipRoof(M, row.w, 3.285, top + .04, 3.548, 0, -.60);
   // Enclosed double-entry vestibule: brick side walls, a true front opening, and its own front-to-back gable.
   const doorFace = Math.min(row.entrance.z, row.d / 2 - .30), backFace = .55, eave = 2.22, ridge = 2.91;
   for (const x of [-.67, .67]) box(M.brick, x, (eave + .15) / 2, (backFace + doorFace) / 2, .16, eave - .15, doorFace - backFace);
@@ -232,7 +233,7 @@ function house001(M, row) {
   const lx = -1.55;
   box(M.dark, lx, 2.02, front + .10, .12, .18, .08);
   roundedBox(M.lamp, lx, 2.00, front + .15, .065, .11, .035, .012, soft);
-  chimney(M, -.72, -.72, 2.82, 3.57, M.brick);
+  chimney(M, -.95, -1.20, 2.82, row.h, M.brick);
   utilityDetails(M, row, 1.78, 1);
   plant(M, 1.42, row.d / 2 - .38, .78);
   box(M.bin, -1.57, .21, row.d / 2 - .27, .30, .42, .30);

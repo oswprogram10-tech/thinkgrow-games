@@ -101,8 +101,8 @@ function roofProfile(M, row) {
     const [xa,ya]=p[i],[xb,yb]=p[i+1];
     doubleFace(M.green,[[xa,ya,z0],[xb,yb,z0],[xb,yb,z1],[xa,ya,z1]]);
   }
-  face(M.green, p.map(([x,y])=>[x,y,z1-.015]));
-  face(M.green, [...p].reverse().map(([x,y])=>[x,y,z0+.015]));
+  doubleFace(M.green, p.map(([x,y])=>[x,y,z1-.015]));
+  doubleFace(M.green, [...p].reverse().map(([x,y])=>[x,y,z0+.015]));
   // Crisp timber edging follows the original bent roof profile.
   for (const z of [z0+.03,z1-.03]) for (let i=0;i<p.length-1;i++) {
     const [xa,ya]=p[i],[xb,yb]=p[i+1],dx=xb-xa,dy=yb-ya,len=Math.hypot(dx,dy),midX=(xa+xb)/2,midY=(ya+yb)/2-.028;
@@ -190,8 +190,6 @@ function utility(M,row,side=1,y=1.65) {
 }
 
 function commonOutside(M,row,kind,frontZ,windowY=1.62) {
-  window(M,-row.w*.25,windowY,frontZ+.012,.76,.82,0,kind);
-  window(M,row.w*.25,windowY,frontZ+.012,.76,.82,0,kind+1);
   for(const x of [-row.w/2+.08,row.w/2-.08]) {
     cylinder(M.pipe,x,1.34,-row.d/2+.06,.028,2.55,{seg:8,res:8});
     for(const y of [.36,1.25,2.25]) box(M.dark,x,y,-row.d/2+.10,.065,.026,.065);
@@ -201,24 +199,38 @@ function commonOutside(M,row,kind,frontZ,windowY=1.62) {
   utility(M,row,-1,1.58);
 }
 
+function backWindows(M,row,wallZ,y=1.55) {
+  const center=wallZ+.078;
+  window(M,-row.w*.23,y,center,.70,.80,180,1);
+  window(M,row.w*.23,y,center,.70,.80,180,3);
+}
+
 function house005(M,row) {
-  const cz=-.39, bodyD=row.d-1.10, front=cz+bodyD/2, eave=3.02;
+  const cz=-.39, bodyD=row.d-1.10, front=cz+bodyD/2, eave=3.70;
   box(M.base,0,.18,cz,row.w-.20,.36,bodyD-.10);
   box(M.wall,0,(.36+eave)/2,cz,row.w-.34,eave-.36,bodyD-.28);
   roofHip(M,row.w,row.d,eave,row.h,0,row.w*.23);
   // The original raised entry remains a short timber porch above its three stone risers.
-  const porchFront=row.d/2-.05, deckZ=(front+porchFront)/2, deckD=porchFront-front+.10;
+  const frontFace=front-.14,porchFront=row.d/2-.05,deckZ=(frontFace+porchFront)/2,deckD=porchFront-frontFace+.10;
   box(M.wood,0,.57,deckZ,row.w*.52,.16,deckD);
   for(const x of [-row.w*.24,row.w*.24]) for(const z of [front+.11,porchFront-.08]) box(M.wood,x,1.60,z,.10,2.06,.10);
-  box(M.wood,0,2.50,(front+porchFront)/2,row.w*.58,.13,deckD-.02);
-  box(M.roof,0,2.63,(front+porchFront)/2,row.w*.64,.15,deckD-.02);
+  box(M.wood,0,2.56,deckZ,row.w*.58,.13,deckD-.02);
+  const canopyBack=frontFace-.02,canopyFront=porchFront+.015,canopyW=row.w*.48;
+  const canopyPts=[[-canopyW/2,3.08,canopyBack],[canopyW/2,3.08,canopyBack],[canopyW/2,2.64,canopyFront],[-canopyW/2,2.64,canopyFront]];
+  doubleFace(M.roof,canopyPts);
+  doubleFace(M.edge,[[canopyW/2,3.08,canopyBack],[canopyW/2,2.64,canopyFront],[canopyW/2,2.54,canopyFront],[canopyW/2,2.98,canopyBack]]);
+  doubleFace(M.edge,[[-canopyW/2,2.64,canopyFront],[-canopyW/2,3.08,canopyBack],[-canopyW/2,2.98,canopyBack],[-canopyW/2,2.54,canopyFront]]);
   for(let i=0;i<3;i++) box(M.stone,0,.12+i*.16,row.d/2-.48+i*.14,1.14-i*.14,.14,.24);
-  for(const x of [-1,1]) { window(M,x*.82,1.55,front+.16,.72,.84,0,x<0?0:1); }
-  entry(M,row,0,front,{z:row.d/2-.14,y0:.59,w:.82,h:1.76,signY:2.84,steps:false});
+  for(const x of [-1,1]) { window(M,x*.82,1.55,frontFace-.04,.72,.84,0,x<0?0:1); }
+  entry(M,row,0,frontFace,{z:row.d/2-.14,y0:.59,w:.82,h:1.76,signY:2.84,steps:false});
   commonOutside(M,row,0,front,1.56);
-  // Compact snow-country flue and ridge vent sit below the roof peak.
-  box(M.wood,-.82,3.35,cz-.62,.25,.56,.27); box(M.edge,-.82,3.64,cz-.62,.36,.08,.36);
-  cylinder(M.metal,.78,3.27,cz-.55,.10,.38,{seg:8,res:8});
+  const backFace=cz-(bodyD-.28)/2;
+  backWindows(M,row,backFace,1.62);
+  window(M,row.w/2-.248,1.55,-.42,.72,.82,90,3);
+  const ventZ=cz-.62,roofY=eave+(row.h-eave)*(1-Math.abs(ventZ)/(row.d/2));
+  box(M.wood,.78,roofY-.025,ventZ,.24,.10,.20);
+  box(M.edge,.78,roofY+.045,ventZ,.36,.06,.30);
+  box(M.snow,.78,roofY+.115,ventZ,.32,.08,.26);
 }
 
 function house006(M,row) {
@@ -233,12 +245,16 @@ function house006(M,row) {
   roofGable(M,wingW,wingD,eave,3.38,wingZ,M.roof,M.roof);
   box(M.edge,0,eave-.06,-row.d/2+.035,row.w,.09,.07);
   // Porch door lands at the catalog interaction point in the inside corner of the L.
-  window(M,-1.42,1.55,front+.14,.78,.83,0,0); window(M,1.53,1.55,front+.14,.74,.83,0,1);
-  entry(M,row,1,front,{z:front+.02,signY:2.38});
+  const frontFace=front-.125;
+  window(M,-1.42,1.55,frontFace-.04,.78,.83,0,0); window(M,1.53,1.55,frontFace-.04,.74,.83,0,1);
+  entry(M,row,1,frontFace,{z:front+.02,signY:2.38});
   // Return windows face the courtyard and the outer side, giving the L wing its original rhythm.
   window(M,-row.w/2+.078,1.54,1.58,.74,.8,-90,3);
   window(M,-row.w/2+.078,1.54,2.00,.68,.78,-90,3);
   commonOutside(M,row,1,front,1.55);
+  const backFace=back+.125;
+  backWindows(M,row,backFace,1.55);
+  window(M,row.w/2-.228,1.58,-.82,.72,.82,90,3);
   // Snow guard and compact chimney on the main roof.
   box(M.wood,-1.55,2.72,front+.34,.11,.12,.72);
   box(M.wood,1.53,3.05,-.74,.28,.52,.28); box(M.edge,1.53,3.32,-.74,.38,.08,.38);
