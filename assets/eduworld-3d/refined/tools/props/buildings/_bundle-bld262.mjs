@@ -45,21 +45,20 @@ function hipRoof(M, g) {
   face(M.roof, [[hw, eave, back], [-hw, eave, back], [-rhw, ridgeY, zc], [rhw, ridgeY, zc]], 1.45);
   face(M.roof, [[-hw, eave, back], [-hw, eave, front], [-rhw, ridgeY, zc]], 1.45);
   face(M.roof, [[hw, eave, front], [hw, eave, back], [rhw, ridgeY, zc]], 1.45);
-  for (const z of [back, front]) box(M.roofEdge, 0, eave, z, g.W, .1, .09);
-  for (const x of [-hw, hw]) box(M.roofEdge, x, eave, zc, .09, .1, front - back);
+  for (const z of [back + .045, front - .045]) box(M.roofEdge, 0, eave, z, g.W, .1, .09);
+  for (const x of [-hw + .045, hw - .045]) box(M.roofEdge, x, eave, zc, .09, .1, front - back);
 }
 
 function rooftopRoom(M, g) {
   const x = g.cx - .25 * g.bw, z = g.cz - .2 * g.bd, rw = .36 * g.bw, rd = .55 * g.bd;
   box(M.plinth, x, 4.22, z, rw + .15, .16, rd + .15);
   box(M.wall, x, 4.625, z, rw, .65, rd);
-  prism(M.roof, M.roof, x, 4.95, z, rw + .4, rd + .4, g.H - 4.95, { ridge: 'x', slab: .065, res: 0 });
-  // Gable rake and ridge caps make the small rooftop box read as a separate building.
-  const run = (rd + .4) / 2, angle = Math.atan2(g.H - 4.95, run) * 180 / Math.PI;
-  for (const end of [-1, 1]) for (const side of [-1, 1]) {
-    const p = box(M.roofEdge, 0, 0, 0, .07, .1, Math.hypot(run, g.H - 4.95));
-    transform(p, { rotX: side * angle, move: [x + end * (rw + .4) / 2, 4.95 + (g.H - 4.95) / 2, z + side * run / 2] });
-  }
+  const roofRun = (rd + .4) / 2, roofRise = g.H - 4.95;
+  const roofTopCorrection = .0325 * roofRun / Math.hypot(roofRun, roofRise) + .001;
+  prism(M.roof, M.wall, x, 4.95, z, rw + .4, rd + .4, roofRise - roofTopCorrection, { ridge: 'x', slab: .065, res: 0 });
+  // Eave and ridge caps stay on the roof silhouette instead of growing above the catalog height.
+  for (const side of [-1, 1]) box(M.roofEdge, x, 4.97, z + side * (rd + .4) / 2, rw + .4, .04, .07);
+  box(M.roofEdge, x, g.H - .022, z, rw + .4, .044, .07);
   box(M.door, x, 4.58, z + rd / 2 + .015, .5, .5, .035);
   box(M.trim, x, 4.88, z + rd / 2 + .04, .58, .06, .045);
   for (let i = 0; i < 3; i++) box(M.brass, x - .15 + i * .15, 4.57, z + rd / 2 + .042, .025, .04, .025);
@@ -92,27 +91,27 @@ function frontWindow(M, g, x, y, z, w, h, kind, index = 0) {
 }
 
 function sideWindow(M, g, z, y, span, h, kind) {
-  const x = g.cx + g.bw / 2 + .065;
+  const x = g.cx + g.bw / 2;
   box(M.inside, x - .03, y, z, .035, h + .04, span + .04);
-  box(M.glass, x + .065, y, z, .022, h - .12, span - .12);
-  for (const s of [-1, 1]) box(M.trim, x + .1, y, z + s * (span / 2 - .035), .08, h + .1, .07);
-  for (const s of [-1, 1]) box(M.trim, x + .1, y + s * (h / 2 - .035), z, .08, .07, span - .07);
-  box(M.trim, x + .115, y, z, .025, h - .12, .035);
-  box(M.plinth, x + .1, y - h / 2 - .09, z, .2, .08, span + .13);
-  if (kind === 'wig') for (const dz of [-.14, .14]) cylinder(M.lilac, x + .14, y, z + dz, .06, .035, { axis: 'x', seg: 8, res: 5 });
-  else box(M.mint, x + .14, y - .04, z, .04, .13, span * .35);
+  box(M.glass, x + .015, y, z, .022, h - .12, span - .12);
+  for (const s of [-1, 1]) box(M.trim, x + .03, y, z + s * (span / 2 - .035), .05, h + .1, .07);
+  for (const s of [-1, 1]) box(M.trim, x + .03, y + s * (h / 2 - .035), z, .05, .07, span - .07);
+  box(M.trim, x + .04, y, z, .025, h - .12, .035);
+  box(M.plinth, x + .01, y - h / 2 - .09, z, .08, .08, span + .13);
+  if (kind === 'wig') for (const dz of [-.14, .14]) cylinder(M.lilac, x + .035, y, z + dz, .06, .035, { axis: 'x', seg: 8, res: 5 });
+  else box(M.mint, x + .035, y - .04, z, .035, .13, span * .35);
 }
 
 function door(M, g, x, z, back = false) {
   const sign = back ? -1 : 1, height = back ? 1.45 : 1.48, width = back ? .66 : .72;
-  const faceZ = z, leafZ = z - sign * .035;
+  const faceZ = z, leafZ = z - .035;
   box(M.door, x, .18 + height / 2, leafZ, width, height, .07);
   for (const s of [-1, 1]) box(M.trim, x + s * (width / 2 + .045), .96, z + sign * .01, .07, 1.58, .09);
   box(M.trim, x, 1.77, z + sign * .01, width + .16, .08, .09);
   for (const s of [-1, 1]) box(M.brass, x + s * .19, .93, faceZ + sign * .045, .022, 1.2, .018);
   box(M.brass, x + .25, .93, faceZ + sign * .055, .035, .2, .035);
-  const stepZ = z + sign * .1;
-  box(M.plinth, x, .055, stepZ, width + .22, .11, .2);
+  const stepZ = back ? z - .08 : z + sign * .1;
+  box(M.plinth, x, .055, stepZ, width + .22, .11, back ? .16 : .2);
   box(M.trim, x, .135, z + sign * .055, width + .1, .05, .13);
   if (!back) {
     const len = z - g.front;
@@ -159,7 +158,7 @@ function canopy(M, g, signCrop) {
 
 function utilities(M, g, room) {
   const left = g.cx - g.bw / 2, top = g.B ? 4.13 : 2.63;
-  const acY = g.B ? 3.0 : 1.65, acX = left - .08, acZ = g.cz + .25;
+  const acY = g.B ? 3.0 : 1.65, acX = left - .055, acZ = g.cz + .25;
   for (const dz of [-.22, .22]) box(M.dark, left - .02, acY - .24, acZ + dz, .18, .04, .05);
   roundedBox(M.trim, acX, acY, acZ, .19, .4, .56, .025, { seg: 1, res: 5 });
   cylinder(M.steel, acX - .1, acY, acZ + .08, .13, .018, { axis: 'x', seg: 10, res: 5 });
@@ -247,12 +246,12 @@ export default async function make(row) {
   add('sage', 'sage bins', rgba(P.sage, .82));
 
   const bodyY = g.B ? 2.155 : 1.405, bodyH = g.B ? 3.95 : 2.45;
-  box(M.plinth, g.cx, .06, g.cz, g.bw + .14, .12, g.bd + .14);
+  box(M.plinth, g.cx, .06, g.cz, Math.min(g.bw + .14, g.W - 2 * Math.abs(g.cx)), .12, g.bd + .14);
   box(M.wall, g.cx, bodyY, g.cz, g.bw, bodyH, g.bd);
   box(M.plinth, g.cx, g.B ? 2.18 : .29, g.front - .015, g.bw + .04, .1, .05);
   if (g.B) {
     box(M.trim, g.cx, 2.16, g.cz, g.bw + .03, .08, g.bd + .02);
-    box(M.roof, 0, 4.195, (g.back + g.front) / 2, g.W, .13, g.front - g.back + .4);
+  box(M.roof, 0, 4.195, (g.back + g.front) / 2 - .025, g.W, .13, g.front - g.back + .45);
     for (const s of [-1, 1]) {
       box(M.trim, s * (g.W / 2 - .035), 4.29, (g.back + g.front) / 2, .07, .25, g.front - g.back + .42);
       box(M.trim, 0, 4.29, g.back - .02 + s * .0, g.W - .07, .25, .07);
@@ -268,7 +267,7 @@ export default async function make(row) {
   const entrance = row.entrance;
   if (entrance.nx !== 0 || entrance.nz !== 1) throw Error('C08 entrance must face +z');
   door(M, g, entrance.x, entrance.z);
-  door(M, g, g.cx - .29 * g.bw, g.back - .04, true);
+  door(M, g, g.cx - .29 * g.bw, g.back, true);
   const room = g.B ? rooftopRoom(M, g) : null;
   canopy(M, g, g.six ? (g.B ? [.5, 0, .5, .5] : [0, 0, .5, .5]) : (g.B ? [.5, .5, .5, .5] : [0, .5, .5, .5]));
   utilities(M, g, room);
