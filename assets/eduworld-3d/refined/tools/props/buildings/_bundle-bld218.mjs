@@ -146,6 +146,7 @@ function frontDoor(g, m, entrance, label) {
   }
   box(m.trim, x, 1.66, (z + g.front) / 2, .90, .08, depth);
   box(m.door, x, .88, z - .03, .72, 1.40, .06);
+  box(m.glass, x, 1.60, z - .03, .72, .04, .06);
   for (const dx of [-.21, 0, .21]) box(m.brass, x + dx, .88, z + .009, .015, 1.20, .018);
   box(m.brass, x + .23, .95, z + .045, .032, .21, .055);
   box(m.brass, x, .30, z + .012, .62, .08, .018);
@@ -155,8 +156,8 @@ function frontDoor(g, m, entrance, label) {
   box(m.stone, x, .115, z - .06, .90, .07, .28);
   box(m.stone, x, .165, (g.front + z) / 2, .80, .03, depth);
   box(m.mat, x, .156, z - .04, .64, .012, .22);
-  box(m.metal, x, 1.79, z - .045, .22, .15, .14);
-  box(m.light, x, 1.79, z + .032, .14, .09, .015);
+  box(m.metal, x, 1.755, z - .045, .22, .15, .14);
+  box(m.light, x, 1.755, z + .032, .14, .09, .015);
   box(m.metal, x + .60, 1.70, g.front + .035, .29, .20, .07);
   label(g.B ? 'numberB' : 'numberA', x + .60, 1.70, g.front + .077, .265, .17);
   label('hours', x - .61, 1.82, g.front + .022, .35, .13);
@@ -252,6 +253,25 @@ function services(g, m) {
   box(m.metal, g.cx, g.B ? 4.22 : 2.62, g.back - .19, g.bw + .36, .055, .07);
 }
 
+function herbBoxes(g, m, windows) {
+  for (const o of [windows[0], windows[2]]) {
+    const z = g.front + .18;
+    // The box sits directly beneath the original sill, on wall-fastened brackets.
+    box(m.clay, o.x, 3.07, z, .68, .14, .23);
+    box(m.soil, o.x, 3.145, z, .62, .012, .18);
+    for (const s of [-1, 1]) box(m.metal, o.x + s * .23, 2.985, g.front + .09, .04, .03, .22);
+    for (let i = -1; i <= 1; i++) {
+      const x = o.x + i * .21;
+      box(m.leaf, x, 3.205, z, .02, .12, .02);
+      for (const s of [-1, 1]) {
+        const c = [x + s * .04, 3.23 + s * .018, z];
+        transform(box(s < 0 ? m.leaf : m.leafLight, ...c, .11, .05, .09), { rotZ: s * 24, about: c });
+      }
+      if (g.thai) box(m.chimney, x + .045, 3.205, z + .05, .035, .07, .035);
+    }
+  }
+}
+
 export default async function make(row) {
   const B = row.h > 4, thai = row.name.includes('태국');
   const g = { B, thai, W: row.w, D: row.d, H: row.h, cx: B ? -.1375 : 0,
@@ -303,5 +323,6 @@ export default async function make(row) {
   for (const o of side) window(g, m, o, true);
   canopy(g, m); frontDoor(g, m, entrance, label); rearDoor(g, m, label);
   streetTable(g, m); street(g, m, label); services(g, m);
-  return { materials, textures: await bundleTextures() };
+  if (B) herbBoxes(g, m, upper);
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

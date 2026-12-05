@@ -127,7 +127,7 @@ function bench(m, x, back) {
 }
 
 function sideCondenser(m, g) {
-  const xWall = g.bw / 2, x = xWall + 0.19, z = g.cz - 0.44, y = 1.32;
+  const xWall = g.bw / 2, x = xWall + 0.15, z = g.cz - 0.44, y = 1.32;
   // Two steel brackets touch the outside wall and support the condenser.
   for (const s of [-1, 1]) {
     box(m.metal, xWall + 0.17, y - 0.22, z + s * 0.20, 0.34, 0.045, 0.055);
@@ -147,10 +147,10 @@ function sideCondenser(m, g) {
 function services(m, g, hydrogen) {
   const back = g.back;
   for (const s of [-1, 1]) {
-    const x = s * (g.bw / 2 - 0.13), z = back - 0.21, top = 2.65;
+    const x = s * (g.bw / 2 - 0.13), z = back - 0.03, top = 2.65;
     cylinder(m.metal, x, top / 2, z, 0.026, top, { seg: 8, res: 8 });
-    for (const y of [0.42, 1.36, 2.42]) box(m.steel, x, y, back - 0.105, 0.075, 0.03, 0.21);
-    box(m.metal, x, 0.045, back - 0.145, 0.065, 0.07, 0.16);
+    for (const y of [0.42, 1.36, 2.42]) box(m.steel, x, y, back - 0.015, 0.075, 0.03, 0.03);
+    box(m.metal, x, 0.045, back - 0.03, 0.065, 0.07, 0.04);
   }
   // Mounted against the actual back wall, facing out rather than into masonry.
   const bx = g.bw * 0.24, by = 1.12, bz = back - 0.07;
@@ -280,7 +280,8 @@ export default async function make(row) {
 
   // Closed double door in its wall, retaining the original 1.40 m leaf height.
   for (const s of [-1, 1]) {
-    box(m.door, entrance.x + s * 0.183, 0.88, f + 0.065, 0.36, 1.40, 0.05);
+    // Shut leaves sit in the wall opening, just proud of the facade rather than ahead of it.
+    box(m.door, entrance.x + s * 0.183, 0.88, f - 0.007, 0.36, 1.40, 0.05);
     box(m.trim, entrance.x + s * 0.405, 0.94, f + 0.065, 0.07, 1.52, 0.13);
     box(m.brass, entrance.x + s * 0.215, 0.88, f + 0.10, 0.018, 1.20, 0.020);
     box(m.brass, entrance.x + s * 0.075, 0.90, f + 0.122, 0.025, 0.15, 0.04);
@@ -297,8 +298,10 @@ export default async function make(row) {
     box(m.metal, entrance.x + s * 0.56, 1.83, f + 0.05, 0.10, 0.17, 0.10);
     box(m.inside, entrance.x + s * 0.56, 1.83, f + 0.108, 0.065, 0.115, 0.018);
   }
-  box(m.signEdge, 0.89, 1.90, f + 0.025, 0.31, 0.19, 0.05);
-  panel(m.labels, 0.89, 1.90, f + 0.058, 0.27, 0.145, '+z', 1, [128, 0, 128, 128]);
+  // Keep the house number at the outer end of the fascia so the name board cannot cover it.
+  const numberX = halfW - 0.18;
+  box(m.signEdge, numberX, 1.90, f + 0.025, 0.31, 0.19, 0.05);
+  panel(m.labels, numberX, 1.90, f + 0.058, 0.27, 0.145, '+z', 1, [128, 0, 128, 128]);
   box(m.signEdge, -0.18, 1.23, f + 0.1025, 0.24, 0.15, 0.025);
   panel(m.labels, -0.18, 1.23, f + 0.122, 0.22, 0.13, '+z', 1, [0, 0, 128, 128]);
 
@@ -348,7 +351,7 @@ export default async function make(row) {
   planter(m, -halfW + 0.19, f + 0.25, 0.10, 0.80);
   if (B) planter(m, halfW - 0.19, f + 0.25, 0.10, 0.80);
   for (let i = 0; i < 2; i++) {
-    const x = -halfW - 0.20, z = g.cz + 0.28 + i * 0.29;
+    const x = -halfW - 0.12, z = g.cz + 0.28 + i * 0.29;
     box(i ? m.leaf : m.door, x, 0.24, z, 0.24, 0.48, 0.23);
     box(m.metal, x, 0.50, z, 0.25, 0.04, 0.25);
     box(m.trim, x - 0.125, 0.31, z, 0.012, 0.045, 0.12);

@@ -81,20 +81,20 @@ function frontDoor(m, x, z, { width = 0.78, height = 1.72 } = {}) {
   // caller's placement; tire doors already lie on the source face.
   const faceZ = z;
   box(m.door, x, bottom + height / 2, faceZ - 0.035, width, height, 0.07);
-  for (const s of [-1, 1]) box(m.trim, x + s * (width / 2 + 0.045), (bottom + top) / 2, faceZ - 0.025, 0.08, height + 0.10, 0.10);
-  box(m.trim, x, top + 0.045, faceZ - 0.025, width + 0.17, 0.09, 0.10);
-  box(m.brass, x + width * 0.27, 0.90, faceZ + 0.012, 0.035, 0.18, 0.035);
-  box(m.brass, x, 0.48, faceZ + 0.012, width * 0.68, 0.06, 0.018);
+  for (const s of [-1, 1]) box(m.trim, x + s * (width / 2 + 0.045), (bottom + top) / 2, faceZ - 0.055, 0.08, height + 0.10, 0.10);
+  box(m.trim, x, top + 0.045, faceZ - 0.055, width + 0.17, 0.09, 0.10);
+  box(m.brass, x + width * 0.27, 0.90, faceZ - 0.015, 0.018, 0.18, 0.018);
+  box(m.brass, x, 0.48, faceZ - 0.015, width * 0.68, 0.06, 0.018);
   box(m.stone, x, 0.045, faceZ - 0.09, width + 0.22, 0.09, 0.18);
-  box(m.light, x, top + 0.19, faceZ - 0.04, 0.14, 0.075, 0.045);
+  box(m.light, x, top + 0.19, faceZ - 0.04, 0.14, 0.075, 0.035);
 }
 
 function rearDoor(m, x, z) {
   const bottom = 0.16, height = 1.48;
   box(m.door, x, bottom + height / 2, z + 0.04, 0.68, height, 0.08);
-  for (const s of [-1, 1]) box(m.trim, x + s * 0.38, 0.94, z + 0.045, 0.08, 1.60, 0.11);
-  box(m.trim, x, 1.76, z + 0.045, 0.84, 0.09, 0.11);
-  box(m.brass, x + 0.23, 0.90, z - 0.012, 0.04, 0.19, 0.025);
+  for (const s of [-1, 1]) box(m.trim, x + s * 0.38, 0.94, z + 0.080, 0.08, 1.60, 0.11);
+  box(m.trim, x, 1.76, z + 0.080, 0.84, 0.09, 0.11);
+  box(m.brass, x + 0.23, 0.90, z + 0.020, 0.04, 0.19, 0.025);
   box(m.stone, x, 0.05, z + 0.13, 0.90, 0.10, 0.25);
   box(m.light, x, 1.85, z + 0.08, 0.16, 0.07, 0.035);
 }
@@ -120,10 +120,7 @@ function acUnit(m, x, y, z, side = false) {
 function planter(m, x, z, leafMat = 'plant') {
   cylinder(m.clay, x, 0.14, z, 0.15, 0.28, { seg: 8, res: 2 });
   cylinder(m.soil, x, 0.285, z, 0.12, 0.012, { seg: 8, res: 2 });
-  for (let i = 0; i < 3; i++) {
-    const p = roundedBox(m[leafMat], x + (i - 1) * 0.08, 0.42 + (i % 2) * 0.06, z + (i % 2 ? 0.035 : -0.02), 0.16, 0.08, 0.08, 0.025, { seg: 1, res: 10 });
-    transform(p, { rotZ: (i - 1) * 18, about: [p.box.min[0] + 0.08, p.box.min[1] + 0.04, p.box.min[2] + 0.04] });
-  }
+  for (let i = 0; i < 3; i++) roundedBox(m[leafMat], x + (i - 1) * 0.08, 0.42 + (i % 2) * 0.06, z + (i % 2 ? 0.035 : -0.02), 0.16, 0.08, 0.08, 0.025, { seg: 1, res: 10 });
 }
 
 function bin(m, x, z, color = 'metal') {
@@ -146,7 +143,7 @@ function garageInterior(m, g, big) {
   // as a working tire bay rather than an empty shell.
   const z = g.front - 0.82;
   for (const x of (big ? [-2.7, -0.55, 1.25] : [-2.0, 0, 2.0])) {
-    box(m.yellow, x, 0.172, g.front - 0.72, 0.055, 0.012, 1.75);
+    box(m.yellow, x, 0.172, g.front - 0.72, 0.055, 0.012, 1.40);
     box(m.lift, x - 0.38, 0.55, z, 0.075, 1.05, 0.075);
     box(m.lift, x + 0.38, 0.55, z, 0.075, 1.05, 0.075);
     box(m.steel, x, 1.04, z, 0.84, 0.07, 0.08);
@@ -205,7 +202,7 @@ async function makeTire(row, big) {
       box(m.steel, x, eave - 0.10, front - 0.13, 0.15, 0.08, 0.24);
     }
     box(m.canopy, 0, eave + 0.02, front - 0.22, W - 0.28, 0.13, 0.40);
-    box(m.canopy, 0, eave - 0.06, front - 0.01, W - 0.28, 0.06, 0.035);
+    box(m.canopy, 0, eave - 0.06, front - 0.025, W - 0.28, 0.06, 0.035);
     box(m.roofEdge, 0, eave + 0.18, front - 0.045, 1.48, 0.62, 0.09);
     label(m.sign, 0, eave + 0.18, front + 0.006, 1.36, 0.50);
     garageInterior(m, { front, left: -W / 2, right: W / 2 }, false);
@@ -244,13 +241,13 @@ async function makeTire(row, big) {
     }
     const mainW = wingLeft + W / 2;
     box(m.canopy, (-W / 2 + wingLeft) / 2, eave + 0.02, front - 0.22, mainW - 0.28, 0.13, 0.40);
-    box(m.canopy, (-W / 2 + wingLeft) / 2, eave - 0.06, front - 0.01, mainW - 0.28, 0.06, 0.035);
+    box(m.canopy, (-W / 2 + wingLeft) / 2, eave - 0.06, front - 0.025, mainW - 0.28, 0.06, 0.035);
     box(m.roofEdge, -1.05, eave + 0.17, front - 0.045, 1.62, 0.64, 0.09);
     label(m.sign, -1.05, eave + 0.17, front + 0.006, 1.50, 0.52);
     garageInterior(m, { front, left: -W / 2, right: wingLeft }, true);
     frontDoor(m, doorX, row.entrance.z, { width: 0.78, height: 1.70 });
     frontWindow(m, -0.02, 1.60, W / 2 - 0.10, 1.10, 1.02, { side: true });
-    frontWindow(m, 3.45, 1.60, W / 2 - 0.10, 0.85, 1.02, { side: true });
+    frontWindow(m, 1.72, 1.60, W / 2 - 0.10, 0.85, 1.02, { side: true });
     acUnit(m, W / 2 - 0.14, 2.14, -0.55, true);
     rearDoor(m, 2.75, back);
     downpipe(m, -W / 2 + 0.16, back, eave - 0.05);
@@ -337,7 +334,7 @@ async function showroom(row, big) {
   label(m.sign, 0, big ? 3.02 : 2.68, front + 0.002, big ? 1.65 : 1.42, 0.42);
   const canopyY = big ? 2.57 : 2.34, canopyD = big ? 0.64 : 0.56, canopyW = W - (big ? 0.38 : 0.56);
   box(m.canopy, 0, canopyY, front - canopyD / 2, canopyW, 0.13, canopyD);
-  box(m.canopy, 0, canopyY - 0.08, front - 0.012, canopyW, 0.06, 0.035);
+  box(m.canopy, 0, canopyY - 0.08, front - 0.025, canopyW, 0.06, 0.035);
   for (const x of [-canopyW / 2 + 0.12, canopyW / 2 - 0.12]) box(m.trim, x, canopyY / 2, front - canopyD + 0.08, 0.09, canopyY - 0.16, 0.09);
   box(m.metal, 0, canopyY + 0.16, front - 0.045, big ? 1.75 : 1.55, 0.52, 0.09);
   label(m.sign, 0, canopyY + 0.16, front + 0.006, big ? 1.64 : 1.44, 0.42);

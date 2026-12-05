@@ -205,6 +205,25 @@ function table(g, m) {
   box(m.cream, x - .05, .707, z + .025, .20, .012, .21);
   cylinder(m.trim, x - .05, .722, z + .025, .10, .018, { seg: 12, res: 5 });
   cylinder(m.brass, x + .16, .75, z - .08, .035, .10, { seg: 8, res: 5 });
+  if (g.indian) {
+    // Curry in a small brass bowl, with naan and a tall lassi cup.
+    cylinder(m.brass, x - .05, .751, z + .025, .075, .04, { seg: 10, res: 5 });
+    cylinder(m.food, x - .05, .773, z + .025, .064, .009, { seg: 10, res: 5 });
+    cylinder(m.cream, x + .13, .825, z - .08, .033, .11, { seg: 8, res: 5 });
+    transform(roundedBox(m.food, x - .15, .723, z - .13, .16, .024, .085, .015, SOFT),
+      { rotY: -24, about: [x - .15, .723, z - .13] });
+    box(m.leaf, x - .045, .783, z + .025, .025, .009, .032);
+  } else {
+    // A baguette on the plate and a real espresso cup with a connected handle.
+    transform(roundedBox(m.food, x - .05, .754, z + .025, .16, .045, .065, .018, SOFT),
+      { rotY: 28, about: [x - .05, .754, z + .025] });
+    for (let i = -1; i <= 1; i++) box(m.cream, x - .05 + i * .041, .779, z + .025, .012, .007, .045);
+    cylinder(m.cream, x + .16, .797, z - .08, .038, .065, { seg: 8, res: 5 });
+    cylinder(m.soil, x + .16, .832, z - .08, .030, .006, { seg: 8, res: 5 });
+    box(m.cream, x + .21, .805, z - .08, .04, .014, .014);
+    box(m.cream, x + .225, .785, z - .08, .012, .04, .014);
+    box(m.cream, x + .21, .767, z - .08, .04, .012, .014);
+  }
 }
 
 function plant(g, m, x, z, size = 1) {
@@ -313,6 +332,8 @@ export default async function make(row) {
   mat('leaf', 'Full green kitchen herbs', rgba(PALETTE.sage, .69));
   mat('leafLight', 'Fresh mint tips', rgba(PALETTE.mint, .85));
   mat('cream', 'Folded cream table linen', rgba(PALETTE.cream));
+  mat('food', indian ? 'Golden curry and fresh naan' : 'Golden baked baguette',
+    rgba(mix(PALETTE.brass, PALETTE.clay, indian ? .43 : .15)));
   mat('light', 'Warm door lamp diffuser', rgba(PALETTE.butter));
 
   const top = B ? 4.13 : 2.63;
@@ -334,5 +355,5 @@ export default async function make(row) {
   table(g, m); menuBoard(g, m); bench(g, m); utilities(g, m);
   plant(g, m, g.right - .16, g.front + .69, 1.10);
   plant(g, m, g.left - .11, g.cz + 1.04, .80);
-  return { materials, textures: await bundleTextures(), bake: { strength: .55 } };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
