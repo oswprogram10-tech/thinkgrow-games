@@ -7,11 +7,13 @@ export function bundleTextures() {
       <rect width="512" height="256" fill="#204d42"/>
       <rect x="3" y="3" width="506" height="74" rx="6" fill="#335d39" stroke="#e9dcb6" stroke-width="3"/>
       <rect x="3" y="83" width="506" height="74" rx="6" fill="#263e50" stroke="#e9dcb6" stroke-width="3"/>
+      <g fill="none" stroke="#fff2cd" stroke-width="2.5"><circle cx="49" cy="40" r="23"/><circle cx="49" cy="120" r="23"/></g>
       <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="#fff2cd">
-        <text x="256" y="46" font-size="37">오토바이 보관동</text>
-        <text x="256" y="68" font-size="13">동네 안심주차 · MOTO PARKING</text>
-        <text x="256" y="126" font-size="37">오토바이 보관동</text>
-        <text x="256" y="148" font-size="13">안전주차 · 충전보관 · MOTO PARKING</text>
+        <text x="49" y="51" font-size="33" font-weight="bold">P</text><text x="49" y="131" font-size="33" font-weight="bold">P</text>
+        <text x="284" y="46" font-size="39">오토바이 보관동</text>
+        <text x="284" y="68" font-size="13">동네 안심주차 · MOTO PARKING</text>
+        <text x="284" y="126" font-size="39">오토바이 보관동</text>
+        <text x="284" y="148" font-size="13">안전주차 · 충전보관 · MOTO PARKING</text>
       </g>
       <rect x="4" y="164" width="248" height="88" rx="5" fill="#215345" stroke="#eee3bf" stroke-width="3"/>
       <g font-family="WenQuanYi Zen Hei" fill="#fff2cd" text-anchor="middle">

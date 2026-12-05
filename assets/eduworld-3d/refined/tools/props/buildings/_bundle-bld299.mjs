@@ -59,8 +59,10 @@ function roof(M, row, f) {
     }
     for (let i = 1; i < 12; i++) {
       const x = xl + i * row.w / 12;
-      if (Math.abs(x - vx) < vw / 2 + .02) continue;
-      box(M.roofSeam, x, t - .006, 0, .016, .012, row.d - .1);
+      const ends = Math.abs(x - vx) < vw / 2 + .02
+        ? [[-row.d / 2 + .05, vz - vd / 2 - .015], [vz + vd / 2 + .015, row.d / 2 - .05]]
+        : [[-row.d / 2 + .05, row.d / 2 - .05]];
+      for (const [a, b] of ends) box(M.roofSeam, x, t - .006, (a + b) / 2, .016, .012, b - a);
     }
     box(M.dark, vx, t - .009, vz, vw, .006, vd);
     for (const s of [-1, 1]) {
@@ -122,12 +124,12 @@ function backWall(M, f) {
     for (const s of [-1, 1]) {
       box(M.dark, x + s * .31, 1.32, f.back + .115, .035, .13, .15);
       leaf(s < 0 ? M.scooter : M.butter, x + s * .24, 1.52, f.back + .18, .13, .12, .09);
-      box(M.dark, x + s * .24, 1.52, f.back + .259, .15, .043, .014);
+      box(M.dark, x + s * .24, 1.52, f.back + .274, .15, .043, .016);
     }
   }
   // The original rear P plaque retains its measured 1.5 x .75 m size and position.
-  roundedBox(M.door, 0, 2.175, f.back + .09, 1.5, .75, .09, .018, { seg: 1, res: 5 });
-  atlas(M.sign, 0, 2.175, f.back + .139, 1.44, .68, '+z', [0, 160, 256, 96], 512);
+  roundedBox(M.door, 0, 2.175, f.back + .085, 1.5, .75, .09, .018, { seg: 1, res: 5 });
+  atlas(M.sign, 0, 2.175, f.back + .136, 1.44, .68, '+z', [0, 160, 256, 96], 512);
   box(M.door, .99, 1.96, f.back + .073, .49, .6, .066);
   atlas(M.labels, .99, 1.96, f.back + .11, .45, .55, '+z', [0, 128, 128, 128]);
 }
@@ -152,20 +154,23 @@ function structure(M, row, f) {
     box(M.dark, x, 2.5, .1, 1.45, .06, .16);
     box(M.lamp, x, 2.462, .1, 1.34, .016, .1);
   }
-  const sy = 2.345, sz = f.pz + .056, sw = f.B ? 3.65 : 3.42;
-  for (const s of [-1, 1]) box(M.steel, s * sw * .37, 2.51, sz - .025, .04, .18, .04);
-  roundedBox(M.door, 0, sy, sz, sw, .38, .075, .018, { seg: 1, res: 5 });
-  atlas(M.sign, 0, sy, sz + .042, sw - .06, .33, '+z', [0, f.B ? 80 : 0, 512, 80], 512);
+  const sy = 2.25, sz = row.entrance.z - .025, sw = f.B ? 4.15 : 3.9;
+  for (const s of [-1, 1]) {
+    box(M.steel, s * sw * .37, 2.54, (f.pz + sz) / 2, .04, .035, sz - f.pz + .06);
+    box(M.steel, s * sw * .37, 2.50, sz - .015, .04, .13, .04);
+  }
+  roundedBox(M.door, 0, sy, sz, sw, .46, .075, .018, { seg: 1, res: 5 });
+  atlas(M.sign, 0, sy, sz + .042, sw - .06, .41, '+z', [0, f.B ? 80 : 0, 512, 80], 512);
   // Entrance remains open like the original. A pair of low gates is latched fully open, parallel to the aisle.
   const { x, z } = row.entrance;
   box(M.floor, x, .03, f.front + .1, 1.38, .06, .18);
   box(M.trim, x, .09, f.front + .035, 1.26, .06, .1);
   for (const s of [-1, 1]) {
-    box(M.door, x + s * .59, .48, z - .02, .055, .84, .055);
-    box(M.steel, x + s * .59, .075, z - .02, .1, .03, .1);
-    for (const zz of [z - .035, z - .555]) box(M.door, x + s * .59, .52, zz, .035, .67, .035);
-    for (const yy of [.2, .53, .84]) box(M.door, x + s * .59, yy, z - .295, .035, .035, .555);
-    box(M.brass, x + s * .59, .72, z - .548, .055, .14, .025);
+    box(M.door, x + s * .59, .48, z, .055, .84, .055);
+    box(M.steel, x + s * .59, .075, z, .1, .03, .1);
+    for (const zz of [z - .015, z - .535]) box(M.door, x + s * .59, .52, zz, .035, .67, .035);
+    for (const yy of [.2, .53, .84]) box(M.door, x + s * .59, yy, z - .275, .035, .035, .555);
+    box(M.brass, x + s * .59, .72, z - .528, .055, .14, .025);
   }
   atlas(M.sign, x, .065, z - .02, .55, .1, 'up', [384, 160, 128, 48], 512);
   box(M.door, -f.px, 1.82, f.pz + .057, .32, .16, .025);
@@ -195,9 +200,9 @@ function parking(M, f) {
   // All ten original thin anchoring posts remain separate, with bolted feet and reflective caps.
   for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) {
     const x = i * f.bw * .175, z = s * f.bd * .17;
-    cylinder(M.dark, x, .36, z, .028, .48, { seg: 8, res: 5 });
+    cylinder(M.dark, x, .3425, z, .028, .445, { seg: 8, res: 5 });
     box(M.steel, x, .135, z, .09, .03, .09);
-    cylinder(M.brass, x, .575, z, .029, .035, { seg: 8, res: 5 });
+    cylinder(M.brass, x, .5825, z, .029, .035, { seg: 8, res: 5 });
   }
   for (const x of [f.bays[0], f.bays[3]]) {
     const z = -f.bd * .18, w = f.bw * .22;
