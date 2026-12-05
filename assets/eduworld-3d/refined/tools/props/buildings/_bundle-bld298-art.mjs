@@ -21,7 +21,7 @@ export function bundleTextures() {
       if (bike) {
         signs += `<g fill="none" stroke="#f8edce" stroke-width="4"><circle cx="39" cy="72" r="18"/><circle cx="87" cy="72" r="18"/><path d="M39 72l17-31 13 31H39l26-22 22 22-15-39h14M51 36h15"/></g>`;
       } else {
-        signs += '<rect x="20" y="31" width="85" height="62" rx="10" fill="#f8edce"/><rect x="29" y="39" width="67" height="28" rx="3" fill="#75a697"/><path d="M62 39v28" stroke="#f8edce" stroke-width="3"/><circle cx="36" cy="82" r="5" fill="#bfa25c"/><circle cx="89" cy="82" r="5" fill="#bfa25c"/><path d="M30 94v9m65-9v9" stroke="#f8edce" stroke-width="9"/>';
+        signs += '<rect x="20" y="20" width="84" height="88" rx="5" fill="none" stroke="#c2a466" stroke-width="3"/>' + text(62, 89, 79, 'P');
       }
       signs += text(310, 49, bike ? 36 : 31, bike ? '자전거 주차빌딩' : '대형버스 주차장');
       signs += text(310, 87, bike ? 20 : 27, bike ? (B ? '정비 · 보관 · 안전 주차' : '우리 동네 안심 보관소') : '관리동', '#edd493');
@@ -43,7 +43,7 @@ export function bundleTextures() {
       await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${signs}</svg>`, 512, 512),
       await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">${small}</svg>`, 256, 256),
       await woodTexture({ base: WOODS.oak.base.map(v => v * .81), grain: WOODS.oak.grain }, { size: 256, marks: false, seed: 298 }),
-      await roofTexture([116, 132, 140], { size: 256, rows: 10, seed: 298 }),
+      await roofTexture([116, 132, 140], { size: 256, rows: 6, seed: 298 }),
     ];
   })();
 }

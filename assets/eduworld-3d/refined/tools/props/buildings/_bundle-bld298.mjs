@@ -37,7 +37,7 @@ function materialsFor(B) {
   add('wall', B ? [.96, .885, .70, 1] : [.94, .86, .68, 1]);
   add('trim', [.9473, .8714, .7084, 1]); add('stone', [.64, .572, .448, 1]);
   add('glass', [.3467, .624, .5583, 1]);
-  add('slate', [.1221, .1779, .2016, 1]); add('roof', [1, 1, 1, 1], { texture: 3 });
+  add('slate', [.1221, .1779, .2016, 1]); add('roof', [.1221, .1779, .2016, 1]); // flat slate like the original hipped roof, no shingle speckle
   add('canopy', B ? [.245, .36, .165, 1] : [.2831, .3663, .1812, 1]);
   add('door', B ? [.085, .17, .255, 1] : [.1384, .2623, .227, 1]);
   add('accent', B ? [.10, .19, .275, 1] : [.12, .27, .20, 1]);
@@ -238,7 +238,10 @@ export async function makeOffice(row) {
   }
   for (const s of [-1, 1]) box(M.dark, s * .70, 2.43, f.front + .035, .045, .14, .14);
   box(M.accent, 0, 2.225, f.front + .10, 1.80, .75, .09);
-  label(M.names, NAMES[B ? 'officeB' : 'officeA'], 0, 2.225, f.front + .152, 1.72, .66, '+z', true);
+  const signRect = NAMES[B ? 'officeB' : 'officeA'];
+  label(M.names, [15, signRect[1] + 15, 95, 95], -.68, 2.41, f.front + .152, .23, .28, '+z', true);
+  label(M.names, [116, signRect[1] + 12, 390, 48], .12, 2.49, f.front + .152, 1.36, .15, '+z', true);
+  label(M.names, [116, signRect[1] + 62, 390, 38], .12, 2.33, f.front + .152, 1.36, .13, '+z', true);
   wallLight(M, .63, 1.72, f.front); wallLight(M, -.62, 1.78, f.back, true);
   const nx = -f.bw * .38;
   box(M.accent, nx, 1.79, f.front + .035, .37, .18, .07);
@@ -253,7 +256,7 @@ export async function makeOffice(row) {
   plant(M, f.bw / 2 - .20, f.front + .40, 0, .72);
   bin(M, -f.bw / 2 + .20, f.back - .11, 0, '-z');
   officeRoof(M, row, f, B);
-  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15, far: .45 } };
 }
 
 function rod(material, a, b, thickness = .025) {
@@ -344,6 +347,9 @@ export async function makeBicycleShelter(row) {
       box(M.slate, x, floor + .24, side * z, .028, .45, .056);
       box(M.slate, x, floor + .47, side * z, .028, .035, .24);
       box(M.steel, x, floor + .02, side * z, .14, .04, .26);
+      // Paint lies on the existing floor slab, with no additional paving.
+      for (const s of [-1, 1]) box(M.paper, x + s * .18, floor + .003, side * z, .026, .006, .48);
+      box(M.paper, x, floor + .003, side * (z + .24), .386, .006, .026);
     }
   }
   for (const side of [-1, 1]) bench(M, side * bw * .32, -bd * .18, floor, bw * .22, .425);
@@ -351,14 +357,22 @@ export async function makeBicycleShelter(row) {
   box(M.accent, 0, 2.175, back + .09, 1.50, .75, .09);
   label(M.names, NAMES[B ? 'bikeB' : 'bikeA'], 0, 2.175, back + .142, 1.42, .66, '+z', true);
   const entry = row.entrance;
-  box(M.accent, entry.x, 2.44, entry.z - .11, 2.35, .28, .07);
-  for (const s of [-1, 1]) box(M.dark, entry.x + s * .91, 2.565, entry.z - .11, .022, .15, .022);
-  label(M.names, NAMES[B ? 'bikeB' : 'bikeA'], entry.x, 2.44, entry.z - .068, 2.26, .23, '+z', true);
+  const signY = B ? 2.24 : 2.34, signRect = NAMES[B ? 'bikeB' : 'bikeA'];
+  box(M.accent, entry.x, signY, entry.z - .11, 2.35, .40, .07);
+  const hangTop = B ? 2.61 + .50 * (1 - (entry.z - .11) / (row.d / 2 - .045)) : 2.60;
+  for (const s of [-1, 1]) box(M.dark, entry.x + s * .91, (signY + .20 + hangTop) / 2, entry.z - .11, .022, hangTop - signY - .20, .022);
+  label(M.names, [10, signRect[1] + 18, 100, 90], entry.x - .95, signY, entry.z - .068, .30, .30, '+z', true);
+  label(M.names, [116, signRect[1] + 12, 390, 48], entry.x + .18, signY + .06, entry.z - .068, 1.82, .20, '+z', true);
+  label(M.names, [116, signRect[1] + 63, 390, 36], entry.x + .18, signY - .10, entry.z - .068, 1.82, .10, '+z', true);
   // Entrance threshold marks the catalog point without closing the shelter with a door.
   box(M.trim, entry.x, .025, Math.min(entry.z, row.d / 2 - .05), 1.10, .05, .10);
-  bicycle(M, -bw * .175, -.16, floor, M.clay, 0, true);
-  bicycle(M, bw * .175, .12, floor, M.accent, 0);
-  bicycle(M, bw * .35, -.12, floor, B ? M.gold : M.pipe, 0);
+  const parkZ = bd * .17 - .745;
+  bicycle(M, -bw * .175, -parkZ, floor, M.clay, 0, true);
+  bicycle(M, bw * .175, parkZ, floor, M.accent, 0);
+  bicycle(M, bw * .35, -parkZ, floor, B ? M.gold : M.pipe, 0);
+  const az = bd / 2 - .65;
+  box(M.paper, entry.x, floor + .003, az + .16, .08, .006, .28);
+  face(M.paper, [[entry.x - .16, floor + .007, az + .02], [entry.x + .16, floor + .007, az + .02], [entry.x, floor + .007, az - .23]]);
   const noticeX = -bw * .30;
   box(M.accent, noticeX, 1.73, back + .08, .62, .54, .08);
   label(M.labels, LABELS.bikeNotice, noticeX, 1.73, back + .128, .56, .46);
@@ -378,6 +392,12 @@ export async function makeBicycleShelter(row) {
   box(M.dark, px, floor + .71, pz, .31, .04, .065);
   rod(M.dark, [px + .05, floor + .56, pz], [px + .17, floor + .26, pz + .04], .022);
   rod(M.dark, [px + .17, floor + .26, pz + .04], [px + .10, floor + .07, pz + .10], .022);
+  box(M.wood, px - .10, 1.49, back + .08, .45, .50, .08);
+  for (const s of [-1, 1]) {
+    box(M.dark, px - .10 + s * .10, 1.49, back + .134, .025, .28, .018);
+    box(M.gold, px - .10 + s * .10, 1.36, back + .145, .065, .10, .025);
+    box(M.steel, px - .10 + s * .10, 1.64, back + .146, .085, .035, .025);
+  }
   plant(M, -bw * .44, bd * .35, floor, .90);
   bin(M, bw * .44, bd * .35, floor);
   // An electrical cupboard and rear conduits touch the original opaque jade rear panel.
@@ -386,5 +406,5 @@ export async function makeBicycleShelter(row) {
   box(M.pipe, bw * .34, 1.10, back - .055, .035, .62, .03);
   drains(M, -postX, postX, back, 2.60);
   shelterRoof(M, row, B);
-  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15, far: .45 } };
 }
