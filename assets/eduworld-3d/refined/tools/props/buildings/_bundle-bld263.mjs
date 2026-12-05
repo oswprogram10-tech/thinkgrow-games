@@ -76,8 +76,11 @@ function wall(M, axis, fixed, lo, hi, y0, y1, holes = []) {
     for (const h of [...openings, { lo: hi, hi }]) {
       const r = Math.min(hi, h.lo);
       if (r > l + 1e-6) {
-        if (axis === 'z') box(M.wall, (l + r) / 2, (a + b) / 2, fixed, r - l, b - a, .16);
-        else box(M.wall, fixed, (a + b) / 2, (l + r) / 2, .16, b - a, r - l);
+        // A few cells on large panels prevent contact at the corner vertices
+        // from shading the entire blank wall. The plaster itself stays flat.
+        const res = r - l > 2.4 && b - a > 1.35 ? 1.05 : 0;
+        if (axis === 'z') box(M.wall, (l + r) / 2, (a + b) / 2, fixed, r - l, b - a, .16, { res });
+        else box(M.wall, fixed, (a + b) / 2, (l + r) / 2, .16, b - a, r - l, { res });
       }
       l = Math.max(l, h.hi);
     }
@@ -232,6 +235,10 @@ function frontDoor(M, f, row, B, massage) {
   box(M.dark, x + .59, 1.63, f.front + .065, .15, .21, .13);
   box(M.lamp, x + .59, 1.63, f.front + .139, .1, .13, .024);
   box(M.dark, x + .59, 1.755, f.front + .095, .19, .035, .19);
+  box(M.door, x + .59, 1.18, f.front + .05, .23, .27, .1);
+  box(M.brass, x + .59, 1.325, f.front + .07, .25, .035, .14);
+  box(M.dark, x + .59, 1.245, f.front + .107, .15, .018, .014);
+  box(M.cream, x + .59, 1.105, f.front + .108, .12, .04, .012);
 }
 
 function rearDoor(M, f) {
@@ -311,12 +318,28 @@ function street(M, f, B, massage) {
   cylinder(M.brass, x, y + .32 * Math.cos(a), z, .014, .46, { axis: 'x', seg: 8, res: 8 });
 }
 
+function upperPlanters(M, f, massage) {
+  for (const x of f.wx) {
+    const w = Math.min(.76, f.uw * .7), z = f.front + .14;
+    box(M.pot, x, 3.055, z, w, .13, .2);
+    box(M.dark, x, 3.126, z, w - .04, .012, .16);
+    for (const s of [-1, 1]) box(M.dark, x + s * w * .33, 2.985, f.front + .09, .035, .03, .18);
+    for (let i = -1; i <= 1; i++) {
+      const xx = x + i * w * .28;
+      ellipsoid(i ? M.leaf : M.leafLight, xx, 3.185, z, .085, .07, .06, 6);
+      cylinder(massage ? M.lilac : M.peach, xx, 3.255, z, .035, .03, { seg: 6, res: 8 });
+    }
+  }
+}
+
 export default async function make(row) {
   const B = row.h > 4, massage = row.short.includes('-08-'), f = form(row, B);
   const materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
-  add('wall', rgba(massage ? (B ? [240, 228, 199] : [238, 222, 188]) : (B ? [242, 232, 207] : [239, 227, 198])));
-  add('trim', [.94731, .87137, .70838, 1]); add('parapet', rgba(P.cream));
+  // Warm cream retains the original's red/green/blue separation in cmp.png;
+  // the first pale input lost that warmth under the game's neighbourhood light.
+  add('wall', rgba(massage ? (B ? [236, 213, 168] : [233, 210, 164]) : (B ? [238, 215, 171] : [234, 211, 166])));
+  add('trim', [.94731, .87137, .70838, 1]); add('parapet', rgba([239, 223, 191]));
   add('cream', rgba(P.cream)); add('plinth', [.65, .59, .47, 1]);
   add('glass', [.3467, .62396, .55834, 1]);
   add('door', B ? (massage ? [.10, .19, .29, 1] : [.23, .10, .235, 1]) : [.13843, .26225, .22697, 1]);
@@ -349,6 +372,7 @@ export default async function make(row) {
     window(M, w.x, w.y, f.front, w.w, w.h, '+z', w.upper ? undefined : width => massage ? massageDisplay(M, width, i === 1, B) : perfumeDisplay(M, width, i === 1, B));
   }
   for (const z of f.sideZ) window(M, f.right, 1.14, z, .78, .98, '+x');
+  if (B) upperPlanters(M, f, massage);
   frontDoor(M, f, row, B, massage); rearDoor(M, f); utilities(M, f, B); street(M, f, B, massage);
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
