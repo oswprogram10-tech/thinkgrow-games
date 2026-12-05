@@ -79,6 +79,7 @@ function facade(M, f, B) {
   box(M.wall, -f.bw / 2 + .075, (yBottom + yTop) / 2, f.cz, .15, yTop - yBottom, f.depth - .15);
   box(M.wall, f.bw / 2 - .075, (yBottom + yTop) / 2, f.cz, .15, yTop - yBottom, f.depth - .15);
   box(M.inside, 0, (yBottom + yTop) / 2, f.back + .075, f.bw - .3, yTop - yBottom, .15);
+  box(M.inside, 0, (yBottom + yTop) / 2, f.back + .16, f.bw - .34, yTop - yBottom - .08, .02);
   box(M.floor, 0, .1, f.cz, f.bw - .3, .2, f.depth - .3);
   box(M.ceiling, 0, B ? 4.015 : 3.185, f.cz, f.bw - .3, .07, f.depth - .3);
   return { winW, winX, winBottom, winTop, doorW, doorTop };
@@ -133,7 +134,7 @@ function entrance(M, f, s, row, kind, B) {
   cylinder(M.gold, x + .29, 1.01, z + .139, .035, .018, { axis: 'z', seg: 8, res: 3 });
   // Paired shallow steps lead from the original setback to the entrance point, within the footprint.
   box(M.stone, x, .065, row.entrance.z - .31, 1.15, .13, .22);
-  box(M.stone, x, .155, row.entrance.z - .48, .99, .13, .19);
+  box(M.stone, x, .155, row.entrance.z - .48, .99, .13, .22);
   box(M.trim, x, .23, z + .07, 1.0, .045, .12);
   // Warm wall lamp and a legible local room/number plaque.
   const lampX = x - .65;
@@ -227,7 +228,7 @@ function streetAndServices(M, f, row, kind, B) {
 }
 
 function shell(M, f, row, B, kind) {
-  box(M.plinth, 0, .075, f.cz, f.bw + .1, .15, f.depth + .1);
+  box(M.plinth, 0, .075, f.cz, f.bw + .1, .15, f.depth + (B ? 0 : .1));
   const s = facade(M, f, B);
   if (B) {
     // Dark flat roof and narrow cream parapet reproduce the larger, structurally altered variant.

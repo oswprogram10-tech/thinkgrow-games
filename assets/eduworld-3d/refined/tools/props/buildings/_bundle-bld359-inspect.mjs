@@ -1,7 +1,8 @@
 import { readFileSync, statSync } from 'node:fs';
+import sharp from 'sharp';
 
 // Binary GLB inspection and final budget checks for this bundle only.
-function inspect(file) {
+async function inspect(file) {
   const buffer = readFileSync(file);
   const json = JSON.parse(buffer.subarray(20, 20 + buffer.readUInt32LE(12)).toString());
   const binary = 28 + buffer.readUInt32LE(12);
@@ -53,11 +54,43 @@ function inspect(file) {
       }
     }
   }
-  if (process.argv.includes('--summary')) return { file, KB: +(statSync(file).size / 1024).toFixed(2), points,
-    textures: (json.textures || []).length, min: [0, 1, 2].map(k => Math.min(...primitives.map(p => p.min[k]))),
-    max: [0, 1, 2].map(k => Math.max(...primitives.map(p => p.max[k]))) };
+  if (process.argv.includes('--summary')) {
+    const min = [0, 1, 2].map(k => Math.min(...primitives.map(p => p.min[k])));
+    const max = [0, 1, 2].map(k => Math.max(...primitives.map(p => p.max[k])));
+    const dimensions = { w: max[0] - min[0], d: max[2] - min[2], h: max[1] - min[1] };
+    const expected = file.includes('-10-b-') ? { w: 7.8536, d: 5.9666, h: 5.17 } : { w: 7.28, d: 6.22, h: 4.28 };
+    const images = await Promise.all((json.images || []).map(async image => {
+      const view = json.bufferViews[image.bufferView];
+      const metadata = await sharp(buffer.subarray(binary + (view.byteOffset || 0), binary + (view.byteOffset || 0) + view.byteLength)).metadata();
+      return { width: metadata.width, height: metadata.height };
+    }));
+    const pass = points <= 10000 && buffer.length <= 450 * 1024 && images.length <= 6 &&
+      ['w', 'd', 'h'].every(k => Math.abs(dimensions[k] - expected[k]) < .00001) &&
+      Math.abs(min[1]) < .00001 && Math.abs(min[0] + max[0]) < .00001 && Math.abs(min[2] + max[2]) < .00001;
+    if (!pass) process.exitCode = 1;
+    return { file, KB: +(statSync(file).size / 1024).toFixed(2), points,
+      textures: (json.textures || []).length, images, min, max, dimensions, pass };
+  }
   return { file, KB: +(statSync(file).size / 1024).toFixed(2), points,
     textures: (json.textures || []).length,
     materials: json.materials, primitives };
 }
-for (const file of process.argv.slice(2).filter(a => !a.startsWith('--'))) console.log(JSON.stringify(inspect(file), null, process.argv.includes('--detail') ? 0 : 2));
+for (const file of process.argv.slice(2).filter(a => !a.startsWith('--'))) {
+  if (process.argv.includes('--pixels')) {
+    const image = sharp(file);
+    const regions = { A: [650, 245], B: [650, 1035] };
+    const samples = {};
+    async function sample(left, top) {
+      const { data, info } = await image.clone().extract({ left, top, width: 16, height: 16 }).raw().toBuffer({ resolveWithObject: true });
+      return [0, 1, 2].map(channel => {
+        let sum = 0;
+        for (let i = channel; i < data.length; i += info.channels) sum += data[i];
+        return +(sum / (info.width * info.height)).toFixed(1);
+      });
+    }
+    for (const [variant, [left, top]] of Object.entries(regions)) {
+      samples[variant] = { originalWallRGB: await sample(left, top), refinedWallRGB: await sample(left, top + 380) };
+    }
+    console.log(JSON.stringify(samples, null, 2));
+  } else console.log(JSON.stringify(await inspect(file), null, process.argv.includes('--detail') ? 0 : 2));
+}

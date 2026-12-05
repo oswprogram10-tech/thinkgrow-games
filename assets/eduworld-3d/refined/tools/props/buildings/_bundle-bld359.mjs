@@ -244,14 +244,14 @@ function roofs(M, f, row) {
     cylinder(M.slate, f.bw * .23, y + .17, z, .14, .04, { seg: 8, res: 8 });
     return;
   }
-  box(M.slate, 0, 3.145, f.cz, f.bw + .4, .13, f.bd + .4);
+  box(M.slate, 0, 3.145, f.cz, f.bw + .4, .13, f.bd + .4, { res: .8 });
   for (const s of [-1, 1]) {
     box(M.wall, s * (f.bw / 2 + .2), 3.22, f.cz, .1, .28, f.bd + .4);
     box(M.wall, 0, 3.22, f.cz + s * (f.bd / 2 + .2), f.bw + .4, .28, .1);
   }
   const [x, z, w, d] = f.room;
   box(M.stone, x, 3.14, z, w + .15, .16, d + .15);
-  box(M.upper, x, 3.845, z, w, 1.25, d);
+  box(M.upper, x, 3.845, z, w, 1.25, d, { res: .75 });
   hip(M, x, z, w + .4, d + .4, 4.47, row.h);
   window(M, x, 3.86, z + d / 2, 1.17, .65, '+z', () => {
     for (const dx of [-.28, .28]) box(M.paper, dx, .03, .10, .19, .45, .025);
@@ -285,7 +285,7 @@ export default async function make(row) {
   add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
 
   box(M.stone, 0, .10, f.cz, f.bw + .15, .16, f.bd + .15);
-  box(M.wall, 0, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd);
+  box(M.wall, 0, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd, { res: .75 });
   // The original has smooth cream walls and plain slate roofs, not tiled skins.
   roofs(M, f, row);
   for (let i = 0; i < 2; i++) window(M, f.wx[i], 1.44, f.front, f.ww, 1.78, '+z',
