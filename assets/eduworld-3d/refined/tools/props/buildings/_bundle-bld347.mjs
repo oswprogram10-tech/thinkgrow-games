@@ -91,7 +91,7 @@ function sideWindow(x, y, z, w, h, positiveX, frameMat = M.trim) {
   for (const dz of [-1, 1]) box(frameMat, x + (positiveX ? 1 : -1) * depth * .30, y, z + dz * (w / 2 + .035), depth * .65, h + .07, .07);
   for (const dy of [-1, 1]) box(frameMat, x + (positiveX ? 1 : -1) * depth * .30, y + dy * (h / 2 + .035), z, depth * .65, .07, w + .07);
   box(frameMat, x + (positiveX ? 1 : -1) * depth * .32, y, z, depth * .68, h, .035);
-  box(M.trim, x + (positiveX ? 1 : -1) * .07, y - h / 2 - .07, z, .21, .07, w + .16);
+  box(M.trim, x + (positiveX ? 1 : -1) * .025, y - h / 2 - .07, z, .10, .07, w + .16);
 }
 
 function door(row, colors, zFace, office = false) {
@@ -262,9 +262,8 @@ function garageB(row, repair, colors) {
 
   box(M.floor, 0, .055, 0, W, .11, D);
   box(M.wall, left + .075, e / 2, 0, .15, e, D - .20);
-  box(M.wall, right - .075, e / 2, 0, .15, D - .20);
+  box(M.wall, right - .075, e / 2, 0, .15, e, D - .20);
   box(M.wall, (left + right) / 2, e / 2, -halfD + .075, mainW - .22, e, .15);
-  console.log('DEBUG wall', right - .075, e / 2, 0, .15, e, D - .20);
   // Broad curved fascia above the uninterrupted, walk-in garage opening.
   const strips = 20;
   for (let i = 0; i < strips; i++) {

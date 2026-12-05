@@ -69,6 +69,10 @@ form), with clearly different colours and details. Read every row first.
 - Ochre lodges with a front veranda (a slate veranda roof on wooden posts over a wooden deck; B is two storeys
   with a hipped roof and a pergola): keep the slate veranda roof, the deck, B's second storey and the pergola.
   Reviewed example: {{T}}/props/buildings/_bundle-bld325.mjs (form(row, B) derives the plan).
+- Halls with a barrel roof on A and a shallow gable on B (sports halls, market halls): keep the barrel's curve and
+  its axis (the curved gable ends face front and back), B's straight gable ridge (never hipped), and the projecting
+  entrance block or storefront with its own flat roof and canopy. Reviewed examples: {{T}}/props/buildings/_bundle-bld341.mjs
+  (sports halls) and _bundle-bld337.mjs (market halls with a projecting storefront); form(row) derives the plan.
 - Podiums, end walls and gable ends keep a colour as clear as the original cream or clearer, never off-white or grey.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 
