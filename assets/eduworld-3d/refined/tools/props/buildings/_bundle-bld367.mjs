@@ -58,8 +58,8 @@ function roof(M, f, H) {
   face(M.slate, [fl, fr, rr, rl]); face(M.slate, [br, bl, rl, rr]);
   if (B) {
     // The original B roof is a full gable with a left-to-right ridge and cream end walls.
-    face(M.wall, [[x - hx + .004, e, z + hz], [x - hx + .004, e, z - hz], [x - hx + .004, ridgeY, z]]);
-    face(M.wall, [[x + hx - .004, e, z - hz], [x + hx - .004, e, z + hz], [x + hx - .004, ridgeY, z]]);
+    face(M.wall, [[x - hx + .004, e, z - hz], [x - hx + .004, e, z + hz], [x - hx + .004, ridgeY, z]]);
+    face(M.wall, [[x + hx - .004, e, z + hz], [x + hx - .004, e, z - hz], [x + hx - .004, ridgeY, z]]);
     cylinder(M.slate, x, H - .05, z, .05, w, { axis: 'x', seg: 6, res: 20 });
   } else {
     face(M.slate, [bl, fl, rl]); face(M.slate, [fr, br, rr]);
@@ -74,18 +74,18 @@ function roof(M, f, H) {
   if (B) for (const s of [-1, 1]) box(M.slate, x + s * hx, e, z, .10, .12, d);
 
   // Low, wide roof ventilation, seated parallel to the original rear roof slope.
-  const vx = x, vz = z - d * .29, vy = roofHeight(f, vx, vz, H);
+  const vx = x, vz = z - d * (B ? .35 : .40), vy = roofHeight(f, vx, vz, H);
   const slope = Math.atan2((B ? H - .0683 : H) - e, d / 2) * 180 / Math.PI;
   const rearAngle = -slope;
   const base = box(M.dark, vx, .02, vz, .78, .04, .48);
-  transform(base, { rotX: rearAngle, about: [vx, .02, vz], move: [0, vy + .015, 0] });
+  transform(base, { rotX: rearAngle, about: [vx, .02, vz], move: [0, vy - .005, 0] });
   const unit = box(M.steel, vx, .14, vz, .70, .20, .40);
-  transform(unit, { rotX: rearAngle, about: [vx, .14, vz], move: [0, vy + .015, 0] });
+  transform(unit, { rotX: rearAngle, about: [vx, .14, vz], move: [0, vy - .005, 0] });
   const cap = box(M.slate, vx, .255, vz, .76, .03, .44);
-  transform(cap, { rotX: rearAngle, about: [vx, .255, vz], move: [0, vy + .015, 0] });
+  transform(cap, { rotX: rearAngle, about: [vx, .255, vz], move: [0, vy - .005, 0] });
   for (let i = 0; i < 5; i++) {
     const louver = box(M.dark, vx - .22 + i * .11, .14, vz + .205, .035, .12, .014);
-    transform(louver, { rotX: rearAngle, about: [vx, .14, vz], move: [0, vy + .015, 0] });
+    transform(louver, { rotX: rearAngle, about: [vx, .14, vz], move: [0, vy - .005, 0] });
   }
 }
 
@@ -183,8 +183,8 @@ function rearDoor(M, f) {
   box(M.gold, x + .25, 1.02, z - .021, .024, .20, .024);
   box(M.stone, x, .055, z - .15, .97, .11, .30);
   box(M.trim, x, .12, z - .20, .88, .07, .25);
-  box(M.signBase, x, 2.17, z + .055, .80, .20, .07);
-  atlas(M.labels, [0, 64, 128, 32], x, 2.17, z - .003, .70, .13, '-z', 256, 128);
+  box(M.signBase, x, 2.17, z - .035, .80, .20, .07);
+  atlas(M.labels, [0, 64, 128, 32], x, 2.17, z - .075, .70, .13, '-z', 256, 128);
   box(M.dark, x + .62, 1.72, z + .045, .14, .18, .10);
   box(M.lamp, x + .62, 1.72, z - .012, .08, .13, .02);
 }
@@ -212,22 +212,17 @@ function canopies(M, f, kind) {
     box(M.canopy, f.left - .575, y, f.front + .275, .15, slab, .45);
   }
   // Alternating short valance tabs echo the simple original fascia without changing the solid slab.
-  const count = Math.floor(width / .48);
-  for (let i = 0; i < count; i++) if (i % 2 === 0) {
-    const x = f.cx - width / 2 + (i + .5) * width / count;
-    box(M.trim, x, y - .018, frontZ - .012, width / count * .42, .045, .012);
-  }
   for (const x of [f.cx - f.bw * .25, f.cx + f.bw * .25]) {
     box(M.dark, x, y - .105, centerZ, .35, .04, .15);
     box(M.lamp, x, y - .135, centerZ, .28, .018, .11);
   }
   // A standing sign touches the canopy's front edge; the printed face is offset from its frame.
   const sw = kind ? (f.B ? 2.65 : 2.45) : (f.B ? 2.50 : 2.30);
-  const sh = f.B ? .62 : .55, sy = y + slab / 2 + sh / 2 + .004, sz = frontZ - .05;
+  const sh = f.B ? .62 : .55, sy = y + slab / 2 + sh / 2, sz = frontZ - .05;
   box(M.signBase, f.cx, sy, sz, sw, sh, .09);
   const rowIndex = kind * 2 + Number(f.B);
-  atlas(M.sign, [0, rowIndex * 64, 512, 64], f.cx, sy, frontZ - .003, sw - .12, sh - .08, '+z', 512, 256);
-  for (const s of [-1, 1]) box(M.gold, f.cx + s * (sw / 2 - .07), sy, frontZ - .002, .025, sh - .10, .012);
+  atlas(M.sign, [0, rowIndex * 128, 512, 128], f.cx, sy, frontZ - .003, sw - .12, sh - .08, '+z', 512, 512);
+  for (const s of [-1, 1]) box(M.gold, f.cx + s * (sw / 2 - .07), sy, frontZ - .01, .025, sh - .10, .012);
 }
 
 function bench(M, x, z, width = 1.25) {
@@ -334,10 +329,10 @@ function frontDetails(M, f, kind) {
         f.left + .47 + i * .19, .25, edge - .56, .14, .25, .16);
     }
   } else {
-    vendingMachine(M, f.right - .70, edge - .76, Number(f.B));
+    vendingMachine(M, f.right - 1.0, edge - .76, Number(f.B));
     if (f.B) vendingMachine(M, f.right - 1.48, edge - .76, 1);
     else {
-      box(M.wood, f.left + .58, .36, edge - .72, .76, .68, .34);
+      box(M.wood, f.left + .58, .34, edge - .72, .76, .68, .34);
       box(M.trim, f.left + .58, .72, edge - .72, .82, .055, .38);
       for (let i = 0; i < 3; i++) box([M.clay, M.gold, M.paper][i], f.left + .35 + i * .22,
         .79, edge - .70, .13, .12, .12);

@@ -4,20 +4,20 @@ let shared;
 
 export function bundleTextures() {
   return shared ??= Promise.all([
-    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
       ${[
         ['관광버스 여객안내동', '관광 안내 · 승차권 발권', '#205b43', '#e9cd87'],
         ['관광버스 승차안내', '노선 안내 · 편안한 여행', '#244d67', '#eed18c'],
         ['장거리버스 휴게터미널', '장거리 노선 · 잠시 쉬어가는 곳', '#80513b', '#f0d38f'],
         ['장거리버스 종합휴게소', '승차권 · 편의시설 안내', '#315b68', '#efd18b'],
-      ].map(([title, sub, bg, gold], i) => `<g transform="translate(0 ${i * 64})">
-        <rect width="512" height="64" fill="${bg}"/>
-        <rect x="5" y="4" width="502" height="56" rx="5" fill="none" stroke="${gold}" stroke-width="3"/>
-        <path d="M25 18h40a6 6 0 0 1 6 6v20H19V24a6 6 0 0 1 6-6zm2 5v12h12V23zm18 0v12h15V23zM27 46a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm31 0a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" fill="#fff3d8"/>
-        <text x="292" y="31" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${i === 2 ? 26 : 29}" fill="#fff6df">${title}</text>
-        <text x="292" y="51" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="16" fill="${gold}">${sub}</text>
+      ].map(([title, sub, bg, gold], i) => `<g transform="translate(0 ${i * 128})">
+        <rect width="512" height="128" fill="${bg}"/>
+        <rect x="7" y="7" width="498" height="114" rx="8" fill="none" stroke="${gold}" stroke-width="4"/>
+        <path d="M35 36h46a7 7 0 0 1 7 7v31H28V43a7 7 0 0 1 7-7zm3 7v18h15V43zm22 0v18h19V43zM39 76a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm36 0a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" fill="#fff3d8"/>
+        <text x="300" y="62" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${i === 2 ? 32 : 35}" fill="#fff6df">${title}</text>
+        <text x="300" y="94" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="${gold}">${sub}</text>
       </g>`).join('')}
-    </svg>`, 512, 256),
+    </svg>`, 512, 512),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
       ${[
         ['관광 노선 안내', '마을 순환  ·  10분', '전망대  ·  18분', '온천마을  ·  32분', '#28634f'],

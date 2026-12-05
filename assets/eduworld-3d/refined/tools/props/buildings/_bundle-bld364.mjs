@@ -227,8 +227,8 @@ async function make(row) {
   add('slate eaves', [.105, .16, .18, 1]);
   add('flat jade glass', [.347, .624, .558, 1]);
   add('window cream frames', [.98, .94, .78, 1]);
-  add('green entrance canopy', B ? [.16, .39, .28, 1] : [.31, .43, .19, 1]);
-  add('canopy front trim', B ? [.20, .46, .33, 1] : [.39, .51, .23, 1]);
+  add('green entrance canopy', B ? [.29, .40, .17, 1] : [.31, .43, .19, 1]);
+  add('canopy front trim', B ? [.36, .47, .21, 1] : [.39, .51, .23, 1]);
   add('dark saturated door', B ? [.075, .17, .27, 1] : [.085, .25, .22, 1]);
   add('door brass lines', [.68, .43, .15, 1]);
   add('dark bronze hardware', [.22, .23, .21, 1]);
