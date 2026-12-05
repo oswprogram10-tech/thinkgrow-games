@@ -152,8 +152,9 @@ function structure(M, row, f) {
   for (const x of [-f.bw / 4, 0, f.bw / 4]) box(M.joint, x, .121, 0, .008, .002, f.bd - .02);
   for (const z of [-f.bd / 4, f.bd / 4]) box(M.joint, 0, .121, z, f.bw - .02, .002, .008);
   for (const x of [-f.bw * .22, f.bw * .22]) {
-    box(M.dark, x, 2.57, .1, 1.45, .06, .16);
-    box(M.lamp, x, 2.532, .1, 1.34, .016, .1);
+    box(M.trim, x, 2.565, 0, .06, .07, f.bd - .16);
+    box(M.dark, x, 2.5, .1, 1.45, .06, .16);
+    box(M.lamp, x, 2.462, .1, 1.34, .016, .1);
   }
   const sy = 2.345, sz = f.pz + .056, sw = f.B ? 3.65 : 3.42;
   for (const s of [-1, 1]) box(M.steel, s * sw * .37, 2.51, sz - .025, .04, .18, .04);
@@ -240,7 +241,7 @@ function scooter(M, x, z, mat) {
   box(M.lamp, 0, 1.075, .534, .19, .088, .014);
   box(M.clay, 0, .7, -.696, .19, .075, .02);
   box(M.trim, 0, .58, -.703, .17, .1, .022);
-  box(M.steel, .255, .36, -.12, .028, .36, .035);
+  box(M.steel, .255, .33, -.12, .028, .42, .035);
   for (const p of allParts().slice(start)) transform(p, { move: [x, 0, z] });
 }
 
@@ -264,12 +265,12 @@ function utilities(M, row, f) {
   }
   // AC feet and conduit physically connect the unit to the rear wall.
   const x = -.12 * f.bw, z = f.back;
-  for (const s of [-1, 1]) box(M.steel, x + s * .26, .425, z - .12, .035, .05, .24);
-  roundedBox(M.trim, x, .685, z - .15, .73, .47, .22, .025, { seg: 1, res: 5 });
-  cylinder(M.dark, x - .13, .685, z - .267, .157, .012, { axis: 'z', seg: 12, res: 5 });
-  cylinder(M.steel, x - .13, .685, z - .277, .054, .014, { axis: 'z', seg: 8, res: 5 });
-  for (let i = -2; i <= 2; i++) box(M.steel, x - .13, .685 + i * .052, z - .281, .27, .013, .013);
-  for (let i = 0; i < 5; i++) box(M.steel, x + .235, .54 + i * .065, z - .267, .15, .025, .014);
+  for (const s of [-1, 1]) box(M.steel, x + s * .26, .425, z - .085, .035, .05, .17);
+  roundedBox(M.trim, x, .685, z - .1, .73, .47, .12, .025, { seg: 1, res: 5 });
+  cylinder(M.dark, x - .13, .685, z - .167, .157, .012, { axis: 'z', seg: 12, res: 5 });
+  cylinder(M.steel, x - .13, .685, z - .177, .054, .014, { axis: 'z', seg: 8, res: 5 });
+  for (let i = -2; i <= 2; i++) box(M.steel, x - .13, .685 + i * .052, z - .181, .27, .013, .013);
+  for (let i = 0; i < 5; i++) box(M.steel, x + .235, .54 + i * .065, z - .167, .15, .025, .014);
   box(M.trim, x + .415, .715, z - .07, .04, .62, .05);
   // A low rear utility grille, with a hood rather than an invented chimney.
   const gx = f.bw * .30;

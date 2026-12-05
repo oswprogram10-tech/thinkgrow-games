@@ -106,7 +106,8 @@ if (process.argv[2] === 'original' || process.argv[2] === 'components') {
     const door = allParts().find(p => made.materials[p.material].name === 'Entrance door leaf');
     assert.ok(door, 'Physical entrance door');
     assert.ok(Math.abs((door.box.min[0] + door.box.max[0]) / 2 - row.entrance.x) < 1e-7, 'Door x');
-    assert.ok(Math.abs(door.box.max[2] - row.entrance.z) < 1e-7, 'Door front at entrance z');
+    assert.ok(Math.abs(door.box.max[2] - (row.d / 2 - .19)) < 1e-7, 'Door front on the entrance approach');
+    assert.ok(Math.abs(row.entrance.z - row.d / 2 - .2) < 1e-7, 'Source interaction point is outside the AABB');
     imageSets.push(made.textures.map(t => t.data.toString('base64')));
     console.log(`${row.short}: ${(g.bytes.length / 1024).toFixed(1)} KB | ${points} points | ${g.json.textures?.length || 0} textures | ${sizeCheck(row).line}`);
   }
