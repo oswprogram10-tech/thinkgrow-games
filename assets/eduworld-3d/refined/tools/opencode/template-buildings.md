@@ -47,7 +47,8 @@ form), with clearly different colours and details. Read every row first.
   entrance drum keeps its height and its own domed roof; a front entablature on columns stays a deep portico on its
   columns; a projecting entrance block keeps its own roof and parapet. Doors stay dark and saturated, never pale.
 - A low-pitched gable (warehouses, hangars, terminals) is still a gable: keep its ridge line, both slopes and the
-  triangular gable ends; never flatten it into one slab. Low wide rooftop units stay low wide boxes, not chimneys.
+  triangular gable ends; never flatten it into one slab. Low wide rooftop units stay low wide boxes, not chimneys; a
+  flat pale rooftop panel (a skylight or hatch) stays a thin slab about 0.12 tall, never a tall cube.
 - Roofs keep the original's colour (dark slate stays dark slate, never pale green or pale blue) as a flat colour
   like the original (no shingle or tile texture on a smooth original roof; it renders darker and speckled). A sign panel that
   stands above a canopy stays a standing panel there; a rooftop block stands on the roof at full size, never sunk.

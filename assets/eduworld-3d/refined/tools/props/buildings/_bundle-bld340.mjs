@@ -112,18 +112,53 @@ function barrelRoof(M, f) {
 function gableRoof(M, f, height) {
   const xl = f.cx - f.rw / 2, xr = f.cx + f.rw / 2;
   const zb = f.cz - f.rd / 2, zf = f.cz + f.rd / 2;
-  face(M.slate, [[xl, f.eave, zf], [xr, f.eave, zf], [xr, f.ridge, f.cz], [xl, f.ridge, f.cz]]);
-  face(M.slate, [[xr, f.eave, zb], [xl, f.eave, zb], [xl, f.ridge, f.cz], [xr, f.ridge, f.cz]]);
-  face(M.slate, [[xl, f.eave, zb], [xl, f.eave, zf], [xl, f.ridge, f.cz]]);
-  face(M.slate, [[xr, f.eave, zf], [xr, f.eave, zb], [xr, f.ridge, f.cz]]);
-  for (const s of [-1, 1]) box(M.slate, f.cx, f.eave - .05, f.cz + s * (f.rd / 2 + .0075), f.rw, .12, .075);
-  cylinder(M.slate, f.cx, height - .05, f.cz, .05, f.rw, { axis: 'x', seg: 8, res: 20 });
+  const slopes = [
+    face(M.slate, [[xl, f.eave, zf], [xr, f.eave, zf], [xr, f.ridge, f.cz], [xl, f.ridge, f.cz]]),
+    face(M.slate, [[xr, f.eave, zb], [xl, f.eave, zb], [xl, f.ridge, f.cz], [xr, f.ridge, f.cz]]),
+    face(M.slate, [[xl, f.eave, zb], [xl, f.eave, zf], [xl, f.ridge, f.cz]]),
+    face(M.slate, [[xr, f.eave, zf], [xr, f.eave, zb], [xr, f.ridge, f.cz]]),
+  ];
+  // Treat the continuous gable shell as one AO part, just like A's barrel.
+  // Bounding boxes of opposite slopes otherwise darken a clean slate surface.
+  const merged = { material: M.slate, positions: [], normals: [], uvs: [], indices: [],
+    box: { min: [xl, f.eave, zb], max: [xr, f.ridge, zf] } };
+  for (const p of slopes) {
+    const base = merged.positions.length / 3;
+    merged.positions.push(...p.positions); merged.normals.push(...p.normals); merged.uvs.push(...p.uvs);
+    merged.indices.push(...p.indices.map(i => i + base));
+    allParts().splice(allParts().indexOf(p), 1);
+  }
+  allParts().push(merged);
+  const edges = [-1, 1].map(s => box(M.slate, f.cx, f.eave - .05,
+    f.cz + s * (f.rd / 2 + .0075), f.rw, .12, .075));
+  edges.push(cylinder(M.slate, f.cx, height - .05, f.cz, .05, f.rw, { axis: 'x', seg: 8, res: 20 }));
+  // All slope vertices touch an eave or ridge cap. Merge those connected edges
+  // into the same AO part so their bounding boxes cannot shade every vertex.
+  for (const p of edges) {
+    const base = merged.positions.length / 3;
+    merged.positions.push(...p.positions); merged.normals.push(...p.normals); merged.uvs.push(...p.uvs);
+    merged.indices.push(...p.indices.map(i => i + base));
+    allParts().splice(allParts().indexOf(p), 1);
+    for (let k = 0; k < 3; k++) {
+      merged.box.min[k] = Math.min(merged.box.min[k], p.box.min[k]);
+      merged.box.max[k] = Math.max(merged.box.max[k], p.box.max[k]);
+    }
+  }
   // Original pale, low-wide rooftop equipment, seated farther down the back slope.
   const x = f.cx - .32 * f.bw, z = f.cz - .37 * f.bd;
   const y = f.eave + (f.ridge - f.eave) * (1 - (Math.abs(z - f.cz) - .2925) / (f.rd / 2));
+  const roofY = zz => f.eave + (f.ridge - f.eave) * (1 - Math.abs(zz - f.cz) / (f.rd / 2));
+  const xb = x - .49, xe = x + .49, zbUnit = z - .325, zfUnit = z + .325;
+  // A wedge follows the pitch beneath the level equipment pad; no floating back edge.
+  for (const xx of [xb, xe]) {
+    const vertices = [[xx, roofY(zbUnit) - .006, zbUnit], [xx, roofY(zfUnit) - .006, zfUnit],
+      [xx, y + .025, zfUnit], [xx, y + .025, zbUnit]];
+    face(M.steel, xx === xe ? vertices.reverse() : vertices);
+  }
+  face(M.steel, [[xe, roofY(zbUnit) - .006, zbUnit], [xb, roofY(zbUnit) - .006, zbUnit],
+    [xb, y + .025, zbUnit], [xe, y + .025, zbUnit]]);
   box(M.steel, x, y + .025, z, .98, .05, .65);
-  box(M.trim, x, y + .30, z, .9, .50, .585);
-  for (let i = 0; i < 4; i++) box(M.slate, x, y + .12 + i * .1067, z + .3075, .72, .04, .03);
+  box(M.trim, x, y + .11, z, .9, .12, .585); // low flat slab like the original, not a tall box
 }
 
 function shell(M, f, row) {
@@ -220,7 +255,7 @@ function entrance(M, f, row) {
   const back = f.pf - .025, depth = z - back;
   for (const s of [-1, 1]) {
     box(M.trim, x + s * .40, .94, back + depth / 2, .08, 1.52, depth);
-    box(M.door, x + s * .40, .91, z - .045, .035, 1.40, .09);
+    box(M.door, x + s * .40, .91, z - .041, .035, 1.40, .09);
   }
   box(M.trim, x, 1.66, back + depth / 2, .88, .08, depth);
   box(M.door, x, .88, z - .03, .72, 1.40, .06);
@@ -233,7 +268,7 @@ function entrance(M, f, row) {
   const lx = x + .61;
   box(M.trim, lx, 1.58, (f.pf + z - .1) / 2, .20, .28, z - .1 - f.pf);
   lamp(M, lx, 1.58, z - .10);
-  box(M.accent, x - .61, 1.56, z - .07, .29, .15, .14);
+  box(M.accent, x - .61, 1.56, z - .10, .29, .15, .20);
   atlas(M.labels, [f.B ? 128 : 0, f.volley ? 32 : 0, 128, 32], x - .61, 1.56, z + .004, .26, .115);
 }
 
@@ -244,11 +279,11 @@ function signs(M, f) {
   for (const s of [-1, 1]) box(M.metal, x + s * .62, 2.44, z - .055, .035, .30, .035);
   cylinder(M.trim, x, 2.69, f.pf + .1725, .2279, .035, { axis: 'z', seg: 16, res: 10 });
   atlas(M.sports, [f.volley ? 128 : 0, 0, 128, 128], x, 2.69, f.pf + .191, .385, .385);
-  // Readable Korean name attached below the original olive canopy.
-  const width = f.B ? 3.7 : 3.2, sy = 1.895;
-  roundedBox(M.accent, x, sy, f.edge - .035, width, .30, .054, .012, soft);
-  atlas(M.sign, [0, f.variant * 64, 512, 64], x, sy, f.edge - .006, width - .06, .264, '+z', 512, 256);
-  for (const dx of [-width * .36, width * .36]) box(M.gold, x + dx, 2.045, f.edge - .045, .025, .055, .035);
+  // The second comparison moves the Korean name into clear view on the existing
+  // cream parapet, above the olive slab and below the original standing emblem.
+  const width = f.B ? 3.6 : 3.2, sy = 2.39;
+  roundedBox(M.accent, x, sy, f.pf + .272, width, .32, .044, .012, soft);
+  atlas(M.sign, [0, f.variant * 64, 512, 64], x, sy, f.pf + .297, width - .06, .28, '+z', 512, 256);
   atlas(M.labels, [0, 64, 256, 32], f.px, 1.79, f.pf + .006, 1.32, .12);
 }
 
@@ -273,6 +308,35 @@ function bench(M, x, z, width = 1.3) {
   for (let i = 0; i < 2; i++) box(M.wood, x, .59 + i * .11, z - .125, width, .08, .035, { uv: .8 });
 }
 
+function benchGear(M, x, z, f) {
+  if (f.B) {
+    roundedBox(M.accent, x + .42, .555, z, .34, .21, .20, .035, soft);
+    box(M.gold, x + .42, .668, z, .25, .015, .018);
+    for (const s of [-1, 1]) box(M.metal, x + .42 + s * .09, .708, z, .018, .08, .018);
+    box(M.metal, x + .42, .748, z, .20, .018, .018);
+  }
+  const bx = x - (f.B ? .55 : .40);
+  cylinder(M.accent, bx, .54, z, .042, .18, { seg: 8, res: 10 });
+  cylinder(M.paper, bx, .6425, z, .043, .025, { seg: 8, res: 10 });
+  box(M.paper, bx, .55, z + .043, .045, .065, .006);
+}
+
+function ballCart(M, x, z, f) {
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    cylinder(M.dark, x + sx * .27, .07, z + sz * .14, .07, .04, { axis: 'x', seg: 8, res: 10 });
+    box(M.metal, x + sx * .30, .34, z + sz * .16, .025, .37, .025);
+  }
+  box(M.wood, x, .155, z, .65, .04, .36);
+  for (const zz of [-.16, .16]) {
+    box(M.accent, x, .525, z + zz, .65, .035, .028);
+    for (let i = -2; i <= 2; i++) box(M.metal, x + i * .12, .34, z + zz, .012, .34, .012);
+    box(M.metal, x, .32, z + zz, .61, .018, .018);
+  }
+  for (const sx of [-1, 1]) box(M.accent, x + sx * .30, .525, z, .028, .035, .34);
+  for (let i = -1; i <= 1; i++) ball(M, x + i * .21, .275, z, .10, f.volley);
+  ball(M, x, .475, z, .10, f.volley);
+}
+
 function bikeRack(M, x, z, f) {
   box(M.steel, x, .035, z, 1.18, .07, .36);
   for (let i = -1; i <= 1; i++) {
@@ -285,10 +349,12 @@ function bikeRack(M, x, z, f) {
 function street(M, f) {
   const bx = f.right - 1.34, bz = f.front + .43;
   bench(M, bx, bz, f.B ? 1.65 : 1.35);
+  benchGear(M, bx, bz, f);
   plant(M, f.pl - .26, f.pf + .29, f.B ? 1.05 : .86);
   plant(M, f.pr + .25, f.pf + .26, .79);
   if (!f.B) bikeRack(M, f.left + 1.20, f.front + .46, f);
   else bikeRack(M, f.right - 1.38, f.front + 1.07, f);
+  if (f.B) ballCart(M, f.pr + .68, f.front + .67, f);
   const px = f.B ? f.pr + .74 : f.pl - .85;
   roundedBox(M.accent, px, 1.68, f.front + .035, .77, .93, .07, .018, soft);
   atlas(M.labels, [f.volley ? 128 : 0, 96, 128, 96], px, 1.68, f.front + .073, .69, .85);
@@ -386,5 +452,6 @@ export default async function make(row) {
   rearDoor(M, f);
   utilities(M, f);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // First comparison: the default .55 AO darkened the broad walls and gable slopes.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

@@ -67,6 +67,14 @@ for (const row of rows) {
   if (original) {
     console.log('MATERIALS', JSON.stringify(json.materials.map((m, i) => ({ i, name: m.name, ...m.pbrMetallicRoughness, alphaMode: m.alphaMode }))));
     for (const m of meshes) console.log(JSON.stringify({ ...m, min: m.min.map(f), max: m.max.map(f), center: m.center.map(f), size: m.size.map(f) }));
+    if (process.argv.includes('--roof-normals') && row.short.includes('-04-')) for (const mesh of json.meshes) for (const p of mesh.primitives) {
+      const positions = values(json, bin, p.attributes.POSITION), normals = values(json, bin, p.attributes.NORMAL), colors = values(json, bin, p.attributes.COLOR_0);
+      const seen = new Set();
+      for (let i = 0; i < positions.length; i++) if (positions[i][1] > 3.55 && colors[i][0] < .2) {
+        const key = normals[i].map(v => +v.toFixed(4)).join(',');
+        if (!seen.has(key)) { seen.add(key); console.log('ROOF NORMAL', key, 'at', positions[i].map(f)); }
+      }
+    }
     if (process.argv.includes('--parts') && row.short.includes('-04-')) {
       console.log('NODES', JSON.stringify(json.nodes));
       for (const mesh of json.meshes) for (const p of mesh.primitives) {

@@ -11,7 +11,7 @@ export function bundleTextures() {
         <rect width="512" height="64" fill="${colors[i]}"/>
         <rect x="4" y="4" width="504" height="56" rx="3" fill="none" stroke="#ebcf88" stroke-width="2"/>
         <g fill="#fff2ce" font-family="WenQuanYi Zen Hei" text-anchor="middle">
-          <text x="256" y="43" font-size="41" font-weight="bold">${name}</text>
+          <text x="256" y="49" font-size="50" font-weight="bold">${name}</text>
         </g>
       </g>`).join('')}
     </svg>`, 512, 256),
