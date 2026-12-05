@@ -242,8 +242,8 @@ function frontCanopyA(M, row, front) {
 function roundEntrance(M, row, isGeo, front) {
   const z = row.entrance.z - 1.06, x = row.entrance.x;
   // Hollow cylindrical entry drum and its own low domed roof are the B05 landmark.
-  cylinder(M.wall, x, 1.20, z, 1.06, 2.40, { seg: 12, caps: false, res: 10 });
-  cylinder(M.sill, x, .13, z, 1.075, .20, { seg: 12, res: 10 });
+  cylinder(M.wall, x, 1.20, z, 1.11, 2.40, { seg: 12, caps: false, res: 10 });
+  cylinder(M.sill, x, .13, z, 1.12, .20, { seg: 12, res: 10 });
   roundDome(M, x, z, 2.31);
   box(M.sill, x, .055, row.entrance.z - .12, 1.35, .11, .38);
   box(M.sill, x, .13, row.entrance.z - .22, 1.22, .055, .26);
