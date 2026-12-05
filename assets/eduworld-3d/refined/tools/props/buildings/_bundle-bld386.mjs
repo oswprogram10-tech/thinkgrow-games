@@ -75,7 +75,7 @@ function hipRoof(M, f, row) {
   face(M.roof, [[-x, y0, z1], [x, y0, z1], [0, y1, zf]]);
   box(M.roofEdge, -x + .045, y0 - .045, (z0 + z1) / 2, .09, .09, z1 - z0);
   box(M.roofEdge, x - .045, y0 - .045, (z0 + z1) / 2, .09, .09, z1 - z0);
-  box(M.roofEdge, 0, y1 - .012, (zr + zf) / 2, .045, .045, zf - zr);
+  box(M.roofEdge, 0, y1 - .025, (zr + zf) / 2, .045, .05, zf - zr);
   rooftopUnit(M, f, row, .95, z0 + 2.5, false);
 }
 
@@ -87,12 +87,15 @@ function barrelRoof(M, f, row) {
   });
   for (let i = 0; i < n; i++) {
     const [x0, y0] = arch[i], [x1, y1] = arch[i + 1];
-    face(M.roof, [[x0, y0, z0], [x0, y0, z1], [x1, y1, z1], [x1, y1, z0]]);
+    let vertices = [[x0, y0, z0], [x0, y0, z1], [x1, y1, z1], [x1, y1, z0]];
+    if ((x0 + x1) * .5 > 0) vertices = vertices.reverse();
+    face(M.roof, vertices);
   }
   // Closed arched masonry end walls preserve the broad curved front landmark.
   const outline = [[-rx, f.eave, 0], ...arch.slice(1, -1).map(([x, y]) => [x, y, 0]), [rx, f.eave, 0]];
   for (const z of [f.bodyFront - .006, f.bodyBack + .006]) {
-    face(M.wall, outline.map(([x, y]) => [x, y, z]));
+    const vertices = outline.map(([x, y]) => [x, y, z]);
+    face(M.wall, z > f.cz ? vertices.reverse() : vertices);
   }
   box(M.roofEdge, -rx + .045, f.eave - .045, (z0 + z1) / 2, .09, .09, z1 - z0);
   box(M.roofEdge, rx - .045, f.eave - .045, (z0 + z1) / 2, .09, .09, z1 - z0);
@@ -137,12 +140,12 @@ function entry(M, f) {
   windowFront(M, f, x + offset, sideW);
 
   // A deep, dark leaf, layered frame, and a warm lit threshold sit precisely at the catalog marker.
-  box(M.frame, e.x, 1.12, e.z - .022, 1.12, 2.20, .12);
-  box(M.door, e.x, 1.11, e.z + .018, .91, 2.02, .07);
-  for (const s of [-1, 1]) box(M.trim, e.x + s * .47, 1.11, e.z + .064, .055, 2.18, .09);
-  box(M.trim, e.x, 2.225, e.z + .064, 1.00, .07, .09);
-  for (const s of [-1, 1]) box(M.accent, e.x + s * .22, 1.37, e.z + .062, .025, 1.30, .014);
-  box(M.metal, e.x + .30, 1.05, e.z + .112, .035, .22, .025);
+  box(M.frame, e.x, 1.12, e.z - .075, 1.12, 2.20, .10);
+  box(M.door, e.x, 1.11, e.z - .035, .91, 2.02, .07);
+  for (const s of [-1, 1]) box(M.trim, e.x + s * .47, 1.11, e.z - .012, .055, 2.18, .07);
+  box(M.trim, e.x, 2.225, e.z - .012, 1.00, .07, .07);
+  for (const s of [-1, 1]) box(M.accent, e.x + s * .22, 1.37, e.z + .006, .025, 1.30, .014);
+  box(M.metal, e.x + .30, 1.05, e.z + .025, .035, .22, .025);
   box(M.stone, e.x, .055, e.z + .19, 1.30, .11, .56);
   box(M.trim, e.x, .13, e.z + .31, 1.22, .10, .28);
   box(M.dark, e.x, .19, e.z + .31, .88, .025, .15);
@@ -274,31 +277,34 @@ function exactBounds(row) {
 
 export default async function makeCinema(row) {
   const f = form(row), materials = [], M = {};
-  const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
-  add('warm cream render', f.B ? [.96, .885, .70, 1] : [.94, .86, .68, 1]);
-  add('pale trim', [.95, .90, .77, 1]);
-  add('warm stone footings', [.59, .53, .42, 1]);
-  add('flat charcoal slate roof', [.12, .17, .20, 1]);
-  add('roof edge slate', [.09, .13, .16, 1]);
-  add('opaque jade cinema glass', f.B ? [.29, .56, .63, 1] : [.36, .65, .59, 1]);
-  add('entry frame', [.73, .68, .55, 1]);
-  add('entry canopy', f.special ? (f.B ? [.38, .17, .13, 1] : [.30, .28, .12, 1]) : (f.B ? [.16, .28, .34, 1] : [.28, .37, .18, 1]));
-  add('canopy lip', f.B ? [.86, .46, .25, 1] : [.79, .67, .35, 1]);
-  add('door deep colour', f.special ? (f.B ? [.10, .18, .34, 1] : [.25, .12, .08, 1]) : (f.B ? [.30, .10, .16, 1] : [.10, .27, .23, 1]));
-  add('metal fittings', rgb(P.steel));
-  add('wood seating', [.50, .31, .16, 1]);
-  add('dark details', rgb(P.charcoal, .55));
-  add('warm marquee lamps', [.96, .73, .29, 1]);
-  add('cool rooftop unit', f.B ? [.57, .77, .74, 1] : [.66, .78, .72, 1]);
-  add('recessed floor', f.B ? [.22, .32, .32, 1] : [.28, .34, .28, 1]);
-  add('accent frame', f.special ? [.55, .30, .16, 1] : [.20, .34, .31, 1]);
-  add('poster coral', [.74, .26, .19, 1]);
-  add('poster saffron', [.92, .59, .20, 1]);
-  add('poster teal', [.15, .45, .43, 1]);
-  add('poster paper', [.92, .84, .65, 1]);
-  add('planter green', [.25, .38, .23, 1]);
-  add('pot terracotta', [.52, .25, .15, 1]);
-  add('cinema sign artwork', [1, 1, 1, 1], { texture: 0 });
+  const add = (key, color, extra = {}) => M[key] = materials.push({ name: key, color, ...extra }) - 1;
+  add('wall', f.B ? [.96, .885, .70, 1] : [.94, .86, .68, 1]);
+  add('trim', [.95, .90, .77, 1]);
+  add('stone', [.59, .53, .42, 1]);
+  add('roof', [.12, .17, .20, 1]);
+  add('roofEdge', [.09, .13, .16, 1]);
+  add('glass', f.B ? [.29, .56, .63, 1] : [.36, .65, .59, 1]);
+  add('frame', [.73, .68, .55, 1]);
+  add('canopy', f.special ? (f.B ? [.38, .17, .13, 1] : [.30, .28, .12, 1]) : (f.B ? [.16, .28, .34, 1] : [.28, .37, .18, 1]));
+  add('canopyEdge', f.B ? [.86, .46, .25, 1] : [.79, .67, .35, 1]);
+  add('door', f.special ? (f.B ? [.10, .18, .34, 1] : [.25, .12, .08, 1]) : (f.B ? [.30, .10, .16, 1] : [.10, .27, .23, 1]));
+  add('metal', rgb(P.steel));
+  add('wood', [.50, .31, .16, 1]);
+  add('dark', rgb(P.charcoal, .55));
+  add('lamp', [.96, .73, .29, 1]);
+  add('unit', f.B ? [.57, .77, .74, 1] : [.66, .78, .72, 1]);
+  add('floor', f.B ? [.22, .32, .32, 1] : [.28, .34, .28, 1]);
+  add('accent', f.special ? [.55, .30, .16, 1] : [.20, .34, .31, 1]);
+  add('poster1', [.74, .26, .19, 1]);
+  add('poster2', [.92, .59, .20, 1]);
+  add('poster3', [.15, .45, .43, 1]);
+  add('paper', [.92, .84, .65, 1]);
+  add('leaf', [.25, .38, .23, 1]);
+  add('leafLight', [.38, .55, .30, 1]);
+  add('pot', [.52, .25, .15, 1]);
+  add('soil', [.20, .15, .09, 1]);
+  add('signBacking', f.special ? (f.B ? [.28, .12, .16, 1] : [.34, .25, .10, 1]) : (f.B ? [.10, .20, .25, 1] : [.17, .29, .22, 1]));
+  add('sign', [1, 1, 1, 1], { texture: 0 });
 
   shell(M, f, row);
   entry(M, f);
