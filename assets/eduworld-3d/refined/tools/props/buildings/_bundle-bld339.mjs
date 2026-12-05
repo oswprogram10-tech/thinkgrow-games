@@ -49,6 +49,7 @@ function atlas(material, rect, x, y, z, w, h, facing = '+z', tw = 256, th = 256)
 }
 
 function barrelRoof(M, f, H) {
+  const start = allParts().length;
   const rx = f.rw / 2, ry = H - f.eave, z0 = f.cz - f.rd / 2, z1 = f.cz + f.rd / 2;
   const arc = i => {
     const a = Math.PI * i / 16;
@@ -68,6 +69,18 @@ function barrelRoof(M, f, H) {
       face(M.trim, end > 0 ? vs : vs.reverse());
     }
   }
+  // This is one continuous original roof. A single occluder prevents adjacent
+  // curved strips from falsely shading one another into dark longitudinal bands.
+  const roof = allParts().slice(start).filter(p => p.material === M.slate);
+  const merged = { material: M.slate, positions: [], normals: [], uvs: [], indices: [] };
+  for (const p of roof) {
+    const offset = merged.positions.length / 3;
+    merged.positions.push(...p.positions); merged.normals.push(...p.normals); merged.uvs.push(...p.uvs);
+    merged.indices.push(...p.indices.map(i => i + offset));
+  }
+  merged.box = { min: [f.cx - rx, f.eave, z0], max: [f.cx + rx, H, z1] };
+  for (const p of roof) allParts().splice(allParts().indexOf(p), 1);
+  allParts().push(merged);
 }
 
 function gableRoof(M, f, H) {
@@ -75,10 +88,10 @@ function gableRoof(M, f, H) {
   const zb = f.cz - f.rd / 2, zf = f.cz + f.rd / 2;
   face(M.slate, [[xl, f.eave, zf], [xr, f.eave, zf], [xr, f.ridge, f.cz], [xl, f.ridge, f.cz]]);
   face(M.slate, [[xr, f.eave, zb], [xl, f.eave, zb], [xl, f.ridge, f.cz], [xr, f.ridge, f.cz]]);
-  face(M.trim, [[xl, f.eave, zb], [xl, f.eave, zf], [xl, f.ridge, f.cz]]);
-  face(M.trim, [[xr, f.eave, zf], [xr, f.eave, zb], [xr, f.ridge, f.cz]]);
+  face(M.slate, [[xl, f.eave, zb], [xl, f.eave, zf], [xl, f.ridge, f.cz]]);
+  face(M.slate, [[xr, f.eave, zf], [xr, f.eave, zb], [xr, f.ridge, f.cz]]);
   for (const s of [-1, 1]) box(M.slate, f.cx, f.eave - .05, f.cz + s * f.rd / 2, f.rw, .12, .09);
-  cylinder(M.slate, f.cx, H - Math.sqrt(3) * .025, f.cz, .05, f.rw, { axis: 'x', seg: 6, res: 20 });
+  cylinder(M.slate, f.cx, H - .05, f.cz, .05, f.rw, { axis: 'x', seg: 6, res: 20 });
   // Retain the original low, wide pale rooftop unit and its location.
   const x = f.cx - .32 * f.bw, z = f.cz - .22 * f.bd;
   box(M.trim, x, 4.25, z, .9, .5, .585);
@@ -235,8 +248,8 @@ function counter(M, x, z, B) {
   box(M.wood, x, .805, z, 1.23, .04, .47, { uv: .8 });
   for (let i = -1; i <= 1; i++) box(M.gold, x + i * .35, .53, z + .232, .018, .41, .014);
   bowl(M, x - .30, .86, z, B);
-  box(M.accent, x + .25, .95, z - .03, .25, .24, .19);
-  box(M.paper, x + .25, 1.08, z - .03, .27, .025, .21);
+  box(M.accent, x + .25, .945, z - .03, .25, .24, .19);
+  box(M.paper, x + .25, 1.0775, z - .03, .27, .025, .21);
 }
 
 function street(M, f) {
@@ -279,9 +292,9 @@ function utilities(M, f) {
     box(M.metal, x + s * .28, y - .19, z - .02, .035, .20, .04);
   }
   roundedBox(M.trim, x, y, z - .05, .79, .47, .10, .025, soft);
-  cylinder(M.dark, x - .15, y, z - .114, .155, .014, { axis: 'z', seg: 12, res: 10 });
-  cylinder(M.steel, x - .15, y, z - .127, .055, .008, { axis: 'z', seg: 8, res: 10 });
-  for (let i = -2; i <= 2; i++) box(M.steel, x - .15, y + i * .05, z - .137, .26, .012, .012);
+  cylinder(M.dark, x - .15, y, z - .106, .155, .014, { axis: 'z', seg: 12, res: 10 });
+  cylinder(M.steel, x - .15, y, z - .119, .055, .012, { axis: 'z', seg: 8, res: 10 });
+  for (let i = -2; i <= 2; i++) box(M.steel, x - .15, y + i * .05, z - .127, .26, .012, .012);
   for (let i = 0; i < 4; i++) box(M.metal, x + .22, y - .11 + i * .075, z - .106, .17, .018, .014);
   box(M.trim, x + .45, y - .32, z - .022, .04, .58, .044);
   // Gutters and full-height drainpipes remain inside the original overhang.
@@ -335,5 +348,5 @@ export default async function make(row) {
   street(M, f);
   rearDoor(M, f);
   utilities(M, f);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
