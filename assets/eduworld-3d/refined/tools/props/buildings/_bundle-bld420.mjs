@@ -110,13 +110,21 @@ function roomHint(M, w, h, style) {
   }
 }
 
+function windowBar(mat, x, y, z, w, h, d) {
+  const p = box(mat, x, y, z, w, h, d);
+  // The pane hides the rear face. Keep the two bars as separate, full-depth
+  // parts, while omitting that invisible face to leave room for street detail.
+  p.positions.splice(36, 12); p.normals.splice(36, 12); p.uvs.splice(24, 8);
+  p.indices = p.indices.filter(i => i < 12 || i > 15).map(i => i > 15 ? i - 4 : i);
+}
+
 function window(M, x, y, z, w = .79, h = .9, angle = 0, scene = -1) {
   local(x, y, z, angle, () => {
     frame(M.trim, w, h);
     decal(M.glass, 0, 0, .092, w - .13, h - .13, '+z');
     if (scene >= 0) roomHint(M, w - .13, h - .13, scene);
-    box(M.trim, 0, 0, .126, .035, h - .13, .024);
-    box(M.trim, 0, -.0475, .127, w - .13, .035, .024);
+    windowBar(M.trim, 0, 0, .125, .035, h - .13, .024);
+    windowBar(M.trim, 0, -.0475, .131, w - .13, .035, .024);
     box(M.trim, 0, -h / 2 - .005, .085, w + .09, .07, .19);
   });
 }
@@ -200,6 +208,33 @@ function plant(M, x, z, scale = 1, floor = 0) {
   foliage(M.leafLight, x + .055 * scale, floor + .54 * scale, z - .02, .14 * scale, .15 * scale, .14 * scale);
 }
 
+function flowerBox(M, x, front, kind) {
+  for (const s of [-1, 1]) box(M.metal, x + s * .23, 2.0225, front + .145, .035, .035, .3);
+  box(kind === 1 ? M.pot : M.door, x, 2.12, front + .21, .68, .16, .24);
+  decal(M.soil, x, 2.204, front + .21, .62, .18, 'up');
+  for (const s of [-1, 1]) {
+    foliage(M.leaf, x + s * .18, 2.29, front + .22, .17, .095, .09);
+    foliage(kind === 1 ? M.blossom : M.butter, x + s * .18, 2.4, front + .23, .047, .045, .04);
+  }
+}
+
+function gardenBed(M, x, z) {
+  box(M.pot, x, .13, z, 1.05, .14, .52);
+  decal(M.soil, x, .205, z, .97, .44, 'up');
+  for (let i = -1; i <= 1; i++) {
+    foliage(i % 2 ? M.leaf : M.leafLight, x + i * .29, .31, z, .19, .115, .18);
+    foliage(i % 2 ? M.butter : M.blossom, x + i * .29, .445, z + .025, .04, .045, .04);
+  }
+}
+
+function ramp(M, back, front) {
+  const l = -.54, r = .54, low = .04, high = .08;
+  face(M.stone, [[l, high, back], [l, low, front], [r, low, front], [r, high, back]]);
+  face(M.stone, [[l, low, back], [l, low, front], [l, high, back]]);
+  face(M.stone, [[r, low, back], [r, high, back], [r, low, front]]);
+  face(M.stone, [[l, low, back], [l, high, back], [r, high, back], [r, low, back]]);
+}
+
 function vent(M, x, z, roofY, cap = .1) {
   cylinder(M.pipe, x, roofY + .06, z, .055, .12, { seg: 8, res: 12 });
   cylinder(M.roof, x, roofY + .13, z, cap, .04, { seg: 8, res: 12 });
@@ -254,7 +289,8 @@ function entryWing(M, row, kind, w, d, cz) {
     box(M.door, x + s * .45, .8, front + depth / 2, .08, 1.44, depth);
     box(M.trim, x + s * .53, .82, 2.52, .065, 1.64, .065);
   }
-  box(M.door, x, .8, z - .03, .82, 1.32, .06);
+  const doorBottom = kind === 2 ? .08 : .14;
+  box(M.door, x, (1.46 + doorBottom) / 2, z - .03, .82, 1.46 - doorBottom, .06);
   for (const dx of [-.246, 0, .246]) box(M.brass, x + dx, .81, z + .009, .018, 1.1, .012);
   box(M.brass, x + .27, .84, z + .048, .026, .18, .03);
   box(M.glass, x, 1.52, z - .022, .82, .09, .022);
@@ -262,7 +298,16 @@ function entryWing(M, row, kind, w, d, cz) {
   box(M.canopy, 0, 1.69, 2.29, 1.42, .1, .72);
   box(M.stone, 0, .04, 2.21, 1.34, .08, .5);
   box(M.stone, 0, .02, row.d / 2 - .5, 1.8, .04, 1);
-  box(M.trim, 0, .09, 2.48, 1.12, .02, .28);
+  box(M.trim, 0, kind === 2 ? .07 : .13, (front + z) / 2, 1.02, .02, depth);
+  if (kind === 2) ramp(M, z, row.d / 2 - .04);
+  else {
+    box(M.stone, 0, .08, z + .13, 1.08, .08, .24);
+    box(M.stone, 0, .05, z + .35, 1.18, .02, .2);
+  }
+  for (const s of [-1, 1]) {
+    box(M.pipe, s * .53, .32, 3.02, .035, .56, .035);
+    box(M.pipe, s * .53, .61, 2.78, .035, .035, .52);
+  }
   label(M.labels, [0, 44, 256, 32], 0, 1.27, z + .02, .61, .077);
   sign(M, kind, 0, 1.95, front + .2, w + .08, .265);
   lamp(M, .65, 1.49, front + .007);
@@ -292,6 +337,7 @@ function makeConnected(M, row) {
   entryWing(M, row, 1, 2.5, 2, .93);
   bench(M, 2.3, 1.27, 1.25);
   plant(M, -1.78, 1.35, .9); plant(M, 3.63, 1.28, .8);
+  for (const x of [-3.225, 3.225]) flowerBox(M, x, .83, 1);
   ac(M, 1.6, 1.81, -2.97);
   for (const x of [-4.06, 4.06]) drain(M, x, -2.97, 3.4);
   bins(M, -3.85, -2.97);
@@ -317,6 +363,7 @@ function makeLevel(M, row) {
   entryWing(M, row, 2, 2, 3, .43);
   bench(M, 2.4, 1.77, 1.13);
   plant(M, -1.65, 1.83, .95); plant(M, 3.54, 1.74, .8);
+  for (const x of [-3, 3]) flowerBox(M, x, 1.33, 2);
   ac(M, 1.65, 1.81, -2.97);
   for (const x of [-3.76, 3.76]) drain(M, x, -2.97, 3.5);
   bins(M, -3.55, -2.97);
@@ -331,10 +378,14 @@ function courtyardGate(M, row) {
   for (const s of [-1, 1]) {
     box(M.door, x + s * .6, .69, z - .02, .075, 1.38, .075);
     box(M.brass, x + s * .6, 1.4, z - .02, .095, .04, .095);
-    box(M.door, x + s * .277, .52, z - .025, .514, .9, .05);
-    box(M.glass, x + s * .277, .98, z - .014, .39, .25, .022);
-    box(M.door, x + s * .277, 1.13, z - .025, .514, .055, .05);
-    box(M.brass, x + s * .08, .78, z + .018, .024, .16, .026);
+    const leafX = x + s * .277;
+    for (const y of [.14, .68]) box(M.door, leafX, y, z - .025, .514, .06, .05);
+    for (const dx of [-.16, 0, .16]) box(M.door, leafX + dx, .41, z - .025, .055, .48, .05);
+    box(M.glass, leafX, .915, z - .014, .446, .41, .022);
+    for (const dx of [-.24, .24]) box(M.door, leafX + dx, .915, z - .025, .034, .53, .05);
+    box(M.door, leafX, 1.145, z - .025, .514, .06, .05);
+    for (const y of [.3, 1.05]) box(M.brass, x + s * .552, y, z - .025, .065, .045, .06);
+    box(M.brass, x + s * .047, .78, z + .014, .024, .16, .028);
   }
   box(M.stone, 0, .02, row.d / 2 - .5, 1.8, .04, 1);
   plate(M, 3, -.83, 1.15, z - .02);
@@ -381,6 +432,7 @@ function makeGarden(M, row) {
   for (const s of [-1, 1]) plant(M, s * .6, -.85, 1.05, .07);
   bench(M, -1.78, .8, 1.1, 90, .06);
   bench(M, 1.78, .8, 1.1, -90, .06);
+  for (const x of [-1.45, 1.45]) gardenBed(M, x, 1.93);
   sign(M, 3, 0, 1.92, -2.045, 2.8, .3);
   mailbox(M, 1.95, 1.05, -2.05);
   courtyardGate(M, row);
@@ -417,6 +469,7 @@ export async function makeSenior(row, kind) {
   add('curtain', rgba(kind === 2 ? P.lilac : P.cream, .92));
   add('accent', rgba(kind === 1 ? P.clay : kind === 2 ? P.sky : P.sage, .75));
   add('butter', rgba(P.butter, .85)); add('sky', rgba(P.sky, .8));
+  add('blossom', rgba(P.blush, .82));
   add('pot', [.48515, .15896, .08866, 1]);
   add('leaf', [.28315, .36625, .18116, 1]); add('leafLight', rgba(P.mint, .5));
   add('soil', rgba(WOODS.walnut.base, .2)); add('lamp', rgba(P.butter));
