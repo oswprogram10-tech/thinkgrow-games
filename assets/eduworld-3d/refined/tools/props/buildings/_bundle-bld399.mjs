@@ -8,7 +8,9 @@ const quad = (material, points) => {
   const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const len = Math.hypot(...n) || 1, normal = n.map((v) => v / len);
   const P = points.flat(), N = points.flatMap(() => normal), U = points.flatMap((p) => [p[0], p[2]]);
-  const part = { material, positions: P, normals: N, uvs: U, indices: points.length === 3 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3],
+  const indices = [];
+  for (let i = 1; i < points.length - 1; i++) indices.push(0, i, i + 1);
+  const part = { material, positions: P, normals: N, uvs: U, indices,
     box: { min: [0, 1, 2].map((k) => Math.min(...points.map((p) => p[k]))), max: [0, 1, 2].map((k) => Math.max(...points.map((p) => p[k]))) } };
   allParts().push(part);
   return part;
@@ -31,6 +33,18 @@ function gableX(M, x0, x1, z0, z1, eave, ridge, gableMat = M.wall) {
   roofSlab(M, [[x1, eave, z0], [x0, eave, z0], [x0, ridge, zm], [x1, ridge, zm]]);
   quad(gableMat, [[x0, eave, z0], [x0, eave, z1], [x0, ridge, zm]]);
   quad(gableMat, [[x1, eave, z1], [x1, eave, z0], [x1, ridge, zm]]);
+}
+
+// The tall attic farmhouse uses the original barn-like double pitch: a steep lower break and a shallow upper shoulder.
+function barnRoofX(M, x0, x1, z0, z1, eave, ridge) {
+  const zm = (z0 + z1) / 2, run = (z1 - z0) / 2, breakRun = Math.min(.92, run * .43);
+  const zf = zm + breakRun, zb = zm - breakRun, by = eave + (ridge - eave) * .70;
+  roofSlab(M, [[x0, eave, z1], [x1, eave, z1], [x1, by, zf], [x0, by, zf]]);
+  roofSlab(M, [[x0, by, zf], [x1, by, zf], [x1, ridge, zm], [x0, ridge, zm]]);
+  roofSlab(M, [[x1, eave, z0], [x0, eave, z0], [x0, by, zb], [x1, by, zb]]);
+  roofSlab(M, [[x1, by, zb], [x0, by, zb], [x0, ridge, zm], [x1, ridge, zm]]);
+  const endShape = (x) => [[x, eave, z0], [x, eave, z1], [x, by, zf], [x, ridge, zm], [x, by, zb]];
+  quad(M.wall, endShape(x0)); quad(M.wall, endShape(x1).reverse());
 }
 
 // Cross-gable wing, with ridge running front-to-back.
@@ -130,8 +144,8 @@ function acUnit(M, x, y, z, turn) {
 function commonMaterials(B) {
   const materials = [], M = {};
   const add = (key, name, color, extra = {}) => { M[key] = materials.push({ name, color, ...extra }) - 1; };
-  add('wall', 'warm plaster', B ? [.89, .82, .69, 1] : [.92, .84, .70, 1]);
-  add('roof', 'deep slate', [.15, .205, .23, 1]);
+  add('wall', 'warm plaster', B ? [.83, .76, .64, 1] : [.86, .77, .63, 1]);
+  add('roof', 'deep slate', [.09, .13, .15, 1]);
   add('glass', 'jade glazing', B ? [.27, .57, .55, 1] : [.30, .61, .58, 1]);
   add('trim', 'ivory trim', [.96, .91, .79, 1]);
   add('post', 'painted timber', [.22, .13, .085, 1]);
@@ -178,14 +192,14 @@ export async function makeFarm(row) {
     box(M.wall, bodyLeft + segL / 2, (eave + .18) / 2, front + .012, segL, eave - .18, .045);
     box(M.wall, doorX + doorW / 2 + segR / 2, (eave + .18) / 2, front + .012, segR, eave - .18, .045);
     box(M.wall, doorX, 2.35, front + .012, doorW, .58, .045);
-    gableX(M, left, right, back, row.d / 2, eave, ridge);
+    barnRoofX(M, left, right, back, row.d / 2, eave, ridge);
 
     // Original full-width slate veranda canopy, kept low and on its slim timber posts.
     const porchZ = (front + row.d / 2 - .07) / 2, porchD = row.d / 2 - .07 - front;
     box(M.wood, 0, .14, porchZ, row.w - .28, .22, porchD);
-    box(M.porch, 0, 2.47, porchZ, row.w - .12, .15, porchD + .04);
-    for (const x of [left + .22, right - .22]) box(M.post, x, 1.32, row.d / 2 - .18, .10, 2.48, .10);
-    box(M.post, 0, 2.60, row.d / 2 - .14, row.w - .16, .12, .11);
+    box(M.roof, 0, 2.32, porchZ, row.w - .12, .15, porchD + .04);
+    for (const x of [left + .22, right - .22]) box(M.post, x, 1.20, row.d / 2 - .18, .10, 2.22, .10);
+    box(M.post, 0, 2.37, row.d / 2 - .14, row.w - .16, .12, .11);
     // Fascia plaque stays attached to the veranda edge instead of floating in front of the roof.
     box(M.door, 0, 2.76, row.d / 2 - .12, 2.72, .42, .07);
     decal(M.sign, 0, 2.76, row.d / 2 - .075, 2.58, .34, '+z');
@@ -193,7 +207,7 @@ export async function makeFarm(row) {
     // Deep green entrance leaf, stepped stone threshold and warm wall lantern.
     door(M, row, front, row.d / 2, .86);
     for (const x of [-1.45, 1.45]) windowUnit(M, x, 1.18, front + .025, .82, .86, 0, true);
-    for (const x of [-1.22, 1.22]) windowUnit(M, x, 2.16, front + .025, .66, .68, 0, false);
+    for (const x of [-1.22, 1.22]) windowUnit(M, x, 2.19, front + .025, .58, .52, 0, false);
     for (const side of [-1, 1]) {
       const x = side * (bodyWidth / 2 - .01);
       for (const z of [-1.42, .58]) windowUnit(M, x, 1.10, z, .82, .86, side * 90, false);
@@ -216,14 +230,14 @@ export async function makeFarm(row) {
     cylinder(M.roof, -.72, 3.44, back + .66, .13, .045, { seg: 8, res: 8 });
   } else {
     const left = -row.w / 2, right = row.w / 2, back = -row.d / 2, front = 1.88;
-    const mainLeft = -.76, mainRight = right, bodyBack = back + .06, mainW = mainRight - mainLeft;
+    const mainLeft = left, mainRight = .76, bodyBack = back + .06, mainW = mainRight - mainLeft;
     const mainFront = front, mainZ = (mainFront + bodyBack) / 2, mainD = mainFront - bodyBack;
     const eave = 2.70, wingEave = 2.12, wingRidge = 2.98;
 
     // The altered farmhouse keeps its broad slate main roof and the perpendicular clay-roofed wing.
     box(M.stone, (mainLeft + mainRight) / 2, .11, mainZ, mainW - .04, .22, mainD + .12);
     box(M.wall, (mainLeft + mainRight) / 2, (eave + .18) / 2, mainZ, mainW, eave - .18, mainD);
-    const wingLeft = left, wingRight = mainLeft + .16, wingBack = -1.96, wingFront = front;
+    const wingLeft = mainRight - .16, wingRight = right, wingBack = -1.96, wingFront = front;
     box(M.stone, (wingLeft + wingRight) / 2, .105, (wingBack + wingFront) / 2,
       wingRight - wingLeft - .04, .21, wingFront - wingBack + .10);
     box(M.wall, (wingLeft + wingRight) / 2, (wingEave + .18) / 2, (wingBack + wingFront) / 2,
@@ -231,7 +245,7 @@ export async function makeFarm(row) {
 
     // Front entry is recessed from the footprint marker with solid plaster-and-timber jambs.
     const doorW = .96, dx = row.entrance.x;
-    const wallL = left + .14, wallR = right - .15;
+    const wallL = mainLeft + .14, wallR = mainRight - .05;
     const low = .18, high = eave;
     box(M.wall, wallL + (dx - doorW / 2 - wallL) / 2, (high + low) / 2,
       front + .012, dx - doorW / 2 - wallL, high - low, .05);
@@ -252,19 +266,17 @@ export async function makeFarm(row) {
     door(M, row, front, row.d / 2, .84);
 
     // Tall front clerestory band and two-storey windows retain the larger home's bright character.
-    for (const x of [-.12, 1.17, 2.18]) windowUnit(M, x, 2.48, front + .025, .70, .35, 0, false);
-    for (const x of [.08, 1.55]) windowUnit(M, x, 1.13, front + .025, .76, .82, 0, true);
-    for (const side of [-1, 1]) {
-      const x = side < 0 ? mainLeft + .08 : mainRight - .12;
-      for (const z of [-1.64, -.30, 1.02]) windowUnit(M, x, 1.12, z, .76, .82, side * 90, false);
-      for (const z of [-1.48, .40]) windowUnit(M, x, 2.05, z, .68, .52, side * 90, false);
-    }
-    for (const z of [-1.28, .82]) windowUnit(M, wingLeft + .12, 1.14, z, .68, .78, -90, false);
-    for (const x of [.10, 1.50]) windowUnit(M, x, 1.10, bodyBack + .09, .75, .78, 180, false);
+    for (const x of [-2.05, -.92, .23]) windowUnit(M, x, 2.48, front + .025, .66, .35, 0, false);
+    for (const x of [-2.05, .12]) windowUnit(M, x, 1.13, front + .025, .72, .82, 0, true);
+    for (const z of [-1.64, -.30, 1.02]) windowUnit(M, mainLeft + .12, 1.12, z, .76, .82, -90, false);
+    for (const z of [-1.48, .40]) windowUnit(M, mainLeft + .12, 2.05, z, .68, .52, -90, false);
+    for (const z of [-1.28, .82]) windowUnit(M, wingRight - .12, 1.14, z, .68, .78, 90, false);
+    for (const x of [-2.05, -.45]) windowUnit(M, x, 1.10, bodyBack + .09, .75, .78, 180, false);
+    for (const x of [1.26, 2.12]) windowUnit(M, x, 1.14, front + .025, .62, .74, 0, false);
 
     planter(M, -2.11, 1.85, true); planter(M, .02, 1.86, false);
     // Back-side air conditioner, twin rain leaders and slim ridge-side vents.
-    acUnit(M, mainRight - .28, 1.63, -.78, 90);
+    acUnit(M, mainLeft + .28, 1.63, -.78, -90);
     for (const x of [mainLeft + .10, mainRight - .12]) {
       cylinder(M.stone, x, 1.35, back + .08, .04, 2.62, { seg: 8, res: 8 });
       box(M.stone, x, .09, back + .14, .09, .10, .16);

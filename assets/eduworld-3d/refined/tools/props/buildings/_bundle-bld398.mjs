@@ -213,7 +213,7 @@ function ac(M, x, y, z, facing = '-x') {
   }, x, y, z, facing);
 }
 
-function finishing(M, row, wallFront, wallBack, sideX, sideWindowZ) {
+function finishing(M, row, wallFront, wallBack, sideX, sideWindowZ, _unused, tankX = row.w * 0.24) {
   for (const z of sideWindowZ) {
     window(M, sideX, 1.23, z, 0.72, 0.82, sideX > 0 ? '+x' : '-x', Math.round(z * 10));
   }
@@ -224,10 +224,10 @@ function finishing(M, row, wallFront, wallBack, sideX, sideWindowZ) {
   bench(M, row.w / 2 - 0.72, wallFront + 0.22, 1.08);
   bins(M, row.w / 2 - 0.55, wallBack + 0.14);
   // A low water cistern and its tiny vent sit safely below the ridge.
-  box(M.dark, row.w * 0.24, 2.30, wallBack + 0.36, 0.62, 0.08, 0.58);
-  cylinder(M.tank, row.w * 0.24, 2.54, wallBack + 0.36, 0.27, 0.40, { seg: 10, res: 0.25 });
-  cylinder(M.tank, row.w * 0.24, 2.75, wallBack + 0.36, 0.29, 0.035, { seg: 10, res: 0.2 });
-  cylinder(M.tank, row.w * 0.24, 2.775, wallBack + 0.36, 0.24, 0.015, { seg: 10, res: 0.2 });
+  box(M.dark, tankX, 2.30, wallBack + 0.36, 0.62, 0.08, 0.58);
+  cylinder(M.tank, tankX, 2.54, wallBack + 0.36, 0.27, 0.40, { seg: 10, res: 0.25 });
+  cylinder(M.tank, tankX, 2.75, wallBack + 0.36, 0.29, 0.035, { seg: 10, res: 0.2 });
+  cylinder(M.tank, tankX, 2.775, wallBack + 0.36, 0.24, 0.015, { seg: 10, res: 0.2 });
 }
 
 function exactBounds(row, description) {
@@ -308,22 +308,26 @@ function vineyardPergola(M, row) {
 }
 
 function greenhouse(M, row) {
-  const x0 = 0.12, x1 = row.w / 2 - 0.035, z0 = -1.82, z1 = 1.68, low = 1.72, high = 2.22;
-  box(M.plinth, (x0 + x1) / 2, 0.105, (z0 + z1) / 2, x1 - x0, 0.16, z1 - z0);
-  // Broad, opaque jade panes stay between slender rails, just like the original translucent-looking glasshouse.
+  // As in the original: a closed jade glasshouse (glass walls down to the plinth) under its own gable roof whose
+  // ridge runs front-back, with glazed gable ends (main review).
+  const x0 = 0.12, x1 = row.w / 2 - 0.035, z0 = -1.82, z1 = 1.68, base = 0.18, low = 1.72, high = 2.22;
+  const xm = (x0 + x1) / 2;
+  box(M.plinth, xm, 0.105, (z0 + z1) / 2, x1 - x0, 0.16, z1 - z0);
   for (const x of [x0, x1]) {
-    box(M.glassLite, x, (low + high) / 2, (z0 + z1) / 2, 0.035, high - low, z1 - z0);
-    for (let i = 0; i <= 5; i++) box(M.greenEdge, x, (low + high) / 2, z0 + i * (z1 - z0) / 5, 0.065, high - low + 0.06, 0.055);
-    box(M.greenEdge, x, low, (z0 + z1) / 2, 0.07, 0.07, z1 - z0 + 0.06);
-    box(M.greenEdge, x, high, (z0 + z1) / 2, 0.07, 0.07, z1 - z0 + 0.06);
+    box(M.glassLite, x, (base + low) / 2, (z0 + z1) / 2, 0.035, low - base, z1 - z0);
+    for (let i = 0; i <= 5; i++) box(M.greenEdge, x, (base + low) / 2, z0 + i * (z1 - z0) / 5, 0.065, low - base, 0.055);
+    for (const y of [base + 0.035, 0.95, low]) box(M.greenEdge, x, y, (z0 + z1) / 2, 0.07, 0.07, z1 - z0 + 0.06);
   }
   for (const z of [z0, z1]) {
-    box(M.glassLite, (x0 + x1) / 2, (low + high) / 2, z, x1 - x0, high - low, 0.035);
-    for (let i = 0; i <= 4; i++) box(M.greenEdge, x0 + i * (x1 - x0) / 4, (low + high) / 2, z, 0.055, high - low + 0.06, 0.07);
-    box(M.greenEdge, (x0 + x1) / 2, low, z, x1 - x0 + 0.06, 0.07, 0.075);
-    box(M.greenEdge, (x0 + x1) / 2, high, z, x1 - x0 + 0.06, 0.07, 0.075);
+    box(M.glassLite, xm, (base + low) / 2, z, x1 - x0, low - base, 0.035);
+    for (let i = 0; i <= 4; i++) box(M.greenEdge, x0 + i * (x1 - x0) / 4, (base + low) / 2, z, 0.055, low - base, 0.07);
+    for (const y of [base + 0.035, 0.95, low]) box(M.greenEdge, xm, y, z, x1 - x0 + 0.06, 0.07, 0.075);
+    const s = Math.sign(z - (z0 + z1) / 2) * 0.004, tri = [[x0, low, z + s], [x1, low, z + s], [xm, high, z + s]];
+    face(M.glassLite, s > 0 ? tri : tri.reverse());
   }
-  leanRoof(M, x0 - 0.03, x1, z0, z1, low + 0.06, high + 0.13);
+  face(M.greenRoof, [[x0 - 0.04, low - 0.02, z1 + 0.04], [xm, high, z1 + 0.04], [xm, high, z0 - 0.04], [x0 - 0.04, low - 0.02, z0 - 0.04]]);
+  face(M.greenRoof, [[xm, high, z1 + 0.04], [x1 + 0.03, low - 0.02, z1 + 0.04], [x1 + 0.03, low - 0.02, z0 - 0.04], [xm, high, z0 - 0.04]]);
+  box(M.greenEdge, xm, high - 0.01, (z0 + z1) / 2, 0.07, 0.05, z1 - z0 + 0.08);
   // Seedling benches, terracotta pots and a watering can read through the clean glass panes.
   for (const z of [-1.20, -0.36, 0.48]) {
     box(M.woodLight, 1.31, 0.66, z, 1.48, 0.07, 0.42);
@@ -406,12 +410,12 @@ export async function makeRural(row, kind) {
     for (const z of [-1.15, 0.25]) window(M, cx - bw / 2 + 0.105, 1.23, z, 0.70, 0.78, '-x', 3);
     entry(M, row, front, -1.65);
     greenhouse(M, row);
-    finishing(M, row, front, back, cx - bw / 2 + 0.105, [], -1.55);
+    finishing(M, row, front, back, cx - bw / 2 + 0.105, [], -1.55, -0.30); // cistern on the house roof, not the glasshouse
   }
 
   // A small metal vent and softened cap on the main roof echo the rooftop details in the originals.
   if (kind !== 'barn') {
-    const vx = row.w * 0.27, vz = back + 0.63;
+    const vx = kind === 'greenhouse' ? -1.35 : row.w * 0.27, vz = back + 0.63; // greenhouse: on the house roof
     box(M.metal, vx, 2.49, vz, 0.34, 0.27, 0.34);
     box(M.roofEdge, vx, 2.64, vz, 0.43, 0.045, 0.43);
   }
