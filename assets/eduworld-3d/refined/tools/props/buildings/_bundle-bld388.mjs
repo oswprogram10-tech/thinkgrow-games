@@ -90,6 +90,7 @@ function barrelRoof(M, f, row) {
 }
 
 function roofVent(M, f, row) {
+  if (f.B) return; // the original barrel roof carries no rooftop unit (main review)
   const x = f.cx - f.bw * .32, z = f.cz - f.bd * .22;
   const roofY = xx => {
     const rx = f.rw / 2, angle = Math.acos(Math.max(-1, Math.min(1, -(xx - f.cx) / rx)));
