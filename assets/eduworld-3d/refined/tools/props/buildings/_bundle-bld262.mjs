@@ -227,7 +227,7 @@ export default async function make(row) {
   add('wall', 'clear warm plaster', rgba(wall));
   add('trim', 'cream painted frames', rgba([250, 241, 215]));
   add('roof', 'dark slate tiles', [1, 1, 1, 1], { texture: 2 });
-  add('roofEdge', 'slate roof edges', rgba([48, 64, 70]));
+  add('roofEdge', 'slate roof edges', rgba([77, 91, 95]));
   add('canopy', g.B ? 'terracotta corner canopy' : 'green solid canopy', rgba(g.B ? [196, 98, 64] : [90, 123, 67]));
   add('post', g.B ? 'canopy timber posts' : 'canopy supports', rgba(g.B ? [146, 92, 49] : [143, 107, 53]));
   add('door', 'saturated teal doors', rgba(g.six ? [25, 82, 70] : [31, 91, 86]));
@@ -258,7 +258,7 @@ export default async function make(row) {
   box(M.plinth, g.cx, g.B ? 2.18 : .29, g.front - .015, g.bw + .04, .1, .05);
   if (g.B) {
     box(M.trim, g.cx, 2.16, g.cz, g.bw + .03, .08, g.bd + .02);
-  box(M.roof, 0, 4.195, (g.back + g.front) / 2 - .025, g.W, .13, g.front - g.back + .45);
+  box(M.roofEdge, 0, 4.195, (g.back + g.front) / 2 - .025, g.W, .13, g.front - g.back + .45);
     for (const s of [-1, 1]) {
       box(M.trim, s * (g.W / 2 - .035), 4.29, (g.back + g.front) / 2, .07, .25, g.front - g.back + .42);
       box(M.trim, 0, 4.29, g.back - .02 + s * .0, g.W - .07, .25, .07);

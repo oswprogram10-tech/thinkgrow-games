@@ -30,7 +30,7 @@ export function bundleTextures() {
       <path d="M17 142h222M17 168h222M17 194h222M17 220h222" stroke="#c7a36d" stroke-width="5"/>
       <text x="64" y="248" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="18" fill="#49655f">OPEN</text><text x="192" y="248" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="18" fill="#8b5141">상담실</text>
     </svg>`, 256, 256),
-    roofTexture([61, 79, 86], { size: 256, rows: 7, seed: 262 }),
+    roofTexture([82, 100, 104], { size: 256, rows: 7, seed: 262 }),
     woodTexture('oak', { size: 128, marks: false, seed: 262 }),
   ]);
 }
