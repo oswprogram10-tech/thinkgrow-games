@@ -14,8 +14,8 @@ export function bundleTextures() {
         <rect width="512" height="64" rx="5" fill="${bg}"/>
         <rect x="3" y="3" width="506" height="58" rx="4" fill="none" stroke="#ddc88e" stroke-width="2"/>
         <path d="M22 26 L48 12 L74 26 Z M25 49 H71 M30 30 V46 M48 30 V46 M66 30 V46" fill="#fff0c9" stroke="#fff0c9" stroke-width="4"/>
-        <text x="296" y="33" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="32" fill="#fff4d4">${title}</text>
-        <text x="296" y="52" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="12" fill="#e4ddbc">${subtitle}</text>
+        <text x="296" y="40" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="44" fill="#fff4d4">${title}</text>
+        <text x="296" y="56" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="11" fill="#e4ddbc">${subtitle}</text>
       </g>`).join('')}
     </svg>`, 512, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">

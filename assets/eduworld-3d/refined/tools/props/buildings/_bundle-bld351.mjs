@@ -185,7 +185,39 @@ function entrance(M, f, row, kind) {
   label(M.labels, [Number(f.B) * 128, kind * 32, 128, 32], x - .59, 1.69, f.front + .046, .27, .12);
   box(M.brass, x - .59, 1.41, f.front + .031, .17, .22, .062);
   box(M.dark, x - .59, 1.46, f.front + .067, .1, .04, .01);
-  label(M.labels, [kind * 128, 120, 128, 76], f.wx[0], 1.8, f.front + .015, .56, .31);
+  box(M.brass, f.wx[0], 1.8, f.front + .015, .6, .35, .03);
+  label(M.labels, [kind * 128, 120, 128, 76], f.wx[0], 1.8, f.front + .036, .56, .31);
+}
+
+function serviceBoard(M, x, z, kind) {
+  const angle = 11 * Math.PI / 180, h = .66, depth = .035;
+  const y = h / 2 * Math.cos(angle) + depth / 2 * Math.sin(angle);
+  for (const s of [-1, 1]) {
+    const p = box(M.wood, x, y, z + s * .065, .47, h, depth);
+    transform(p, { rotX: -s * 11, about: [x, y, z + s * .065] });
+  }
+  box(M.brass, x, y + h / 2 * Math.cos(angle) - .012, z, .49, .025, .045);
+  const notice = label(M.labels, [kind * 128, 120, 128, 76], x, y + .055, z + .088, .4, .28);
+  transform(notice, { rotX: -11, about: [x, y, z + .065] });
+}
+
+function flowerBoxes(M, f, kind) {
+  // Only B has the third storey: its pair of planters makes that variant distinct.
+  const y = .725 + 2 * f.storey - .1;
+  for (const x of f.wx) {
+    for (const s of [-1, 1]) {
+      box(M.metal, x + s * .19, y - .09, f.front + .105, .035, .04, .21);
+      box(M.metal, x + s * .19, y - .045, f.front + .018, .035, .09, .036);
+    }
+    box(kind ? M.pot : M.door, x, y, f.front + .11, .62, .14, .22);
+    box(M.soil, x, y + .075, f.front + .11, .57, .008, .17);
+    for (const s of [-1, 1]) {
+      const xx = x + s * .16;
+      box(M.leaf, xx, y + .16, f.front + .11, .016, .17, .016);
+      foliage(M.leafLight, xx, y + .17, f.front + .11, .11, .08, .08);
+      foliage(kind ? M.butter : M.accent, xx, y + .27, f.front + .11, .055, .045, .048);
+    }
+  }
 }
 
 function bench(M, x, z, width = .94) {
@@ -275,7 +307,7 @@ async function makeOffice(row, kind) {
   add('metal', rgba(P.charcoal, .42)); add('dark', rgba(P.charcoal, .3));
   add('steel', rgba(P.steel, .48)); add('pipe', rgba(P.teal, .48));
   add('curtain', rgba(B ? P.lilac : P.cream, .92));
-  add('pot', rgba(B ? P.clay : P.peach, .72));
+  add('pot', rgba(B ? (kind ? P.clay : P.sky) : P.peach, .72));
   add('soil', rgba(WOODS.walnut.base, .25));
   add('leaf', rgba(P.sage, .36)); add('leafLight', rgba(P.mint, .52));
   add('screen', rgba(kind ? P.sky : P.mint, .67));
@@ -301,6 +333,8 @@ async function makeOffice(row, kind) {
   for (const x of [-.25 * f.bw, .25 * f.bw]) window(M, x, 1.22, f.back, .73, .78, 180, kind, 2);
   entrance(M, f, row, kind); rearDoor(M, f); utilities(M, f);
   bench(M, f.wx[1], f.front + .49, B ? 1.04 : .94);
+  serviceBoard(M, f.wx[0], f.front + .58, kind);
+  if (B) flowerBoxes(M, f, kind);
   plant(M, f.left + .25, f.front + .49, B ? 1.05 : .88);
   plant(M, f.right - .23, f.front + .53, .75);
   exactBounds(row);
