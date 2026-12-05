@@ -117,9 +117,9 @@ function canopy(M, f, kind) {
   // L05 has a central full-depth green slab, not the wider C-series shop roof.
   const w = .55 * f.bw, z = f.front + .45, edge = f.front + .95;
   box(M.canopy, 0, 2.215, z, w, .13, 1);
-  box(M.canopy, 0, 2.125, edge - .014, w, .05, .028);
+  box(M.canopy, 0, 2.125, edge - .02, w, .05, .028);
   for (let i = 0; i < Math.floor(w / .29); i++) {
-    decal(M.trim, -w / 2 + .12 + i * .29, 2.125, edge + .003, .055, .038, '+z');
+    decal(M.trim, -w / 2 + .12 + i * .29, 2.125, edge - .003, .055, .038, '+z');
   }
   for (const s of [-1, 1]) {
     const p = box(M.brass, s * .65, 2.08, f.front + .23, .04, .04, .56);
@@ -198,7 +198,7 @@ function bench(M, x, z, angle, w = 1.25) {
 }
 
 function sculpture(M, f, kind) {
-  const x = -.35 * f.bw, z = f.front + .65;
+  const x = -.35 * f.bw, z = f.front + .64;
   box(M.stone, x, .2, z, .6, .4, .6);
   box(M.trim, x, .42, z, .56, .04, .56);
   // Retain the original small golden obelisk on its square forecourt plinth.
@@ -250,12 +250,13 @@ function notice(M, x, y, z, angle, kind) {
 
 function exhibitionBoard(M, f, kind) {
   const x = -1.02, z = f.front + .57;
+  const legY = .375 * Math.cos(Math.PI / 12) + .0225 * Math.sin(Math.PI / 12);
   // Both pairs of legs meet the ground and the hinge; the board remains clear
   // of the doorway, the canopy brackets, and the original sculpture.
   for (const side of [-1, 1]) {
     for (const sx of [-1, 1]) {
-      const leg = box(M.wood, x + sx * .205, .37, z + side * .09, .045, .75, .045);
-      transform(leg, { rotX: side * 15, about: [x + sx * .205, .37, z + side * .09] });
+      const leg = box(M.wood, x + sx * .205, legY, z + side * .09, .045, .75, .045);
+      transform(leg, { rotX: -side * 15, about: [x + sx * .205, legY, z + side * .09] });
     }
   }
   cylinder(M.brass, x, .735, z, .025, .51, { axis: 'x', seg: 8, res: 8 });
@@ -263,7 +264,7 @@ function exhibitionBoard(M, f, kind) {
   box(M.door, 0, 0, 0, .455, .57, .035);
   atlas(M.labels, [kind * 128, 116, 128, 76], 0, .04, .023, .395, .43);
   atlas(M.labels, [0, 224, 256, 32], 0, -.22, .024, .395, .055);
-  for (const part of allParts().slice(first)) transform(part, { rotX: 15, move: [x, .43, z + .095] });
+  for (const part of allParts().slice(first)) transform(part, { rotX: -15, move: [x, .43, z + .095] });
   box(M.brass, x, .21, z, .4, .025, .24);
 }
 
