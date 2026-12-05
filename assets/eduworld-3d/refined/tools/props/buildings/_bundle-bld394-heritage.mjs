@@ -1,5 +1,11 @@
 import { allParts, box, cylinder, prism, transform } from '../../kit.mjs';
 
+function onGroundPlate(make) {
+  const start = allParts().length;
+  make();
+  for (const part of allParts().slice(start)) transform(part, { move: [0, .16, 0] });
+}
+
 // Measurements follow the source meshes. Keep roof, terrace, court and stair dimensions independent
 // of the catalog ground bounds: neither landmark fills its whole rectangle with a single roof.
 function arch(M, H, x, bottom, z, w, h, { back = false, trim = M.limestone } = {}) {
@@ -64,14 +70,14 @@ export function abbey(M, row, H) {
     for (const x of [-6.51, 6.51]) box(M.rampart, x, y, 0, .018, .022, 11.9);
   }
 
-  // Cream church above the ramparts. Its gable ridge runs along z, as in the source.
+  // Cream church above the ramparts. Its short gable ridge runs along x, as in the source.
   const nx = -1.8, nz = -1.3;
   box(M.limestone, nx, 8.76, nz, 3.5, 3.4, 8.3);
   prism(M.heritageSlate, M.limestone, nx, 10.46, nz, 3.8, 8.5, 2,
-    { ridge: 'z', slab: .10, res: 20 });
-  box(M.heritageSlate, nx, 12.485, nz, .11, .0866, 8.5);
+    { ridge: 'x', slab: .10, res: 20 });
+  box(M.heritageSlate, nx, 12.485, nz, 3.8, .0866, .11);
   for (const side of [-1, 1]) {
-    box(M.heritageSlate, nx + side * 1.9, 10.41, nz, .09, .12, 8.5);
+    box(M.heritageSlate, nx, 10.41, nz + side * 4.25, 3.8, .12, .09);
     for (const z of [-4, -2, 0, 2]) {
       const x = side < 0 ? -4 : 1;
       box(M.limestone, x, 7.8, z, .42, 4.6, .60);
@@ -84,7 +90,7 @@ export function abbey(M, row, H) {
   for (const side of [-1, 1]) {
     const z = side > 0 ? 2.867 : -5.467;
     for (const x of [-2.75, -.85]) arch(M, H, x, 8.10, z, .55, 1.55, { back: side < 0 });
-    arch(M, H, nx, 10.55, z, .46, .85, { back: side < 0 });
+    arch(M, H, nx, 9.55, z, .46, .85, { back: side < 0 });
   }
   // Short crossing drum and 5.8 m slate spire retain the source skyline exactly.
   box(M.limestone, nx, 10.95, -2.8, 2.1, 3.5, 2.0);
@@ -107,14 +113,16 @@ export function abbey(M, row, H) {
 
   const { x, z } = row.entrance;
   box(M.rampart, x, 1.35, z - .38, 1.86, 2.38, .76);
-  H.entrance(M, row, { floor: .18, width: 1.38, height: 2.18 });
+  H.entrance(M, row, { floor: .20, width: 1.38, height: 2.18, openFrame: true });
   // Sign is fixed to the stone portal; the small threshold fits the near-edge entrance marker.
   box(M.rampart, x, 2.93, z - .11, 3.24, .52, .28);
   H.sign(M, 2, x, 2.94, z + .033, 3.02, .42);
-  H.address(M, 1.47, 1.50, 6.20, '08-1');
-  H.plant(M, -2.45, 6.45, .75);
-  H.plant(M, 2.45, 6.45, .75);
-  H.bench(M, -4.75, 6.43, 1.35);
+  H.address(M, 1.47, 1.50, 6.021, '08-1');
+  onGroundPlate(() => {
+    H.plant(M, -2.45, 6.45, .75);
+    H.plant(M, 2.45, 6.45, .75);
+    H.bench(M, -4.75, 6.43, 1.35);
+  });
   box(M.teal, 4.65, .54, 6.41, .36, .76, .34);
   box(M.wood, 4.65, .94, 6.41, .39, .06, .36);
   // A recessed service condenser is attached to the rear rampart, below the historic roofline.
@@ -136,6 +144,15 @@ function palaceRoof(M, row, H, centerZ) {
   for (let j = 0; j < 6; j++) for (let side = 0; side < 4; side++) {
     const next = (side + 1) % 4;
     H.face(M.heritageSlate, [rings[j][side], rings[j][next], rings[j + 1][next], rings[j + 1][side]]);
+  }
+  // Narrow raised ribs follow the source's tile channels. Thin ribbons keep the roof smooth,
+  // and stay a few millimetres above each slope instead of sharing its plane.
+  for (const side of [-1, 1]) for (let i = -11; i <= 11; i++) for (let j = 0; j < 6; j++) {
+    const f = i / 12, x0 = f * (7.2 - .576 * j), x1 = f * (7.2 - .576 * (j + 1));
+    const z0 = centerZ + side * 5.05 * (1 - j / 6), z1 = centerZ + side * 5.05 * (1 - (j + 1) / 6);
+    const vertices = [[x0 - .010, elevations[j] + .018, z0], [x0 + .010, elevations[j] + .018, z0],
+      [x1 + .010, elevations[j + 1] + .018, z1], [x1 - .010, elevations[j + 1] + .018, z1]];
+    H.face(M.slateRibs, side > 0 ? vertices : vertices.reverse());
   }
   // Fascias and caps are real solids, with no coplanar surface over the clean slate slopes.
   const hz = centerZ + row.d / 2;
@@ -159,20 +176,20 @@ export function pavilion(M, row, H) {
     const x = -5.6 + ix * 1.6, z = rear + iz * 1.44;
     box(M.paleStone, x, .25, z, .44, .18, .44);
     if (ix === 0 || ix === 7 || iz === 0 || iz === 5) box(M.paleStone, x, 1.74, z, .27, 2.8, .27);
-    else cylinder(M.paleStone, x, 1.74, z, .15, 2.8, { seg: 10, res: 20 });
+    else cylinder(M.paleStone, x, 1.74, z, .15, 2.8, { seg: 10, res: 20, caps: false });
     box(M.paleStone, x, 3.08, z, .35, .12, .35);
   }
   box(M.palaceOchre, 0, 3.29, zc, 12, .30, 8);
   // The upper storey stays airy: red structural posts and railings, with the original inner screen.
   for (let ix = 0; ix < 8; ix++) for (const z of [front, rear]) {
     const x = -5.6 + ix * 1.6;
-    cylinder(M.palaceRed, x, 4.44, z, .10, 2, { seg: 10, res: 20 });
+    cylinder(M.palaceRed, x, 4.44, z, .10, 2, { seg: 10, res: 20, caps: false });
     box(M.dancheong, x, 5.30, z, .34, .12, .29);
     box(M.palaceOchre, x, 5.43, z, .44, .12, .32);
   }
   for (const x of [-5.6, 5.6]) for (let iz = 1; iz < 5; iz++) {
     const z = rear + iz * 1.44;
-    cylinder(M.palaceRed, x, 4.44, z, .10, 2, { seg: 10, res: 20 });
+    cylinder(M.palaceRed, x, 4.44, z, .10, 2, { seg: 10, res: 20, caps: false });
     box(M.dancheong, x, 5.30, z, .34, .12, .29);
   }
   for (const y of [3.56, 4.19]) {
@@ -218,7 +235,6 @@ export function pavilion(M, row, H) {
   for (let i = 0; i < 20; i++) {
     const top = (i + 1) * rise, z = foot - i * .40;
     box(M.paleStone, 0, top / 2, z, 2.4, top, .412);
-    box(M.paleStone, 0, top - .014, z + .045, 2.42, .028, .34);
     for (const side of [-1, 1]) {
       box(M.paleStone, side * 1.25, top / 2, z, .10, top, .40);
       if (i % 2 === 0) box(M.paleStone, side * 1.25, top + .42, z, .09, .84, .09);
@@ -238,9 +254,11 @@ export function pavilion(M, row, H) {
     box(M.paleStone, x, 4.72, front + .277, .12, .14, .024);
   }
   // Compact furniture sits on the existing stone plate, leaving the staircase clear.
-  H.plant(M, -6.15, 1.05, .70);
-  H.plant(M, 6.15, 1.05, .70);
-  H.bench(M, -4.8, 1.03, 1.35);
+  onGroundPlate(() => {
+    H.plant(M, -6.15, 1.05, .70);
+    H.plant(M, 6.15, 1.05, .70);
+    H.bench(M, -4.8, 1.03, 1.35);
+  });
   box(M.dancheong, 4.90, .52, 1.00, .34, .72, .32);
   box(M.wood, 4.90, .91, 1.00, .36, .06, .34);
 }

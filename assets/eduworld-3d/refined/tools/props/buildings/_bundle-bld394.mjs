@@ -75,6 +75,20 @@ function signArt() {
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${svg}</svg>`, 512, 256);
 }
 
+function numberArt() {
+  const cells = ['06-1', '07-1', '08-1', '09-1'].map((text, i) =>
+    `<g transform="translate(${i * 64} 0)"><rect width="64" height="64" fill="#f1e6c6"/><text x="32" y="42" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="27" fill="#315848">${text}</text></g>`).join('');
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="64">${cells}</svg>`, 256, 64);
+}
+
+function heritageAddress(M, x, y, z, number) {
+  box(M.wood, x, y, z, .60, .29, .05);
+  box(M.ivory, x, y, z + .031, .52, .21, .018);
+  const tile = Number(number.slice(0, 2)) - 6, left = tile / 4, right = (tile + 1) / 4;
+  const part = decal(M.number, x, y, z + .046, .50, .20, '+z');
+  part.uvs = [left + .008, .96, right - .008, .96, right - .008, .04, left + .008, .04];
+}
+
 function sign(M, tile, x, y, z, w, h) {
   box(M.wood, x, y, z - .035, w + .16, h + .14, .08);
   box(M.gold, x, y, z + .009, w + .08, h + .065, .018);
@@ -119,16 +133,26 @@ function castleWindowBack(M, x, y, z, w, h) {
   for (const part of allParts().slice(start)) transform(part, { rotY: 180, about: [x, y, z] });
 }
 
-function entrance(M, row, { floor = 0.08, width = 1.2, height = 2.0, door = M.door } = {}) {
+function entrance(M, row, { floor = 0.08, width = 1.2, height = 2.0, door = M.door, openFrame = false } = {}) {
   const { x, z } = row.entrance;
   const faceZ = z - .055, cy = floor + height / 2;
   const frontRoom = Math.max(0, row.d / 2 - z);
-  box(M.wood, x, cy + .09, faceZ, width + .20, height + .18, .16);
-  box(M.ivory, x, cy + .02, faceZ + .087, width + .05, height + .04, .04);
+  if (openFrame) {
+    for (const side of [-1, 1]) {
+      box(M.wood, x + side * (width / 2 + .05), cy + .09, faceZ, .10, height + .18, .16);
+      box(M.ivory, x + side * width / 2, cy + .02, faceZ + .087, .06, height + .04, .04);
+    }
+    box(M.wood, x, floor + height + .13, faceZ, width + .20, .10, .16);
+    box(M.ivory, x, floor + height + .02, faceZ + .087, width + .06, .07, .04);
+  } else {
+    box(M.wood, x, cy + .09, faceZ, width + .20, height + .18, .16);
+    box(M.ivory, x, cy + .02, faceZ + .087, width + .05, height + .04, .04);
+  }
   box(door, x, cy, z - .018, width - .08, height - .08, .055);
   box(M.red, x - width * .20, cy, z + .014, .025, height - .28, .018);
   box(M.red, x + width * .20, cy, z + .014, .025, height - .28, .018);
   box(M.gold, x + width * .27, cy - .04, z + .052, .045, .20, .025);
+  if (openFrame) box(M.gold, x + width * .27, cy - .04, z + .028, .045, .10, .040);
   const sillDepth = Math.min(.52, Math.max(.03, frontRoom));
   box(M.stone, x, floor + .065, z + sillDepth / 2, width + .48, .13, sillDepth);
   box(M.ivory, x, floor + .12, z + sillDepth / 2, width + .26, .06, sillDepth * .82);
@@ -150,6 +174,7 @@ function entrance(M, row, { floor = 0.08, width = 1.2, height = 2.0, door = M.do
   box(M.gold, x + width / 2 + .34, floor + .58, z + .041, .31, .14, .012);
   box(M.gold, x - width / 2 - .29, floor + 2.22, z + .10, .09, .25, .10);
   box(M.ivory, x - width / 2 - .29, floor + 2.08, z + .15, .11, .12, .11);
+  if (openFrame) box(M.wood, x - width / 2 - .29, floor + 2.15, z + .025, .10, .10, .16);
 }
 
 function address(M, x, y, z, number = '12-3') {
@@ -181,14 +206,16 @@ function bench(M, x, z, width = 1.45) {
 function detailsNearEntry(M, row, index) {
   const { x, z } = row.entrance, half = row.w / 2;
   const sideX = Math.min(half - .6, x + (x >= 0 ? -2.1 : 2.1));
-  sign(M, index, x, Math.min(row.h - 1.4, 3.25), z + .13, Math.min(3.55, row.w * .34), .60);
-  address(M, sideX, 1.55, z + .12, index === 3 ? '08-2' : '12-3');
+  sign(M, index, x, 3.05, z + .015, Math.min(3.55, row.w * .34), .60);
+  heritageAddress(M, x + 1.0, 1.76, z + .005, '06-1');
+  const furniture = allParts().length;
   plant(M, Math.max(-half + .55, x - 2.25), Math.min(row.d / 2 - .52, z + .82), .9);
   plant(M, Math.min(half - .55, x + 2.25), Math.min(row.d / 2 - .52, z + .82), .9);
   bench(M, Math.max(-half + 1.5, Math.min(half - 1.5, x - 3.1)), Math.min(row.d / 2 - .72, z + .9), 1.35);
   box(M.teal, sideX + .66, .42, z + .50, .38, .78, .36);
   box(M.wood, sideX + .66, .84, z + .50, .40, .07, .37);
   box(M.gold, sideX + .66, .49, z + .69, .18, .12, .025);
+  for (const part of allParts().slice(furniture)) transform(part, { move: [0, .16, 0] });
 }
 
 function addUtilities(M, row, x, z, wallY = 2.4) {
@@ -247,9 +274,14 @@ function cathedral(M, row) {
   const { x, z } = row.entrance;
   // Modest projecting portal on the same red plinth; its outer edge stays within the catalog square.
   box(M.brick, x, 1.82, z - .55, 2.45, 2.75, 1.05);
-  entrance(M, row, { floor: .04, width: 1.24, height: 2.15 });
+  entrance(M, row, { floor: .20, width: 1.24, height: 2.15, openFrame: true });
   detailsNearEntry(M, row, 0);
-  addUtilities(M, row, -row.w / 2 + 1.05, -row.d / 2 + 1.0, 2.4);
+  // A small condenser sits on the plinth's back wall, with its bracket touching the masonry.
+  box(M.ivory, -4.55, .94, -5.30, .72, .44, .30);
+  box(M.stone, -4.55, .69, -5.30, .82, .06, .40);
+  for (let i = -2; i <= 2; i++) box(M.steel, -4.55, .94 + i * .055, -5.46, .58, .018, .024);
+  cylinder(M.teal, -3.78, 4.66, -4.585, .025, 3.02, { seg: 8, res: 20 });
+  for (const y of [3.3, 4.6, 6.0]) box(M.gold, -3.78, y, -4.57, .10, .04, .09);
 }
 
 function turret(M, x, z, radius, base, shaftTop, peak, color) {
@@ -369,6 +401,7 @@ export default async function make(row) {
   add('pot', 'Terracotta planters', [163, 83, 55]);
   add('leaf', 'Sage garden foliage', [83, 139, 71]);
   add('sign', 'Korean heritage signboard atlas', [255, 255, 255], 0);
+  if (row.short !== 'landmark-her-07-v1') add('number', 'Shared heritage number plates', [255, 255, 255], 1);
   const original = (key, name, color) => {
     M[key] = materials.length;
     materials.push({ name, color: [...color, 1] });
@@ -384,7 +417,7 @@ export default async function make(row) {
   original('palaceOchre', 'Ochre palace beams and floor', [.617, .402, .165]);
   original('dancheong', 'Jade dancheong brackets', [.262, .418, .319]);
   original('abbeyGlass', 'Clean green abbey window panes', [.138, .262, .227]);
-  const details = { face, beam, sign, entrance, address, plant, bench };
+  const details = { face, beam, sign, entrance, address: heritageAddress, plant, bench };
 
   if (row.short === 'landmark-her-06-v1') cathedral(M, row);
   else if (row.short === 'landmark-her-07-v1') castle(M, row);
@@ -392,5 +425,7 @@ export default async function make(row) {
   else if (row.short === 'landmark-her-09-v1') pavilion(M, row, details);
   else throw new Error(`Unknown BLD394 landmark: ${row.short}`);
   verifyBounds(row);
-  return { materials, textures: [await signArt()], bake: { strength: .15 } };
+  const textures = [await signArt()];
+  if (row.short !== 'landmark-her-07-v1') textures.push(await numberArt());
+  return { materials, textures, bake: { strength: .15 } };
 }

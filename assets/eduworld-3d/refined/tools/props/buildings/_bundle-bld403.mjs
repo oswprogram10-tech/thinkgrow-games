@@ -70,7 +70,8 @@ function gableX(M, cx, cz, w, d, eave, peak, capTop, wall = M.wall) {
   slope([[x0, eave, z1], [x1, eave, z1], [x1, peak, cz], [x0, peak, cz]]);
   slope([[x1, eave, z0], [x0, eave, z0], [x0, peak, cz], [x1, peak, cz]]);
   // Narrow slate fascia and a low ridge cap, both kept inside the roof envelope.
-  for (const z of [z0, z1]) box(M.roofEdge, cx, eave - .035, z, w, .07, .065);
+  box(M.roofEdge, cx, eave - .035, z0 + .0325, w, .07, .065);
+  box(M.roofEdge, cx, eave - .035, z1 - .0325, w, .07, .065);
   cylinder(M.roof, cx, capTop - .06, cz, .06, w - .12, { axis: 'x', seg: 8, res: 8 });
 }
 
@@ -107,14 +108,14 @@ function door(M, x, floor, faceZ, width, height, signId, boardY) {
     width * .34, height * .68, .018);
   for (const y of [floor + .30, floor + height - .32]) box(M.brass, x + width * .34, y, faceZ + .082, .035, .035, .025);
   box(M.brass, x + width * .36, floor + height * .52, faceZ + .095, .035, .21, .026);
-  box(M.stone, x, floor + .055, faceZ + .17, width + .32, .11, .29);
-  box(M.dark, x, floor + .119, faceZ + .17, width + .12, .012, .22);
+  box(M.stone, x, floor + .055, faceZ + .11, width + .32, .11, .22);
+  box(M.dark, x, floor + .119, faceZ + .11, width + .12, .012, .16);
   // Wall-mounted hood with visible brackets, no separate porch or over-sized roof.
   const hoodY = Math.min(boardY - .17, floor + height + .18);
-  box(M.awning, x, hoodY, faceZ + .11, width + .34, .085, .32);
+  box(M.awning, x, hoodY, faceZ + .055, width + .34, .085, .20);
   for (const s of [-1, 1]) {
-    const brace = box(M.dark, x + s * (width * .42), hoodY - .095, faceZ + .14, .035, .22, .035);
-    transform(brace, { rotX: -28, about: [x + s * (width * .42), hoodY - .095, faceZ + .14] });
+    const brace = box(M.dark, x + s * (width * .42), hoodY - .095, faceZ + .03, .035, .22, .035);
+    transform(brace, { rotX: -28, about: [x + s * (width * .42), hoodY - .095, faceZ + .03] });
   }
   // The nameboard has its own backing; the printed face is offset to avoid z-fighting.
   const boardW = Math.min(2.05, Math.max(1.22, width + .7));
@@ -219,7 +220,7 @@ function gableHouse(M, row, small = false) {
   const rf = zc + row.d / 2, rb = zc - row.d / 2;
   box(M.stone, cx, base / 2, zc, bw + .16, base, bd + .14);
   box(small ? M.wallAlt : M.wall, cx, (base + wallTop) / 2, zc, bw, wallTop - base, bd);
-  gableX(M, cx, zc, row.w * .56, row.d, eave, peak, cap, small ? M.wallAlt : M.wall);
+  gableX(M, cx, 0, row.w * .56 + .01, row.d, eave, peak, cap, small ? M.wallAlt : M.wall);
   // Clear foundation courses expose the original stepped ground levels.
   box(M.stoneLite, cx, base + .07, zc + bd / 2 - .025, bw + .10, .12, .10);
   if (!small) {
@@ -234,7 +235,8 @@ function gableHouse(M, row, small = false) {
       window(M, x, base + .94, zc - bd / 2 - .006, .60, .73, 180, x < 0 ? 0 : 1);
     }
   }
-  return { cx, zc, bw, bd, base, wallTop, eave, front: zc + bd / 2, back: zc - bd / 2, edge };
+  return { cx, zc, z: zc, bw, w: bw, bd, d: bd, base, y0: base, wallTop, top: wallTop, eave,
+    front: zc + bd / 2, back: zc - bd / 2, edge };
 }
 
 function tieredHouse(row, kind, M) {
@@ -255,12 +257,12 @@ function tieredHouse(row, kind, M) {
     const f = modules[i], wall = f.alt ? M.wallAlt : M.wall;
     box(M.stone, f.cx, f.y0 / 2, f.z, f.w, f.y0, f.h - .16);
     box(wall, f.cx, (f.y0 + f.top) / 2, f.z, f.w - .06, f.top - f.y0, f.h - .28);
-    gableX(M, f.cx, f.z, f.w + .25, row.d, f.eave, f.peak, f.cap, wall);
+    gableX(M, f.cx, 0, f.w + .25, row.d, f.eave, f.peak, f.cap, wall);
     box(M.stoneLite, f.cx, f.y0 + .065, f.z + (f.h - .28) / 2, f.w + .04, .11, .10);
     const front = f.z + (f.h - .28) / 2;
     if (i !== 0 || !isLarge) window(M, f.cx + (i === 1 ? .31 : -.37), f.y0 + .99, front + .006, .58, .75, 0, i);
-    if (i === 1 || i === 2) window(M, f.cx + f.w / 2 + .006, f.y0 + 1.0, f.z + .36, .62, .78, 90, i + 1);
-    if (i === 0) window(M, f.cx - f.w / 2 - .006, f.y0 + .96, f.z + .28, .58, .73, -90, i);
+    if (i === 1 || i === 2) window(M, f.cx + f.w / 2 - .006, f.y0 + 1.0, f.z + .36, .62, .78, 90, i + 1);
+    if (i === 0) window(M, f.cx - f.w / 2 + .006, f.y0 + .96, f.z + .28, .58, .73, -90, i);
     data.push({ ...f, front, back: f.z - (f.h - .28) / 2 });
   }
   return { modules: data, edge };
@@ -272,7 +274,7 @@ function houseDetails(M, row, kind, signId, data) {
   const frameY = module.y0 ?? module.base;
   const faceZ = Math.min(module.front, edge - .12);
   const y = frameY + .13;
-  const boardY = Math.min(frameY + 1.78, (module.eave || 2.2) - .23);
+  const boardY = Math.min(frameY + 1.88, (module.eave || 2.2) - .11);
   door(M, e.x, y, faceZ + .04, .68, Math.min(1.46, (module.top || module.wallTop) - y - .14), signId, boardY);
   // Address plaque, flowerpots, a compact bench, and labelled recycling bins.
   const side = e.x < 0 ? 1 : -1;
@@ -288,11 +290,11 @@ function houseDetails(M, row, kind, signId, data) {
   }
   if (data.modules) {
     for (const [i, f] of data.modules.entries()) {
-      utilities(M, f.cx, Math.max(f.y0 + .67, f.top - .45), f.back, f.cx + f.w / 2 - .04, f.eave, f.y0);
+      utilities(M, f.cx, Math.max(f.y0 + .67, f.top - .45), f.z, f.cx + f.w / 2 - .04, f.eave, f.y0);
       if (i > 0) window(M, f.cx - .35, f.y0 + 1.03, f.front + .006, .52, .72, 0, i + 1);
     }
   } else {
-    utilities(M, module.cx, frameY + .75, module.back, module.cx + module.bw / 2 - .04, module.eave, frameY);
+    utilities(M, module.cx, frameY + .75, module.zc, module.cx + module.bw / 2 - .04, module.eave, frameY);
     for (const x of [module.cx - module.bw * .25, module.cx + module.bw * .25]) {
       window(M, x, frameY + 1.02, module.front + .006, .55, .74, 0, x < 0 ? 1 : 2);
     }
@@ -320,7 +322,7 @@ function raisedStiltHouse(M, row) {
   }
   box(M.stone, cx, floor - .07, (back + front) / 2, bw + .12, .14, front - back + .06);
   box(M.wall, cx, (floor + 3.90) / 2, cz, bw, 1.80, bd);
-  gableX(M, 0, cz, row.w, bd + .38, 3.80, 4.75, row.h, M.wall);
+  gableX(M, 0, cz, row.w, 3.7855, 3.80, 4.75, row.h, M.wall);
 
   // Original front deck, its honey timber rim, and the open balustrade.
   box(M.wood, 0, 2.04, .61, 3.82, .14, .90);
@@ -332,13 +334,14 @@ function raisedStiltHouse(M, row) {
     for (let i = 0; i < 5; i++) box(M.rail, x, 2.43, .29 + i * .16, .038, .62, .038);
   }
   // Broad central stair ascends to the deck, with separate treads and continuous handrails.
-  const steps = 12, zBottom = row.d / 2 - .06, zTop = 1.03, yTop = 1.98;
+  const steps = 12, zBottom = row.d / 2 - .11, zTop = 1.03, yTop = 1.98;
   for (let i = 0; i < steps; i++) {
     const t = i / (steps - 1), yTopStep = .19 + t * (yTop - .19), z = zBottom - t * (zBottom - zTop);
     const rise = (yTop - .19) / steps, run = (zBottom - zTop) / steps;
     box(M.stoneLite, 0, yTopStep - rise / 2, z - run / 2, 1.00, rise, run + .035);
     box(M.trim, 0, yTopStep - .005, z - run / 2 + .01, .94, .012, .035);
   }
+  box(M.stone, 0, .04, row.d / 2 - .05, 1.02, .08, .10);
   for (const s of [-1, 1]) {
     beam(M, [s * .57, 2.02, zTop + .03], [s * .57, .22, zBottom - .08], .075, M.rail);
     beam(M, [s * .73, .12, zBottom - .10], [s * .73, 1.98, zTop + .08], .075, M.pier);
@@ -377,11 +380,11 @@ function cliffHouse(M, row) {
     if (x < .40 && z > 1.40) continue;
     box(M.pier, x, .62, z, .15, 1.24, .15);
   }
-  const rz = .3475, roofD = 3.45, roofY = 3.115;
-  box(M.roofEdge, wing.cx, roofY, rz, wing.w + .40, .13, roofD + .40);
+  const rz = .2975, roofD = 3.55, roofY = 3.115;
+  box(M.roofEdge, wing.cx, roofY, rz, wing.w + .50, .13, roofD);
   // Thin pale parapet rims follow the original right-hand terrace outline.
-  for (const s of [-1, 1]) box(M.trim, wing.cx + s * (wing.w / 2 + .17), 3.245, rz, .055, .13, roofD + .38);
-  for (const s of [-1, 1]) box(M.trim, wing.cx, 3.245, rz + s * (roofD / 2 + .17), wing.w + .38, .13, .055);
+  for (const s of [-1, 1]) box(M.trim, wing.cx + s * (wing.w / 2 + .22), 3.245, rz, .055, .13, roofD);
+  for (const s of [-1, 1]) box(M.trim, wing.cx, 3.245, rz + s * roofD / 2, wing.w + .50, .13, .055);
 
   // Front and side windows remain in their two original storey bands.
   for (const x of [-1.90, -.62]) {
@@ -415,6 +418,9 @@ function boundsCheck(row, kind) {
   const parts = allParts().filter(p => !p.decal);
   const lo = [-row.w / 2, 0, -row.d / 2], hi = [row.w / 2, row.h, row.d / 2];
   for (let k = 0; k < 3; k++) {
+    if (parts.some(p => !p.box || !Number.isFinite(p.box.min[k]) || !Number.isFinite(p.box.max[k]))) {
+      throw new Error(`bld403-${kind} non-finite geometry on axis ${k}`);
+    }
     const low = Math.min(...parts.map(p => p.box.min[k])), high = Math.max(...parts.map(p => p.box.max[k]));
     if (Math.abs(low - lo[k]) > .002 || Math.abs(high - hi[k]) > .002) {
       throw new Error(`bld403-${kind} axis ${k} bounds ${low.toFixed(4)}..${high.toFixed(4)} expected ${lo[k]}..${hi[k]}`);

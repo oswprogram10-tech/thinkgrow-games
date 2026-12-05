@@ -159,20 +159,24 @@ function door(M, x, z, kind, base = .18, top = 1.65, angle = 0) {
     const height = top - base;
     // Leaf centre is exactly on the catalog entrance for the three closed houses.
     box(M.door, 0, base + height / 2, 0, .72, height, .06);
-    for (const s of [-1, 1]) box(M.trim, s * .405, base + (height + .12) / 2, -.05, .07, height + .12, .08);
+    for (const s of [-1, 1]) {
+      box(M.door, s * .405, base + (height + .12) / 2, -.12, .07, height + .12, .06);
+      box(M.trim, s * .405, base + (height + .12) / 2, -.05, .07, height + .12, .08);
+    }
+    box(M.door, 0, top + .085, -.12, .88, .07, .06);
     box(M.trim, 0, top + .085, -.05, .88, .07, .08);
     for (const s of [-1, 0, 1]) box(M.gold, s * .225, base + height / 2, .038, .018, height - .2, .012);
     box(M.gold, .225, base + height * .52, .068, .033, .16, .032);
     for (const y of [-.057, .057]) box(M.gold, .225, base + height * .52 + y, .048, .033, .025, .04);
     box(M.stone, 0, .04, .045, .9, .08, .28);
-    box(M.stone, 0, .10, .165, .9, .08, .28);
+    box(M.stone, 0, .10, .16, .9, .08, .28);
     box(M.dark, 0, .147, .1, .58, .014, .2);
     atlas(M, [0, 224, 128, 32], 0, top - .18, .033, .42, .075);
-    box(M.dark, .505, top - .08, -.055, .12, .19, .10);
+    box(M.dark, .505, top - .08, -.085, .12, .19, .17);
     box(M.lamp, .505, top - .08, .001, .075, .12, .012);
     box(M.dark, .505, top + .025, -.035, .17, .025, .16);
-    box(M.door, -.52, top - .07, -.037, .26, .14, .045);
-    atlas(M, [kind * 64, 160, 64, 32], -.52, top - .07, -.012, .245, .12);
+    box(M.door, -.52, top - .07, -.11, .26, .14, .06);
+    atlas(M, [kind * 64, 160, 64, 32], -.52, top - .07, -.078, .245, .12);
   });
 }
 
@@ -248,7 +252,9 @@ function gable(M, x, z, w, d, eave, ridge, capTop) {
   face(M.roof, [[r, eave - .1, f], [r, eave - .1, b], [r, eave, b], [r, ridge, z], [r, eave, f]]);
   for (const zz of [b, f]) box(M.roof, x, eave - .05, zz, w, .12, .09);
   // The low six-sided ridge cap sets the exact catalog height.
-  cylinder(M.roof, x, capTop - .0433012701892, z, .05, w, { axis: 'x', seg: 6, res: 8 });
+  const cy = capTop - .0433012701892;
+  const cap = cylinder(M.roof, x, cy, z, .05, w, { axis: 'x', seg: 6, res: 8 });
+  transform(cap, { rotX: 30, about: [x, cy, z] });
 }
 
 function closedBody(M, f) {
@@ -281,8 +287,8 @@ function ridgeHouse(M, kind, entrance) {
   ac(M, 1.25, .53, -.1, 90);
   mailbox(M, -1.03, .43, 2.8025);
   plant(M, 1.14, 3.06, .75, 0, true);
-  plant(M, -.99, -3.085, .75);
-  bin(M, -1.2, 2.49);
+  plant(M, -.99, -3.1575, .6);
+  bin(M, -1.32, 3.06);
   bench(M, 1.36, .25, .72, 90);
   // Two short vents on the original rear raised wall, below the ridge.
   for (const x of [-.55, .55]) {
@@ -309,7 +315,7 @@ function rockHouse(M, kind, entrance) {
   hood(M, -.025, 1.74, 1.425, 1.1, .29);
   mailbox(M, -1.58, .47, 1.425);
   ac(M, 1.975, .91, 1.625);
-  pipe(M, -1.72, 2.06, 1.625);
+  pipe(M, -2.18, 2.06, 1.625);
   plant(M, -2.005, 1.82, .9, 0, true);
   plant(M, 1.57, 1.69, .8);
   bin(M, -.99, 1.75);
@@ -327,7 +333,10 @@ function earthHouse(M, kind, entrance) {
     box(M.earth, s * 2, .55, -.02, .65, 1.1, 3.6);
     box(M.roof, s * 1.9, 1.5, -.17, .55, .8, 3.3);
   }
-  box(M.earth, 0, .9, -1.87, 4.3, 1.8, .7);
+  // Retain the full rear earth bank, with a shallow inset grille in its face.
+  for (const s of [-1, 1]) box(M.earth, s * 1.25, .9, -1.87, 1.8, 1.8, .7);
+  box(M.earth, 0, .78, -1.87, .7, 1.56, .7);
+  box(M.earth, 0, 1.77, -1.87, .7, .06, .7);
   door(M, entrance.x, entrance.z, kind, .18, 1.53);
   sign(M, kind, 0, 1.79, 1.78, 1.48);
   hood(M, 0, 1.66, 1.78, 1.1, .27);
@@ -335,12 +344,12 @@ function earthHouse(M, kind, entrance) {
   ac(M, 1.69, 1.46, 1.78);
   plant(M, -1.85, 1.9, .95, 0, true);
   plant(M, 1.79, 1.9, .85, 0, true);
-  bin(M, -2.13, 1.58);
+  bin(M, -2.13, 2.04);
   pipe(M, -1.74, 1.89, 1.78);
   // Low wide earth-tube outlet, never a chimney on the smooth green roof.
-  box(M.metal, 0, 1.82, -1.878, .63, .15, .19);
-  for (let i = 0; i < 4; i++) box(M.trim, 0, 1.77 + i * .032, -1.982, .54, .012, .018);
-  bench(M, 2.01, .72, .77, 90, 1.1);
+  box(M.metal, 0, 1.65, -2.175, .7, .18, .06);
+  for (let i = 0; i < 4; i++) box(M.trim, 0, 1.59 + i * .04, -2.2135, .62, .012, .013);
+  bench(M, -1.15, 2.07, .72);
 }
 
 function flatWing(M, x, z, w, d) {
@@ -369,7 +378,8 @@ function gardenGate(M, entrance, kind) {
   for (const s of [-1, 1]) {
     box(M.wood, x + s * .45, .52, z, .075, 1.04, .075);
     box(M.gold, x + s * .45, 1.055, z, .11, .04, .11);
-    for (const y of [.2, .7]) box(M.wood, x + s * .86, y, z, .75, .055, .05);
+    for (const y of [.2, .7]) beam(M.wood, [x + s * .485, y, z],
+      [x + s * 1.45, y, 2.45], .055, .05);
   }
   for (const y of [.25, .7]) box(M.door, x, y, z, .81, .075, .055);
   for (let i = 0; i < 7; i++) box(M.door, x - .33 + i * .11, .46, z, .055, .69, .05);
@@ -401,6 +411,7 @@ function courtHouse(M, kind, entrance) {
   sign(M, kind, 0, 1.69, -.95, 1.52);
   hood(M, 0, 1.5, -.95, 1.05, .28);
   gardenGate(M, entrance, kind);
+  sign(M, kind, -2.15, 1.665, 2.45, 1.14);
   mailbox(M, -1.93, 1.14, 2.45);
   ac(M, 2.85, 1.55, -1.6, 90);
   pipe(M, -2.6, 1.82, -2.35, 180, 1.42);
@@ -436,5 +447,5 @@ export default async function make(row) {
     }
     part.box = { min: part.box.min.map((v, k) => v * scale[k]), max: part.box.max.map((v, k) => v * scale[k]) };
   }
-  return { materials, textures: await textures(), bake: { strength: .55 } };
+  return { materials, textures: await textures(), bake: { strength: .15 } };
 }
