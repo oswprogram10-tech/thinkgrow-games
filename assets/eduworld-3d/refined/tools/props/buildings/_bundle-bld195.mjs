@@ -53,6 +53,31 @@ function vessel(mat, x, y, z, r, h, bowl = false) {
     box: { min: [x - r, y, z - r], max: [x + r, y + h, z + r] } });
 }
 
+// Tapered leaves share their root with the stem. Eight flat faces replace a tiny 96-point rounded box.
+function leaf(material, root, tip, width, depth) {
+  const axis = tip.map((v, k) => v - root[k]), span = Math.hypot(axis[0], axis[2]);
+  const side = [axis[2] / span, 0, -axis[0] / span];
+  const n = [axis[1] * side[2], axis[2] * side[0] - axis[0] * side[2], -axis[1] * side[0]];
+  const norm = Math.hypot(...n), center = root.map((v, k) => v + axis[k] * 0.56);
+  const ring = [
+    center.map((v, k) => v + side[k] * width / 2),
+    center.map((v, k) => v + n[k] / norm * depth / 2),
+    center.map((v, k) => v - side[k] * width / 2),
+    center.map((v, k) => v - n[k] / norm * depth / 2),
+  ];
+  const positions = [], normals = [], uvs = [], indices = [];
+  for (let i = 0; i < 4; i++) for (const vertices of [[tip, ring[i], ring[(i + 1) % 4]], [root, ring[(i + 1) % 4], ring[i]]]) {
+    const a = vertices[1].map((v, k) => v - vertices[0][k]), b = vertices[2].map((v, k) => v - vertices[0][k]);
+    const face = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], length = Math.hypot(...face);
+    const base = positions.length / 3;
+    positions.push(...vertices.flat()); normals.push(...vertices.flatMap(() => face.map(v => v / length)));
+    uvs.push(0.5, 0, 0, 1, 1, 1); indices.push(base, base + 1, base + 2);
+  }
+  allParts().push({ material, positions, normals, uvs, indices,
+    box: { min: [0, 1, 2].map(k => Math.min(...positions.filter((_, i) => i % 3 === k))),
+      max: [0, 1, 2].map(k => Math.max(...positions.filter((_, i) => i % 3 === k))) } });
+}
+
 export async function makeShop(row, kind) {
   const B = row.h > 4, pottery = kind === 'pottery';
   const ex = row.entrance.x, ez = row.entrance.z;
@@ -88,6 +113,7 @@ export async function makeShop(row, kind) {
   const CREAM = mat('Ivory porcelain and paper', rgb(P.ivory));
   const SIGNS = mat('Shared Korean signboard atlas', null, 2);
   const LABELS = mat('Shared Korean street labels', null, 3);
+  const POSTER = mat('Shared illustrated shop board atlas', null, 4);
 
   const cube = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d);
   const cylinder8 = (m, x, y, z, r, h, axis = 'y') => cylinder(m, x, y, z, r, h, { axis, seg: 8, res: 5 });
@@ -96,7 +122,7 @@ export async function makeShop(row, kind) {
   const along = (x, y, z, u, facing) => [x + (facing === '+z' ? u : facing === '-z' ? -u : 0), y, z + (facing === '+x' ? -u : facing === '-x' ? u : 0)];
 
   // The source slab is a tight foundation, with no surrounding paved base.
-  cube(BASE, cx, 0.1, cz, bodyW + 0.15, 0.16, bodyD + 0.15);
+  cube(BASE, cx, 0.09, cz, bodyW + 0.15, 0.18, bodyD + 0.15);
   cube(WALL, cx, (top + 0.18) / 2, cz, bodyW, top - 0.18, bodyD);
   // Painted plinth and corner boards, all attached to the original closed walls.
   cube(ACCENT, cx, 0.29, fz + 0.014, bodyW, 0.22, 0.028);
@@ -210,7 +236,14 @@ export async function makeShop(row, kind) {
   }
 
   const frontWindows = B ? [cx - 1.6318, cx + 1.5792] : [-1.457, 1.41];
-  for (const x of frontWindows) windowAt(x, 1.155, fz, B ? 1.3933 : 1.258, 1.21, '+z', true);
+  for (const x of frontWindows) {
+    const w = B ? 1.3933 : 1.258;
+    windowAt(x, 1.155, fz, w, 1.21, '+z', true);
+    cube(ACCENT, x, 1.835, fz + 0.05, w + 0.06, 0.095, 0.1);
+    // The fittings meet the canopy underside; the light diffuser meets the fitting below it.
+    cube(EDGE, x, canopyY - 0.018, fz + 0.3, 0.25, 0.036, 0.14);
+    cube(CREAM, x, canopyY - 0.043, fz + 0.3, 0.21, 0.014, 0.1);
+  }
   for (const z of B ? [-1.39375, 0.16025] : [-1.2357, 0.4352]) windowAt(right, 1.14, z, 0.78, 0.98, '+x', true);
   if (B) for (const x of [cx - 1.6318, cx, cx + 1.5792]) windowAt(x, 3.555, fz, 1.1828, 0.75);
 
@@ -232,6 +265,7 @@ export async function makeShop(row, kind) {
 
   // The catalog's entry is on the outer edge of the porch: narrow returns join it back to the facade.
   const entryDepth = ez - fz - 0.04, entryTop = 1.78;
+  cube(BASE, ex, 0.09, (fz + ez) / 2, 0.92, 0.18, ez - fz + 0.16);
   for (const x of [ex - 0.425, ex + 0.425]) cube(WALL, x, (0.18 + entryTop) / 2, fz + entryDepth / 2, 0.07, entryTop - 0.18, entryDepth);
   cube(TRIM, ex, 1.75, (fz + ez) / 2, 0.92, 0.1, ez - fz + 0.02);
   cube(BASE, ex, 0.1, ez + 0.075, 0.96, 0.08, 0.3);
@@ -257,9 +291,10 @@ export async function makeShop(row, kind) {
   const bx = cx - bodyW * 0.29;
   cube(BASE, bx, 0.045, back - 0.12, 0.98, 0.09, 0.24);
   cube(BASE, bx, 0.12, back - 0.065, 0.88, 0.06, 0.13);
+  cube(TRIM, bx, 0.165, back - 0.087, 0.81, 0.03, 0.174);
   cube(DOOR, bx, 0.905, back - 0.096, 0.65, 1.45, 0.06);
-  for (const x of [bx - 0.365, bx + 0.365]) cube(TRIM, x, 0.965, back - 0.041, 0.08, 1.57, 0.08);
-  cube(TRIM, bx, 1.71, back - 0.041, 0.81, 0.08, 0.08);
+  for (const x of [bx - 0.365, bx + 0.365]) cube(TRIM, x, 0.965, back - 0.07, 0.08, 1.57, 0.14);
+  cube(TRIM, bx, 1.71, back - 0.07, 0.81, 0.08, 0.14);
   for (const dx of [-0.195, 0, 0.195]) cube(BRASS, bx + dx, 0.905, back - 0.133, 0.018, 1.22, 0.012);
   cube(BRASS, bx + 0.22, 0.9, back - 0.16, 0.04, 0.11, 0.04);
   for (const y of [0.46, 1.35]) cube(STEEL, bx - 0.31, y, back - 0.132, 0.05, 0.07, 0.02);
@@ -289,7 +324,7 @@ export async function makeShop(row, kind) {
   for (let i = -2; i <= 2; i++) cube(STEEL, right + 0.24, acy, acz + i * 0.055, 0.012, 0.27, 0.012);
   for (let i = 0; i < 5; i++) cube(DARK, right + 0.215, acy - 0.12 + i * 0.055, acz + 0.25, 0.012, 0.012, 0.16);
   cylinder8(STEEL, right + 0.1, acy - 0.09, acz + 0.48, 0.018, 0.48, 'z');
-  cube(STEEL, right + 0.1, acy + 0.15, acz + 0.44, 0.036, 0.036, 0.12);
+  cube(STEEL, right + 0.05, acy - 0.09, acz + 0.68, 0.1, 0.036, 0.1);
 
   // Wall-mounted service vent and meter give the rear elevation believable working detail.
   const ventY = B ? 3.31 : 2.06, ventX = cx + 0.58;
@@ -307,8 +342,10 @@ export async function makeShop(row, kind) {
   // Preserve the original left-hand oak display/bench, with slats and role-specific objects.
   const benchX = B ? -1.822 : -1.504, benchZ = B ? 1.62815 : 1.97;
   for (const dx of [-0.38, 0.38]) cube(WOOD, benchX + dx, 0.25, benchZ, 0.1, 0.5, 0.38);
+  for (const dx of [-0.405, 0.405]) cube(WOOD, benchX + dx, 0.415, benchZ - 0.18, 0.055, 0.83, 0.065);
   for (let i = 0; i < 3; i++) cube(WOOD, benchX, 0.46, benchZ - 0.16 + i * 0.15, 0.95, 0.055, 0.12);
   for (let i = 0; i < 2; i++) cube(WOOD, benchX, 0.64 + i * 0.14, benchZ - 0.2, 0.95, 0.105, 0.05);
+  for (const dx of [-0.405, 0.405]) cube(WOOD, benchX + dx, 0.7, benchZ - 0.015, 0.065, 0.045, 0.4);
   if (pottery) {
     vessel(CLAY, benchX - 0.23, 0.49, benchZ + 0.015, 0.115, 0.26);
     vessel(MINT, benchX + 0.15, 0.49, benchZ + 0.01, 0.15, 0.13, true);
@@ -317,27 +354,43 @@ export async function makeShop(row, kind) {
     cube(ACCENT, benchX - 0.15, 0.59, benchZ + 0.015, 0.45, 0.2, 0.27);
     for (let i = 0; i < 3; i++) bottle(benchX - 0.3 + i * 0.15, 0.69, benchZ + 0.015, 0.25, [MINT, CREAM, BLUE][i]);
     cube(BRASS, benchX + 0.33, 0.99, benchZ - 0.08, 0.025, 0.92, 0.025);
-    cube(WOOD, benchX + 0.33, 0.58, benchZ - 0.08, 0.27, 0.06, 0.11);
+    cube(WOOD, benchX + 0.33, 0.54, benchZ - 0.08, 0.27, 0.06, 0.11);
+    cube(BRASS, benchX + 0.33, 0.5, benchZ - 0.08, 0.25, 0.03, 0.09);
   }
 
   function plant(x, z, small = false) {
     const r = small ? 0.1 : 0.17, h = small ? 0.23 : 0.3;
     vessel(CLAY, x, 0, z, r, h, true);
     cylinder8(DARK, x, h * 0.76, z, r * 0.76, 0.025);
-    cube(LEAF, x, h + 0.1, z, 0.025, 0.36, 0.025);
+    const soil = h * 0.76, stemTop = h + 0.28;
+    cube(LEAF, x, (soil + stemTop) / 2, z, 0.025, stemTop - soil, 0.025);
     for (let i = 0; i < 5; i++) {
-      const a = i / 5 * Math.PI * 2;
-      const leaf = roundedBox(LEAF, x + Math.cos(a) * (small ? 0.035 : 0.075), h + 0.17 + (i % 2) * (small ? 0.045 : 0.11), z + Math.sin(a) * (small ? 0.035 : 0.075), small ? 0.055 : 0.09, small ? 0.14 : 0.22, small ? 0.035 : 0.055, small ? 0.014 : 0.025, soft);
-      transform(leaf, { rotZ: Math.cos(a) * (small ? 18 : 35), rotY: i * 72, about: [x, h + 0.1, z] });
+      const a = i / 5 * Math.PI * 2, rootY = h + 0.015 + (i % 2) * 0.09;
+      leaf(LEAF, [x, rootY, z], [x + Math.cos(a) * (small ? 0.09 : 0.19), rootY + (small ? 0.19 : 0.26), z + Math.sin(a) * (small ? 0.09 : 0.19)], small ? 0.055 : 0.1, 0.025);
     }
   }
   plant(cx + 2.02, Math.min(canopyFront - 0.23, fz + 0.52));
   plant(left + 0.3, back - 0.13, true);
 
+  // A small folding sign sits entirely inside the original porch footprint, clear of the entrance.
+  const boardX = cx + 1.05, angle = 13, radians = angle * Math.PI / 180;
+  const legY = 0.4 * Math.cos(radians) + 0.0175 * Math.sin(radians);
+  for (const dx of [-0.235, 0.235]) for (const rear of [false, true]) {
+    const z = canopyFront - (rear ? 0.41 : 0.23);
+    transform(cube(WOOD, boardX + dx, legY, z, 0.035, 0.8, 0.035), { rotX: rear ? angle : -angle, about: [boardX + dx, legY, z] });
+  }
+  const boardY = 0.46, boardZ = canopyFront - 0.23 - (boardY - legY) * Math.tan(radians);
+  const board = cube(DOOR, boardX, boardY, boardZ, 0.48, 0.62, 0.04);
+  const poster = decal(POSTER, boardX, boardY, boardZ + 0.024, 0.445, 0.585, '+z');
+  for (let i = 0; i < poster.uvs.length; i += 2) poster.uvs[i] = ((pottery ? 1 : 0) + 0.015 + poster.uvs[i] * 0.97) / 2;
+  for (const part of [board, poster]) transform(part, { rotX: -angle, about: [boardX, boardY, boardZ] });
+  cube(WOOD, boardX, legY * 2 - 0.002, canopyFront - 0.32, 0.55, 0.04, 0.065);
+  cube(WOOD, boardX, 0.21, canopyFront - 0.32, 0.47, 0.035, 0.3);
+
   // Two small rear recycling bins stay within the source roof/canopy footprint.
   for (let i = 0; i < 2; i++) {
     const x = cx - 0.28 + i * 0.4;
-    roundedBox(i ? ACCENT : CANOPY, x, 0.245, back - 0.08, 0.32, 0.45, 0.22, 0.015, soft);
+    roundedBox(i ? ACCENT : CANOPY, x, 0.23, back - 0.08, 0.32, 0.46, 0.22, 0.015, soft);
     cube(EDGE, x, 0.48, back - 0.08, 0.35, 0.045, 0.25);
     cube(EDGE, x, 0.51, back - 0.08, 0.11, 0.035, 0.035);
     atlas(LABELS, x, 0.29, back - 0.196, 0.26, 0.075, 5, 8, '-z');
