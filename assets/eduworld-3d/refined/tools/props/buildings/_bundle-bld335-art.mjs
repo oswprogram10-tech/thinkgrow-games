@@ -13,10 +13,10 @@ export function bundleTextures() {
       ].map(([title, subtitle, color], i) => `<g transform="translate(${i % 2 * 256} ${Math.floor(i / 2) * 128})">
         <rect width="256" height="128" fill="${color}"/>
         <rect x="4" y="4" width="248" height="120" rx="5" fill="none" stroke="#e0c080" stroke-width="2"/>
-        <path d="M113 28l4 18h23l4-18z M119 29l4-9h10l5 9" fill="none" stroke="#f2dfb1" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M122 32v10m8-10v10m7-10v10" stroke="#f2dfb1" stroke-width="2"/>
-        <text x="128" y="80" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="25" fill="#fff0ce">${title}</text>
-        <text x="128" y="108" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="13" fill="#ead4a3">${subtitle}</text>
+        <path d="M115 20l3 14h21l3-14z M121 20l4-7h7l5 7" fill="none" stroke="#f2dfb1" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M123 22v9m7-9v9m6-9v9" stroke="#f2dfb1" stroke-width="2"/>
+        <text x="128" y="79" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${i < 2 ? 29 : 27}" fill="#fff0ce">${title}</text>
+        <text x="128" y="110" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="14" fill="#ead4a3">${subtitle}</text>
       </g>`).join('')}
     </svg>`, 512, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">

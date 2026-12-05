@@ -101,15 +101,17 @@ function gableRoof(M, f, row) {
   for (const z of [back, front]) box(M.slate, f.cx, 3.93, z, f.bw + .1, .12, .09);
   cylinder(M.slate, f.cx, row.h - .05, f.cz, .05, f.bw + .1, { axis: 'x', seg: 8, res: 20 });
   // Keep the original low, broad cream ventilation box, clear of the slope.
-  const ux = f.cx - .32 * f.bw, uz = f.cz - .37 * f.bd, depth = .585;
+  const ux = f.cx - .32 * f.bw, uz = f.cz - .22 * f.bd, depth = .585;
   const roofY = z => f.eave + (ridge - f.eave) * (1 - Math.abs(z - f.cz) / ((f.bd + .3) / 2));
   const bottom = roofY(uz + depth / 2) + .015;
   for (const s of [-1, 1]) {
     const x = ux + s * .34, y = roofY(uz - depth / 2);
     box(M.steel, x, (y + bottom) / 2, uz - depth / 2 + .035, .045, bottom - y, .07);
+    const frontY = roofY(uz + depth / 2 - .025);
+    box(M.steel, x, (frontY + bottom) / 2, uz + depth / 2 - .025, .045, bottom - frontY, .05);
   }
-  box(M.trim, ux, bottom + .25, uz, .9, .5, depth);
-  for (let i = 0; i < 4; i++) box(M.pipe, ux, bottom + .1 + i * .105, uz + depth / 2 + .008, .72, .04, .016);
+  box(M.trim, ux, bottom + .08, uz, .9, .16, depth);
+  for (let i = 0; i < 3; i++) box(M.pipe, ux, bottom + .035 + i * .045, uz + depth / 2 + .008, .72, .02, .016);
 }
 
 function shopRoof(M, f) {
@@ -135,6 +137,13 @@ function canopy(M, f) {
   box(M.canopy, f.wingX, 2.025, front - .014, w, .05, .028);
   for (let i = 0, n = Math.floor(w / .31); i < n; i += 2) {
     box(M.trim, f.wingX - w / 2 + (i + .5) * w / n, 2.025, front - .005, .53 * w / n, .045, .008);
+  }
+  // Compact shutter housings sit against the shop wall, behind the lower awning.
+  const shutterWindows = f.B ? [[f.wingX - .3 * f.wingW, f.wingW * .23 + .13], [f.wingX, .88]] :
+    [[f.wingX - .3 * f.wingW, f.wingW * .23 + .13], [f.wingX + .3 * f.wingW, f.wingW * .23 + .13]];
+  for (const [x, width] of shutterWindows) {
+    box(M.steel, x, 1.91, f.wingFront + .055, width + .08, .12, .11);
+    box(M.dark, x, 1.868, f.wingFront + .115, width - .04, .018, .012);
   }
   const rect = [(f.sign % 2) * 256, Math.floor(f.sign / 2) * 128, 256, 128];
   for (const [x, y, z, width] of [[f.cx, 2.975, f.front + .12, 2], [f.wingX, 2.695, f.wingFront + .08, 1.8]]) {
@@ -207,7 +216,7 @@ function entrance(M, f, row) {
   label(M.labels, [(f.sign % 2) * 128, Math.floor(f.sign / 2) * 28, 128, 28], x - .59, 1.83, f.wingFront + .042, .32, .11);
 }
 
-function counter(M, x, z, w, kind = 0) {
+function counter(M, x, z, w, kind = 0, wholesale = false) {
   for (const s of [-1, 1]) box(M.dark, x + s * w * .37, .075, z, .065, .15, .33);
   box(M.wood, x, .475, z, w, .65, .45);
   box(M.post, x, .815, z, w + .025, .03, .47);
@@ -219,7 +228,12 @@ function counter(M, x, z, w, kind = 0) {
     box(M.post, xx, .845, z, w / count * .83, .03, .34);
     for (const dz of [-.07, .07]) ellipsoid([M.apple, M.pear, M.leafLight, M.orange][(i + kind) % 4], xx, .925, z + dz, .071, .065, .07);
   }
-  label(M.labels, [0, 112, 256, 38], x, .61, z + .255, w * .81, .14);
+  label(M.labels, [0, wholesale ? 150 : 112, 256, 38], x, .61, z + .255, w * .81, .14);
+  // A clipped cream price ticket stands in the produce rather than floating.
+  const px = x + w * .28;
+  box(M.brass, px, 1.005, z + .08, .015, .35, .015);
+  box(M.trim, px, 1.125, z + .09, .34, .14, .025);
+  label(M.labels, [108, 216, 148, 26], px, 1.125, z + .108, .32, .115);
 }
 
 function crate(M, x, y, z, w = .48, d = .34, full = false) {
@@ -284,7 +298,7 @@ function utilities(M, f) {
   for (const px of [f.left + .12, f.right - .12]) {
     cylinder(M.pipe, px, f.eave / 2, z - .075, .03, f.eave - .12, { seg: 8, res: 8 });
     for (const yy of [.45, 1.75, 3.12]) box(M.dark, px, yy, z - .04, .08, .032, .08);
-    box(M.pipe, px, .1, z - .1, .06, .06, .12);
+    box(M.pipe, px, .1, z - .085, .06, .06, .11);
   }
   const mx = f.cx + .31 * f.bw;
   box(M.stone, mx, 1.36, z - .035, .33, .45, .07);
@@ -353,14 +367,16 @@ export default async function make(row) {
   }
   for (const z of f.sideZ) window(M, f.right, 2.39, z, f.bd * .17 + .13, .78, 90);
   entrance(M, f, row); rearDoor(M, f); utilities(M, f);
-  counter(M, f.cx + .37 * f.bw, f.front + .2, 1.2, f.produce ? 1 : 0);
+  counter(M, f.cx + .37 * f.bw, f.front + .2, 1.2, f.produce ? 1 : 0, f.produce && B);
   if (B) {
-    counter(M, f.wingRight + .27, f.front + .33, .44, 2);
+    counter(M, f.wingRight + .27, f.front + .33, .44, 2, f.produce);
     handcart(M, f);
   } else counter(M, f.cx - .37 * f.bw, f.front + .2, 1.2, 2);
   bench(M, B ? f.wingRight + 1.05 : f.wingRight + .72, f.front + .79);
   plant(M, f.right - .35, f.front + .87, B ? 1 : .85);
   plant(M, f.left + .4, f.front + .86, .75);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // The first comparison showed .55 occlusion darkening both nested cream walls
+  // and the barrel roof. Keep the source hues and use the requested lighter bake.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

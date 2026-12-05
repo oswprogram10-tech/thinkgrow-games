@@ -135,7 +135,7 @@ function display(M, width, farm, B, alternate) {
     for (let i = 0; i < 4; i++) {
       const x = (i - 1.5) * width * .23;
       box(M.post, x, -.21, .065, width * .2, .17, .032);
-      bud([M.red, M.leafLight, M.orange, M.butter][i], x, -.1, .082, width * .07, .075, .025);
+      bud([M.red, M.lime, M.orange, M.butter][i], x, -.1, .082, width * .07, .075, .025);
       box(B ? M.lilac : M.cream, x, .28, .067, width * .15, .23, .03);
       box(M.brass, x, .3, .086, width * .1, .018, .008);
     }
@@ -143,7 +143,7 @@ function display(M, width, farm, B, alternate) {
     for (let i = 0; i < 3; i++) {
       const x = (i - 1) * width * .29;
       box(alternate ? M.pot : M.cream, x, -.22, .065, width * .18, .15, .035);
-      flower(M, x, -.15, .075, [M.blush, M.lilac, M.butter][(i + +B) % 3], .7);
+      flower(M, x, -.15, .075, [M.petal, M.violet, M.butter][(i + +B) % 3], .7);
     }
     for (let i = 0; i < 3; i++) {
       const x = (i - 1) * width * .29;
@@ -186,7 +186,7 @@ function storefront(M, f, farm) {
   const aw = f.bw * .75;
   box(M.canopy, f.cx, 2.365, f.front + .55, aw, .13, 1.1);
   for (const s of [-1, 1]) box(M.post, f.cx + s * (aw / 2 - .1), 1.15, f.front + 1, .1, 2.3, .1);
-  box(M.canopy, f.px, 2.115, f.pf + .3, f.pw + .25, .13, .7);
+  box(M.canopy, f.px, 2.115, f.pf + .295, f.pw + .25, .13, .7);
   const stripeCount = Math.ceil((f.pw + .25) / .36);
   for (let i = 0; i < stripeCount; i += 2) {
     box(M.trim, f.px - (f.pw + .25) / 2 + (i + .5) * (f.pw + .25) / stripeCount,
@@ -213,24 +213,25 @@ function storefront(M, f, farm) {
   for (const dz of [-.34, 0, .34]) window(M, f.right, 2.39, f.cz + dz * f.bd, .86, .78, '+x');
 }
 
-function crate(M, x, y, z, w, farm, B, index = 0) {
+function crate(M, x, y, z, w, farm, B, index = 0, filled = true) {
   box(M.wood, x, y + .025, z, w, .05, .4);
   for (const s of [-1, 1]) {
     box(M.post, x + s * (w / 2 - .022), y + .135, z, .044, .27, .4);
     for (let j = 0; j < 2; j++) box(M.wood, x, y + .075 + j * .11, z + s * .185, w - .088, .075, .03);
   }
   box(M.dark, x, y + .15, z, w - .1, .06, .3);
+  if (!filled) return;
   if (farm) {
     for (let i = 0; i < 6; i++) {
       const xx = x + (i % 3 - 1) * w * .24, zz = z + (Math.floor(i / 3) - .5) * .14;
-      bud([M.red, M.orange, M.leafLight][index % 3], xx, y + .265, zz, .09, .085, .085);
+      bud([M.red, M.orange, M.lime][index % 3], xx, y + .265, zz, .09, .085, .085);
       box(M.leaf, xx, y + .35, zz, .018, .04, .018);
     }
   } else {
     for (let i = 0; i < 3; i++) {
       const xx = x + (i - 1) * w * .27;
-      cylinder(B ? M.lilac : M.cream, xx, y + .28, z, .09, .18, { seg: 6, res: 10 });
-      flower(M, xx, y + .37, z, [M.blush, M.lilac, M.butter][(i + +B) % 3], .8);
+      cylinder(B ? M.lilac : M.cream, xx, y + .27, z, .09, .18, { seg: 6, res: 10 });
+      flower(M, xx, y + .35, z, [M.petal, M.violet, M.butter][(i + +B) % 3], .8);
     }
   }
 }
@@ -241,8 +242,56 @@ function counter(M, x, z, width, farm, B, side) {
   for (const s of [-1, 1]) box(M.post, x + s * (width / 2 - .025), .47, z + .232, .05, .64, .014);
   for (let i = 0; i < 3; i++) box(M.post, x, .25 + i * .2, z + .234, width - .1, .018, .018);
   box(M.post, x, .805, z, width + .04, .03, .48);
-  crate(M, x, .82, z, width * .85, farm, B, side);
+  if (farm && side === 1) {
+    crate(M, x - width * .23, .82, z, width * .42, true, B, side);
+    scale(M, x + width * .27, .82, z);
+  } else crate(M, x, .82, z, width * .85, farm, B, side);
   label(M.labels, [farm ? 128 : 0, 128, 128, 64], x, .5, z + .25, width * .65, .29);
+}
+
+function scale(M, x, y, z) {
+  box(M.canopy, x, y + .065, z, .32, .13, .25);
+  box(M.steel, x, y + .15, z + .015, .36, .04, .29);
+  box(M.dark, x, y + .235, z - .11, .035, .37, .035);
+  roundedBox(M.canopy, x, y + .38, z - .105, .34, .18, .065, .012, soft);
+  box(M.dark, x, y + .38, z - .066, .28, .12, .012);
+  // A tiny seven-segment LCD reading, rather than an unlabelled weighing block.
+  const patterns = [[1, 2], [0, 1, 6, 4, 3], [0, 5, 6, 2, 3]];
+  const segments = [[0, .04, .031, .007], [.019, .021, .006, .034], [.019, -.021, .006, .034],
+    [0, -.04, .031, .007], [-.019, -.021, .006, .034], [-.019, .021, .006, .034], [0, 0, .031, .007]];
+  for (let i = 0; i < 3; i++) for (const segment of patterns[i]) {
+    const [dx, dy, w, h] = segments[segment];
+    box(M.lamp, x + (i - 1) * .074 + dx, y + .38 + dy, z - .057, w, h, .006);
+  }
+  box(M.lamp, x - .036, y + .34, z - .057, .007, .007, .006);
+}
+
+function flowerBuckets(M, f) {
+  const x = f.B ? f.pl + 1.47 : f.pl - .34, z = f.B ? f.pf + .33 : f.front + .82;
+  for (let i = 0; i < 2; i++) {
+    const bx = x + (f.B ? 1 : -1) * i * .36;
+    cylinder(i ? M.door : M.steel, bx, .19, z, .135, .38, { seg: 8, res: 10 });
+    cylinder(M.steel, bx, .37, z, .145, .04, { seg: 8, res: 10 });
+    cylinder(M.dark, bx, .365, z, .12, .015, { seg: 8, res: 10 });
+    for (let j = 0; j < 5; j++) {
+      const a = j * 2.4, s = .85 + j % 2 * .18;
+      flower(M, bx + Math.cos(a) * .07, .37, z + Math.sin(a) * .07,
+        [M.petal, M.violet, M.butter][(i + +f.B) % 3], s);
+    }
+  }
+}
+
+function handTrolley(M, f) {
+  const x = f.pl + 1.55, z = f.pf + .31;
+  for (const s of [-1, 1]) {
+    cylinder(M.dark, x + s * .24, .105, z - .12, .105, .05, { axis: 'x', seg: 10, res: 10 });
+    box(M.pipe, x + s * .22, .61, z - .17, .04, .94, .04);
+  }
+  box(M.pipe, x, 1.07, z - .17, .48, .045, .045);
+  box(M.wood, x, .185, z, .57, .06, .37);
+  box(M.pipe, x, .135, z - .12, .5, .045, .045);
+  crate(M, x, .215, z, .52, true, true, 2, false);
+  crate(M, x, .485, z, .52, true, true, 0);
 }
 
 function bench(M, x, z) {
@@ -273,9 +322,9 @@ function utilities(M, f, farm) {
   const ax = f.cx + .13 * f.bw, ay = 2.22;
   for (const s of [-1, 1]) box(M.dark, ax + s * .31, ay - .27, z - .06, .035, .04, .12);
   roundedBox(M.trim, ax, ay, z - .065, .87, .49, .13, .018, soft);
-  cylinder(M.dark, ax - .19, ay, z - .139, .16, .012, { axis: 'z', seg: 12, res: 10 });
-  cylinder(M.steel, ax - .19, ay, z - .138, .055, .012, { axis: 'z', seg: 8, res: 10 });
-  for (let i = -2; i <= 2; i++) box(M.steel, ax - .19, ay + i * .052, z - .142, .26, .013, .012);
+  cylinder(M.dark, ax - .19, ay, z - .132, .16, .012, { axis: 'z', seg: 12, res: 10 });
+  cylinder(M.steel, ax - .19, ay, z - .147, .055, .006, { axis: 'z', seg: 8, res: 10 });
+  for (let i = -2; i <= 2; i++) box(M.steel, ax - .19, ay + i * .052, z - .14, .26, .013, .008);
   for (let i = 0; i < 5; i++) box(M.pipe, ax + .22, ay - .14 + i * .067, z - .137, .2, .016, .012);
   box(M.trim, ax + .5, ay - .32, z - .027, .045, .62, .054);
   for (const s of [-1, 1]) {
@@ -301,7 +350,7 @@ function utilities(M, f, farm) {
   // A small rear packing shelf, under the eaves and attached to the wall.
   const sx = f.cx - f.bw * .02;
   box(M.wood, sx, .72, z - .067, .65, .05, .13);
-  for (const s of [-1, 1]) box(M.dark, sx + s * .24, .41, z - .058, .04, .58, .04);
+  for (const s of [-1, 1]) box(M.dark, sx + s * .24, .3475, z - .058, .04, .695, .04);
   box(farm ? M.cream : M.blush, sx, .84, z - .065, .39, .19, .12);
 }
 
@@ -322,7 +371,11 @@ export default async function make(row) {
   add('pot', rgb(P.clay, .7)); add('leaf', rgb(P.sage, .3)); add('leafLight', rgb(P.mint, .48));
   add('curtain', rgb(f.B ? P.lilac : P.peach)); add('lamp', rgb(P.butter));
   for (const c of ['cream', 'blush', 'lilac', 'butter', 'sky']) add(c, rgb(P[c], .9));
-  add('red', rgb(P.clay, .67)); add('orange', rgb(P.peach, .77));
+  add('red', [...P.clay.map((v, i) => v / 255 * [.75, .22, .2][i]), 1]);
+  add('orange', [...P.peach.map((v, i) => v / 255 * [.8, .4, .13][i]), 1]);
+  add('lime', [...P.sage.map((v, i) => v / 255 * [.45, .65, .19][i]), 1]);
+  add('petal', [...P.blush.map((v, i) => v / 255 * [.82, .38, .55][i]), 1]);
+  add('violet', [...P.lilac.map((v, i) => v / 255 * [.55, .28, .72][i]), 1]);
 
   box(M.stone, f.cx, .1, f.cz, f.bw + .15, .16, f.bd + .15);
   box(M.wall, f.cx, (.18 + f.eave) / 2, f.cz, f.bw, f.eave - .18, f.bd);
@@ -333,6 +386,8 @@ export default async function make(row) {
   counter(M, f.B ? f.pl + width * .65 : f.cx - f.bw * .38,
     f.B ? f.pf + .27 : f.front + .36, width, farm, f.B, 0);
   counter(M, f.cx + f.bw * .38, f.front + .36, width, farm, f.B, 1);
+  if (!farm) flowerBuckets(M, f);
+  else if (f.B) handTrolley(M, f);
   bench(M, f.B ? f.cx + f.bw * .22 : f.cx + f.bw * .29, f.front + .81);
   plant(M, f.right - .3, f.front + .99, f.B ? 1.05 : .88);
   plant(M, f.B ? f.pl + .2 : f.left + .35, f.B ? f.pf + .28 : f.front + .53, .72);
@@ -341,5 +396,5 @@ export default async function make(row) {
   box(M.post, nx, 1.48, f.front + .027, .63, .7, .054);
   label(M.labels, [farm ? 128 : 0, 128, 128, 64], nx, 1.51, f.front + .061, .55, .4);
   label(M.labels, [farm ? 128 : 0, 224, 128, 32], nx, 1.25, f.front + .062, .55, .1);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import sharp from 'sharp';
 
 const scratch = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const refined = '/home/user/thinkgrow-games/assets/eduworld-3d/refined';
@@ -8,6 +9,36 @@ const rows = readFileSync(`${scratch}/oc/runs/bld335/list.tsv`, 'utf8').trim().s
   return { id, short, path, name, w: +w, d: +d, h: +h, entrance: JSON.parse(entrance) };
 });
 const round = n => +n.toFixed(5);
+
+if (process.argv.includes('--pixels')) {
+  const { data, info } = await sharp(`${scratch}/oc/runs/bld335/cmp.png`).raw().toBuffer({ resolveWithObject: true });
+  const dot = (a, b) => a.reduce((s, v, k) => s + v * b[k], 0);
+  const norm = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
+  function sample(point, angle, column, rowIndex) {
+    const camera = [Math.sin(angle) * 17.2, 17.2 * .62, Math.cos(angle) * 17.2];
+    const forward = norm(camera.map((v, k) => [0, 1.96, 0][k] - v));
+    const right = norm([-forward[2], 0, forward[0]]);
+    const up = [right[1] * forward[2] - right[2] * forward[1], right[2] * forward[0] - right[0] * forward[2], right[0] * forward[1] - right[1] * forward[0]];
+    const q = point.map((v, k) => v - camera[k]), scale = dot(q, forward) * Math.tan(16 * Math.PI / 180);
+    const x = Math.round(column * 480 + 240 * (1 + dot(q, right) / scale / (4 / 3)));
+    const y = Math.round(rowIndex * 376 + 180 * (1 - dot(q, up) / scale));
+    const color = [0, 0, 0];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      for (let k = 0; k < 3; k++) color[k] += data[((y + dy) * info.width + x + dx) * info.channels + k] / 9;
+    }
+    return { at: [x, y], rgb: color.map(Math.round) };
+  }
+  rows.forEach((row, i) => {
+    const B = row.short.includes('-b-'), cx = B ? -.06 : -.0225, cz = B ? -.7525 : -.6375;
+    const bw = row.w - (B ? .27 : .345), bd = row.d - (B ? 1.895 : 1.575), eave = B ? 3.98 : 3.53;
+    const wall = [cx + .33 * bw, 2.65, cz - bd / 2];
+    const roof = B ? [cx + .2 * bw, 4.83 - .85 * .4 * bd / (bd + .3), cz + .2 * bd] :
+      [cx + .2 * bw, eave + (row.h - eave) * Math.sqrt(1 - (.4 * bw / (bw + .3)) ** 2), cz];
+    console.log(JSON.stringify({ short: row.short,
+      wall: { original: sample(wall, Math.PI + .7, 1, i * 2), refined: sample(wall, Math.PI + .7, 1, i * 2 + 1) },
+      roof: { original: sample(roof, .55, 0, i * 2), refined: sample(roof, .55, 0, i * 2 + 1) } }));
+  });
+}
 
 function load(file) {
   const bytes = readFileSync(file), jsonLength = bytes.readUInt32LE(12);
