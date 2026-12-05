@@ -209,7 +209,10 @@ function bench(M, x, y, z, width = .85) {
 function utilities(M, row, f) {
   // A shallow condenser fits inside the original roof overhang, on brackets.
   local(f.halfW, 2.02, -.68, 90, () => {
-    for (const s of [-1, 1]) box(M.iron, s * .23, -.245, .10, .035, .035, .20);
+    for (const s of [-1, 1]) {
+      box(M.iron, s * .23, -.2325, .10, .035, .035, .20);
+      box(M.iron, s * .23, -.16, .018, .035, .18, .036);
+    }
     roundedBox(M.wall, 0, 0, .105, .65, .43, .21, .016, soft);
     tube(M.iron, -.12, 0, .219, .15, .018, 'z', 12);
     tube(M.steel, -.12, 0, .233, .037, .01, 'z', 8);
@@ -254,6 +257,13 @@ function courtyard(M, row, f, groups) {
     for (const s of [-1, 1]) foliage(M.leafLight, x + s * .13, .57, z, .11, .16, .10);
     box(M.flower, x + .07, .695, z + .025, .07, .035, .07);
   }
+  // Small lanterns attach to existing arcade columns, below the galleries.
+  const pillarZ = f.kind === 2 ? .075 : f.kind === 3 ? -.55 : -.70;
+  for (const s of [-1, 1]) local(s * (f.gallery - .06), 1.42, pillarZ, -s * 90, () => {
+    box(M.iron, 0, 0, .015, .09, .18, .03);
+    box(M.lamp, 0, 0, .06, .075, .12, .08);
+    for (const yy of [-.07, .07]) box(M.accent, 0, yy, .055, .10, .02, .11);
+  });
   if (f.kind === 3) {
     bench(M, -1.35, .07, .40, .85);
     roundedBox(M.cloth, -1.35, .49, .43, .43, .08, .18, .016, soft);
@@ -267,6 +277,7 @@ function street(M, row, f) {
   const x = -(f.halfW + .94) / 2, z = f.front + .122;
   bench(M, x, 0, z, .86);
   planter(M, 1.10, 0, f.front + .13, 1);
+  for (const s of [-1, 1]) foliage(M.flower, 1.10 + s * .045, .51, f.front + .13, .035, .035, .03);
   // A quiet zellige ribbon below the sills keeps the large walls a flat cream.
   const width = f.halfW - .69;
   for (const s of [-1, 1]) {

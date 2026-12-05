@@ -178,9 +178,9 @@ function windows(M, f) {
   for (let floor = 0; floor < 5; floor++) {
     const y = f.floor + .88 + floor * f.storey;
     for (let col = 0; col < 5; col++) {
-      const x = f.x + (col - 2) * 6.2 / 6, hiddenHall = f.kind === 3 && Math.abs(x) < 1.3;
+      const x = f.x + (col - 2) * 6.2 / 6, hiddenHall = f.kind === 3 && col === 2;
       if (!hiddenHall) window(M, x, y, f.back, 180, .66, .77, floor * 5 + col);
-      const hiddenFront = hiddenHall || (f.kind === 1 && (col === 2 || (floor === 0 && Math.abs(x) < 1.3)));
+      const hiddenFront = hiddenHall || (f.kind === 1 && col === 2);
       if (!hiddenFront) window(M, x, y, f.front, 0, .66, .77, floor * 5 + col + 2);
     }
     for (let col = 0; col < 3; col++) {
@@ -222,12 +222,12 @@ function entry(M, row, f) {
   // A lamp fixed to the underside of the original porch slab.
   roundedBox(M.lamp, x, 1.605, z - .25, .24, .04, .14, .007, soft);
   box(M.iron, x, 1.63, z - .25, .28, .02, .18);
-  local(x - .57, 1.23, f.doorWall, 0, () => {
-    box(M.accent, 0, 0, .035, .29, .15, .07);
-    atlas(M.labels, LABELS.numbers[f.kind - 1], 0, 0, .074, .27, .13);
+  local(x - .53, 1.23, z - .04, 0, () => {
+    box(M.accent, 0, 0, .035, .27, .15, .04);
+    atlas(M.labels, LABELS.numbers[f.kind - 1], 0, 0, .060, .25, .13);
   });
-  box(M.steel, x + .58, .98, f.doorWall + .045, .17, .27, .09);
-  atlas(M.labels, LABELS.intercom, x + .58, .98, f.doorWall + .094, .155, .24);
+  box(M.steel, x + .53, .98, z - .005, .17, .27, .07);
+  atlas(M.labels, LABELS.intercom, x + .53, .98, z + .035, .155, .24);
 }
 
 function planter(M, x, z, scale = 1) {
@@ -253,16 +253,25 @@ function street(M, f) {
   bench(M, x, z, 1.1);
   planter(M, f.kind === 2 ? -2.22 : 2.06, f.front + .40, 1.15);
   planter(M, f.kind === 2 ? 1.60 : -2.80, f.front + .35, .73);
-  // Mail slots and a neighbourhood noticeboard are attached to the facade.
-  const mx = f.kind === 2 ? 1.12 : -1.68;
-  box(M.accent, mx, .99, f.front + .065, .44, .40, .13);
-  for (const dx of [-.11, .11]) {
-    box(M.trim, mx + dx, .99, f.front + .137, .015, .34, .013);
-    box(M.iron, mx + dx, 1.08, f.front + .141, .14, .015, .02);
-  }
-  atlas(M.labels, LABELS.mail, mx, .89, f.front + .142, .35, .13);
-  box(M.timber, f.kind === 2 ? .13 : 1.68, 1.30, f.front + .035, .56, .52, .07);
-  atlas(M.labels, LABELS.notice, f.kind === 2 ? .13 : 1.68, 1.30, f.front + .074, .51, .47);
+  // Mount on solid wall: the central lobby's side walls, the low front band
+  // of the end-stair building, or the broad hall's unglazed outer piers.
+  const mailAt = f.kind === 1 ? [1.3, .92, f.doorWall - .58, 90] :
+    f.kind === 2 ? [1.2, .34, f.front, 0] : [-1.04, .99, f.doorWall, 0];
+  local(...mailAt, () => {
+    box(M.accent, 0, 0, .065, .40, .28, .13);
+    for (const dx of [-.10, .10]) {
+      box(M.trim, dx, 0, .137, .015, .23, .013);
+      box(M.iron, dx, .06, .141, .13, .015, .02);
+    }
+    atlas(M.labels, LABELS.mail, 0, -.07, .146, .32, .10);
+  });
+  const noticeAt = f.kind === 1 ? [-1.3, 1.12, f.doorWall - .58, -90] :
+    f.kind === 2 ? [.20, .34, f.front, 0] : [1.02, 1.12, f.doorWall, 0];
+  local(...noticeAt, () => {
+    const w = f.kind === 3 ? .40 : .52, h = f.kind === 2 ? .34 : .48;
+    box(M.timber, 0, 0, .035, w, h, .07);
+    atlas(M.labels, LABELS.notice, 0, 0, .075, w - .045, h - .045);
+  });
   for (let i = 0; i < 2; i++) {
     const bx = f.x - 2.1 + i * .42, bz = f.back - .09;
     roundedBox(i ? M.accent : M.cloth, bx, .22, bz, .32, .44, .15, .012, soft);
@@ -319,5 +328,7 @@ export default async function make(row) {
   const f = form(row, kind), { materials, M } = palette(kind);
   structure(M, row, f); windows(M, f); entry(M, row, f); street(M, f); utilities(M, f);
   check(row);
-  return { materials, textures: await bundleTextures() };
+  // The first game-light comparison showed the default .55 bake turning
+  // the cream walls grey, particularly beneath the closely nested roof strips.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
