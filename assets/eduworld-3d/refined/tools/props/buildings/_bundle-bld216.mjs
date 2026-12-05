@@ -176,8 +176,8 @@ function canopy(m, g) {
     for (const side of [-1, 1]) box(m.wood, g.cx + side * (width / 2 - 0.16), postH / 2, postZ, 0.11, postH, 0.11);
     // The terracotta side return wraps the right-hand corner like the original.
     const rightEdge = g.cx + g.bodyW / 2, outerX = g.cx + g.W / 2 - 0.07, sideW = outerX - rightEdge + 0.06;
-    const sideD = g.front - g.back + 0.06;
-    box(m.awning, rightEdge + sideW / 2 - 0.025, y, (g.front + g.back) / 2, sideW, 0.16, sideD);
+    const sideD = g.front - g.bodyBack + 0.06;
+    box(m.awning, rightEdge + sideW / 2 - 0.025, y, (g.front + g.bodyBack) / 2, sideW, 0.16, sideD);
   }
 }
 
@@ -217,20 +217,20 @@ function streetFurniture(m, g, cuisine) {
 function services(m, g) {
   const pipeTop = g.B ? 4.08 : 2.63;
   for (const side of [-1, 1]) {
-    const x = g.cx + side * (g.bodyW / 2 - 0.12), z = g.back + 0.08;
+    const x = g.cx + side * (g.bodyW / 2 - 0.12), z = g.bodyBack + 0.08;
     cylinder(m.dark, x, pipeTop / 2, z, 0.032, pipeTop, { seg: 8, res: 10 });
     for (const y of [0.38, pipeTop - 0.22]) box(m.steel, x, y, z + 0.035, 0.075, 0.035, 0.06);
     box(m.dark, x + side * 0.03, pipeTop - 0.04, z + 0.015, 0.07, 0.045, 0.12);
   }
   // One compact condenser on the right wall, with brackets contacting render.
-  const right = g.cx + g.bodyW / 2, acZ = g.back + 0.72, acY = g.B ? 1.42 : 1.38;
-  for (const dz of [-0.18, 0.18]) box(m.steel, right + 0.07, acY - 0.24, acZ + dz, 0.18, 0.045, 0.055);
-  box(m.dark, right + 0.17, acY, acZ, 0.25, 0.43, 0.53);
-  cylinder(m.steel, right + 0.302, acY, acZ + 0.07, 0.13, 0.024, { axis: 'x', seg: 10, res: 10 });
-  for (let i = -2; i <= 2; i++) box(m.trim, right + 0.318, acY + i * 0.045, acZ + 0.07, 0.018, 0.014, 0.22);
+  const right = g.cx + g.bodyW / 2, acZ = g.bodyBack + 0.72, acY = g.B ? 1.42 : 1.38;
+  for (const dz of [-0.18, 0.18]) box(m.steel, right + 0.055, acY - 0.24, acZ + dz, 0.11, 0.045, 0.055);
+  box(m.dark, right + 0.08, acY, acZ, 0.16, 0.43, 0.53);
+  cylinder(m.steel, right + 0.15, acY, acZ + 0.07, 0.13, 0.020, { axis: 'x', seg: 10, res: 10 });
+  for (let i = -2; i <= 2; i++) box(m.trim, right + 0.159, acY + i * 0.045, acZ + 0.07, 0.018, 0.014, 0.22);
   // Shallow gutter below the eave and a drain shoe at the foot of each pipe.
   if (!g.B) {
-    for (const x of [g.cx - g.W * 0.38, g.cx + g.W * 0.38]) box(m.roofEdge, x, 2.64, g.back + 0.08, 0.06, 0.08, 0.12);
+    for (const x of [g.cx - g.W * 0.38, g.cx + g.W * 0.38]) box(m.roofEdge, x, 2.64, g.bodyBack + 0.08, 0.06, 0.08, 0.12);
   }
 }
 
@@ -371,8 +371,8 @@ export default async function makeShop(row, cuisine) {
     // Original rear-left chimney: clay shaft, cream cap, and a short slate
     // flashing collar that follows the hipped roof rather than replacing it.
     box(m.roofEdge, cx - 1.48, 2.965, -1.48, 0.40, 0.10, 0.40);
-    box(m.pot, cx - 1.48, 3.19, -1.48, 0.29, 0.42, 0.29);
-    box(m.trim, cx - 1.48, 3.46, -1.48, 0.39, 0.12, 0.39);
+    box(m.pot, cx - 1.48, 3.20, -1.48, 0.29, 0.42, 0.29);
+    box(m.trim, cx - 1.48, 3.47, -1.48, 0.39, 0.12, 0.39);
     box(m.roofEdge, cx + 0.95, 2.98, -1.42, 0.25, 0.08, 0.25);
     box(m.dark, cx + 0.95, 3.09, -1.42, 0.12, 0.17, 0.12);
     box(m.roofEdge, cx + 0.95, 3.19, -1.42, 0.20, 0.045, 0.20);
@@ -386,7 +386,7 @@ export default async function makeShop(row, cuisine) {
   const reveal = entrance.z - bodyFront;
   for (const s of [-1, 1]) box(m.wall, entrance.x + s * 0.49, 1.04, (entrance.z + bodyFront) / 2, 0.08, 1.84, reveal);
   box(m.trim, entrance.x, 2.01, (entrance.z + bodyFront) / 2, 1.04, 0.10, reveal);
-  door(m, entrance.x, entrance.z, 0.78, B ? 1.82 : 1.78, 1, 0.30);
+  door(m, entrance.x, entrance.z, 0.78, B ? 1.82 : 1.78, 1, B ? 0.30 : 0.25);
   rearDoor(m, rearX, bodyBack, minZ);
   canopy(m, g);
   signboard(m, g, cuisine === 'japanese' ? '일식당' : '이탈리아 요리', cuisine === 'japanese' ? '초밥 · 정식' : '파스타 · 피자');
