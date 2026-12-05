@@ -1,2 +1,1 @@
-import { makeBundle } from './_bundle-bld213.mjs';
-export default async function make(row) { return makeBundle(row, 'tire'); }
+export { default } from './_bundle-bld213-tire.mjs';
