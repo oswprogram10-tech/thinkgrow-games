@@ -1,0 +1,2 @@
+import { makeTerminal } from './_bundle-bld305.mjs';
+export default async function make(row) { return makeTerminal(row, 0); }
