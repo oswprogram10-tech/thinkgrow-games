@@ -1,5 +1,6 @@
 import { allParts, box, cylinder, decal, prism, transform } from '../../kit.mjs';
 import { drawing } from '../../style.mjs';
+import { abbey, pavilion } from './_bundle-bld394-heritage.mjs';
 
 const linear = (rgb) => [...rgb.map((n) => {
   const s = n / 255;
@@ -65,7 +66,7 @@ function signArt() {
     ['성 바실리 대성당', '세계 문화유산 · 러시아'],
     ['노이슈반슈타인성', '바이에른 왕의 성 · 방문 안내'],
     ['몽생미셸 수도원', '바다 위 수도원 · 역사 안내'],
-    ['경복궁 경회루', '대한민국 보물 · 누각 안내'],
+    ['경복궁 경회루', '국보 · 궁궐 연회 누각'],
   ];
   const svg = rows.map(([title, sub], i) => {
     const y = i * 64;
@@ -203,10 +204,9 @@ function addUtilities(M, row, x, z, wallY = 2.4) {
 }
 
 function cathedral(M, row) {
-  // The two square red-stone tiers retain the source's compact platform and tower-cluster silhouette.
-  box(M.stone, 0, .28, 0, row.w, .56, row.d);
-  box(M.brick, 0, .91, 0, row.w - 1.7, .72, row.d - 1.7);
-  box(M.gold, 0, 1.31, 0, row.w - 1.76, .11, row.d - 1.76);
+  // Original thin taupe ground plate and terracotta plinth, without an added gilt terrace band.
+  box(M.ground, 0, .08, 0, row.w, .16, row.d);
+  box(M.terracotta, 0, .81, 0, 10.4, 1.30, 10.4);
   const coreZ = -.18, coreD = row.d - 4.4, coreW = row.w - 5.2;
   box(M.brick, 0, 2.22, coreZ, coreW, 1.9, coreD);
   for (const y of [1.55, 3.10]) box(M.stone, 0, y, -.18, row.w - 3.28, .16, row.d - 3.28);
@@ -329,205 +329,6 @@ function castle(M, row) {
   cylinder(M.teal, -5.7, 4.0, back + .12, .04, 7.8, { seg: 8, res: .6 });
 }
 
-function abbey(M, row) {
-  // The source is a stepped stone island with a church, a high spire and a low courtyard wing.
-  const front = row.entrance.z, back = -row.d / 2;
-  const plinthLayer = (y, h, insetX, insetBack, setback, gap, material) => {
-    const left = -row.w / 2 + insetX, right = row.w / 2 - insetX;
-    const b = back + insetBack, f = front - setback, depth = f - b, sideW = (right - left - gap) / 2;
-    box(material, left + sideW / 2, y, (b + f) / 2, sideW, h, depth);
-    box(material, right - sideW / 2, y, (b + f) / 2, sideW, h, depth);
-    const rearD = Math.max(.2, depth - 1.5);
-    box(material, row.entrance.x, y, b + rearD / 2, gap, h, rearD);
-  };
-  plinthLayer(.27, .54, 0, 0, 0, 3.25, M.stone);
-  plinthLayer(1.03, .98, .53, .58, .36, 2.95, M.wall);
-  plinthLayer(1.66, .24, 1.12, 1.16, .72, 2.65, M.brick);
-  plinthLayer(2.48, 1.48, 1.58, 1.72, 1.04, 2.45, M.stone);
-  box(M.ivory, 0, 3.25, -.28, row.w - 3.3, .16, row.d - 3.3);
-  // Recessed arcade panels across the visible terrace face: open teal bays remain visible.
-  for (let i = -4; i <= 4; i++) {
-    const x = i * 1.13, z = front - .10;
-    if (Math.abs(x - row.entrance.x) < 1.8) continue;
-    box(M.ivory, x, 2.38, z, .82, 1.12, .12);
-    box(M.teal, x, 2.42, z + .07, .53, .74, .055);
-    box(M.gold, x, 2.98, z + .11, .72, .085, .07);
-    box(M.stone, x, 1.80, z + .13, .88, .10, .34);
-  }
-  const naveX = -2.12, naveZ = -.46, naveW = 5.85, naveD = 8.60, eave = 9.45;
-  box(M.wall, naveX, (3.1 + eave) / 2, naveZ, naveW, eave - 3.1, naveD);
-  box(M.brick, naveX, 3.58, naveZ, naveW + .10, .45, naveD + .12);
-  prism(M.roof, M.wall, naveX, eave, naveZ, naveW + .42, naveD + .35, 1.62,
-    { ridge: 'x', slab: .16, res: 20, uv: 1.5 });
-  // Ribbed nave, small clerestory lights and a rose window keep the church facade richly legible.
-  const facadeZ = naveZ + naveD / 2;
-  for (const x of [naveX - 2.55, naveX + 2.55]) {
-    box(M.stone, x, 6.25, facadeZ + .10, .24, 5.65, .21);
-    box(M.gold, x, 3.58, facadeZ + .21, .42, .13, .12);
-  }
-  for (const x of [naveX - 1.52, naveX, naveX + 1.52]) {
-    windowFront(M, x, 6.18, facadeZ + .06, .78, 1.24, Math.round(x * 10));
-    windowFront(M, x, 8.27, facadeZ + .06, .62, .72, 1);
-  }
-  const naveBack = naveZ - naveD / 2;
-  for (const x of [naveX - 1.52, naveX + 1.52]) for (const y of [6.08, 8.16]) {
-    castleWindowBack(M, x, y, naveBack + .07, .76, 1.18);
-  }
-  for (const x of [naveX - 2.72, naveX + 2.72]) box(M.stone, x, 6.25, naveBack - .08, .24, 5.65, .22);
-  cylinder(M.gold, naveX, 9.18, facadeZ + .20, .48, .10, { axis: 'z', seg: 12, res: 20 });
-  cylinder(M.teal, naveX, 9.18, facadeZ + .26, .33, .025, { axis: 'z', seg: 12, res: 20 });
-  box(M.ivory, naveX, 9.18, facadeZ + .28, .045, .52, .018);
-  box(M.ivory, naveX, 9.18, facadeZ + .28, .52, .045, .018);
-  // Attached, lower cloister and its open central court follow the original right-hand roof block.
-  const cx = 3.18, cz = -.10;
-  box(M.ivory, cx, 3.42, cz, 3.86, .16, 4.90);
-  for (const s of [-1, 1]) {
-    box(M.ivory, cx + s * 2.01, 4.70, cz, .28, 2.82, 5.35);
-    box(M.ivory, cx, 4.70, cz + s * 2.55, 4.30, 2.82, .28);
-  }
-  box(M.stone, cx, 3.36, cz, 4.48, .20, 5.53);
-  box(M.roof, cx, 6.18, cz, 4.62, .18, 5.58);
-  for (const s of [-1, 1]) {
-    box(M.gold, cx + s * 1.24, 6.38, cz, .18, .25, 5.70);
-    box(M.gold, cx, 6.38, cz + s * 2.74, 4.66, .25, .18);
-  }
-  for (const x of [1.45, 2.55, 3.65, 4.75]) windowFront(M, x, 4.76, cz + 2.69, .68, 1.25, x | 0);
-  // The bell tower rises from the nave roof into the landmark's slender blue slate spire.
-  const tx = naveX - .32, tz = naveZ - .20;
-  box(M.ivory, tx, 12.17, tz, 2.40, 5.48, 2.50);
-  for (const side of [-1, 1]) {
-    windowFront(M, tx + side * .70, 12.10, tz + 1.70, .68, 1.25, side);
-    box(M.stone, tx + side * 1.12, 12.16, tz, .16, 5.45, .18);
-  }
-  box(M.gold, tx, 14.95, tz, 2.62, .22, 2.72);
-  cone(M.roof, tx, tz, 15.06, .91, row.h - 15.06, 12);
-  // The doorway is at the original front marker, integrated into the projecting base-level portal.
-  const { x, z } = row.entrance;
-  box(M.wall, x - 2.0, 2.70, z - .90, 1.0, 5.25, 1.75);
-  box(M.wall, x + 2.0, 2.70, z - .90, 1.0, 5.25, 1.75);
-  box(M.wall, x, 5.38, z - 1.55, 3.0, .18, 1.05);
-  entrance(M, row, { floor: 1.55, width: 1.32, height: 2.28, door: M.door });
-  sign(M, 2, x, 4.42, z + .14, 3.50, .62);
-  address(M, x + 1.38, 2.35, z + .12, '09-1');
-  // Visitors' court furniture, planted urns, a discreet wall condenser and rainwater leader.
-  plant(M, -5.85, 5.9, .95);
-  plant(M, 5.85, 5.95, .95);
-  bench(M, 5.05, 5.8, 1.65);
-  addUtilities(M, row, -6.12, -5.85, 2.40);
-  box(M.stone, x, .07, (front + row.d / 2) / 2, 2.35, .14, row.d / 2 - front);
-  box(M.ivory, x, .15, (front + row.d / 2) / 2, 2.12, .035, row.d / 2 - front);
-  for (let i = 0; i < 8; i++) {
-    const sx = -4.05 + i * .54, top = (i + 1) * .18;
-    box(i % 2 ? M.stone : M.ivory, sx, top - .09, front + .10, .56, .18, .19);
-    box(M.gold, sx, top - .012, front + .10, .56, .024, .19);
-  }
-  beam(M.gold, [-4.34, .34, front + .075], [.30, 1.82, front + .075], .045, .045);
-  for (const x of [-6.70, 6.70]) {
-    cylinder(M.teal, x, 1.55, -5.72, .036, 2.8, { seg: 8, res: .5 });
-    for (const y of [.44, 1.40, 2.50]) box(M.gold, x, y, -5.72, .12, .05, .08);
-  }
-}
-
-function pavilion(M, row) {
-  const floorY = 2.95, deckW = row.w * .80, deckD = row.d * .78;
-  const entryZ = row.entrance.z, gapHalf = 1.25, gapRight = .95;
-  // Raised timber floor on a tightly spaced pale stone forest of columns; all sides remain open.
-  box(M.stone, 0, .12, 0, deckW + .25, .24, deckD + .25);
-  for (const [cz, depth] of [[(entryZ + gapHalf + deckD / 2) / 2, deckD / 2 - entryZ - gapHalf],
-    [(-deckD / 2 + entryZ - gapHalf) / 2, entryZ - gapHalf + deckD / 2]]) {
-    if (depth <= 0) continue;
-    box(M.wood, 0, floorY - .10, cz, deckW, .20, depth);
-    box(M.gold, 0, floorY + .015, cz, deckW + .08, .07, depth + .08);
-  }
-  const midDepth = gapHalf * 2;
-  if (deckW / 2 > gapRight) {
-    const sideW = deckW / 2 - gapRight, sideX = gapRight + sideW / 2;
-    box(M.wood, sideX, floorY - .10, entryZ, sideW, .20, midDepth);
-    box(M.gold, sideX, floorY + .015, entryZ, sideW + .08, .07, midDepth + .08);
-  }
-  for (let ix = -2; ix <= 2; ix++) for (let iz = -2; iz <= 2; iz++) {
-    const x = ix * deckW / 4, z = iz * deckD / 4;
-    cylinder(M.ivory, x, 1.46, z, .15, 2.72, { seg: 8, res: .8 });
-    cylinder(M.stone, x, .14, z, .27, .28, { seg: 8, res: 20 });
-    cylinder(M.gold, x, 2.80, z, .23, .16, { seg: 8, res: 20 });
-  }
-  // Dark timber girts and airy painted rail panels maintain the source's open pavilion walls.
-  for (const y of [3.30, 3.80, 4.28]) {
-    box(M.wood, 0, y, deckD / 2 - .08, deckW - .15, .10, .16);
-    box(M.wood, 0, y, -deckD / 2 + .08, deckW - .15, .10, .16);
-    box(M.wood, deckW / 2 - .08, y, 0, .16, .10, deckD - .15);
-    box(M.wood, -deckW / 2 + .08, y, 0, .16, .10, deckD - .15);
-  }
-  for (const x of [-deckW * .38, -deckW * .19, 0, deckW * .19, deckW * .38]) {
-    for (const z of [-deckD / 2 + .10, deckD / 2 - .10]) {
-      if (Math.abs(x) < .9 && Math.abs(z - row.entrance.z) < 1.4) continue;
-      box(M.red, x, 3.88, z, .065, .94, .065);
-      box(M.teal, x, 3.88, z + (z > 0 ? .055 : -.055), .035, .64, .024);
-    }
-  }
-  // Dancheong-painted brackets, short rafters and exposed roof beams around all four eaves.
-  for (let x = -deckW / 2 + .3; x <= deckW / 2 - .3; x += .58) {
-    box(M.red, x, 4.57, deckD / 2 - .08, .19, .45, .11);
-    box(M.teal, x, 4.57, deckD / 2 - .148, .07, .36, .025);
-    box(M.red, x, 4.57, -deckD / 2 + .08, .19, .45, .11);
-    box(M.teal, x, 4.57, -deckD / 2 + .148, .07, .36, .025);
-  }
-  for (const z of [-deckD / 2 + .3, 0, deckD / 2 - .3]) for (const x of [-deckW / 2 + .08, deckW / 2 - .08]) {
-    box(M.red, x, 4.57, z, .11, .45, .19);
-    box(M.teal, x + (x > 0 ? .06 : -.06), 4.57, z, .025, .36, .07);
-  }
-  box(M.wood, 0, 4.88, 0, deckW + .5, .25, deckD + .5);
-  // Four broad roof planes meet the short left-right ridge, with a dark flat tile colour.
-  const xh = row.w / 2, zh = row.d / 2, ridgeHalf = row.w * .23, eave = 5.20, ridgeY = 7.50;
-  const ridgeL = [-ridgeHalf, ridgeY, 0], ridgeR = [ridgeHalf, ridgeY, 0];
-  face(M.roof, [[-xh, eave, zh], [xh, eave, zh], ridgeR, ridgeL]);
-  face(M.roof, [[xh, eave, -zh], [-xh, eave, -zh], ridgeL, ridgeR]);
-  face(M.roof, [[xh, eave, zh], [xh, eave, -zh], ridgeR]);
-  face(M.roof, [[-xh, eave, -zh], [-xh, eave, zh], ridgeL]);
-  // Continuous eave fascia, upturned corner tips, roof-side rafters and ridge cap.
-  for (const z of [-zh, zh]) box(M.roofEdge, 0, eave - .08, z - Math.sign(z) * .08, row.w, .18, .16);
-  for (const x of [-xh, xh]) box(M.roofEdge, x - Math.sign(x) * .08, eave - .08, 0, .16, .18, row.d);
-  for (const x of [-xh + .12, xh - .12]) for (const z of [-zh + .12, zh - .12]) {
-    beam(M.roofEdge, [x, eave, z], [x * .75, ridgeY - .08, z * .18], .095, .08);
-    beam(M.gold, [x, eave + .03, z], [x - Math.sign(x) * .34, eave + .28, z - Math.sign(z) * .34], .055, .05);
-  }
-  box(M.roofEdge, 0, ridgeY - .06, 0, ridgeHalf * 2 + .22, .14, .18);
-  cylinder(M.gold, 0, 7.62, 0, .10, .20, { seg: 8, res: 20 });
-  beam(M.gold, [0, 7.69, 0], [0, row.h, 0], .055, .055);
-  beam(M.gold, [-.24, 7.82, 0], [.24, 7.82, 0], .05, .05);
-  // Low dark lattice doors sit in a single entrance bay; other elevations remain open.
-  const { x, z } = row.entrance;
-  box(M.wood, x, floorY + 1.03, z - .04, 1.50, 1.88, .16);
-  box(M.door, x, floorY + 1.03, z + .05, 1.34, 1.72, .05);
-  for (const dx of [-.36, -.12, .12, .36]) box(M.gold, x + dx, floorY + 1.03, z + .082, .026, 1.58, .022);
-  for (const y of [floorY + .45, floorY + .82, floorY + 1.20, floorY + 1.58]) box(M.gold, x, y, z + .082, 1.28, .025, .022);
-  box(M.stone, x, floorY + .04, z + .30, 1.86, .10, .45);
-  // The original broad stair enters from the left approach; the deck is open along this stair bay.
-  const steps = 10, rise = (floorY - .18) / steps, tread = .64, startX = -6.4;
-  for (let i = 0; i < steps; i++) {
-    const top = .18 + (i + 1) * rise, cx = startX + (i + .5) * tread;
-    box(i % 2 ? M.stone : M.ivory, cx, top - rise / 2, z, tread + .04, rise, 2.30);
-    box(M.gold, cx, top - .018, z, tread + .04, .035, 2.34);
-  }
-  box(M.wood, .40, floorY - .025, z, 1.75, .10, 2.52);
-  for (const side of [-1, 1]) {
-    const railZ = z + side * 1.31;
-    for (let i = 0; i <= steps; i++) {
-      const rx = startX + i * tread, y = .20 + i * rise;
-      cylinder(M.ivory, rx, y + .38, railZ, .045, .76, { seg: 8, res: 30 });
-      if (i < steps) beam(M.gold, [rx, y + .70, railZ], [rx + tread, y + .70 + rise, railZ], .055, .055);
-    }
-  }
-  sign(M, 3, x, 5.15, z + .18, 3.05, .55);
-  address(M, x - 1.6, 4.18, z + .17, '08-2');
-  // Small palace garden furnishings at ground level; clear space remains at the stair foot.
-  plant(M, -row.w / 2 + 1.0, row.d / 2 - .85, .95);
-  plant(M, row.w / 2 - 1.0, row.d / 2 - .85, .95);
-  bench(M, -row.w / 2 + 2.1, row.d / 2 - 1.5, 1.65);
-  box(M.teal, row.w / 2 - 1.0, .42, row.d / 2 - 1.05, .42, .82, .40);
-  box(M.wood, row.w / 2 - 1.0, .86, row.d / 2 - 1.05, .44, .08, .42);
-}
-
 function verifyBounds(row) {
   const parts = allParts().filter((p) => !p.decal);
   const min = [0, 1, 2].map((k) => Math.min(...parts.map((p) => p.box.min[k])));
@@ -568,11 +369,27 @@ export default async function make(row) {
   add('pot', 'Terracotta planters', [163, 83, 55]);
   add('leaf', 'Sage garden foliage', [83, 139, 71]);
   add('sign', 'Korean heritage signboard atlas', [255, 255, 255], 0);
+  const original = (key, name, color) => {
+    M[key] = materials.length;
+    materials.push({ name, color: [...color, 1] });
+  };
+  original('ground', 'Original pale taupe ground plate', [.578, .521, .413]);
+  original('terracotta', 'Original terracotta plinth', [.509, .287, .202]);
+  original('rampart', 'Grey-taupe rampart stone', [.413, .371, .292]);
+  original('limestone', 'Clear cream abbey limestone', [.94, .86, .68]);
+  original('paleStone', 'White warm palace stone', [.947, .871, .708]);
+  original('heritageSlate', 'Original blue slate roof', [.122, .178, .202]);
+  original('slateRibs', 'Original slate ridge and hip caps', [.220, .305, .328]);
+  original('palaceRed', 'Vermilion palace columns', [.474, .171, .117]);
+  original('palaceOchre', 'Ochre palace beams and floor', [.617, .402, .165]);
+  original('dancheong', 'Jade dancheong brackets', [.262, .418, .319]);
+  original('abbeyGlass', 'Clean green abbey window panes', [.138, .262, .227]);
+  const details = { face, beam, sign, entrance, address, plant, bench };
 
   if (row.short === 'landmark-her-06-v1') cathedral(M, row);
   else if (row.short === 'landmark-her-07-v1') castle(M, row);
-  else if (row.short === 'landmark-her-08-v1') abbey(M, row);
-  else if (row.short === 'landmark-her-09-v1') pavilion(M, row);
+  else if (row.short === 'landmark-her-08-v1') abbey(M, row, details);
+  else if (row.short === 'landmark-her-09-v1') pavilion(M, row, details);
   else throw new Error(`Unknown BLD394 landmark: ${row.short}`);
   verifyBounds(row);
   return { materials, textures: [await signArt()], bake: { strength: .15 } };
