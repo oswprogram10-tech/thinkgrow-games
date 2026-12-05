@@ -1,6 +1,8 @@
 import { readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
 const run = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/bld278';
@@ -32,6 +34,43 @@ function values(json, data, index) {
   return result;
 }
 const mode = process.argv[2] ?? 'verify';
+if (mode === 'compare') {
+  const cmp = join(run, 'cmp.png');
+  const items = rows.flatMap(row => [
+    `${row.name} 원본@11.8@2.29=${join(original, row.short + '.glb')}`,
+    `${row.name} 개선@11.8@2.29=${join(refined, basename(row.path))}`,
+  ]);
+  const render = spawnSync(process.execPath, ['ev.cjs', cmp, ...items], {
+    cwd: join(original, '..'), stdio: 'inherit',
+    env: { ...process.env, VIEWS: '[["앞",0.55],["뒤",3.84159265]]' },
+  });
+  if (render.status !== 0) throw Error('Comparison render failed');
+  const source = readFileSync(cmp);
+  const { data, info } = await sharp(source).raw().toBuffer({ resolveWithObject: true });
+  // Discover the browser's actual cell height from the black caption lines.
+  const captionBands = [];
+  for (let y = 360; y < info.height; y++) {
+    let black = 0;
+    for (let x = 0; x < 480; x++) {
+      const i = (y * info.width + x) * info.channels;
+      if (data[i] < 25 && data[i + 1] < 25 && data[i + 2] < 25) black++;
+    }
+    if (black < 4) continue;
+    if (!captionBands.length || y - captionBands.at(-1).end > 10) captionBands.push({ start: y, end: y });
+    else captionBands.at(-1).end = y;
+  }
+  if (captionBands.length !== 8) throw Error('Unexpected comparison caption layout: ' + JSON.stringify(captionBands));
+  const cellH = captionBands[1].start - captionBands[0].start;
+  if (cellH < 370 || cellH > 385) throw Error('Unexpected comparison cell height');
+  const composites = [];
+  for (let model = 0; model < 4; model++) for (let view = 0; view < 2; view++) for (let version = 0; version < 2; version++) {
+    const input = await sharp(source).extract({ left: view * 480, top: (model * 2 + version) * cellH, width: 480, height: cellH }).png().toBuffer();
+    composites.push({ input, left: version * 480, top: (model * 2 + view) * cellH });
+  }
+  await sharp({ create: { width: 960, height: cellH * 8, channels: 3, background: '#e6e5d9' } }).composite(composites).png().toFile(cmp);
+  console.log(JSON.stringify({ comparison: cmp, width: 960, height: cellH * 8, models: 4, views: ['front', 'back'], original: 'left', refined: 'right' }));
+  process.exit(0);
+}
 if (mode === 'pixels') {
   const image = sharp(join(run, 'cmp.png'));
   const samples = [
@@ -52,6 +91,7 @@ if (mode === 'pixels') {
   }
   process.exit(0);
 }
+let sharedImageHashes;
 for (const row of rows) {
   const file = mode === 'originals' || mode === 'details' ? join(original, row.short + '.glb') : join(refined, basename(row.path));
   const { json, data } = glb(file);
@@ -77,13 +117,28 @@ for (const row of rows) {
   } else {
     const positions = json.meshes.flatMap(m => m.primitives.map(p => json.accessors[p.attributes.POSITION]));
     const points = positions.reduce((sum, a) => sum + a.count, 0);
-    const min = [0, 1, 2].map(k => Math.min(...positions.map(a => a.min[k])));
-    const max = [0, 1, 2].map(k => Math.max(...positions.map(a => a.max[k])));
+    const vertices = json.meshes.flatMap(m => m.primitives.flatMap(p => values(json, data, p.attributes.POSITION)));
+    if (vertices.some(v => v.some(n => !Number.isFinite(n)))) throw Error('Non-finite positions');
+    const min = [0, 1, 2].map(k => Math.min(...vertices.map(v => v[k])));
+    const max = [0, 1, 2].map(k => Math.max(...vertices.map(v => v[k])));
     const size = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
     const target = [row.w, row.d, row.h];
     const kb = statSync(file).size / 1024;
     if (points > 10000 || kb > 450 || (json.textures?.length ?? 0) > 6) throw Error('Budget exceeded: ' + row.short);
     if (size.some((v, i) => Math.abs(v - target[i]) > 0.00001) || Math.abs(min[1]) > 0.00001 || Math.abs(min[0] + max[0]) > 0.00001 || Math.abs(min[2] + max[2]) > 0.00001) throw Error('Exact bounds failed: ' + row.short + ' ' + JSON.stringify({ size, min, max }));
-    console.log(JSON.stringify({ short: row.short, KB: +kb.toFixed(1), points, textures: json.textures?.length ?? 0, size, floor: min[1], center: [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2], entrance: row.entrance }));
+    const doorVertices = json.meshes.flatMap(m => m.primitives.filter(p => json.materials[p.material].name === 'door').flatMap(p => values(json, data, p.attributes.POSITION)));
+    const entranceVerified = [-.39, .39].every(dx => doorVertices.some(p => Math.abs(p[0] - row.entrance.x - dx) < 1e-5 && Math.abs(p[1] - .18) < 1e-5 && Math.abs(p[2] - row.entrance.z) < 1e-5));
+    if (!entranceVerified) throw Error('Entrance leaf is not at catalog marker');
+    const imageHashes = [], textureSizes = [];
+    for (let i = 0; i < json.images.length; i++) {
+      const view = json.bufferViews[json.images[i].bufferView], start = 28 + data.readUInt32LE(12) + (view.byteOffset ?? 0);
+      const bytes = data.subarray(start, start + view.byteLength), metadata = await sharp(bytes).metadata();
+      if (metadata.width > (i === 0 ? 512 : 256) || metadata.height > 256) throw Error('Texture too large');
+      textureSizes.push([metadata.width, metadata.height]);
+      imageHashes.push(createHash('sha256').update(bytes).digest('hex'));
+    }
+    sharedImageHashes ??= imageHashes;
+    if (JSON.stringify(sharedImageHashes) !== JSON.stringify(imageHashes)) throw Error('Bundle textures are not shared');
+    console.log(JSON.stringify({ short: row.short, KB: +kb.toFixed(1), points, textures: json.textures?.length ?? 0, textureSizes, size, floor: min[1], center: [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2], entranceVerified }));
   }
 }
