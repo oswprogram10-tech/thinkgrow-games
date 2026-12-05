@@ -1,5 +1,5 @@
-import { allParts, box, roundedBox, cylinder, decal, prism, transform } from '../../kit.mjs';
-import { PALETTE as P, WOODS } from '../../style.mjs';
+import { allParts, box, roundedBox, cylinder, decal, prism } from '../../kit.mjs';
+import { PALETTE as P } from '../../style.mjs';
 import { bundleTextures } from './_bundle-bld265-art.mjs';
 
 const rgba = (c, k = 1) => [...c.map(v => v / 255 * k), 1];
@@ -39,7 +39,7 @@ function hipRoof(M, row, g) {
   const rl = [-r, row.h, 0], rr = [r, row.h, 0];
   face(M.roof, [fl, fr, rr, rl]); face(M.roof, [br, bl, rl, rr]); face(M.roof, [bl, fl, rl]); face(M.roof, [fr, br, rr]);
   for (const s of [-1, 1]) {
-    box(M.roofEdge, 0, e, s * z, row.w - 0.1, 0.12, 0.1);
+    box(M.roofEdge, 0, e, s * (z - 0.05), row.w - 0.1, 0.12, 0.1);
     box(M.roofEdge, s * x, e, 0, 0.1, 0.12, g.roofDepth);
   }
 }
@@ -48,18 +48,17 @@ function window(M, g, x, y, z, w, h, facing = '+z', display = false) {
   const side = facing === '+x' || facing === '-x', sign = facing === '+x' || facing === '+z' ? 1 : -1;
   const b = (mat, xx, yy, zz, ww, hh, dd) => side ? box(mat, xx, yy, zz, dd, hh, ww) : box(mat, xx, yy, zz, ww, hh, dd);
   const wall = side ? g.right : facing === '+z' ? g.front : g.back;
-  const out = sign * (side ? wall : wall);
   const local = (mat, u, yy, depth, ww, hh, dd) => {
     if (side) return b(mat, g.right + sign * depth, yy, z - u * sign, ww, hh, dd);
     return b(mat, x + u, yy, wall + sign * depth, ww, hh, dd);
   };
   local(M.dark, 0, y, 0.014, w + 0.1, h + 0.1, 0.035);
   if (side) {
-    panel(M.glass, g.right + sign * 0.044, y, z, w, h, facing);
-    if (display) panel(M.display, g.right + sign * 0.052, y, z, w - 0.08, h - 0.08, facing, [0, 0, .5, 1], 1, 1);
+    if (display) panel(M.display, g.right + sign * 0.044, y, z, w, h, facing, [0, 0, 1, .5], 1, 1);
+    else panel(M.glass, g.right + sign * 0.044, y, z, w, h, facing);
   } else {
-    panel(M.glass, x, y, wall + sign * 0.044, w, h, facing);
-    if (display) panel(M.display, x, y, wall + sign * 0.052, w - 0.08, h - 0.08, facing, [0, 0, .5, 1], 1, 1);
+    if (display) panel(M.display, x, y, wall + sign * 0.044, w, h, facing, [0, 0, 1, .5], 1, 1);
+    else panel(M.glass, x, y, wall + sign * 0.044, w, h, facing);
   }
   for (const s of [-1, 1]) {
     local(M.trim, s * (w / 2 + 0.0325), y, 0.08, 0.065, h + 0.13, 0.075);
@@ -76,7 +75,7 @@ function window(M, g, x, y, z, w, h, facing = '+z', display = false) {
 function entry(M, g, row) {
   const edge = Math.min(row.entrance.z, row.d / 2), x = row.entrance.x, front = g.front, reveal = edge - front;
   for (const s of [-1, 1]) box(M.wall, x + s * 0.415, 0.98, front + reveal / 2, 0.07, 1.64, reveal);
-  box(M.trim, x, 1.79, front + reveal / 2, 0.9, 0.08, reveal + 0.02);
+  box(M.trim, x, 1.79, front + reveal / 2, 0.9, 0.08, reveal);
   box(M.door, x, 0.88, edge - 0.03, 0.76, 1.4, 0.06);
   panel(M.glass, x, 1.23, edge - 0.061, 0.42, 0.43, '+z');
   box(M.trim, x, 1.23, edge - 0.09, 0.035, 0.45, 0.02);

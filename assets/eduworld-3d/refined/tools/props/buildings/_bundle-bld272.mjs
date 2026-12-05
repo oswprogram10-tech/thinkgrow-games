@@ -257,8 +257,8 @@ function pavementCabinet(M, f, electronics) {
     box(M.cream, x + .33, .905, z, .2, .23, .22);
     cylinder(M.dark, x + .33, .905, z + .118, .067, .018, { axis: 'z', seg: 10, res: 8 });
     // The service tray is fixed to the cabinet, rather than hovering by the shop.
-    box(M.steel, x, .29, z + .272, .69, .035, .11);
-    for (const s of [-1, 1]) box(M.steel, x + s * .337, .34, z + .272, .016, .1, .11);
+    box(M.steel, x, .29, z + .265, .69, .035, .09);
+    for (const s of [-1, 1]) box(M.steel, x + s * .337, .34, z + .265, .016, .1, .09);
     label(M.labels, [128, 224, 128, 32], x, .195, z + .24, .56, .075);
   } else {
     for (let i = 0; i < 3; i++) {
@@ -332,7 +332,7 @@ export default async function make(row) {
   const electronics = row.short.includes('-07-'), B = row.h > 4, f = form(row, B);
   const materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
-  add('wall', B ? [.887, .807, .659, 1] : [.8632, .7758, .6038, 1]);
+  add('wall', B ? [.96, .885, .7, 1] : [.94, .86, .68, 1]);
   add('trim', [.9473, .8714, .7084, 1]); add('stone', [.5776, .521, .4125, 1]);
   add('brick', [1, 1, 1, 1], { texture: 3 });
   add('slate', [.1221, .1779, .2016, 1]); add('roof', [.1221, .1779, .2016, 1], { texture: 2 });

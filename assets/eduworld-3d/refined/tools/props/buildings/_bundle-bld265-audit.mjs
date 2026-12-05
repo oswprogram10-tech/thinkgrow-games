@@ -60,6 +60,11 @@ for (const line of readFileSync(join(RUN, 'list.tsv'), 'utf8').trim().split('\n'
     const expected = [+w, +d, +h];
     console.log(`${dimensions.map(v => v.toFixed(4)).join(' x ')} (catalog ${w} x ${d} x ${h}), floor at ${min[1].toFixed(4)}`);
     console.log('BOUNDS', JSON.stringify({ min, max, centerXZ: [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2] }));
+    for (const p of primitives) {
+      const a = gltf.accessors[p.attributes.POSITION];
+      const axisLimits = [expected[0], expected[2], expected[1]];
+      if (a.min.some((v, k) => v < -axisLimits[k] / 2 - .001) || a.max.some((v, k) => v > axisLimits[k] / 2 + .001)) console.log('OVERRUN', gltf.materials[p.material].name, JSON.stringify({ min: a.min, max: a.max }));
+    }
     const textures = (gltf.images || []).map(image => {
       const view = gltf.bufferViews[image.bufferView], offset = binStart + (view.byteOffset || 0);
       return image.mimeType === 'image/png' ? [data.readUInt32BE(offset + 16), data.readUInt32BE(offset + 20)] : image.mimeType;
