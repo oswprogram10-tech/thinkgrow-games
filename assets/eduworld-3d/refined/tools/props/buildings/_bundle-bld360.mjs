@@ -178,14 +178,11 @@ function canopy(M, f) {
   box(M.canopy, 0, y, cz, width, .14, depth);
   // A simple striped valance keeps the original solid green canopy easy to read.
   const fasciaZ = f.edge - .055;
-  box(M.canopy, 0, y - .14, fasciaZ, width, .22, .085);
+  box(M.canopy, 0, y - .14, fasciaZ, width, .32, .085);
   const boardY = y - .14, boardZ = f.edge - .03;
-  box(M.nameboard, 0, boardY, boardZ, Math.min(2.75, width - .3), .205, .06);
-  atlas(M.sign, 0, boardY, f.edge + .002, Math.min(2.67, width - .38), .17, '+z', [f.B ? 256 : 0, f.kind * 128, 256, 128], 512, 256);
-  for (let i = 0; i < Math.floor(width / .48); i += 2) {
-    const x = -width / 2 + (i + .5) * width / Math.floor(width / .48);
-    box(M.trim, x, y - .14, fasciaZ + .047, .08, .18, .012);
-  }
+  box(M.nameboard, 0, boardY, boardZ, Math.min(2.75, width - .3), .30, .06);
+  atlas(M.sign, 0, boardY, f.edge + .002, Math.min(2.67, width - .38), .27, '+z', [f.B ? 256 : 0, f.kind * 128, 256, 128], 512, 256);
+  for (const x of [-1.66, -1.50, 1.50, 1.66]) box(M.trim, x, y - .14, fasciaZ + .047, .055, .27, .012);
   for (const s of [-1, 1]) {
     const bx = s * (width * .39);
     box(M.metal, bx, 2.48, f.front + .12, .045, .06, .24);
