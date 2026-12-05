@@ -1,180 +1,261 @@
-import { box, cylinder, decal, transform, allParts } from '../../kit.mjs';
-import { drawing } from '../../style.mjs';
+import { box, roundedBox, cylinder, decal, transform, allParts } from '../../kit.mjs';
+import { PALETTE as P, WOODS } from '../../style.mjs';
+import { bundleArt } from './_bundle-bld407-art.mjs';
 
-export const C = {
-  trim: [.95, .87, .68, 1], cream: [.91, .82, .62, 1], stone: [.69, .59, .41, 1],
-  slate: [.17, .24, .27, 1], glass: [.36, .64, .66, 1], glassDeep: [.16, .30, .31, 1],
-  door: [.040, .16, .145, 1], doorInset: [.065, .23, .205, 1], brass: [.68, .45, .16, 1],
-  wood: [.58, .37, .19, 1], woodLight: [.75, .55, .30, 1], dark: [.22, .20, .16, 1],
-  pipe: [.36, .42, .37, 1], ac: [.80, .79, .67, 1], pot: [.68, .30, .18, 1],
-  leaf: [.28, .43, .20, 1], leafLight: [.43, .57, .25, 1], flower: [.88, .54, .30, 1],
-};
+const rgba = (c, k = 1) => [...c.map(v => v / 255 * k), 1];
+const soft = { seg: 1, res: 10 };
 
-export function rgba(c) { return [...c]; }
-
-export async function labelTexture(title) {
-  const safe = title.replace(/[&<>]/g, '');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128">
-    <rect x="2" y="2" width="252" height="80" rx="7" fill="#365b4c" stroke="#e8d8ac" stroke-width="6"/>
-    <text x="128" y="54" font-family="WenQuanYi Zen Hei" font-size="38" font-weight="bold" text-anchor="middle" fill="#fff0c8">${safe}</text>
-    <rect x="3" y="88" width="250" height="37" rx="4" fill="#73543b" stroke="#e8d8ac" stroke-width="4"/>
-    <text x="128" y="116" font-family="WenQuanYi Zen Hei" font-size="26" text-anchor="middle" fill="#fff0c8">12-3</text>
-  </svg>`;
-  return drawing(svg, 256, 128);
+export async function palette(kind) {
+  const materials = [], M = {};
+  const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
+  add('wall', kind === 1 ? [.75, .615, .40, 1] : [.76, .605, .37, 1]);
+  add('portal', [.94, .86, .68, 1]);
+  add('trim', [.9473, .8714, .7084, 1]);
+  add('parapet', [.94, .855, .66, 1]);
+  add('stone', [.58, .521, .4125, 1]);
+  add('sandRoof', [.76, .605, .37, 1]);
+  add('slate', [.12214, .17789, .20156, 1]);
+  add('door', [.075, .205, .165, 1]);
+  add('doorPanel', [.105, .25, .195, 1]);
+  add('glass', [.346704, .62396, .55834, 1]);
+  add('deepGlass', [.15, .13, .10, 1]);
+  add('reveal', [.27, .205, .125, 1]);
+  add('clayFrame', [.5776, .31855, .18448, 1]);
+  add('wood', [.6172, .402, .1651, 1]);
+  add('post', [.31399, .13563, .06301, 1]);
+  add('bench', rgba(WOODS.oak.base, .62));
+  add('brass', [.65837, .43966, .14703, 1]);
+  add('metal', rgba(P.charcoal, .44));
+  add('pipe', rgba(P.teal, .42));
+  add('ac', rgba(P.cream, .76));
+  add('steel', rgba(P.steel, .45));
+  add('pot', rgba(P.clay, .65));
+  add('soil', rgba(WOODS.walnut.base, .25));
+  add('leaf', [.13, .31, .075, 1]);
+  add('leafLight', [.23, .43, .11, 1]);
+  add('flower', rgba(kind % 2 ? P.peach : P.butter, .9));
+  add('curtain', rgba(P.cream, .90));
+  add('lamp', rgba(P.butter));
+  add('labels', [1, 1, 1, 1], { texture: 0 });
+  return { materials, M, textures: [await bundleArt()] };
 }
 
-export function atlas(material, x, y, z, w, h, facing = '+z', rect = [0, 0, 256, 80]) {
-  const p = decal(material, x, y, z, w, h, facing), [u, v, rw, rh] = rect;
-  p.uvs = p.uvs.map((n, i) => i % 2 ? (v + (1 - n) * rh) / 128 : (u + n * rw) / 256);
+export function local(x, y, z, facing, make) {
+  const start = allParts().length;
+  make();
+  const rotY = { '+z': 0, '-z': 180, '+x': 90, '-x': -90 }[facing];
+  for (const p of allParts().slice(start)) transform(p, { rotY, move: [x, y, z] });
+}
+
+export function atlas(M, x, y, z, w, h, facing, rect) {
+  const p = decal(M.labels, x, y, z, w, h, facing), [u, v, rw, rh] = rect;
+  p.uvs = p.uvs.map((n, i) => i % 2 ? (v + n * rh) / 256 : (u + n * rw) / 256);
   return p;
 }
 
-const angle = { '+z': 0, '-z': 180, '+x': 90, '-x': -90 };
-function local(x, y, z, facing, make) {
-  const start = allParts().length;
-  make();
-  for (const p of allParts().slice(start)) transform(p, { rotY: angle[facing], move: [x, y, z] });
-}
-
-export function windowFrame(M, x, y, z, w, h, facing = '+z', { sill = true, mullion = true } = {}) {
+export function sign(M, kind, x, y, z, w, h, facing = '+z') {
   local(x, y, z, facing, () => {
-    box(M.recess ?? M.dark, 0, 0, .012, w + .11, h + .11, .04);
-    box(M.glass, 0, 0, .041, w - .13, h - .13, .016);
-    for (const s of [-1, 1]) {
-      box(M.trim, s * (w / 2 - .032), 0, .067, .064, h + .105, .075);
-      box(M.trim, 0, s * (h / 2 - .032), .067, w - .13, .064, .075);
-      box(M.wood, s * (w / 2 - .12), 0, .092, .035, h - .14, .025);
-    }
-    if (mullion) {
-      box(M.trim, 0, 0, .105, .035, h - .13, .025);
-      box(M.trim, 0, -.04, .105, w - .13, .035, .025);
-    }
-    if (sill) box(M.cream ?? M.trim, 0, -h / 2 - .055, .073, w + .22, .09, .19);
-    // A short inner curtain and a warm sill pot remain visible behind the flat pane.
-    box(M.curtain ?? M.trim, -w * .34, 0, .030, .07, h - .19, .018);
-    box(M.curtain ?? M.trim, w * .34, 0, .030, .07, h - .19, .018);
+    roundedBox(M.door, 0, 0, .028, w, h, .056, .012, soft);
+    atlas(M, 0, 0, .061, w - .045, h - .035, '+z', [0, kind * 40, 256, 40]);
+    for (const sx of [-1, 1]) cylinder(M.brass, sx * (w / 2 - .035), 0, .065, .009, .008, { axis: 'z', seg: 6, res: 10 });
   });
 }
 
-export function doorFrame(M, x, z, { facing = '+z', width = .88, height = 1.9, bottom = .12 } = {}) {
-  local(x, bottom + height / 2, z, facing, () => {
-    box(M.dark, 0, 0, -.015, width + .14, height + .10, .065);
-    box(M.door, 0, -.015, -.037, width, height, .09);
-    for (const s of [-1, 1]) {
-      box(M.trim, s * (width / 2 + .045), 0, .018, .09, height + .16, .105);
-      box(M.doorInset ?? M.door, s * width * .27, -.015, .018, width * .32, height * .72, .018);
-      box(M.brass, s * (width / 2 - .035), 0, .071, .018, height - .06, .018);
-    }
-    box(M.trim, 0, height / 2 + .047, .018, width + .18, .09, .105);
-    box(M.brass, width * .31, -.05, .08, .035, .16, .035);
-    box(M.brass, width * .31, -.18, .075, .045, .035, .045);
-    // A slim glazed transom sits above the dark leaf, with a frame offset toward the street.
-    box(M.glass, 0, height * .39, .044, width * .62, .16, .014);
-    box(M.trim, 0, height * .39, .078, width * .68, .045, .07);
-    box(M.trim, 0, height * .39 + .065, .078, width * .68, .035, .07);
-  });
-}
-
-export function entryDetails(M, row, { width = 1.0, maxZ = row.d / 2, labelMat = M.labels, labelY = 2.08 } = {}) {
-  const { x, z } = row.entrance;
-  doorFrame(M, x, z, { width: .88, height: 1.9, bottom: .12 });
-  const toward = Math.max(0, maxZ - z);
-  const stepDepth = Math.max(.08, Math.min(.34, toward));
-  box(M.stone, x, .075, z + stepDepth / 2, width, .15, stepDepth);
-  box(M.trim, x, .16, z + stepDepth / 2, width - .08, .035, stepDepth - .025);
-  box(M.dark, x, .181, z + stepDepth / 2, width - .28, .012, Math.max(.04, stepDepth - .09));
-  // Wall lantern and a slim address plaque sit beside the entrance rather than over the glazing.
-  const lx = x + .66;
-  box(M.dark, lx, 1.72, z - .035, .17, .22, .10);
-  box(M.lamp ?? M.brass, lx, 1.72, z + .025, .105, .14, .04);
-  box(M.signEdge ?? M.wood, x - .65, 1.63, z - .01, .25, .36, .075);
-  atlas(labelMat, x - .65, 1.63, z + .031, .20, .12, '+z', [0, 86, 256, 42]);
-  if (labelY > 0) {
-    box(M.signEdge ?? M.wood, x, labelY, z - .035, 1.24, .40, .10);
-    atlas(labelMat, x, labelY, z + .019, 1.14, .32, '+z');
-  }
-}
-
-export function plant(M, x, z, scale = 1) {
-  cylinder(M.pot, x, .13 * scale, z, .14 * scale, .26 * scale, { seg: 8, res: .2 });
-  cylinder(M.trim, x, .264 * scale, z, .15 * scale, .035 * scale, { seg: 8, res: .2 });
-  cylinder(M.dark, x, .286 * scale, z, .12 * scale, .012, { seg: 8, res: .2 });
-  box(M.wood, x, .40 * scale, z, .03, .26 * scale, .03);
-  for (let i = 0; i < 4; i++) {
-    const a = i * Math.PI / 2 + .3;
-    box(i % 2 ? M.leaf : M.leafLight, x + Math.cos(a) * .08 * scale, .49 * scale, z + Math.sin(a) * .06 * scale, .15 * scale, .20 * scale, .105 * scale);
-    if (i < 2 && M.flower !== undefined) cylinder(M.flower, x + Math.cos(a) * .08 * scale, .60 * scale, z + Math.sin(a) * .06 * scale, .04 * scale, .035, { seg: 8, res: .2 });
-  }
-}
-
-export function drainpipe(M, x, z, height, facing = '+z') {
-  const axis = facing === '+x' || facing === '-x' ? 'z' : 'y';
-  if (axis === 'y') {
-    cylinder(M.pipe, x, height / 2, z, .035, height, { seg: 8, res: .25 });
-    for (const y of [.38, height * .53, height - .18]) box(M.trim, x, y, z, .11, .035, .075);
-    cylinder(M.pipe, x, .07, z + .06, .035, .12, { axis: 'z', seg: 8, res: .2 });
-  }
-}
-
-export function acUnit(M, x, y, z, facing = '-x') {
+export function numberPlate(M, kind, x, y, z, facing = '+z') {
   local(x, y, z, facing, () => {
-    box(M.trim, -.24, -.27, -.015, .10, .05, .22);
-    box(M.trim, .24, -.27, -.015, .10, .05, .22);
-    box(M.ac, 0, 0, .11, .64, .42, .24);
-    box(M.dark, 0, 0, .238, .48, .29, .025);
-    for (let i = -3; i <= 3; i++) box(M.pipe, i * .055, 0, .258, .018, .23, .012);
-    box(M.trim, 0, -.205, .14, .53, .035, .30);
+    box(M.door, 0, 0, .014, .24, .12, .028);
+    atlas(M, 0, 0, .032, .218, .095, '+z', [kind * 64, 160, 64, 32]);
   });
 }
 
-export function bench(M, x, z, width = 1.05) {
+export function lamp(M, x, y, z, facing = '+z') {
+  local(x, y, z, facing, () => {
+    box(M.metal, 0, 0, .022, .12, .18, .044);
+    box(M.brass, 0, 0, .056, .095, .145, .05);
+    box(M.lamp, 0, 0, .085, .061, .105, .015);
+    box(M.metal, 0, .086, .054, .145, .025, .11);
+  });
+}
+
+// Pane, 65 mm perimeter rails and 35 mm glazing bars retain the measured originals' sizes.
+// Curtains and a sill ornament sit behind the glazing bars, without a texture or streak on the jade pane.
+export function window(M, x, y, z, w, h, facing = '+z', ornament = false) {
+  local(x, y, z, facing, () => {
+    const pw = w - .13, ph = h - .13;
+    box(M.reveal, 0, 0, .027, w - .045, h - .045, .052);
+    box(M.glass, 0, 0, .070, pw, ph, .018);
+    for (const s of [-1, 1]) {
+      box(M.trim, s * (w / 2 - .0325), 0, .043, .065, h, .075);
+      box(M.trim, 0, s * (h / 2 - .0325), .043, w - .13, .065, .075);
+      box(M.curtain, s * (pw / 2 - .018), .01, .083, .035, ph - .04, .006);
+    }
+    box(M.trim, 0, 0, .096, .035, ph, .024);
+    box(M.trim, 0, -.0475, .096, pw, .035, .024);
+    box(M.trim, 0, -h / 2 - .005, .090, w + .09, .07, .19);
+    if (ornament && pw > .27) {
+      box(M.pot, pw * .24, -ph / 2 + .055, .087, .085, .10, .013);
+      ellipsoid(M.leaf, pw * .24, -ph / 2 + .145, .087, .062, .065, .008, 6);
+      box(M.bench, -pw * .22, -ph / 2 + .025, .087, .085, .04, .012);
+    }
+  });
+}
+
+export function deepWindow(M, x, y, z, facing = '+z') {
+  local(x, y, z, facing, () => {
+    // A real 8 cm reveal around the original 20 x 38 cm dark aperture.
+    box(M.deepGlass, 0, -.005, .030, .20, .38, .018);
+    for (const s of [-1, 1]) {
+      box(M.clayFrame, s * .1275, 0, .058, .055, .49, .11);
+      box(M.clayFrame, 0, s * .2175, .058, .20, .055, .11);
+    }
+    box(M.wood, 0, -.005, .047, .016, .36, .012);
+    box(M.stone, 0, -.253, .076, .345, .025, .13);
+  });
+}
+
+export function door(M, x, z, { facade = z - .14, w = .72, h = 1.4, bottom = .18, facing = '+z', stepShift = 0 } = {}) {
+  const depth = z - facade, yc = bottom + h / 2;
+  local(x, 0, z, facing, () => {
+    for (const s of [-1, 1]) {
+      box(M.door, s * (w / 2 + .035), yc, -depth / 2, .07, h + .09, depth + .035);
+      box(M.trim, s * (w / 2 + .04), yc + .03, -depth + .055, .08, h + .12, .08);
+    }
+    box(M.trim, 0, bottom + h + .08, -depth + .055, w + .16, .08, .08);
+    box(M.door, 0, yc, -.030, w, h, .06);
+    for (const s of [-1, 1]) box(M.doorPanel, s * w * .24, yc, .007, w * .38, h - .18, .014);
+    for (const s of [-1, 0, 1]) box(M.wood, s * w * .30, yc, .020, .018, h - .20, .012);
+    box(M.brass, w * .30, yc, .047, .026, .16, .028);
+    for (const yy of [yc - .055, yc + .055]) box(M.brass, w * .30, yy, .031, .026, .021, .043);
+    box(M.stone, 0, .04, .04 + stepShift, .90, .08, .28);
+    box(M.stone, 0, .10, .16 + stepShift, .90, .08, .28);
+    box(M.trim, 0, bottom - .01, .015, w + .06, .02, .11);
+  });
+}
+
+export function flatRoof(M, x, eave, z, w, d, pale = false) {
+  box(pale ? M.sandRoof : M.slate, x, eave + .065, z, w, .13, d);
   for (const s of [-1, 1]) {
-    box(M.dark, x + s * width * .34, .19, z, .06, .38, .25);
-    box(M.dark, x + s * width * .34, .48, z - .09, .04, .40, .04);
+    box(M.parapet, x + s * w / 2, eave + .14, z, .10, .28, d - .10);
+    box(M.parapet, x, eave + .14, z + s * d / 2, w + .10, .28, .10);
   }
-  for (let i = 0; i < 3; i++) box(M.wood, x, .34, z - .085 + i * .085, width, .045, .065);
-  for (let i = 0; i < 2; i++) box(M.woodLight, x, .52 + i * .10, z - .09, width, .065, .035);
 }
 
-export function dome(material, cx, y0, cz, radius, height, segments = 32, rings = 8) {
-  const positions = [], normals = [], uvs = [], indices = [];
-  for (let r = 0; r <= rings; r++) {
-    const theta = (r / rings) * Math.PI / 2, rr = radius * Math.cos(theta), yy = y0 + height * Math.sin(theta);
-    for (let s = 0; s <= segments; s++) {
-      const a = (s / segments) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
-      positions.push(cx + rr * ca, yy, cz + rr * sa);
-      const n = [Math.cos(theta) * ca, (radius / height) * Math.sin(theta), Math.cos(theta) * sa], l = Math.hypot(...n);
-      normals.push(...n.map(v => v / l)); uvs.push(s / segments, r / rings);
+export function ellipsoid(material, x, y, z, rx, ry, rz, seg = 8) {
+  const P = [x, y - ry, z], N = [0, -1, 0], U = [.5, 0], I = [];
+  for (let ring = 1; ring < 4; ring++) {
+    const a = -Math.PI / 2 + ring * Math.PI / 4;
+    for (let j = 0; j <= seg; j++) {
+      const b = j / seg * Math.PI * 2, n = [Math.cos(a) * Math.cos(b), Math.sin(a), Math.cos(a) * Math.sin(b)];
+      P.push(x + n[0] * rx, y + n[1] * ry, z + n[2] * rz);
+      const nn = [n[0] / rx, n[1] / ry, n[2] / rz], l = Math.hypot(...nn);
+      N.push(...nn.map(v => v / l)); U.push(j / seg, ring / 4);
     }
   }
-  const stride = segments + 1;
-  for (let r = 0; r < rings; r++) for (let s = 0; s < segments; s++) {
-    const k = r * stride + s;
-    indices.push(k, k + stride, k + 1, k + 1, k + stride, k + stride + 1);
+  const top = P.length / 3; P.push(x, y + ry, z); N.push(0, 1, 0); U.push(.5, 1);
+  for (let j = 0; j < seg; j++) {
+    I.push(0, j + 1, j + 2);
+    for (let r = 0; r < 2; r++) { const k = 1 + r * (seg + 1) + j; I.push(k, k + seg + 2, k + 1, k, k + seg + 1, k + seg + 2); }
+    const k = 1 + 2 * (seg + 1) + j; I.push(k, top, k + 1);
   }
-  allParts().push({ material, positions, normals, uvs, indices,
-    box: { min: [cx - radius, y0, cz - radius], max: [cx + radius, y0 + height, cz + radius] } });
+  allParts().push({ material, positions: P, normals: N, uvs: U, indices: I,
+    box: { min: [x - rx, y - ry, z - rz], max: [x + rx, y + ry, z + rz] } });
 }
 
-export function cylinderWall(material, cx, y0, cz, radius, height, { segments = 32, gapCenter = Math.PI / 2, gapHalf = .36 } = {}) {
-  const positions = [], normals = [], uvs = [], indices = [];
-  for (let s = 0; s <= segments; s++) {
-    const a = (s / segments) * Math.PI * 2;
-    let delta = Math.atan2(Math.sin(a - gapCenter), Math.cos(a - gapCenter));
-    if (Math.abs(delta) < gapHalf) continue;
-    const x = cx + radius * Math.cos(a), z = cz + radius * Math.sin(a), n = [Math.cos(a), 0, Math.sin(a)];
-    const k = positions.length / 3;
-    positions.push(x, y0, z, x, y0 + height, z); normals.push(...n, ...n); uvs.push(s / segments, 0, s / segments, 1);
-    if (s > 0 && Math.abs(Math.atan2(Math.sin(a - 2 * Math.PI / segments - gapCenter), Math.cos(a - 2 * Math.PI / segments - gapCenter))) >= gapHalf) {
-      const q = k - 2;
-      indices.push(q, q + 1, k, q + 1, k + 1, k);
+export function dome(material, cx, y0, cz, r, h, seg = 32, rings = 8) {
+  const P = [], N = [], U = [], I = [], stride = seg + 1;
+  for (let i = 0; i <= rings; i++) {
+    const a = i / rings * Math.PI / 2, rr = r * Math.cos(a), yy = y0 + h * Math.sin(a);
+    for (let j = 0; j <= seg; j++) {
+      const b = j / seg * Math.PI * 2, n = [Math.cos(a) * Math.cos(b), r / h * Math.sin(a), Math.cos(a) * Math.sin(b)], l = Math.hypot(...n);
+      P.push(cx + rr * Math.cos(b), yy, cz + rr * Math.sin(b)); N.push(...n.map(v => v / l)); U.push(j / seg, i / rings);
     }
   }
-  // Independent boundary panels keep the open doorway edges crisp at both jambs.
-  for (const sign of [-1, 1]) {
-    const a = gapCenter + sign * gapHalf, x = cx + radius * Math.cos(a), z = cz + radius * Math.sin(a), n = [Math.cos(a), 0, Math.sin(a)], k = positions.length / 3;
-    positions.push(x, y0, z, x, y0 + height, z); normals.push(...n, ...n); uvs.push(0, 0, 0, 1);
+  for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) {
+    const k = i * stride + j; I.push(k, k + stride, k + 1, k + 1, k + stride, k + stride + 1);
   }
-  allParts().push({ material, positions, normals, uvs, indices,
-    box: { min: [cx - radius, y0, cz - radius], max: [cx + radius, y0 + height, cz + radius] } });
+  allParts().push({ material, positions: P, normals: N, uvs: U, indices: I,
+    box: { min: [cx - r, y0, cz - r], max: [cx + r, y0 + h, cz + r] } });
+}
+
+export function plant(M, x, z, scale = 1, floor = 0) {
+  cylinder(M.pot, x, floor + .115 * scale, z, .125 * scale, .23 * scale, { seg: 8, res: 10 });
+  cylinder(M.pot, x, floor + .235 * scale, z, .14 * scale, .04 * scale, { seg: 8, res: 10 });
+  cylinder(M.soil, x, floor + .258 * scale, z, .11 * scale, .008, { seg: 8, res: 10 });
+  box(M.wood, x, floor + .36 * scale, z, .02, .23 * scale, .02);
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.4;
+    ellipsoid(i % 2 ? M.leafLight : M.leaf, x + Math.cos(a) * .055 * scale, floor + (.36 + .07 * i) * scale, z + Math.sin(a) * .05 * scale,
+      .115 * scale, .11 * scale, .08 * scale, 6);
+  }
+  for (let i = 0; i < 2; i++) {
+    const px = x + (i ? .055 : -.04) * scale, pz = z + (i ? -.025 : .045) * scale;
+    box(M.leaf, px, floor + .555 * scale, pz, .012, .13 * scale, .012);
+    cylinder(M.flower, px, floor + .624 * scale, pz, .029 * scale, .025 * scale, { seg: 6, res: 10 });
+  }
+}
+
+export function bench(M, x, z, width = 1.0, facing = '+z', floor = 0) {
+  local(x, floor, z, facing, () => {
+    for (const s of [-1, 1]) {
+      box(M.metal, s * width * .35, .175, 0, .05, .35, .23);
+      box(M.metal, s * width * .35, .47, -.09, .035, .33, .035);
+    }
+    for (let i = 0; i < 3; i++) box(M.bench, 0, .375, -.08 + i * .08, width, .05, .065);
+    for (const yy of [.52, .63]) box(M.bench, 0, yy, -.09, width, .08, .03);
+  });
+}
+
+export function ac(M, x, y, z, facing = '-z', depth = .20) {
+  local(x, y, z, facing, () => {
+    for (const s of [-1, 1]) {
+      box(M.metal, s * .22, -.24, depth / 2, .045, .045, depth + .04);
+      box(M.metal, s * .22, -.16, .02, .045, .15, .04);
+    }
+    roundedBox(M.ac, 0, 0, depth / 2 + .01, .63, .39, depth, .02, soft);
+    atlas(M, -.105, 0, depth + .016, .29, .29, '+z', [0, 192, 64, 64]);
+    for (let i = 0; i < 4; i++) box(M.steel, .20, -.12 + i * .075, depth + .018, .12, .016, .012);
+    box(M.pipe, .27, -.34, .028, .035, .26, .045);
+  });
+}
+
+export function drain(M, x, z, top, facing = '-z', bottom = .14) {
+  local(x, 0, z, facing, () => {
+    cylinder(M.pipe, 0, (top + bottom) / 2, .065, .029, top - bottom, { seg: 8, res: 10 });
+    for (const y of [.38, top * .58, top - .15]) box(M.metal, 0, y, .034, .085, .025, .07);
+    box(M.pipe, 0, top - .03, .035, .058, .058, .12);
+    cylinder(M.pipe, 0, bottom, .095, .029, .12, { axis: 'z', seg: 8, res: 10 });
+  });
+}
+
+export function bins(M, x, z, facing = '-z', floor = 0, depth = .19) {
+  local(x, floor, z, facing, () => {
+    for (let i = 0; i < 2; i++) {
+      box(i ? M.pipe : M.door, i * .30, .20, depth / 2 + .01, .245, .40, depth);
+      box(M.metal, i * .30, .416, depth / 2 + .01, .26, .032, depth + .02);
+      atlas(M, i * .30, .26, depth + .017, .16, .07, '+z', [128, 224, 128, 32]);
+    }
+  });
+}
+
+export function mailbox(M, x, y, z, facing = '+z') {
+  local(x, y, z, facing, () => {
+    box(M.door, 0, 0, .052, .23, .26, .104);
+    box(M.brass, 0, .07, .11, .16, .017, .012);
+    atlas(M, 0, -.04, .111, .17, .08, '+z', [128, 192, 128, 32]);
+  });
+}
+
+export function vent(M, x, y, z) {
+  cylinder(M.steel, x, y + .0475, z, .065, .095, { seg: 8, res: 10 });
+  cylinder(M.slate, x, y + .1075, z, .09, .025, { seg: 8, res: 10 });
+}
+
+export function exact(row) {
+  const ps = allParts().filter(p => !p.decal), lo = [0, 1, 2].map(k => Math.min(...ps.map(p => p.box.min[k]))), hi = [0, 1, 2].map(k => Math.max(...ps.map(p => p.box.max[k])));
+  const expected = [row.w, row.h, row.d];
+  for (let k = 0; k < 3; k++) if (Math.abs(hi[k] - lo[k] - expected[k]) > 1e-6) throw Error(`bld407 exact axis ${k}: ${lo[k]} .. ${hi[k]} expected ${expected[k]}`);
+  if (Math.abs(lo[0] + hi[0]) > 1e-6 || Math.abs(lo[2] + hi[2]) > 1e-6 || Math.abs(lo[1]) > 1e-6) throw Error('bld407 must stand on zero and be centred');
+  const count = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
+  if (count > 10000) throw Error(`bld407 point budget exceeded: ${count}`);
+  for (const p of allParts()) if (!Number.isInteger(p.material)) throw Error('bld407 undefined material');
 }
