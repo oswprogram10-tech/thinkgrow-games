@@ -124,6 +124,13 @@ function stationSign(M, f, kind) {
     box(M.brass, s * .636, 2.375, f.front + .15, .018, .75, .014);
     box(M.brass, 0, 2.375 + s * .365, f.front + .15, 1.254, .02, .014);
   }
+  // A separate compact exit/transfer plaque helps identify the two building roles.
+  // Its artwork is authored at the physical aspect ratio, as is the main board.
+  const px = f.left * .73, py = 2.38, card = kind * 2 + Number(f.B);
+  roundedBox(M.door, px, py, f.front + .025, .43, .32, .05, .01, soft);
+  const p = decal(M.wayfinding, px, py, f.front + .055, .39, .28, '+z');
+  const u = card % 2 * .5, v = Math.floor(card / 2) * .5;
+  p.uvs = [u, v + .5, u + .5, v + .5, u + .5, v, u, v];
 }
 
 function window(M, x, y, z, w, h, angle, kind, scene) {
@@ -285,6 +292,7 @@ async function makeEntrance(row, kind) {
   add('signs', [1, 1, 1, 1], { texture: 0 });
   add('labels', [1, 1, 1, 1], { texture: 1 });
   add('wood', [1, 1, 1, 1], { texture: 2 });
+  add('wayfinding', [1, 1, 1, 1], { texture: 3 });
   const textures = await bundleTextures();
   box(M.stone, 0, .1, f.cz, f.bw + .15, .16, f.bd + .15);
   // The source is closed on all four sides. Retain its complete solid wall mass.

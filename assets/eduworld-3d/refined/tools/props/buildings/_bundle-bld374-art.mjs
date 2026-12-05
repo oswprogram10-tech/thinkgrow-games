@@ -1,24 +1,24 @@
 import { drawing, woodTexture } from '../../style.mjs';
 
-// All four buildings share these three small images, including the atlas layout.
+// All four buildings share these four small images, including the atlas layout.
 let cached;
 export function bundleTextures() {
   cached ??= Promise.all([
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
       ${[
-        ['지하철 출입구', '건물 · 1번 출구', '#235a48', '#b2d58b'],
-        ['지하철 출입구', '건물 · 2번 출구', '#204d62', '#e1bc70'],
+        ['지하철', '출입구 건물', '#235a48', '#b2d58b'],
+        ['지하철', '출입구 건물', '#204d62', '#e1bc70'],
         ['도시철도', '환승통로 출입동', '#255b50', '#e3a15b'],
         ['도시철도', '환승통로 출입동', '#214c62', '#90cfd0'],
-      ].map(([title, sub, ink, accent], i) => `<g transform="translate(0 ${i * 64})">
-        <rect width="256" height="64" fill="${ink}"/>
-        <rect x="2" y="2" width="252" height="60" rx="3" fill="none" stroke="#eadbbb" stroke-width="2"/>
-        <rect x="10" y="9" width="38" height="38" rx="5" fill="#fff1cd"/>
-        <rect x="15" y="15" width="28" height="15" rx="2" fill="${accent}"/>
-        <path d="M19 33H39 M19 42L13 53 M39 42L45 53 M16 50H42" stroke="#fff1cd" stroke-width="3"/>
-        <circle cx="19" cy="40" r="3" fill="${ink}"/><circle cx="39" cy="40" r="3" fill="${ink}"/>
-        <text x="153" y="28" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="22" fill="#fff2d0">${title}</text>
-        <text x="153" y="51" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="18" fill="#fff2d0">${sub}</text>
+      ].map(([title, sub, ink, accent], i) => `<g transform="translate(0 ${i * 64}) scale(2 1)">
+        <rect width="128" height="64" fill="${ink}"/>
+        <rect x="1" y="2" width="126" height="60" rx="2" fill="none" stroke="#eadbbb" stroke-width="1"/>
+        <rect x="7" y="15" width="24" height="30" rx="4" fill="#fff1cd"/>
+        <rect x="10" y="20" width="18" height="12" rx="1" fill="${accent}"/>
+        <path d="M11 48L8 54 M27 48L30 54 M9 52H29" stroke="#fff1cd" stroke-width="2"/>
+        <circle cx="12" cy="40" r="2" fill="${ink}"/><circle cx="26" cy="40" r="2" fill="${ink}"/>
+        <text x="80" y="29" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="14" fill="#fff2d0">${title}</text>
+        <text x="80" y="47" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="11" fill="#fff2d0">${sub}</text>
       </g>`).join('')}
     </svg>`, 256, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
@@ -47,6 +47,16 @@ export function bundleTextures() {
       <text x="128" y="249" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="#fff0ce">관계자 외 출입금지</text>
     </svg>`, 256, 256),
     woodTexture('oak', { size: 128, marks: false, seed: 374 }),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128">
+      ${[0, 1, 2, 3].map(i => `<g transform="translate(${i % 2 * 128} ${Math.floor(i / 2) * 64})">
+        <rect width="128" height="64" rx="4" fill="#f9ebc9"/>
+        ${i < 2 ? `<circle cx="35" cy="32" r="24" fill="${i ? '#285c70' : '#3a7757'}"/>
+          <text x="35" y="47" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="43" fill="#fff0ca">${i + 1}</text>
+          <text x="91" y="29" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="#315b51">출</text>
+          <text x="91" y="53" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="#315b51">구</text>` : `<path d="M12 19H109L97 9 M116 45H19L31 55" fill="none" stroke="${i === 2 ? '#b67638' : '#2f7180'}" stroke-width="6" stroke-linejoin="round"/>
+          <text x="64" y="41" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="25" fill="#315b51">환승</text>`}
+      </g>`).join('')}
+    </svg>`, 256, 128),
   ]);
   return cached;
 }

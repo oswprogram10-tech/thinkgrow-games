@@ -206,16 +206,45 @@ function bicycle(M, x, z, angle = 0, k = 1) {
   });
 }
 
+function dockingRail(M, x, z, angle = 0, k = 1) {
+  local(x, 0, z, angle, () => {
+    const wx = .43 * k;
+    for (const s of [-1, 1]) {
+      box(M.steel, wx, .035, s * .07, .36, .07, .035);
+      box(M.metal, wx + s * .15, .012, 0, .07, .024, .22);
+    }
+    for (const sx of [-1, 1]) cylinder(M.steel, wx + sx * .16, .205, -.11, .018, .41, { seg: 8, res: 8 });
+    cylinder(M.steel, wx, .41, -.11, .018, .32, { axis: 'x', seg: 8, res: 8 });
+  });
+}
+
+function pump(M, x, z) {
+  roundedBox(M.metal, x, .025, z, .23, .05, .17, .018, soft);
+  cylinder(M.accent, x, .27, z, .037, .48, { seg: 8, res: 8 });
+  cylinder(M.steel, x, .56, z, .018, .17, { seg: 8, res: 8 });
+  box(M.dark, x, .66, z, .24, .045, .055);
+  box(M.dark, x + .08, .22, z + .025, .022, .36, .023);
+  box(M.dark, x + .045, .405, z + .025, .09, .025, .023);
+  box(M.brass, x + .08, .055, z + .025, .045, .035, .03);
+}
+
 function repairBox(M, x, front, z) {
   // The original wooden repair counter and its bicycle emblem stay in the same street-side position.
   box(M.wood, x, .45, z, .90, .60, .40);
   for (const s of [-1, 1]) box(M.metal, x + s * .32, .075, z, .06, .15, .28);
   box(M.post, x, .765, z, .94, .03, .43);
-  box(M.door, x, 1.03, front + .12, .67, .35, .08);
-  label(M.labels, [0, 110, 256, 36], x, 1.03, front + .165, .63, .27);
-  label(M.display, [0, 85, 256, 85], x, 1.39, front + .17, .70, .27);
-  // Two small wall brackets support the service pictogram rather than leaving it floating.
-  for (const s of [-1, 1]) box(M.metal, x + s * .25, 1.30, front + .08, .035, .30, .16);
+  box(M.door, x, .44, z + .207, .74, .22, .014);
+  label(M.labels, [0, 110, 256, 36], x, .44, z + .218, .70, .17);
+  // Restore the original crossed-spanner landmark, standing over the wooden repair counter.
+  box(M.metal, x, .86, front + .82, .035, .21, .09);
+  for (const angle of [-35, 35]) {
+    const first = allParts().length;
+    box(M.trim, 0, 0, 0, .06, .51, .028);
+    box(M.trim, 0, -.255, 0, .105, .08, .028);
+    box(M.trim, 0, .20, 0, .15, .055, .028);
+    for (const s of [-1, 1]) box(M.trim, s * .061, .265, 0, .038, .125, .028);
+    for (const p of allParts().slice(first)) transform(p, { rotZ: angle, move: [x, 1.16, front + .815 + (angle > 0 ? .035 : 0)] });
+  }
 }
 
 function shopForm(row, B) {
@@ -259,6 +288,11 @@ function shopCanopy(M, f) {
   const y = f.B ? 2.215 : 2.015, d = f.B ? 1.35 : .9, w = f.bw + (f.B ? .45 : .2);
   const z = f.front - (f.B ? .025 : .02) + d / 2, edge = z + d / 2;
   box(M.canopy, f.cx, y, z, w, .13, d);
+  // A restrained striped valance hangs below, retaining the full solid original canopy above it.
+  box(M.canopy, f.cx, y - .10, edge - .012, w, .07, .024);
+  const count = Math.floor(w / .38);
+  for (let i = 0; i < count; i += 2) box(M.trim, f.cx - w / 2 + (i + .5) * w / count,
+    y - .10, edge - .005, w / count * .52, .058, .008);
   if (f.B) {
     for (const s of [-1, 1]) box(M.post, f.cx + s * (w / 2 - .1), 1.075, edge - .1, .1, 2.15, .1);
     box(M.canopy, f.right + .2, y, f.cz, .65, .13, f.bd + .25);
@@ -266,7 +300,7 @@ function shopCanopy(M, f) {
   const sy = f.B ? 2.705 : 2.545, sz = f.front + .395, top = sy - .34;
   for (const s of [-1, 1]) box(M.post, f.cx + s * .55, (y + .06 + top) / 2, sz - .02, .04, top - y - .06, .04);
   roundedBox(M.door, f.cx, sy, sz, 1.65, .75, .09, .02, soft);
-  label(M.sign, [0, 128, 512, 128], f.cx, sy, sz + .05, 1.57, .66, '+z', 512, 256);
+  label(M.sign, [256, f.B ? 128 : 0, 256, 128], f.cx, sy, sz + .05, 1.57, .66, '+z', 512, 256);
 }
 
 export async function makeRental(row) {
@@ -283,13 +317,15 @@ export async function makeRental(row) {
   door(M, rearX, f.back - .08, f.back, { rear: true });
   label(M.labels, [0, 75, 256, 35], rearX, 2.10, f.back - .008, .61, .13, '-z');
   repairBox(M, f.wx[0] - .05, f.front, f.front + .60);
+  pump(M, f.left + .24, f.front + .54);
   ac(M, f.left, B ? 2.95 : 1.85, f.cz + .15, -90);
   for (const sx of [-1, 1]) drain(M, f.cx + sx * (f.bw / 2 - .11), f.back, top - .04);
   bins(M, f.cx + .4, f.back);
   plant(M, f.right - .17, f.front + .56, .88);
   bicycle(M, f.wx[1], f.front + .54, 0, .78);
+  dockingRail(M, f.wx[1], f.front + .54, 0, .78);
   check(row);
-  return { materials: mats, textures: await bundleTextures() };
+  return { materials: mats, textures: await bundleTextures(), bake: { strength: .15 } };
 }
 
 function towerForm(row, B) {
@@ -351,7 +387,7 @@ export async function makeOperations(row) {
   towerHead(M, f, row);
   door(M, row.entrance.x, row.entrance.z, f.front, { tower: true });
   roundedBox(M.door, f.cx, 2.175, f.front + .09, 1.0, .75, .09, .018, soft);
-  label(M.sign, [0, 0, 512, 128], f.cx, 2.175, f.front + .14, .94, .66, '+z', 512, 256);
+  label(M.sign, [0, B ? 128 : 0, 256, 128], f.cx, 2.175, f.front + .14, .94, .66, '+z', 512, 256);
   ac(M, f.left, 2.65, f.cz - .05, -90);
   drain(M, f.cx - f.bw / 2 + .13, f.back, f.stem - .05);
   // A small inset service window keeps the unbroken tower shaft recognisable.
@@ -362,10 +398,11 @@ export async function makeOperations(row) {
     bins(M, f.cx + .25, f.back);
   }
   plant(M, f.left + .12, f.front + .44, .85);
-  if (B) bicycle(M, f.right + .90, -row.d / 2 + .25 + 2.31105 + .42, 0, .76);
-  else bicycle(M, f.right + .49, f.cz + .05, 90, .76);
+  const bx = f.right + (B ? .90 : .49), bz = B ? -row.d / 2 + .25 + 2.31105 + .42 : f.cz + .05;
+  bicycle(M, bx, bz, B ? 0 : 90, .76);
+  dockingRail(M, bx, bz, B ? 0 : 90, .76);
   check(row);
-  return { materials: mats, textures: await bundleTextures() };
+  return { materials: mats, textures: await bundleTextures(), bake: { strength: .15 } };
 }
 
 function check(row) {
