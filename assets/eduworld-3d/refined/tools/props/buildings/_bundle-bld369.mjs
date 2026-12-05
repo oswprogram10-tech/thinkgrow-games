@@ -106,7 +106,7 @@ function sign(M, f) {
   const sw = f.B ? 2.75 : 2.55, sh = .48, y = 3.02, z = f.front + .09;
   box(M.signBase, f.row.entrance.x, y, f.front + .035, sw, sh, .11);
   atlas(M.sign, [0, (f.kind * 2 + Number(f.B)) * 128, 512, 128],
-    f.row.entrance.x, y, z, sw - .11, sh - .08, '+z');
+    f.row.entrance.x, y, z + .004, sw - .11, sh - .08, '+z');
   for (const s of [-1, 1]) box(M.gold, f.row.entrance.x + s * (sw / 2 - .06), y, z - .006, .024, sh - .12, .015);
 }
 
@@ -156,9 +156,9 @@ function barrelRoof(M, f) {
   // A thin slate edge follows the two end curves without changing the barrel's height or footprint.
   for (const s of [-1, 1]) for (let i = 0; i < steps; i++) {
     const a = arch[i], b = arch[i + 1];
-    const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
+    const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2 - .015;
     const z = cz + s * (halfD + .006);
-    const edge = box(M.slateEdge, midX, midY, z, Math.hypot(b.x - a.x, b.y - a.y), .045, .035);
+    const edge = box(M.slateEdge, midX, midY, z, Math.hypot(b.x - a.x, b.y - a.y), .012, .035);
     const angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
     transform(edge, { rotZ: angle, about: [midX, midY, z] });
   }
@@ -196,7 +196,7 @@ function canopy(M, f) {
   for (const x of postXs) {
     const z = frontZ - .055;
     box(M.post, x, 1.36, z, .10, 2.72, .10);
-    box(M.gold, x, .055, z, .14, .11, .14);
+    box(M.gold, x, .055, z, .10, .11, .10);
     box(M.post, x, 2.67, z - .11, .12, .07, .31);
   }
   // Expanded B keeps the original one-sided return canopy, with slim posts under its outer edge.
@@ -205,7 +205,7 @@ function canopy(M, f) {
     box(M.canopy, x, y, (z0 + z1) / 2, .85, slab, z1 - z0);
     for (const z of [z0 + .12, (z0 + z1) / 2, z1 - .16]) {
       box(M.post, f.row.w / 2 - .05, 1.36, z, .10, 2.72, .10);
-      box(M.gold, f.row.w / 2 - .05, .055, z, .13, .11, .13);
+      box(M.gold, f.row.w / 2 - .05, .055, z, .10, .11, .10);
     }
   }
   // Three small warm recessed luminaires under the broad, solid olive slab.
@@ -253,7 +253,7 @@ function sideDetails(M, f) {
   }
   // One compact timetable panel on the left end wall, turned toward the street.
   box(M.signBase, f.left - .018, 1.62, f.cz + .43, .09, .78, 1.02);
-  atlas(M.labels, [128, 64, 128, 32], f.left - .067, 1.62, f.cz + .43, .014, .69, '+x', 256, 128);
+  atlas(M.labels, [128, 64, 128, 32], f.left - .067, 1.62, f.cz + .43, .69, .50, '+x', 256, 128);
   // A small equipment identification plate sits flush on the otherwise solid rear wall.
   box(M.signBase, f.cx, 1.80, f.back - .035, .86, .28, .06);
   atlas(M.labels, [128, 32, 128, 32], f.cx, 1.80, f.back - .068, .76, .20, '-z', 256, 128);
@@ -261,6 +261,13 @@ function sideDetails(M, f) {
 
 function streetDetails(M, f) {
   const z = f.edge - .57;
+  // A narrow covered approach links the recessed door steps to the catalog entrance edge.
+  const pathStart = f.front + .60, pathEnd = f.edge - .12;
+  box(M.stoneLight, f.row.entrance.x, .035, (pathStart + pathEnd) / 2,
+    1.20, .07, pathEnd - pathStart);
+  for (const zz of [pathStart + .18, pathEnd - .18]) {
+    box(M.stone, f.row.entrance.x, .074, zz, .84, .012, .035);
+  }
   bench(M, f.B ? -2.35 : -2.15, z, f.B ? 1.28 : 1.16);
   plant(M, -f.row.w * .39, f.edge - .42, .84);
   plant(M, f.row.w * .39, f.edge - .42, .84);

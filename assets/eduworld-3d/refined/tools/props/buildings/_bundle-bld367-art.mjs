@@ -1,50 +1,82 @@
-import { drawing } from '../../style.mjs';
+import { drawing, woodTexture } from '../../style.mjs';
 
+// Every model embeds the same six images; the signs select cells of these atlases.
 let shared;
-
 export function bundleTextures() {
   return shared ??= Promise.all([
-    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
-      ${[
-        ['관광버스 여객안내동', '관광 안내 · 승차권 발권', '#205b43', '#e9cd87'],
-        ['관광버스 승차안내', '노선 안내 · 편안한 여행', '#244d67', '#eed18c'],
-        ['장거리버스 휴게터미널', '장거리 노선 · 잠시 쉬어가는 곳', '#80513b', '#f0d38f'],
-        ['장거리버스 종합휴게소', '승차권 · 편의시설 안내', '#315b68', '#efd18b'],
-      ].map(([title, sub, bg, gold], i) => `<g transform="translate(0 ${i * 128})">
-        <rect width="512" height="128" fill="${bg}"/>
-        <rect x="7" y="7" width="498" height="114" rx="8" fill="none" stroke="${gold}" stroke-width="4"/>
-        <path d="M35 36h46a7 7 0 0 1 7 7v31H28V43a7 7 0 0 1 7-7zm3 7v18h15V43zm22 0v18h19V43zM39 76a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm36 0a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" fill="#fff3d8"/>
-        <text x="300" y="62" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${i === 2 ? 32 : 35}" fill="#fff6df">${title}</text>
-        <text x="300" y="94" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="${gold}">${sub}</text>
-      </g>`).join('')}
-    </svg>`, 512, 512),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
-      ${[
-        ['관광 노선 안내', '마을 순환  ·  10분', '전망대  ·  18분', '온천마을  ·  32분', '#28634f'],
-        ['관광버스 승차권', '시내 관광  ·  1번', '해안 코스  ·  2번', '산책 코스  ·  3번', '#315e77'],
-        ['장거리 운행 안내', '서울  ·  09:10', '부산  ·  10:25', '강릉  ·  11:40', '#85523c'],
-        ['휴게터미널 안내', '출발  ·  1번 승강장', '매표소  ·  왼쪽', '휴게실  ·  24시간', '#35666c'],
-      ].map(([title, a, b, c, bg], i) => `<g transform="translate(${i % 2 * 256} ${Math.floor(i / 2) * 128})">
-        <rect x="3" y="3" width="250" height="122" rx="5" fill="#fff9e9" stroke="#d4bd8a" stroke-width="3"/>
-        <path d="M5 8a4 4 0 0 1 4-4h238a4 4 0 0 1 4 4v23H5z" fill="${bg}"/>
-        <text x="128" y="23" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="18" font-weight="bold" fill="#fff5dc">${title}</text>
-        <path d="M16 43h224M16 69h224M16 95h224" stroke="#ddd2b7" stroke-width="1"/>
-        <text x="18" y="59" font-family="WenQuanYi Zen Hei" font-size="16" fill="#455349">${a}</text>
-        <text x="18" y="85" font-family="WenQuanYi Zen Hei" font-size="16" fill="#455349">${b}</text>
-        <text x="18" y="112" font-family="WenQuanYi Zen Hei" font-size="16" fill="#455349">${c}</text>
+      ${['관광버스 여객안내동', '관광버스 여객안내동', '장거리버스 휴게터미널', '장거리버스 휴게터미널'].map((name, i) => `<g transform="translate(0 ${i * 64})">
+        <rect width="512" height="64" rx="3" fill="${['#275d50', '#2c4d70', '#24655f', '#416c45'][i]}"/>
+        <rect x="3" y="3" width="506" height="58" rx="2" fill="none" stroke="#dfc28d" stroke-width="2"/>
+        <rect x="17" y="11" width="39" height="35" rx="6" fill="#fff2d3"/>
+        <rect x="22" y="16" width="29" height="15" rx="2" fill="#60958a"/>
+        <circle cx="25" cy="48" r="4" fill="#fff2d3"/><circle cx="48" cy="48" r="4" fill="#fff2d3"/>
+        <path d="M24 38H30M44 38H50" stroke="#a5673e" stroke-width="3"/>
+        <text x="283" y="33" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${i >= 2 ? 31 : 33}" fill="#fff4db">${name}</text>
+        <text x="283" y="53" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#e7ca93">${['단체 관광 안내 · A', '관광버스 승하차 · B', '장거리 승객 쉼터 · A', '휴게 · 매점 · 승차권 · B'][i]}</text>
       </g>`).join('')}
     </svg>`, 512, 256),
-    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128">
-      <rect width="256" height="128" fill="#fff7e6"/>
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+      <rect width="256" height="256" fill="#f2ead6"/>
+      ${['01-7A', '01-7B', '01-8A', '01-8B'].map((text, i) => `<g transform="translate(${i % 2 * 128} ${Math.floor(i / 2) * 32})">
+        <rect x="2" y="2" width="124" height="28" rx="3" fill="${['#275d50', '#2c4d70', '#24655f', '#416c45'][i]}"/>
+        <text x="64" y="24" text-anchor="middle" font-family="sans-serif" font-size="23" font-weight="bold" fill="#fff3d5">${text}</text>
+      </g>`).join('')}
+      <rect x="2" y="66" width="124" height="28" fill="#275d50"/><rect x="130" y="66" width="124" height="28" fill="#2c4d70"/>
+      <text x="64" y="87" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="#fff4db">출발 →</text>
+      <text x="192" y="87" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="#fff4db">← 도착</text>
+      <text x="128" y="118" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="#2c4d70">관계자 출입구</text>
+      <rect x="2" y="130" width="252" height="28" rx="2" fill="#2c4d70"/>
+      <text x="128" y="151" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="#fff4db">승차권 · 교통카드</text>
+      <text x="64" y="182" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="#275d50">종이</text>
+      <text x="192" y="182" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="#2c4d70">재활용</text>
+      <rect x="2" y="194" width="124" height="28" fill="#275d50"/><rect x="130" y="194" width="124" height="28" fill="#24655f"/>
+      <text x="64" y="215" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="#fff4db">출입구</text>
+      <text x="192" y="215" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="#fff4db">버스 안내</text>
+      <text x="64" y="246" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="21" fill="#2c4d70">매표소</text>
+      <text x="192" y="246" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="21" fill="#24655f">노선도</text>
+    </svg>`, 256, 256),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+      <rect width="256" height="256" fill="#f3ead5"/>
+      <rect x="3" y="3" width="250" height="122" rx="4" fill="#c8dfcf"/>
+      <text x="128" y="26" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" font-weight="bold" fill="#275d50">우리 동네 버스 노선</text>
+      <path d="M22 53H194V101H67V72H232M22 99H117V46H231" fill="none" stroke="#33796d" stroke-width="5"/>
+      <path d="M24 54H193V101H67" fill="none" stroke="#cf8756" stroke-width="3"/>
+      ${[[35, 53], [83, 53], [145, 53], [193, 74], [167, 101], [98, 101], [67, 83], [117, 72], [231, 46]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#fff5de" stroke="#33796d" stroke-width="2"/>`).join('')}
+      <circle cx="117" cy="53" r="7" fill="#d98d52" stroke="#fff5de" stroke-width="2"/>
+      <text x="135" y="85" font-family="WenQuanYi Zen Hei" font-size="14" fill="#275d50">현 위치</text>
+      <rect x="3" y="131" width="122" height="122" rx="3" fill="#2c4d70"/>
+      <text x="64" y="153" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="18" fill="#fff3d5">버스 시간표</text>
+      ${['서울  09:10', '부산  10:20', '대전  11:35', '광주  12:10'].map((s, i) => `<text x="64" y="${177 + i * 22}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="16" fill="${i ? '#fff3d5' : '#e8c47e'}">${s}</text>`).join('')}
+      <rect x="131" y="131" width="122" height="122" rx="3" fill="#24655f"/>
+      <text x="192" y="155" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="19" fill="#fff3d5">승차권 발매</text>
+      <rect x="147" y="168" width="90" height="42" rx="3" fill="#fff3d5"/>
+      <path d="M158 177V200M164 177V200M173 177V200M177 177V200M184 177V200M194 177V200M202 177V200M208 177V200M216 177V200M224 177V200" stroke="#2c4d70" stroke-width="2"/>
+      <text x="192" y="234" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="#fff3d5">카드를 대주세요</text>
+    </svg>`, 256, 256),
+    woodTexture('oak', { size: 128, seed: 367, marks: false }),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="192">
+      ${[['관광버스', '여객안내'], ['관광버스', '여객안내'], ['장거리버스', '휴게터미널'], ['장거리버스', '휴게터미널']].map((lines, i) => `<g transform="translate(${i % 2 * 256} ${Math.floor(i / 2) * 96})">
+        <rect width="256" height="96" rx="3" fill="${['#275d50', '#2c4d70', '#24655f', '#416c45'][i]}"/>
+        <rect x="3" y="3" width="250" height="90" rx="2" fill="none" stroke="#dfc28d" stroke-width="2"/>
+        <text x="128" y="36" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="32" font-weight="bold" fill="#fff4db">${lines[0]}</text>
+        <text x="128" y="70" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="32" font-weight="bold" fill="#fff4db">${lines[1]}</text>
+        <text x="128" y="88" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#e7ca93">${['TOUR BUS · A', 'TOUR BUS · B', 'INTERCITY REST · A', 'INTERCITY REST · B'][i]}</text>
+      </g>`).join('')}
+    </svg>`, 512, 192),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
       ${[
-        ['12-3', '#215b43'], ['01', '#31566a'],
-        ['승차 안내', '#315e4c'], ['출입구', '#31566a'],
-        ['직원 전용', '#76503c'], ['휴게실', '#315e68'],
-        ['영업중', '#28634f'], ['출구 →', '#31566a'],
-      ].map(([text, color], i) => {
-        const x = i % 2 * 128, y = Math.floor(i / 2) * 32;
-        return `<g transform="translate(${x} ${y})"><rect x="2" y="2" width="124" height="28" rx="3" fill="${color}"/><text x="64" y="23" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${text.length > 4 ? 17 : 21}" font-weight="bold" fill="#fff6df">${text}</text></g>`;
-      }).join('')}
-    </svg>`, 256, 128),
+        ['관광 안내', '경주  08:30', '전주  09:10', '속초  10:00', '여수  11:20'],
+        ['단체 승차', '1호차  A구역', '2호차  B구역', '3호차  C구역', '4호차  D구역'],
+        ['장거리 출발', '부산  09:40', '강릉  10:15', '광주  11:00', '포항  12:30'],
+        ['휴게 안내', '매점  24시간', '수유실  안쪽', '샤워실  뒤편', '탑승  15분 전'],
+      ].map((lines, i) => `<g transform="translate(${i % 2 * 128} ${Math.floor(i / 2) * 128})">
+        <rect width="128" height="128" rx="3" fill="${['#275d50', '#2c4d70', '#24655f', '#416c45'][i]}"/>
+        <rect x="3" y="3" width="122" height="122" rx="2" fill="none" stroke="#e0c28d" stroke-width="2"/>
+        <text x="64" y="24" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" font-weight="bold" fill="#fff3d5">${lines[0]}</text>
+        <path d="M12 32H116" stroke="#dfbe82" stroke-width="1"/>
+        ${lines.slice(1).map((line, j) => `<text x="64" y="${52 + j * 22}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="16" fill="${j ? '#fff3d5' : '#e7c478'}">${line}</text>`).join('')}
+      </g>`).join('')}
+    </svg>`, 256, 256),
   ]);
 }

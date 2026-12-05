@@ -15,7 +15,7 @@ function materialsFor(kind) {
   add('post', [.6172, .402, .1651, 1]); add('warmWood', [.6172, .402, .1651, 1]);
   add('accent', B ? [.07, .22, .31, 1] : [.1384, .2623, .227, 1]);
   add('door', B ? [.055, .18, .26, 1] : [.075, .245, .17, 1]);
-  add('mint', rgb(P.mint, .88)); add('steel', rgb(P.steel, .48));
+  add('mint', [.46, .72, .60, 1]); add('steel', rgb(P.steel, .48));
   add('metal', rgb(P.charcoal, .42)); add('pipe', rgb(P.teal, .54));
   add('gold', [.6584, .4397, .147, 1]); add('paper', rgb(P.cream));
   add('curtain', rgb(B ? P.peach : P.ivory)); add('pot', rgb(B ? P.teal : P.clay, .72));
@@ -130,8 +130,9 @@ function shelter(M, row) {
   box(M.trim, 0, 1.20, backFace + .035, .82, .70, .07);
   decal(M.info, 0, 1.20, backFace + .078, .74, .61, '+z');
   // A fascia repeat and two lights are attached to the roof, clear of headroom.
-  box(M.accent, 0, 2.255, row.d / 2 - .10, 2.35, .25, .07);
-  nameSign(M.sign, 0, 0, 2.255, row.d / 2 - .058, 2.25, .20);
+  box(M.accent, 0, 2.16, row.d / 2 - .10, 2.35, .25, .07);
+  nameSign(M.sign, 0, 0, 2.16, row.d / 2 - .058, 2.25, .20);
+  for (const x of [-.92, .92]) box(M.metal, x, 2.30, row.d / 2 - .10, .025, .055, .025);
   for (const x of [-.90, .90]) {
     box(M.metal, x, 2.37, row.d / 2 - .24, .025, .12, .025);
     box(M.light, x, 2.30, row.d / 2 - .24, .27, .025, .13);
@@ -140,12 +141,22 @@ function shelter(M, row) {
   const edge = row.entrance.z;
   box(M.stone, 0, .035, (fd / 2 + edge) / 2, 1.18, .07, edge - fd / 2);
   box(M.gold, 0, .126, fd / 2 - .12, 1.22, .012, .12);
+  for (let i = 0; i < 7; i++) for (const z of [fd / 2 - .15, fd / 2 - .09])
+    box(M.light, -.48 + i * .16, .135, z, .035, .006, .025);
   box(M.accent, -postX, 1.18, postZ + .06, .16, .29, .04);
   label(M.labels, 1, 6, -postX, 1.24, postZ + .085, .14, .07);
   cylinder(M.gold, -postX, 1.13, postZ + .09, .035, .02, { axis: 'z', seg: 8, res: 8 });
   box(M.accent, postX, 1.72, postZ + .04, .23, .15, .045);
   label(M.labels, 0, 0, postX, 1.72, postZ + .07, .20, .105);
+  // An outward-facing stop number remains a small fitting on the solid panel.
+  box(M.accent, -fw / 2 + .35, 1.70, wallZ - .058, .42, .22, .036);
+  label(M.labels, 0, 0, -fw / 2 + .35, 1.70, wallZ - .083, .36, .15, '-z');
   plant(M, fw / 2 - .29, .36, .65, .12);
+  const binX = -fw / 2 + .20, binZ = .20;
+  roundedBox(M.canopy, binX, .33, binZ, .24, .42, .25, .02, soft);
+  box(M.metal, binX, .555, binZ, .26, .03, .27);
+  box(M.metal, binX, .46, binZ + .132, .15, .04, .014);
+  label(M.labels, 0, 3, binX, .33, binZ + .132, .20, .07);
   // One compact, attached gutter and drain fit beneath the retained roof edge.
   box(M.roof, 0, 2.34, -row.d / 2 + .03, row.w - .10, .065, .06);
   cylinder(M.pipe, -postX, 1.22, wallZ - .09, .026, 2.20, { seg: 8, res: 8 });
@@ -194,7 +205,7 @@ function terminalRoof(M, f) {
   face(M.metal, [[xr, y0, z0], [xl, y0, z0], [xl, y, z0], [xr, y, z0]]);
   face(M.metal, [[xl, y1, z1], [xr, y1, z1], [xr, y, z1], [xl, y, z1]]);
   box(M.mint, x, y + .095, z, w, .19, d);
-  box(M.trim, x, y + .201, z, w + .06, .022, d + .06);
+  box(M.mint, x, y + .201, z, w + .06, .022, d + .06);
   for (let i = 0; i < 6; i++) box(M.steel, x - .41 + i * .164, y + .09, z - d / 2 - .008, .045, .10, .016);
 }
 
@@ -277,6 +288,13 @@ function doors(M, f) {
   box(M.stone, x, .04, z + .18, 1.11, .08, .40);
   box(M.trim, x, .12, z + .14, 1.01, .08, .32);
   box(M.metal, x, .165, z + .14, .79, .01, .22);
+  // Six compact tactile tiles lead from the approach edge to the original step.
+  const pathBack = z + .49, pathFront = f.edge - .04, tileD = (pathFront - pathBack) / 6;
+  for (let i = 0; i < 6; i++) {
+    const pz = pathBack + (i + .5) * tileD;
+    box(M.gold, x, .006, pz, .29, .012, tileD - .018);
+    for (const dx of [-.075, 0, .075]) box(M.light, x + dx, .015, pz, .022, .006, tileD - .07);
+  }
   lamp(M, x + .69, 1.84, z);
   box(M.accent, x - .71, 1.84, z + .029, .30, .18, .058);
   label(M.labels, f.B ? 1 : 0, 1, x - .71, 1.84, z + .065, .26, .13);
@@ -301,6 +319,7 @@ function canopies(M, f) {
     const x = f.cx + s * (w / 2 - .10);
     box(M.post, x, 1.19, f.edge - .10, .10, 2.38, .10);
     box(M.gold, x, .045, f.edge - .10, .105, .09, .105);
+    box(M.post, x, 2.345, f.edge - .18, .10, .07, .26);
   }
   if (f.B) {
     // The original return is on -x. Split the overlap to avoid coplanar slabs.
@@ -308,6 +327,11 @@ function canopies(M, f) {
     box(M.canopy, f.left - .10, 2.445, (back + front) / 2, 1.10, .13, front - back);
     box(M.canopy, f.left - .575, 2.445, f.front + .275, .15, .13, .45);
     for (const x of [f.left - .55, f.left + .35]) box(M.post, x, 1.19, f.front + .40, .10, 2.38, .10);
+    local(f.left - .60, 2.20, f.cz - .80, -90, () => {
+      box(M.metal, 0, .15, 0, .025, .10, .025);
+      box(M.accent, 0, 0, 0, .90, .21, .055);
+      label(M.labels, 1, 5, 0, 0, .034, .82, .145);
+    });
   }
   const index = f.B ? 2 : 1;
   box(M.accent, f.cx, 2.425, f.front + .12, 1.8, .75, .09);
@@ -319,6 +343,12 @@ function canopies(M, f) {
   for (const dx of [-f.bw * .25, f.bw * .25]) {
     box(M.metal, f.cx + dx, 2.36, f.front + 1.24, .36, .04, .12);
     box(M.light, f.cx + dx, 2.333, f.front + 1.24, .29, .014, .08);
+  }
+  for (const s of [-1, 1]) {
+    const x = f.cx + s * f.bw * .32;
+    box(M.metal, x, 2.31, f.edge - .12, .025, .14, .025);
+    box(M.accent, x, 2.15, f.edge - .12, .82, .19, .055);
+    label(M.labels, Number(s > 0), 5, x, 2.15, f.edge - .086, .76, .135);
   }
 }
 
