@@ -19,18 +19,17 @@ function atlasLabel(material, cx, cy, cz, w, h, facing, index, { columns, rows, 
   return part;
 }
 
-function addSign(M, kind, back, row) {
-  // A standing sign is fastened against the back wall and reads through the original open front.
-  const z = back + 0.245;
-  box(M.signBoard, 0, 2.59, z - 0.025, 2.92, 0.58, 0.09);
+function addSign(M, kind) {
+  // Hang the nameboard from the open edge of the original rear roof strip, in view from the cut-away front.
+  const z = -0.16, y = 2.48;
+  box(M.signBoard, 0, y, z, 2.92, 0.58, 0.09);
   for (const x of [-1.34, 1.34]) {
-    box(M.metal, x, 2.265, back + 0.205, 0.045, 0.12, 0.07);
-    box(M.metal, x, 2.90, back + 0.205, 0.045, 0.10, 0.07);
+    box(M.metal, x, 2.845, -0.225, 0.045, 0.15, 0.10);
   }
-  const sign = atlasLabel(M.signInk, 0, 2.59, z + 0.024, 2.80, 0.50, '+z', styles[kind].sign,
+  const sign = atlasLabel(M.signInk, 0, y, z + 0.051, 2.80, 0.50, '+z', styles[kind].sign,
     { columns: 1, rows: 4, width: 512, height: 256 });
-  // Keep the label just proud of its backing so the two faces cannot z-fight.
-  if (row.w < 7) transform(sign, { move: [0, 0, 0.001] });
+  // Keep the label a few millimetres proud of its backing so the two faces cannot z-fight.
+  transform(sign, { move: [0, 0, 0.006] });
 }
 
 function windowUnit(M, x, y, z, facing) {
@@ -272,8 +271,8 @@ export async function makeMarine(row, kind) {
   add('insidePlaster', [220, 191, 129]);
   add('floor', [175, 145, 94]);
   add('floorAccent', [111, 150, 143]);
-  add('roof', [75, 130, 141]);
-  add('roofEdge', [51, 101, 112]);
+  add('roof', [43, 88, 98]);
+  add('roofEdge', [31, 66, 75]);
   add('trim', [244, 222, 168]);
   add('door', style.door);
   add('doorPanel', style.machine.map((v) => Math.max(20, Math.round(v * 0.74))));
@@ -320,7 +319,7 @@ export async function makeMarine(row, kind) {
     windowUnit(M, x, 1.88, back - 0.012, '-z');
     windowUnit(M, x, 1.88, back + 0.192, '+z');
   }
-  addSign(M, kind, back, row);
+  addSign(M, kind);
   makeDoor(M, row, front);
   interiorLife(M, bodyHalf, front, back);
 

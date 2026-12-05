@@ -218,13 +218,30 @@ function boards(M,f) {
   box(M.door,x,f.canopy+.32,z+.355,2.34,.38,.08);
   atlas(M.sign,x,f.canopy+.32,z+.401,2.28,.34,'+z',[0,(f.bridge?0:2)*64+(f.B?64:0),256,64]);
   // Thin fascia plaque is attached to the full-depth original canopy.
-  atlas(M.art,x,f.canopy+.063,z+2.057,.92,.115,'+z',[0,224,128,32]);
+  atlas(M.art,x,f.canopy+.063,z+2.049,.92,.115,'+z',[0,224,128,32]);
   atlas(M.art,x-.73,yy+1.38,z+.012,.30,.30,'+z',f.B?[0,192,64,32]:[0,128,64,64]);
   lamp(M,x+.76,yy+1.39,z);
   for(const s of [-1,1]) {
     const bx=x+s*(f.bw*.28), zz=z+.13;
     box(M.dark,bx,yy+.42,zz,.68,.83,.10);
     atlas(M.art,bx,yy+.42,zz+.057,.60,.75,'+z',s<0?[0,0,128,128]:[128,0,128,128]);
+  }
+  const clockx=x-1.18, clockz=z+1.50, clocky=f.canopy-.32;
+  box(M.brass,clockx,f.canopy-.095,clockz,.04,.19,.04);
+  roundedBox(M.brass,clockx,clocky,clockz,.44,.44,.08,.025,{seg:1,res:10});
+  atlas(M.art,clockx,clocky,clockz+.046,.39,.39,'+z',[64,128,64,64]);
+  atlas(M.art,clockx,clocky,clockz-.046,.39,.39,'-z',[64,128,64,64]);
+  if(f.B) {
+    // B adds a freestanding ticket machine, grounded under the original canopy.
+    const kx=x-f.bw*.25,kz=z+.68;
+    box(M.dark,kx,.045,kz,.50,.09,.40);
+    roundedBox(M.door,kx,.65,kz,.44,1.14,.31,.025,{seg:1,res:10});
+    atlas(M.art,kx,1.10,kz+.162,.36,.09,'+z',[128,192,128,32]);
+    box(M.trim,kx,.84,kz+.165,.32,.29,.02);
+    box(M.glass,kx,.84,kz+.18,.26,.23,.012);
+    for(let i=0;i<3;i++) box(M.brass,kx-.075+i*.075,.64,kz+.17,.043,.038,.018);
+    box(M.dark,kx,.40,kz+.169,.27,.07,.022);
+    box(M.brass,kx+.11,.53,kz+.17,.056,.025,.018);
   }
 }
 
@@ -267,7 +284,7 @@ function utilities(M,f) {
 export async function makeStation(row, bridge) {
   const B=/-b-v\d+$/.test(row.short), f=form(row,bridge,B), materials=[], M={};
   const add=(name,color,extra={})=>M[name]=materials.push({name,color,...extra})-1;
-  add('wall',B?[.82,.69,.43,1]:[.8632,.7758,.6038,1]);
+  add('wall',B?[.9,.81,.62,1]:[.91,.84,.66,1]);
   add('trim',[.9473,.8714,.7084,1]); add('stone',[.5776,.521,.4125,1]);
   add('roof',[.1221,.1779,.2016,1]);
   add('roofSeam',[.14,.20,.22,1]);
@@ -299,7 +316,8 @@ export async function makeStation(row, bridge) {
   roofs(M,f);
 
   // Full-width SOLID green canopy, 2 m deep, at the original level and on its original posts.
-  box(M.canopy,B?f.cx:0,f.canopy+.065,f.front+1.05,row.w-(B?.15:0),.13,2);
+  // 8 mm inward offset reserves the catalog boundary for the front-facing plaque.
+  box(M.canopy,B?f.cx:0,f.canopy+.065,f.front+1.042,row.w-(B?.15:0),.13,2);
   for(const s of [-1,1]) {
     const x=f.cx+s*(f.bw/2+.4), z=f.front+1.9;
     box(M.posts,x,f.canopy/2,z,.10,f.canopy,.10);
