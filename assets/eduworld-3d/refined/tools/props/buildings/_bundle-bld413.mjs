@@ -111,14 +111,15 @@ function roofProfile(M, row) {
 }
 
 function window(M,x,y,z,w=.76,h=.82,angle=0,detail=0) {
+  const side=Math.abs(angle)===90,frameZ=side?.02:.043,frameDepth=side?.035:.07;
   local(x,y,z,angle,()=>{
     // Pale curtains and a sill plant sit just proud of the flat glass so they read at street scale.
     box(M.glass,0,0,.048,w-.12,h-.12,.018);
-    for(const s of [-1,1]) box(M.trim,s*(w/2-.035),0,.043,.07,h,.07);
-    for(const s of [-1,1]) box(M.trim,0,s*(h/2-.035),.043,w-.12,.07,.07);
+    for(const s of [-1,1]) box(M.trim,s*(w/2-.035),0,frameZ,.07,h,frameDepth);
+    for(const s of [-1,1]) box(M.trim,0,s*(h/2-.035),frameZ,w-.12,.07,frameDepth);
     box(M.trim,0,0,.058,.035,h-.14,.02);
     box(M.trim,0,-.05,.06,w-.14,.035,.02);
-    box(M.snow,0,-h/2-.045,.03,w+.12,.065,angle===0?.13:.07);
+    box(M.snow,0,-h/2-.045,side?.015:.03,w+.12,.065,side?.03:.13);
     for(const s of [-1,1]) box(M.curtain,s*(w/2-.11),0,angle===0?.074:.038,.075,h-.18,angle===0?.012:.006);
     if(detail%2===0){box(M.wood,0,-.22,.078,w*.52,.045,.018);box(M.leaf,w*.20,-.10,.084,.11,.15,.04);box(M.pot,w*.20,-.26,.083,.16,.12,.035);}
     else {box(M.curtain,0,-.20,angle===0?.078:.018,w*.45,.08,angle===0?.025:.01);if(angle===0) box(M.snow,-w*.20,.13,.082,.10,.20,.02);}
@@ -146,7 +147,7 @@ function frontSign(M,kind,x,y,z,w=1.35) {
 function entry(M,row,kind,wallZ,opts={}) {
   const x=row.entrance.x,z=opts.z??Math.min(row.entrance.z,row.d/2-.035), y=opts.y0??.12;
   const w=opts.w??.82,h=opts.h??1.82;
-  if(z-wallZ>.25) {
+  if(z-wallZ>.12) {
     const depth=z-wallZ, mid=(z+wallZ)/2;
     for(const s of [-1,1]) box(M.door,x+s*(w/2+.035),y+h/2,mid,.07,h,depth+.04);
     box(M.trim,x,y+h+.025,mid,w+.14,.07,depth+.08);
@@ -200,7 +201,7 @@ function commonOutside(M,row,kind,frontZ,windowY=1.62) {
 }
 
 function backWindows(M,row,wallZ,y=1.55) {
-  const center=wallZ+.078;
+  const center=wallZ+.04;
   window(M,-row.w*.23,y,center,.70,.80,180,1);
   window(M,row.w*.23,y,center,.70,.80,180,3);
 }
@@ -226,7 +227,7 @@ function house005(M,row) {
   commonOutside(M,row,0,front,1.56);
   const backFace=cz-(bodyD-.28)/2;
   backWindows(M,row,backFace,1.62);
-  window(M,row.w/2-.248,1.55,-.42,.72,.82,90,3);
+  window(M,row.w/2-.21,1.55,-.42,.72,.82,90,3);
   const ventZ=cz-.62,roofY=eave+(row.h-eave)*(1-Math.abs(ventZ)/(row.d/2));
   box(M.wood,.78,roofY-.025,ventZ,.24,.10,.20);
   box(M.edge,.78,roofY+.045,ventZ,.36,.06,.30);
@@ -240,7 +241,7 @@ function house006(M,row) {
   box(M.wall,0,(.26+eave)/2,(front+back)/2,row.w-.30,eave-.26,mainD-.25);
   const wingX=-.69,wingW=row.w/2+wingX,wingZ=(row.d/2+front)/2,wingD=row.d/2-front;
   box(M.base,( -row.w/2+wingX)/2,.13,wingZ,wingW,.26,wingD);
-  box(M.wall,(-row.w/2+wingX)/2,(.26+eave)/2,wingZ,wingW,eave-.26,wingD);
+  box(M.wall,(-row.w/2+wingX)/2+.05,(.26+eave)/2,wingZ,wingW-.10,eave-.26,wingD);
   roofGable(M,row.w,mainD,eave,row.h,(front+back)/2,M.roof,M.roof);
   roofGable(M,wingW,wingD,eave,3.38,wingZ,M.roof,M.roof);
   box(M.edge,0,eave-.06,-row.d/2+.035,row.w,.09,.07);
@@ -249,8 +250,8 @@ function house006(M,row) {
   window(M,-1.42,1.55,frontFace-.04,.78,.83,0,0); window(M,1.53,1.55,frontFace-.04,.74,.83,0,1);
   entry(M,row,1,frontFace,{z:front+.02,signY:2.38});
   // Return windows face the courtyard and the outer side, giving the L wing its original rhythm.
-  window(M,-row.w/2+.078,1.54,1.58,.74,.8,-90,3);
-  window(M,-row.w/2+.078,1.54,2.00,.68,.78,-90,3);
+  window(M,-row.w/2+.088,1.54,1.58,.74,.8,-90,3);
+  window(M,-row.w/2+.088,1.54,2.00,.68,.78,-90,3);
   commonOutside(M,row,1,front,1.55);
   const backFace=back+.125;
   backWindows(M,row,backFace,1.55);
@@ -283,14 +284,18 @@ function house007(M,row) {
   box(M.wood,-1.05,.72,sunFront-.22,.44,.05,.16); box(M.pot,.14,.60,sunFront-.22,.18,.3,.16);
   box(M.leaf,.14,.91,sunFront-.22,.30,.34,.15);
   entry(M,row,2,sunFront,{z:Math.min(row.entrance.z,row.d/2-.035),signY:2.12,w:.78,h:1.82});
-  window(M,-1.30,1.54,front+.12,.76,.82,0,0); window(M,1.30,1.54,front+.12,.76,.82,0,1);
-  window(M,-row.w/2+.17,1.57,-.55,.72,.80,-90,3); window(M,row.w/2-.17,1.57,-.60,.72,.80,90,3);
+  const frontFace=front-.11;
+  window(M,-1.30,1.54,frontFace-.04,.76,.82,0,0); window(M,1.30,1.54,frontFace-.04,.76,.82,0,1);
+  window(M,-row.w/2+.208,1.57,-.55,.72,.80,-90,3); window(M,row.w/2-.208,1.57,-.60,.72,.80,90,3);
   for(const x of [-row.w/2+.08,row.w/2-.08]) cylinder(M.pipe,x,1.32,-row.d/2+.1,.027,2.5,{seg:8,res:8});
   box(M.base,0,.12,row.d/2-.025,row.w-.50,.24,.05);
   box(M.base,0,.12,-row.d/2+.025,row.w-.15,.24,.05);
   garden(M,-row.w/2+.29,row.d/2-.30,.72); garden(M,row.w/2-.29,row.d/2-.30,.72);
   bench(M,-1.38,row.d/2-.34,.82); utility(M,row,-1,1.58);
-  box(M.wood,.84,3.34,-.78,.26,.54,.26); box(M.edge,.84,3.62,-.78,.37,.08,.37);
+  backWindows(M,row,back+.11,1.55);
+  const roofY=eave+(row.h-eave)*(1-Math.abs(-.78)/((row.d-.54)/2));
+  box(M.wood,.84,roofY+.035,-.78,.24,.07,.20); box(M.edge,.84,roofY+.105,-.78,.36,.07,.30);
+  box(M.snow,.84,roofY+.17,-.78,.32,.06,.26);
 }
 
 function house008(M,row) {
@@ -299,18 +304,19 @@ function house008(M,row) {
   box(M.wall,0,(.24+wallTop)/2,cz,row.w-.28,wallTop-.24,front-back-.25);
   roofProfile(M,row);
   // Deep gable windows and a compact recessed porch remain within the kinked turf roof silhouette.
-  for(const x of [-1.20,1.20]) window(M,x,1.38,front+.15,.72,.82,0,x<0?0:1);
-  window(M,-row.w/2+.14,1.38,-.50,.66,.76,-90,3); window(M,row.w/2-.14,1.38,-.55,.66,.76,90,3);
-  entry(M,row,3,front,{z:Math.min(row.entrance.z-.04,row.d/2-.035),signY:2.26,w:.80,h:1.82});
+  const frontFace=front-.125;
+  for(const x of [-1.20,1.20]) window(M,x,1.38,frontFace-.04,.72,.82,0,x<0?0:1);
+  window(M,-row.w/2+.178,1.38,-.50,.66,.76,-90,3); window(M,row.w/2-.178,1.38,-.55,.66,.76,90,3);
+  entry(M,row,3,frontFace,{z:Math.min(row.entrance.z-.04,row.d/2-.035),signY:2.26,w:.80,h:1.82});
   // A small timbered loft dormer with its own slate cap marks the attic without changing the roof outline.
-  const dx=.66,dz=front-.56;
-  box(M.wall2,dx,2.72,dz,.86,.70,.25);
-  box(M.roof,dx,3.10,dz,.98,.12,.43);
-  window(M,dx,2.73,dz+.14,.49,.48,0,1);
+  const dx=.66,dz=row.d/2-.126,atticY=3.42;
+  box(M.wall2,dx,atticY+.30,dz,.86,.60,.25);
+  roofGable(M,.98,.25,atticY+.60,row.h,dz,M.roof,M.wall2);
+  window(M,dx,atticY+.31,dz+.03,.49,.43,0,1);
   for(const x of [-row.w/2+.08,row.w/2-.08]) cylinder(M.pipe,x,1.20,back+.12,.027,2.25,{seg:8,res:8});
   garden(M,-row.w/2+.26,row.d/2-.30,.72); garden(M,row.w/2-.27,row.d/2-.30,.70);
   bench(M,-1.24,row.d/2-.30,.82); utility(M,row,-1,1.50);
-  cylinder(M.metal,-.54,3.38,-.78,.10,.35,{seg:8,res:8});
+  backWindows(M,row,back+.125,1.43);
 }
 
 async function make(row,kind,build) {

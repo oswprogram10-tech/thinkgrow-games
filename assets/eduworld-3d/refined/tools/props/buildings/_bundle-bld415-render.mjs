@@ -12,7 +12,7 @@ const ordering = originalOnly ? 'const ordered=list;' : `const ordered=[];for(le
 let html = readFileSync(`${scratch}/refine/ev.html`, 'utf8')
   .replace('4/3,.05,50)', '4/3,.05,220)')
   .replace("for(const p of list)for", `${ordering}for(const p of ordered)for`)
-  .replace('cam.lookAt(0,p.ly||.36,0);', `cam.lookAt(0,p.ly||.36,0);cam.zoom=${detail ? '1' : '.87'};cam.updateProjectionMatrix();`);
+  .replace('cam.lookAt(0,p.ly||.36,0);', `cam.lookAt(0,p.ly||.36,0);cam.zoom=${detail ? '1' : "(p.label.includes('스카이트리')?.72:1)"};cam.updateProjectionMatrix();`);
 if(detail)html=html.replace('el=(k=="위"?1.9:k=="낮"?0.25:0.62)','el=0.26');
 const createServer = http.createServer;
 http.createServer = function (listener) {

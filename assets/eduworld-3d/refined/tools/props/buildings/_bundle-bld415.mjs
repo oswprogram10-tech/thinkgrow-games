@@ -113,17 +113,20 @@ function info(M,kind,x,z,floor=.16) {
 
 function entryDoor(M,kind,x,z,floor=.16,w=1.20,h=1.86,stepForward=.12,stepDepth=.27) {
   // The door leaf's outward face is exactly at the catalog entrance plane.
+  const originalFrame=kind===1||kind===2,jamb=originalFrame?.15:.09,jambOffset=originalFrame?.105:.045;
+  const jambBottom=originalFrame?.18:floor-.06,jambTop=kind===1?2.29:kind===2?2.39:floor+h+.06;
+  const jambMat=originalFrame?M.cream:M.frame;
   box(M.door,x,floor+h/2,z-.025,w,h,.05);
-  for(const s of [-1,1]) box(M.frame,x+s*(w/2+.045),floor+h/2,z-.01,.09,h+.12,.10);
-  box(M.frame,x,floor+h+.03,z-.01,w+.18,.08,.10);
-  box(M.frame,x,floor+h/2,z+.015,.032,h,.032);
-  box(M.frame,x,floor+h*.69,z+.024,w,.030,.025);
-  for(const s of [-1,1]) box(M.brass,x+s*.13,floor+h*.49,z+.050,.022,.29,.035);
+  for(const s of [-1,1]) box(jambMat,x+s*(w/2+jambOffset),(jambBottom+jambTop)/2,z-.01,jamb,jambTop-jambBottom,.15);
+  box(jambMat,x,jambTop-jamb/2,z-.01,w+2*jambOffset+jamb,jamb,.15);
+  box(jambMat,x,floor+h/2,z+.030,originalFrame?.045:.032,h,originalFrame?.045:.032);
+  box(jambMat,x,floor+h*.69,z+.040,w,.035,.025);
+  for(const s of [-1,1]) box(M.brass,x+s*.13,floor+h*.49,z+.071,.025,.29,.035);
   box(M.stone,x,floor+.035,z+stepForward,w+.32,.07,stepDepth);
-  label(M,x,floor+h*.82,z+.042,.43,.08,[0,226,168,28]);
-  box(M.frame,x+w/2+.045,floor+h-.28,z+.057,.19,.15,.04);
-  label(M,x+w/2+.045,floor+h-.28,z+.080,.17,.12,[kind*128,194,128,28]);
-  lamp(M,x-w/2-.045,floor+h-.24,z-.06);
+  label(M,x,floor+h*.82,z+.060,.43,.08,[0,226,168,28]);
+  box(M.frame,x+w/2+jambOffset,floor+h-.28,z+.075,.19,.15,.04);
+  label(M,x+w/2+jambOffset,floor+h-.28,z+.098,.17,.12,[kind*128,194,128,28]);
+  lamp(M,x-w/2-jambOffset,floor+h-.24,z-.075);
 }
 
 function liftGate(M,row,kind,floor) {
@@ -136,6 +139,14 @@ function liftGate(M,row,kind,floor) {
   entryDoor(M,kind,x,z,floor,1.30,1.93);
   plaque(M,kind,x,top-.02,z+.07,1.48,.26);
   label(M,x,floor+1.97,z+.055,.76,.13,[0,226,168,28]);
+  // The lift's small rooftop cooler and rear drain are supported by its existing frame.
+  box(M.mast,x+.43,top+.23,z-.37,.46,.36,.32);
+  box(M.frame,x+.43,top+.43,z-.37,.51,.045,.37);
+  for(let i=0;i<4;i++)box(M.iron,x+.43,top+.12+i*.065,z-.535,.32,.018,.012);
+  cylinder(M.mast,x-.18,top+.15,z-.38,.065,.20,{seg:8,res:40});
+  cylinder(M.frame,x-.18,top+.26,z-.38,.095,.025,{seg:8,res:40});
+  cylinder(M.mast,x-.805,floor+1.10,z-.66,.022,2.20,{seg:8,res:40});
+  for(const y of [.36,1.77])box(M.frame,x-.79,floor+y,z-.66,.065,.025,.055);
 }
 
 function utility(M,x,z,floor=.16,angle=90) {
@@ -152,7 +163,7 @@ function utility(M,x,z,floor=.16,angle=90) {
 function boothWindow(M,x,y,z,w,h,angle=0) {
   local(x,y,z,angle,()=>{
     box(M.glass,0,0,.018,w,h,.025);
-    for(const s of [-1,1]) {box(M.frame,s*(w/2+.02),0,.035,.045,h+.09,.055);box(M.frame,0,s*(h/2+.02),.035,w,.045,.055);}
+    for(const s of [-1,1]) {box(M.frame,s*(w/2+.02),0,.015,.045,h+.09,.12);box(M.frame,0,s*(h/2+.02),.015,w,.045,.12);}
     box(M.frame,0,0,.053,.028,h,.025);
     box(M.curtain,-w*.34,0,.034,.07,h-.06,.008);
     box(M.wood,w*.13,-h*.28,.035,w*.40,.04,.008);
@@ -160,12 +171,12 @@ function boothWindow(M,x,y,z,w,h,angle=0) {
   });
 }
 
-function galleryRound(M,cx,y0,y1,r,count=24) {
+function galleryRound(M,cx,y0,y1,r,count=24,endRadius=r) {
   for(let i=0;i<count;i++) {
-    const a=i/count*Math.PI*2,x=cx+Math.cos(a)*(r+.024),z=Math.sin(a)*(r+.024);
-    const p=box(M.frame,x,(y0+y1)/2,z,.032,y1-y0+.012,.032); transform(p,{rotY:-a*180/Math.PI,about:[x,(y0+y1)/2,z]});
+    const a=i/count*Math.PI*2,c=Math.cos(a),s=Math.sin(a);
+    beam(M.frame,[cx+c*(r+.020),y0,s*(r+.020)],[cx+c*(endRadius+.020),y1,s*(endRadius+.020)],.028);
   }
-  for(const y of [y0+.015,y1-.015]) cylinder(M.frame,cx,y,0,r+.035,.035,{seg:count,res:40,caps:false});
+  for(const [y,radius] of [[y0+.012,r],[y1-.012,endRadius]]) cylinder(M.frame,cx,y,0,radius+.025,.024,{seg:count,res:40,caps:false});
 }
 function gallerySquare(M,y0,y1,r,count=7) {
   for(const angle of [0,90,180,270]) local(0,(y0+y1)/2,0,angle,()=>{
@@ -179,10 +190,10 @@ function lathe(M,profile,cx=0,segments=32) {
   // Independent profile strips keep the glass band truly outside the cream shell, never coplanar.
   for(let j=0;j<profile.length-1;j++) {
     const [y0,r0,mat]=profile[j],[y1,r1]=profile[j+1],P=[],N=[],U=[],I=[];
-    const slope=(r0-r1)/(y1-y0),nl=Math.hypot(1,slope);
+    const horizontal=Math.abs(y1-y0)<1e-6,slope=horizontal?0:(r0-r1)/(y1-y0),nl=Math.hypot(1,slope);
     for(const [y,r] of [[y0,r0],[y1,r1]]) for(let i=0;i<=segments;i++) {
       const a=i/segments*Math.PI*2,c=Math.cos(a),s=Math.sin(a);
-      P.push(cx+r*c,y,r*s);N.push(c/nl,slope/nl,s/nl);U.push(i/segments,y);
+      P.push(cx+r*c,y,r*s);N.push(...(horizontal?[0,-Math.sign(r1-r0),0]:[c/nl,slope/nl,s/nl]));U.push(i/segments,y);
     }
     for(let i=0;i<segments;i++) I.push(i,i+segments+1,i+1,i+1,i+segments+1,i+segments+2);
     allParts().push({material:mat,positions:P,normals:N,uvs:U,indices:I,box:bounds(P)});
@@ -192,7 +203,11 @@ function lathe(M,profile,cx=0,segments=32) {
 
 function originalEiffel(M,model) {
   const gs=colorGroups(model);
-  for(const p of components(gs[0])) emit(p,M.stone);
+  for(const p of components(gs[0])) {
+    const bottom=p.box.min[1];
+    for(let v=1;v<p.positions.length;v+=3)if(p.positions[v]<bottom+.00001)p.positions[v]=0;
+    p.box=bounds(p.positions);emit(p,M.stone);
+  }
   components(gs[1]).forEach((p,i)=>emit(p,M.bronze,i<26||i>=41));
 }
 function originalSeoul(M,model) {
@@ -201,8 +216,12 @@ function originalSeoul(M,model) {
   components(gs[1]).forEach((p,i)=>{if(![6,7,8,9,10,11,12].includes(i))emit(p,M.cream);});
   components(gs[2]).forEach((p,i)=>{if(i===0)emit(p,M.mast);});
   emit(gs[3],M.redTip);
-  // Same drum silhouette and glass colour as the original, with the buried shell faces removed.
-  lathe(M,[[13,.80,M.cream],[13.6,2.10,M.cream],[14,2.40,M.glass],[15.3,2.40,M.cream],[16.4,2.20,M.cream],[16.8,1.0,M.cream]]);
+  // Exact visible envelope of the original cream drum and tapered glass sleeve.
+  // Their two intersections define a broad lower band and a fine upper glass ribbon.
+  lathe(M,[[13,.80,M.cream],[13.6,2.10,M.cream],[14,2.20,M.cream],[14,2.25,M.glass],
+    [14.15,2.40,M.glass],[14.7037037,2.3759259,M.cream],[14.8,2.40,M.cream],
+    [15.1466667,2.3566667,M.glass],[15.3,2.35,M.cream],[15.3,2.3375,M.cream],
+    [16.4,2.20,M.cream],[16.8,1.0,M.cream]]);
 }
 function originalSkytree(M,model) {
   const gs=colorGroups(model);
@@ -243,14 +262,14 @@ function eiffel(M,row) {
 function seoul(M,row) {
   originalSeoul(M,original(row.short));
   // A compact entry passage remains directly under the original curved canopy.
-  for(const s of [-1,1]) box(M.door,s*.705,1.22,(1.10+row.entrance.z)/2,.09,2.10,row.entrance.z-1.10+.03);
+  for(const s of [-1,1]) box(M.door,s*.755,1.235,(1.10+row.entrance.z)/2,.15,2.11,row.entrance.z-1.10+.03);
   entryDoor(M,1,row.entrance.x,row.entrance.z,.22,1.30,1.88);
   plaque(M,1,0,2.43,1.438,1.70,.29);
-  galleryRound(M,0,14,15.30,2.40,24);
+  galleryRound(M,0,14.16,14.69,2.3996,24,2.3765);
   // Small gallery seats and instrument silhouettes sit behind the flat glazing, with no glass texture noise.
   for(const a of [-.55,.55,2.60,3.65]) {
-    const x=Math.sin(a)*2.413,z=Math.cos(a)*2.413;
-    const p=box(M.curtain,x,14.36,z,.16,.23,.016);transform(p,{rotY:a*180/Math.PI,about:[x,14.36,z]});
+    const x=Math.sin(a)*2.397,z=Math.cos(a)*2.397;
+    const p=box(M.curtain,x,14.40,z,.13,.17,.008);transform(p,{rotY:a*180/Math.PI,about:[x,14.40,z]});
   }
   for(const y of [4.15,8.10,11.9]) cylinder(M.frame,0,y,0,.71-(y/13.4)*.14,.045,{seg:24,res:40,caps:false});
   boothWindow(M,-1.315,1.22,-.36,.70,.81,-90);
@@ -268,9 +287,15 @@ function skytree(M,row) {
   originalSkytree(M,original(row.short));
   const cx=-.1105495,front=3.453757;
   // Keep the original small, fully walled gable-roofed entry kiosk and its original location.
-  for(const s of [-1,1]) box(M.door,cx+s*.79,1.27,(front+row.entrance.z)/2,.10,2.18,row.entrance.z-front+.025);
+  for(const s of [-1,1]) box(M.door,cx+s*.83,1.285,(front+row.entrance.z)/2,.15,2.21,row.entrance.z-front+.025);
   entryDoor(M,2,row.entrance.x,row.entrance.z,.22,1.45,1.98,-.035,.20);
-  plaque(M,2,cx,2.51,3.745,1.82,.23);
+  plaque(M,2,cx,2.35,3.678,1.70,.20);
+  const cross=components(colorGroups(original(row.short))[1]);
+  for(const i of [1,2]) {
+    const p=cross[i],dz=row.entrance.z-3.5178+.008;
+    for(let v=2;v<p.positions.length;v+=3)p.positions[v]+=dz;
+    p.box=bounds(p.positions);emit(p,M.cream);
+  }
   galleryRound(M,cx,24.35,24.90,2.12,24);
   galleryRound(M,cx,28.15,28.70,1.27,20);
   boothWindow(M,cx-.923,1.23,3.05,.49,.80,-90);
