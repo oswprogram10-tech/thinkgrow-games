@@ -305,10 +305,6 @@ function utilities(M, f, kind) {
     for (const y of [.38, f.top - .22]) box(M.iron, x, y, z + .03, .09, .025, .07);
     box(M.pipe, x - side * .065, .10, z, .14, .055, .06);
   }
-  const roofY = f.top + .26, vx = f.w * .32, vz = f.back + .30;
-  box(M.steel, vx, roofY, vz, .36, .13, .32);
-  box(M.iron, vx, roofY + .08, vz, .40, .035, .35);
-  for (let i = 0; i < 3; i++) box(M.iron, vx - .11 + i * .11, roofY, vz - .168, .05, .065, .012);
 }
 
 function removeHiddenFaces() {
