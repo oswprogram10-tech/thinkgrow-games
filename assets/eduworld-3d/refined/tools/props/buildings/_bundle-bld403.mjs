@@ -125,8 +125,8 @@ function door(M, x, floor, faceZ, width, height, signId, boardY, signOffset = 0)
   box(M.dark, lightX, floor + height - .12, faceZ + .07, .13, .19, .10);
   box(M.lamp, lightX, floor + height - .15, faceZ + .128, .075, .12, .016);
   const plateX = x - width * .72;
-  box(M.board, plateX, floor + height - .16, faceZ + .054 + signOffset, .31, .20, .04);
-  coords({ mat: M.sign, rect: [signId * 128, 416, 128, 96], x: plateX, y: floor + height - .16, z: faceZ + .078 + signOffset, w: .285, h: .175 });
+  box(M.board, plateX, floor + height - .16, faceZ + .054, .31, .20, .04);
+  coords({ mat: M.sign, rect: [signId * 128, 416, 128, 96], x: plateX, y: floor + height - .16, z: faceZ + .078, w: .285, h: .175 });
   return frame;
 }
 
@@ -278,6 +278,8 @@ function houseDetails(M, row, kind, signId, data) {
   const entryFace = faceZ + .04;
   const signOffset = Math.max(0, edge - .005 - (entryFace + .025 + .0425));
   door(M, e.x, y, entryFace, .68, Math.min(1.46, (module.top || module.wallTop) - y - .14), signId, boardY, signOffset);
+  const lowerStepZ = Math.min(entryFace + .18, edge - .09);
+  box(M.stoneLite, e.x, .265, lowerStepZ, .96, .13, .18);
   // Address plaque, flowerpots, a compact bench, and labelled recycling bins.
   const side = e.x < 0 ? 1 : -1;
   const fx = Math.max(-row.w / 2 + .22, Math.min(row.w / 2 - .22, e.x + side * .75));
@@ -359,6 +361,7 @@ function raisedStiltHouse(M, row) {
   }
   for (const x of [-1.30, 1.30]) window(M, x, 3.02, back - .006, .68, .76, 180, 1);
   door(M, 0, floor + .07, front + .04, .82, 1.58, 2, 3.79, .18);
+  box(M.stoneLite, 0, floor + .035, front + .25, 1.00, .07, .34);
   // Timber veranda bench and planters sit clear of the stairs.
   bench(M, 1.24, .54, 2.13, .88);
   plant(M, -1.48, .62, 2.12, .72);
@@ -404,7 +407,10 @@ function cliffHouse(M, row) {
   for (const x of [-1.88, -.66]) window(M, x, 1.12, left.cz - left.d / 2 - .006, .55, .74, 180, 1);
   for (const x of [.26, 1.72]) window(M, x, 1.24, wing.cz + wing.d / 2 + .006, .55, .74, 0, 2);
   window(M, .60, 2.67, wing.cz + wing.d / 2 + .006, .60, .72, 0, 1);
-  door(M, row.entrance.x, .24, row.entrance.z - .09, .74, 1.46, 3, 1.96);
+  const doorFace = row.entrance.z - .09;
+  door(M, row.entrance.x, .24, doorFace, .74, 1.46, 3, 1.96);
+  box(M.stoneLite, row.entrance.x, .06, doorFace + .25, .92, .12, .20);
+  box(M.stoneLite, row.entrance.x, .18, doorFace + .13, 1.00, .12, .20);
   // Drain run, condenser, roof tank, wall light, plants and seat keep the narrow cliff lot lived in.
   utilities(M, 1.05, 2.04, wing.cz - wing.d / 2, wing.cx + wing.w / 2 - .06, 2.92, 1.25);
   box(M.stone, 1.65, 3.31, -.68, .74, .19, .62);

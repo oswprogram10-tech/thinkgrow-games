@@ -25,7 +25,7 @@ function window(M, x, y, z, w, h, facing, variant = 0) {
       box(M.trim, s * (w / 2 - .0325), 0, .03, .065, h, .075);
       box(M.trim, 0, s * (h / 2 - .0325), .03, w - .13, .065, .075);
       // Curtain edges and small interior objects are separate, recessed in the reveal.
-      box(M.curtain, s * (w / 2 - .102), .006, .102, .052, h - .17, .012);
+      decal(M.curtain, s * (w / 2 - .102), .006, .108, .052, h - .17, '+z');
     }
     box(M.trim, 0, 0, .103, .035, h - .13, .024);
     box(M.trim, 0, -.0475, .103, w - .13, .035, .024);
@@ -33,7 +33,7 @@ function window(M, x, y, z, w, h, facing, variant = 0) {
     const side = variant % 2 ? -1 : 1;
     box(M.pot, side * .12, -h / 2 + .12, .109, .09, .11, .014);
     box(M.leaf, side * .12, -h / 2 + .22, .111, .035, .14, .012);
-    for (const s of [-1, 1]) box(M.leaf, side * .12 + s * .029, -h / 2 + .23 + s * .015, .111, .058, .027, .012);
+    for (const s of [-1, 1]) decal(M.leaf, side * .12 + s * .029, -h / 2 + .23 + s * .015, .118, .058, .027, '+z');
     if (variant % 3 === 0) for (let i = 0; i < 3; i++) {
       box(i === 1 ? M.clay : M.door, -.15 + i * .038, -h / 2 + .11, .11, .026, .1 + i * .025, .014);
     }
@@ -132,6 +132,10 @@ function utilities(M, f, kind) {
     for (const yy of [2.43, 2.86]) cylinder(M.pipe, x, yy, zz, .249, .028, { seg: 12, res: 10 });
     cylinder(M.tank, x, 2.926, zz, .11, .032, { seg: 12, res: 10 });
     cylinder(M.pipe, x + .18, 2.48, zz + .12, .025, .35, { seg: 8, res: 10 });
+    box(M.trim, x, 2.65, zz + .239, .19, .11, .018);
+    label(M, x, 2.65, zz + .251, .17, .075, [128, 190, 128, 36]);
+    cylinder(M.brass, x + .18, 2.39, zz + .2, .022, .16, { axis: 'z', seg: 8, res: 10 });
+    box(M.door, x + .18, 2.415, zz + .23, .09, .018, .025);
     for (const x of [-1.0, -.45]) {
       box(M.pipe, x, 4.155, -1.15, .18, .05, .18);
       box(M.trim, x, 4.198, -1.15, .25, .035, .25);
@@ -152,10 +156,25 @@ function utilities(M, f, kind) {
 function terrace(M) {
   // These are the source pergola's four 10 cm posts and eight separate 7.5 cm slats.
   for (const x of [.15, 1.85]) for (const z of [.755, 1.455]) box(M.timber, x, 2.48, z, .1, .34, .1);
+  // Comparison pass 2: the intermediate slats need continuous supporting crossbeams.
+  for (const z of [.755, 1.455]) box(M.timber, 1, 2.625, z, 1.8, .05, .1);
   for (let i = 0; i < 8; i++) box(M.wood, .15 + i * 1.7 / 7, 2.7, 1.105, .075, .1, .88);
   for (const x of [.15, 1.85]) for (const z of [.755, 1.455]) box(M.brass, x, 2.455, z + .054, .035, .035, .012);
   plant(M, 1.1, -.55, .7, 2.31);
   bench(M, 1.53, .04, .73, 2.31);
+}
+
+function earthBankDetails(M) {
+  // The bank copings and inset courses remain inside the original bank envelope.
+  for (const s of [-1, 1]) {
+    box(M.earthCap, s * 2.15, 1.38, -.32, .65, .04, 3.3);
+    for (const y of [.36, .7, 1.04]) box(M.earthJoint, s * 2.15, y, 1.332, .61, .012, .004);
+  }
+  // A tap fixed to the left bank, with its pipe meeting the bank face.
+  cylinder(M.brass, -2.15, .55, 1.38, .024, .1, { axis: 'z', seg: 8, res: 10 });
+  cylinder(M.brass, -2.15, .519, 1.425, .024, .08, { seg: 8, res: 10 });
+  box(M.door, -2.15, .58, 1.385, .1, .018, .027);
+  plant(M, -2.15, 1.45, .65);
 }
 
 function form(row, kind) {
@@ -168,7 +187,7 @@ function form(row, kind) {
 export async function makeDry(row, kind) {
   const materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
-  add('wall', kind === 0 ? [.94, .86, .68, 1] : [.96, .885, .7, 1]);
+  add('wall', kind === 0 ? [.80, .64, .40, 1] : [.82, .66, .42, 1]); // warm tan, as in the original (main review)
   add('trim', [.9473, .8714, .7084, 1]);
   add('parapet', [.96, .885, .7, 1]);
   add('plinth', [.5776, .521, .4125, 1]);
@@ -179,6 +198,8 @@ export async function makeDry(row, kind) {
   add('brass', [.6172, .402, .1651, 1]);
   add('timber', [.314, .1356, .063, 1]);
   add('earth', [.5776, .3185, .1845, 1]);
+  add('earthCap', [.63, .36, .22, 1]);
+  add('earthJoint', [.49, .265, .15, 1]);
   add('wood', [1, 1, 1, 1], { texture: 1 });
   add('art', [1, 1, 1, 1], { texture: 0 });
   add('curtain', rgb(P.cream)); add('pot', rgb(P.clay)); add('clay', rgb(P.peach));
@@ -209,11 +230,13 @@ export async function makeDry(row, kind) {
     terrace(M);
   } else {
     // Preserve both complete, warm earth-insulation banks; the lower side windows stay occluded.
-    for (const s of [-1, 1]) box(M.earth, s * (row.w / 2 - .325), .7, -.32, .65, 1.4, 3.3);
+    for (const s of [-1, 1]) box(M.earth, s * (row.w / 2 - .325), .68, -.32, .65, 1.36, 3.3);
+    earthBankDetails(M);
   }
   utilities(M, f, kind);
   plant(M, -.72, row.entrance.z + .13, .72);
   plant(M, kind === 0 ? 2.06 : 1.73, row.entrance.z + .1, .82);
   bench(M, -1.55, f.front + .22, kind === 0 ? .86 : .72);
-  return { materials, textures: await bundleTextures() };
+  // Comparison pass 1: the default .55 bake darkened the cream walls and slate roofs.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

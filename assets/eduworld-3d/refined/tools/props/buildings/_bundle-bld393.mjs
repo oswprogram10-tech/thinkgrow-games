@@ -227,17 +227,17 @@ async function taj(row) {
     paper: [240, 224, 184], clay: [167, 96, 68], leaf: [83, 132, 71], wood: [127, 87, 51], ground: [149, 136, 111],
   });
   const M = {}; ['wall', 'trim', 'stone', 'roof', 'dome', 'door', 'brass', 'dark', 'lamp', 'steel', 'pipe', 'accent', 'paper', 'clay', 'leaf', 'wood', 'ground'].forEach((k, i) => M[k] = i);
-  const nameMat = materials.length - 1, G = geometry(), front = row.entrance.z, bd = 6.5, cz = front - bd / 2, back = front - bd;
+  const nameMat = materials.length - 1, G = geometry(), front = row.entrance.z, bd = 7.1, cz = 0, back = -3.55, wallFront = 3.55;
   groundPlate(M.ground, row);
   // The Taj's low, chamfered square hall remains broad, with carved-looking iwans on each face.
-  octagonalMass(G, M.wall, 0, 0.37, cz, 6.35, bd, 1.18, 4.92);
-  octagonalMass(G, M.stone, 0, 0.22, cz, 6.56, 6.50, 1.18, 0.59);
-  octagonalMass(G, M.trim, 0, 4.85, cz, 5.84, 5.98, 1.05, 5.02);
+  octagonalMass(G, M.wall, 0, 0.37, cz, 7.1, bd, 1.18, 5.10);
+  octagonalMass(G, M.stone, 0, 0.22, cz, 7.38, 7.38, 1.18, 0.59);
+  octagonalMass(G, M.trim, 0, 5.03, cz, 6.86, 6.86, 1.05, 5.20);
   const facade = [
-    { x: 0, z: front, yaw: 0, width: 1.24, spring: 3.00, rise: 1.12, door: true },
-    { x: 0, z: back, yaw: 180, width: 1.05, spring: 3.00, rise: 1.06 },
-    { x: 3.175, z: cz, yaw: 90, width: 1.05, spring: 3.00, rise: 1.06 },
-    { x: -3.175, z: cz, yaw: -90, width: 1.05, spring: 3.00, rise: 1.06 },
+    { x: 0, z: wallFront, yaw: 0, width: 1.50, spring: 3.08, rise: 1.50, door: true },
+    { x: 0, z: back, yaw: 180, width: 1.68, spring: 3.00, rise: 1.48 },
+    { x: 3.55, z: cz, yaw: 90, width: 1.68, spring: 3.00, rise: 1.48 },
+    { x: -3.55, z: cz, yaw: -90, width: 1.68, spring: 3.00, rise: 1.48 },
   ];
   for (const f of facade) {
     archPanel(G, M.dark, f.x, 0.58, f.z, f.width, f.spring, f.rise, f.yaw, 0.035);
@@ -249,29 +249,30 @@ async function taj(row) {
     }
   }
   // The bulbous onion dome sits directly on the roof; four smaller chhatris and four plinth-corner minarets retain the landmark silhouette.
-  dome(G, M.dome, 0, cz, [[4.96, 0.56], [5.18, 1.34], [5.62, 2.10], [6.24, 2.58], [6.86, 2.70], [7.44, 2.48], [8.02, 1.90], [8.48, 1.24], [8.90, 0.48], [9.10, 0.08]], 28);
-  cylinder(M.trim, 0, 4.98, cz, 0.67, 0.16, { seg: 16, res: 0.3 });
-  for (const x of [-2.28, 2.28]) for (const z of [cz - 2.30, cz + 2.30]) {
-    cylinder(M.wall, x, 5.45, z, 0.42, 0.96, { seg: 12, res: 0.4 });
-    dome(G, M.dome, x, z, [[5.88, 0.40], [6.08, 0.48], [6.35, 0.38], [6.58, 0.23], [6.74, 0.035]], 16);
-    cylinder(M.brass, x, 6.78, z, 0.045, 0.08, { seg: 8, res: 0.2 });
+  dome(G, M.dome, 0, cz, [[5.12, 1.28], [5.34, 1.78], [5.78, 2.32], [6.38, 2.66], [7.02, 2.76], [7.66, 2.55], [8.28, 2.05], [8.82, 1.32], [9.22, 0.60], [9.50, 0.06]], 32);
+  cylinder(M.trim, 0, 5.25, cz, 1.30, 0.30, { seg: 18, res: 0.3 });
+  cylinder(M.brass, 0, 9.85, cz, 0.075, 0.70, { seg: 8, res: 0.2 });
+  for (const x of [-2.65, 2.65]) for (const z of [-2.65, 2.65]) {
+    cylinder(M.wall, x, 5.45, z, 0.52, 0.62, { seg: 12, res: 0.4 });
+    dome(G, M.dome, x, z, [[5.76, 0.48], [5.95, 0.60], [6.18, 0.54], [6.38, 0.34], [6.52, 0.035]], 16);
+    cylinder(M.brass, x, 6.56, z, 0.045, 0.08, { seg: 8, res: 0.2 });
   }
-  for (const x of [-5.88, 5.88]) for (const z of [-5.82, 5.82]) minaret(M, x, z, row.h);
-  entranceDoor(M, row, { w: 1.50, h: 2.35, wallZ: front, color: M.door });
-  box(M.accent, 0, 4.43, front + 0.12, 2.20, 0.40, 0.13);
-  nameDecal(nameMat, 'taj', 0, 4.43, front + 0.19, 2.04, 0.31);
+  for (const x of [-6.6, 6.6]) for (const z of [-6.35, 6.35]) minaret(M, x, z, row.h);
+  entranceDoor(M, row, { w: 1.50, h: 2.35, wallZ: wallFront, color: M.door });
+  box(M.accent, 0, 4.43, wallFront + 0.12, 2.20, 0.40, 0.13);
+  nameDecal(nameMat, 'taj', 0, 4.43, wallFront + 0.19, 2.04, 0.31);
   for (const s of [-1, 1]) for (const y of [1.55, 3.85]) {
-    box(M.trim, s * 1.64, y, front + 0.07, 0.15, 0.64, 0.18);
-    box(M.brass, s * 1.64, y, front + 0.17, 0.09, 0.43, 0.018);
+    box(M.trim, s * 1.94, y, wallFront + 0.07, 0.15, 0.64, 0.18);
+    box(M.brass, s * 1.94, y, wallFront + 0.17, 0.09, 0.43, 0.018);
   }
-  plant(M, -4.15, 2.55, 0.82); plant(M, 4.15, 2.55, 0.82);
-  bench(M, -4.40, 1.55);
+  plant(M, -4.45, 2.55, 0.82); plant(M, 4.45, 2.55, 0.82);
+  bench(M, -4.65, 1.55);
   // Small condenser and drain on the side wall; the visitor number plate and bin sit on the original plinth.
-  box(M.steel, 3.40, 1.70, -1.50, 0.48, 0.52, 0.82);
-  cylinder(M.dark, 3.66, 1.70, -1.50, 0.15, 0.025, { axis: 'x', seg: 10, res: 0.2 });
-  cylinder(M.pipe, 3.24, 2.65, -2.10, 0.035, 4.10, { seg: 8, res: 0.6 });
-  box(M.accent, -4.90, 1.12, 3.40, 0.42, 0.70, 0.12);
-  box(M.paper, -4.90, 1.12, 3.47, 0.34, 0.58, 0.012);
+  box(M.steel, 3.74, 1.70, -1.50, 0.48, 0.52, 0.82);
+  cylinder(M.dark, 4.00, 1.70, -1.50, 0.15, 0.025, { axis: 'x', seg: 10, res: 0.2 });
+  cylinder(M.pipe, 3.64, 2.65, -2.10, 0.035, 4.10, { seg: 8, res: 0.6 });
+  box(M.accent, -4.90, 1.12, 3.10, 0.42, 0.70, 0.12);
+  box(M.paper, -4.90, 1.12, 3.17, 0.34, 0.58, 0.012);
   box(M.clay, 4.72, 0.39, 2.65, 0.42, 0.74, 0.42);
   box(M.dark, 4.72, 0.78, 2.65, 0.46, 0.08, 0.45);
   G.flush();
