@@ -129,12 +129,9 @@ function canopy(M, g, signCrop) {
   if (!g.B) {
     const depth = .9, y = 2.015, w = g.W - .3, z = g.D / 2 - depth / 2;
     box(M.canopy, g.cx, y, z, w, .13, depth);
-    for (let i = 0; i < Math.ceil(w / .42); i += 2) {
-      const x = g.cx - w / 2 + (i + .5) * w / Math.ceil(w / .42);
-      box(M.trim, x, y - .015, g.D / 2 - .015, .07, .08, .018);
-    }
-    for (const s of [-1, 1]) box(M.post, g.cx + s * (w / 2 - .1), 1.02, g.D / 2 - .08, .07, 1.95, .07);
-    const sy = 2.54, sz = g.D / 2 - .055;
+    // The original A canopy is a plain, unsupported solid slab. The standing
+    // sign rests directly on its top rather than floating against the roof.
+    const sy = 2.44, sz = g.D / 2 - .055;
     roundedBox(M.sign, g.cx, sy, sz, 1.68, .72, .08, .025, { seg: 1, res: 5 });
     panel(M.sign, g.cx, sy, sz + .043, 1.56, .58, '+z', signCrop);
   } else {
@@ -228,7 +225,7 @@ export default async function make(row) {
   add('trim', 'cream painted frames', rgba([250, 241, 215]));
   add('roof', 'dark slate tiles', [1, 1, 1, 1], { texture: 2 });
   add('roofEdge', 'slate roof edges', rgba([77, 91, 95]));
-  add('canopy', g.B ? 'terracotta corner canopy' : 'green solid canopy', rgba(g.B ? [196, 98, 64] : [90, 123, 67]));
+   add('canopy', g.B ? 'terracotta corner canopy' : 'olive sage solid canopy', rgba(g.B ? [196, 98, 64] : [86, 108, 55]));
   add('post', g.B ? 'canopy timber posts' : 'canopy supports', rgba(g.B ? [146, 92, 49] : [143, 107, 53]));
   add('door', 'saturated teal doors', rgba(g.six ? [25, 82, 70] : [31, 91, 86]));
   add('brass', 'warm brass fittings', rgba(P.brass, .78));

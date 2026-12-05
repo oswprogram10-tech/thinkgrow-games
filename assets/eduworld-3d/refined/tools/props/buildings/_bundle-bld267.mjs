@@ -29,7 +29,7 @@ function form(row, B) {
 }
 
 function hipRoof(M, f, H, W, D) {
-  const hw = W / 2, hd = D / 2, e = 2.63, x = f.cx, z = 0, rl = [x - hw / 2, H, z], rr = [x + hw / 2, H, z];
+  const hw = W / 2, hd = D / 2, e = 2.63, x = f.cx, z = f.cz - .06, rl = [x - hw / 2, H, z], rr = [x + hw / 2, H, z];
   face(M.roof, [[x - hw, e, z + hd], [x + hw, e, z + hd], rr, rl]);
   face(M.roof, [[x + hw, e, z - hd], [x - hw, e, z - hd], rl, rr]);
   face(M.roof, [[x - hw, e, z - hd], [x - hw, e, z + hd], rl]);
@@ -66,7 +66,7 @@ function pane(M, x, y, z, w, h, facing, kind, upper = false) {
 }
 
 function entry(M, f, row) {
-  const x = row.entrance.x, doorZ = f.front + .055, h = f.B ? 1.78 : 1.65, bottom = .18;
+  const x = row.entrance.x, doorZ = f.front + (f.B ? .13 : .055), h = f.B ? 1.78 : 1.65, bottom = .18;
   // A shallow framed leaf sits on the original facade plane; the catalog entrance point remains the approach target.
   for (const s of [-1, 1]) box(M.trim, x + s * .405, bottom + h / 2, doorZ + .005, .07, h + .08, .045);
   box(M.trim, x, bottom + h + .02, doorZ + .005, .88, .08, .045); box(M.door, x, bottom + h / 2, doorZ + .025, .72, h, .06);
@@ -121,12 +121,12 @@ export async function make(row, kind = row.name.includes('아동') ? 'child' : '
   const B = row.h > 4, f = form(row, B), materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
   add('wall', rgb(B ? [238, 222, 190] : [244, 226, 186])); add('upper', rgb(kind === 'child' ? [225, 235, 218] : [223, 231, 226])); add('trim', [.947, .871, .708, 1]); add('cream', rgb(P.cream)); add('plinth', rgb(P.sand, .78));
-  add('roof', [.122, .178, .202, 1]); add('roofEdge', [.122, .178, .202, 1]); add('canopy', rgb(B ? [194, 94, 66] : (kind === 'child' ? [91, 153, 110] : [76, 142, 132]))); add('post', rgb(B ? [166, 104, 55] : [124, 94, 57])); add('door', kind === 'child' ? [.08, .24, .23, 1] : [.10, .20, .27, 1]); add('glass', [.347, .624, .558, 1]);
+  add('roof', B ? [.085, .13, .15, 1] : [.122, .178, .202, 1]); add('roofEdge', [.122, .178, .202, 1]); add('canopy', rgb(B ? [194, 94, 66] : (kind === 'child' ? [91, 153, 110] : [76, 142, 132]))); add('post', rgb(B ? [166, 104, 55] : [124, 94, 57])); add('door', kind === 'child' ? [.08, .24, .23, 1] : [.10, .20, .27, 1]); add('glass', [.347, .624, .558, 1]);
   add('signEdge', rgb(kind === 'child' ? [194, 94, 66] : [49, 95, 85], .9)); add('brass', rgb(P.brass, .8)); add('steel', rgb(P.steel, .6)); add('dark', rgb(P.charcoal, .42)); add('pipe', rgb(P.teal, .56)); add('wood', [1, 1, 1, 1], { texture: 3 }); add('pot', rgb(kind === 'child' ? P.blush : P.clay, .85)); add('leaf', rgb(P.sage, .5)); add('curtain', rgb(kind === 'child' ? P.sky : P.lilac)); add('blush', rgb(P.blush)); add('lilac', rgb(P.lilac)); add('mint', rgb(P.mint)); add('lamp', rgb(P.butter)); add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
   const W = row.w, D = row.d;
   box(M.plinth, f.cx, .1, f.cz, f.bw + .15, .16, f.bd + .15);
-  if (B) { box(M.wall, f.cx, 2.15, f.cz, f.bw, 3.93, f.bd); box(M.upper, f.cx, 3.14, f.cz, f.bw, 1.98, f.bd); box(M.roof, 0, 4.13, 0, W, .08, D); box(M.slateEdge, f.cx, 4.195, f.cz, f.bw + .4, .13, f.bd + .4); for (const s of [-1, 1]) { box(M.upper, f.cx + s * (f.bw / 2 + .2), 4.27, f.cz, .1, .28, f.bd + .4); box(M.upper, f.cx, 4.27, f.cz + s * (f.bd / 2 + .2), f.bw + .4, .28, .1); } rooftopRoom(M, f, row.h); }
-  else { box(M.wall, f.cx, 1.405, f.cz, f.bw, 2.45, f.bd); hipRoof(M, f, row.h, W, D); }
+  if (B) { box(M.wall, f.cx, 2.15, f.cz, f.bw, 3.93, f.bd); box(M.upper, f.cx, 3.14, f.cz, f.bw, 1.98, f.bd); box(M.roof, f.cx, 4.13, f.cz, f.bw + .4, .08, f.bd + .4); box(M.slateEdge, f.cx, 4.195, f.cz, f.bw + .4, .13, f.bd + .4); for (const s of [-1, 1]) { box(M.upper, f.cx + s * (f.bw / 2 + .2), 4.27, f.cz, .1, .28, f.bd + .4); box(M.upper, f.cx, 4.27, f.cz + s * (f.bd / 2 + .2), f.bw + .4, .28, .1); } rooftopRoom(M, f, row.h); }
+  else { box(M.wall, f.cx, 1.405, f.cz, f.bw, 2.45, f.bd); hipRoof(M, f, row.h, W, row.d - 1.13); }
   const cy = B ? 2.215 : 2.015, cd = B ? 1.35 : .9, cw = f.bw + (B ? .45 : .2), cz = f.front + (B ? -.025 : -.22) + cd / 2;
   box(M.canopy, f.cx, cy, cz, cw, .13, cd); for (let i = 0; i < Math.ceil(cw / .45); i++) box(M.trim, f.cx - cw / 2 + (i + .5) * cw / Math.ceil(cw / .45), cy - .012, cz + cd / 2 + .006, .06, .09, .012);
   if (B) { for (const s of [-1, 1]) box(M.post, f.cx + s * (cw / 2 - .1), 1.075, cz + cd / 2 - .1, .1, 2.15, .1); box(M.canopy, f.right + .2, cy, f.cz, .65, .13, f.bd + .25); }
