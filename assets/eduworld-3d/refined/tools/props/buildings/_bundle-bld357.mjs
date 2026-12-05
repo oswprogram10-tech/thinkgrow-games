@@ -76,8 +76,8 @@ function facade(M, f, B) {
     if (!aperture) box(M.wall, (x0 + x1) / 2, ym, f.front - .075, x1 - x0, ys[yi + 1] - ys[yi], .15);
   }
   // Side walls and a complete rear wall create a real interior behind the glazed openings.
-  box(M.inside, -f.bw / 2 + .075, (yBottom + yTop) / 2, f.cz, .15, yTop - yBottom, f.depth - .15);
-  box(M.inside, f.bw / 2 - .075, (yBottom + yTop) / 2, f.cz, .15, yTop - yBottom, f.depth - .15);
+  box(M.wall, -f.bw / 2 + .075, (yBottom + yTop) / 2, f.cz, .15, yTop - yBottom, f.depth - .15);
+  box(M.wall, f.bw / 2 - .075, (yBottom + yTop) / 2, f.cz, .15, yTop - yBottom, f.depth - .15);
   box(M.inside, 0, (yBottom + yTop) / 2, f.back + .075, f.bw - .3, yTop - yBottom, .15);
   box(M.floor, 0, .1, f.cz, f.bw - .3, .2, f.depth - .3);
   box(M.ceiling, 0, B ? 4.015 : 3.185, f.cz, f.bw - .3, .07, f.depth - .3);
@@ -141,10 +141,10 @@ function entrance(M, f, s, row, kind, B) {
   box(M.lamp, lampX, 2.12, z + .15, .105, .14, .025);
   box(M.dark, lampX, 2.25, z + .09, .19, .035, .14);
   const plaqueX = x + .72, plaqueY = 1.76;
-  box(M.signBack, plaqueX, plaqueY, z + .055, .62, .23, .065);
-  decal(M.labels, plaqueX, plaqueY, z + .091, .56, .17, '+z');
+  box(M.signBack, plaqueX, plaqueY, z + .033, .62, .23, .066);
+  decal(M.labels, plaqueX, plaqueY, z + .069, .56, .17, '+z');
   // An accessible braille return box or a music-room speaker cabinet beside the jamb.
-  const utilityX = x + (kind === 'braille' ? 1.48 : -1.5), utilityW = .42;
+  const utilityX = (kind === 'braille' ? 1 : -1) * (f.bw / 2 - .40), utilityW = .42;
   roundedBox(kind === 'braille' ? M.bookTeal : M.musicCabinet, utilityX, .53, z + .1, utilityW, .82, .27, .035, solid);
   box(M.dark, utilityX, .79, z + .245, utilityW - .08, .08, .022);
   if (kind === 'braille') {
@@ -169,7 +169,7 @@ function canopyAndSign(M, f, row, kind, B) {
     box(M.dark, bx, y - .12, f.front + .08, .07, .16, .14);
     box(M.dark, bx, y - .12, f.front + .31, .07, .07, .35);
   }
-  const boardY = 2.83, boardZ = f.front + .055, boardW = 2.25, boardH = .40;
+  const boardY = 2.83, boardZ = f.front + .04, boardW = 2.25, boardH = .40;
   roundedBox(M.signBack, 0, boardY, boardZ, boardW, boardH, .08, .025, solid);
   decal(M.sign, 0, boardY, boardZ + .044, boardW - .12, boardH - .075, '+z');
   // The old central pictogram remains a landmark: open book for braille, equaliser for music.
@@ -198,7 +198,7 @@ function streetAndServices(M, f, row, kind, B) {
   // Rear rain leaders, straps, elbow shoes and recycling pair.
   for (const side of [-1, 1]) {
     const x = side * (f.bw / 2 - .09), z = f.back + .1;
-    box(M.pipe, x, (B ? 4.02 : 1.70), z, .065, B ? 3.92 : 3.20, .065);
+    box(M.pipe, x, (B ? 2.12 : 1.70), z, .065, B ? 4.0 : 3.20, .065);
     for (const yy of [.5, 1.25, 2.0, 2.75]) box(M.dark, x, yy, z + .025, .105, .04, .085);
     box(M.pipe, x - side * .055, .16, z + .11, .07, .08, .18);
   }
@@ -214,7 +214,7 @@ function streetAndServices(M, f, row, kind, B) {
   roundedBox(M.ac, acX, acY, acZ, .15, .52, .68, .018, solid);
   box(M.dark, side * (f.bw / 2 + .153), acY, acZ, .012, .36, .58);
   cylinder(M.dark, side * (f.bw / 2 + .164), acY, acZ - .08, .13, .015, { axis: 'x', seg: 10, res: 4 });
-  cylinder(M.steel, side * (f.bw / 2 + .175), acY, acZ - .08, .043, .015, { axis: 'x', seg: 8, res: 3 });
+  cylinder(M.steel, side * (f.bw / 2 + .16), acY, acZ - .08, .043, .015, { axis: 'x', seg: 8, res: 3 });
   for (let i = 0; i < 5; i++) box(M.pipe, side * (f.bw / 2 + .163), acY - .15 + i * .075, acZ + .22, .012, .025, .20);
   // B's parapet roof retains a visible low roof vent and a modest tank, below the parapet cap.
   if (B) {
@@ -227,16 +227,15 @@ function streetAndServices(M, f, row, kind, B) {
 }
 
 function shell(M, f, row, B, kind) {
-  const bodyBottom = .12, bodyTop = B ? 4.12 : 3.28;
   box(M.plinth, 0, .075, f.cz, f.bw + .1, .15, f.depth + .1);
-  facade(M, f, B);
+  const s = facade(M, f, B);
   if (B) {
     // Dark flat roof and narrow cream parapet reproduce the larger, structurally altered variant.
-    box(M.roof, 0, 4.16, f.cz, row.w, .12, row.d);
-    box(M.parapet, 0, 4.35, f.front - .05, row.w, .24, .11);
-    box(M.parapet, 0, 4.35, f.back + .05, row.w, .24, .11);
-    box(M.parapet, -row.w / 2 + .05, 4.35, f.cz, .10, .24, f.depth - .2);
-    box(M.parapet, row.w / 2 - .05, 4.35, f.cz, .10, .24, f.depth - .2);
+    box(M.roof, 0, 4.16, 0, row.w, .12, row.d);
+    box(M.parapet, 0, 4.35, row.d / 2 - .055, row.w, .24, .11);
+    box(M.parapet, 0, 4.35, -row.d / 2 + .055, row.w, .24, .11);
+    box(M.parapet, -row.w / 2 + .05, 4.35, 0, .10, .24, row.d - .2);
+    box(M.parapet, row.w / 2 - .05, 4.35, 0, .10, .24, row.d - .2);
     // A full rooftop box stands above the flat roof and keeps its own hipped cap.
     const rw = row.w * .44, rd = Math.min(2.2, row.d * .38), rz = f.cz - .27, eave = 4.84;
     box(M.roofRoom, 0, (4.22 + eave) / 2, rz, rw, eave - 4.22, rd);
@@ -250,8 +249,9 @@ function shell(M, f, row, B, kind) {
       box(M.roofTrim, wx, 4.58, wz + .02, .44, .035, .03);
     }
   } else {
-    hipRoof(M, row, 3.28, row.h, f.cz, row.d, row.w * .18);
+    hipRoof(M, row, 3.28, row.h, 0, row.d, row.w * .18);
   }
+  return s;
 }
 
 export async function makeLibrary(row, kind, B) {
@@ -304,9 +304,8 @@ export async function makeLibrary(row, kind, B) {
   const depth = B ? row.d - .51 : row.d - .685;
   const cz = front - depth / 2;
   const f = { bw: row.w - .35, depth, front, back: front - depth, cz };
-  shell(M, f, row, B, kind);
-  const s = facade(M, f, B);
-  // facade() added the open structure; the repeated rows here add only window framing and displays.
+  const s = shell(M, f, row, B, kind);
+  // Add the glazed framing and furnishings after cutting the original front openings open.
   panesAndShelves(M, f, s, kind, B);
   canopyAndSign(M, f, row, kind, B);
   entrance(M, f, s, row, kind, B);
