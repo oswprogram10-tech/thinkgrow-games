@@ -340,7 +340,11 @@ function abbey(M, row) {
   box(M.ivory, naveX, 9.18, facadeZ + .28, .52, .045, .018);
   // Attached, lower cloister and its open central court follow the original right-hand roof block.
   const cx = 3.18, cz = -.10;
-  box(M.ivory, cx, 4.70, cz, 4.30, 2.82, 5.35);
+  box(M.ivory, cx, 3.42, cz, 3.86, .16, 4.90);
+  for (const s of [-1, 1]) {
+    box(M.ivory, cx + s * 2.01, 4.70, cz, .28, 2.82, 5.35);
+    box(M.ivory, cx, 4.70, cz + s * 2.55, 4.30, 2.82, .28);
+  }
   box(M.stone, cx, 3.36, cz, 4.48, .20, 5.53);
   box(M.roof, cx, 6.18, cz, 4.62, .18, 5.58);
   for (const s of [-1, 1]) {
@@ -368,6 +372,8 @@ function abbey(M, row) {
   plant(M, 5.85, 5.95, .95);
   bench(M, 5.05, 5.8, 1.65);
   addUtilities(M, row, -6.12, -5.85, 2.40);
+  box(M.stone, x, .07, (front + row.d / 2) / 2, 2.35, .14, row.d / 2 - front);
+  box(M.ivory, x, .15, (front + row.d / 2) / 2, 2.12, .035, row.d / 2 - front);
   for (const x of [-6.70, 6.70]) {
     cylinder(M.teal, x, 1.55, -5.72, .036, 2.8, { seg: 8, res: .5 });
     for (const y of [.44, 1.40, 2.50]) box(M.gold, x, y, -5.72, .12, .05, .08);
