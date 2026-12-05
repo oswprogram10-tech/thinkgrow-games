@@ -81,8 +81,8 @@ function gableRoof(M, f, row) {
         [a, y + .05*Math.sin(u), f.cz + .05*Math.cos(u)]]);
     }
   }
-  face(M.trim, [[left, f.eave-.10, zb], [left, f.eave-.10, zf], [left, f.eave, zf], [left, peak, f.cz], [left, f.eave, zb]]);
-  face(M.trim, [[right, f.eave-.10, zf], [right, f.eave-.10, zb], [right, f.eave, zb], [right, peak, f.cz], [right, f.eave, zf]]);
+  face(M.slate, [[left, f.eave-.10, zb], [left, f.eave-.10, zf], [left, f.eave, zf], [left, peak, f.cz], [left, f.eave, zb]]);
+  face(M.slate, [[right, f.eave-.10, zf], [right, f.eave-.10, zb], [right, f.eave, zb], [right, peak, f.cz], [right, f.eave, zf]]);
   for (const z of [zb, zf]) box(M.slate, f.cx, 3.93, z, f.rw, .12, .09);
   // A fitted low curb carries the source's wide, thin pale roof hatch.
   const vx = f.cx - .32*f.bw, vz = f.cz - .22*f.bd;
@@ -260,6 +260,46 @@ function street(M, f) {
   }
 }
 
+// Visual pass 2: distinguish the two aquatic uses with supported, street-size
+// equipment. B uses its reception side wall so nothing enters the wider wing.
+function safetyEquipment(M, f) {
+  const x = f.B ? f.pl : f.left+.61;
+  const z = f.B ? f.pz-.03 : f.front;
+  local(x, 0, z, f.B ? -90 : 0, () => {
+    box(M.wood, 0, .42, .12, .58, .045, .24, { uv: .6 });
+    for (const s of [-1,1]) {
+      box(M.dark, s*.22, .32, .035, .035, .20, .07);
+      box(M.dark, s*.22, .395, .115, .035, .035, .23);
+    }
+    if (!f.pool) {
+      for (const s of [-1,1]) {
+        roundedBox(s > 0 ? M.curtain : M.accent, s*.135, .65, .09,
+          .22, .42, .065, .035, soft);
+        box(M.trim, s*.135, .75, .128, .08, .025, .012);
+      }
+      box(M.accent, 0, 1.27, .026, .43, .43, .052);
+      lifeRing(M, 0, 1.27, .037, .17);
+    } else {
+      roundedBox(M.lamp, -.115, .80, .08, .22, .72, .07, .035, soft);
+      for (const yy of [.61,.97]) box(M.red, -.115, yy, .122, .22, .035, .015);
+      cylinder(M.red, .25, 1.04, .06, .022, 1.48, { seg: 6, res: 12 });
+      for (const yy of [.48,1.55]) box(M.dark, .25, yy, .035, .08, .04, .07);
+      box(M.brass, .25, 1.78, .06, .10, .035, .045);
+      box(M.accent, -.08, 1.47, .024, .29, .22, .048);
+      box(M.trim, -.08, 1.47, .053, .20, .14, .012);
+      box(M.red, -.08, 1.47, .064, .13, .035, .010);
+      box(M.red, -.08, 1.47, .064, .035, .11, .010);
+    }
+  });
+  const vx = f.cx+.34*f.bw;
+  local(vx, 1.12, f.back, 180, () => {
+    box(M.trim, 0, 0, .035, 1.06, .62, .07);
+    box(M.dark, 0, 0, .078, .94, .50, .016);
+    for (let i = 0; i < 6; i++) box(M.pipe, 0, -.20+i*.08, .095, .91, .036, .026);
+    for (const s of [-1,1]) box(M.steel, s*.49, 0, .079, .025, .52, .025);
+  });
+}
+
 function rearDoor(M, f) {
   const x = f.cx-.24*f.bw;
   local(x, 0, f.back, 180, () => {
@@ -301,7 +341,8 @@ function utilities(M, f) {
     box(M.pipe, f.cx+s*(f.bw/2-.01), f.eave-.07, z-.065, .29, .055, .055);
   }
   for (let i = 0; i < 2; i++) {
-    const x = f.B ? f.pl+.38+i*.43 : f.pl-.82-i*.42, bz = f.front+.25;
+    const x = f.B ? f.pl+.38+i*.43 : f.pl-.82-i*.42;
+    const bz = f.B ? f.pf+.38 : f.front+.25;
     roundedBox(i ? M.canopy : M.accent, x, .26, bz, .31, .52, .32, .016, soft);
     box(M.dark, x, .54, bz, .35, .04, .35);
     box(M.brass, x, .45, bz+.17, .11, .025, .020);
@@ -352,8 +393,11 @@ export default async function make(row) {
   for (const z of f.sideZ) window(M, f.right, 2.39, z, .17*f.bd+.13, .78, 90, f);
   sidePanels(M, f);
   street(M, f);
+  safetyEquipment(M, f);
   rearDoor(M, f);
   utilities(M, f);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // Visual pass 1: the default .55 shade bake darkened the nested reception
+  // shell and smooth roof compared with the source. Keep their original hues.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

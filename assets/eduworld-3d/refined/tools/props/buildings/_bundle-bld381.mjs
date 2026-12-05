@@ -133,7 +133,8 @@ function entrance(M, f, row) {
   for (const yy of [.81, 1.01]) box(M.brass, x + .25, yy, z + .027, .028, .025, .054);
   box(M.stone, x, .04, z + .015, .98, .08, .30);
   box(M.trim, x, .115, z - .005, .88, .07, .23);
-  box(M.dark, x, .154, z - .018, .65, .008, .12);
+  box(M.trim, x, .165, z - .018, .84, .03, .14);
+  box(M.dark, x, .184, z - .018, .65, .008, .12);
   label(M.labels, [0, 224, 128, 32], x - .035, 1.34, z + .022, .46, .10);
   lamp(M, x + .55, 1.72, f.pf);
   box(M.accent, x - .58, 1.84, f.pf + .025, .40, .15, .05);
@@ -149,20 +150,32 @@ function window(M, x, y, z, w, h, angle, f, display = false) {
   local(x, y, z, angle, () => {
     box(M.glass, 0, 0, .087, w - .13, h - .13, .036);
     for (const s of [-1, 1]) {
-      box(M.trim, s * (w / 2 - .0325), 0, .04, .065, h, .075);
-      box(M.trim, 0, s * (h / 2 - .0325), .04, w - .13, .065, .075);
+      box(M.trim, s * (w / 2 - .0325), 0, .10, .065, h, .075);
+      box(M.trim, 0, s * (h / 2 - .0325), .10, w - .13, .065, .075);
     }
     if (display) {
       // Equipment silhouettes behind the front mullions leave the original
       // flat jade glazing clear over most of each pane.
       box(M.wood, 0, -.34, .116, w - .21, .035, .04, { uv: .6 });
-      for (let i = 0; i < 2; i++) {
-        const xx = (i - .5) * w * .25;
-        roundedBox(i ? M.accent : M.lamp, xx, -.14, .129, w * .14, .32, .025, .025, soft);
-        box(M.trim, xx, -.14, .147, w * .07, .035, .012);
+      if (f.diving) {
+        for (let i = 0; i < 3; i++) {
+          box(i % 2 ? M.accent : M.curtain, -w * .23, -.29 + i * .065, .13, w * .23, .06, .025);
+          box(M.trim, -w * .23, -.29 + i * .065, .148, .035, .05, .012);
+        }
+        // A low training platform and its rail are visible in the lobby.
+        for (const s of [-1, 1]) box(M.steel, w * .19 + s * w * .09, -.22, .127, .025, .20, .025);
+        box(M.accent, w * .19, -.09, .132, w * .29, .06, .035);
+        box(M.steel, w * .05, .035, .127, .018, .25, .018);
+        box(M.steel, w * .18, .16, .127, w * .26, .018, .018);
+      } else {
+        for (let i = 0; i < 2; i++) {
+          const xx = (i - .5) * w * .25;
+          roundedBox(i ? M.accent : M.lamp, xx, -.14, .129, w * .14, .32, .025, .025, soft);
+          box(M.trim, xx, -.14, .147, w * .07, .035, .012);
+        }
+        box(M.pot, w * .30, -.25, .123, .13, .15, .025);
+        box(M.leaf, w * .30, -.10, .129, .18, .19, .018);
       }
-      box(M.pot, w * .30, -.25, .123, .13, .15, .025);
-      box(M.leaf, w * .30, -.10, .129, .18, .19, .018);
     } else {
       for (const s of [-1, 1]) box(M.curtain, s * (w / 2 - .13), .01, .117, .075, h - .20, .012);
     }
@@ -199,6 +212,63 @@ function bench(M, x, z, width) {
   for (let i = 0; i < 2; i++) box(M.wood, x, .64 + i * .12, z - .14, width, .085, .035, { uv: .75 });
 }
 
+function aquaticBadge(M, f) {
+  const x = f.cx + .35 * f.bw, y = 2.63, z = f.front;
+  cylinder(M.trim, x, y, z + .025, .35, .05, { axis: 'z', seg: 20, res: 12 });
+  const stroke = (x0, y0, x1, y1, width = .035) => {
+    const part = box(M.accent, x + (x0 + x1) / 2, y + (y0 + y1) / 2, z + .063,
+      Math.hypot(x1 - x0, y1 - y0), width, .022);
+    transform(part, { rotZ: Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI,
+      about: [x + (x0 + x1) / 2, y + (y0 + y1) / 2, z + .063] });
+  };
+  if (f.diving) {
+    cylinder(M.accent, x + .14, y + .17, z + .065, .055, .02, { axis: 'z', seg: 10, res: 12 });
+    stroke(.075, .105, -.075, -.04, .05);
+    stroke(.06, .09, .21, .035); stroke(.06, .09, -.05, .18);
+    stroke(-.075, -.04, -.21, -.11); stroke(-.075, -.04, -.20, .015);
+  } else {
+    cylinder(M.accent, x + .13, y + .14, z + .065, .057, .02, { axis: 'z', seg: 10, res: 12 });
+    stroke(-.18, -.015, .015, .075, .05); stroke(.015, .075, .17, -.005, .05);
+    stroke(-.09, .035, -.14, .17); stroke(-.14, .17, -.24, .13);
+  }
+  for (let i = 0; i < 6; i++) stroke(-.24 + i * .08, -.19 + (i % 2) * .035,
+    -.16 + i * .08, -.19 + ((i + 1) % 2) * .035, .025);
+}
+
+function equipmentTrolley(M, f) {
+  const x = f.pr + .76, z = f.front + .87;
+  for (const s of [-1, 1]) for (const t of [-1, 1]) {
+    cylinder(M.dark, x + s * .24, .055, z + t * .12, .055, .045, { axis: 'x', seg: 8, res: 12 });
+    box(M.steel, x + s * .25, .39, z + t * .13, .025, .67, .025);
+  }
+  for (const yy of [.19, .49]) box(M.steel, x, yy, z, .55, .03, .30);
+  for (const s of [-1, 1]) box(M.steel, x + s * .25, .74, z, .025, .025, .30);
+  for (let i = 0; i < 3; i++) {
+    if (f.diving) {
+      box(i % 2 ? M.curtain : M.lamp, x, .25 + i * .07, z, .43, .06, .24);
+      box(M.accent, x, .25 + i * .07, z + .126, .07, .05, .008);
+    } else {
+      roundedBox(i % 2 ? M.accent : M.lamp, x + (i - 1) * .15, .395, z, .12, .38, .065, .025, soft);
+    }
+  }
+  box(M.accent, x, .565, z, .44, .12, .23);
+  box(M.trim, x, .6375, z, .46, .025, .25);
+}
+
+function lifeRing(M, f) {
+  const x = f.cx + .35 * f.bw, y = 1.52, z = f.front;
+  box(M.dark, x, y + .10, z + .015, .09, .35, .03);
+  const r = .235, inner = .145, back = z + .032, front = z + .075;
+  for (let i = 0; i < 16; i++) {
+    const a = i * Math.PI / 8, b = (i + 1) * Math.PI / 8;
+    const at = (radius, angle, zz) => [x + radius * Math.cos(angle), y + radius * Math.sin(angle), zz];
+    const mat = Math.floor(i / 2) % 2 ? M.trim : M.safety;
+    face(mat, [at(r, a, front), at(r, b, front), at(inner, b, front), at(inner, a, front)]);
+    face(mat, [at(r, a, back), at(r, b, back), at(r, b, front), at(r, a, front)]);
+    face(mat, [at(inner, b, back), at(inner, a, back), at(inner, a, front), at(inner, b, front)]);
+  }
+}
+
 function street(M, f) {
   const bx = f.pr + (f.right - f.pr) * .47;
   bench(M, bx, f.front + .44, f.B ? 1.55 : 1.30);
@@ -220,6 +290,9 @@ function street(M, f) {
     for (const s of [-1, 1]) cylinder(M.steel, rx + dx, .30, rz + s * .19, .028, .60, { seg: 6, res: 12 });
     cylinder(M.steel, rx + dx, .60, rz, .028, .38, { axis: 'z', seg: 6, res: 12 });
   }
+  aquaticBadge(M, f);
+  lifeRing(M, f);
+  if (f.B) equipmentTrolley(M, f);
 }
 
 function rearDoor(M, f) {
@@ -294,6 +367,7 @@ export default async function make(row) {
   add('brass', [.65837, .43966, .14703, 1]); add('dark', rgb(P.charcoal, .33));
   add('steel', rgb(P.steel, .47)); add('pipe', rgb(P.teal, .48));
   add('curtain', rgb(f.B ? P.lilac : P.peach)); add('lamp', rgb(P.butter));
+  add('safety', [P.clay[0] / 255, P.clay[1] / 255 * .47, P.clay[2] / 255 * .28, 1]);
   add('pot', rgb(f.B ? P.teal : P.clay, .72)); add('soil', rgb(P.charcoal, .24));
   add('leaf', rgb(P.sage, .35)); add('leafLight', rgb(P.mint, .49));
   add('wood', [1, 1, 1, 1], { texture: 2 });
@@ -306,5 +380,7 @@ export default async function make(row) {
   rearDoor(M, f);
   utilities(M, f);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // Two comparison revisions preserve source hues, recess panes, finish the
+  // thresholds and add role-specific equipment and mounted rescue rings.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
