@@ -114,11 +114,12 @@ function frontDoor(M, f) {
 }
 
 function sign(M, f) {
-  const sw = f.B ? 2.75 : 2.55, sh = .48, y = 2.42, z = f.front + .09;
-  box(M.signBase, f.row.entrance.x, y, f.front + .035, sw, sh, .11);
+  const sw = f.B ? 2.75 : 2.55, sh = .48, y = 3.08, z = f.edge - .001;
+  // The Korean station panel stands on the canopy's front lip, above its olive slab.
+  box(M.signBase, f.row.entrance.x, y, f.edge - .057, sw, sh, .11);
   atlas(M.sign, [0, (f.kind * 2 + Number(f.B)) * 128, 512, 128],
-    f.row.entrance.x, y, z + .004, sw - .11, sh - .08, '+z');
-  for (const s of [-1, 1]) box(M.gold, f.row.entrance.x + s * (sw / 2 - .06), y, z - .006, .024, sh - .12, .015);
+    f.row.entrance.x, y, z, sw - .11, sh - .08, '+z');
+  for (const s of [-1, 1]) box(M.gold, f.row.entrance.x + s * (sw / 2 - .06), y, z - .012, .024, sh - .12, .015);
 }
 
 function barrelRoof(M, f) {

@@ -118,7 +118,7 @@ function entry(m, row, f) {
   for (const s of [-1, 1]) {
     const x = ex + s * .55;
     box(m.accent, x, .28, mid, .07, .20, depth);
-    box(m.glass, x, 1.29, mid, .025, 1.82, depth - .08);
+    box(m.door, x, 1.29, mid, .025, 1.82, depth - .08); // dark returned jambs, not a glass vestibule
     box(m.trim, x + s * .024, 1.29, mid, .035, 1.82, .045);
     box(m.trim, x + s * .024, 1.03, mid, .035, .035, depth - .08);
     box(m.metal, x, 2.22, mid, .07, .065, depth);
