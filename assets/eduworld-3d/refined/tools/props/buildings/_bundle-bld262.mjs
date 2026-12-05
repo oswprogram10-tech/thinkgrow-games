@@ -225,7 +225,8 @@ export default async function make(row) {
   add('trim', 'cream painted frames', rgba([250, 241, 215]));
   add('roof', 'dark slate tiles', [1, 1, 1, 1], { texture: 2 });
   add('roofEdge', 'dark slate roof edges and deck', rgba([58, 70, 74]));
-  add('canopy', g.B ? 'deep terracotta corner canopy' : 'olive sage solid canopy', rgba(g.B ? [170, 72, 48] : [86, 108, 55]));
+  add('deck', 'dark slate flat roof deck', rgba([26, 36, 40]));
+  add('canopy', g.B ? 'deep terracotta corner canopy' : 'olive sage solid canopy', rgba(g.B ? [130, 42, 24] : [86, 108, 55]));
   add('post', g.B ? 'canopy timber posts' : 'canopy supports', rgba(g.B ? [146, 92, 49] : [143, 107, 53]));
   add('door', 'saturated teal doors', rgba(g.six ? [25, 82, 70] : [31, 91, 86]));
   add('brass', 'warm brass fittings', rgba(P.brass, .78));
@@ -256,7 +257,7 @@ export default async function make(row) {
   if (g.B) {
     box(M.trim, g.cx, 2.16, g.cz, g.bw + .03, .08, g.bd + .02);
     const deckZ = (g.back + g.front) / 2 - .025, deckD = g.front - g.back + .45;
-    box(M.roofEdge, 0, 4.195, deckZ, g.W, .13, deckD);
+    box(M.deck, 0, 4.195, deckZ, g.W, .13, deckD);
     for (const s of [-1, 1]) {
       box(M.trim, s * (g.W / 2 - .035), 4.30, deckZ, .07, .08, deckD - .07);
       box(M.trim, 0, 4.30, deckZ + s * (deckD / 2 - .035), g.W - .07, .08, .07);
@@ -275,7 +276,6 @@ export default async function make(row) {
   door(M, g, g.cx - .29 * g.bw, g.back, true);
   const room = g.B ? rooftopRoom(M, g) : null;
   canopy(M, g, g.six ? (g.B ? [.5, 0, .5, .5] : [0, 0, .5, .5]) : (g.B ? [.5, .5, .5, .5] : [0, .5, .5, .5]));
-  rearShopSign(M, g);
   utilities(M, g, room);
   streetFurniture(M, g);
   panel(M.labels, entrance.x - .57, 1.62, entrance.z + .045, .28, .11, '+z', [.0195, .273, .46, .2]);
