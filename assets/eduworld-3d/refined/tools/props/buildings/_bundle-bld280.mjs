@@ -215,7 +215,7 @@ export async function makeTerminal(row) {
   const materials = [], M = {};
   const add = (key, name, color, extra = {}) => { M[key] = materials.push({ name, color, ...extra }) - 1; };
   const wall = B ? (cruise ? [229, 214, 186] : [232, 220, 194]) : (cruise ? [238, 226, 198] : [242, 232, 207]);
-  const canopyC = B ? (cruise ? [105, 69, 62] : [66, 120, 92]) : (cruise ? [84, 130, 78] : [112, 151, 78]);
+  const canopyC = B ? [55, 106, 74] : (cruise ? [84, 130, 78] : [112, 151, 78]);
   const doorC = cruise ? (B ? [78, 36, 43] : [32, 76, 76]) : (B ? [25, 67, 78] : [28, 76, 68]);
   add('wall', 'Clear warm terminal masonry', rgba(wall));
   add('trim', 'Cream window and door stone', rgba(B ? [241, 225, 188] : [247, 235, 205]));
@@ -223,7 +223,7 @@ export async function makeTerminal(row) {
   add('roof', 'Original blue-grey dark slate hip roof', [0.13, 0.205, 0.225, 1]);
   add('roofEdge', 'Slate roof edge and ridge', [0.10, 0.14, 0.15, 1]);
   add('canopy', 'Full-width terminal green canopy', rgba(canopyC));
-  add('canopyEdge', 'Canopy fascia', rgba(cruise ? [126, 76, 64] : [77, 112, 67]));
+  add('canopyEdge', 'Canopy fascia', rgba(B ? [39, 78, 54] : [77, 112, 67]));
   add('post', 'Timber canopy supports', rgba([151, 103, 52]));
   add('glass', 'Clean flat jade ferry-hall glazing', [0.30, 0.57, 0.58, 1]);
   add('door', 'Deep saturated entry doors', rgba(doorC));
@@ -248,7 +248,7 @@ export async function makeTerminal(row) {
   const W = row.w, D = row.d, H = row.h, x = 0, frontEdge = D / 2, backEdge = -D / 2;
   const bodyW = W - (B ? 1.0 : .85), bodyBack = backEdge + (B ? .425 : .225), bodyFront = frontEdge - 1.85;
   const top = B ? 3.13 : 2.78, eave = B ? 3.17 : 2.84;
-  const roofFront = bodyFront + .02, roofBack = backEdge;
+  const roofFront = bodyFront + .11, roofBack = backEdge;
   const roofW = W - (B ? .40 : .50), roofZ = (roofBack + roofFront) / 2, roofD = roofFront - roofBack;
   const f = { B, cruise, kind: cruise ? 'cruise' : 'ferry', x: 0, z: 0, W, D, H, frontEdge, backEdge, front: bodyFront, back: bodyBack,
     left: -bodyW / 2, right: bodyW / 2, top, eave, roofW, roofD, roofZ, roofFront, roofBack, doorX: row.entrance.x };
