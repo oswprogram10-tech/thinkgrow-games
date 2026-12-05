@@ -48,6 +48,27 @@ function cone(mat, x, bottom, z, radius, height, seg = 16) {
   }
 }
 
+function gauge(M, x, y, wallZ, radius = .12) {
+  box(M.roof, x, y, wallZ + .022, radius * 2.18, radius * 2.18, .044);
+  pipe(M.roof, x, y, wallZ + .055, radius, .022, 'z', 12);
+  pipe(M.trim, x, y, wallZ + .07, radius * .81, .008, 'z', 12);
+  for (let i = 0; i < 5; i++) {
+    const a = Math.PI * (.15 + i * .175), px = x + Math.cos(a) * radius * .62, py = y + Math.sin(a) * radius * .62;
+    box(M.dark, px, py, wallZ + .077, .013, .023, .006);
+  }
+  const needle = box(M.brass, x + .014, y + .018, wallZ + .083, .013, radius * 1.05, .008);
+  transform(needle, { rotZ: -36, about: [x, y, wallZ + .083] });
+}
+
+function handwheel(M, x, y, z, color = M.brass) {
+  pipe(M.steel, x, y -.075, z, .022, .15);
+  ring(color, x, y, z, .14, .111, .026, 'y', 8);
+  for (let i = 0; i < 2; i++) {
+    const p = box(color, x, y, z, .24, .022, .025);
+    transform(p, { rotY: i * 90, about: [x, y, z] });
+  }
+}
+
 function plant(M, x, z, y = .13, s = 1) {
   pipe(M.clay, x, y + .11 * s, z, .13 * s, .22 * s);
   pipe(M.trim, x, y + .225 * s, z, .14 * s, .035 * s);
@@ -167,7 +188,9 @@ function entrance(M, f, row, kind) {
   box(M.trim, x, .0575, front - .115, 1.05, .025, .28);
   box(M.dark, x, .074, front - .055, .64, .008, .12);
   const canopyFront = Math.min(front + .07, row.d / 2);
-  box(M.roof, x, 1.75, canopyFront - .25, 1.35, .1, .5);
+  box(M.roof, x, 1.75, canopyFront - .2625, 1.35, .1, .475);
+  // A solid half-metre canopy, with the stripe colours occupying separate fascia segments.
+  for (let i = 0; i < 9; i++) box(i % 2 ? M.trim : M.roof, x -.6 + i * .15, 1.75, canopyFront -.0125, .15, .1, .025);
   for (const s of [-1, 1]) box(M.brass, x + s * .45, 1.66, front - .09, .035, .08, .2);
   // The doorway remains a small fragment at the edge of the open diorama.
   atlas(M.labels, x, .525, front + .0155, .59, .135, [0, 34, 128, 30]);
@@ -203,6 +226,10 @@ function utilities(M, f, kind) {
     box(M.dark, x, .475, f.back - .105, .3, .035, .2);
     atlas(M.labels, x, .285, f.back - .201, .21, .057, [128, 198, 128, 30], '-z');
   }
+  const noticeX = f.cx + 2.33;
+  box(M.roof, noticeX, 1.45, f.back -.045, .72, .43, .09);
+  atlas(M.labels, noticeX, 1.55, f.back -.094, .65, .135, [128, 34, 128, 30], '-z');
+  atlas(M.labels, noticeX, 1.35, f.back -.094, .65, .135, [128, 230, 128, 26], '-z');
   bench(M, f.cx + .3, f.back + .55);
   plant(M, f.cx + .82, f.front - .28, .128, .8);
   if (kind !== 151) plant(M, f.cx -.65, f.back + .68, .128, .72);
@@ -258,6 +285,15 @@ function feed(M, f, row) {
   box(M.trim, wx + .9, 1.056, wz -.27, .42, .5, .25);
   atlas(M.labels, wx + .9, 1.13, wz -.137, .34, .17, [0, 130, 128, 66]);
   pipe(M.brass, wx + 1.02, .93, wz -.131, .028, .015, 'z');
+  // A ladder on the silo's right side retains its silhouette and exact cone height.
+  for (const s of [-1, 1]) {
+    pipe(M.steel, x + .745, 1.7, z + s * .17, .022, 2.8);
+    for (const yy of [.5, 1.75, 2.98]) box(M.roof, x + .695, yy, z + s * .17, .14, .03, .04);
+  }
+  for (let i = 0; i < 9; i++) pipe(M.steel, x + .745, .43 + i * .32, z, .018, .34, 'z');
+  box(M.roof, x + .1, 2.65, z + .71, .08, .68, .05);
+  box(M.mint, x + .1, 2.58, z + .74, .035, .48, .012);
+  for (let i = 0; i < 5; i++) box(M.trim, x + .115, 2.4 + i * .11, z + .75, .025, .012, .008);
 }
 
 function fishCollection(M, f) {
@@ -283,6 +319,25 @@ function fishCollection(M, f) {
   box(M.roof, x + .55, 1.015, z + .73, .43, .19, .065);
   atlas(M.labels, x + .55, 1.015, z + .768, .37, .125, [0, 198, 128, 30]);
   box(M.plinth, f.cx + 1.792, .15, f.front, 1.8, .3, .7);
+  // An open fish crate stands on the original scale rather than concealing it.
+  const cz = z + .93, cy = .644;
+  box(M.mint, x -.08, cy + .025, cz, 1.03, .05, .43);
+  for (const s of [-1, 1]) {
+    box(M.mint, x -.08 + s * .495, cy + .16, cz, .04, .27, .43);
+    box(M.mint, x -.08, cy + .16, cz + s * .195, .95, .27, .04);
+  }
+  for (let i = 0; i < 6; i++) box(M.roof, x -.49 + i * .16, cy + .16, cz + .219, .09, .1, .008);
+  for (let i = 0; i < 3; i++) {
+    const fx = x -.36 + i * .29, fz = cz + (i % 2 ? .04 : -.04), yy = cy + .105;
+    face(M.steel, [[fx -.135, yy, fz], [fx, yy, fz + .07], [fx + .135, yy, fz], [fx, yy, fz -.07]]);
+    face(M.roof, [[fx -.11, yy + .004, fz], [fx -.19, yy + .004, fz -.065], [fx -.19, yy + .004, fz + .065]]);
+  }
+  const hx = f.cx - 2.55, hy = 1.37, hz = f.back + .3;
+  box(M.roof, hx, hy, f.back + .235, .32, .34, .1);
+  pipe(M.roof, hx, hy, hz, .23, .06, 'z', 12);
+  ring(M.mint, hx, hy, hz + .05, .205, .125, .055, 'z', 12);
+  pipe(M.brass, hx, hy, hz + .085, .055, .045, 'z');
+  pipe(M.mint, hx + .18, .94, hz + .06, .027, .75);
 }
 
 function oil(M, f) {
@@ -324,6 +379,14 @@ function oil(M, f) {
   box(M.roof, bx + .85, .39, bz + .54, .065, .53, .065);
   box(M.wood, bx + .85, .67, bz + .54, .36, .07, .34);
   box(M.wood, bx + .85, .92, bz + .68, .36, .38, .045);
+  box(M.roof, x + .5, 1.98, z + .9, .28, .28, .08);
+  gauge(M, x + .5, 1.98, z + .94);
+  handwheel(M, f.cx + 1.92, 1.84725, pz);
+  handwheel(M, f.cx + 1.5, 1.38225, pz, M.mint);
+  const kitX = f.cx + 1.72, kitZ = f.front -.35;
+  box(M.butter, kitX, .353, kitZ, .45, .45, .4);
+  box(M.roof, kitX, .595, kitZ, .49, .034, .43);
+  atlas(M.labels, kitX, .4, kitZ + .204, .39, .1, [0, 66, 128, 32]);
 }
 
 function sewage(M, f) {
@@ -334,13 +397,21 @@ function sewage(M, f) {
   box(M.wall, x + .465, 1.12375, z, 1.085, 1.0075, 1.0075);
   ring(M.roof, x + .465, 1.24, z + .5425, .341, .25575, .093, 'z', 20);
   pipe(M.dark, x + .465, 1.24, z + .51, .246, .027, 'z', 12);
-  pipe(M.steel, x + .465, 1.24, z + .56, .11, .035, 'z');
+  pipe(M.steel, x + .465, 1.24, z + .54, .11, .035, 'z');
   atlas(M.labels, x -.6975, 1.79, z + .629, .36, .21, [0, 130, 128, 66]);
   atlas(M.labels, x, .36, z + .857, .72, .18, [128, 66, 128, 32]);
   for (let i = 0; i < 5; i++) box(M.roof, x + .14 + i * .145, .91, z + .873, .075, .05, .014);
   pipe(M.roof, f.cx + .15, .86, z -.12, .065, 2.55, 'x');
+  pipe(M.roof, f.cx - 1.125, .78, z -.12, .065, .16);
   pipe(M.roof, x -.73, .74, z -.12, .065, .24);
   box(M.brass, f.cx + .05, .94, z -.12, .26, .035, .045);
+  gauge(M, x -.6975, 1.25, z + .62, .117);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2;
+    pipe(M.brass, x + .465 + Math.cos(a) * .293, 1.24 + Math.sin(a) * .293, z + .598, .026, .024, 'z');
+  }
+  box(M.steel, f.cx + .03, .1355, f.front -.35, 1.05, .015, .22);
+  for (let i = 0; i < 8; i++) box(M.dark, f.cx -.4 + i * .12, .147, f.front -.35, .065, .008, .16);
 }
 
 function checkBounds(row) {

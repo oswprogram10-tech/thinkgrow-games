@@ -1,0 +1,8 @@
+{
+ "model:ew3d-fac-mf-160-v1": {
+  "file": "ew3d-fac-mf-160-v1.glb",
+  "refines": "42ae5e605fb827bd7872d3979631abf2b11689ca2a27e7258432d4f8f4f5a001",
+  "role": "building",
+  "path": "assets/library/buildings/facility-expansion-20261027/marine/ew3d-fac-mf-160-v1.glb"
+ }
+}
