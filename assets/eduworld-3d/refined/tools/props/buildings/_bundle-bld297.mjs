@@ -241,10 +241,11 @@ export async function makeOffice(row) {
   }
   for (const s of [-1, 1]) window(M, s * f.bw * .25, 1.22, f.back, .73, .78, 180, s === 1 ? 0 : 1);
   // Keep the solid olive canopy's original width, 1 m projection and 13 cm slab.
+  // Its raised cream lip sits 3 mm in front of the solid nose, entirely inside that 1 m extent.
   const cw = f.bw * .6;
-  box(M.canopy, 0, 2.165, f.front + .5, cw, .13, 1);
+  box(M.canopy, 0, 2.165, f.front + .4985, cw, .13, .997);
   for (let i = 0; i < Math.floor(cw / .3); i++) {
-    decal(M.trim, -cw / 2 + .15 + i * .3, 2.16, f.front + 1.003, .045, .075, '+z');
+    box(M.trim, -cw / 2 + .15 + i * .3, 2.16, f.front + .997, .045, .075, .006);
   }
   sign(M, 0, 2.225, f.front + .1, 1.8, .75, B ? 1 : 0);
   entry(M, row, f.front, { number: B ? 1 : 0 });
@@ -463,7 +464,7 @@ export async function makeStorage(row) {
 }
 
 function exactBounds(row) {
-  const ps = allParts().filter(p => !p.decal), min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  const ps = allParts(), min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   for (const p of ps) for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) {
     min[k] = Math.min(min[k], p.positions[i + k]); max[k] = Math.max(max[k], p.positions[i + k]);
   }
