@@ -328,7 +328,7 @@ function street(M,f,row,B,kind) {
 export async function makeStation(row,kind) {
   const B=row.h>4, f=form(row,B), materials=[],M={};
   const add=(name,color,extra={})=>M[name]=materials.push({name,color,...extra})-1;
-  add('wall', B?[.87,.727,.49,1]:[.863,.776,.604,1]);
+  add('wall', B?[.9,.81,.62,1]:[.91,.84,.66,1]);
   add('trim',[.947,.871,.708,1]); add('plinth',[.578,.521,.413,1]);
   add('roof',[.122,.178,.202,1]); add('edge',[.122,.178,.202,1]);
   add('seam',[.145,.203,.221,1]); add('glass',[.347,.624,.558,1]);
