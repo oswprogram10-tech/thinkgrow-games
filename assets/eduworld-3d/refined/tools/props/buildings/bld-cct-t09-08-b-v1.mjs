@@ -1,1 +1,1 @@
-export { default } from './_bundle-bld380.mjs';
+export { makeSupport as default } from './_bundle-bld380.mjs';
