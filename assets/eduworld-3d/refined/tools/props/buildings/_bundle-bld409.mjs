@@ -19,7 +19,7 @@ async function bundleTextures() {
       const y = i * 128;
       return `<rect x="6" y="${y + 7}" width="500" height="114" rx="15" fill="${h.sign}" stroke="#f3dfad" stroke-width="6"/>` +
         `<circle cx="52" cy="${y + 64}" r="27" fill="#f5e4b6"/><path d="M34 ${y + 66} L52 ${y + 48} L70 ${y + 66} V${y + 81} H34Z" fill="${h.sign}"/><rect x="48" y="${y + 66}" width="9" height="15" fill="#f5e4b6"/>` +
-        `<text x="285" y="${y + 80}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="43" fill="#fff9e9">${h.title}</text>`;
+        `<text x="285" y="${y + 80}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="56" fill="#fff9e9">${h.title}</text>`;
     }).join('');
     const numbers = Object.values(HOUSE).map((h, i) => {
       const x = i * 128;
@@ -63,8 +63,10 @@ function gable(M, x0, x1, z0, z1, eave, ridge) {
   const xm = (x0 + x1) / 2, zm = (z0 + z1) / 2;
   addPolygon(M.roof, [[x0, eave, z1], [x1, eave, z1], [x1, ridge, zm], [x0, ridge, zm]], [0, 1, 0]);
   addPolygon(M.roof, [[x1, eave, z0], [x0, eave, z0], [x0, ridge, zm], [x1, ridge, zm]], [0, 1, 0]);
-  addPolygon(M.wall, [[x0, eave, z1], [x1, eave, z1], [xm, ridge, z1]], [0, 0, 1]);
-  addPolygon(M.wall, [[x1, eave, z0], [x0, eave, z0], [xm, ridge, z0]], [0, 0, -1]);
+  // With the ridge running left-right, the triangular gable ends are on the
+  // two x ends; the front and back elevations stay rectangular below the eaves.
+  addPolygon(M.wall, [[x0, eave, z0], [x0, eave, z1], [x0, ridge, zm]], [-1, 0, 0]);
+  addPolygon(M.wall, [[x1, eave, z1], [x1, eave, z0], [x1, ridge, zm]], [1, 0, 0]);
   box(M.roof, (x0 + x1) / 2, eave - .045, z1 - .045, x1 - x0, .11, .07);
   box(M.roof, (x0 + x1) / 2, eave - .045, z0 + .045, x1 - x0, .11, .07);
 }
@@ -126,9 +128,10 @@ function door(M, row, wallFront) {
   box(M.trim, x, .16, z - .035, .92, .06, .22);
 
   // Nameboard, ceramic address plate and a sheltered warm entry lamp sit on the facade.
-  const plaqueZ = wallFront + .075;
-  box(M.signBack, x, 2.045, plaqueZ, 1.35, .35, .09);
-  atlasDecal(M.sign, [0, row.kind * 128, 512, 128], x, 2.045, plaqueZ + .052, 1.29, .31);
+  const plaqueZ = row.kind === 1 ? Math.min(row.d / 2 - .18, z + .04) : wallFront + .075;
+  const signY = row.kind === 0 ? 1.93 : row.kind === 1 ? 2.08 : 2.045;
+  box(M.signBack, x, signY, plaqueZ, 1.58, .40, .09);
+  atlasDecal(M.sign, [0, row.kind * 128, 512, 128], x, signY, plaqueZ + .052, 1.52, .36);
   box(M.trim, x - .62, 1.59, plaqueZ, .40, .22, .065);
   atlasDecal(M.address, [row.kind * 128, 0, 128, 128], x - .62, 1.59, plaqueZ + .04, .36, .18);
   box(M.dark, x + .65, 1.48, plaqueZ, .16, .23, .13);
@@ -282,10 +285,12 @@ function house004(M, row) {
   for (const x of [-1.02, 1.00]) win(M, x, 1.16, front, .72, .83, '+z', x < 0 ? 0 : 1);
   for (const x of [-1.02, 1.00]) win(M, x, 1.15, back, .68, .79, '-z', 1);
   for (const s of [-1, 1]) for (const z of [-.72, .72]) win(M, cx + s * bw / 2, 1.14, cz + z, .65, .78, s > 0 ? '+x' : '-x', z > 0 ? 0 : 1);
-  // A high horizontal louvre/glazed vent stays under the raised right roof plane.
-  win(M, .49, 2.60, front, 1.30, .34, '+z', 1);
-  box(M.trim, .49, 2.79, front + .055, 1.43, .055, .14);
-  for (let i = 0; i < 5; i++) box(M.vent, .02 + i * .23, 2.60, front + .086, .018, .20, .014);
+  // The original raised clerestory has a solid upper wall band on both long faces.
+  // Its small, high panes and louvres remain below the eaves of the raised gable.
+  for (const z of [front - .05, back + .05]) box(M.wall, .49, 2.55, z, 1.45, .64, .10);
+  win(M, .49, 2.52, front, 1.30, .24, '+z', 1);
+  win(M, .49, 2.52, back, 1.30, .24, '-z', 0);
+  for (let i = 0; i < 5; i++) box(M.vent, .02 + i * .23, 2.52, front + .086, .018, .14, .014);
   utilities(M, row, { eave: 2.43, sideZ: -.10, bodySide: 1.8075 });
 }
 

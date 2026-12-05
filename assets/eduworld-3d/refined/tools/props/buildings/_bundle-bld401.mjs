@@ -29,12 +29,12 @@ function polygonDeck(M, f) {
   }
   // A faceted, clipped bow and tapering lower hull remain visible below the timber deck.
   const top = [
-    [-1.20, yBottom, -1.96], [1.20, yBottom, -1.96], [1.20, yBottom, 1.60],
-    [.65, yBottom, 2.24], [-.65, yBottom, 2.24], [-1.20, yBottom, 1.60],
+    [-1.34, yBottom, -1.96], [1.34, yBottom, -1.96], [1.34, yBottom, 1.85],
+    [.74, yBottom, 2.48], [-.74, yBottom, 2.48], [-1.34, yBottom, 1.85],
   ];
   const bottom = [
-    [-.91, .07, -1.79], [.91, .07, -1.79], [.91, .07, 1.48],
-    [.39, .07, 1.97], [-.39, .07, 1.97], [-.91, .07, 1.48],
+    [-1.06, .07, -1.79], [1.06, .07, -1.79], [1.06, .07, 1.73],
+    [.44, .07, 2.21], [-.44, .07, 2.21], [-1.06, .07, 1.73],
   ];
   for (let i = 0; i < top.length; i++) {
     const j = (i + 1) % top.length;
@@ -42,9 +42,9 @@ function polygonDeck(M, f) {
   }
   face(M.hull, [...bottom].reverse(), 1.2);
   // Clear low waterline strakes at the long sides and clipped bow strengthen the source's boat silhouette.
-  for (const x of [-1.04, 1.04]) box(M.hull, x, .22, -.08, .16, .42, 3.08);
-  box(M.hull, 0, .22, 1.90, 1.36, .42, .18);
-  box(M.hull, 0, .22, -1.83, 1.90, .42, .16);
+  for (const x of [-1.30, 1.30]) box(M.hull, x, .235, .175, .20, .39, 4.15);
+  box(M.hull, 0, .235, 2.39, 1.56, .39, .16);
+  box(M.hull, 0, .235, -1.83, 2.34, .39, .14);
 }
 
 function local(x, y, z, angle, make) {
@@ -68,13 +68,14 @@ function form(row, kind) {
   if (kind === 5) return { kind, w, d, edge, bodyW: 3.42, bodyD: 4.02, bodyZ: -.12, deckY: .49, eave: 2.30, roofW: 3.86, roofD: 4.48, ridge: row.h };
   if (kind === 6) return { kind, w, d, edge, bodyW: 2.54, bodyD: 3.86, bodyZ: -.12, deckY: .48, eave: 2.05, roofW: 2.84, roofD: 4.28, ridge: row.h };
   if (kind === 7) return { kind, w, d, edge, bodyW: 3.42, bodyD: 4.02, bodyZ: -.12, deckY: .49, eave: 2.38, roofW: 3.86, roofD: 4.48, ridge: 3.15, ridgeFinal: row.h };
-  return { kind, w, d, edge, bodyW: 3.58, bodyD: 5.36, bodyZ: -.35, deckY: 2.18, eave: 4.22, roofW: 3.98, roofD: 5.76, ridge: row.h, tall: true };
+  return { kind, w, d, edge, bodyW: 3.58, bodyD: 5.36, bodyZ: -.35, deckY: 2.18, eave: 4.22, roofW: 3.98, roofD: 5.76, ridge: row.h, tall: true, gable: true };
 }
 
 function hipRoof(M, f) {
   const x = 0, z = f.bodyZ, hw = f.roofW / 2, hd = f.roofD / 2, e = f.eave, r = f.ridge;
   const fl = [-hw, e, z + hd], fr = [hw, e, z + hd], bl = [-hw, e, z - hd], br = [hw, e, z - hd];
-  const rl = [-hw * .48, r, z], rr = [hw * .48, r, z];
+  // water-008 keeps the original's straight gable (ridge across the full width, slate gable ends; main review).
+  const rl = [-hw * (f.gable ? 1 : .48), r, z], rr = [hw * (f.gable ? 1 : .48), r, z];
   face(M.slate, [fl, fr, rr, rl], 1.6); face(M.slate, [br, bl, rl, rr], 1.6);
   face(M.slate, [bl, fl, rl], 1.6); face(M.slate, [fr, br, rr], 1.6);
   for (const s of [-1, 1]) {
@@ -99,12 +100,12 @@ function shell(M, f) {
   const deckBack = -f.d / 2, deckFront = f.bodyZ + f.bodyD / 2 + .15;
   if (f.kind === 5) {
     box(M.deck, 0, f.deckY, (deckBack + deckFront) / 2, f.w, .16, deckFront - deckBack);
-    for (const x of [-1.42, 1.42]) box(M.float, x, .28, (deckBack + deckFront) / 2, .82, .40, deckFront - deckBack - .30);
+    for (const x of [-1.45, 1.45]) roundedBox(M.float, x, .22, (deckBack + deckFront) / 2, 1.00, .44, deckFront - deckBack - .10, .06, { seg: 1, res: .5 });
   } else if (f.kind === 6) {
     polygonDeck(M, f);
   } else if (f.kind === 7) {
     box(M.deck, 0, f.deckY, (deckBack + deckFront) / 2, f.w, .16, deckFront - deckBack);
-    for (const x of [-1.48, 1.48]) box(M.float, x, .28, (deckBack + deckFront) / 2, .82, .40, deckFront - deckBack - .30);
+    for (const x of [-1.48, 1.48]) roundedBox(M.float, x, .22, (deckBack + deckFront) / 2, 1.00, .44, deckFront - deckBack - .10, .06, { seg: 1, res: .5 });
   } else {
     const deckFront = f.bodyZ + f.bodyD / 2 + .15, deckBack = -f.d / 2;
     box(M.deck, 0, f.deckY, (deckFront + deckBack) / 2, f.w, .16, deckFront - deckBack);
@@ -187,7 +188,7 @@ function frontWindows(M, f) {
 
 function railing(M, f) {
   const raised = f.kind === 8;
-  const frontZ = raised ? f.bodyZ + f.bodyD / 2 + .12 : f.edge - .12;
+  const frontZ = f.bodyZ + f.bodyD / 2 + .03;
   const backZ = raised ? -f.d / 2 + .13 : -f.d / 2 + .12;
   const top = f.deckY + .64, bottom = f.deckY + .10, gap = raised ? 1.18 : 1.08;
   const post = (x, z) => box(M.rail, x, (bottom + top) / 2, z, .055, top - bottom, .055);
@@ -219,35 +220,36 @@ function canopy(M, f) {
 
 function railingSteps(M, f) {
   if (f.kind === 8) {
-    const front = f.bodyZ + f.bodyD / 2 + .12, n = 12;
+    const front = f.bodyZ + f.bodyD / 2 + .15, n = 12;
     const run = f.edge - front - .07, rise = f.deckY / n, tread = run / n + .025;
     for (let i = 0; i < n; i++) {
-      const z = f.edge - .035 - (i + .5) * run / n;
+      const z = f.edge - .0125 - (i + .5) * run / n;
       box(M.step, 0, (i + .5) * rise, z, 1.00, rise, tread);
       box(M.trim, 0, (i + 1) * rise + .006, z + tread * .20, .94, .012, tread * .54);
     }
     for (const s of [-1, 1]) {
-      stairBeam(M.guide, [s * .63, .72, f.edge - .07], [s * .63, f.deckY + .62, front + .04], .07);
+      stairBeam(M.guide, [s * .63, .72, f.edge - .035], [s * .63, f.deckY + .62, front + .04], .07);
       for (const t of [.22, .5, .78]) {
-        const z = f.edge - .07 - run * t, y = .72 + (f.deckY + .62 - .72) * t;
+        const z = f.edge - .035 - run * t, y = .72 + (f.deckY + .62 - .72) * t;
         box(M.guide, s * .63, y - .12, z, .045, .24, .045);
       }
     }
   } else {
-    const n = 3, rise = (f.deckY - .08) / n, run = .48, tread = run / n + .025;
+    const n = 3, deckFront = f.bodyZ + f.bodyD / 2 + .15;
+    const run = f.edge - deckFront - .03, rise = (f.deckY + .08) / n, tread = run / n + .025;
     for (let i = 0; i < n; i++) {
-      const z = f.edge - .05 - (i + .5) * run / n;
+      const z = f.edge - .0125 - (i + .5) * run / n;
       box(M.step, 0, (i + .5) * rise, z, .90, rise, tread);
       box(M.trim, 0, (i + 1) * rise + .005, z + tread * .20, .84, .01, tread * .54);
     }
     for (const s of [-1, 1]) stairBeam(M.guide,
-      [s * .54, .66, f.edge - .03], [s * .54, f.deckY + .66, f.edge - run - .02], .065);
+      [s * .54, .66, f.edge - .0325], [s * .54, f.deckY + .72, deckFront + .02], .065);
   }
 }
 
 function stairBeam(M, a, b, width) {
   const v = b.map((n, k) => n - a[k]), length = Math.hypot(...v);
-  const part = box(M.handrail, 0, 0, 0, width, length, width);
+  const part = box(M, 0, 0, 0, width, length, width);
   transform(part, { rotX: Math.atan2(v[2], Math.hypot(v[0], v[1])) * 180 / Math.PI,
     rotZ: -Math.atan2(v[0], v[1]) * 180 / Math.PI, move: a.map((n, k) => (n + b[k]) / 2) });
 }
@@ -286,11 +288,11 @@ function life(M, f) {
 }
 
 function mooring(M, f) {
-  if (f.kind === 7) for (const x of [-f.w / 2 + .08, f.w / 2 - .08]) for (const z of [-f.d / 2 + .10, f.d / 2 - .10]) cylinder(M.guide, x, f.ridgeFinal / 2, z, .05, f.ridgeFinal, { seg: 8, res: 8 });
+  if (f.kind === 7) for (const x of [-f.w / 2 + .08, f.w / 2 - .08]) for (const z of [-f.d / 2 + .10, f.edge - .10]) cylinder(M.guide, x, f.ridgeFinal / 2, z, .05, f.ridgeFinal, { seg: 8, res: 8 });
   if (f.kind === 5 || f.kind === 6) {
     for (const x of [-f.w / 2 + .16, f.w / 2 - .16]) {
       cylinder(M.guide, x, .30, f.edge - .14, .045, .60, { seg: 8, res: 8 });
-      box(M.gold, x, .59, f.edge - .14, .12, .045, .12);
+      box(M.brass, x, .59, f.edge - .14, .12, .045, .12);
     }
   }
 }
@@ -301,10 +303,11 @@ function materialsFor(kind) {
   add('wall', kind === 6 ? [.89, .80, .62, 1] : [.94, .86, .68, 1]);
   add('trim', [.96, .92, .79, 1]); add('slate', [.12, .18, .21, 1]);
   add('glass', [.3467, .624, .5583, 1]); add('deck', [1, 1, 1, 1], { texture: 2 });
-  add('wood', [1, 1, 1, 1], { texture: 2 }); add('hull', [.10, .29, .34, 1]);
-  add('float', [.12, .30, .34, 1]); add('door', kind === 6 ? [.08, .18, .22, 1] : [.10, .25, .25, 1]);
+  add('wood', [1, 1, 1, 1], { texture: 2 }); add('hull', [.075, .36, .42, 1]);
+  add('float', [.10, .34, .39, 1]); add('door', kind === 6 ? [.08, .18, .22, 1] : [.10, .25, .25, 1]);
   add('accent', kind === 7 ? [.22, .37, .28, 1] : kind === 8 ? [.28, .39, .27, 1] : [.73, .42, .19, 1]);
   add('rail', [.58, .38, .18, 1]); add('guide', [.35, .18, .08, 1]); add('brass', [.67, .45, .15, 1]);
+  add('pier', [.31, .145, .075, 1]);
   add('metal', rgb(P.charcoal, .45)); add('dark', rgb(P.charcoal, .38)); add('steel', rgb(P.steel, .52));
   add('pipe', rgb(P.teal, .58)); add('curtain', rgb(P.ivory, .82)); add('shelf', rgb(P.sand, .85));
   add('screen', rgb(P.sky, .82)); add('pot', rgb(kind === 6 ? P.clay : P.teal, .78)); add('soil', rgb(P.walnut || [150, 108, 78], .30));
@@ -319,7 +322,7 @@ export default async function make(row) {
   shell(M, f); hipRoof(M, f); frontWindows(M, f); door(M, f); canopy(M, f); railing(M, f); railingSteps(M, f);
   utilities(M, f); life(M, f); mooring(M, f);
   // Distinct identity plates are fixed to the front, with a smaller number plate by the door.
-  const front = kind === 8 ? f.bodyZ + f.bodyD / 2 : f.edge - .10;
+  const front = f.bodyZ + f.bodyD / 2;
   box(M.accent, 0, f.kind === 8 ? 4.03 : 2.20, front + .03, 1.70, .42, .07);
   label(M, [0, 0, 512, 128], 0, f.kind === 8 ? 4.03 : 2.20, front + .072, 1.60, .36);
   smallLabel(M, .55, f.kind === 8 ? 3.13 : 1.40, front + .075, .30, .12);
