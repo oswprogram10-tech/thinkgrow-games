@@ -301,7 +301,7 @@ export default async function make(row) {
   add('door and canopy lamps', rgb(cfg.lamp));
   add('leaf green', rgb(cfg.leaf));
   add('warm bench wood', [0.43, 0.29, 0.18, 1]);
-  add('sport badge rim', rgb(cfg.sign));
+  add('sport badge rim', rgb(cfg.canopy));
   add('Korean sport-sign atlas', [1, 1, 1, 1], { texture: 0 });
   add('Korean number and notice plate', [1, 1, 1, 1], { texture: 0 });
 
