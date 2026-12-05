@@ -147,6 +147,8 @@ function entry(M, f, row, B) {
     box(M.trim, x + s * .415, 1.65, f.front + depth / 2, .05, .06, depth);
     box(M.trim, x + s * .415, .24, f.front + depth / 2, .05, .06, depth);
     box(M.glass, x + s * .415, y, f.front + depth / 2, .023, 1.31, depth - .06);
+    box(M.trim, x + s * .415, y, f.front + depth / 2, .035, 1.31, .035);
+    box(M.trim, x + s * .415, y, f.front + depth / 2, .035, .035, depth - .06);
   }
   box(M.trim, x, 1.675, z, .88, .05, .07);
   box(M.door, x, .9, z - .025, .77, 1.44, .05);
@@ -159,6 +161,7 @@ function entry(M, f, row, B) {
   box(M.plinth, x, .04, z - .115, .98, .08, .32);
   box(M.trim, x, .115, z - .16, .88, .07, .25);
   box(M.trim, x, .17, z - .06, .8, .04, .1);
+  box(M.trim, x, .18, z - .015, .88, .04, .12);
   atlas(M.labels, x - .06, .64, z + .003, .46, .075, '+z', [0, 42, 256, 38]);
   // Door light and number remain anchored to the masonry behind the storm screen.
   box(M.iron, x + .62, 1.62, f.front + .065, .15, .23, .13);
@@ -201,6 +204,15 @@ function porch(M, f, row, B) {
     const x = f.wx[0] + (i - 1.5) * .14;
     box(i < 2 ? M.rust : M.navy, x, .26, f.front + .6, .105, .1, .19);
     box(i < 2 ? M.rust : M.navy, x, .35, f.front + .56, .09, .17, .1);
+  }
+  if (B) {
+    const x = -f.bw * .3, z = f.front + 1.33;
+    for (const s of [-1, 1]) box(M.brass, x + s * f.bw * .4 / 6, 2.12, z, .025, .12, .03);
+    roundedBox(M.door, x, 1.99, z, 1.19, .23, .04, .012, { seg: 1, res: 10 });
+    atlas(M.labels, x, 1.99, z + .024, 1.12, .19, '+z', [0, 156, 256, 50]);
+  } else {
+    box(M.trim, f.wx[0], 1.755, f.front + .024, .99, .16, .048);
+    atlas(M.labels, f.wx[0], 1.755, f.front + .052, .93, .12, '+z', [0, 80, 256, 40]);
   }
   fir(M, f.bw / 2 - .28, .18, f.front + .37, .8);
   // Wall-mounted trail map has a timber frame and a short shade hood.

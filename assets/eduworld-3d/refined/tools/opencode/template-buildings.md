@@ -65,6 +65,9 @@ form), with clearly different colours and details. Read every row first.
 - Airport terminals (a long low roof, a full-width olive green canopy on thin posts, a pale mint rooftop unit):
   keep the canopy olive green (never mint or teal) and the rooftop unit pale mint. Reviewed example:
   {{T}}/props/buildings/_bundle-bld305.mjs (makeTerminal(row, kind); form(row) derives the plan).
+- Ochre lodges with a front veranda (a slate veranda roof on wooden posts over a wooden deck; B is two storeys
+  with a hipped roof and a pergola): keep the slate veranda roof, the deck, B's second storey and the pergola.
+  Reviewed example: {{T}}/props/buildings/_bundle-bld325.mjs (form(row, B) derives the plan).
 - Podiums, end walls and gable ends keep a colour as clear as the original cream or clearer, never off-white or grey.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 

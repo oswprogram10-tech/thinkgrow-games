@@ -190,6 +190,11 @@ function canopy(M, f, kind) {
   for (const s of [-1, 1]) box(M.dark, f.cx + s * .56, (bottom + top) / 2, sz, .035, top - bottom, .035);
   roundedBox(M.door, f.cx, sy, sz, 1.65, .75, .09, .02, soft);
   label(M.sign, [kind * 256, B ? 128 : 0, 256, 128], f.cx, sy, sz + .051, 1.57, .67, '+z', 512, 256);
+  // Flush housings seat the warm downlights in the underside of the canopy.
+  for (const x of f.wx) {
+    box(M.dark, x, y - .07, f.front + .33, .21, .025, .14);
+    box(M.lamp, x, y - .085, f.front + .33, .14, .012, .085);
+  }
 }
 
 function entrance(M, f, row, kind) {
@@ -217,6 +222,9 @@ function entrance(M, f, row, kind) {
   box(M.dark, lx, 1.62, z - .045, .13, .2, .14);
   box(M.lamp, lx, 1.62, z + .032, .09, .13, .014);
   box(M.dark, lx, 1.735, z - .015, .17, .03, .2);
+  roundedBox(M.door, x - .495, 1.14, z - .035, .13, .25, .13, .015, soft);
+  box(M.brass, x - .495, 1.205, z + .035, .09, .015, .015);
+  box(M.trim, x - .495, 1.095, z + .035, .07, .035, .012);
   box(M.door, x - .61, 1.71, f.front + .018, .31, .12, .036);
   label(M.labels, [(f.B ? 1 : 0) * 128, kind * 32, 128, 32], x - .61, 1.71, f.front + .041, .29, .095);
 }
@@ -304,6 +312,22 @@ function utilities(M, f, kind) {
   label(M.labels, [kind * 128, 130, 128, 60], f.left - .056, 1.4, pz, .47, .32, '-x');
 }
 
+function flowerBoxes(M, f, kind) {
+  f.wx.forEach((x, index) => {
+    for (const s of [-1, 1]) {
+      box(M.dark, x + s * .23, 3.065, f.front + .085, .035, .15, .17);
+    }
+    box(index ? M.pot : M.door, x, 3.15, f.front + .17, .69, .16, .22);
+    box(M.dark, x, 3.236, f.front + .17, .64, .012, .17);
+    for (let i = -1; i <= 1; i++) {
+      const xx = x + i * .19;
+      box(M.leaf, xx, 3.29, f.front + .17, .018, .12, .018);
+      leaf(M.leafLight, xx, 3.3, f.front + .17, .11, .075, .09);
+      cylinder(kind ? M.orange : M.lamp, xx, 3.38, f.front + .17, .045, .045, { seg: 6, res: 8 });
+    }
+  });
+}
+
 export default async function make(row) {
   const kind = row.short.includes('-05-') ? 1 : 0, B = row.h > 4, f = form(row, B), materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
@@ -331,7 +355,10 @@ export default async function make(row) {
   canopy(M, f, kind);
   f.wx.forEach((x, i) => window(M, x, 1.155, f.front + .012, f.ww, 1.21, 0, w => goods(M, w, kind, i === 1, B)));
   for (const z of f.sideZ) window(M, f.right + .012, 1.14, z, .78, .98, 90);
-  if (B) for (const x of [f.wx[0], f.cx, f.wx[1]]) window(M, x, 3.555, f.front + .012, .2 * f.bw + .13, .75);
+  if (B) {
+    for (const x of [f.wx[0], f.cx, f.wx[1]]) window(M, x, 3.555, f.front + .012, .2 * f.bw + .13, .75);
+    flowerBoxes(M, f, kind);
+  }
   entrance(M, f, row, kind); rearDoor(M, f); utilities(M, f, kind); cabinet(M, f, kind);
   bench(M, f.wx[1], f.front + .39, Math.min(1.05, f.ww * .8));
   plant(M, f.right - .22, f.front + .67, B ? .94 : .82);
@@ -346,5 +373,7 @@ export default async function make(row) {
   }
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 10000) throw Error(`C22 point budget: ${points}`);
-  return { materials, textures: await bundleTextures(), bake: { strength: .55 } };
+  // The first original/refined comparison showed the default bake darkening
+  // the nested cream walls and hip slopes. Preserve their colour with a light bake.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

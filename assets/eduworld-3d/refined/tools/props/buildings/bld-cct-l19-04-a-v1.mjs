@@ -1,1 +1,1 @@
-export { makeCentre as default } from './_bundle-bld326.mjs';
+export { default } from './_bundle-bld326.mjs';

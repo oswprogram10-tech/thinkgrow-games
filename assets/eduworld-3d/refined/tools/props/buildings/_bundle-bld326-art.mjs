@@ -1,34 +1,38 @@
 import { drawing, woodTexture } from '../../style.mjs';
 
-// The two variants share a small atlas so every sign and notice stays crisp at street distance.
+// These same three images are embedded in every member of the bundle.
 let shared;
 export function bundleTextures() {
   return shared ??= Promise.all([
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
-      ${[
-        ['산림치유센터', '숲에서 쉬어가요', '#315f55', '#f3e4bc', '♧'],
-        ['캠핑장 관리동', '안내 · 예약 · 안전', '#8b553d', '#fff0c9', '⌂'],
-        ['산림치유센터', '숲길 · 명상 · 휴식', '#416a62', '#fff0c9', '♧'],
-        ['캠핑장 관리동', '즐거운 야영을 시작해요', '#a45e3f', '#fff3d4', '⌂'],
-      ].map(([title, sub, bg, ink, icon], i) => `<g transform="translate(${i % 2 * 256},${Math.floor(i / 2) * 128})">
-        <rect width="256" height="128" rx="5" fill="${bg}"/>
-        <rect x="4" y="4" width="248" height="120" rx="5" fill="none" stroke="#e4bd72" stroke-width="3"/>
-        <circle cx="28" cy="39" r="17" fill="none" stroke="${ink}" stroke-width="3"/>
-        <text x="28" y="51" text-anchor="middle" font-family="sans-serif" font-size="28" fill="${ink}">${icon}</text>
-        <text x="145" y="52" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="27" fill="${ink}">${title}</text>
-        <path d="M68 70H231" stroke="#e4bd72" stroke-width="2"/>
-        <text x="148" y="103" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="${ink}">${sub}</text>
-      </g>`).join('')}
+      ${['산림치유센터', '산림치유센터', '캠핑장 관리동', '캠핑장 관리동'].map((name, i) => `
+        <g transform="translate(0 ${i * 64})">
+          <rect width="512" height="64" fill="${['#245b50', '#29465f', '#355346', '#65434e'][i]}"/>
+          <rect x="4" y="4" width="504" height="56" rx="5" fill="none" stroke="#ddbe85" stroke-width="2"/>
+          <path d="M37 49Q12 37 20 23Q34 25 37 43Q34 21 44 13Q56 30 42 44Q56 23 67 27Q67 44 42 49Z" fill="#f5e8c9"/>
+          <text x="286" y="46" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${i < 2 ? 42 : 40}" fill="#fff0ce">${name}</text>
+        </g>`).join('')}
     </svg>`, 512, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
-      <rect width="256" height="256" fill="#f5edd9"/>
-      ${['12-19', '12-20', '19-05', '19-06'].map((t, i) => `<g transform="translate(${i % 2 * 128},${Math.floor(i / 2) * 39})"><rect x="3" y="3" width="122" height="34" rx="4" fill="${i > 1 ? '#8b553d' : '#315f55'}"/><text x="64" y="27" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#fff3d4">${t}</text></g>`).join('')}
-      <rect x="3" y="82" width="250" height="34" rx="4" fill="#315f55"/><text x="128" y="105" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="21" fill="#fff3d4">영업중 · 안내소</text>
-      <rect x="3" y="126" width="122" height="50" rx="4" fill="#e7bd77"/><text x="64" y="157" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="19" fill="#51463c">예약 확인</text>
-      <rect x="131" y="126" width="122" height="50" rx="4" fill="#8b553d"/><text x="192" y="157" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="19" fill="#fff3d4">안전 수칙</text>
-      <text x="64" y="208" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="18" fill="#315f55">숲길 안내</text><text x="192" y="208" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="18" fill="#8b553d">야영장 지도</text>
-      <path d="M20 229H236M20 238H236" stroke="#c5a873" stroke-width="3"/>
+      <rect width="256" height="256" fill="#f2ead6"/>
+      ${['19-4A', '19-4B', '19-5A', '19-5B'].map((name, i) => `
+        <rect x="${i % 2 * 128 + 3}" y="${Math.floor(i / 2) * 32 + 2}" width="122" height="28" rx="3" fill="${i < 2 ? '#245b50' : '#65434e'}"/>
+        <text x="${i % 2 * 128 + 64}" y="${Math.floor(i / 2) * 32 + 24}" text-anchor="middle" font-family="sans-serif" font-size="23" font-weight="bold" fill="#fff0ce">${name}</text>`).join('')}
+      <rect x="3" y="66" width="250" height="28" rx="3" fill="#245b50"/>
+      <text x="128" y="88" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="21" fill="#fff0ce">운영중 · 09–20시</text>
+      <text x="128" y="119" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="21" fill="#29465f">직원 출입구</text>
+      <rect x="3" y="130" width="122" height="73" rx="4" fill="#245b50"/>
+      <text x="64" y="155" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="#fff0ce">숲길 산책</text>
+      <text x="64" y="178" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="#e5d1a7">치유 숲 · 명상</text>
+      <text x="64" y="197" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="16" fill="#e5d1a7">편백 숲 프로그램</text>
+      <rect x="131" y="130" width="122" height="73" rx="4" fill="#65434e"/>
+      <text x="192" y="155" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="#fff0ce">캠핑장 안내</text>
+      <text x="192" y="178" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="#e5d1a7">입실 14시 · 퇴실 11시</text>
+      <text x="192" y="197" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="16" fill="#e5d1a7">장작 · 매점 · 샤워</text>
+      <text x="64" y="226" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="20" fill="#245b50">일반</text>
+      <text x="192" y="226" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="20" fill="#29465f">재활용</text>
+      <text x="128" y="250" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="19" fill="#65434e">잠시 쉬어 가세요</text>
     </svg>`, 256, 256),
-    woodTexture('oak', { size: 128, marks: false, seed: 326 }),
+    woodTexture('oak', { size: 128, seed: 326, marks: false }),
   ]);
 }
