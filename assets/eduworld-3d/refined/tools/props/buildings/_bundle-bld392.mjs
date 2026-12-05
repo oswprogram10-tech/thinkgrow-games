@@ -58,7 +58,7 @@ function curvedRoof(M, f) {
     const z = end < 0 ? f.roofBack : f.roofFront;
     for (let i = 0; i < FACE_SEGMENTS; i++) {
       const a = [arc[i][0], arc[i][1], z], b = [arc[i + 1][0], arc[i + 1][1], z];
-      face(M.gable, end > 0 ? [[f.cx, f.eave, z], b, a] : [[f.cx, f.eave, z], a, b]);
+      face(M.gable, end > 0 ? [[f.roofCx, f.eave, z], b, a] : [[f.roofCx, f.eave, z], a, b]);
     }
   }
   // Continuous restrained gutters at the eaves, no oversized roof overhang.
@@ -72,10 +72,10 @@ function gableRoof(M, f) {
   const half = f.row.w / 2, rise = f.row.h - f.eave;
   const front = f.roofFront, back = f.roofBack;
   // A straight ridge along the hall's length; both full roof slopes and both gable ends remain visible.
-  face(M.roof, [[f.roofCx - half, f.eave, back], [f.roofCx, f.row.h, back],
-    [f.roofCx, f.row.h, front], [f.roofCx - half, f.eave, front]]);
-  face(M.roof, [[f.roofCx, f.row.h, back], [f.roofCx + half, f.eave, back],
-    [f.roofCx + half, f.eave, front], [f.roofCx, f.row.h, front]]);
+  face(M.roof, [[f.roofCx - half, f.eave, back], [f.roofCx - half, f.eave, front],
+    [f.roofCx, f.row.h, front], [f.roofCx, f.row.h, back]]);
+  face(M.roof, [[f.roofCx, f.row.h, back], [f.roofCx, f.row.h, front],
+    [f.roofCx + half, f.eave, front], [f.roofCx + half, f.eave, back]]);
   for (const end of [-1, 1]) {
     const z = end < 0 ? back : front;
     const triangle = [[f.roofCx - half, f.eave, z], [f.roofCx + half, f.eave, z], [f.roofCx, f.row.h, z]];
@@ -145,11 +145,11 @@ function sideWindow(M, x, y, z, w, h, side, scene = 0) {
   const sign = side;
   box(M.glass, x + sign * .028, y, z, .025, h - .13, w - .13);
   for (const s of [-1, 1]) {
-    box(M.trim, x + sign * .078, y, z + s * (w / 2 - .035), .085, h, .07);
-    box(M.trim, x + sign * .078, y + s * (h / 2 - .035), z, .085, .07, w - .13);
+    box(M.trim, x + sign * .06, y, z + s * (w / 2 - .035), .07, h, .07);
+    box(M.trim, x + sign * .06, y + s * (h / 2 - .035), z, .07, .07, w - .13);
   }
-  box(M.trim, x + sign * .093, y, z, .025, h - .13, .035);
-  box(M.trim, x + sign * .093, y - .05, z, .025, .035, w - .13);
+  box(M.trim, x + sign * .075, y, z, .025, h - .13, .035);
+  box(M.trim, x + sign * .075, y - .05, z, .025, .035, w - .13);
   box(M.trim, x + sign * .05, y - h / 2 - .012, z, .075, .075, w + .10);
   const faceX = x + sign * .061;
   if (scene === 0) {
@@ -191,10 +191,16 @@ function entrance(M, f) {
   // Korean hall sign stands above the canopy, forward of the entry-room roof line.
   box(M.signBacking, x, 3.30, z + .068, 2.88, .62, .10);
   const sign = decal(M.sign, x, 3.30, z + .122, 2.78, .52, '+z');
-  sign.uvs = f.B ? [0, 1, 1, 1, 1, .5, 0, .5] : [0, .5, 1, .5, 1, 0, 0, 0];
+  sign.uvs = f.B ? [0, .5, 1, .5, 1, .25, 0, .25] : [0, .25, 1, .25, 1, 0, 0, 0];
   // Small service and address plates flank the frame without lying coplanar on it.
-  box(M.numberPlate, x - f.entryHalf + .34, 1.92, z + .012, .48, .20, .028);
-  box(M.numberPlate, x + f.entryHalf - .35, 1.92, z + .012, .48, .20, .028);
+  for (const side of [-1, 1]) {
+    const px = side < 0 ? x - f.entryHalf + .34 : x + f.entryHalf - .35;
+    box(M.numberPlate, px, 1.92, z + .012, .48, .20, .028);
+    const plate = decal(M.sign, px, 1.92, z + .032, .42, .15, '+z');
+    plate.uvs = !f.B
+      ? (side < 0 ? [0, .75, .5, .75, .5, .5, 0, .5] : [.5, .75, 1, .75, 1, .5, .5, .5])
+      : (side < 0 ? [0, 1, .5, 1, .5, .75, 0, .75] : [.5, 1, 1, 1, 1, .75, .5, .75]);
+  }
   const lampX = x + f.entryHalf - .16;
   box(M.dark, lampX, 2.25, z - .02, .18, .055, .12);
   box(M.lamp, lampX, 2.17, z + .05, .11, .12, .04);
@@ -202,7 +208,7 @@ function entrance(M, f) {
 
 function sideUtilities(M, f) {
   // Wall-mounted outdoor AC with narrow brackets, at the side facing the street.
-  const acX = f.right + .06, acY = 2.18, acZ = f.mainZ + .32;
+  const acX = f.right + .01, acY = 2.18, acZ = f.mainZ + .32;
   for (const dz of [-.22, .22]) box(M.dark, f.right + .025, acY - .24, acZ + dz, .10, .04, .06);
   box(M.trim, acX, acY, acZ, .24, .48, .68);
   box(M.dark, acX + .126, acY, acZ - .11, .018, .31, .30);
@@ -254,7 +260,7 @@ function streetDetails(M, f) {
 
 async function bundleArt() {
   if (art) return art;
-  art = drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
+  art = drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
     <rect width="512" height="128" fill="#315b48"/>
     <rect x="7" y="7" width="498" height="114" rx="8" fill="none" stroke="#f3dfad" stroke-width="5"/>
     <text x="256" y="65" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="48" fill="#fff4d2">실내산악훈련관</text>
@@ -263,13 +269,37 @@ async function bundleArt() {
     <rect x="7" y="135" width="498" height="114" rx="8" fill="none" stroke="#f3d4a9" stroke-width="5"/>
     <text x="256" y="191" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="48" fill="#fff1d2">산악 안전훈련관</text>
     <text x="256" y="228" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="#f1d5bf">실내 암벽 · 구조 훈련</text>
-  </svg>`, 512, 256);
+    <rect y="256" width="512" height="128" fill="#315b48"/>
+    <rect x="7" y="263" width="498" height="114" rx="8" fill="none" stroke="#f3dfad" stroke-width="5"/>
+    <path d="M256 270v100" stroke="#f3dfad" stroke-width="3"/>
+    <text x="128" y="319" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="38" fill="#fff4d2">12-3</text>
+    <text x="128" y="354" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="26" fill="#e5d5ad">영업중</text>
+    <text x="384" y="319" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="34" fill="#fff4d2">안전교육</text>
+    <text x="384" y="354" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="25" fill="#e5d5ad">상담 안내</text>
+    <rect y="384" width="512" height="128" fill="#754638"/>
+    <rect x="7" y="391" width="498" height="114" rx="8" fill="none" stroke="#f3d4a9" stroke-width="5"/>
+    <path d="M256 398v100" stroke="#f3d4a9" stroke-width="3"/>
+    <text x="128" y="447" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="38" fill="#fff1d2">08-2</text>
+    <text x="128" y="482" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="25" fill="#f1d5bf">교육관</text>
+    <text x="384" y="447" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="34" fill="#fff1d2">안전수칙</text>
+    <text x="384" y="482" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="25" fill="#f1d5bf">실내화 착용</text>
+  </svg>`, 512, 512);
   return art;
 }
 
 export default async function make(row) {
   const f = form(row), materials = [], M = {};
-  const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
+  const keys = {
+    'warm cream render': 'wall', 'cream trim': 'trim', 'foundation stone': 'foundation',
+    'wall base band': 'wallBand', 'deep slate roof': 'roof', 'gable end render': 'gable',
+    'slate edge metal': 'roofEdge', 'clean jade glazing': 'glass', 'olive canopy': 'canopy',
+    'dark door leaf': 'door', 'door inset': 'doorInset', 'accent equipment': 'accent',
+    'oak wood': 'wood', 'steel details': 'steel', 'aged brass': 'brass', 'lamp glow': 'lamp',
+    'dark hardware': 'dark', 'sign artwork': 'sign', 'number plate enamel': 'numberPlate',
+    'clay planter': 'pot', 'leaf green': 'leaf', 'pale leaf': 'leafLight',
+    'thin pale roof hatch': 'hatch', 'metal pipes': 'pipe', 'slate canopy trim': 'canopyEdge',
+  };
+  const add = (name, color, extra = {}) => M[keys[name]] = materials.push({ name, color, ...extra }) - 1;
   add('warm cream render', f.B ? [.96, .885, .70, 1] : [.94, .86, .68, 1]);
   add('cream trim', [.98, .92, .80, 1]);
   add('foundation stone', [.62, .54, .41, 1]);
@@ -288,20 +318,20 @@ export default async function make(row) {
   add('lamp glow', [.98, .72, .31, 1]);
   add('dark hardware', [.12, .13, .13, 1]);
   add('sign artwork', [1, 1, 1, 1], { texture: 0 });
-  add('recycling accent', f.B ? [.30, .40, .34, 1] : [.14, .34, .28, 1]);
+  add('number plate enamel', f.B ? [.52, .32, .22, 1] : [.23, .40, .29, 1]);
   add('clay planter', f.B ? [.56, .27, .18, 1] : [.57, .31, .20, 1]);
   add('leaf green', [.31, .46, .23, 1]);
   add('pale leaf', [.47, .60, .30, 1]);
   add('thin pale roof hatch', [.88, .84, .68, 1]);
   add('metal pipes', [.34, .42, .40, 1]);
   add('slate canopy trim', f.B ? [.33, .17, .14, 1] : [.19, .28, .15, 1]);
+  M.signBacking = M.canopy;
 
   addMainShell(M, f);
   // The entrance room's flat green/terracotta awning is separate from its little flat parapeted roof.
   entrance(M, f);
   for (const side of [-1, 1]) {
-    const x = f.e.x + side * (f.entryHalf + .92);
-    frontWindow(M, x, 1.47, f.mainFront, .92, 1.24, side < 0 ? 0 : 1);
+    frontWindow(M, f.e.x + side * 1.34, 1.40, f.e.z - .055, 1.12, 1.20, side < 0 ? 0 : 1);
   }
   const windowZ = [f.mainZ - f.mainDepth * .31, f.mainZ, f.mainZ + f.mainDepth * .31];
   for (const side of [-1, 1]) {

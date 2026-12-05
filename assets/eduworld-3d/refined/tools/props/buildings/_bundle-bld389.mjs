@@ -60,8 +60,8 @@ function barrelRoof(M, f) {
 
 function gableRoof(M, f) {
   const halfW = f.roofW / 2, halfD = f.roofD / 2, ridge = f.peak;
-  face(M.roof, [[-halfW, f.eave, -halfD], [halfW, f.eave, -halfD], [halfW, ridge, 0], [-halfW, ridge, 0]]);
-  face(M.roof, [[halfW, f.eave, halfD], [-halfW, f.eave, halfD], [-halfW, ridge, 0], [halfW, ridge, 0]]);
+  face(M.roof, [[-halfW, f.eave, -halfD], [halfW, f.eave, -halfD], [halfW, ridge, 0], [-halfW, ridge, 0]].reverse());
+  face(M.roof, [[halfW, f.eave, halfD], [-halfW, f.eave, halfD], [-halfW, ridge, 0], [halfW, ridge, 0]].reverse());
   for (const x of [-halfW, halfW]) {
     const end = [[x, f.eave, -halfD], [x, f.eave, halfD], [x, ridge, 0]];
     face(M.wall, x < 0 ? end : end.reverse());
@@ -97,7 +97,11 @@ function shell(M, f) {
     for (const y of [.55, 1.7, 2.85]) box(M.dark, x, y, f.back - .07, .08, .026, .06);
     box(M.pipe, x, .18, f.back - .08, .07, .08, .12);
   }
-  for (const z of [f.front, f.back]) box(M.pipe, 0, f.eave - .05, z, f.wallW - .15, .06, .055);
+  if (f.B) {
+    for (const s of [-1, 1]) box(M.pipe, 0, f.eave - .05, s * (f.roofD / 2 - .03), f.wallW - .15, .06, .06);
+  } else {
+    for (const s of [-1, 1]) box(M.pipe, s * (f.roofW / 2 - .03), f.eave - .05, 0, .06, .06, f.roofD - .15);
+  }
 }
 
 function lamp(M, x, y, z, facing = '+z') {
@@ -183,22 +187,23 @@ function frontWing(M, f) {
     box(M.dark, f.px + dx, 2.23, f.doorZ + .22, .23, .045, .14);
     box(M.lamp, f.px + dx, 2.20, f.doorZ + .22, .16, .018, .075);
   }
-  roundedBox(M.signBacking, f.px, 2.93, f.doorZ + .14, f.wingW - .12, .62, .09, .016, soft);
-  const kind = f.curling ? 'curling' : 'hockey';
-  atlas(M.sign, [f.curling ? 0 : 0, f.curling ? (f.B ? 128 : 128) : (f.B ? 0 : 0), 256, 128], f.px, 2.93, f.doorZ + .192, f.wingW - .24, .50, '+z', 512, 256);
+  roundedBox(M.signBacking, f.px, 2.93, f.doorZ + .08, 2.64, .58, .09, .016, soft);
+  atlas(M.sign, [f.B ? 256 : 0, (f.curling ? 128 : 0) + (f.B ? 64 : 0), 256, 64],
+    f.px, 2.93, f.doorZ + .131, 2.52, .50, '+z', 512, 256);
   atlas(M.labels, [f.B ? 128 : 0, 192, 128, 32], f.px - .58, 1.82, f.doorZ + .057, .44, .11);
   lamp(M, f.px + .56, 1.83, f.doorZ - .01);
   box(M.trim, f.px, .16, f.doorZ + .09, .96, .06, .28);
   box(M.trim, f.px, .23, f.doorZ + .12, .84, .06, .20);
-  void left; void right; void kind;
+  void left; void right;
 }
 
 function sideDetails(M, f) {
   const y = f.B ? 2.42 : 2.26;
   for (const z of [-1.45, 0, 1.45]) window(M, f.right - .035, y, z, 1.16, .78, '+x');
-  // A small framed emergency poster between the front windows and the side bays.
-  roundedBox(M.signBacking, f.right - .055, 1.35, 2.05, .06, .92, .78, .012, soft);
-  atlas(M.labels, [0, 128, 256, 32], f.right - .092, 1.35, 2.05, .62, .72, '+x');
+  // A mounted rink-rules board: its back touches the side wall, with print
+  // offset a few millimetres beyond the frame so neither surface z-fights.
+  roundedBox(M.signBacking, f.right + .025, 1.35, 2.05, .08, .92, .78, .012, soft);
+  atlas(M.labels, [0, 128, 256, 32], f.right + .071, 1.35, 2.05, .62, .72, '+x');
 }
 
 function rearDetails(M, f) {
@@ -207,9 +212,9 @@ function rearDetails(M, f) {
   lamp(M, x + .58, 1.82, f.back + .01, '-z');
   atlas(M.labels, [0, 96, 256, 32], x, 2.10, f.back - .012, .95, .13, '-z');
   // Compact compressor/AC box and its grille, fully attached to the rear wall.
-  roundedBox(M.ac, f.B ? -1.45 : 1.25, 2.42, f.back - .10, .86, .48, .18, .025, soft);
+  roundedBox(M.ac, f.B ? -1.45 : 1.25, 2.42, f.back - .085, .86, .48, .18, .025, soft);
   for (let i = 0; i < 5; i++) box(M.steel, (f.B ? -1.45 : 1.25) - .22, 2.25 + i * .075, f.back - .18, .32, .018, .012);
-  box(M.pipe, (f.B ? -1.45 : 1.25) + .40, 1.88, f.back - .08, .045, 1.05, .06);
+  box(M.pipe, (f.B ? -1.45 : 1.25) + .40, 1.88, f.back - .025, .045, 1.05, .06);
   for (const s of [-1, 1]) {
     const bx = f.left + 1.0 + (s + 1) * .55;
     roundedBox(s < 0 ? M.bin : M.accent, bx, .34, f.back - .06, .22, .42, .24, .015, soft);
