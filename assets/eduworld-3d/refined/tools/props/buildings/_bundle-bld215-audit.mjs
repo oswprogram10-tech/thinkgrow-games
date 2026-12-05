@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
 const scratch='/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const root='/home/user/thinkgrow-games/assets/eduworld-3d/refined';
 export function readGlb(path) {
@@ -15,6 +16,10 @@ export function readGlb(path) {
 function bounds(points) {return {min:[0,1,2].map(k=>Math.min(...points.map(p=>p[k]))),max:[0,1,2].map(k=>Math.max(...points.map(p=>p[k])))};}
 if(process.argv[1]===fileURLToPath(import.meta.url)) {
   const original=process.argv.includes('--original')||process.argv.includes('--roof');
+  const validate=process.argv.includes('--validate');
+  const rows=readFileSync(`${scratch}/oc/runs/bld215/list.tsv`,'utf8').trim().split('\n').map(line=>{
+    const [id,short,path,name,w,d,h,entrance]=line.split('\t');return {id,short,path,name,w:+w,d:+d,h:+h,entrance:JSON.parse(entrance)};
+  });
   for(const variant of ['a','b']) {
     const short=`bld-cct-t08-12-${variant}-v1`,path=original?`${scratch}/refine/orig-bld/${short}.glb`:`${root}/ew3d-${short}.glb`;
     const {json:j,data,accessor}=readGlb(path);
@@ -27,6 +32,26 @@ if(process.argv[1]===fileURLToPath(import.meta.url)) {
       continue;
     }
     console.log(JSON.stringify({short,KB:+(data.length/1024).toFixed(2),points,textures:j.textures?.length||0,nodes:j.nodes,materials:original?j.materials:undefined,bounds:bounds(primitives.flatMap(p=>accessor(p.attributes.POSITION)))},null,2));
+    if(validate) {
+      const row=rows.find(r=>r.short===short),bb=bounds(primitives.flatMap(p=>accessor(p.attributes.POSITION)));
+      assert(points<=10000);assert(data.length<=450*1024);assert((j.textures?.length||0)<=6);
+      for(const [axis,dimension] of [[0,'w'],[1,'h'],[2,'d']])assert(Math.abs(bb.max[axis]-bb.min[axis]-row[dimension])<1e-5,`${short}: exact ${dimension}`);
+      assert(Math.abs(bb.min[1])<1e-6);assert(Math.abs(bb.min[0]+bb.max[0])<1e-5);assert(Math.abs(bb.min[2]+bb.max[2])<1e-5);
+      const {reset,allParts}=await import('../../kit.mjs'),{default:make}=await import('./_bundle-bld215.mjs');
+      reset();const result=await make(row),parts=allParts();
+      assert.equal(result.bake.strength,.15);assert.equal(parts.reduce((n,p)=>n+p.positions.length/3,0),points,'Every generated part is written');
+      for(const p of parts) {
+        assert(Number.isInteger(p.material)&&p.material>=0&&p.material<result.materials.length,'Every part has a material');
+        assert(p.positions.every(Number.isFinite)&&p.normals.every(Number.isFinite),'Finite geometry');
+        for(let k=0;k<p.normals.length;k+=3)assert(Math.abs(Math.hypot(...p.normals.slice(k,k+3))-1)<1e-5,'Unit normals');
+      }
+      const entrance=parts.filter(p=>p.role==='entrance');assert.equal(entrance.length,1);
+      assert(Math.abs((entrance[0].box.min[0]+entrance[0].box.max[0])/2-row.entrance.x)<1e-8);
+      assert(Math.abs(entrance[0].box.max[2]-row.entrance.z)<1e-8);
+      const sharp=(await import('sharp')).default;
+      for(const t of result.textures){const meta=await sharp(t.data).metadata();assert(meta.width<=256&&meta.height<=256);}
+      console.log(`${short}: PASS exact centered bounds, ground, entrance, materials, geometry, 2 textures <=256px, and budgets`);
+    }
     if(original) for(const [mi,m] of j.meshes.entries())for(const [pi,p] of m.primitives.entries()) {
       const ps=accessor(p.attributes.POSITION),ids=p.indices===undefined?ps.map((_,i)=>i):accessor(p.indices).flat();
       const colors=p.attributes.COLOR_0===undefined?[]:accessor(p.attributes.COLOR_0);
