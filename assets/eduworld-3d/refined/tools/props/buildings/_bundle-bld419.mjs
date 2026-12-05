@@ -269,16 +269,20 @@ function entry(M, row, kind, core) {
   for (const s of [-1, 1]) {
     box(M.trim, x + s * .53, .82, front + .59, .065, 1.64, .065);
     box(M.brass, x + s * .53, .045, front + .59, .11, .09, .11);
+    for (const zz of [marker - .27, marker - .035]) box(M.metal, x + s * .63, .34, zz, .028, .52, .028);
+    box(M.metal, x + s * .63, .61, marker - .15, .028, .03, .32);
   }
   const lx = x + .65;
-  box(M.metal, lx, 1.43, front + .045, .12, .19, .09);
-  box(M.lamp, lx, 1.43, front + .098, .08, .12, .016);
-  box(M.metal, lx, 1.54, front + .067, .17, .03, .13);
+  box(M.metal, lx, 1.85, front + .045, .12, .19, .09);
+  box(M.lamp, lx, 1.85, front + .098, .08, .12, .016);
+  box(M.metal, lx, 1.96, front + .067, .17, .03, .13);
   box(M.door, x - .67, 1.62, front + .025, .32, .14, .05);
   label(M.labels, [0, kind * 32, 256, 32], x - .67, 1.62, front + .055, .30, .10);
-  // Resident call button and sheltered name card are mounted against the wall.
-  box(M.steel, x + .61, .91, front + .027, .11, .23, .055);
-  cylinder(M.brass, x + .61, .89, front + .063, .024, .018, { axis: 'z', seg: 8, res: 8 });
+  // Resident call button and mailbox attach to the solid passage jambs.
+  box(M.steel, x + .502, .91, marker - .25, .024, .23, .12);
+  cylinder(M.brass, x + .523, .89, marker - .25, .024, .018, { axis: 'x', seg: 8, res: 8 });
+  box(M.accent, x - .53, .92, marker - .25, .08, .22, .21);
+  box(M.dark, x - .576, .98, marker - .25, .012, .025, .16);
 }
 
 function sign(M, kind, x, y, z, w, h) {
@@ -496,5 +500,7 @@ export default async function make(row) {
   const kind = Number(match[1]) - 1, f = form(row, kind), { materials, M } = palette(kind);
   [first, second, third][kind](M, row, f);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // Comparison pass 1: the .55 default darkened nested roof modules and their
+  // cream walls. Keep the source hues and lighten only the baked shade.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
