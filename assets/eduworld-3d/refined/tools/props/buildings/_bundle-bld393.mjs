@@ -169,14 +169,13 @@ function serviceDetails(m, row, core, backZ, sideX) {
   box(m.paper, row.w * 0.34, 0.43, row.entrance.z - 0.625, 0.22, 0.22, 0.018);
 }
 
-function taj(row) {
+async function taj(row) {
   const materials = materialsFor('Taj Mahal', {
     wall: [242, 233, 204], trim: [252, 244, 220], stone: [188, 155, 103], roof: [220, 216, 195],
     dome: [247, 238, 205], door: [40, 83, 76], brass: [185, 133, 48], dark: [49, 55, 48],
     lamp: [250, 220, 132], steel: [158, 178, 177], pipe: [105, 137, 121], accent: [45, 109, 96],
     paper: [240, 224, 184], clay: [167, 96, 68], leaf: [83, 132, 71], wood: [127, 87, 51],
   });
-  const m = Object.fromEntries(Object.keys(materials.slice(0, -1).reduce((o, v, i) => (o[Object.keys({})[i]] = v, o), {})));
   // Stable named indexes keep material use explicit and easy to inspect.
   const M = {}; Object.keys({ wall: 1, trim: 1, stone: 1, roof: 1, dome: 1, door: 1, brass: 1, dark: 1, lamp: 1, steel: 1, pipe: 1, accent: 1, paper: 1, clay: 1, leaf: 1, wood: 1 }).forEach((k, i) => { M[k] = i; });
   const G = geometry(), front = row.entrance.z, cz = 1.18, bw = 5.55, bd = 5.37, back = front - bd;
@@ -186,10 +185,10 @@ function taj(row) {
   box(M.wall, 0, 2.53, cz, bw, 4.64, bd);
   box(M.stone, 0, 0.43, cz, bw + 0.18, 0.24, bd + 0.18);
   // Broad central onion dome and four smaller corner chhatris keep the original skyline.
-  dome(G, M.dome, 0, cz - 0.10, [[4.82, 0.46], [5.12, 1.52], [5.75, 2.60], [6.73, 3.15], [7.45, 3.28], [8.16, 3.05], [8.82, 2.45], [9.38, 1.62], [9.83, 0.72], [10.16, 0.12]], 28);
+  dome(G, M.dome, 0, cz - 0.10, [[4.82, 0.46], [5.12, 1.52], [5.75, 2.60], [6.73, 3.15], [7.45, 3.28], [8.16, 3.05], [8.82, 2.45], [9.38, 1.62], [9.83, 0.72], [10.00, 0.12]], 28);
   cylinder(M.trim, 0, 4.81, cz - 0.10, 0.58, 0.16, { seg: 16, res: 0.3 });
-  cylinder(M.brass, 0, 10.22, cz - 0.10, 0.11, 0.15, { seg: 8, res: 0.2 });
-  cylinder(M.brass, 0, 10.32, cz - 0.10, 0.04, 0.10, { seg: 6, res: 0.2 });
+  cylinder(M.brass, 0, 10.07, cz - 0.10, 0.11, 0.12, { seg: 8, res: 0.2 });
+  cylinder(M.brass, 0, 10.15, cz - 0.10, 0.04, 0.10, { seg: 6, res: 0.2 });
   for (const x of [-2.12, 2.12]) for (const z of [back + 0.48, front - 0.45]) {
     cylinder(M.wall, x, 5.48, z, 0.48, 1.18, { seg: 12, res: 0.4 });
     dome(G, M.dome, x, z, [[6.06, 0.42], [6.32, 0.36], [6.56, 0.27], [6.78, 0.15], [6.94, 0.025]], 16);
@@ -215,16 +214,14 @@ function taj(row) {
     box(M.trim, s * 1.58, y, front + 0.06, 0.15, 0.62, 0.18);
     box(M.brass, s * 1.58, y, front + 0.16, 0.09, 0.42, 0.018);
   }
-  namePlaque(M, 16, '타지마할', -2.08, 3.28, front + 0.10, 1.44, 0.28);
   plant(M, -3.55, front - 0.62, 0.85); plant(M, 3.55, front - 0.62, 0.85);
   bench(M, -3.65, front - 1.18);
   serviceDetails(M, row, 4.64, back - 0.14, -bw / 2 - 0.42);
   G.flush();
-  void m;
   return { materials, textures: [await labelTexture([{ text: '타지마할', size: 62, color: '#285b53' }], { paper: '#f4e9c7', border: '#b99345', width: 360, height: 100, out: [256, 80] })], bake: { strength: 0.15 } };
 }
 
-function colosseum(row) {
+async function colosseum(row) {
   const materials = materialsFor('Colosseum', {
     wall: [220, 195, 145], trim: [241, 222, 177], stone: [166, 132, 91], roof: [186, 154, 107],
     dome: [236, 216, 175], door: [45, 76, 67], brass: [178, 132, 56], dark: [70, 64, 51],
@@ -240,8 +237,8 @@ function colosseum(row) {
   for (let level = 0; level < levels.length; level++) {
     const [base, top] = levels[level], spring = base + springOffset, rise = Math.min(0.63, top - spring - 0.14);
     for (let i = 0; i < n; i++) {
-      const a = (i + 0.5) * 2 * Math.PI / n, px = rx * Math.cos(a), pz = rz * Math.sin(a);
-      const tx = -rx * Math.sin(a), tz = rz * Math.cos(a), yaw = Math.atan2(-tx, tz) * 180 / Math.PI;
+      const a = (i + 0.5) * 2 * Math.PI / n, archRx = rx - 0.48, archRz = rz - 0.48, px = archRx * Math.cos(a), pz = archRz * Math.sin(a);
+      const tx = -archRx * Math.sin(a), tz = archRz * Math.cos(a), yaw = Math.atan2(-tx, tz) * 180 / Math.PI;
       const nx = Math.cos(a) / rx, nz = Math.sin(a) / rz, nl = Math.hypot(nx, nz), outX = nx / nl, outZ = nz / nl;
       const pierColor = (i + level) % 5 === 0 ? M.stone : M.wall;
       const pierW = 0.32, pierDepth = 0.56;
@@ -261,9 +258,9 @@ function colosseum(row) {
   }
   // Upper attic band with spaced pilasters and little recessed plaques above the third arcade.
   for (let i = 0; i < n; i += 2) {
-    const a = i * 2 * Math.PI / n, x = rx * Math.cos(a), z = rz * Math.sin(a), nx = Math.cos(a), nz = Math.sin(a);
-    const p = box(M.stone, x + nx * 0.16, 5.50, z + nz * 0.16, 0.20, 0.24, 0.62);
-    transform(p, { rotY: Math.atan2(nx, nz) * 180 / Math.PI, about: [x + nx * 0.16, 5.50, z + nz * 0.16] });
+    const a = i * 2 * Math.PI / n, x = (rx - 0.38) * Math.cos(a), z = (rz - 0.38) * Math.sin(a), nx = Math.cos(a), nz = Math.sin(a);
+    const p = box(M.stone, x + nx * 0.12, 5.50, z + nz * 0.12, 0.18, 0.24, 0.52);
+    transform(p, { rotY: Math.atan2(nx, nz) * 180 / Math.PI, about: [x + nx * 0.12, 5.50, z + nz * 0.12] });
   }
   // Central arena remains an open void; a free-standing entry portal occupies only the catalog marker.
   box(M.stone, 0, 0.12, 0, 2.12, 0.24, 0.38);
@@ -286,7 +283,7 @@ function colosseum(row) {
   return { materials, textures: [await labelTexture([{ text: '콜로세움', size: 60, color: '#735529' }], { paper: '#f2e1b7', border: '#a98951', width: 400, height: 100, out: [256, 80] })], bake: { strength: 0.15 } };
 }
 
-function pantheon(row) {
+async function pantheon(row) {
   const materials = materialsFor('Pantheon', {
     wall: [230, 220, 191], trim: [250, 240, 216], stone: [176, 148, 102], roof: [93, 103, 95],
     dome: [220, 207, 174], door: [62, 49, 34], brass: [178, 132, 53], dark: [57, 59, 53],
@@ -294,12 +291,12 @@ function pantheon(row) {
     paper: [241, 227, 189], clay: [169, 102, 71], leaf: [87, 132, 72], wood: [133, 92, 52],
   });
   const M = {}; ['wall', 'trim', 'stone', 'roof', 'dome', 'door', 'brass', 'dark', 'lamp', 'steel', 'pipe', 'accent', 'paper', 'clay', 'leaf', 'wood'].forEach((k, i) => M[k] = i);
-  const G = geometry(), centerZ = -1.50, radius = row.w / 2, front = row.entrance.z, eave = 4.82, roofD = 4.70, roofCenter = front - roofD / 2;
+  const G = geometry(), centerZ = -1.50, radius = row.w / 2, front = row.entrance.z, eave = 4.82, roofD = 4.70, roofCenter = row.d / 2 - roofD / 2;
   // Rotunda walls and its low coffered drum, with the dome rising behind the original portico.
   cylinder(M.wall, 0, 2.19, centerZ, radius, 4.38, { seg: 32, res: 0.65 });
   cylinder(M.stone, 0, 0.28, centerZ, radius + 0.12, 0.42, { seg: 32, res: 0.3 });
   cylinder(M.trim, 0, 4.43, centerZ, radius + 0.08, 0.16, { seg: 32, res: 0.3 });
-  dome(G, M.dome, 0, centerZ, [[4.50, 4.56], [4.78, 4.38], [5.20, 4.00], [5.72, 3.42], [6.12, 2.70], [6.40, 1.85], [6.56, 0.90], [6.64, 0.10]], 32);
+  dome(G, M.dome, 0, centerZ, [[4.50, 4.56], [4.78, 4.38], [5.20, 4.00], [5.72, 3.42], [6.12, 2.70], [6.40, 1.85], [6.56, 0.90], [6.60, 0.10]], 32);
   cylinder(M.trim, 0, 6.62, centerZ, 0.12, 0.08, { seg: 12, res: 0.2 });
   // Deep classical portico: full pedimented roof, two ranks of columns, and uninterrupted side colonnades.
   prism(M.roof, M.wall, 0, eave, roofCenter, row.w, roofD, 1.20, { ridge: 'z', slab: 0.18, res: 0.9 });
@@ -330,7 +327,6 @@ function pantheon(row) {
   // Modest Korean visitor plaque sits on the front of the pediment, proud of the stone face.
   box(M.accent, 0, 5.30, front + 0.04, 2.52, 0.38, 0.12);
   decal(16, 0, 5.30, front + 0.105, 2.36, 0.29, '+z');
-  namePlaque(M, 16, '판테온', 0, 5.30, front + 0.12, 2.36, 0.29);
   // Stone rosettes around the upper drum suggest the oculus and the old square coffer rhythm.
   for (let i = 0; i < 12; i++) {
     const a = 2 * Math.PI * i / 12, x = 4.76 * Math.cos(a), z = centerZ + 4.76 * Math.sin(a);
@@ -340,12 +336,11 @@ function pantheon(row) {
   plant(M, -4.45, front - 0.35, 0.86); plant(M, 4.45, front - 0.35, 0.86);
   bench(M, -4.35, front - 1.15);
   // Rear wall utilities remain low and tucked behind the circular body.
-  serviceDetails(M, row, 4.2, centerZ - radius + 0.12, 4.4);
   G.flush();
   return { materials, textures: [await labelTexture([{ text: '판테온', size: 64, color: '#f4ead2' }], { paper: '#40695e', border: '#bd9a55', width: 340, height: 100, out: [256, 80] })], bake: { strength: 0.15 } };
 }
 
-function hagia(row) {
+async function hagia(row) {
   const materials = materialsFor('Hagia Sophia', {
     wall: [213, 149, 115], trim: [243, 218, 188], stone: [161, 111, 81], roof: [107, 91, 78],
     dome: [222, 205, 174], door: [64, 47, 43], brass: [183, 135, 57], dark: [53, 49, 43],
@@ -371,7 +366,7 @@ function hagia(row) {
   cylinder(M.stone, 0, 2.98, drumZ, 2.04, 0.13, { seg: 24, res: 0.3 });
   dome(G, M.roof, 0, drumZ, [[3.02, 1.90], [3.28, 1.84], [3.66, 1.55], [4.03, 1.15], [4.38, 0.62], [4.58, 0.08]], 22);
   // Four slender corner minarets, restrained galleries and pointed caps.
-  for (const x of [-6.00, 6.00]) for (const z of [-5.65, 5.65]) minaret(M, x, z, row.h - 0.12, 'trim');
+  for (const x of [-6.00, 6.00]) for (const z of [-5.65, 5.65]) minaret(M, x, z, row.h - 0.05, 'trim');
   // Cream window surrounds and teal shadowed glazing punctuate the warm masonry drum and nave.
   for (const side of [-1, 1]) for (const z of [-2.75, -0.45, 1.80]) {
     box(M.accent, side * (coreW / 2 + 0.04), 3.22, z, 0.03, 1.02, 0.72);
@@ -383,7 +378,6 @@ function hagia(row) {
   archBand(G, M.trim, 0, 2.46, front + 0.035, 0.82, 0.63, 0.24);
   box(M.accent, 0, 3.30, front + 0.11, 1.95, 0.33, 0.14);
   decal(16, 0, 3.30, front + 0.185, 1.80, 0.26, '+z');
-  namePlaque(M, 16, '아야 소피아', 0, 3.30, front + 0.21, 1.80, 0.26);
   // Warm stone buttresses step down the side walls; small roundels recall the Byzantine exterior.
   for (const s of [-1, 1]) for (const z of [-3.45, -1.00, 1.45]) {
     box(M.wall, s * 4.42, 2.65, z, 0.86, 4.80, 1.06);
