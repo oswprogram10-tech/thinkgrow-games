@@ -81,8 +81,8 @@ function addMaterial(materials, name, color) { const i = materials.length; mater
 function atlasMaterial(materials) { const i = materials.length; materials.push({ name: 'Shared Korean heritage sign atlas', texture: 0 }); return i; }
 
 function wallPlaque(frame, sign, index, x, y, z, w = 1.4, h = 0.4) {
-  box(frame, x, y, z, w + 0.1, h + 0.1, 0.06);
-  label(sign, index, x, y, z + 0.034, w, h);
+  box(frame, x, y, z, w + 0.1, h + 0.1, 0.12);
+  label(sign, index, x, y, z + 0.064, w, h);
 }
 function bench(wood, dark, x, z, y = 0.16, width = 1.45) {
   for (const dz of [-0.15, 0, 0.15]) box(wood, x, y + 0.48, z + dz, width, 0.07, 0.12);
@@ -153,14 +153,14 @@ export async function makeGiza(row) {
   const sign = atlasMaterial(materials);
   // A small plaque follows the front slope without changing its angle or blocking its bands.
   const y = 2.05, z = 9 * (1 - (y - 0.16) / 11.2), angle = -Math.atan(9 / 11.2) * 180 / Math.PI;
-  const panel = box(frame, 0, y, z + 0.046, 2.8, 0.66, 0.05);
-  transform(panel, { rotX: angle, about: [0, y, z + 0.046] });
-  const text = label(sign, 1, 0, y, z + 0.079, 2.63, 0.52);
-  transform(text, { rotX: angle, about: [0, y, z + 0.079] });
+  const panel = box(frame, 0, y, z + 0.03, 2.8, 0.66, 0.05);
+  transform(panel, { rotX: angle, about: [0, y, z + 0.03] });
+  const text = label(sign, 1, 0, y, z + 0.069, 2.63, 0.52);
+  transform(text, { rotX: angle, about: [0, y, z + 0.069] });
   // Four small fixings finish the plaque; the pyramid itself keeps its broad, clean bands.
   for (const x of [-1.31, 1.31]) for (const dy of [-0.255, 0.255]) {
-    const bolt = cylinder(2, x, y + dy, z + 0.087, 0.027, 0.018, { axis: 'z', seg: 8, res: 1 });
-    transform(bolt, { rotX: angle, about: [0, y, z + 0.079] });
+    const bolt = cylinder(2, x, y + dy, z + 0.077, 0.027, 0.018, { axis: 'z', seg: 8, res: 1 });
+    transform(bolt, { rotX: angle, about: [0, y, z + 0.069] });
   }
   return { materials, textures: [await atlas()], bake: { strength: 0.15 } };
 }
@@ -182,15 +182,15 @@ export async function makeCastillo(row) {
     for (const p of parts) transform(p, { rotY: side * 90 });
   }
   // The low, wide original temple sits directly on its top terrace; no extra podium tiers.
-  for (const x of [-0.49, 0.49]) box(1, x, 7.91, 1.875, 0.14, 1.42, 0.09);
-  box(1, 0, 8.65, 1.875, 1.12, 0.13, 0.09);
+  for (const x of [-0.49, 0.49]) box(1, x, 7.91, 1.875, 0.14, 1.42, 0.16);
+  box(1, 0, 8.65, 1.875, 1.12, 0.13, 0.16);
   for (const x of [-0.23, 0.23]) {
-    box(carved, x, 7.95, 1.856, 0.035, 0.23, 0.025);
-    for (const y of [7.42, 8.29]) box(dark, x, y, 1.85, 0.045, 0.045, 0.016);
+    box(carved, x, 7.95, 1.856, 0.035, 0.23, 0.032);
+    for (const y of [7.42, 8.29]) box(dark, x, y, 1.85, 0.045, 0.045, 0.02);
   }
-  wallPlaque(1, sign, 2, 0, 8.84, 1.9, 2.48, 0.27);
+  wallPlaque(1, sign, 2, 0, 8.84, 1.84, 2.48, 0.27);
   // A low interpretive plate is mounted on the front-left balustrade's stone head.
-  wallPlaque(carved, sign, 2, -1.04, 0.46, 8.366, 0.26, 0.09);
+  wallPlaque(carved, sign, 2, -1.04, 0.5, 8.33, 0.26, 0.09);
   for (const s of [-1, 1]) for (const z of [-1.15, 0, 1.15]) {
     box(1, s * 1.84, 8.55, z, 0.07, 0.24, 0.38);
     box(2, s * 1.883, 8.55, z, 0.025, 0.14, 0.22);
@@ -241,11 +241,11 @@ export async function makeSagrada(row) {
     box(2, s * 2.9, 2.1, -5.856, 0.045, 1.65, 0.025);
     // Side lancets lie on the existing solid nave wall between its tower bases.
     box(3, s * 4.364, 2.08, -2.6, 0.025, 1.55, 0.64);
-    for (const z of [-2.97, -2.23]) box(1, s * 4.39, 2.08, z, 0.07, 1.75, 0.08);
-    for (const y of [1.21, 2.95]) box(1, s * 4.39, y, -2.6, 0.07, 0.08, 0.82);
+    for (const z of [-2.97, -2.23]) box(1, s * 4.39, 2.08, z, 0.08, 1.75, 0.08);
+    for (const y of [1.21, 2.95]) box(1, s * 4.39, y, -2.6, 0.08, 0.08, 0.82);
     box(2, s * 4.431, 2.08, -2.6, 0.025, 1.55, 0.04);
   }
-  bench(2, 8, 4.9, -5.7, 0.16, 1.35);
+  bench(2, 8, 5.25, -5.7, 0.16, 1.35);
   bench(2, 8, -5.25, 4.72, 0.16, 1.35);
   for (const x of [-2.15, 2.15]) {
     cylinder(2, x, 0.32, 6.52, 0.2, 0.32, { seg: 8, res: 1 });
