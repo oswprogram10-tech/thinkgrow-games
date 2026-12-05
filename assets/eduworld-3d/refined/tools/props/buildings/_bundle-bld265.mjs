@@ -141,7 +141,7 @@ function pipesAndBins(M, g) {
     box(M.pipe, x, 0.16, g.back - 0.1, 0.06, 0.08, 0.14);
   }
   for (let i = 0; i < 2; i++) {
-    const x = g.cx + 0.65 + i * 0.34, z = g.back - 0.16;
+    const x = g.cx + 0.65 + i * 0.34, z = g.back - 0.14;
     roundedBox(i ? M.green : M.canopy, x, 0.23, z, 0.27, 0.46, 0.2, 0.025, { seg: 1, res: 0.1 });
     box(M.metal, x, 0.48, z, 0.3, 0.04, 0.22);
     panel(M.labels, x, 0.28, z - 0.106, 0.17, 0.08, '-z', [0, 0.5, .5, .25], 256, 256);
@@ -155,8 +155,7 @@ function plant(M, x, z, size = 1) {
   box(M.wood, x, 0.47 * size, z, 0.025 * size, 0.3 * size, 0.025 * size);
   for (let i = 0; i < 4; i++) {
     const a = i * 1.7;
-    const p = roundedBox(i % 2 ? M.green : M.greenLight, x + Math.cos(a) * 0.08 * size, (0.54 + i % 2 * 0.08) * size, z + Math.sin(a) * 0.06 * size, 0.16 * size, 0.1 * size, 0.09 * size, 0.025, soft);
-    transform(p, { rotZ: (i % 2 ? 1 : -1) * 18, about: [p.box.min[0], p.box.min[1], p.box.min[2]] });
+    roundedBox(i % 2 ? M.green : M.greenLight, x + Math.cos(a) * 0.08 * size, (0.54 + i % 2 * 0.08) * size, z + Math.sin(a) * 0.06 * size, 0.16 * size, 0.1 * size, 0.09 * size, 0.025, soft);
   }
 }
 
@@ -185,10 +184,13 @@ function rooftop(M, row, g) {
   box(M.metal, g.cx + 0.27 * g.bw, 4.3, g.cz - 0.18, 0.58, 0.08, 0.5);
   box(M.steel, g.cx + 0.27 * g.bw, 4.42, g.cz - 0.18, 0.64, 0.18, 0.54);
   for (let i = 0; i < 4; i++) box(M.metal, g.cx + 0.27 * g.bw, 4.34 + i * 0.035, g.cz + 0.05, 0.48, 0.012, 0.012);
+  // Discreet rain gutters finish the raised roof within its centred catalog bounds.
+  for (const s of [-1, 1]) box(M.roofEdge, s * (row.w / 2 - 0.05), 4.22, g.cz, 0.1, 0.08, g.bd + 0.4);
+  box(M.roofEdge, 0, 4.22, -row.d / 2 + 0.05, row.w - 0.1, 0.08, 0.1);
 }
 
 export async function make(row) {
-  const g = plan(row); g.rowD = row.d;
+  const g = plan(row);
   const textures = await bundleTextures(), materials = [];
   const mat = (name, color, texture) => { materials.push({ name, color, ...(texture === undefined ? {} : { texture }) }); return materials.length - 1; };
   const wallColor = g.B ? [225, 205, 175] : g.daycare ? [213, 221, 185] : [222, 207, 168];
