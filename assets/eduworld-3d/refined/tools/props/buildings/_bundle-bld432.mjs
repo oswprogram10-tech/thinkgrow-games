@@ -258,13 +258,6 @@ function terraceDetails(M, f, kind, row) {
         planter(M, b.x - b.w * .33, b.roofY + .15, gardenZ, .62);
       }
     }
-    // Low, wide rooftop vents remain below the original roof parapets.
-    if (i === f.blocks.length - 1 || kind === 3) {
-      const ventX = kind === 3 && next ? b.x - .75 : b.x + b.w * .21;
-      box(M.steel, ventX, b.roofY + .055, b.z - .52, .48, .11, .35);
-      box(M.slate, ventX, b.roofY + .115, b.z - .52, .54, .025, .41);
-      for (let j = 0; j < 3; j++) box(M.iron, ventX - .15 + j * .15, b.roofY + .131, b.z - .52, .020, .008, .28);
-    }
   }
   const first = f.blocks[0];
   if (kind === 1) laundry(M, first.w * .14, first.roofY, first.front - .34);

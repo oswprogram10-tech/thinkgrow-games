@@ -158,6 +158,39 @@ function flowerBox(M, win) {
   });
 }
 
+function livedInFront(M, windows, f, kind) {
+  // These attach to existing reveals, never to the open entrance or court.
+  const front = windows.filter(w => w.axis === 2 && w.sign === 1 && Math.abs(w.c[2] - f.front - .095) < .005).sort((a, b) => a.c[0] - b.c[0] || a.c[1] - b.c[1]);
+  const street = front.length ? front : windows.filter(w => w.axis === 0 && w.sign === 1 && Math.abs(w.c[0] - f.w / 2 - .095) < .005 && w.c[2] > 0).sort((a, b) => a.c[2] - b.c[2] || a.c[1] - b.c[1]);
+  const upper = street.filter(w => w.c[1] > 2 && (kind !== 4 || w.c[2] < f.front - .50));
+  for (const win of [...new Set([kind === 1 ? street[0] : upper[0], kind === 1 ? street.at(-1) : upper.at(-1)])].filter(Boolean)) {
+    local(...win.c, win.angle, () => {
+      for (const s of [-1, 1]) {
+        wallBox(M.accent, s * (win.w / 2 + .13), 0, -.055, .13, win.h + .09, .035);
+        decal(M.brass, s * (win.w / 2 + .13), -win.h * .29, -.034, .075, .018, '+z');
+      }
+    });
+  }
+  const flowers = street.filter(w => w.c[1] < 2).slice(kind < 3 ? -2 : -1);
+  for (const win of flowers) local(...win.c, win.angle, () => {
+    const y = -win.h / 2 - .17, w = win.w + .10;
+    // A shallow wall-hung trough remains behind the original sill's tip.
+    wallBox(M.accent, 0, y, -.005, w, .14, .13);
+    for (const side of [-1, 0, 1]) {
+      decal(M.leaf, side * w * .29, y + .11, .065, .17, .13, '+z');
+      decal(M.flower, side * w * .29, y + .17, .069, .055, .055, '+z');
+    }
+  });
+  const awning = street.find(w => w.c[0] > 0 && w.c[1] < 2);
+  if (awning) local(...awning.c, awning.angle, () => {
+    const y = awning.h / 2 + .12;
+    // The fabric touches the wall; its modest slope is independent of the
+    // original terracotta roofs and stays within their footprint.
+    transform(box(M.accent, 0, y, -.015, awning.w + .27, .035, .21), { rotX: 12, about: [0, y, -.11] });
+    for (const side of [-1, 1]) transform(box(M.cloth, side * .15, y + .021, -.015, .085, .008, .205), { rotX: 12, about: [0, y, -.11] });
+  });
+}
+
 function lamp(M, x, y, z, angle = 0) {
   local(x, y, z, angle, () => {
     wallBox(M.iron, 0, 0, .018, .085, .22, .036);
@@ -233,7 +266,7 @@ function courtyard(M, f, kind, groups) {
     atlas(M.labels, [0, 128, 256, 128], 0, .187, 0, .52, .52, 'up');
   }
   if (kind !== 4) bench(M, -f.inner + .40, .30, 90, kind === 3 ? 1.22 : .95);
-  else bench(M, .10, f.courtBack + .48, 0, .72);
+  else bench(M, -.42, .13, 90, .72);
   const binX = f.inner - .28, binZ = f.courtFront - .20;
   roundedBox(M.accent, binX, .25, binZ, .25, .36, .24, .02, soft);
   box(M.iron, binX, .445, binZ, .27, .035, .26);
@@ -276,15 +309,26 @@ function utilities(M, f, kind) {
   box(M.steel, vx, roofY, vz, .36, .13, .32);
   box(M.iron, vx, roofY + .08, vz, .40, .035, .35);
   for (let i = 0; i < 3; i++) box(M.iron, vx - .11 + i * .11, roofY, vz - .168, .05, .065, .012);
-  if (kind === 3) {
-    // A modest shade over an inner window, without changing a roof or arcade.
-    local(f.inner + .10, 3.55, .15, -90, () => {
-      const p = box(M.accent, 0, 0, .16, .82, .055, .32);
-      transform(p, { rotX: -10, about: [0, 0, 0] });
-      box(M.cloth, -.21, -.021, .17, .12, .015, .27);
-      box(M.cloth, .21, -.021, .17, .12, .015, .27);
-    });
+}
+
+function removeHiddenFaces() {
+  // The viewer looks down on these buildings. Remove flat undersides while
+  // retaining the original silhouettes and curved arch soffits.
+  for (const p of allParts()) {
+    if (p.decal) continue;
+    const keep = [], positions = [], normals = [], uvs = [], map = new Map();
+    for (let t = 0; t < p.indices.length; t += 3) {
+      const triangle = p.indices.slice(t, t + 3);
+      if (triangle.every(i => p.normals[i * 3 + 1] < -.999)) continue;
+      keep.push(...triangle);
+    }
+    for (const i of keep) if (!map.has(i)) {
+      map.set(i, positions.length / 3); positions.push(...p.positions.slice(i * 3, i * 3 + 3));
+      normals.push(...p.normals.slice(i * 3, i * 3 + 3)); uvs.push(...p.uvs.slice(i * 2, i * 2 + 2));
+    }
+    Object.assign(p, { positions, normals, uvs, indices: keep.map(i => map.get(i)) });
   }
+  for (let i = allParts().length - 1; i >= 0; i--) if (!allParts()[i].positions.length) allParts().splice(i, 1);
 }
 
 export default async function make(row) {
@@ -295,6 +339,7 @@ export default async function make(row) {
   // Only courtyard flower boxes project out from windows. Exterior sills keep
   // the original tight footprint underneath the terracotta eaves.
   windows.filter(w => w.axis === 0 && w.sign * w.c[0] < f.w / 2 - .40 && w.w > .45 && w.c[1] > (kind === 1 ? 0 : 2)).slice(0, 2).forEach(w => flowerBox(M, w));
+  livedInFront(M, windows, f, kind);
   entrance(M, row, f, kind);
   courtyard(M, f, kind, groups);
   utilities(M, f, kind);
@@ -305,5 +350,6 @@ export default async function make(row) {
     p.positions = p.positions.map((v, i) => (v - (i % 3 === 1 ? b.min[1] : (b.max[i % 3] + b.min[i % 3]) / 2)) * scale[i % 3]);
     p.box = bounds(p.positions);
   }
+  removeHiddenFaces();
   return { materials, textures: await patioTextures(), bake: { strength: .15 } };
 }
