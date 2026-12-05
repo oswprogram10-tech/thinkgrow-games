@@ -139,10 +139,12 @@ function door(M, row, wallZ, yFloor, faceZ = row.entrance.z, decorate = true) {
   box(M.signBoard, x, yFloor + doorH + .41, signZ, 1.65, .34, .07);
   frontLabel(M, x, yFloor + doorH + .41, signZ + .041, 1.56, .27, row.short.endsWith('005-v1') ? 0 : row.short.endsWith('006-v1') ? 1 : row.short.endsWith('007-v1') ? 2 : 3);
   }
-  box(M.dark, x - .61, yFloor + 1.87, z + .035, .15, .05, .09);
-  box(M.lamp, x - .61, yFloor + 1.78, z + .08, .09, .13, .04);
-  box(M.number, x + .58, yFloor + 1.72, z + .046, .34, .20, .035);
-  numberLabel(M, x + .58, yFloor + 1.72, z + .066, .29, .15,
+  // On the raised house the lamp and number stay below the eave.
+  const ly = yFloor > .5 ? yFloor + 1.50 : yFloor + 1.87, ny = yFloor > .5 ? yFloor + 1.30 : yFloor + 1.72;
+  box(M.dark, x - .61, ly, z + .035, .15, .05, .09);
+  box(M.lamp, x - .61, ly - .09, z + .08, .09, .13, .04);
+  box(M.number, x + .58, ny, z + .046, .34, .20, .035);
+  numberLabel(M, x + .58, ny, z + .066, .29, .15,
     row.short.endsWith('005-v1') ? 0 : row.short.endsWith('006-v1') ? 1 : row.short.endsWith('007-v1') ? 2 : 3);
   void wallZ;
 }
@@ -201,8 +203,8 @@ function addMaterials(B, kind) {
   add('warm cream trim', [.96, .90, .75, 1]);
   add('deep slate roof', [.13, .19, .21, 1]);
   add('slate edge', [.19, .25, .26, 1]);
-  add('terracotta roof', [.62, .24, .15, 1]);
-  add('terracotta fascia', [.49, .18, .12, 1]);
+  add('terracotta roof', [.50, .15, .08, 1]);
+  add('terracotta fascia', [.38, .11, .06, 1]);
   add('jade glass', [.37, .68, .62, 1]);
   add('oak louver and deck', rgba(kind === 1 ? [162, 116, 70] : [206, 165, 104]));
   add('dark saturated door', rgba(kind === 3 ? [62, 85, 66] : [43, 94, 86]));
@@ -221,13 +223,14 @@ function addMaterials(B, kind) {
   add('sage bin', [.34, .52, .36, 1]);
   add('teal bin', [.24, .51, .50, 1]);
   add('sign print', [1, 1, 1, 1], { texture: 0 });
+  add('dark stilt timber', rgba([112, 68, 40]));
   add('sign backing', kind === 3 ? [.45, .20, .13, 1] : [.24, .39, .31, 1]);
   M.glass = M['jade glass']; M.roof = M['deep slate roof']; M.roofEdge = M['slate edge'];
   M.awning = kind === 3 ? M['terracotta roof'] : kind === 2 ? M['deep slate roof'] : M['deep slate roof'];
   M.awningEdge = kind === 3 ? M['terracotta fascia'] : M['slate edge'];
   M.trim = M['warm cream trim']; M.door = M['dark saturated door']; M.doorInset = M['door panel'];
   M.doorFrame = M['warm cream trim']; M.step = M['warm step stone']; M.sill = M['wood sill'];
-  M.wood = M['oak louver and deck']; M.brass = M['aged brass']; M.dark = M['dark hardware'];
+  M.wood = M['oak louver and deck']; M.stilt = M['dark stilt timber']; M.brass = M['aged brass']; M.dark = M['dark hardware'];
   M.steel = M.steel; M.pipe = M['pipe teal']; M.curtain = M['linen curtains']; M.lamp = M['gold lamp'];
   M.leaf = M['leaf green']; M.leaf2 = M['leaf light']; M.pot = M['clay planter'];
   M.sage = M['sage bin']; M.teal = M['teal bin']; M.sign = M['sign print']; M.signBoard = M['sign backing'];
@@ -296,13 +299,13 @@ function makeLowLouverHouse(M, row) {
 }
 
 function addRaisedVeranda(M, row, front, back, deckY) {
-  const edge = row.d / 2, width = row.w - .20, deckFront = edge - .06;
+  const edge = row.d / 2, width = row.w - .20, deckFront = edge - .03;
   box(M.wood, 0, deckY - .055, (front + deckFront) / 2, width, .11, deckFront - front + .06);
   // Heavy timber stilt posts and open undercroft remain visible below the raised floor.
   for (const x of [-width / 2 + .18, width / 2 - .18]) {
-    for (const z of [back + .14, front - .10]) box(M.wood, x, deckY / 2, z, .22, deckY, .22);
+    for (const z of [back + .14, front - .10]) box(M.stilt, x, deckY / 2, z, .22, deckY, .22);
   }
-  for (const z of [back + .12, front - .12]) for (const x of [-width * .26, width * .26]) box(M.wood, x, deckY / 2, z, .14, deckY, .14);
+  for (const z of [back + .12, front - .12]) for (const x of [-width * .26, width * .26]) box(M.stilt, x, deckY / 2, z, .14, deckY, .14);
   // Front porch guard rails with an opening aligned to the centred entry stairs.
   const railZ = deckFront - .12;
   for (const side of [-1, 1]) {
@@ -310,13 +313,13 @@ function addRaisedVeranda(M, row, front, back, deckY) {
     const x1 = side < 0 ? -.60 : width / 2 - .10;
     if (x1 > x0) {
       box(M.wood, (x0 + x1) / 2, deckY + .88, railZ, x1 - x0, .09, .08);
-      for (let i = 0; i <= 5; i++) box(M.trim, x0 + (x1 - x0) * i / 5, deckY + .48, railZ,
+      for (let i = 0; i <= 5; i++) box(M.wood, x0 + (x1 - x0) * i / 5, deckY + .48, railZ,
         .045, .80, .045);
     }
   }
   for (const x of [-width / 2 + .1, width / 2 - .1]) {
     box(M.wood, x, deckY + .88, (front + deckFront) / 2, .08, .09, deckFront - front);
-    for (let i = 0; i <= 5; i++) box(M.trim, x, deckY + .48, front + (deckFront - front) * i / 5, .045, .8, .045);
+    for (let i = 0; i <= 5; i++) box(M.wood, x, deckY + .48, front + (deckFront - front) * i / 5, .045, .8, .045);
   }
   // Four compact stair treads descend toward the street, clipped to the footprint.
   const run = Math.min(.82, Math.max(.46, deckFront - (front - .05)));
@@ -330,36 +333,32 @@ function addRaisedVeranda(M, row, front, back, deckY) {
     const yFront = .91, yBack = deckY + .78;
     const length = Math.hypot(yBack - yFront, zFront - zBack);
     const cy = (yFront + yBack) / 2, cz = (zFront + zBack) / 2;
-    const rail = box(M.wood, x, cy, cz, .055, .055, length);
+    const rail = box(M.stilt, x, cy, cz, .055, .055, length);
     transform(rail, { rotX: Math.atan2(yBack - yFront, zFront - zBack) * 180 / Math.PI, about: [x, cy, cz] });
   }
   return { deckFront, width };
 }
 
 function makeRaisedTropicalHouse(M, row) {
-  const edge = row.d / 2, e = row.entrance, front = e.z - .68, back = -edge + .22, deckY = .88, eave = 2.56;
+  const edge = row.d / 2, e = row.entrance, front = .78, back = -edge + .22, deckY = .88, eave = 2.62;
   const f = baseShell(M, row, front, back, deckY, eave, row.w - .36);
   // Source house floor is carried above an open stilt bay, rather than a solid ground slab.
   box(M.wood, 0, deckY + .02, f.zc, f.width + .12, .18, f.depth + .12);
   addRaisedVeranda(M, row, front, back, deckY);
-  hipRoof(M, row, eave);
-  // Short solid-sided entry passage reaches the front landing without glass vestibule walls.
-  const doorZ = Math.min(e.z, row.d / 2 - .03), passageDepth = doorZ - front;
-  if (passageDepth > .1) for (const sx of [-1, 1])
-    box(M['warm exterior render'], e.x + sx * .49, deckY + .90, (front + doorZ) / 2,
-      .09, 1.80, passageDepth);
-  door(M, row, front, deckY, Math.min(e.z, edge - .03), false);
+  // The original roof covers the house only; the front deck stays open to the sky.
+  hipRoof(M, row, eave, -.82, 3.50);
+  // The door sits on the front wall behind one open deck, as in the original.
+  door(M, row, front, deckY, front + .025, false);
   const signX = -1.45, signY = 2.28, signZ = front + .025;
   box(M.signBoard, signX, signY, signZ, 1.08, .30, .06);
   frontLabel(M, signX, signY, signZ + .031, 1.01, .24, 1);
-  addFrontWindows(M, row, front, deckY + .67, [-1.22, 1.22]);
-  addSideWindows(M, row, f.width / 2, [f.zc - .72, f.zc + .62], deckY + .65);
-  addSideWindows(M, row, -f.width / 2, [f.zc - .72, f.zc + .62], deckY + .65);
+  addFrontWindows(M, row, front, deckY + .72, [-1.22, 1.22]);
+  addSideWindows(M, row, f.width / 2, [f.zc - .72, f.zc + .62], deckY + .72);
+  addSideWindows(M, row, -f.width / 2, [f.zc - .72, f.zc + .62], deckY + .72);
   window(M, -.91, deckY + .72, back, .76, .88, '-z', 0);
   window(M, .91, deckY + .72, back, .76, .88, '-z', 1);
   for (const x of [-row.w / 2 + .15, row.w / 2 - .15]) pipe(M, x, back + .10, eave - .12);
-  acUnit(M, f.width / 2, 2.14, f.zc - .3, '+x');
-  vents(M, 3.03, -.35);
+  acUnit(M, f.width / 2, 2.30, f.zc - .3, '+x');
   streetFurniture(M, row, front, deckY, true);
 }
 
@@ -377,8 +376,8 @@ function makeRainHouse(M, row) {
   void roof;
   box(M.wood, 0, .10, awningZ, awningX, .20, awningDepth);
   for (const x of [-awningX / 2 + .10, awningX / 2 - .10]) {
-    box(M.wood, x, 1.10, awningFront - .05, .10, 2.0, .10);
-    box(M.wood, x, 1.10, awningBack + .10, .10, 2.0, .10);
+    box(M.stilt, x, 1.10, awningFront - .05, .10, 2.0, .10);
+    box(M.stilt, x, 1.10, awningBack + .10, .10, 2.0, .10);
   }
   // Fine roof edge line and front fascia show the canopy's original full depth and support posts.
   box(M.roofEdge, 0, yFront - .035, awningFront - .035, awningX, .09, .07);
@@ -388,8 +387,9 @@ function makeRainHouse(M, row) {
     1.985, awningFront - .03, .035, .16, .035);
   door(M, row, wallFront, .16, row.entrance.z, false);
   // Entrance canopy/sign are placed below the veranda roof edge and on its visible front fascia.
-  box(M.signBoard, row.entrance.x, 2.06, awningFront - .04, 1.85, .35, .06);
-  frontLabel(M, row.entrance.x, 2.06, awningFront - .003, 1.76, .28, 2);
+  // The sign sits on the wall above the door, under the veranda roof, not above its edge.
+  box(M.signBoard, row.entrance.x, 2.17, wallFront + .03, 1.40, .28, .06);
+  frontLabel(M, row.entrance.x, 2.17, wallFront + .061, 1.33, .22, 2);
   addFrontWindows(M, row, wallFront, 1.48, [-1.48, 1.48]);
   addSideWindows(M, row, f.width / 2, [f.zc - .65, f.zc + .58]);
   addSideWindows(M, row, -f.width / 2, [f.zc - .65, f.zc + .58]);
@@ -409,32 +409,47 @@ function makeRainHouse(M, row) {
 }
 
 function makeCrossVentHouse(M, row) {
-  const edge = row.d / 2, front = row.entrance.z - .34, back = -edge + .18, eave = 2.48;
-  const f = baseShell(M, row, front, back, .16, eave, row.w - .34);
-  // A full projecting entry room carries its own red-brown cross gable, like the source landmark.
-  const projW = row.w * .58, projDepth = 1.72, projFront = edge, projBack = projFront - projDepth;
-  const projX = -.16, projZ = (projFront + projBack) / 2;
-  const mainBack = -edge, mainFront = projBack, mainDepth = mainFront - mainBack;
-  hipRoof(M, row, eave, (mainBack + mainFront) / 2, mainDepth);
-  box(M['warm exterior render'], projX, 1.31, projZ, projW, 2.30, projDepth);
-  box(M.step, projX, .09, projZ, projW + .08, .18, projDepth);
-  gableRoof(M, projX, projZ, projW + .18, projDepth, 2.43, 3.17, 'z');
-  // The main front wall remains solid around the projecting entry wing.
-  door(M, row, projFront, .16, Math.min(row.entrance.z, edge - .03), false);
-  box(M.signBoard, row.entrance.x, 2.14, projFront - .025, 1.58, .32, .05);
-  frontLabel(M, row.entrance.x, 2.14, projFront + .003, 1.50, .25, 3);
-  addFrontWindows(M, row, front, 1.42, [-1.48, 1.48]);
-  addSideWindows(M, row, f.width / 2, [f.zc - .72, f.zc + .58]);
-  addSideWindows(M, row, -f.width / 2, [f.zc - .72, f.zc + .58]);
-  window(M, -1.02, 1.48, back, .76, .88, '-z', 0);
-  window(M, 1.02, 1.48, back, .76, .88, '-z', 1);
-  for (const x of [-row.w / 2 + .15, row.w / 2 - .15]) pipe(M, x, back + .11, eave - .13);
-  acUnit(M, f.width / 2, 1.90, f.zc - .2, '+x');
-  vents(M, 2.90, -.4);
-  // Short ventilating timber screens echo the crossed gables without changing the roof silhouette.
-  for (const x of [-1.58, 1.58]) for (let i = 0; i < 4; i++)
-    box(M.wood, x, 1.10 + i * .12, projFront - .03, .38, .045, .055);
-  streetFurniture(M, row, projFront, 0, false);
+  // Cross plan as in the original: a full-depth entry wing under a terracotta cross gable
+  // (ridge along x) runs through a wider slate hip-roofed block.
+  const edge = row.d / 2, wingF = edge - .125, wingB = -edge + .125, wingW = 2.2;
+  const mainF = .55, mainB = -1.95, mainW = 4.0, mainZ = (mainF + mainB) / 2, eave = 2.2, wingTop = 2.05;
+  const render = M['warm exterior render'], trim = M['warm cream trim'];
+  box(M.step, 0, .085, mainZ, mainW + .12, .17, mainF - mainB + .12);
+  box(M.step, 0, .085, 0, wingW + .12, .17, wingF - wingB + .12);
+  box(render, 0, (.16 + eave) / 2, mainZ, mainW, eave - .16, mainF - mainB);
+  box(render, 0, (.16 + wingTop) / 2, 0, wingW, wingTop - .16, wingF - wingB);
+  box(trim, 0, .24, mainZ, mainW + .035, .16, mainF - mainB + .035);
+  box(trim, 0, .24, 0, wingW + .035, .16, wingF - wingB + .035);
+  hipRoof(M, row, eave, -.70, 3.70, row.h);
+  gableRoof(M, 0, 0, 2.5, row.d, 2.08, 3.05, 'x');
+  row.entrance.x = 0;
+  door(M, row, wingF, .16, wingF + .025, false);
+  for (const s of [-1, 1]) window(M, s * .80, 1.40, wingF, .50, .90, '+z', s > 0 ? 1 : 0);
+  for (const s of [-1, 1]) window(M, s * 1.60, 1.36, mainF, .70, .90, '+z', s > 0 ? 1 : 0);
+  box(M.signBoard, -1.60, 2.03, mainF + .025, .96, .22, .05);
+  frontLabel(M, -1.60, 2.03, mainF + .053, .90, .17, 3);
+  addSideWindows(M, row, mainW / 2, [-1.45, .10]);
+  addSideWindows(M, row, -mainW / 2, [-1.45, .10]);
+  for (const s of [-1, 1]) window(M, 1.60, 1.36, s * wingW / 2, .70, .86, s > 0 ? '+x' : '-x', 0);
+  for (const s of [-1, 1]) window(M, s * .58, 1.40, wingB, .52, .86, '-z', s > 0 ? 1 : 0);
+  for (const s of [-1, 1]) window(M, s * 1.60, 1.40, mainB, .70, .86, '-z', s > 0 ? 0 : 1);
+  for (const s of [-1, 1]) pipe(M, s * 1.94, mainB - .06, eave - .13);
+  acUnit(M, mainW / 2, 1.90, -.68, '+x');
+  // Bench under the sign and a pair of bins on the other side of the wing.
+  const bx = -1.62, bz = mainF + .34;
+  for (const dx of [-.35, .35]) {
+    box(M.dark, bx + dx, .20, bz, .055, .36, .26);
+    box(M.dark, bx + dx, .49, bz - .10, .04, .36, .04);
+  }
+  for (let i = 0; i < 3; i++) box(M.wood, bx, .39, bz + (i - 1) * .08, .82, .05, .065);
+  box(M.wood, bx, .57, bz - .10, .82, .06, .035);
+  for (let i = 0; i < 2; i++) {
+    const x = 1.78 - i * .34;
+    box(i ? M.teal : M.sage, x, .29, bz, .26, .58, .29);
+    box(M.dark, x, .60, bz, .28, .035, .31);
+    box(M.trim, x, .32, bz + .15, .11, .08, .016);
+  }
+  plant(M, -.80, wingF + .02 < edge - .2 ? wingF + .02 : edge - .2, .6);
 }
 
 export default async function make(row) {

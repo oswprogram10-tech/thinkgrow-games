@@ -40,7 +40,7 @@ function gableRoof(M, { w, d, eave, ridge, zc = 0, thickness = .075 }) {
   roofPanel(M, [[x1, eave, z0], [x0, eave, z0], [x0, ridge, zc], [x1, ridge, zc]], thickness);
   // A slim ridge cap and eave fascia retain the recognisable deep, low-pitched roof silhouette.
   box(M.roofEdge, 0, ridge - .025, zc, w, .05, .075);
-  for (const z of [z0 + .025, z1 - .025]) box(M.roofEdge, 0, eave - .04, z, w, .08, .06);
+  for (const z of [z0 + .04, z1 - .04]) box(M.roofEdge, 0, eave - .04, z, w, .08, .06);
 }
 
 function triangle(M, x, sign, zBack, zFront, eaveBack, eaveFront, ridge, zc) {
@@ -144,6 +144,15 @@ function frontDoor(M, row, z, { tunnelFrom = null } = {}) {
   box(M.glass, x - .18, y + .49, z + .065, .20, .40, .018);
   box(M.glass, x + .18, y + .49, z + .065, .18, .40, .018);
   box(M.brass, x + .27, .98, z + .065, .025, .16, .025);
+  if (tunnelFrom !== null) {
+    const mx = x - .65, mz = z - .12;
+    box(M.mailbox, mx, 1.12, mz, .25, .27, .25);
+    box(M.brass, mx, 1.14, mz + .137, .16, .018, .012);
+  } else {
+    const mx = x - .67, mz = z - .07;
+    box(M.mailbox, mx, 1.12, mz, .24, .27, .12);
+    box(M.brass, mx, 1.14, mz + .067, .16, .018, .012);
+  }
   box(M.step, x, .09, z - .16, 1.02, .18, .30);
   box(M.trim, x, .19, z - .12, .94, .04, .22);
   box(M.dark, x, .12, z - .30, .72, .03, .26);
@@ -183,7 +192,8 @@ function vent(M, x, z, y, height = .30) {
   box(M.roofEdge, x, y + .03, z, .32, .07, .27);
   box(M.steel, x, y + height / 2, z, .20, height, .18);
   box(M.roofEdge, x, y + height, z, .30, .04, .26);
-  for (let i = 0; i < 3; i++) box(M.trim, x, y + .08 + i * .07, z + .096, .16, .018, .018);
+  const louverStep = Math.min(.07, (height - .08) / 2);
+  for (let i = 0; i < 3; i++) box(M.trim, x, y + .05 + i * louverStep, z + .096, .16, .018, .018);
 }
 
 function plant(M, x, z, s = 1) {
@@ -216,8 +226,8 @@ function materialsFor(kind) {
   add('roofEdge', 'slate fascia', [.12, .17, .185, 1]);
   add('wood', 'warm veranda timber', kind ? [.62, .39, .18, 1] : [.43, .235, .13, 1]);
   add('glass', 'flat jade window glass', [.34, .68, .61, 1]);
-  add('door', 'deep saturated entry door', kind ? [.36, .145, .10, 1] : [.105, .27, .22, 1]);
-  add('doorInset', 'painted door panels', kind ? [.52, .24, .16, 1] : [.18, .40, .32, 1]);
+  add('door', 'deep saturated entry door', kind ? [.10, .23, .30, 1] : [.105, .27, .22, 1]);
+  add('doorInset', 'painted door panels', kind ? [.17, .37, .43, 1] : [.18, .40, .32, 1]);
   add('step', 'sandstone thresholds', [.72, .63, .48, 1]);
   add('brass', 'aged brass details', [.68, .46, .19, 1]);
   add('dark', 'dark hardware', [.11, .13, .12, 1]);
@@ -232,6 +242,7 @@ function materialsFor(kind) {
   add('signBack', 'painted Korean signboard', kind ? [.43, .22, .14, 1] : [.19, .38, .29, 1]);
   add('sign', 'Korean house lettering', [1, 1, 1, 1], { texture: 0 });
   add('number', 'porcelain house number plate', [1, 1, 1, 1], { texture: 1 });
+  add('mailbox', 'painted steel mailbox', kind ? [.20, .34, .36, 1] : [.24, .39, .31, 1]);
   return { materials, M };
 }
 
@@ -282,7 +293,6 @@ function addPorch(M, row, bodyFront, door, roofEave) {
   box(M.wood, 0, .095, deckZ, row.w - .22, .19, depth);
   for (const x of [-row.w / 2 + .27, row.w / 2 - .27]) {
     box(M.wood, x, roofEave / 2, deckFront - .07, .13, roofEave, .13);
-    box(M.wood, x, roofEave / 2, bodyFront + .12, .13, roofEave, .13);
   }
   // A shallow porch beam joins the pair of front columns beneath the generous gable eave.
   box(M.wood, 0, roofEave - .08, deckFront - .08, row.w - .37, .16, .21);
