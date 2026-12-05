@@ -1,7 +1,7 @@
 import { box, cylinder, decal, allParts } from '../../kit.mjs';
 import { drawing } from '../../style.mjs';
 
-const M = { wall: 0, trim: 1, roof: 2, canopy: 3, post: 4, glass: 5, door: 6, dark: 7, accent: 8, sign: 9, leaf: 10, lamp: 11, step: 12, vent: 13 };
+const M = { wall: 0, trim: 1, roof: 2, canopy: 3, post: 4, glass: 5, door: 6, dark: 7, accent: 8, sign: 9, leaf: 10, lamp: 11, step: 12, vent: 13, plate: 14 };
 const rgb = c => [...c.map(v => v / 255), 1];
 const B = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d);
 
