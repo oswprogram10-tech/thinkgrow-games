@@ -23,7 +23,10 @@ export function readSource(short) {
     const bytes={5121:1,5123:2,5125:4,5126:4}[a.componentType];
     const read={5121:'readUInt8',5123:'readUInt16LE',5125:'readUInt32LE',5126:'readFloatLE'}[a.componentType];
     const stride=v.byteStride??bytes*dim,offset=(v.byteOffset??0)+(a.byteOffset??0),out=[];
-    for(let p=0;p<a.count;p++) for(let k=0;k<dim;k++) out.push(bin[read](offset+p*stride+k*bytes));
+    for(let p=0;p<a.count;p++) for(let k=0;k<dim;k++) {
+      const value=bin[read](offset+p*stride+k*bytes);
+      out.push(a.normalized&&a.componentType!==5126?value/({5121:255,5123:65535}[a.componentType]):value);
+    }
     return out;
   }
   const parts=[];
@@ -44,17 +47,45 @@ export function readSource(short) {
       }
       const box={min:[0,1,2].map(k=>Math.min(...positions.filter((_,i)=>i%3===k))),max:[0,1,2].map(k=>Math.max(...positions.filter((_,i)=>i%3===k)))};
       parts.push({name:n.name??json.meshes[n.mesh].name??`node-${ni}`,material:p.material??0,positions,normals,
+        colors:p.attributes.COLOR_0!==undefined?accessor(p.attributes.COLOR_0):null,
         uvs:p.attributes.TEXCOORD_0!==undefined?accessor(p.attributes.TEXCOORD_0):Array(positions.length/3*2).fill(0),
         indices:p.indices!==undefined?accessor(p.indices):Array.from({length:positions.length/3},(_,i)=>i),box});
     }
     for(const child of n.children??[]) visit(child,m);
   }
   for(const ni of json.scenes[json.scene??0].nodes)visit(ni,identity());
-  return {materials:json.materials,parts};
+  return {materials:json.materials,parts:parts.flatMap(splitComponents)};
+}
+function splitComponents(p) {
+  const stride=p.colors?p.colors.length/(p.positions.length/3):0;
+  const groups=[],parents=[],byVertex=new Map();
+  function root(i) { while(parents[i]!==i){parents[i]=parents[parents[i]];i=parents[i];}return i; }
+  for(let i=0;i<p.indices.length;i+=3) {
+    const group=p.indices.slice(i,i+3),index=groups.length;
+    groups.push(group);parents.push(index);
+    const color=p.colors?p.colors.slice(group[0]*stride,group[0]*stride+stride):[1,1,1,1];
+    for(const v of group) {
+      const key=color.map(v=>v.toFixed(5)).join(',')+':'+p.positions.slice(v*3,v*3+3).map(v=>v.toFixed(5)).join(',');
+      if(byVertex.has(key)) parents[root(index)]=root(byVertex.get(key));
+      else byVertex.set(key,index);
+    }
+  }
+  const components=new Map();
+  groups.forEach((g,i)=>{const r=root(i);if(!components.has(r))components.set(r,[]);components.get(r).push(...g);});
+  return [...components.values()].map(indices=>{
+    const unique=[...new Set(indices)],map=new Map(unique.map((v,i)=>[v,i]));
+    const positions=unique.flatMap(i=>p.positions.slice(i*3,i*3+3));
+    const color=p.colors?p.colors.slice(unique[0]*stride,unique[0]*stride+stride):[1,1,1,1];
+    if(color.length===3)color.push(1);
+    return {...p,positions,normals:unique.flatMap(i=>p.normals.slice(i*3,i*3+3)),
+      uvs:unique.flatMap(i=>p.uvs.slice(i*2,i*2+2)),indices:indices.map(i=>map.get(i)),color,colors:undefined,
+      box:{min:[0,1,2].map(k=>Math.min(...positions.filter((_,i)=>i%3===k))),max:[0,1,2].map(k=>Math.max(...positions.filter((_,i)=>i%3===k)))}};
+  });
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)) {
   for(const short of process.argv.slice(2)) {
     const s=readSource(short);
-    console.log(JSON.stringify({short,materials:s.materials,parts:s.parts.map(p=>({name:p.name,material:p.material,points:p.positions.length/3,min:p.box.min.map(v=>+v.toFixed(5)),max:p.box.max.map(v=>+v.toFixed(5))}))},null,2));
+    console.log(short);
+    s.parts.forEach((p,i)=>console.log(`${i} m${p.material} rgb ${p.color.map(v=>v.toFixed(4)).join(',')} ${p.positions.length/3}pts [${p.box.min.map(v=>v.toFixed(4))}] .. [${p.box.max.map(v=>v.toFixed(4))}]`));
   }
 }
