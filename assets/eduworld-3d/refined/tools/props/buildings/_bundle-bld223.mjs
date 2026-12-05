@@ -74,6 +74,25 @@ function hipRoof(M, x, z, w, d, eave, peak) {
     box(M.roofEdge, x + s * hw, eave, z, .1, .12, d);
   }
   box(M.roofEdge, x, peak - .012, z, w / 2, .024, .065);
+  // Fine standing seams follow each measured slope and stop below the original ridge height.
+  const count = Math.max(3, Math.floor(w / 1.15)), rise = peak - eave;
+  for (let i = 1; i <= count; i++) {
+    const xx = -hw + i * w / (count + 1), k = Math.min(1, (hw - Math.abs(xx)) / (hw / 2));
+    const stop = hd * (1 - k) + .08;
+    for (const s of [-1, 1]) rod(M.roofEdge,
+      [x + xx, eave + rise * .12 / hd + .008, z + s * (hd - .12)],
+      [x + xx, eave + rise * (1 - stop / hd) + .008, z + s * stop], .006, 6);
+  }
+}
+
+function cornerMasonry(M, f) {
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const z = sz > 0 ? f.front : f.back;
+    for (const y of [.45, 1.23, 2.01, 2.79]) {
+      box(M.trim, sx * (f.bw / 2 - .13), y, z + sz * .014, .26, .28, .028);
+      box(M.trim, sx * (f.bw / 2 + .014), y, z - sz * .13, .028, .28, .26);
+    }
+  }
 }
 
 function rooftopRoom(M, f, row) {
@@ -357,6 +376,7 @@ export async function makeMuseum(row, dinosaur = false) {
 
   box(M.plinth, 0, .09, f.cz, f.bw + .15, .18, f.bd + .15);
   box(M.wall, 0, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd, { res: 1.3 });
+  cornerMasonry(M, f);
   if (f.B) {
     box(M.roofEdge, 0, 3.745, f.cz, f.bw + .4, .13, f.bd + .4);
     for (const s of [-1, 1]) {
@@ -375,6 +395,15 @@ export async function makeMuseum(row, dinosaur = false) {
   if (dinosaur) dinosaurCanopy(M, f, row);
 
   entry(M, f, row, round); frontSign(M, f, row, dinosaur, round); frontBoards(M, f, dinosaur, round);
+  if (round) {
+    for (const [i, x] of [-.34 * f.bw, .34 * f.bw].entries()) {
+      pane(M, x, 1.6, f.front + .002, 1.05, 1.28, '+z', i + 1);
+      box(M.signBack, x, 2.35, f.front + .1, 1.18, .07, .2);
+      for (const dx of [-.43, .43]) box(M.brass, x + dx, 2.29, f.front + .06, .035, .12, .12);
+    }
+    box(M.signBack, f.bw * .34, .68, f.front + .049, .62, .31, .08);
+    atlas(M.labels, f.bw * .34, .68, f.front + .095, .58, .27, '+z', [0, 0, 256, 55]);
+  }
   for (const x of [-.34 * f.bw, .34 * f.bw]) pane(M, x, 1.34, f.back - .0025, .93, 1.28, '-z');
   for (const [i, z] of [f.back + 1.35, f.front - 1.3].entries()) {
     pane(M, f.bw / 2 + .002, 1.5, z, 1.12, 1.28, '+x', i + 1);

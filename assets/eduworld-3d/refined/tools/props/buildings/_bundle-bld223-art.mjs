@@ -1,4 +1,4 @@
-import { drawing, roofTexture, woodTexture, PALETTE as P } from '../../style.mjs';
+import { drawing, metalTexture, woodTexture, PALETTE as P } from '../../style.mjs';
 
 // All three museums use the same five small images. Only the main sign atlas exceeds 256 px.
 let shared;
@@ -57,7 +57,7 @@ export function museumTextures() {
       <path d="M148 210Q163 191 184 207L192 182L206 182L208 191L200 193L196 219L182 220L179 229L173 229L174 218L160 214L152 227L146 225L153 211Z" fill="#628553"/>
       <text x="192" y="243" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="14" fill="#315a4c">화석 발굴 교실</text>
     </svg>`, 256, 256),
-    roofTexture(P.white, { size: 256, rows: 6, seed: 223 }),
+    metalTexture(P.white, { size: 128, seed: 223 }),
     woodTexture('oak', { size: 128, marks: false, seed: 223 }),
   ]);
 }

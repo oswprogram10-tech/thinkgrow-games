@@ -48,8 +48,8 @@ function hipRoof(M, x, e, z, w, d, h) {
   face(M.roof, [fl, fr, rr, rl], 2); face(M.roof, [br, bl, rl, rr], 2);
   face(M.roof, [bl, fl, rl], 2); face(M.roof, [fr, br, rr], 2);
   for (const s of [-1, 1]) {
-    box(M.roofEdge, x, e, z + s * d / 2, w, .12, .10);
-    box(M.roofEdge, x + s * w / 2, e, z, .10, .12, d);
+    box(M.roofEdge, x, e, z + s * d / 2, w + .10, .12, .10);
+    box(M.roofEdge, x + s * w / 2, e, z, .10, .12, d - .10);
   }
   // A fine ridge cap terminates below the original ridge's exact height.
   box(M.roofEdge, x, e + h - .012, z, w / 2, .024, .045);
@@ -63,7 +63,7 @@ function windowAt(M, x, y, z, w, h, facing = '+z', scene = 0) {
       box(M.trim, 0, s * (h / 2 - .0325), .035, w - .13, .065, .075);
     }
     box(M.trim, 0, 0, .103, .035, h - .13, .022);
-    box(M.trim, 0, -.0475, .103, w - .13, .035, .022);
+    box(M.trim, 0, -.0475, .106, w - .13, .035, .022);
     box(M.trim, 0, -h / 2 - .005, .090, w + .09, .07, .19);
     if (h < .6) return;
     // Small exhibit objects read against the original flat green glass, under the crossbars.
@@ -165,8 +165,8 @@ function longCanopy(M, f, row) {
   // Same 6.53956 m roof, same 45-degree slopes, same 1.10 m width; gable ends stay triangular.
   face(M.roof, [[-.55, 3.15, front], [0, 3.70, front], [0, 3.70, back], [-.55, 3.15, back]], 1.7);
   face(M.roof, [[0, 3.70, front], [.55, 3.15, front], [.55, 3.15, back], [0, 3.70, back]], 1.7);
-  face(M.roofEdge, [[-.55, 3.05, front], [.55, 3.05, front], [.55, 3.15, front], [0, 3.70, front], [-.55, 3.15, front]]);
-  face(M.roofEdge, [[.55, 3.05, back], [-.55, 3.05, back], [-.55, 3.15, back], [0, 3.70, back], [.55, 3.15, back]]);
+  face(M.roofEdge, [[-.55, 3.05, front - .004], [.55, 3.05, front - .004], [.55, 3.15, front - .004], [0, 3.70, front - .004], [-.55, 3.15, front - .004]]);
+  face(M.roofEdge, [[.55, 3.05, back + .004], [-.55, 3.05, back + .004], [-.55, 3.15, back + .004], [0, 3.70, back + .004], [.55, 3.15, back + .004]]);
   box(M.roofEdge, 0, 3.075, (front + back) / 2, 1.10, .05, front - back);
   for (const s of [-1, 1]) {
     box(M.roofEdge, s * .55, 3.10, (front + back) / 2, .09, .12, front - back);
@@ -201,7 +201,7 @@ function utilities(M, f, row) {
     for (const s of [-1, 1]) box(M.metal, s * .25, -.26, .10, .055, .05, .20);
     roundedBox(M.trim, 0, 0, .105, .74, .47, .18, .025, { seg: 1, res: 8 });
     cylinder(M.dark, -.12, 0, .203, .155, .015, { axis: 'z', seg: 12, res: 8 });
-    cylinder(M.metal, -.12, 0, .215, .055, .012, { axis: 'z', seg: 8, res: 8 });
+    cylinder(M.metal, -.12, 0, .224, .055, .012, { axis: 'z', seg: 8, res: 8 });
     for (const a of [0, 45, 90, 135]) transform(box(M.metal, -.12, 0, .218, .29, .012, .012), { rotZ: a, about: [-.12, 0, .218] });
     for (let i = 0; i < 4; i++) box(M.pipe, .22, -.12 + i * .075, .204, .16, .018, .012);
     box(M.trim, .42, -.23, .035, .04, .70, .07);
@@ -265,8 +265,8 @@ export default async function make(row) {
   if (f.B) {
     box(M.roofEdge, 0, 3.745, f.cz, f.bw + .40, .13, f.bd + .40);
     for (const s of [-1, 1]) {
-      box(M.wall, s * (f.bw / 2 + .20), 3.82, f.cz, .10, .28, f.bd + .40);
-      box(M.wall, 0, 3.82, f.cz + s * (f.bd / 2 + .20), f.bw + .40, .28, .10);
+      box(M.wall, s * (f.bw / 2 + .20), 3.82, f.cz, .10, .28, f.bd + .30);
+      box(M.wall, 0, 3.82, f.cz + s * (f.bd / 2 + .20), f.bw + .50, .28, .10);
     }
     const u = f.upper;
     box(M.wall, u.x, 4.23, u.z, u.w, .84, u.d);
