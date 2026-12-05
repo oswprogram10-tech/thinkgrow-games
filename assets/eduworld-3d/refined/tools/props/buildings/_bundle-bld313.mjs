@@ -84,7 +84,7 @@ function bench(M, x, z, w = 1) {
   for (let i = 0; i < 2; i++) box(M.wood, x, .55 + i * .1, z - .12, w, .075, .035);
 }
 
-function window(M, x, y, z, w, h, facing, display = false, alternate = false) {
+function window(M, x, y, z, w, h, facing, display = false, alternate = false, B = false) {
   local(x, y, z, facing, () => {
     // Original 6.5 cm borders and 3.5 cm crossbars. The jade glass remains a flat, opaque pane.
     box(M.glass, 0, 0, .077, w - .13, h - .13, .036);
@@ -97,8 +97,17 @@ function window(M, x, y, z, w, h, facing, display = false, alternate = false) {
     box(M.trim, 0, -h / 2 - .005, .09, w + .09, .07, .19);
     if (display) {
       box(M.wood, 0, -h / 2 + .1, .106, w - .2, .028, .035);
-      for (let i = 0; i < 3; i++) {
-        box([M.sky, M.clay, M.butter][(i + (alternate ? 1 : 0)) % 3], -.19 + i * .16,
+      if (alternate) {
+        const by = -h / 2 + .205;
+        box(B ? M.sky : M.butter, 0, by, .107, .43, .15, .022);
+        box(M.trim, 0, by + .085, .107, .44, .02, .025);
+        for (const s of [-1, 1]) {
+          box(M.door, s * .095, by + .018, .123, .14, .067, .008);
+          cylinder(M.dark, s * .135, by - .076, .117, .04, .016, { axis: 'z', seg: 8, res: 8 });
+          box(M.lamp, s * .187, by - .032, .124, .027, .024, .008);
+        }
+      } else for (let i = 0; i < 3; i++) {
+        box([M.sky, M.clay, M.butter][i], -.19 + i * .16,
           -h / 2 + .2 + i % 2 * .03, .107, .11, .18 + i % 2 * .06, .016);
       }
     } else {
@@ -162,7 +171,7 @@ function entrance(M, f, row) {
   box(M.brass, x, bottom + h * .48, z + .039, w * .62, .025, .025);
   box(M.brass, x + w * .3, bottom + h * .5, z + .055, .028, .19, .035);
   box(M.stone, x, .04, z + (f.tower ? -.07 : .04), .9, .08, .28);
-  box(M.trim, x, .105, z + (f.tower ? .05 : .16), .9, .07, .28);
+  box(M.trim, x, .105, f.tower ? row.d / 2 - .14 : z + .16, .9, .07, .28);
   box(M.dark, x, .147, z + (f.tower ? .025 : .11), .65, .014, .14);
   const lx = x + w / 2 + .19, ly = f.tower ? 1.76 : 1.58;
   box(M.dark, lx, ly, f.front + .07, .13, .2, .14);
@@ -174,7 +183,7 @@ function entrance(M, f, row) {
   if (f.tower) {
     box(M.dark, x, 1.99, z - .012, .4, .16, .045);
     label(M.labels, [128, 160, 128, 32], x, 1.99, z + .016, .34, .1);
-    box(M.steel, x + .58, 1.1, f.front + .11, .085, .23, .22);
+    box(f.B ? M.sky : M.steel, x + .58, 1.1, f.front + .11, .085, .23, .22);
     cylinder(M.brass, x + .58, 1.105, f.front + .228, .024, .018, { axis: 'z', seg: 8, res: 8 });
   } else {
     label(M.labels, [0, 160, 128, 32], x - .04, .51, z + .003, .48, .085);
@@ -262,6 +271,22 @@ function trafficSignal(M, f) {
   }
 }
 
+function flowerBox(M, f) {
+  const x = f.wx[1], y = 3.497, z = f.front + .17, w = .5;
+  for (const s of [-1, 1]) {
+    box(M.dark, x + s * .17, y - .055, f.front + .095, .035, .035, .19);
+    box(M.dark, x + s * .17, y - .015, f.front + .022, .035, .12, .044);
+  }
+  box(M.door, x, y, z, w, .12, .16);
+  box(M.dark, x, y + .067, z, w - .045, .014, .12);
+  for (let i = -1; i <= 1; i++) {
+    const xx = x + i * .15;
+    box(M.leaf, xx, y + .13, z, .014, .14, .014);
+    leaf(M.leafLight, xx + .025, y + .14, z, .063, .035, .045);
+    leaf(i ? M.clay : M.butter, xx, y + .22, z, .043, .035, .035);
+  }
+}
+
 function safetyCentre(M, f, row) {
   box(M.stone, 0, .1, f.cz, f.bw + .15, .16, f.bd + .15);
   box(M.wall, 0, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd);
@@ -270,7 +295,7 @@ function safetyCentre(M, f, row) {
   for (let floor = 0; floor < f.floors; floor++) {
     const pitch = (f.top - .18) / f.floors;
     const fy = .18 + floor * pitch + pitch * .45 + .335;
-    for (let i = 0; i < 2; i++) window(M, f.wx[i], fy, f.front, .77, pitch * .5 + .13, '+z', floor === 0, i === 1);
+    for (let i = 0; i < 2; i++) window(M, f.wx[i], fy, f.front, .77, pitch * .5 + .13, '+z', floor === 0, i === 1, f.B);
     for (const z of f.sideZ) for (const s of [-1, 1]) window(M, s * f.bw / 2, 1.145 + floor * pitch, z, .73, .83, s > 0 ? '+x' : '-x');
   }
   for (const s of [-1, 1]) window(M, s * f.bw * .25, 1.22, f.back, .73, .78, '-z');
@@ -279,6 +304,7 @@ function safetyCentre(M, f, row) {
   bench(M, f.wx[1], f.front + .37, .93);
   plant(M, f.left + .26, f.front + .42, f.B ? 1 : .83);
   notice(M, f.wx[0], 1.84, f.front, false);
+  if (f.B) flowerBox(M, f);
   drains(M, f); airConditioner(M, f, f.B ? 2.45 : 2.13, f.bw * .18); bins(M, f);
 }
 
@@ -292,12 +318,17 @@ function elevatorTower(M, f, row) {
   entrance(M, f, row);
   box(M.door, 0, 2.38, f.front + .04, Math.min(1.72, f.bw - .2), .49, .08);
   label(M.sign, [0, 128, 512, 128], 0, 2.38, f.front + .086, Math.min(1.64, f.bw - .28), .41, '+z', 512, 256);
-  // Thin floor separators and a small cabin silhouette give scale to the opaque original glazing.
+  // Thin floor separators give scale to the opaque original glazing.
   for (const y of [f.top * .57, f.top - .6]) {
     box(M.pipe, 0, y, f.front + .016, f.bw - .08, .035, .032);
     for (const s of [-1, 1]) box(M.pipe, s * (f.bw / 2 + .014), y, f.cz, .028, .035, f.bd);
   }
   notice(M, f.right, 1.36, f.cz + .13, true, '+x');
+  if (f.B) {
+    const y = f.top - .85;
+    box(M.door, 0, y, f.front + .022, .78, .2, .044);
+    label(M.labels, [128, 224, 128, 32], 0, y, f.front + .049, .72, .14);
+  }
   const bx = f.left + .31, bz = f.front + .235;
   bench(M, bx, bz, .47);
   plant(M, f.right - .23, f.front + .22, .72);
@@ -311,7 +342,7 @@ export default async function make(row) {
   add('wall', B ? [.96, .885, .7, 1] : [.94, .86, .68, 1]);
   add('trim', [.9473, .8714, .7084, 1]); add('parapet', [.94, .86, .68, 1]);
   add('stone', [.5776, .521, .4125, 1]); add('roof', [.1221, .1779, .2016, 1]);
-  add('glass', tower && B ? [.31, .605, .57, 1] : [.3467, .624, .5583, 1]);
+  add('glass', [.3467, .624, .5583, 1]);
   add('door', B ? [.105, .215, .265, 1] : [.1384, .2623, .227, 1]);
   add('canopy', B ? [.26, .355, .17, 1] : [.2831, .3663, .1812, 1]);
   add('brass', [.6584, .4397, .147, 1]); add('wood', [1, 1, 1, 1], { texture: 2 });
