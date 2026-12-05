@@ -44,9 +44,9 @@ function window(M, x, y, z, w, h, facing, variant = 0) {
   });
 }
 
-function sign(M, kind, x, y, z, width = 1.16) {
-  roundedBox(M.wood, x, y, z + .023, width + .07, .245, .046, .012, { seg: 1, res: 10 });
-  atlas(M, x, y, z + .049, width, .185, [0, (kind - 1) * 40, 256, 40]);
+function sign(M, kind, x, y, z, width = 1.16, height = .245) {
+  roundedBox(M.wood, x, y, z + .023, width + .07, height, .046, .012, { seg: 1, res: 10 });
+  atlas(M, x, y, z + .049, width, height - .06, [0, (kind - 1) * 40, 256, 40]);
 }
 
 function entry(M, kind, x, z, wall, floor = .18, h = 1.4) {
@@ -66,9 +66,14 @@ function entry(M, kind, x, z, wall, floor = .18, h = 1.4) {
   box(M.dark, x, .147, z + .1, .62, .014, .15);
   // A compact canvas shade is below the original roof edge and fixed to wall brackets.
   box(M.awning, x, top + .17, wall + .17, 1.06, .065, .34);
+  for (let i = 0; i < 5; i++) {
+    const sx = x + (i - 2) * .21;
+    box(M.trim, sx, top + .204, wall + .17, .075, .003, .34);
+    box(M.trim, sx, top + .12, wall + .342, .075, .07, .004);
+  }
   for (const s of [-1, 1]) box(M.wood, x + s * .44, top + .08, wall + .09, .035, .16, .18);
   box(M.awning, x, top + .12, wall + .327, 1.06, .07, .026);
-  sign(M, kind, x, top + .42, wall);
+  sign(M, kind, x, kind === 4 ? 1.86 : top + .42, wall, 1.16, kind === 4 ? .18 : .245);
   const lx = x + .59;
   box(M.dark, lx, top - .1, wall + .055, .14, .2, .11);
   box(M.light, lx, top - .1, wall + .119, .09, .13, .018);
@@ -101,6 +106,20 @@ function bench(M, x, z, width = .8, floor = 0) {
   for (let i = 0; i < 2; i++) box(M.wood, x, floor + .55 + i * .09, z - .11, width, .065, .035);
 }
 
+function flowerBox(M, x, wall) {
+  // Brackets reach the wall; foliage remains below the original window opening.
+  for (const s of [-1, 1]) box(M.dark, x + s * .21, .57, wall + .075, .032, .19, .15);
+  box(M.pot, x, .605, wall + .13, .62, .14, .17);
+  box(M.trim, x, .683, wall + .13, .65, .025, .19);
+  box(M.soil, x, .699, wall + .13, .55, .012, .12);
+  for (let i = 0; i < 3; i++) {
+    const xx = x + (i - 1) * .18;
+    box(M.leaf, xx, .74, wall + .13, .15, .07, .105);
+    cylinder(M.clay, xx, .789, wall + .13, .037, .025, { seg: 6, res: 10 });
+    cylinder(M.light, xx, .806, wall + .13, .016, .012, { seg: 6, res: 10 });
+  }
+}
+
 function pipe(M, x, back, top, bottom = .18) {
   cylinder(M.pipe, x, (top + bottom) / 2, back - .055, .026, top - bottom, { seg: 8, res: 10 });
   for (const y of [bottom + .26, top - .24]) box(M.dark, x, y, back - .028, .074, .035, .056);
@@ -114,7 +133,11 @@ function utilities(M, f, kind) {
   for (const s of [-1, 1]) box(M.dark, left - .075, y - .19, acz + s * .22, .15, .04, .035);
   roundedBox(M.trim, left - .085, y, acz, .16, .36, .59, .018, { seg: 1, res: 10 });
   cylinder(M.dark, left - .17, y, acz - .08, .12, .014, { axis: 'x', seg: 12, res: 10 });
-  cylinder(M.pipe, left - .182, y, acz - .08, .038, .014, { axis: 'x', seg: 8, res: 10 });
+  for (const angle of [45, 135]) {
+    const blade = box(M.pipe, left - .18, y, acz - .08, .005, .18, .025);
+    transform(blade, { rotX: angle, about: [left - .18, y, acz - .08] });
+  }
+  cylinder(M.pipe, left - .176, y, acz - .08, .038, .014, { axis: 'x', seg: 8, res: 10 });
   for (let i = 0; i < 4; i++) box(M.pipe, left - .173, y - .105 + i * .066, acz + .2, .014, .018, .12);
   box(M.trim, left - .025, y - .37, acz + .24, .05, .42, .033);
   for (const s of [-1, 1]) pipe(M, s * (f.w / 2 - .2), back, kind === 4 ? 1.96 : 2.23);
@@ -126,9 +149,10 @@ function utilities(M, f, kind) {
   }
   if (kind !== 4) {
     // Low ventilation caps add roof services without raising the catalog skyline.
+    const roofTop = kind === 2 ? 2.28 : 2.31;
     for (const x of [-.55, .6]) {
-      box(M.pipe, x, 2.335, f.z + .4, .16, .05, .18);
-      box(M.trim, x, 2.37, f.z + .4, .24, .035, .25);
+      box(M.pipe, x, roofTop + .025, f.z + .4, .16, .05, .18);
+      box(M.trim, x, roofTop + .06, f.z + .4, .24, .035, .25);
     }
   }
 }
@@ -162,7 +186,8 @@ function ordinaryHouse(M, row, kind) {
   // Small objects sit in the existing shallow entrance apron, never on an added plaza.
   plant(M, -.72, row.entrance.z + .09, .72);
   plant(M, kind === 1 ? 1.57 : 1.53, row.entrance.z + .1, .78);
-  bench(M, vault ? -1.72 : -1.14, front + .17, vault ? .8 : .62, .18);
+  bench(M, vault ? -1.72 : -1.14, front + .21, vault ? .8 : .62);
+  flowerBox(M, f.w * .28, front);
   if (kind === 3) towers(M);
 }
 
@@ -242,6 +267,14 @@ function courtyard(M, row) {
   box(M.wood, -.76, .42, 1.12, .64, .06, .4);
   for (const x of [-.98, -.54]) box(M.dark, x, .23, 1.12, .04, .38, .3);
   cylinder(M.trim, -.76, .49, 1.12, .11, .08, { seg: 8, res: 10 });
+  // An outdoor washing niche is fixed to the inner right wing, clear of its windows and arches.
+  box(M.trim, 1.28, .34, 1.42, .36, .54, .48);
+  box(M.pot, 1.28, .635, 1.42, .4, .09, .52);
+  box(M.soil, 1.25, .684, 1.42, .25, .008, .36);
+  cylinder(M.pipe, 1.47, .85, 1.42, .023, .34, { seg: 8, res: 10 });
+  cylinder(M.pipe, 1.395, 1.006, 1.42, .023, .16, { axis: 'x', seg: 8, res: 10 });
+  box(M.brass, 1.445, .97, 1.42, .04, .07, .04);
+  box(M.brass, 1.445, 1.01, 1.42, .1, .018, .025);
   utilities(M, { w: 5.8, d: 1.4, z: -1.7 }, 2);
 }
 
@@ -266,5 +299,5 @@ export async function makeDry(row, kind) {
   add('light', rgb(P.butter)); add('awning', kind === 1 ? [.33, .3, .115, 1] : [.27, .38, .25, 1]);
   const textures = await bundleTextures();
   if (kind === 2) courtyard(M, row); else ordinaryHouse(M, row, kind);
-  return { materials, textures };
+  return { materials, textures, bake: { strength: .15 } };
 }

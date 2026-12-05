@@ -242,7 +242,7 @@ function cathedral(M, row) {
     const x = i * 1.32, z = side > 0 ? coreZ + coreD / 2 + .04 : coreZ - coreD / 2 - .04;
     box(M.ivory, x, 2.72, z, .66, 1.42, .075);
     box(M.teal, x, 2.72, z + side * .044, .35, .83, .035);
-    box(M.gold, x, 3.56, z + side * .068, .70, .09, .035);
+    box(M.gold, x, 3.42, z + side * .050, .70, .09, .035);
   }
   const towers = [
     [0, -.30, 1.28, 7.55, 3.50, 0],
@@ -261,10 +261,9 @@ function cathedral(M, row) {
       [r * .65, domeH * .63], [r * .50, domeH * .74], [r * .70, domeH * .83], [r * .53, domeH * .94], [0, domeH]];
     lathe(colors[i], x, z, bodyTop + .16, profile, 12);
     for (let ray = 0; ray < 8; ray++) {
-      const a = ray * Math.PI / 4, xx = x + Math.cos(a), zz = z + Math.sin(a);
+      const a = ray * Math.PI / 4;
       beam(M.gold, [x + Math.cos(a) * r * .61, bodyTop + .28, z + Math.sin(a) * r * .61],
         [x + Math.cos(a) * r * .10, bodyTop + .16 + domeH * .88, z + Math.sin(a) * r * .10], .022, .022);
-      if (ray % 2 === 0) cylinder(M.gold, xx, bodyTop + domeH * .35, zz, .035, .06, { seg: 6, res: 20 });
     }
     const top = bodyTop + .16 + domeH;
     cylinder(M.ivory, x, top + .09, z, r * .22, .18, { seg: 8, res: 20 });

@@ -362,7 +362,7 @@ function raisedStiltHouse(M, row) {
   plant(M, -1.48, .62, 2.12, .72);
   plant(M, 1.62, .71, 2.12, .62);
   // Back-side utility box, gutters and low roof air vents remain attached to the house.
-  utilities(M, 0, 3.00, back - .01, 2.08, 3.75, 2.10);
+  utilities(M, 0, 3.00, -1.40, 2.08, 3.75, 2.10);
   return { front, back, floor };
 }
 
@@ -384,7 +384,7 @@ function cliffHouse(M, row) {
   box(M.roofEdge, wing.cx, roofY, rz, wing.w + .50, .13, roofD);
   // Thin pale parapet rims follow the original right-hand terrace outline.
   for (const s of [-1, 1]) box(M.trim, wing.cx + s * (wing.w / 2 + .22), 3.245, rz, .055, .13, roofD);
-  for (const s of [-1, 1]) box(M.trim, wing.cx, 3.245, rz + s * roofD / 2, wing.w + .50, .13, .055);
+  for (const s of [-1, 1]) box(M.trim, wing.cx, 3.245, rz + s * (roofD / 2 - .0275), wing.w + .50, .13, .055);
 
   // Front and side windows remain in their two original storey bands.
   for (const x of [-1.90, -.62]) {
