@@ -1,0 +1,8 @@
+{
+ "model:ew3d-landmark-inf-05-v1": {
+  "file": "ew3d-landmark-inf-05-v1.glb",
+  "refines": "85b0385b279b42ace7a6056b64e0b4699e06808977a546dfb2798985cb27cfa3",
+  "role": "building",
+  "path": "assets/library/buildings/landmarks-64/INF-05/ew3d-landmark-inf-05-v1.glb"
+ }
+}
