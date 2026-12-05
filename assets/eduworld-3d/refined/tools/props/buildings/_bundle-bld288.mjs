@@ -194,10 +194,14 @@ function canopy(M, f, kind) {
   const w = f.bw + (B ? .45 : .2), z = f.front - (B ? .025 : .02) + d / 2;
   box(M.canopy, f.cx, y, z, w, .13, d);
   // The original canopy stays a solid slab, with a small striped face below it.
-  box(M.canopy, f.cx, y - .1, z + d / 2 - .014, w, .07, .028);
+  box(M.canopy, f.cx, y - .1, z + d / 2 - .02, w, .07, .028);
   const n = Math.floor(w / .4);
   for (let i = 0; i < n; i += 2) {
-    decal(M.trim, f.cx - w / 2 + (i + .5) * w / n, y - .1, z + d / 2 + .004, w / n * .5, .06, '+z');
+    decal(M.trim, f.cx - w / 2 + (i + .5) * w / n, y - .1, z + d / 2 - .003, w / n * .5, .06, '+z');
+  }
+  for (const s of [-1, 1]) {
+    box(M.metal, f.cx + s * w * .28, y - .076, f.front + .23, .29, .022, .26);
+    box(M.lamp, f.cx + s * w * .28, y - .093, f.front + .23, .23, .012, .2);
   }
   if (B) {
     for (const s of [-1, 1]) box(M.post, f.cx + s * (w / 2 - .1), 1.075, z + d / 2 - .1, .1, 2.15, .1);
@@ -226,6 +230,7 @@ function entrance(M, f, row, kind) {
   }
   box(M.trim, x, top - .035, (f.front + z) / 2, .88, .07, depth + .06);
   box(M.door, x, bottom + (height - .1) / 2, z - .03, .74, height - .1, .06);
+  for (const yy of [.43, 1.49]) box(M.brass, x - .365, yy, z + .007, .026, .11, .022);
   for (const s of [-1, 0, 1]) box(M.post, x + s * .216, .98, z + .009, .018, 1.28, .018);
   box(M.brass, x + .255, .95, z + .04, .028, .21, .035);
   for (const yy of [.86, 1.04]) box(M.brass, x + .255, yy, z + .021, .028, .023, .045);
@@ -245,6 +250,7 @@ function rearDoor(M, f) {
     box(M.door, 0, .905, .105, .65, 1.45, .06);
     for (const s of [-1, 1]) box(M.trim, s * .37, .965, .035, .08, 1.57, .1);
     box(M.trim, 0, 1.71, .035, .82, .08, .1);
+    for (const yy of [.43, 1.4]) box(M.brass, -.325, yy, .083, .025, .1, .04);
     for (const s of [-1, 0, 1]) box(M.post, s * .2, .905, .145, .018, 1.25, .012);
     box(M.brass, .21, .93, .18, .028, .17, .04);
     box(M.stone, 0, .045, .12, .88, .09, .24);
@@ -300,6 +306,13 @@ function utilities(M, f) {
   for (let i = -2; i <= 2; i++) box(M.steel, x - .15, y + i * .05, back - .224, .26, .012, .012);
   for (let i = 0; i < 5; i++) box(M.pipe, x + .22, y - .13 + i * .064, back - .202, .17, .015, .012);
   box(M.trim, x + .45, y - .29, back - .025, .04, .55, .05);
+  // Surface-mounted electricity meter and conduit connect directly to the AC feed.
+  const mx = x + .45, meterTop = 1.36, feedTop = y - .55;
+  roundedBox(M.steel, mx, 1.2, back - .055, .24, .32, .11, .018, soft);
+  box(M.dark, mx, 1.25, back - .116, .15, .085, .014);
+  for (let i = 0; i < 3; i++) box(M.mint, mx - .042 + i * .042, 1.25, back - .127, .02, .039, .008);
+  box(M.brass, mx + .065, 1.105, back - .116, .025, .025, .014);
+  box(M.trim, mx, (meterTop + feedTop) / 2, back - .025, .04, feedTop - meterTop, .05);
   box(M.slate, f.cx, top - .035, back - .18, f.bw + .2, .07, .08);
   for (const px of [f.left + .12, f.right - .12]) {
     cylinder(M.pipe, px, (top + .12) / 2, back - .075, .033, top - .12, { seg: 8, res: 8 });
@@ -313,6 +326,36 @@ function utilities(M, f) {
     box(M.metal, bx, .475, bz, .32, .04, .21);
     label(M.labels, [i * 128, 192, 128, 32], bx, .3, bz - .102, .21, .075, '-z');
   }
+}
+
+function flowerBox(M, x, z, kind) {
+  const width = .65, y = 3.055;
+  for (const s of [-1, 1]) {
+    box(M.metal, x + s * .22, y - .065, z + .08, .035, .035, .16);
+    box(M.metal, x + s * .22, y - .02, z + .025, .035, .15, .05);
+  }
+  box(M.pot, x, y, z + .13, width, .15, .23);
+  box(M.soil, x, y + .079, z + .13, width - .045, .008, .18);
+  for (let i = -1; i <= 1; i++) {
+    foliage(M.leaf, x + i * .18, y + .145, z + .13, .095, .095, .075);
+    cylinder(kind ? M.lilac : M.butter, x + i * .18, y + .245, z + .13, .042, .035, { seg: 6, res: 8 });
+  }
+}
+
+function shopDetails(M, f, row, kind) {
+  // A shallow notice cabinet is screwed to the previously blank left wall.
+  box(M.wood, f.left - .027, 1.49, f.cz + .15, .054, .62, .51);
+  label(M.labels, [kind * 128, 130, 128, 62], f.left - .059, 1.56, f.cz + .15, .46, .27, '-x');
+  label(M.labels, [0, 64, 256, 36], f.left - .06, 1.29, f.cz + .15, .46, .075, '-x');
+  if (kind) {
+    // A working-height demo keypad sits on the returned entrance jamb.
+    const x = row.entrance.x + .5, z = row.entrance.z;
+    roundedBox(M.door, x, 1.24, z - .035, .13, .24, .07, .012, soft);
+    box(M.sky, x, 1.28, z + .006, .083, .09, .012);
+    for (let i = 0; i < 3; i++) box(M.brass, x - .028 + i * .028, 1.19, z + .007, .012, .012, .012);
+    box(M.metal, x - .064, 1.24, z - .03, .022, .17, .05);
+  }
+  if (f.B) for (const x of f.wx) flowerBox(M, x, f.front, kind);
 }
 
 export async function makeShop(row, kind = 0) {
@@ -345,14 +388,18 @@ export async function makeShop(row, kind = 0) {
   for (const z of f.sideZ) window(M, f.right + .012, 1.14, z, .78, .98, 90);
   if (B) for (const x of [f.wx[0], f.cx, f.wx[1]]) window(M, x, 3.555, f.front + .012, .2 * f.bw + .13, .75);
   entrance(M, f, row, kind); rearDoor(M, f); utilities(M, f);
+  shopDetails(M, f, row, kind);
   menu(M, f, kind);
   bench(M, f.wx[1], f.front + .42, Math.min(1.0, f.ww * .8));
   plant(M, f.left + .22, f.front + .55, B ? 1.0 : .85);
   plant(M, f.right - .22, f.front + .63, .75);
 
-  const bounds = allParts().filter(p => !p.decal).map(p => p.box);
-  const min = [0, 1, 2].map(k => Math.min(...bounds.map(b => b.min[k])));
-  const max = [0, 1, 2].map(k => Math.max(...bounds.map(b => b.max[k])));
+  // Include every decal vertex: the kit's normal size check excludes decals.
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const p of allParts()) for (let i = 0; i < p.positions.length; i++) {
+    const k = i % 3;
+    min[k] = Math.min(min[k], p.positions[i]); max[k] = Math.max(max[k], p.positions[i]);
+  }
   for (const [k, target] of [row.w, row.h, row.d].entries()) {
     const expectedMin = k === 1 ? 0 : -target / 2;
     if (Math.abs(min[k] - expectedMin) > 1e-6 || Math.abs(max[k] - (expectedMin + target)) > 1e-6) {
