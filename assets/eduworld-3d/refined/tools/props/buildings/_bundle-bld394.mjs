@@ -107,14 +107,14 @@ function windowFront(M, x, y, z, w, h, scene = 0) {
 function entrance(M, row, { floor = 0.08, width = 1.2, height = 2.0, door = M.door } = {}) {
   const { x, z } = row.entrance;
   const faceZ = z - .055, cy = floor + height / 2;
-  box(M.wood, x, cy, faceZ, width + .20, height + .18, .16);
-  box(M.ivory, x, cy, faceZ + .087, width + .05, height + .04, .04);
+  box(M.wood, x, cy + .09, faceZ, width + .20, height + .18, .16);
+  box(M.ivory, x, cy + .02, faceZ + .087, width + .05, height + .04, .04);
   box(door, x, cy, z - .018, width - .08, height - .08, .055);
   box(M.red, x - width * .20, cy, z + .014, .025, height - .28, .018);
   box(M.red, x + width * .20, cy, z + .014, .025, height - .28, .018);
   box(M.gold, x + width * .27, cy - .04, z + .052, .045, .20, .025);
-  box(M.stone, x, floor - .015, z + .20, width + .48, .13, .52);
-  box(M.ivory, x, floor + .065, z + .17, width + .26, .06, .43);
+  box(M.stone, x, floor + .065, z + .20, width + .48, .13, .52);
+  box(M.ivory, x, floor + .12, z + .17, width + .26, .06, .43);
   for (const side of [-1, 1]) {
     box(M.wood, x + side * (width / 2 + .14), floor + height + .15, z - .01, .10, .30, .12);
     box(M.gold, x + side * (width / 2 + .14), floor + height + .14, z + .061, .16, .20, .04);
@@ -122,7 +122,7 @@ function entrance(M, row, { floor = 0.08, width = 1.2, height = 2.0, door = M.do
   // Two compact, bounded steps lead to the catalog door plane.
   for (let i = 0; i < 2; i++) {
     const depth = .38 + i * .19;
-    box(i ? M.stone : M.ivory, x, floor - .025 + i * .08, z + .40 + i * .18, width + .44 + i * .22, .12, depth);
+    box(i ? M.stone : M.ivory, x, floor + .02 + i * .08, z + .40 + i * .18, width + .44 + i * .22, .12, depth);
   }
   box(M.red, x + width / 2 + .34, floor + .58, z + .018, .42, .23, .035);
   box(M.gold, x + width / 2 + .34, floor + .58, z + .041, .31, .14, .012);
@@ -267,8 +267,8 @@ function castle(M, row) {
     }
   });
   // Central rear range joins the two wings and keeps the stepped castle plan recognizable.
-  box(M.wall, 0, 5.25, back + 1.15, 4.65, 9.86, 3.2);
-  prism(M.roof, M.wall, 0, 10.18, back + 1.15, 4.9, 3.5, 1.35,
+  box(M.wall, 0, 5.25, back + 1.65, 4.65, 9.86, 3.2);
+  prism(M.roof, M.wall, 0, 10.18, back + 1.65, 4.9, 3.5, 1.35,
     { ridge: 'x', slab: .14, res: 20, uv: 1.4 });
   for (const sx of [-1, 1]) for (const z of [back + .85, front - .25]) {
     box(M.ivory, sx * 2.34, 4.65, z, .24, 7.7, .24);
@@ -426,19 +426,22 @@ function pavilion(M, row) {
   face(M.roof, [[xh, eave, zh], [xh, eave, -zh], ridgeR]);
   face(M.roof, [[-xh, eave, -zh], [-xh, eave, zh], ridgeL]);
   // Continuous eave fascia, upturned corner tips, roof-side rafters and ridge cap.
-  for (const z of [-zh, zh]) box(M.roofEdge, 0, eave - .08, z, row.w, .18, .16);
-  for (const x of [-xh, xh]) box(M.roofEdge, x, eave - .08, 0, .16, .18, row.d);
+  for (const z of [-zh, zh]) box(M.roofEdge, 0, eave - .08, z - Math.sign(z) * .08, row.w, .18, .16);
+  for (const x of [-xh, xh]) box(M.roofEdge, x - Math.sign(x) * .08, eave - .08, 0, .16, .18, row.d);
   for (const x of [-xh + .12, xh - .12]) for (const z of [-zh + .12, zh - .12]) {
     beam(M.roofEdge, [x, eave, z], [x * .75, ridgeY - .08, z * .18], .095, .08);
-    beam(M.gold, [x, eave + .03, z], [x + Math.sign(x) * .34, eave + .28, z + Math.sign(z) * .34], .055, .05);
+    beam(M.gold, [x, eave + .03, z], [x - Math.sign(x) * .34, eave + .28, z - Math.sign(z) * .34], .055, .05);
   }
   box(M.roofEdge, 0, ridgeY - .06, 0, ridgeHalf * 2 + .22, .14, .18);
+  cylinder(M.gold, 0, 7.62, 0, .10, .20, { seg: 8, res: 20 });
+  beam(M.gold, [0, 7.69, 0], [0, row.h, 0], .055, .055);
+  beam(M.gold, [-.24, 7.82, 0], [.24, 7.82, 0], .05, .05);
   // Low dark lattice doors sit in a single entrance bay; other elevations remain open.
   const { x, z } = row.entrance;
-  box(M.wood, x, floorY + .93, z - .04, 1.50, 1.88, .16);
-  box(M.door, x, floorY + .93, z + .05, 1.34, 1.72, .05);
-  for (const dx of [-.36, -.12, .12, .36]) box(M.gold, x + dx, floorY + .93, z + .082, .026, 1.58, .022);
-  for (const y of [floorY + .35, floorY + .72, floorY + 1.10, floorY + 1.48]) box(M.gold, x, y, z + .082, 1.28, .025, .022);
+  box(M.wood, x, floorY + 1.03, z - .04, 1.50, 1.88, .16);
+  box(M.door, x, floorY + 1.03, z + .05, 1.34, 1.72, .05);
+  for (const dx of [-.36, -.12, .12, .36]) box(M.gold, x + dx, floorY + 1.03, z + .082, .026, 1.58, .022);
+  for (const y of [floorY + .45, floorY + .82, floorY + 1.20, floorY + 1.58]) box(M.gold, x, y, z + .082, 1.28, .025, .022);
   box(M.stone, x, floorY + .04, z + .30, 1.86, .10, .45);
   // Broad axial stair rises from the front approach to the raised floor beside the portal.
   const steps = 10, rise = (floorY - .18) / steps, tread = .88, startZ = Math.min(row.d / 2 - .55, z + steps * tread + .15);
@@ -455,8 +458,8 @@ function pavilion(M, row) {
       if (i < steps) beam(M.gold, [x + side * 1.31, y + .70, z], [x + side * 1.31, y + .70 + rise, z - tread], .055, .055);
     }
   }
-  sign(M, 3, x, 4.70, z + .18, 3.05, .55);
-  address(M, x - 1.6, 4.08, z + .17, '08-2');
+  sign(M, 3, x, 5.15, z + .18, 3.05, .55);
+  address(M, x - 1.6, 4.18, z + .17, '08-2');
   // Small palace garden furnishings at ground level; clear space remains at the stair foot.
   plant(M, -row.w / 2 + 1.0, row.d / 2 - .85, .95);
   plant(M, row.w / 2 - 1.0, row.d / 2 - .85, .95);
@@ -472,7 +475,9 @@ function verifyBounds(row) {
   const expectedMin = [-row.w / 2, 0, -row.d / 2], expectedMax = [row.w / 2, row.h, row.d / 2];
   for (let k = 0; k < 3; k++) {
     if (Math.abs(min[k] - expectedMin[k]) > .003 || Math.abs(max[k] - expectedMax[k]) > .003) {
-      throw new Error(`${row.short} bounds axis ${k}: ${min[k]}..${max[k]}, expected ${expectedMin[k]}..${expectedMax[k]}`);
+      const lowPart = parts.reduce((best, p, i) => p.box.min[k] < parts[best].box.min[k] ? i : best, 0);
+      const highPart = parts.reduce((best, p, i) => p.box.max[k] > parts[best].box.max[k] ? i : best, 0);
+      throw new Error(`${row.short} bounds axis ${k}: ${min[k]}..${max[k]}, expected ${expectedMin[k]}..${expectedMax[k]} (parts ${lowPart}/${parts[lowPart].material}/${JSON.stringify(parts[lowPart].box)}, ${highPart}/${parts[highPart].material})`);
     }
   }
 }

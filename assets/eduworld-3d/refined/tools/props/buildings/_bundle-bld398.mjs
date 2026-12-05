@@ -35,8 +35,8 @@ function hipRoof(M, cx, cz, w, d, eave, ridge, ridgeHalf) {
   face(M.roof, [bl, fl, rl]);
   face(M.roof, [fr, br, rr]);
   // A slim, continuous eave edge gives the original simple roof a crisp silhouette.
-  for (const z of [z0, z1]) box(M.roofEdge, cx, eave - 0.045, z, w, 0.09, 0.075);
-  for (const x of [x0, x1]) box(M.roofEdge, x, eave - 0.045, cz, 0.075, 0.09, d - 0.07);
+  for (const z of [z0 + 0.0375, z1 - 0.0375]) box(M.roofEdge, cx, eave - 0.045, z, w, 0.09, 0.075);
+  for (const x of [x0 + 0.0375, x1 - 0.0375]) box(M.roofEdge, x, eave - 0.045, cz, 0.075, 0.09, d - 0.075);
 }
 
 function leanRoof(M, x0, x1, z0, z1, y0, y1) {
@@ -124,7 +124,7 @@ function window(M, x, y, z, w = 0.76, h = 0.83, facing = '+z', room = 0) {
     }
     box(M.creamTrim, 0, 0, 0.101, 0.035, h - 0.07, 0.025);
     box(M.creamTrim, 0, -0.045, 0.103, w - 0.07, 0.035, 0.026);
-    box(M.creamTrim, 0, -h / 2 - 0.065, 0.105, w + 0.17, 0.08, 0.18);
+    box(M.creamTrim, 0, -h / 2 - 0.065, 0.075, w + 0.17, 0.08, 0.12);
     // A narrow top rail and two small hinge tabs finish the old rural sash.
     for (const s of [-1, 1]) box(M.woodLight, s * 0.16, h / 2 + 0.04, 0.075, 0.08, 0.025, 0.05);
   }, x, y, z, facing);
@@ -163,12 +163,12 @@ function entry(M, row, wallFront, signX, signName = true) {
 }
 
 function rearDoor(M, x, wallBack) {
-  box(M.dark, x, 0.86, wallBack - 0.025, 0.82, 1.53, 0.07);
-  box(M.door, x, 0.86, wallBack - 0.068, 0.68, 1.40, 0.035);
-  for (const s of [-1, 1]) box(M.creamTrim, x + s * 0.38, 0.87, wallBack - 0.04, 0.06, 1.55, 0.07);
-  box(M.creamTrim, x, 1.65, wallBack - 0.04, 0.82, 0.07, 0.07);
-  box(M.plinth, x, 0.08, wallBack - 0.14, 0.90, 0.16, 0.25);
-  box(M.brass, x + 0.23, 0.84, wallBack - 0.103, 0.03, 0.15, 0.02);
+  box(M.dark, x, 0.86, wallBack - 0.012, 0.82, 1.53, 0.045);
+  box(M.door, x, 0.86, wallBack - 0.038, 0.68, 1.40, 0.025);
+  for (const s of [-1, 1]) box(M.creamTrim, x + s * 0.38, 0.87, wallBack - 0.018, 0.06, 1.55, 0.045);
+  box(M.creamTrim, x, 1.65, wallBack - 0.018, 0.82, 0.07, 0.045);
+  box(M.plinth, x, 0.08, wallBack - 0.075, 0.90, 0.16, 0.10);
+  box(M.brass, x + 0.23, 0.84, wallBack - 0.054, 0.03, 0.15, 0.018);
 }
 
 function plant(M, x, z, scale = 1, flowers = false) {
@@ -222,11 +222,11 @@ function finishing(M, row, wallFront, wallBack, sideX, sideWindowZ, signX) {
   for (const z of sideWindowZ) {
     window(M, sideX, 1.23, z, 0.72, 0.82, sideX > 0 ? '+x' : '-x', Math.round(z * 10));
   }
-  window(M, 0, 1.20, wallBack - 0.02, 0.72, 0.78, '-z', 2);
+  window(M, 0, 1.20, wallBack + 0.005, 0.72, 0.78, '-z', 2);
   rearDoor(M, signX * 0.35, wallBack);
-  downpipe(M, -row.w / 2 + 0.16, wallBack - 0.02, 2.20);
-  downpipe(M, row.w / 2 - 0.16, wallBack - 0.02, 2.20);
-  ac(M, -row.w / 2 + 0.095, 1.78, -0.20, '-x');
+  downpipe(M, -row.w / 2 + 0.16, wallBack + 0.03, 2.20);
+  downpipe(M, row.w / 2 - 0.16, wallBack + 0.03, 2.20);
+  ac(M, -row.w / 2 + 0.235, 1.78, -0.20, '-x');
   plant(M, -row.w / 2 + 0.30, wallFront + 0.18, 0.8, true);
   bench(M, row.w / 2 - 0.72, wallFront + 0.22, 1.08);
   bins(M, row.w / 2 - 0.55, wallBack + 0.14);
@@ -260,8 +260,8 @@ function veranda(M, row) {
     box(M.wood, x, 1.13, z1 - 0.10, 0.095, 2.05, 0.095);
     box(M.wood, x, 1.13, z0 + 0.12, 0.095, 2.05, 0.095);
   }
-  box(M.woodLight, (x0 + x1) / 2, 2.19, z1 - 0.1, x1 - x0 + 0.10, 0.13, 0.14);
-  box(M.woodLight, (x0 + x1) / 2, 2.19, z0 + 0.12, x1 - x0 + 0.10, 0.13, 0.14);
+  box(M.woodLight, (x0 + x1) / 2, 2.19, z1 - 0.1, x1 - x0, 0.13, 0.14);
+  box(M.woodLight, (x0 + x1) / 2, 2.19, z0 + 0.12, x1 - x0, 0.13, 0.14);
   for (let i = 0; i < 5; i++) box(M.woodLight, x0 + 0.12 + i * (x1 - x0 - 0.24) / 4, 2.24, (z0 + z1) / 2, 0.075, 0.10, z1 - z0 - 0.05);
   for (const x of [x0 + 0.08, x1 - 0.08]) box(M.wood, x, 0.63, (z0 + z1) / 2, 0.055, 0.85, 0.055);
   plant(M, x0 + 0.38, z0 + 0.26, 0.72, true);
@@ -353,7 +353,7 @@ export async function makeRural(row, kind) {
   let roofEave = eave, ridgeHalf = Math.max(0.46, bw * 0.30);
 
   if (kind === 'orchard') {
-    cz = -0.19; bd = 3.22; bw = row.w - 0.30; front = cz + bd / 2; back = cz - bd / 2;
+    cz = -0.13; bd = 3.10; bw = row.w - 0.30; front = cz + bd / 2; back = cz - bd / 2;
     roofCz = 0; roofD = row.d; roofW = row.w;
     box(M.plinth, 0, 0.09, cz, bw + 0.16, 0.18, bd + 0.10);
     box(M.wall, 0, (0.18 + eave) / 2, cz, bw, eave - 0.18, bd);
@@ -364,8 +364,8 @@ export async function makeRural(row, kind) {
     entry(M, row, front, 0.58);
     veranda(M, row);
     // Keep full-height solid side walls and add a pair of framed windows.
-    for (const s of [-1, 1]) for (const z of [cz - 0.65, cz + 0.65]) window(M, s * (bw / 2 + 0.005), 1.25, z, 0.69, 0.79, s > 0 ? '+x' : '-x', 3);
-    finishing(M, row, front, back, -(bw / 2 + 0.005), [], -1.65);
+    for (const s of [-1, 1]) for (const z of [cz - 0.65, cz + 0.65]) window(M, s * (bw / 2 - 0.135), 1.25, z, 0.69, 0.79, s > 0 ? '+x' : '-x', 3);
+    finishing(M, row, front, back, -bw / 2 + 0.135, [], -1.65);
   } else if (kind === 'barn') {
     // Two-storey farmhouse remains the dominant tall mass; the warm low barn joins its sunny right-front corner.
     cx = -0.58; cz = -0.10; bw = 4.36; bd = 3.18; front = cz + bd / 2; back = cz - bd / 2;
@@ -374,16 +374,17 @@ export async function makeRural(row, kind) {
     box(M.wall, cx, (0.18 + eave) / 2, cz, bw, eave - 0.18, bd);
     hipRoof(M, roofCx, roofCz, roofW, roofD, eave, row.h, ridgeHalf);
     window(M, -2.08, 1.05, front + 0.01, 0.73, 0.81, '+z', 0);
+    window(M, -0.25, 1.18, front + 0.01, 0.56, 0.73, '+z', 3);
     window(M, -2.08, 2.32, front + 0.01, 0.73, 0.81, '+z', 1);
     window(M, 0.18, 2.32, front + 0.01, 0.72, 0.80, '+z', 2);
     for (const x of [-1.92, 0.00]) window(M, x, 2.32, back - 0.01, 0.72, 0.78, '-z', 3);
     for (const s of [-1, 1]) for (const z of [-0.88, 0.78]) {
-      window(M, cx + s * (bw / 2 + 0.005), 1.20, z, 0.69, 0.78, s > 0 ? '+x' : '-x', 2);
-      window(M, cx + s * (bw / 2 + 0.005), 2.40, z, 0.66, 0.73, s > 0 ? '+x' : '-x', 1);
+      window(M, cx + s * (bw / 2 - 0.135), 1.20, z, 0.69, 0.78, s > 0 ? '+x' : '-x', 2);
+      window(M, cx + s * (bw / 2 - 0.135), 2.40, z, 0.66, 0.73, s > 0 ? '+x' : '-x', 1);
     }
     entry(M, row, front, -1.82);
     barnWing(M);
-    finishing(M, row, front, back, cx - bw / 2 - 0.005, [], -1.68);
+    finishing(M, row, front, back, cx - bw / 2 + 0.135, [], -1.68);
   } else if (kind === 'vineyard') {
     cz = -0.64; bd = 3.56; bw = row.w - 0.30; front = cz + bd / 2; back = cz - bd / 2;
     roofCz = -0.64; roofD = 3.85; roofW = row.w; ridgeHalf = 0.78;
@@ -393,10 +394,10 @@ export async function makeRural(row, kind) {
     window(M, -1.50, 1.31, front + 0.01, 0.74, 0.86, '+z', 0);
     window(M, 1.50, 1.31, front + 0.01, 0.74, 0.86, '+z', 1);
     for (const x of [-1.65, 0, 1.65]) window(M, x, 1.24, back - 0.005, 0.68, 0.78, '-z', 2);
-    for (const s of [-1, 1]) for (const z of [-1.38, -0.20]) window(M, s * (bw / 2 + 0.005), 1.24, z, 0.70, 0.80, s > 0 ? '+x' : '-x', 3);
+    for (const s of [-1, 1]) for (const z of [-1.38, -0.20]) window(M, s * (bw / 2 - 0.135), 1.24, z, 0.70, 0.80, s > 0 ? '+x' : '-x', 3);
     entry(M, row, front, 1.38);
     vineyardPergola(M, row);
-    finishing(M, row, front, back, -(bw / 2 + 0.005), [], -1.60);
+    finishing(M, row, front, back, -bw / 2 + 0.135, [], -1.60);
   } else {
     // The pale jade glasshouse remains a right-hand lean-to, subordinate to the slate-roofed home.
     cx = -0.72; cz = -0.15; bw = 3.48; bd = 3.55; front = cz + bd / 2; back = cz - bd / 2;
@@ -405,12 +406,12 @@ export async function makeRural(row, kind) {
     box(M.wall, cx, (0.18 + eave) / 2, cz, bw, eave - 0.18, bd);
     hipRoof(M, roofCx, roofCz, roofW, roofD, eave, row.h, ridgeHalf);
     window(M, -1.86, 1.28, front + 0.01, 0.72, 0.84, '+z', 0);
-    window(M, -0.72, 1.28, front + 0.01, 0.74, 0.86, '+z', 1);
+    window(M, 0.22, 1.28, front + 0.01, 0.72, 0.84, '+z', 1);
     for (const x of [-1.75, -0.45]) window(M, x, 1.22, back - 0.01, 0.70, 0.78, '-z', 2);
-    for (const z of [-1.15, 0.25]) window(M, cx - bw / 2 - 0.005, 1.23, z, 0.70, 0.78, '-x', 3);
+    for (const z of [-1.15, 0.25]) window(M, cx - bw / 2 + 0.135, 1.23, z, 0.70, 0.78, '-x', 3);
     entry(M, row, front, -1.83);
     greenhouse(M, row);
-    finishing(M, row, front, back, cx - bw / 2 - 0.005, [], -1.55);
+    finishing(M, row, front, back, cx - bw / 2 + 0.135, [], -1.55);
   }
 
   // A small metal vent and softened cap on the main roof echo the rooftop details in the originals.

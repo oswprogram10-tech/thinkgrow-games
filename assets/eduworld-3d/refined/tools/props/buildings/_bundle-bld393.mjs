@@ -130,13 +130,13 @@ function minaret(m, x, z, top, palette = 'stone') {
   cylinder(m[palette], x, (balcony1 + balcony2) / 2, z, 0.18, balcony2 - balcony1, { seg: 10, res: 0.7 });
   cylinder(m.trim, x, balcony2, z, 0.29, 0.10, { seg: 10, res: 0.2 });
   cylinder(m[palette], x, (balcony2 + top * 0.92) / 2, z, 0.12, top * 0.92 - balcony2, { seg: 8, res: 0.5 });
-  cylinder(m.gold, x, top * 0.96, z, 0.10, top * 0.08, { seg: 8, res: 0.2 });
-  cylinder(m.gold, x, top, z, 0.025, 0.10, { seg: 6, res: 0.2 });
+  cylinder(m.brass, x, top * 0.96, z, 0.10, top * 0.08, { seg: 8, res: 0.2 });
+  cylinder(m.brass, x, top, z, 0.025, 0.10, { seg: 6, res: 0.2 });
 }
 
 function plant(m, x, z, scale = 1) {
   cylinder(m.clay, x, 0.18 * scale, z, 0.22 * scale, 0.36 * scale, { seg: 9, res: 0.2 });
-  cylinder(m.gold, x, 0.37 * scale, z, 0.235 * scale, 0.05 * scale, { seg: 9, res: 0.2 });
+  cylinder(m.brass, x, 0.37 * scale, z, 0.235 * scale, 0.05 * scale, { seg: 9, res: 0.2 });
   cylinder(m.leaf, x, 0.62 * scale, z, 0.16 * scale, 0.45 * scale, { seg: 8, res: 0.25 });
   for (const [dx, dz, dy] of [[0.17, 0, 0.66], [-0.12, 0.10, 0.72], [-0.10, -0.12, 0.59]])
     box(m.leaf, x + dx * scale, dy * scale, z + dz * scale, 0.21 * scale, 0.17 * scale, 0.18 * scale);
@@ -301,6 +301,7 @@ async function pantheon(row) {
   cylinder(M.trim, 0, row.h - 0.02, centerZ, 0.12, 0.04, { seg: 12, res: 0.2 });
   // Deep classical portico: full pedimented roof, two ranks of columns, and uninterrupted side colonnades.
   prism(M.roof, M.wall, 0, eave, roofCenter, row.w - 0.10, roofD, 1.20, { ridge: 'z', slab: 0.18, res: 0.9 });
+  box(M.roof, 0, eave - 0.035, row.d / 2 - 0.002, row.w - 0.20, 0.07, 0.004);
   const colH = eave - 0.34, xFront = [-4.55, -3.35, -2.15, 2.15, 3.35, 4.55];
   for (const x of xFront) {
     for (const z of [front - 0.46, front - 3.62]) {
