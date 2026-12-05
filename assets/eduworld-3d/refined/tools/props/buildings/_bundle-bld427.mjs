@@ -190,8 +190,9 @@ function entry(M, row, f, kind) {
   for (let i = 1; i < f.modules.length; i++) {
     const a = f.modules[i], t = f.towers.find(t => t.x === a.x), face = t?.front ?? a.front;
     door(M, a.x, face + .155, false);
-    box(M.stone, a.x, .04, face + .22, .90, .08, .34);
-    box(M.trim, a.x, .12, face + .16, .78, .08, .21);
+    const depth = Math.min(.34, row.d / 2 - face - .01), upper = Math.min(.21, depth * .72);
+    box(M.stone, a.x, .04, face + depth / 2, .90, .08, depth);
+    box(M.trim, a.x, .12, face + .01 + upper / 2, .78, .08, upper);
     box(M.accent, a.x, 1.64, face + .024, .30, .13, .048);
     atlas(M.labels, [i * 64, 122, 64, 30], a.x, 1.64, face + .052, .26, .10);
     lantern(M, a.x + .55, 1.34, face);
@@ -217,13 +218,18 @@ function lantern(M, x, y, wall) {
   bar(M.iron, x, y - .083, wall + .104, .115, .022, .09);
 }
 
-function planter(M, x, y, wall, w = .63) {
+function planter(M, x, y, wall, w = .63, projection = 1) {
+  const first = allParts().length;
   for (const s of [-1, 1]) bar(M.iron, x + s * w * .34, y - .045, wall + .095, .025, .14, .19);
   box(M.pot, x, y, wall + .15, w, .13, .22);
   box(M.soil, x, y + .069, wall + .15, w - .055, .008, .17);
   for (let i = 0; i < 3; i++) {
     leaf(i % 2 ? M.leafLight : M.leaf, x - w * .32 + i * w * .32, y + .145, wall + .15, .13, .11, .13);
     if (i !== 1) leaf(M.flower, x - w * .32 + i * w * .32, y + .25, wall + .17, .045, .035, .04);
+  }
+  for (const p of allParts().slice(first)) {
+    for (let i = 2; i < p.positions.length; i += 3) p.positions[i] = wall + (p.positions[i] - wall) * projection;
+    for (const key of ['min', 'max']) p.box[key][2] = wall + (p.box[key][2] - wall) * projection;
   }
 }
 
@@ -307,15 +313,16 @@ function details(M, row, f, kind) {
   const ms = f.modules, first = ms[0], last = ms.at(-1);
   for (let i = 1; i < ms.length; i += 2) {
     const m = ms[i], wall = f.towers.find(t => t.x === m.x)?.front ?? m.front;
-    planter(M, m.x, 2.12, wall);
+    planter(M, m.x, 2.12, wall, .63, f.flat ? .92 : 1);
   }
   awning(M, ms[1].x, ms[1].front, 3.25);
   // Street furniture occupies the existing narrow frontage, never a new base.
   bench(M, first.x + .90, first.front, .70);
   pot(M, first.x - .73, first.front + .37, .82);
-  pot(M, last.x + .65, last.front + .37, .75);
-  bins(M, ms[1].x + .69, ms[1].front);
-  rack(M, (last.x + ms.at(-2).x) / 2, ms.length === 3 ? ms[1].front + .39 : last.front + .32);
+  pot(M, last.x + .65, last.front + (f.flat ? .12 : .37), .75);
+  bins(M, ms[1].x + .69, ms[1].front - .012);
+  rack(M, f.flat ? ms[2].x - .60 : (last.x + ms.at(-2).x) / 2,
+    f.flat ? ms[2].front + .39 : ms.length === 3 ? ms[1].front + .39 : last.front + .32);
   for (const m of [first, last]) drainpipe(M, m.x + (m === first ? -.67 : .67), m.back, m.top - .08);
   aircon(M, last.x - .35, 2.0, last.back);
   if (ms.length === 4) aircon(M, ms[1].x, 2.0, ms[1].back);
