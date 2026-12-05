@@ -274,7 +274,7 @@ function rooftop(M, f, row) {
     }
     const [x, z, w, d] = f.room;
     box(M.stone, x, 3.14, z, w + .15, .16, d + .15);
-    box(M.wall, x, 3.845, z, w, 1.25, d);
+    box(M.wall, x, 3.845, z, w, 1.25, d, { res: .75 });
     hipRoof(M, x, z, w + .4, d + .4, 4.47, row.h);
     window(M, x, 3.84, z + d / 2, 1.05, .68, '+z');
     const tx = f.bw * .28, tz = f.cz - .43;
@@ -312,7 +312,8 @@ export default async function make(row) {
   add('artwork', [1, 1, 1, 1], { texture: 2 });
 
   box(M.stone, 0, .1, f.cz, f.bw + .15, .16, f.bd + .15);
-  box(M.wall, 0, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd);
+  // Broad, flat plaster uses a sparse grid: corner AO must not tint a whole wall.
+  box(M.wall, 0, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd, { res: .75 });
   rooftop(M, f, row);
   for (let i = 0; i < 2; i++) window(M, f.wx[i], 1.44, f.front, f.ww, 1.78, '+z', w => display(M, f, w, i === 1));
   entrance(M, f, row); canopyAndSign(M, f); sculpture(M, f);

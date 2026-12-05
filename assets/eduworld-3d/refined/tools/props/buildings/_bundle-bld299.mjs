@@ -51,12 +51,8 @@ function roof(M, row, f) {
   if (!f.B) {
     // The full-size, solid flat olive slab stays flat. Seams and the inset grille finish at catalog height.
     const t = row.h, vx = row.w * .28, vz = -row.d * .28, vw = .66, vd = .46;
-    const xl = -row.w / 2, xr = row.w / 2, zb = -row.d / 2, zf = row.d / 2;
-    const slab = (x, z, w, d) => box(M.roof, x, (2.6 + t - .012) / 2, z, w, t - .012 - 2.6, d);
-    slab((xl + vx - vw / 2) / 2, 0, vx - vw / 2 - xl, row.d);
-    slab((xr + vx + vw / 2) / 2, 0, xr - vx - vw / 2, row.d);
-    slab(vx, (zb + vz - vd / 2) / 2, vw, vz - vd / 2 - zb);
-    slab(vx, (zf + vz + vd / 2) / 2, vw, zf - vz - vd / 2);
+    const xl = -row.w / 2;
+    box(M.roof, 0, (2.6 + t - .012) / 2, 0, row.w - .1, t - .012 - 2.6, row.d - .1);
     for (const s of [-1, 1]) {
       box(M.roof, s * (row.w / 2 - .025), (2.6 + t) / 2, 0, .05, t - 2.6, row.d);
       box(M.roof, 0, (2.6 + t) / 2, s * (row.d / 2 - .025), row.w - .1, t - 2.6, .05);
@@ -66,12 +62,12 @@ function roof(M, row, f) {
       if (Math.abs(x - vx) < vw / 2 + .02) continue;
       box(M.roofSeam, x, t - .006, 0, .016, .012, row.d - .1);
     }
-    box(M.dark, vx, t - .042, vz, vw, .036, vd);
+    box(M.dark, vx, t - .009, vz, vw, .006, vd);
     for (const s of [-1, 1]) {
       box(M.roofSeam, vx + s * (vw / 2 - .022), t - .006, vz, .044, .012, vd);
       box(M.roofSeam, vx, t - .006, vz + s * (vd / 2 - .022), vw - .088, .012, .044);
     }
-    for (let i = 0; i < 5; i++) box(M.steel, vx, t - .012, vz - .15 + i * .075, vw - .1, .012, .028);
+    for (let i = 0; i < 5; i++) box(M.steel, vx, t - .003, vz - .15 + i * .075, vw - .1, .006, .028);
   } else {
     const hw = row.w / 2, run = row.d / 2 - .045, peak = 3.11, eave = 2.61;
     // Two slopes, two full triangular end cheeks, and the original high ridge cap.
@@ -79,12 +75,12 @@ function roof(M, row, f) {
     face(M.roof, [[hw, eave, -run], [-hw, eave, -run], [-hw, peak, 0], [hw, peak, 0]]);
     face(M.roof, [[hw, eave - .1, run], [-hw, eave - .1, run], [-hw, peak - .1, 0], [hw, peak - .1, 0]]);
     face(M.roof, [[-hw, eave - .1, -run], [hw, eave - .1, -run], [hw, peak - .1, 0], [-hw, peak - .1, 0]]);
-    face(M.roof, [[-hw, eave - .1, -run], [-hw, eave - .1, run], [-hw, peak, 0]]);
-    face(M.roof, [[hw, eave - .1, run], [hw, eave - .1, -run], [hw, peak, 0]]);
+    face(M.roof, [[-hw, eave - .1, -run], [-hw, eave - .1, run], [-hw, eave, run], [-hw, peak, 0], [-hw, eave, -run]]);
+    face(M.roof, [[hw, eave - .1, run], [hw, eave - .1, -run], [hw, eave, -run], [hw, peak, 0], [hw, eave, run]]);
     for (const s of [-1, 1]) box(M.roof, 0, 2.56, s * run, row.w, .12, .09);
     face(M.roofSeam, [[-hw, row.h - .0866, .05], [hw, row.h - .0866, .05], [hw, row.h, 0], [-hw, row.h, 0]]);
     face(M.roofSeam, [[hw, row.h - .0866, -.05], [-hw, row.h - .0866, -.05], [-hw, row.h, 0], [hw, row.h, 0]]);
-    for (const s of [-1, 1]) face(M.roofSeam, [[s * hw, row.h - .0866, -.05], [s * hw, row.h - .0866, .05], [s * hw, row.h, 0]]);
+    for (const s of [-1, 1]) face(M.roofSeam, [[s * hw, row.h - .0866, s * .05], [s * hw, row.h - .0866, -s * .05], [s * hw, row.h, 0]]);
     const angle = Math.atan2(.5, run) * 180 / Math.PI;
     for (let i = 1; i < 13; i++) for (const s of [-1, 1]) {
       const x = -hw + i * row.w / 13;
@@ -349,5 +345,5 @@ export default async function make(row) {
   scooter(M, f.bays[0], .38, M.scooter);
   if (f.B) scooter(M, f.bays[3], .30, M.butter);
   compactParts(materials);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

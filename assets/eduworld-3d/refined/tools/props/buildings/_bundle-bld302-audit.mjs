@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import { createHash } from 'node:crypto';
 
 const run = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/bld302';
 const originals = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -102,15 +104,54 @@ if (process.argv[2] === 'original' || process.argv[2] === 'components') {
     assert.ok((g.json.textures?.length || 0) <= 6, 'Texture budget');
     reset();
     const made = await make(row);
+    assert.equal(made.bake.strength, .15, 'Reviewed light bake');
     assert.equal(allParts().reduce((n, p) => n + p.positions.length / 3, 0), points, 'Built output matches current script');
     const door = allParts().find(p => made.materials[p.material].name === 'Entrance door leaf');
     assert.ok(door, 'Physical entrance door');
     assert.ok(Math.abs((door.box.min[0] + door.box.max[0]) / 2 - row.entrance.x) < 1e-7, 'Door x');
     assert.ok(Math.abs(door.box.max[2] - (row.d / 2 - .19)) < 1e-7, 'Door front on the entrance approach');
     assert.ok(Math.abs(row.entrance.z - row.d / 2 - .2) < 1e-7, 'Source interaction point is outside the AABB');
-    imageSets.push(made.textures.map(t => t.data.toString('base64')));
+    const imageHashes = [];
+    for (let i = 0; i < g.json.images.length; i++) {
+      const image = g.json.images[i], view = g.json.bufferViews[image.bufferView];
+      const bytes = g.bin.subarray(view.byteOffset, view.byteOffset + view.byteLength);
+      assert.deepEqual(bytes, made.textures[i].data, 'Written texture is current');
+      const metadata = await sharp(bytes).metadata();
+      assert.ok(metadata.width <= (i === 0 ? 512 : 256) && metadata.height <= 256, 'Texture dimensions');
+      imageHashes.push(createHash('sha256').update(bytes).digest('hex'));
+    }
+    imageSets.push(imageHashes);
     console.log(`${row.short}: ${(g.bytes.length / 1024).toFixed(1)} KB | ${points} points | ${g.json.textures?.length || 0} textures | ${sizeCheck(row).line}`);
   }
   for (const set of imageSets.slice(1)) assert.deepEqual(set, imageSets[0], 'Bundle textures shared exactly');
   console.log('PASS: exact bounds, centring, ground, entrances, budgets, shared textures, and current outputs.');
+
+  if (process.argv[2] === 'pixels') {
+    const { data, info } = await sharp(`${run}/cmp.png`).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const dot = (a, b) => a.reduce((n, v, k) => n + v * b[k], 0);
+    const norm = v => v.map(n => n / Math.hypot(...v));
+    const camera = [Math.sin(.55) * 14.7, 14.7 * .62, Math.cos(.55) * 14.7];
+    const forward = norm([0, 2.07, 0].map((v, k) => v - camera[k]));
+    const right = norm([-forward[2], 0, forward[0]]);
+    const up = [right[1] * forward[2] - right[2] * forward[1], right[2] * forward[0] - right[0] * forward[2], right[0] * forward[1] - right[1] * forward[0]];
+    const sample = (world, row) => {
+      const p = world.map((v, k) => v - camera[k]), depth = dot(p, forward), tan = Math.tan(16 * Math.PI / 180);
+      const x = Math.round(240 + dot(p, right) / (depth * tan * 4 / 3) * 240);
+      const y = Math.round(180 - dot(p, up) / (depth * tan) * 180) + row * 380;
+      const rgb = [0, 0, 0];
+      for (let yy = -1; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) {
+        const offset = ((y + yy) * info.width + x + xx) * info.channels;
+        for (let k = 0; k < 3; k++) rgb[k] += data[offset + k] / 9;
+      }
+      return rgb.map(v => Math.round(v));
+    };
+    rows.forEach((row, i) => {
+      const bw = row.w - .5, bd = row.d - 1.2, front = -.35 + bd / 2;
+      const world = [.46 * bw, 2.7, front + .001];
+      const original = sample(world, i * 2), current = sample(world, i * 2 + 1);
+      const luminance = rgb => dot(rgb, [.2126, .7152, .0722]);
+      console.log(`${row.short} clear cream wall RGB: original [${original}], refined [${current}], brightness ${(luminance(current) / luminance(original) * 100).toFixed(1)}%`);
+    });
+    console.log(`Final comparison: ${info.width} x ${info.height} pixels, eight original/refined pairs including both views.`);
+  }
 }

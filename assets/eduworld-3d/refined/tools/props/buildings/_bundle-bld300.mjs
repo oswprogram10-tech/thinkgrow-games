@@ -165,10 +165,13 @@ function window(M, x, y, z, w, h, angle, display) {
     for (const s of [-1, 1]) {
       box(M.trim, s * (w / 2 - .0325), 0, .05, .065, h, .075);
       box(M.trim, 0, s * (h / 2 - .0325), .05, w - .13, .065, .075);
+      // Thin mounting returns connect the original-width frame to the wall.
+      box(M.trim, s * (w / 2 - .0325), 0, 0, .065, h, .026);
+      box(M.trim, 0, s * (h / 2 - .0325), 0, w - .13, .065, .026);
     }
     if (display) display(w - .18);
-    box(M.trim, 0, 0, .181, .035, h - .13, .024);
-    box(M.trim, 0, -.0475, .181, w - .13, .035, .024);
+    box(M.trim, 0, 0, .124, .035, h - .13, .024);
+    box(M.trim, 0, -.0475, .124, w - .13, .035, .024);
     box(M.trim, 0, -h / 2 - .005, .11, w + .09, .07, .19);
   });
 }
@@ -188,6 +191,7 @@ function canopy(M, f, design) {
     box(M.trim, -w / 2 + .14 + i * .28, 2.115, f.front + .946, .115, .055, .008);
   }
   const rect = [f.B ? 256 : 0, design ? 128 : 0, 256, 128];
+  for (const s of [-1, 1]) box(M.accent, s * .65, 2.795, f.front + .045, .06, .08, .09);
   roundedBox(M.accent, 0, 2.795, f.front + .13, 1.8, .75, .09, .018, soft);
   label(M.sign, rect, 0, 2.795, f.front + .181, 1.73, .68, '+z', 512, 256);
 }
@@ -326,7 +330,7 @@ export default async function make(row) {
   add('wall', B ? [.96, .885, .7, 1] : [.9473, .8714, .7084, 1]);
   add('upper', [.96, .885, .7, 1]); add('trim', [.9473, .8714, .7084, 1]);
   add('stone', [.5776, .521, .4125, 1]);
-  add('slate', [.1221, .1779, .2016, 1]); add('roof', [.1221, .1779, .2016, 1], { texture: 4 });
+  add('slate', [.1221, .1779, .2016, 1]); add('roof', [.1221, .1779, .2016, 1]); // flat slate like the original, no shingle speckle
   add('glass', [.3467, .624, .5583, 1]);
   add('canopy', [.2831, .3663, .1812, 1]);
   const accents = design ? (B ? [.34, .115, .065, 1] : [.065, .22, .25, 1]) : (B ? [.245, .095, .20, 1] : [.10, .25, .19, 1]);
