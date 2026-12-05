@@ -6,12 +6,12 @@ const soft = { seg: 1, res: 0.18 };
 
 const COLORS = {
   futsal: {
-    A: { wall: [239, 225, 191], trim: [247, 237, 211], roof: [65, 84, 91], canopy: [112, 148, 73], post: [226, 210, 171], glass: [105, 180, 179], door: [35, 78, 72], accent: [227, 180, 104], dark: [53, 63, 64], metal: [84, 99, 97], leaf: [101, 151, 77], stone: [202, 188, 155], lamp: [255, 216, 126], sign: '#507558', signAccent: '#efca76' },
-    B: { wall: [218, 183, 132], trim: [246, 221, 184], roof: [48, 65, 80], canopy: [168, 94, 64], post: [220, 186, 145], glass: [101, 166, 192], door: [42, 69, 105], accent: [238, 186, 124], dark: [48, 57, 69], metal: [88, 98, 111], leaf: [95, 144, 80], stone: [190, 169, 139], lamp: [255, 212, 126], sign: '#425e79', signAccent: '#f1bc75' },
+    A: { wall: [239, 225, 191], trim: [247, 237, 211], roof: [38, 51, 58], canopy: [112, 148, 73], post: [226, 210, 171], glass: [105, 180, 179], door: [35, 78, 72], accent: [227, 180, 104], dark: [53, 63, 64], metal: [84, 99, 97], leaf: [101, 151, 77], stone: [202, 188, 155], lamp: [255, 216, 126], sign: '#507558', signAccent: '#efca76' },
+    B: { wall: [228, 215, 187], trim: [246, 232, 204], roof: [34, 48, 57], canopy: [87, 126, 62], post: [220, 204, 171], glass: [101, 166, 192], door: [42, 69, 105], accent: [238, 186, 124], dark: [48, 57, 69], metal: [88, 98, 111], leaf: [95, 144, 80], stone: [196, 181, 151], lamp: [255, 212, 126], sign: '#425e79', signAccent: '#f1bc75' },
   },
   cricket: {
-    A: { wall: [239, 229, 203], trim: [248, 241, 220], roof: [65, 79, 89], canopy: [86, 138, 91], post: [225, 214, 183], glass: [106, 181, 185], door: [42, 78, 84], accent: [185, 112, 82], dark: [53, 62, 68], metal: [85, 102, 105], leaf: [97, 151, 83], stone: [205, 192, 163], lamp: [255, 220, 132], sign: '#3f716b', signAccent: '#e6bb7c' },
-    B: { wall: [212, 222, 190], trim: [239, 237, 211], roof: [60, 60, 81], canopy: [86, 105, 161], post: [205, 206, 177], glass: [108, 171, 194], door: [79, 56, 105], accent: [194, 111, 78], dark: [48, 52, 68], metal: [87, 95, 122], leaf: [91, 145, 84], stone: [185, 190, 158], lamp: [255, 215, 126], sign: '#4d5a88', signAccent: '#efaa82' },
+    A: { wall: [239, 229, 203], trim: [248, 241, 220], roof: [39, 51, 58], canopy: [86, 138, 91], post: [225, 214, 183], glass: [106, 181, 185], door: [42, 78, 84], accent: [185, 112, 82], dark: [53, 62, 68], metal: [85, 102, 105], leaf: [97, 151, 83], stone: [205, 192, 163], lamp: [255, 220, 132], sign: '#3f716b', signAccent: '#e6bb7c' },
+    B: { wall: [229, 224, 203], trim: [242, 239, 216], roof: [34, 47, 56], canopy: [76, 127, 80], post: [210, 210, 184], glass: [108, 171, 194], door: [50, 77, 89], accent: [194, 111, 78], dark: [48, 52, 68], metal: [87, 95, 122], leaf: [91, 145, 84], stone: [193, 192, 167], lamp: [255, 215, 126], sign: '#476f62', signAccent: '#efaa82' },
   },
 };
 
@@ -52,7 +52,7 @@ function label(mat, x, y, z, w, h, rect, tw = 512, th = 256) {
 }
 
 function barrelRoof(M, row, eave, front, back) {
-  const n = 24, half = row.w / 2, rise = row.h - eave, thickness = .13;
+  const n = 48, half = row.w / 2, rise = row.h - eave, thickness = .13;
   const point = i => { const x = -half + row.w * i / n; return [x, eave + rise * Math.cos(Math.PI * x / row.w)]; };
   for (let i = 0; i < n; i++) {
     const [x0, y0] = point(i), [x1, y1] = point(i + 1), slope = (y1 - y0) / (x1 - x0);
@@ -191,17 +191,15 @@ function entry(M, row, f, signMat, labelMat, B) {
   }
 }
 
-function rearServiceDoor(M, row, f, labelMat) {
-  const x = f.cx + .48, z = f.back + .04;
-  box(M.trim, x, .99, z - .015, .9, 1.76, .1);
-  box(M.door, x, .98, z + .015, .72, 1.56, .05);
-  for (const dx of [-.22, 0, .22]) box(M.accent, x + dx, .98, z + .046, .018, 1.32, .012);
-  box(M.accent, x + .25, .98, z + .07, .035, .18, .025);
-  box(M.stone, x, .07, z + .15, 1.02, .14, .32);
-  box(M.metal, x + .68, 1.76, z - .015, .13, .22, .10);
-  box(M.lamp, x + .68, 1.76, z - .073, .08, .14, .02);
-  label(labelMat, x, 1.98, z - .07, .55, .17, [8, 154, 250, 90], 512, 256);
-  void row;
+function rearServiceDoor(M, f) {
+  const x = f.cx + .48;
+  box(M.trim, x, .99, f.back - .02, .9, 1.76, .1);
+  box(M.door, x, .98, f.back - .055, .72, 1.56, .05);
+  for (const dx of [-.22, 0, .22]) box(M.accent, x + dx, .98, f.back - .083, .018, 1.32, .012);
+  box(M.accent, x + .25, .98, f.back - .094, .035, .18, .025);
+  box(M.stone, x, .07, f.back - .04, 1.02, .14, .14);
+  box(M.metal, x + .68, 1.76, f.back - .02, .13, .22, .10);
+  box(M.lamp, x + .68, 1.76, f.back - .083, .08, .14, .02);
 }
 
 function utilities(M, row, f, B) {
@@ -319,8 +317,8 @@ export default async function make(row) {
     gableRoof(M, row, f.eave, halfD, -halfD);
   } else {
     const roof = barrelRoof(M, row, f.eave, halfD, -halfD);
-    archEnd(M, roof, row, halfD - .015, 1);
-    archEnd(M, roof, row, -halfD + .015, -1);
+    archEnd(M, roof, row, f.front + .015, 1);
+    archEnd(M, roof, row, f.back - .015, -1);
   }
 
   // A pair of large front windows and a rhythmic row of three framed panes along both long sides.
@@ -331,7 +329,7 @@ export default async function make(row) {
   }
 
   entry(M, row, f, M.sign, M.labels, B);
-  rearServiceDoor(M, row, f, M.labels);
+  rearServiceDoor(M, f);
   utilities(M, row, f, B);
   garden(M, f, row);
 

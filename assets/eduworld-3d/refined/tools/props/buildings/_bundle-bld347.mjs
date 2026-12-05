@@ -264,6 +264,7 @@ function garageB(row, repair, colors) {
   box(M.wall, left + .075, e / 2, 0, .15, e, D - .20);
   box(M.wall, right - .075, e / 2, 0, .15, D - .20);
   box(M.wall, (left + right) / 2, e / 2, -halfD + .075, mainW - .22, e, .15);
+  console.log('DEBUG wall', right - .075, e / 2, 0, .15, e, D - .20);
   // Broad curved fascia above the uninterrupted, walk-in garage opening.
   const strips = 20;
   for (let i = 0; i < strips; i++) {
