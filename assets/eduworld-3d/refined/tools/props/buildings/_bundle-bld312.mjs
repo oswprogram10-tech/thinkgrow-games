@@ -136,6 +136,14 @@ function window(M, x, y, z, w, h, angle = 0, scene = -1, training = false) {
 function canopyAndSign(M, f, training) {
   const width = f.bw * .6, z = f.front + .5;
   box(M.canopy, 0, 2.165, z, width, .13, 1);
+  // A narrow cloth valance is attached below the solid original olive slab.
+  // Its stripes stand 8 mm clear of the cloth face, inside the catalog bounds.
+  box(M.canopy, 0, 2.07, f.front + .976, width, .06, .028);
+  const stripes = Math.floor(width / .4);
+  for (let i = 0; i < stripes; i += 2) {
+    box(M.trim, -width / 2 + (i + .5) * width / stripes, 2.07, f.front + .994,
+      width / stripes * .34, .052, .008);
+  }
   for (const s of [-1, 1]) {
     box(M.dark, s * width * .35, 2.045, f.front + .12, .045, .14, .24);
     const bracket = box(M.dark, s * width * .35, 2.035, f.front + .21, .035, .035, .35);
@@ -263,7 +271,7 @@ export default async function make(row) {
   box(M.skirt, 0, .265, f.cz, f.bw + .012, .17, f.bd + .012, { uv: 1.6 });
   if (f.B) flatRoof(M, f, row); else hipRoof(M, f, row);
   for (let floor = 0; floor < f.floors; floor++) {
-    const y = .18 + floor * f.fh + f.fh * .68, sy = .18 + floor * f.fh + .965;
+    const y = .795 + floor * f.fh + f.fh * .25, sy = .18 + floor * f.fh + .965;
     f.wx.forEach((x, i) => window(M, x, y, f.front, .77, f.fh * .5 + .13, 0, floor === 0 ? i : -1, training));
     for (const z of f.sideZ) {
       window(M, f.right, sy, z, .73, .83, 90);
@@ -276,5 +284,6 @@ export default async function make(row) {
   plant(M, f.left + .25, f.front + .36, f.B ? 1.02 : .88);
   plant(M, f.right - .25, f.front + .4, training ? .83 : .72);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // The first comparison showed .55 AO darkening entire cream walls and hips.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
