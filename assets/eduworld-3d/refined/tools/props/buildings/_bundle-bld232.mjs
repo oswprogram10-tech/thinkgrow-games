@@ -100,21 +100,21 @@ function frontWindow(g, x, y, w, h, product = false, kind = 'kitchen') {
   // The glass remains a clean flat colour; compact service goods sit just inside its front plane.
   if (product) {
     const shelfY=sill+.24, shelfW=w*.78;
-    box(M.wood,x,shelfY,z+.10,shelfW,.045,.13);
+    box(M.wood,x,shelfY,z+.008,shelfW,.045,.025);
     if (kind === 'kitchen') {
       for (let i=0;i<3;i++) {
         const xx=x+(i-1)*shelfW*.29, col=[M.accent,M.inside,M.leaf][i];
-        box(col,xx,shelfY+.13,z+.105,.19,.22,.07);
-        box(M.trim,xx,shelfY+.245,z+.145,.13,.025,.015);
+        box(col,xx,shelfY+.13,z+.008,.19,.22,.012);
+        box(M.trim,xx,shelfY+.245,z+.014,.13,.025,.012);
       }
-      for (let i=0;i<2;i++) cylinder(i?M.steel:M.accent,x+(i-.5)*.36,sill+.56,z+.115,.11,.11,{seg:10,res:5});
+      for (let i=0;i<2;i++) cylinder(i?M.steel:M.accent,x+(i-.5)*.36,sill+.56,z+.009,.052,.018,{axis:'z',seg:10,res:5});
     } else {
       for (let i=0;i<4;i++) {
         const xx=x+(i-1.5)*shelfW*.23;
-        cylinder(i%2?M.accent:M.inside,xx,shelfY+.105,z+.11,.082,.16,{seg:8,res:5});
-        box(M.trim,xx,shelfY+.2,z+.15,.12,.025,.018);
+        cylinder(i%2?M.accent:M.inside,xx,shelfY+.105,z+.009,.043,.018,{axis:'z',seg:8,res:5});
+        box(M.trim,xx,shelfY+.2,z+.014,.12,.025,.012);
       }
-      box(M.brass,x,sill+.58,z+.11,.36,.08,.035);
+      box(M.brass,x,sill+.58,z+.008,.36,.08,.018);
     }
   }
 }
@@ -123,10 +123,10 @@ function sideWindow(g,z,w=.72,h=.92) {
   const x=g.right+.012,y=1.17;
   decal(M.glass,x,y,z,w,h,'+x');
   for(const s of [-1,1]) box(M.trim,x+.045,y,z+s*(w/2-.0325),.075,h+.04,.065);
-  for(const s of [-1,1]) box(M.trim,x+.045,y+s*(h/2-.0325),z,w+.04,.065,.075);
+  for(const s of [-1,1]) box(M.trim,x+.045,y+s*(h/2-.0325),z,.075,.065,w+.04);
   box(M.trim,x+.075,y,z,.035,h-.12,.035);
-  box(M.trim,x+.09,y-h/2-.075,z,w+.15,.18,.07);
-  for(let i=0;i<2;i++) box(i?M.accent:M.inside,x+.105,y-.13,z+(i-.5)*w*.36,.17,.2,.085);
+  box(M.trim,x+.09,y-h/2-.075,z,.18,.07,w+.15);
+  for(let i=0;i<2;i++) box(i?M.accent:M.inside,x+.008,y-.13,z+(i-.5)*w*.36,.018,.2,.11);
 }
 
 function mainDoor(g, row) {
@@ -188,7 +188,7 @@ function signAndCanopy(g,row,B,kind) {
     // Preserve the full wraparound terracotta corner and its original two slender posts.
     box(M.canopy,g.cx+g.bw/2+.2,cy,g.cz,.65,.13,g.bd+.25);
   }
-  const valanceZ=cz+depth/2-.018;
+  const valanceZ=cz+depth/2-.025;
   box(M.canopy,g.cx,cy-.095,valanceZ,width,.065,.026);
   for(let i=0;i<Math.floor(width/.38);i+=2) {
     const x=g.cx-width/2+(i+.5)*width/Math.floor(width/.38);
@@ -241,16 +241,22 @@ function driveStreet(g,row,B) {
     cylinder(M.pot,xx,.12,g.front+.48,.12,.22,{seg:8,res:5});
     cylinder(M.leaf,xx,.39,g.front+.48,.09,.34,{seg:8,res:5});
   }
-  // A small service counter and order indicator live on the right flank, not the street.
-  const wallX=g.right+.018, serviceY=1.43, serviceZ=g.cz+.35;
-  box(M.trim,wallX+.03,serviceY,serviceZ,.12,.54,.60);
-  box(M.dark,wallX+.10,serviceY+.12,serviceZ,.035,.24,.42);
-  box(M.accent,wallX+.125,serviceY+.12,serviceZ-.03,.022,.16,.23);
-  cylinder(M.brass,wallX+.13,serviceY-.10,serviceZ+.22,.055,.045,{axis:'x',seg:8,res:5});
-  box(M.lamp,wallX+.14,serviceY-.10,serviceZ+.22,.045,.045,.045);
-  // High-contrast red/cream menu strip and a call button at child height.
-  box(M.accent,wallX+.035,2.02,serviceZ,.06,.28,.65);
-  for(let i=0;i<3;i++) box(M.trim,wallX+.07,1.95+i*.075,serviceZ,.025,.025,.42);
+  // Full, framed side pickup slider and counter make the drive-through landmark clear.
+  const wallX=g.right+.018, serviceY=1.49, serviceZ=g.cz+.22*g.bd;
+  const serviceH=B?.61:.53, serviceW=.88;
+  box(M.trim,wallX+.035,serviceY,serviceZ,.08,serviceH+.16,serviceW+.16);
+  decal(M.glass,wallX+.021,serviceY+.045,serviceZ,serviceW,serviceH,'+x');
+  box(M.dark,wallX+.075,serviceY+.045,serviceZ,.025,serviceH-.09,serviceW-.10);
+  for(const s of [-1,1]) box(M.trim,wallX+.09,serviceY+.045,serviceZ+s*(serviceW/2-.04),.035,serviceH-.09,.055);
+  box(M.trim,wallX+.09,serviceY-.08,serviceZ,.035,.035,serviceW-.12);
+  box(M.trim,wallX+.12,1.15,serviceZ,.22,.085,1.02);
+  box(M.dark,wallX+.12,1.10,serviceZ,.24,.025,1.04);
+  cylinder(M.brass,wallX+.20,serviceY-.10,serviceZ+.30,.055,.045,{axis:'x',seg:8,res:5});
+  box(M.lamp,wallX+.205,serviceY-.10,serviceZ+.30,.035,.045,.045);
+  // A legible Korean order/menu plaque sits above the side opening.
+  box(M.accent,wallX+.045,2.13,serviceZ-.05,.075,.37,.78);
+  atlas(M.labels,wallX+.09,2.13,serviceZ-.05,.62,.25,'+x',[3,64,250,58]);
+  for(let i=0;i<3;i++) box(M.trim,wallX+.09,1.91+i*.075,serviceZ,.025,.025,.42);
   if(B) {
     // A second wall-mounted menu plaque marks the expanded restaurant variant.
     box(M.trim,wallX+.045,3.12,serviceZ+.14,.08,.52,.74);
@@ -261,10 +267,10 @@ function driveStreet(g,row,B) {
 function services(g,row,B,kind) {
   const acx=g.left-.12, acz=g.cz+.28, acy=B?3.05:1.85;
   for(const s of [-1,1]) box(M.dark,acx+.045,acy-.23,acz+s*.23,.25,.04,.045);
-  roundedBox(M.trim,acx,acy,acz,.22,.44,.65,.018,{seg:1,res:5});
-  cylinder(M.dark,acx-.115,acy,acz-.08,.15,.014,{axis:'x',seg:10,res:5});
-  cylinder(M.steel,acx-.124,acy,acz-.08,.058,.016,{axis:'x',seg:8,res:5});
-  for(let i=0;i<5;i++) box(M.steel,acx-.124,acy-.14+i*.07,acz+.21,.014,.022,.14);
+  roundedBox(M.steel,acx,acy,acz,.22,.44,.65,.018,{seg:1,res:5});
+  cylinder(M.dark,acx-.10,acy,acz-.08,.15,.014,{axis:'x',seg:10,res:5});
+  cylinder(M.steel,acx-.10,acy,acz-.08,.058,.016,{axis:'x',seg:8,res:5});
+  for(let i=0;i<5;i++) box(M.trim,acx-.10,acy-.14+i*.07,acz+.21,.014,.022,.14);
   box(M.trim,acx+.015,acy-.38,acz+.26,.055,.40,.03);
   // Full-height rear downpipes and wall clips, tucked within the footprint.
   for(const sx of [-1,1]) {
@@ -302,7 +308,7 @@ function addWallAndDetails(g,row,B,kind) {
     for(const x of [g.cx-.31*g.bw,g.cx,g.cx+.30*g.bw]) frontWindow(g,x,3.30,uw,.72,false,kind);
   }
   sideWindow(g,g.cz-.27*g.bd,.72,.92);
-  sideWindow(g,g.cz+.22*g.bd,.72,.92);
+  if(kind!=='drive') sideWindow(g,g.cz+.22*g.bd,.72,.92);
 }
 
 export async function make(row,kind='kitchen') {
