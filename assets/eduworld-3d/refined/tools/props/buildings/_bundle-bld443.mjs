@@ -5,14 +5,27 @@ import { bundleTextures } from './_bundle-bld443-art.mjs';
 const soft = { seg: 1, res: 8 };
 const rgba = (c, k = 1) => [...c.map(v => v / 255 * k), 1];
 
-function face(material, vertices) {
+function face(material, vertices, { cols = 0, rows = 0 } = {}) {
   const a = vertices[1].map((v, k) => v - vertices[0][k]);
   const b = vertices[2].map((v, k) => v - vertices[0][k]);
   const normal = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const length = Math.hypot(...normal), indices = [];
-  for (let i = 1; i < vertices.length - 1; i++) indices.push(0, i, i + 1);
-  const part = { material, positions: vertices.flat(), normals: vertices.flatMap(() => normal.map(v => v / length)),
-    uvs: vertices.flatMap(v => [v[0] + v[2], v[1]]), indices,
+  const length = Math.hypot(...normal), indices = [], points = [];
+  if (vertices.length === 4 && cols && rows) {
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
+      const u = i / cols, v = j / rows;
+      points.push([0, 1, 2].map(k => (1 - v) * ((1 - u) * vertices[0][k] + u * vertices[1][k])
+        + v * ((1 - u) * vertices[3][k] + u * vertices[2][k])));
+    }
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const k = j * (cols + 1) + i;
+      indices.push(k, k + 1, k + cols + 2, k, k + cols + 2, k + cols + 1);
+    }
+  } else {
+    points.push(...vertices);
+    for (let i = 1; i < vertices.length - 1; i++) indices.push(0, i, i + 1);
+  }
+  const part = { material, positions: points.flat(), normals: points.flatMap(() => normal.map(v => v / length)),
+    uvs: points.flatMap(v => [v[0] + v[2], v[1]]), indices,
     box: { min: [0, 1, 2].map(k => Math.min(...vertices.map(v => v[k]))),
       max: [0, 1, 2].map(k => Math.max(...vertices.map(v => v[k]))) } };
   allParts().push(part);
@@ -49,8 +62,9 @@ function gable(M, f, thatch = false) {
   const xl = f.x - f.roofW / 2, xr = f.x + f.roofW / 2;
   const back = f.z - f.roofD / 2, front = f.z + f.roofD / 2;
   const e = f.eave, r = f.ridge;
-  face(M.roof, [[xl, e, front], [xr, e, front], [xr, r, f.z], [xl, r, f.z]]);
-  face(M.roof, [[xr, e, back], [xl, e, back], [xl, r, f.z], [xr, r, f.z]]);
+  const shadeGrid = { cols: 6, rows: 3 };
+  face(M.roof, [[xl, e, front], [xr, e, front], [xr, r, f.z], [xl, r, f.z]], shadeGrid);
+  face(M.roof, [[xr, e, back], [xl, e, back], [xl, r, f.z], [xr, r, f.z]], shadeGrid);
   // These solid coloured gable ends belong to the roof, as in the originals.
   face(M.roof, [[xl, e - .1, back], [xl, e - .1, front], [xl, e, front], [xl, r, f.z], [xl, e, back]]);
   face(M.roof, [[xr, e - .1, front], [xr, e - .1, back], [xr, e, back], [xr, r, f.z], [xr, e, front]]);
@@ -70,8 +84,9 @@ function hip(M, f) {
   const xl = f.x - f.roofW / 2, xr = f.x + f.roofW / 2;
   const b = f.z - f.roofD / 2, z = f.z + f.roofD / 2, e = f.eave;
   const a = [f.x - f.roofW / 4, f.ridge, f.z], c = [f.x + f.roofW / 4, f.ridge, f.z];
-  face(M.roof, [[xl, e, z], [xr, e, z], c, a]);
-  face(M.roof, [[xr, e, b], [xl, e, b], a, c]);
+  const shadeGrid = { cols: 6, rows: 3 };
+  face(M.roof, [[xl, e, z], [xr, e, z], c, a], shadeGrid);
+  face(M.roof, [[xr, e, b], [xl, e, b], a, c], shadeGrid);
   face(M.roof, [[xl, e, b], [xl, e, z], a]);
   face(M.roof, [[xr, e, z], [xr, e, b], c]);
   for (const zz of [b, z]) box(M.roof, f.x, e, zz, f.roofW, .12, .1);
@@ -80,7 +95,7 @@ function hip(M, f) {
 
 function walls(M, f, twoStoreys) {
   box(M.stone, f.x, .1, f.z, f.w + .15, .16, f.d + .15);
-  box(M.wall, f.x, (.18 + f.eave) / 2, f.z, f.w, f.eave - .18, f.d);
+  box(M.wall, f.x, (.18 + f.eave) / 2, f.z, f.w, f.eave - .18, f.d, { res: 1 });
   // Original fine rear timber battens, 25 mm wide and 30 mm deep.
   for (let x = f.left; x <= f.right + .001; x += .21) {
     box(M.binder, x, (.18 + f.eave) / 2, f.back - .015, .025, f.eave - .18, .03);
@@ -100,23 +115,38 @@ function foliage(M, x, y, z, sx = .12, sy = .14, sz = .1, light = false) {
   }
 }
 
+function lattice(mat, x, y, z, w, h, vertical) {
+  const l = x - w / 2, r = x + w / 2, b = y - h / 2, t = y + h / 2;
+  const back = z - .01, front = z + .01;
+  // The concealed back and the ends inside the surround need no extra faces.
+  face(mat, [[l, b, front], [r, b, front], [r, t, front], [l, t, front]]);
+  if (vertical) {
+    face(mat, [[l, b, back], [l, b, front], [l, t, front], [l, t, back]]);
+    face(mat, [[r, b, front], [r, b, back], [r, t, back], [r, t, front]]);
+  } else {
+    face(mat, [[l, t, front], [r, t, front], [r, t, back], [l, t, back]]);
+    face(mat, [[l, b, back], [r, b, back], [r, b, front], [l, b, front]]);
+  }
+}
+
 function window(M, x, y, z, w, h, angle, contents = false) {
   local(x, y, z, angle, () => {
-    box(M.glass, 0, 0, .085, w - .13, h - .13, .02);
+    decal(M.glass, 0, 0, .065, w - .13, h - .13, '+z');
     for (const s of [-1, 1]) {
       box(M.trim, s * (w / 2 - .0325), 0, .035, .065, h, .085);
       box(M.trim, 0, s * (h / 2 - .0325), .035, w - .13, .065, .085);
-      box(M.curtain, s * (w / 2 - .12), 0, .098, .052, h - .16, .004);
+      decal(M.curtain, s * (w / 2 - .12), 0, .067, .052, h - .16, '+z');
     }
     if (contents) {
       // Shallow room silhouettes sit behind the separate timber lattice.
-      box(M.wood, 0, -h / 2 + .22, .1, w - .19, .028, .006);
-      box(M.pot, .12, -h / 2 + .28, .103, .09, .09, .006);
-      foliage(M, .12, -h / 2 + .41, .104, .07, .1, .005);
-      for (let i = 0; i < 2; i++) box(i ? M.accent : M.clay, -.16 + i * .075, -h / 2 + .31, .103, .055, .15, .006);
+      decal(M.wood, 0, -h / 2 + .22, .068, w - .19, .028, '+z');
+      decal(M.pot, .12, -h / 2 + .28, .069, .09, .09, '+z');
+      face(M.leaf, [[.12, -h / 2 + .31, .069], [.19, -h / 2 + .41, .069],
+        [.12, -h / 2 + .51, .069], [.05, -h / 2 + .41, .069]]);
+      for (let i = 0; i < 2; i++) decal(i ? M.accent : M.clay, -.16 + i * .075, -h / 2 + .31, .069, .055, .15, '+z');
     }
-    for (const t of [-.25, 0, .25]) box(M.binder, t * (w - .13), 0, .11, .025, h - .13, .02);
-    for (const t of [-.25, 0, .25]) box(M.binder, 0, t * (h - .13), .11, w - .13, .022, .02);
+    for (const t of [-.25, 0, .25]) lattice(M.binder, t * (w - .13), 0, .08, .025, h - .13, true);
+    for (const t of [-.25, 0, .25]) lattice(M.binder, 0, t * (h - .13), .082, w - .13, .022, false);
     box(M.trim, 0, -h / 2 - .005, .09, w + .09, .07, .19);
   });
 }
@@ -140,7 +170,7 @@ function door(M, x, z, width = .72, angle = 0, floor = .18) {
     box(M.door, 0, floor + .7, -.038, width, 1.4, .06);
     for (const s of [-1, 1]) box(M.trim, s * (width / 2 + .04), floor + .76, -.04, .08, 1.52, .08);
     box(M.trim, 0, floor + 1.48, -.04, width, .08, .08);
-    for (const s of [-1, 0, 1]) box(M.binder, s * width * .3, floor + .7, -.001, .018, 1.2, .012);
+    for (const s of [-1, 0, 1]) box(M.binder, s * width * .3, floor + .7, -.004, .018, 1.2, .012);
     box(M.brass, width * .31, floor + .74, .015, .028, .17, .028);
     for (const y of [floor + .67, floor + .81]) box(M.brass, width * .31, y, .006, .028, .025, .03);
     box(M.trim, 0, floor - .018, -.035, width + .08, .035, .07);
@@ -158,6 +188,13 @@ function awning(M, x, back, front, w, rearY, frontY) {
   }
 }
 
+function canopyBrace(M, x, back, front, rearY, frontY) {
+  const dy = frontY - rearY, dz = front - back;
+  const p = box(M.timber, 0, 0, 0, .035, .035, Math.hypot(dy, dz));
+  transform(p, { rotX: -Math.atan2(dy, dz) * 180 / Math.PI,
+    move: [x, (rearY + frontY) / 2, (back + front) / 2] });
+}
+
 function porch(M, f, row, kind) {
   const edge = row.d / 2, x = row.entrance.x;
   const deckW = kind === 1 ? 3.2 : kind === 2 ? 4.5 : .98;
@@ -173,7 +210,7 @@ function porch(M, f, row, kind) {
   const doorZ = edge - .04;
   for (const s of [-1, 1]) box(M.door, x + s * .4, .94, (f.front + doorZ - .08) / 2,
     .08, 1.52, doorZ - .08 - f.front);
-  box(M.door, x, 1.66, (f.front + doorZ) / 2, .88, .08, doorZ - f.front);
+  box(M.door, x, 1.66, (f.front + doorZ - .085) / 2, .88, .08, doorZ - .085 - f.front);
   door(M, x, doorZ);
   box(M.stone, x, .035, edge - .16, .94, .07, .32);
   box(M.trim, x, .11, edge - .18, .84, .08, .28);
@@ -181,11 +218,19 @@ function porch(M, f, row, kind) {
   if (kind < 3) {
     const postX = kind === 1 ? 1.5 : 2.15, postZ = kind === 1 ? 1.98 : 1.72;
     for (const s of [-1, 1]) box(M.timber, s * postX, 1.03, postZ, .09, 1.7, .09);
-    awning(M, 0, f.front + .015, edge - .045, deckW, kind === 1 ? 1.98 : 2.1, 1.9);
+    box(M.timber, 0, 1.86, postZ, 2 * postX + .09, .04, .055);
+    awning(M, 0, f.front - .012, edge - .045, deckW, kind === 1 ? 1.98 : 2.1, 1.88);
+    for (const s of [-1, 1]) canopyBrace(M, s * postX, postZ - .15, postZ, 1.88, 1.67);
   } else {
-    awning(M, x, f.front + .015, edge - .045, 1.04, 1.95, 1.87);
+    awning(M, x, f.front - .012, edge - .045, 1.04, 1.95, 1.87);
+    for (const s of [-1, 1]) canopyBrace(M, x + s * .49, f.front - .005, edge - .12, 1.57, 1.861);
     // The original wing retains its own second door and stone stair.
+    const wingFront = 1.6775, wingDoor = 1.88;
+    for (const s of [-1, 1]) box(M.door, 1.675 + s * .31, .94, (wingFront + wingDoor - .08) / 2,
+      .08, 1.52, wingDoor - .08 - wingFront);
+    box(M.door, 1.675, 1.66, (wingFront + wingDoor - .085) / 2, .7, .08, wingDoor - .085 - wingFront);
     door(M, 1.675, 1.88, .54);
+    box(M.stone, 1.675, .15, 1.8125, .7, .06, .27);
     box(M.stone, 1.675, .04, 1.8575, .9, .08, .28);
     box(M.stone, 1.675, .1, 1.9775, .9, .08, .28);
   }
@@ -317,5 +362,5 @@ export default async function make(row) {
   porch(M, main, row, kind);
   details(M, main, row, kind);
   checkBounds(row);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

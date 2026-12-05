@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-corridor-002-v1": {
+  "file": "ew3d-bld-res-urban-corridor-002-v1.glb",
+  "refines": "4ea04c5fc11f8e5ed2711a5468cb86261900c99e8f5978bdc81129854bcd9bbd",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/15-corridor/ew3d-bld-res-urban-corridor-002-v1.glb"
+ }
+}
