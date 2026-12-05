@@ -321,9 +321,9 @@ function utilities(M, f, row, B) {
 function addMaterials(B) {
   const materials = [], M = {};
   const add = (key, name, color, extra = {}) => { M[key] = materials.push({ name, color, ...extra }) - 1; };
-  add('wall', 'warm ivory render', rgba(B ? [238, 222, 190] : P.ivory));
-  add('upper', 'upper wall finish', rgba(B ? [240, 226, 199] : P.cream));
-  add('gable', 'gable end cream', rgba(B ? [244, 231, 207] : P.ivory));
+  add('wall', 'warm ivory render', rgba(B ? [230, 213, 177] : [238, 228, 200]));
+  add('upper', 'upper wall finish', rgba(B ? [233, 218, 187] : [240, 230, 207]));
+  add('gable', 'gable end cream', rgba(B ? [238, 226, 200] : P.ivory));
   add('gableTrim', 'gable reveal', rgba(P.sand));
   add('trim', 'ivory timber frames', rgba(P.ivory));
   add('sill', 'stone window sills', rgba(P.sand));
@@ -342,6 +342,7 @@ function addMaterials(B) {
   add('doorInset', 'door panel relief', B ? [.12, .24, .3, 1] : [.09, .28, .25, 1]);
   add('doorGlass', 'door glass', B ? [.36, .65, .72, .75] : [.33, .68, .60, .76], { alpha: 'blend' });
   add('glass', 'clean display glass', B ? [.34, .64, .72, .82] : [.31, .68, .59, .82], { alpha: 'blend' });
+  add('curtain', 'soft inner curtains', rgba(B ? P.sky : P.lilac, .78));
   add('lens', 'eyeglass lenses', [.52, .78, .77, 1]);
   add('frameDark', 'eyeglass frames', [.12, .16, .19, 1]);
   add('cream', 'sign cream', rgba(P.cream));

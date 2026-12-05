@@ -21,6 +21,17 @@ function label(mat, rect, x, y, z, w, h, facing = '+z', tw = 256, th = 256) {
   return p;
 }
 
+function face(material, vertices) {
+  const a = vertices[1].map((v, k) => v - vertices[0][k]), b = vertices[2].map((v, k) => v - vertices[0][k]);
+  const normal = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const length = Math.hypot(...normal), indices = [];
+  for (let i = 1; i < vertices.length - 1; i++) indices.push(0, i, i + 1);
+  allParts().push({ material, positions: vertices.flat(), normals: vertices.flatMap(() => normal.map(v => v / length)),
+    uvs: vertices.flatMap(p => [p[0], p[2] + p[1]]), indices,
+    box: { min: [0, 1, 2].map(k => Math.min(...vertices.map(p => p[k]))),
+      max: [0, 1, 2].map(k => Math.max(...vertices.map(p => p[k]))) } });
+}
+
 // Derive the plan from the actual original, so every source size and offset survives.
 function form(row, source) {
   const B = row.short.includes('-b-');
@@ -29,10 +40,31 @@ function form(row, source) {
   const canopy = source.find(p => near(p.color[0], .283147) && near(dimensions(p)[1], .13));
   const standing = source.find(p => near(p.box.min[1], 2.32) && near(p.box.max[1], 3.07));
   const glass = source.filter(p => near(p.color[0], .346704) && p.positions.length === 108);
-  return { B, main, pavilion, canopy, standing, glass, cx: center(main)[0], cz: center(main)[2],
+  const f = { B, main, pavilion, canopy, standing, glass, cx: center(main)[0], cz: center(main)[2],
     bw: dimensions(main)[0], bd: dimensions(main)[2], top: main.box.max[1],
     left: main.box.min[0], right: main.box.max[0], front: main.box.max[2], back: main.box.min[2],
     px: center(pavilion)[0], pf: pavilion.box.max[2], pl: pavilion.box.min[0], pr: pavilion.box.max[0] };
+  if (B) {
+    const unit = source.find(p => near(p.box.min[1], 4) && near(p.box.max[1], 4.5) && near(dimensions(p)[0], .9));
+    const roof = source.find(p => near(p.color[0], .12214) && dimensions(p)[0] > row.w * .9 && p.box.max[1] > 5);
+    const profile = new Map();
+    for (let i = 0; i < roof.positions.length; i += 3) {
+      const [x, y] = roof.positions.slice(i, i + 3);
+      profile.set(x, Math.max(profile.get(x) ?? -Infinity, y));
+    }
+    const points = [...profile].sort((a, b) => a[0] - b[0]);
+    f.roofHeight = x => {
+      for (let i = 1; i < points.length; i++) if (x <= points[i][0]) {
+        const [ax, ay] = points[i - 1], [bx, by] = points[i];
+        return ay + (by - ay) * (x - ax) / (bx - ax);
+      }
+      return points.at(-1)[1];
+    };
+    const [x, , z] = center(unit), [w, h, d] = dimensions(unit);
+    const bottom = Math.max(f.roofHeight(x - w / 2), f.roofHeight(x + w / 2)) + .025;
+    f.vent = { x, z, w, h, d, bottom, lift: 0 }; // stays buried as in the original, so the mast stays visible
+  }
+  return f;
 }
 
 function materialsFor(kind, B) {
@@ -74,6 +106,11 @@ function preserveSource(row, source, f, M, add) {
       material = extra.get(key);
     }
     // The slightly darker cells are separate roof faces, essential to the closed gable.
+    // B's original squat vent is buried in its barrel roof; lift that same unit onto a saddle.
+    if (f.vent && p.box.min[1] >= 3.9999 && p.box.max[1] <= 4.5001 &&
+      Math.abs(c[0] - f.vent.x) < .5 && Math.abs(c[2] - f.vent.z) < .4) {
+      transform(p, { move: [0, f.vent.lift, 0] });
+    }
     // A flat wall has no procedural noise; original glass remains a solid jade pane.
     p.material = material;
     for (let i = 0; i < p.positions.length; i++) {
@@ -157,6 +194,12 @@ function windows(M, f, kind) {
           box(i % 2 ? M.door : M.paper, (i - 1) * s[2] * .21, -.11, 0, s[2] * .14, .17, .01);
         }
       });
+      // Small pitched eyebrows attach to the wall and stay within the original sills.
+      local(f.right, pane.box.max[1] + .18, c[2], 90, () => {
+        const awning = box(M.canopy, 0, 0, .078, s[2] + .20, .048, .17);
+        transform(awning, { rotX: 12 });
+        for (const side of [-1, 1]) box(M.brass, side * s[2] * .37, -.06, .029, .026, .13, .058);
+      });
     }
   }
 }
@@ -185,8 +228,8 @@ function streetLife(M, row, f) {
   }
   for (let i = 0; i < 3; i++) box(M.wood, bx, .435, bz - .11 + i * .10, width, .05, .083);
   for (const y of [.59, .72]) box(M.wood, bx, y, bz - .13, width, .085, .035);
-  plant(M, f.pl - (f.B ? .30 : .37), row.entrance.z - .19, f.B ? .9 : .82);
-  plant(M, f.pr + .35, row.entrance.z - .19, .72);
+  plant(M, f.pl - (f.B ? .30 : .37), row.entrance.z - .19, f.B ? 1.03 : 1);
+  plant(M, f.pr + .35, row.entrance.z - .19, .87);
   for (let i = 0; i < 2; i++) {
     const x = f.right - .40 - i * .35, z = f.back - .065;
     roundedBox(i ? M.leafLight : M.door, x, .23, z, .28, .46, .12, .018, soft);
@@ -239,6 +282,16 @@ function utilities(M, row, f) {
     box(M.steel, vx, surface + .075, vz, .64, .21, .44);
     box(M.slate, vx, surface + .195, vz, .72, .04, .50);
     for (let i = 0; i < 4; i++) box(M.dark, vx - .21 + i * .14, surface + .08, vz + .227, .055, .12, .014);
+  } else if (f.vent.lift) {
+    const v = f.vent, left = v.x - v.w / 2, right = v.x + v.w / 2;
+    const front = v.z + v.d / 2, back = v.z - v.d / 2;
+    const ly = f.roofHeight(left) - .008, ry = f.roofHeight(right) - .008;
+    // A wedge follows the curved roof, so neither edge of the low box floats.
+    face(M.slate, [[left, ly, front], [right, ry, front], [right, v.bottom, front], [left, v.bottom, front]]);
+    face(M.slate, [[right, ry, back], [left, ly, back], [left, v.bottom, back], [right, v.bottom, back]]);
+    face(M.slate, [[left, ly, back], [left, ly, front], [left, v.bottom, front], [left, v.bottom, back]]);
+    face(M.slate, [[right, ry, front], [right, ry, back], [right, v.bottom, back], [right, v.bottom, front]]);
+    box(M.slate, v.x, v.bottom + v.h + .018, v.z, v.w + .06, .036, v.d + .045);
   }
 }
 
