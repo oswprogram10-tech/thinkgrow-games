@@ -59,13 +59,13 @@ function atlas(material, x, y, z, w, h, rect, facing = '+z', textureSize = [256,
   return p;
 }
 
-function gableRoof(M, cx, cz, width, depth, eave, ridge) {
+function gableRoof(M, cx, cz, width, depth, eave, ridge, endMat = M.wall) {
   const x0 = cx - width / 2, x1 = cx + width / 2, z0 = cz - depth / 2, z1 = cz + depth / 2;
   // The two slate slopes and triangular gable ends retain the original low gabled silhouette.
   face(M.roof, [[x0, eave, z1], [x1, eave, z1], [x1, ridge, cz], [x0, ridge, cz]]);
   face(M.roof, [[x1, eave, z0], [x0, eave, z0], [x0, ridge, cz], [x1, ridge, cz]]);
-  face(M.wall, [[x0, eave, z1], [x1, eave, z1], [cx, ridge, cz]]);
-  face(M.wall, [[x1, eave, z0], [x0, eave, z0], [cx, ridge, cz]]);
+  face(endMat, [[x0, eave, z0], [x0, eave, z1], [x0, ridge, cz]]);
+  face(endMat, [[x1, eave, z1], [x1, eave, z0], [x1, ridge, cz]]);
   box(M.roofEdge, cx, eave, z1, width, .1, .085);
   box(M.roofEdge, cx, eave, z0, width, .1, .085);
   cylinder(M.roofEdge, cx, ridge, cz, .045, width, { axis: 'x', seg: 8, res: 8 });
@@ -185,11 +185,6 @@ function wallDetails(M, f, B) {
   cylinder(M.dark, acx - .17, acy, acz - .11, .145, .025, { axis: 'x', seg: 10, res: 5 });
   cylinder(M.metal, acx - .19, acy, acz - .11, .052, .028, { axis: 'x', seg: 8, res: 5 });
   for (let i = 0; i < 5; i++) box(M.metal, acx - .183, acy - .15 + i * .075, acz + .22, .018, .026, .16);
-  // Small vent stacks stay squat and close to the existing roof profile.
-  const ventZ = f.cz - (B ? .87 : 1.23), ventY = B ? 4.11 : 4.43;
-  box(M.roofEdge, f.cx + .85, ventY - .1, ventZ, .48, .18, .38);
-  cylinder(M.metal, f.cx + .85, ventY + .055, ventZ, .095, .14, { seg: 8, res: 5 });
-  cylinder(M.roofEdge, f.cx + .85, ventY + .13, ventZ, .14, .035, { seg: 8, res: 5 });
 }
 
 function treeAndStilts(M, f, row) {
@@ -198,9 +193,12 @@ function treeAndStilts(M, f, row) {
   cylinder(M.treeWood, tx, 3.22, tz, .19, 6.44, { seg: 9, res: 8 });
   beamBetween(M.treeWood, [tx, 5.55, tz], [tx - .62, 6.42, tz + .28], .14, .14);
   beamBetween(M.treeWood, [tx, 5.65, tz], [tx + .63, 6.45, tz - .23], .13, .13);
-  ellipsoid(M.leaf, 0, 6.51, tz, row.w / 2, .64, row.d / 2 - Math.abs(tz), 8);
-  ellipsoid(M.leaf2, -.18, 6.57, tz + .12, row.w * .31, .48, row.d * .19, 8);
-  ellipsoid(M.leaf, .35, 6.50, tz - .18, row.w * .30, .44, row.d * .17, 8);
+  // Overlapping, rounder leaf clusters replace the flat umbrella silhouette of the source canopy.
+  ellipsoid(M.leaf, 0, 6.12, tz, 1.42, .82, 1.36, 8);
+  ellipsoid(M.leaf2, -1.35, 6.2, tz - .16, row.w / 2 - 1.35, .62, 1.02, 8);
+  ellipsoid(M.leaf, 1.08, 6.2, tz + .1, .98, .65, 1.08, 8);
+  ellipsoid(M.leaf2, .15, 6.18, tz - .78, 1.35, .62, row.d / 2 - Math.abs(tz) - .78, 8);
+  ellipsoid(M.leaf, .05, 6.51, tz, 1.12, .64, 1.12, 8);
   // Four stout timber stilts and two extra veranda supports land exactly at ground level.
   const postXs = [f.cx - f.bodyW / 2 + .12, f.cx + f.bodyW / 2 - .12];
   const postZs = [f.back + .18, f.front - .18, f.front + .98];
@@ -212,26 +210,22 @@ function treeAndStilts(M, f, row) {
 
 function suspensionFrame(M, row, f) {
   const postX = row.w / 2 - .07, postW = .14, postY = 2.55, postH = 5.1;
-  const zBack = -row.d / 2 + .07, zFront = f.front + .42;
-  for (const x of [-postX, postX]) for (const z of [zBack, zFront]) {
-    box(M.frame, x, postY, z, postW, postH, postW);
-    box(M.joint, x, 5.16, z, .14, .12, .14);
+  const zBack = -row.d / 2 + .07;
+  for (const x of [-postX, postX]) {
+    box(M.frame, x, postY, zBack, postW, postH, postW);
+    box(M.joint, x, 5.16, zBack, .14, .12, .14);
     // A narrow foot cuff and paired bolts make each load-bearing leg read as constructed timber.
-    box(M.frame, x, .24, z, .14, .12, .14);
-    cylinder(M.metal, x + Math.sign(x) * .0575, .34, z, .035, .025, { axis: 'x', seg: 8, res: 4 });
+    box(M.frame, x, .24, zBack, .14, .12, .14);
+    cylinder(M.metal, x + Math.sign(x) * .0575, .34, zBack, .035, .025, { axis: 'x', seg: 8, res: 4 });
   }
-  for (const z of [zBack, zFront]) {
-    box(M.frame, 0, 5.21, z, postX * 2 + postW, .14, .14);
-    box(M.frame, 0, .18, z, postX * 2 + postW, .16, .14);
-  }
-  for (const x of [-postX, postX]) box(M.frame, x, 5.15, (zBack + zFront) / 2, .14, .14, zFront - zBack);
+  box(M.frame, 0, 5.21, zBack, postX * 2 + postW, .14, .14);
   // Tension members descend to the house corners, preserving the suspended-house landmark.
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const outerX = sx * (postX - .05), outerZ = sz < 0 ? zBack + .12 : zFront - .08;
-    const houseX = sx * (f.bodyW / 2 - .07), houseZ = sz < 0 ? f.back + .1 : f.front - .08;
-    beamBetween(M.cable, [outerX, 4.92, outerZ], [houseX, 2.62, houseZ], .045, .045);
+  for (const sx of [-1, 1]) {
+    const outerX = sx * (postX - .05), houseX = sx * (f.bodyW / 2 - .07);
+    const top = [outerX, 4.92, zBack + .12], anchor = [houseX, 2.62, f.front - .08];
+    beamBetween(M.cable, top, anchor, .045, .045);
     for (const t of [.28, .68]) {
-      const x = outerX + (houseX - outerX) * t, y = 4.92 + (2.62 - 4.92) * t, z = outerZ + (houseZ - outerZ) * t;
+      const x = top[0] + (anchor[0] - top[0]) * t, y = top[1] + (anchor[1] - top[1]) * t, z = top[2] + (anchor[2] - top[2]) * t;
       cylinder(M.metal, x, y, z, .065, .035, { axis: 'x', seg: 8, res: 4 });
     }
   }
@@ -242,7 +236,7 @@ function suspensionFrame(M, row, f) {
 function houseMaterials(B) {
   const materials = [], M = {};
   const add = (name, color) => M[name] = materials.push({ name, color }) - 1;
-  add('wall', B ? rgba([238, 228, 200]) : rgba([175, 126, 51]));
+  add('wall', B ? rgba([226, 212, 180]) : rgba([175, 126, 51]));
   add('trim', rgba(B ? P.ivory : [248, 224, 169]));
   add('roof', [.12214, .17789, .20156, 1]);
   add('roofEdge', [.094, .142, .164, 1]);
@@ -293,14 +287,20 @@ export async function makeElevated(row, B) {
   box(M.stone, f.cx, floor - .13, f.cz, f.deckW, .1, f.bodyD + .16);
   box(M.wall, f.cx, (floor + wallTop) / 2, f.cz, f.bodyW, wallTop - floor, f.bodyD);
   box(M.trim, f.cx, floor + .09, f.cz, f.bodyW + .025, .12, f.bodyD + .025);
-  if (B) gableRoof(M, 0, -1.485, 3.6, 2.27, 4.08, 4.65);
+  // The suspended house's roof covers the whole room and closes its gable ends in slate.
+  if (B) gableRoof(M, 0, -1.49, 3.6, 3.40, wallTop, 4.65, M.roof);
   else gableRoof(M, f.cx, f.cz, 3.8, 3.35, 4.2, 5.05);
 
   // Front, side and rear windows stay as clean jade panes with separate frames and room silhouettes.
   wallDetails(M, f, B);
   signAndEntry(M, row, f, B);
   stairAndPorch(M, row, B, f);
-  if (B) suspensionFrame(M, row, f);
+  if (B) {
+    suspensionFrame(M, row, f);
+    // The original also stands the room on four timber stilts under its corners.
+    for (const x of [-1.50, 1.50]) for (const z of [f.back + .18, f.front - .18])
+      box(M.wood, x, (floor - .18) / 2, z, .18, floor - .18, .18);
+  }
   else treeAndStilts(M, f, row);
 
   // A slim slate canopy over the upper entry, with a warm underside and supported edge.

@@ -81,7 +81,7 @@ function roofGable(M, w, d, eave, peak, cz = 0, ridgeMat = M.roof, gableMat = M.
   doubleFace(ridgeMat,[[x1,eave,z0],[x0,eave,z0],[x0,peak,cz],[x1,peak,cz]]);
   face(gableMat,[[x0,eave,z1-.01],[x1,eave,z1-.01],[0,peak-.01,z1-.01]]);
   face(gableMat,[[x1,eave,z0+.01],[x0,eave,z0+.01],[0,peak-.01,z0+.01]]);
-  box(M.edge,0,eave-.045,z1-.015,w,.09,.045); box(M.edge,0,eave-.045,z0+.015,w,.09,.045);
+  box(M.edge,0,eave-.045,z1-.0225,w,.09,.045); box(M.edge,0,eave-.045,z0+.0225,w,.09,.045);
 }
 
 function roofHip(M, w, d, eave, peak, cz, ridgeHalf = null) {
@@ -91,7 +91,7 @@ function roofHip(M, w, d, eave, peak, cz, ridgeHalf = null) {
   doubleFace(M.roof,[[x1,eave,z0],[x0,eave,z0],a,b]);
   doubleFace(M.roof,[[x0,eave,z0],[x0,eave,z1],a]);
   doubleFace(M.roof,[[x1,eave,z1],[x1,eave,z0],b]);
-  box(M.edge,0,eave-.04,z1-.016,w,.08,.045); box(M.edge,0,eave-.04,z0+.016,w,.08,.045);
+  box(M.edge,0,eave-.04,z1-.0225,w,.08,.045); box(M.edge,0,eave-.04,z0+.0225,w,.08,.045);
 }
 
 function roofProfile(M, row) {
@@ -104,9 +104,9 @@ function roofProfile(M, row) {
   face(M.wall, p.map(([x,y])=>[x,y,z1-.015]));
   face(M.wall, [...p].reverse().map(([x,y])=>[x,y,z0+.015]));
   // Crisp timber edging follows the original bent roof profile.
-  for (const z of [z0+.015,z1-.015]) for (let i=0;i<p.length-1;i++) {
+  for (const z of [z0+.03,z1-.03]) for (let i=0;i<p.length-1;i++) {
     const [xa,ya]=p[i],[xb,yb]=p[i+1],dx=xb-xa,dy=yb-ya,len=Math.hypot(dx,dy),midX=(xa+xb)/2,midY=(ya+yb)/2;
-    const r=box(M.wood,midX,midY,z,len,.055,.045); transform(r,{rotZ:-Math.atan2(dy,dx)*180/Math.PI,about:[midX,midY,z]});
+    const r=box(M.wood,midX,midY,z,Math.max(.1,len-.10),.055,.035); transform(r,{rotZ:-Math.atan2(dy,dx)*180/Math.PI,about:[midX,midY,z]});
   }
 }
 
@@ -132,7 +132,7 @@ function door(M,x,y0,z,w=.82,h=1.84) {
   for(const s of [-1,1]) box(M.door2,x+s*w*.22,yc,z+.109,w*.30,h*.69,.018);
   box(M.metal,x+w*.31,yc,z+.124,.026,.18,.02);
   box(M.metal,x+w*.31,yc-.27,z+.12,.025,.035,.025);
-  box(M.snow,x,y0+.04,z+.10,w+.20,.08,.22);
+  box(M.snow,x,y0+.04,z+.02,w+.20,.08,.14);
 }
 
 function frontSign(M,kind,x,y,z,w=1.35) {
@@ -152,8 +152,10 @@ function entry(M,row,kind,wallZ,opts={}) {
     box(M.trim,x,y+h+.025,mid,w+.14,.07,depth+.08);
   }
   door(M,x,y,z,w,h);
-  const stepEdge=Math.min(row.d/2-.12,z);
-  for(let i=0;i<3;i++) box(M.stone,x,y*.42+i*.075,stepEdge-.38+i*.14,1.0-i*.12,.09,.20);
+  if(opts.steps!==false) {
+    const stepEdge=Math.min(row.d/2-.16,z);
+    for(let i=0;i<3;i++) box(M.stone,x,y*.42+i*.075,stepEdge-.36+i*.12,1.0-i*.12,.09,.20);
+  }
   const side=x<0?1:-1, sx=Math.max(-row.w/2+.78,Math.min(row.w/2-.78,x+side*.88));
   frontSign(M,kind,sx,opts.signY??2.42,wallZ+.025,Math.min(1.42,row.w*.36));
   const lx=Math.max(-row.w/2+.28,Math.min(row.w/2-.28,x+side*.62));
@@ -175,7 +177,7 @@ function bench(M,x,z,w=.9) {
 
 function utility(M,row,side=1,y=1.65) {
   const x=side*(row.w/2-.035), z=-.28;
-  local(side*row.w/2,y,z,side*90,()=>{
+  local(side*(row.w/2-.182),y,z,side*90,()=>{
     roundedBox(M.trim,0,0,.065,.64,.42,.14,.018,SOFT);
     box(M.dark,0,0,.145,.42,.30,.025);
     cylinder(M.metal,0,0,.163,.115,.018,{axis:'z',seg:10,res:8});
@@ -184,7 +186,7 @@ function utility(M,row,side=1,y=1.65) {
   });
   cylinder(M.pipe,x,(y+.12)/2,row.d/2-.09,.026,y-.12,{seg:8,res:8});
   for(const yy of [.35,y-.2]) box(M.dark,x,yy,row.d/2-.11,.06,.025,.05);
-  for(let i=0;i<2;i++) box(i?M.green:M.door,row.w*.27-i*.34,.22,-row.d/2+.05,.27,.44,.18);
+  for(let i=0;i<2;i++) box(i?M.green:M.door,row.w*.27-i*.34,.22,-row.d/2+.17,.27,.44,.18);
 }
 
 function commonOutside(M,row,kind,frontZ,windowY=1.62) {
@@ -205,14 +207,14 @@ function house005(M,row) {
   box(M.wall,0,(.36+eave)/2,cz,row.w-.34,eave-.36,bodyD-.28);
   roofHip(M,row.w,row.d,eave,row.h,0,row.w*.23);
   // The original raised entry remains a short timber porch above its three stone risers.
-  const porchFront=row.d/2-.05, deckZ=(front+porchFront)/2, deckD=porchFront-front+.12;
+  const porchFront=row.d/2-.05, deckZ=(front+porchFront)/2, deckD=porchFront-front+.10;
   box(M.wood,0,.57,deckZ,row.w*.52,.16,deckD);
   for(const x of [-row.w*.24,row.w*.24]) for(const z of [front+.11,porchFront-.08]) box(M.wood,x,1.60,z,.10,2.06,.10);
-  box(M.wood,0,2.50,(front+porchFront)/2,row.w*.58,.13,deckD+.10);
-  box(M.roof,0,2.63,(front+porchFront)/2,row.w*.64,.15,deckD+.18);
-  for(let i=0;i<3;i++) box(M.stone,0,.12+i*.16,Math.min(row.d/2-.12,row.entrance.z-.20+i*.13),1.14-i*.14,.14,.24);
+  box(M.wood,0,2.50,(front+porchFront)/2,row.w*.58,.13,deckD-.02);
+  box(M.roof,0,2.63,(front+porchFront)/2,row.w*.64,.15,deckD-.02);
+  for(let i=0;i<3;i++) box(M.stone,0,.12+i*.16,row.d/2-.48+i*.14,1.14-i*.14,.14,.24);
   for(const x of [-1,1]) { window(M,x*.82,1.55,front+.16,.72,.84,0,x<0?0:1); }
-  entry(M,row,0,front,{z:Math.min(row.entrance.z-.08,row.d/2-.035),y0:.59,w:.82,h:1.76,signY:2.84});
+  entry(M,row,0,front,{z:row.d/2-.14,y0:.59,w:.82,h:1.76,signY:2.84,steps:false});
   commonOutside(M,row,0,front,1.56);
   // Compact snow-country flue and ridge vent sit below the roof peak.
   box(M.wood,-.82,3.35,cz-.62,.25,.56,.27); box(M.edge,-.82,3.64,cz-.62,.36,.08,.36);
