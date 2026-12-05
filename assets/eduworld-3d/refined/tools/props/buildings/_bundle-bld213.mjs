@@ -57,6 +57,15 @@ function barrelRoof(material, x0, x1, z0, z1, eave, top) {
   }
 }
 
+function barrelGable(material, x0, x1, z, eave, top) {
+  const n = 8, mid = (x0 + x1) / 2, half = (x1 - x0) / 2;
+  const y = (x) => eave + (top - eave) * (1 - ((x - mid) / half) ** 2);
+  for (let i = 0; i < n; i++) {
+    const a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n;
+    face(material, [[a, eave, z], [b, eave, z], [b, y(b), z], [a, y(a), z]]);
+  }
+}
+
 function frontWindow(m, x, y, z, w, h, { side = false, display = false } = {}) {
   const t = 0.065;
   if (!side) {
@@ -168,7 +177,7 @@ async function makeTire(row, big) {
   m.floor = mat('Concrete workshop floor', rgba([172, 157, 126]));
   m.trim = mat('Cream structural trim', rgba(big ? [236, 211, 167] : [243, 231, 198]));
   m.roof = mat('Dark slate roof tiles', [1, 1, 1, 1], 1);
-  m.roofEdge = mat('Slate fascia', rgba([54, 73, 78]));
+  m.roofEdge = mat('Slate fascia', rgba([72, 91, 95]));
   m.canopy = mat(big ? 'Deep teal B canopy' : 'Sage A canopy', rgba(big ? [42, 126, 119] : [79, 132, 84]));
   m.door = mat(big ? 'Navy office doors B' : 'Deep teal doors A', rgba(big ? [31, 56, 94] : [22, 67, 64]));
   m.glass = mat('Clean flat shop glass', [1, 1, 1, 1], 2);
@@ -233,6 +242,7 @@ async function makeTire(row, big) {
     box(m.wall, doorX, 2.72, wingFront - 0.09, 1.0, 0.72, 0.18);
     box(m.inside, 0, 0.19, 0, W - 0.35, 0.035, D - 0.35);
     barrelRoof(m.roof, -W / 2 + 0.02, wingLeft, back, front, eave, H);
+    barrelGable(m.wall, -W / 2 + 0.10, wingLeft - 0.10, back + 0.101, eave, H);
     box(m.roofEdge, wingLeft + (W / 2 - wingLeft) / 2, 3.16, (back + wingFront) / 2, W / 2 - wingLeft, 0.12, wingFront - back);
     box(m.roofEdge, W / 2 - 0.045, 3.12, (back + wingFront) / 2, 0.09, 0.20, wingFront - back);
     for (const x of [-W / 2 + 0.13, -2.55, -0.90, wingLeft - 0.13]) {
@@ -286,7 +296,7 @@ async function showroom(row, big) {
   m.floor = mat('Warm showroom floor', rgba([203, 187, 151]));
   m.trim = mat('Ivory storefront frames', rgba([244, 232, 195]));
   m.roof = mat('Original dark slate roof', [1, 1, 1, 1], 1);
-  m.roofEdge = mat('Slate and cream roof edging', rgba([54, 77, 82]));
+  m.roofEdge = mat('Slate and cream roof edging', big ? rgba([241, 226, 190]) : rgba([72, 91, 95]));
   m.canopy = mat(big ? 'Deep olive B canopy' : 'Sage green A canopy', rgba(big ? [66, 113, 78] : [106, 146, 79]));
   m.door = mat('Saturated showroom entrance door', rgba(big ? [29, 59, 72] : [27, 74, 72]));
   m.glass = mat('Flat clean showroom glazing', [1, 1, 1, 1], 2);
@@ -320,6 +330,10 @@ async function showroom(row, big) {
     box(m.roofEdge, W / 2 - 0.055, H - 0.055, 0, 0.11, 0.11, D - 0.11);
     box(m.steel, 1.72, 3.58, back + 1.08, 0.74, 0.22, 0.48);
     box(m.metal, 1.72, 3.72, back + 1.08, 0.82, 0.04, 0.54);
+  }
+  if (!big) {
+    box(m.steel, 1.58, 3.35, back + 1.02, 0.62, 0.18, 0.42);
+    box(m.metal, 1.58, 3.46, back + 1.02, 0.70, 0.04, 0.48);
   }
   const paneZ = front - 0.10, paneY = big ? 1.42 : 1.30, paneH = big ? 2.25 : 2.10;
   for (const x of [-W * 0.31, W * 0.31]) frontWindow(m, x, paneY, paneZ, W * 0.30, paneH, { display: true });
@@ -355,7 +369,7 @@ async function awaitTextures(kind, big) {
   const wall = kind === 'tire'
     ? (big ? [210, 170, 113] : [218, 197, 153])
     : (big ? [102, 177, 163] : [116, 190, 174]);
-  const roof = [66, 84, 89];
+  const roof = [110, 130, 133];
   const glass = kind === 'tire' ? [159, 201, 205] : [157, 211, 204];
   const signLines = kind === 'tire'
     ? (big ? [{ text: '타이어 전문정비점', size: 30 }, { text: '확장 서비스센터', size: 21, color: '#ffe2a4' }] : [{ text: '타이어 전문정비점', size: 30 }, { text: '안전 정비', size: 21, color: '#ffe2a4' }])

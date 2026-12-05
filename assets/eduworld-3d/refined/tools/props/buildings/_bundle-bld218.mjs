@@ -67,6 +67,12 @@ function hipRoof(g, m) {
   box(m.chimney, cx, 3.075, cz, .25, .75, .30);
   box(m.trim, cx, g.H - .04, cz, .36, .08, .40);
   box(m.metal, cx, 3.40, cz + .155, .17, .055, .012);
+  // A low kitchen exhaust hood follows the back slope without changing the hip or ridge.
+  const vx = .96, vz = g.cz - .65, vy = 3.22;
+  box(m.metal, vx, vy - .065, vz, .36, .035, .29);
+  box(m.steel, vx, vy + .025, vz, .29, .15, .22);
+  box(m.slate, vx, vy + .115, vz, .35, .03, .28);
+  for (let i = 0; i < 4; i++) box(m.metal, vx, vy - .005 + i * .027, vz + .117, .21, .012, .014);
 }
 
 function terrace(g, m) {

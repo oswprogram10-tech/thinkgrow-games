@@ -134,10 +134,10 @@ function canopy(g, m) {
     box(m.canopy, 0, y, 2.055, width, .13, .90);
   }
   // Narrow striped edging adds detail while the original top stays a solid slab.
-  box(m.canopy, g.cx, bottom - .04, front - .018, width, .08, .035);
+  box(m.canopy, g.cx, bottom - .04, front - .025, width, .08, .035);
   const count = 18, stripeWidth = width / count;
   for (let i = 0; i < count; i += 2) decal(m.trim, g.cx - width / 2 + (i + .5) * stripeWidth,
-    bottom - .04, front + .004, stripeWidth, .07, '+z');
+    bottom - .04, front - .002, stripeWidth, .07, '+z');
   const sy = g.B ? 2.705 : 2.545, sz = g.front + .395;
   roundedBox(m.signBase, g.cx, sy, sz, 1.65, .75, .09, .012, SOFT);
   atlas(m.sign, SIGN[g.key], [512, 256], g.cx, sy, sz + .052, 1.60, .70);
@@ -215,9 +215,10 @@ function table(g, m) {
     box(m.leaf, x - .045, .783, z + .025, .025, .009, .032);
   } else {
     // A baguette on the plate and a real espresso cup with a connected handle.
-    transform(roundedBox(m.food, x - .05, .754, z + .025, .16, .045, .065, .018, SOFT),
-      { rotY: 28, about: [x - .05, .754, z + .025] });
-    for (let i = -1; i <= 1; i++) box(m.cream, x - .05 + i * .041, .779, z + .025, .012, .007, .045);
+    local(x - .05, z + .025, 28, () => {
+      roundedBox(m.food, 0, .754, 0, .16, .045, .065, .018, SOFT);
+      for (let i = -1; i <= 1; i++) box(m.cream, i * .041, .778, 0, .012, .007, .032);
+    });
     cylinder(m.cream, x + .16, .797, z - .08, .038, .065, { seg: 8, res: 5 });
     cylinder(m.soil, x + .16, .832, z - .08, .030, .006, { seg: 8, res: 5 });
     box(m.cream, x + .21, .805, z - .08, .04, .014, .014);
@@ -259,6 +260,31 @@ function menuBoard(g, m) {
     transform(leg, { rotX: -16, about: [x + s * .17, .78, z] });
     transform(leg, { move: [0, -leg.box.min[1], 0] });
   }
+}
+
+function windowHerbs(g, m, low, upper, side) {
+  // Attached shutter housings fit immediately above the ground-floor windows.
+  for (const o of low) {
+    box(m.trim, o.x, 1.835, g.front + .055, o.w + .16, .10, .11);
+    box(m.stone, o.x, 1.799, g.front + .115, o.w + .02, .012, .014);
+  }
+  const trough = (x, y, z, width, angle) => local(x, z, angle, () => {
+    box(m.clay, 0, y, .11, width, .15, .22);
+    box(m.soil, 0, y + .078, .11, width - .055, .012, .17);
+    for (const s of [-1, 1]) {
+      box(m.metal, s * width * .34, y - .10, .075, .035, .05, .15);
+      box(m.metal, s * width * .34, y - .045, .008, .035, .16, .025);
+    }
+    for (const dx of [-width * .30, 0, width * .30]) {
+      box(m.leaf, dx, y + .135, .11, .018, .11, .018);
+      transform(box(dx ? m.leaf : m.leafLight, dx, y + .18, .11, .17, .09, .13),
+        { rotZ: dx ? Math.sign(dx) * 18 : -12, about: [dx, y + .18, .11] });
+      if (g.indian) box(m.flower, dx, y + .245, .11, .055, .045, .06);
+    }
+  });
+  if (g.B) {
+    for (const o of [upper[0], upper[2]]) trough(o.x, 3.055, g.front, .69, 0);
+  } else trough(g.right, .51, side[1].x, .58, 90);
 }
 
 function utilities(g, m) {
@@ -334,6 +360,7 @@ export default async function make(row) {
   mat('cream', 'Folded cream table linen', rgba(PALETTE.cream));
   mat('food', indian ? 'Golden curry and fresh naan' : 'Golden baked baguette',
     rgba(mix(PALETTE.brass, PALETTE.clay, indian ? .43 : .15)));
+  mat('flower', 'Small golden flowers among the kitchen herbs', rgba(PALETTE.brass));
   mat('light', 'Warm door lamp diffuser', rgba(PALETTE.butter));
 
   const top = B ? 4.13 : 2.63;
@@ -353,6 +380,7 @@ export default async function make(row) {
   side.forEach(o => window(g, m, o, true));
   canopy(g, m); entrance(g, m, row); rearDoor(g, m);
   table(g, m); menuBoard(g, m); bench(g, m); utilities(g, m);
+  windowHerbs(g, m, low, upper, side);
   plant(g, m, g.right - .16, g.front + .69, 1.10);
   plant(g, m, g.left - .11, g.cz + 1.04, .80);
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
