@@ -195,8 +195,11 @@ function entry(M, f, row, dog) {
   // The interaction marker is .10m beyond the catalog's physical footprint.
   const outer = interactionZ - .1, z = outer - .06, base = .14, height = 1.54, yc = base + height / 2, length = z - f.front;
   for (const s of [-1, 1]) {
-    box(M.wall, x + s * .42, yc, f.front + length / 2, .08, height, length);
+    // Slim open porch returns preserve the view of the original storefront.
+    // The outer leaf aligns with the interaction marker beneath its old canopy.
+    box(M.trim, x + s * .42, yc, f.front + .04, .08, height, .08);
     box(M.trim, x + s * .42, yc, z - .005, .08, height, .09);
+    box(M.door, x + s * .42, .69, f.front + length / 2, .035, .055, length);
   }
   box(M.trim, x, 1.655, f.front + length / 2, .92, .07, length + .08);
   box(M.door, x, yc - .025, z - .025, .76, height - .11, .05);
@@ -257,6 +260,24 @@ function bench(M, x, z, width) {
   }
   for (let i = 0; i < 3; i++) box(M.wood, x, .405, z - .1 + i * .1, width, .05, .08);
   for (const y of [.56, .67]) box(M.wood, x, y, z - .12, width, .075, .035);
+}
+
+function windowBoxes(M, f, dog) {
+  if (!f.B) return;
+  for (const [index, x] of f.wx.entries()) {
+    const w = f.bw * .13, z = f.front + .19, c = index ? M.blush : M.sky;
+    for (const s of [-1, 1]) box(M.steel, x + s * w * .3, 3.04, f.front + .08, .04, .12, .16);
+    box(M.wood, x, 3.085, z, w, .05, .23);
+    box(c, x, 3.15, z + .1, w, .13, .03);
+    for (const s of [-1, 1]) box(c, x + s * (w / 2 - .015), 3.15, z, .03, .13, .2);
+    box(M.soil, x, 3.15, z, w - .06, .025, .16);
+    for (let i = -1; i <= 1; i++) {
+      const px = x + i * w * .28;
+      box(M.leaf, px, 3.225, z, .016, .13, .016);
+      leaf(M.leafLight, px + .025, 3.23, z, .075, .05, .045);
+      cylinder(dog ? M.butter : M.blush, px, 3.305, z, .043, .045, { seg: 6, res: 5 });
+    }
+  }
 }
 
 function utilities(M, f) {
@@ -360,6 +381,6 @@ export default async function make(row) {
   if (B) terrace(M, f); else hipRoof(M, f);
   for (const v of wins) window(M, v, dog);
   canopies(M, f, dog); entry(M, f, row, dog); rearDoor(M, f);
-  utilities(M, f); street(M, f, dog);
-  return { materials, textures: await bundleTextures() };
+  utilities(M, f); street(M, f, dog); windowBoxes(M, f, dog);
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

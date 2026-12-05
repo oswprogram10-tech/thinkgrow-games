@@ -1,4 +1,4 @@
-import { drawing, roofTexture } from '../../style.mjs';
+import { drawing } from '../../style.mjs';
 
 let shared;
 
@@ -32,7 +32,6 @@ export function bundleTextures() {
         <g><rect x="4" y="176" width="244" height="76" rx="7" fill="#e7ddd0" stroke="#6a5e55" stroke-width="4"/><text x="126" y="211" font-size="22" font-weight="bold" fill="#4f4944">직원 출입구  ·  SERVICE</text><text x="126" y="237" font-size="16" fill="#4f4944">비상구 뒤편</text></g>
         <g><rect x="256" y="176" width="252" height="76" rx="7" fill="#dcebe8" stroke="#36736d" stroke-width="4"/><text x="382" y="211" font-size="22" font-weight="bold" fill="#28605b">안전한 여행 되세요</text><text x="382" y="237" font-size="16" fill="#28605b">HAVE A NICE VOYAGE</text></g>
       </g></svg>`, 512, 256),
-    roofTexture([66, 83, 88], { size: 256, rows: 7, seed: 280 }),
   ]);
 }
 

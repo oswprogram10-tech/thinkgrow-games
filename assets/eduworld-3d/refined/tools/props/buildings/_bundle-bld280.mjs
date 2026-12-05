@@ -108,8 +108,8 @@ function entry(M, f, row) {
   const leafH = h - .18, leafZ = edge - .075;
   box(M.door, x, .16 + leafH / 2, leafZ, width - .12, leafH, .09);
   box(M.glass, x, .16 + leafH * .72, leafZ + .052, width - .24, leafH * .38, .025);
-  for (const s of [-1, 1]) box(M.brass, x + s * .23, .98, leafZ + .065, .025, .25, .035);
-  box(M.brass, x + .25, .98, leafZ + .09, .04, .035, .07);
+  for (const s of [-1, 1]) box(M.brass, x + s * .23, .98, leafZ + .025, .025, .25, .035);
+  box(M.brass, x + .25, .98, leafZ + .035, .04, .035, .07);
   box(M.stone, x, .045, edge - .18, 1.35, .09, .34);
   box(M.trim, x, .115, edge - .28, 1.22, .05, .24);
   box(M.dark, x, .148, edge - .27, .78, .012, .15);
@@ -126,8 +126,8 @@ function rearDoor(M, f) {
   box(M.trim, x, 1.82, z - .02, .92, .08, .12);
   for (const dx of [-.22, 0, .22]) box(M.brass, x + dx, .94, z - .11, .018, 1.30, .018);
   box(M.brass, x + .25, .97, z - .14, .03, .18, .04);
-  box(M.stone, x, .045, z - .12, .98, .09, .24);
-  atlas(M.smallSign, x, 1.98, z - .068, .58, .16, '-z', SMALL_LABELS.service, 512, 256);
+  box(M.stone, x, .045, z - .035, .98, .09, .16);
+  atlas(M.smallSign, x, 1.98, z - .01, .58, .16, '-z', SMALL_LABELS.service, 512, 256);
   box(M.dark, x + .63, 1.68, z - .075, .17, .22, .11);
   box(M.lamp, x + .63, 1.68, z - .14, .11, .14, .02);
 }
@@ -139,7 +139,7 @@ function canopy(M, f) {
   const postY = (y - .14) / 2;
   for (const px of [f.x - f.W / 2 + .17, f.x + f.W / 2 - .17]) {
     box(M.post, px, postY, f.frontEdge - .08, .12, y - .14, .12);
-    box(M.brass, px, y - .20, f.frontEdge - .08, .17, .08, .17);
+    box(M.brass, px, y - .20, f.frontEdge - .10, .17, .08, .16);
   }
   // The B source has a readable side return; keep it low and within the roof edge.
   if (f.B) {
@@ -187,22 +187,25 @@ function utilities(M, f) {
   }
   // One real outdoor condenser hugs the left wall; its grille, fan and drain remain separate.
   const acx = f.left - .13, acy = f.B ? 2.27 : 1.72, acz = f.front - .62;
-  for (const s of [-1, 1]) box(M.metal, acx + s * .23, acy - .27, acz, .28, .045, .05);
+  for (const s of [-1, 1]) box(M.metal, acx + s * .22, acy - .27, acz, .12, .045, .05);
   roundedBox(M.steel, acx, acy, acz, .56, .40, .22, .025, soft);
   cylinder(M.dark, acx - .08, acy, acz - .12, .12, .025, { axis: 'z', seg: 10, res: 5 });
   for (let i = 0; i < 4; i++) box(M.metal, acx + .16, acy - .12 + i * .07, acz - .125, .12, .018, .018);
   cylinder(M.pipe, acx + .24, .85, acz + .13, .018, Math.max(.35, acy - .82), { seg: 6, res: 5 });
-  const ventZ = f.z - .52, ventY = f.eave + (f.H - f.eave) * .80;
+  const ventZ = f.z - f.D / 2 + 1.25;
+  const ventBase = f.eave + (f.H - f.eave) * (1 - Math.abs(ventZ) / (f.D / 2));
+  const ventY = ventBase + .11;
   box(M.steel, f.x + .35, ventY, ventZ, .68, .22, .40);
-  box(M.roofEdge, f.x + .35, ventY + .125, ventZ, .76, .04, .46);
+  box(M.roofEdge, f.x + .35, ventBase + .24, ventZ, .76, .04, .46);
   for (let i = 0; i < 5; i++) box(M.dark, f.x + .10 + i * .125, ventY, ventZ + .205, .035, .13, .018);
   if (f.B) {
     // A low tank/vent cluster differentiates B while staying below the ridge.
-    const tz = f.z - .34, roofAt = f.H - (f.H - f.eave) * (.34 / (f.D / 2));
-    box(M.dark, f.x + .95, roofAt + .035, tz, .62, .07, .52);
-    cylinder(M.tank, f.x + .95, roofAt + .18, tz, .23, .28, { seg: 10, res: 5 });
-    cylinder(M.pipe, f.x + .95, roofAt + .035, tz, .245, .035, { seg: 10, res: 5 });
-    cylinder(M.pipe, f.x + .95, roofAt + .33, tz, .245, .035, { seg: 10, res: 5 });
+    const tz = f.z - f.D / 2 + 1.75;
+    const roofAt = f.eave + (f.H - f.eave) * (1 - Math.abs(tz) / (f.D / 2));
+    box(M.dark, f.x + .95, roofAt + .035, tz, .68, .07, .52);
+    box(M.tank, f.x + .95, roofAt + .17, tz, .62, .20, .46);
+    box(M.pipe, f.x + .95, roofAt + .28, tz, .66, .025, .50);
+    for (let i = 0; i < 4; i++) box(M.dark, f.x + .72 + i * .15, roofAt + .17, tz + .235, .035, .12, .018);
   }
 }
 
@@ -216,7 +219,7 @@ export async function makeTerminal(row) {
   add('wall', 'Clear warm terminal masonry', rgba(wall));
   add('trim', 'Cream window and door stone', rgba(B ? [241, 225, 188] : [247, 235, 205]));
   add('stone', 'Warm granite sills and steps', rgba([180, 158, 118]));
-  add('roof', 'Original dark slate hip roof', [0.15, 0.20, 0.22, 1], { texture: 2 });
+  add('roof', 'Original blue-grey dark slate hip roof', [0.13, 0.205, 0.225, 1]);
   add('roofEdge', 'Slate roof edge and ridge', [0.10, 0.14, 0.15, 1]);
   add('canopy', 'Full-width terminal green canopy', rgba(canopyC));
   add('canopyEdge', 'Canopy fascia', rgba(cruise ? [126, 76, 64] : [77, 112, 67]));
@@ -241,7 +244,7 @@ export async function makeTerminal(row) {
   M.sign = materials.push({ name: 'Korean terminal name atlas', color: [1, 1, 1, 1], texture: 0 }) - 1;
   M.smallSign = materials.push({ name: 'Korean wayfinding atlas', color: [1, 1, 1, 1], texture: 1 }) - 1;
 
-  const W = row.w, D = row.d, H = row.h, x = row.entrance.x, frontEdge = D / 2, backEdge = -D / 2;
+  const W = row.w, D = row.d, H = row.h, x = 0, frontEdge = D / 2, backEdge = -D / 2;
   const bodyW = W - (B ? 1.0 : .85), bodyBack = backEdge + (B ? .425 : .225), bodyFront = frontEdge - 1.85;
   const top = B ? 3.13 : 2.78, eave = B ? 3.03 : 2.70;
   const f = { B, cruise, kind: cruise ? 'cruise' : 'ferry', x: 0, z: 0, W, D, H, frontEdge, backEdge, front: bodyFront, back: bodyBack,
@@ -269,7 +272,7 @@ export async function makeTerminal(row) {
   atlas(M.smallSign, x - W * .34, B ? 2.40 : 2.18, bodyFront + .145, .76, .26, '+z', SMALL_LABELS.info, 512, 256);
   atlas(M.smallSign, x + W * .34, B ? 2.40 : 2.18, bodyFront + .145, .68, .26, '+z', SMALL_LABELS.baggage, 512, 256);
   atlas(M.smallSign, x + W * .38, B ? 2.72 : 2.40, bodyFront + .145, .52, .18, '+z', B ? SMALL_LABELS.numberB : SMALL_LABELS.numberA, 512, 256);
-  atlas(M.smallSign, x, top - .22, backEdge + .06, 1.35, .28, '-z', SMALL_LABELS.voyage, 512, 256);
+  atlas(M.smallSign, x, top - .22, bodyBack - .01, 1.35, .28, '-z', SMALL_LABELS.voyage, 512, 256);
   return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };
 }
 

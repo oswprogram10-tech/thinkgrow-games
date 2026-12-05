@@ -72,7 +72,7 @@ export function bundleTextures() {
         <path d="M108 18V39M98 28H118" stroke="#ceb070" stroke-width="5"/>
       </g>
     </svg>`, 256, 256),
-    roofTexture([104, 125, 130], { size: 256, rows: 5, seed: 269 }),
+    roofTexture(P.white, { size: 256, rows: 5, seed: 269 }),
     woodTexture('oak', { size: 128, marks: false, seed: 269 }),
     tileTexture(P.cream, { size: 128, count: 5, grout: P.sand, seed: 269 }),
   ]);
