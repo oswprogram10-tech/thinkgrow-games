@@ -302,11 +302,6 @@ function details(M, row, f) {
     atlas(M.labels, [124, 137, 128, 86], 0, 0, .056, .34, .23);
     box(M.steel, 0, .163, .058, .43, .026, .116);
   });
-  // A low roof vent is separate from the original full-height cream block.
-  const roofY = f.top + .13, roofBlock = f.blocks.at(-1);
-  box(M.iron, roofBlock.x - .70, roofY + .055, roofBlock.z + .80, .54, .11, .45);
-  box(M.steel, roofBlock.x - .70, roofY + .12, roofBlock.z + .80, .60, .025, .51);
-  for (let n = 0; n < 3; n++) box(M.pipe, roofBlock.x - .87 + n * .17, roofY + .138, roofBlock.z + .80, .035, .012, .35);
 }
 
 export default async function make(row) {
