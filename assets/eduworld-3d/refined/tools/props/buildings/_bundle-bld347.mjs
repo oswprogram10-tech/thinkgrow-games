@@ -4,7 +4,7 @@
 import { allParts, box, cylinder, decal } from '../../kit.mjs';
 import { PALETTE, WOODS, drawing } from '../../style.mjs';
 
-const M = { wall: 0, roof: 1, trim: 2, floor: 3, frame: 4, glass: 5, sign: 6, accent: 7, wood: 8, metal: 9, leaf: 10, dark: 11, print: 12 };
+const M = { wall: 0, roof: 1, trim: 2, floor: 3, frame: 4, glass: 5, sign: 6, accent: 7, wood: 8, metal: 9, leaf: 10, dark: 11, print: 12, officeRoof: 13 };
 const rgba = c => [...c.map(v => v / 255), 1];
 const solid = (name, color) => ({ name, color: rgba(color) });
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -336,10 +336,10 @@ function garageB(row, repair, colors) {
   box(M.wall, wingCx, wingH / 2, officeFront - .075, wingW, wingH, .15);
   box(M.wall, wingLeft + .06, wingH / 2, wingCz, .12, wingH, wingDepth);
   // Flat office roof with a narrow light parapet, distinct from the curved main roof.
-  box(M.roof, wingCx, wingH + .06, wingCz, wingW + .02, .12, wingDepth + .02);
-  box(M.trim, wingCx, wingH + .14, officeBack + .06, wingW, .06, .09);
-  box(M.trim, wingCx, wingH + .14, officeFront - .06, wingW, .06, .09);
-  box(M.trim, wingRight - .07, wingH + .14, wingCz, .08, .06, wingDepth);
+  box(M.officeRoof, wingCx, wingH + .06, wingCz, wingW + .02, .12, wingDepth + .02);
+  box(M.wall, wingCx, wingH + .14, officeBack + .06, wingW, .06, .09);
+  box(M.wall, wingCx, wingH + .14, officeFront - .06, wingW, .06, .09);
+  box(M.wall, wingRight - .07, wingH + .14, wingCz, .08, .06, wingDepth);
 
   door(row, colors, officeFront - .075, true);
   // Side office glazing and a lit dispatcher counter visible through the side window.
@@ -390,11 +390,11 @@ export default async function make(row) {
   const taxi = !repair;
   const colors = taxi
     ? (bVariant
-      ? { wall: [230, 222, 194], trim: [112, 151, 123], roof: [82, 103, 108], accent: [226, 160, 77], sign: [49, 91, 87], signHex: '#315b57', accentHex: '#e2a04d' }
-      : { wall: [240, 230, 204], trim: [119, 173, 164], roof: [79, 101, 109], accent: [239, 198, 81], sign: [42, 103, 105], signHex: '#2a6769', accentHex: '#efc651' })
+      ? { wall: [230, 222, 194], trim: [112, 151, 123], roof: [34, 49, 55], accent: [226, 160, 77], sign: [49, 91, 87], signHex: '#315b57', accentHex: '#e2a04d' }
+      : { wall: [240, 230, 204], trim: [119, 173, 164], roof: [34, 50, 56], accent: [239, 198, 81], sign: [42, 103, 105], signHex: '#2a6769', accentHex: '#efc651' })
     : (bVariant
-      ? { wall: [226, 221, 202], trim: [174, 113, 83], roof: [76, 97, 105], accent: [162, 191, 164], sign: [133, 73, 56], signHex: '#854938', accentHex: '#a2bfa4' }
-      : { wall: [236, 228, 207], trim: [97, 133, 160], roof: [77, 97, 108], accent: [220, 145, 87], sign: [52, 83, 113], signHex: '#345371', accentHex: '#dc9157' });
+      ? { wall: [226, 221, 202], trim: [174, 113, 83], roof: [43, 61, 70], accent: [162, 191, 164], sign: [133, 73, 56], signHex: '#854938', accentHex: '#a2bfa4' }
+      : { wall: [236, 228, 207], trim: [97, 133, 160], roof: [34, 50, 56], accent: [220, 145, 87], sign: [52, 83, 113], signHex: '#345371', accentHex: '#dc9157' });
 
   const materialPalette = [
     solid(taxi ? 'Warm pale taxi-garage plaster' : 'Warm cream service-garage plaster', colors.wall),
@@ -410,6 +410,7 @@ export default async function make(row) {
     solid('Planter foliage', [113, 151, 102]),
     solid('Rubber and dark details', [50, 57, 57]),
     { name: 'Printed Korean garage signs', texture: 0 },
+    solid('Dark slate side-office roof', [50, 67, 73]),
   ];
   const textures = [await signs(repair, bVariant, { signHex: colors.signHex, accentHex: colors.accentHex })];
   if (bVariant) garageB(row, repair, colors);
