@@ -168,7 +168,14 @@ function canopies(M, f, row) {
   // The original standing sign keeps its position and 1.8 x .75 casing.
   box(M.accent, f.cx, 2.425, f.front + .12, 1.8, .75, .09);
   for (const s of [-1, 1]) box(M.gold, f.cx + s * .69, 2.70, f.front + .04, .045, .09, .10);
-  label(M, 'names', [0, f.signRow * 64, 512, 64], f.cx, 2.67, f.front + .171, 1.72, .21);
+  // Retain the source's little cream train with jade windscreen and two wheels.
+  box(M.trim, f.cx, 2.473, f.front + .195, .3975, .477, .035);
+  box(M.glass, f.cx, 2.523, f.front + .218, .2915, .1325, .018);
+  for (const s of [-1, 1]) {
+    cylinder(M.roof, f.cx + s * .1219, 2.208, f.front + .253, .053, .035, { axis: 'z', seg: 10, res: 10 });
+    box(M.gold, f.cx + s * .56, 2.66, f.front + .175, .38, .025, .012);
+    box(M.gold, f.cx + s * .56, 2.60, f.front + .175, .27, .018, .012);
+  }
   // A readable, modest hanging board attaches to the leading canopy fascia.
   const sz = f.edge - .08;
   for (const s of [-1, 1]) box(M.dark, f.cx + s * 1.30, 2.31, sz, .024, .15, .024);
@@ -238,6 +245,15 @@ function utilities(M, f) {
   const px = f.right - .27, py = f.B ? 2.75 : 2.30;
   box(M.accent, px, py, f.front + .022, .38, .18, .044);
   label(M, 'labels', [f.signRow * 64, 0, 64, 32], px, py, f.front + .051, .35, .145);
+  // A shallow service cabinet is fixed to the previously plain left wall.
+  local(f.left, 1.18, f.cz - .12, -90, () => {
+    box(M.pipe, 0, 0, .055, .64, .81, .11);
+    box(M.trim, 0, 0, .118, .56, .73, .016);
+    for (let i = 0; i < 5; i++) box(M.steel, -.045, .05 + i * .057, .134, .35, .018, .014);
+    box(M.gold, .19, -.09, .146, .025, .15, .024);
+    box(M.pipe, 0, .57, .025, .045, .33, .05);
+    box(M.dark, 0, .73, .025, .09, .035, .055);
+  });
 }
 
 function passengerDetails(M, f) {

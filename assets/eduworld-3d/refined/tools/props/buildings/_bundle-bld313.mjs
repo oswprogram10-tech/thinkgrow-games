@@ -161,9 +161,9 @@ function entrance(M, f, row) {
   }
   box(M.brass, x, bottom + h * .48, z + .039, w * .62, .025, .025);
   box(M.brass, x + w * .3, bottom + h * .5, z + .055, .028, .19, .035);
-  box(M.stone, x, .04, z + .04, .9, .08, .28);
-  box(M.trim, x, .105, z + .16, .9, .07, .28);
-  box(M.dark, x, .147, z + .11, .65, .014, .14);
+  box(M.stone, x, .04, z + (f.tower ? -.07 : .04), .9, .08, .28);
+  box(M.trim, x, .105, z + (f.tower ? .05 : .16), .9, .07, .28);
+  box(M.dark, x, .147, z + (f.tower ? .025 : .11), .65, .014, .14);
   const lx = x + w / 2 + .19, ly = f.tower ? 1.76 : 1.58;
   box(M.dark, lx, ly, f.front + .07, .13, .2, .14);
   box(M.lamp, lx, ly, f.front + .149, .092, .12, .018);
@@ -191,10 +191,10 @@ function canopyAndSign(M, f) {
     transform(p, { rotX: -16, about: [s * w * .35, 2.035, f.front + .19] });
   }
   box(M.canopy, 0, 2.085, end - .012, w, .035, .024);
-  for (let i = 0; i < 9; i += 2) box(M.sage, (i - 4) * w / 9, 2.085, end + .004, w / 18, .028, .008);
+  for (let i = 0; i < 9; i += 2) box(M.sage, (i - 4) * w / 9, 2.085, end - .004, w / 18, .028, .008);
   // Preserve the original vertical signboard's place and size above the entrance.
   box(M.door, 0, 2.225, f.front + .1, 1.8, .75, .09);
-  label(M.sign, [0, 0, 512, 73], 0, 2.456, f.front + .151, 1.69, .24, '+z', 512, 256);
+  label(M.sign, [0, 0, 512, 73], 0, 2.419, f.front + .151, 1.74, .31, '+z', 512, 256);
   label(M.sign, [84, 76, 408, 40], 0, 1.984, f.front + .151, 1.49, .146, '+z', 512, 256);
 }
 
@@ -321,5 +321,5 @@ export default async function make(row) {
   for (const name of ['sage', 'sky', 'clay', 'butter']) add(name, rgb(P[name], .8));
   add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
   if (tower) elevatorTower(M, f, row); else safetyCentre(M, f, row);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
