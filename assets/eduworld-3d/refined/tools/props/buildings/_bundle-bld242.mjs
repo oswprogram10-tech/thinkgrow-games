@@ -51,7 +51,10 @@ function hip(M, x, z, w, d, eave, top) {
 
 function roofs(M, f) {
   const { cx:x, cz:z, bw, bd, eave:e, ridge:r, B } = f, w = bw + .5, d = bd + .5;
-  if (!B) hip(M, x, z, w, d, e, r);
+  if (!B) {
+    hip(M, x, z, w, d, e, r);
+    box(M.roof, x, r - .012, z, w / 2, .024, .055);
+  }
   else {
     // The expanded original is a true low gable, including its dark triangular ends.
     const l = x - w / 2, rr = x + w / 2, b = z - d / 2, fr = z + d / 2;
@@ -61,6 +64,11 @@ function roofs(M, f) {
     face(M.roof, [[rr,e-.1,fr], [rr,e-.1,b], [rr,e,b], [rr,r,z], [rr,e,fr]]);
     for (const s of [-1, 1]) box(M.roof, x, e - .05, z + s * d / 2, w, .12, .09);
     cylinder(M.roof, x, r + .025, z, .05, w, { axis:'x', seg:6, res:20 });
+    const angle = Math.atan2(r-e,d/2)*180/Math.PI;
+    for (let i=1;i<12;i++) for(const s of [-1,1]) {
+      const seam=box(M.roofSeam,0,0,0,.017,.012,Math.hypot(d/2,r-e));
+      transform(seam,{rotX:s*angle,move:[x-w/2+i*w/12,(e+r)/2+.008,z+s*d/4]});
+    }
   }
   if (B) {
     const tx = x - .30 * bw, tz = z + .2;
@@ -190,9 +198,7 @@ function plant(M,x,z,size=1,floor=0) {
   for(let i=0;i<5;i++) {
     const a=i*2.4, xx=x+Math.cos(a)*.09*size, zz=z+Math.sin(a)*.09*size;
     const p=roundedBox(i%2?M.leaf:M.leafLight,xx,floor+(.45+i%3*.10)*size,zz,.26*size,.16*size,.16*size,.035*size,{seg:1,res:10});
-    transform(p,{rotY:i*59});
-    // Rotation must be about the leaf centre so its branch remains rooted in the pot.
-    transform(p,{move:[xx-(xx*Math.cos(i*59*Math.PI/180)+zz*Math.sin(i*59*Math.PI/180)),0,zz-(-xx*Math.sin(i*59*Math.PI/180)+zz*Math.cos(i*59*Math.PI/180))]});
+    transform(p,{rotY:i*59,about:[xx,floor+(.45+i%3*.10)*size,zz]});
   }
 }
 
@@ -228,7 +234,7 @@ function utilities(M,f) {
   roundedBox(M.trim,acx,y,z-.14,.89,.54,.26,.025,{seg:1,res:10});
   cylinder(M.dark,acx-.17,y,z-.279,.19,.012,{axis:'z',seg:12,res:10});
   cylinder(M.steel,acx-.17,y,z-.288,.12,.012,{axis:'z',seg:10,res:10});
-  for(let i=0;i<5;i++) box(M.trim,acx-.17,y-.14+i*.07,z-.299,.32,.018,.008);
+  for(let i=0;i<5;i++) box(M.trim,acx-.17,y-.14+i*.07,z-.292,.32,.018,.008);
   for(let i=0;i<4;i++) box(M.dark,acx+.26,y-.12+i*.08,z-.279,.17,.023,.012);
   box(M.trim,acx+.43,y-.38,z-.045,.04,.6,.09);
   for(const x of [f.left+.20,f.right-.20]) {
@@ -264,6 +270,7 @@ export async function makeStation(row, bridge) {
   add('wall',B?[.82,.69,.43,1]:[.8632,.7758,.6038,1]);
   add('trim',[.9473,.8714,.7084,1]); add('stone',[.5776,.521,.4125,1]);
   add('roof',[.1221,.1779,.2016,1]);
+  add('roofSeam',[.14,.20,.22,1]);
   add('glass',[.3467,.624,.5583,1]);
   add('door',B?[.075,.17,.245,1]:[.1384,.2623,.227,1]);
   add('canopy',B?[.25,.375,.155,1]:[.2831,.3663,.1812,1]);
@@ -312,5 +319,5 @@ export async function makeStation(row, bridge) {
   utilities(M,f);
   // Two simple downlights touch the underside of the canopy.
   for(const s of [-1,1]) box(M.lamp,f.cx+s*1.9,f.canopy-.018,f.front+1.0,.32,.036,.12);
-  return {materials,textures};
+  return {materials,textures,bake:{strength:.15}};
 }
