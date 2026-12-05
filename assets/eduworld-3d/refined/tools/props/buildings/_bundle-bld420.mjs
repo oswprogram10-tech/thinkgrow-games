@@ -382,7 +382,7 @@ function courtyardGate(M, row) {
     for (const y of [.14, .68]) box(M.door, leafX, y, z - .025, .514, .06, .05);
     for (const dx of [-.16, 0, .16]) box(M.door, leafX + dx, .41, z - .025, .055, .48, .05);
     box(M.glass, leafX, .915, z - .014, .446, .41, .022);
-    for (const dx of [-.24, .24]) box(M.door, leafX + dx, .915, z - .025, .034, .53, .05);
+    for (const dx of [-.24, .24]) box(M.door, leafX + dx, .645, z - .025, .034, 1.07, .05);
     box(M.door, leafX, 1.145, z - .025, .514, .06, .05);
     for (const y of [.3, 1.05]) box(M.brass, x + s * .552, y, z - .025, .065, .045, .06);
     box(M.brass, x + s * .047, .78, z + .014, .024, .16, .028);
