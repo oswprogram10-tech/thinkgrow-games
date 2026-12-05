@@ -152,10 +152,10 @@ function canopy(m, f, row, nail) {
     box(m.canopy, f.right + .20, cy, f.cz, .65, .13, f.bd + .25);
     for (const s of [-1, 1]) box(m.post, f.cx + s * (cw / 2 - .1), 1.075, front - .10, .10, 2.15, .10);
   } else box(m.canopy, f.cx, cy, f.front + .43, cw, .13, .90);
-  box(m.canopy, f.cx, cy - .095, front - .017, cw, .06, .026);
+  box(m.canopy, f.cx, cy - .105, front - .017, cw, .08, .026);
   const stripes = Math.floor(cw / .34);
   for (let i = 0; i < stripes; i += 2) decal(m.trim, f.cx - cw / 2 + (i + .5) * cw / stripes,
-    cy - .095, front - .002, cw / stripes, .052, '+z');
+    cy - .105, front - .002, cw / stripes, .072, '+z');
   const sy = f.B ? 2.705 : 2.545, sz = f.front + .395, bottom = sy - .375, support = cy + .065;
   for (const s of [-1, 1]) box(m.metal, f.cx + s * .55, (bottom + support) / 2, sz - .015, .04, bottom - support, .05);
   roundedBox(m.signBase, f.cx, sy, sz, 1.65, .75, .09, .018, soft);
@@ -201,6 +201,8 @@ function rearDoor(m, f) {
     box(m.trim, 0, .15, .06, .75, .06, .14);
     box(m.metal, .56, 1.72, .06, .18, .20, .12);
     box(m.light, .56, 1.72, .128, .12, .13, .016);
+    // A small folded drip edge is fixed to the service doorway's head.
+    box(m.slate, 0, 1.79, .077, .89, .035, .17);
     label(m.labels, 'rear', 0, 1.91, .008, .57, .14);
   });
 }
@@ -250,11 +252,15 @@ function menuBoard(m, f, nail) {
 
 function shopDetail(m, f, row, nail) {
   if (!nail) {
-    const x = row.entrance.x - .63, z = f.front + .18;
-    for (const y of [1.12, 1.69]) box(m.metal, x, y, f.front + .085, .045, .04, .17);
-    cylinder(m.pole, x, 1.405, z, .075, .55, { seg: 12, res: 10, uv: Math.PI * .15 });
-    for (const y of [1.105, 1.705]) cylinder(m.brass, x, y, z, .087, .05, { seg: 12, res: 10 });
-    cylinder(m.trim, x, 1.755, z, .06, .05, { seg: 10, res: 10 });
+    const x = row.entrance.x - .60, z = row.entrance.z - .07;
+    const arm = z - f.front;
+    for (const y of [1.05, 1.64]) {
+      box(m.metal, x, y, f.front + arm / 2, .04, .04, arm);
+      box(m.metal, x, y, f.front + .012, .09, .12, .024);
+    }
+    cylinder(m.pole, x, 1.345, z, .083, .55, { seg: 12, res: 10, uv: Math.PI * .166 });
+    for (const y of [1.045, 1.645]) cylinder(m.brass, x, y, z, .095, .05, { seg: 12, res: 10 });
+    cylinder(m.trim, x, 1.695, z, .065, .05, { seg: 10, res: 10 });
   } else {
     const x = row.entrance.x - .62, z = f.front + .025;
     box(m.signBase, x, 1.36, z, .25, .48, .05);
@@ -265,7 +271,11 @@ function shopDetail(m, f, row, nail) {
   plant(m, f.left + .17, f.front + .65, f.B ? .95 : .8, false);
   menuBoard(m, f, nail);
   if (f.B) {
-    const x = f.wx[2] ?? f.wx[1], z = f.front + .12;
+    const x = f.wx[1], z = f.front + .12;
+    for (const s of [-1, 1]) {
+      box(m.metal, x + s * .22, 2.98, f.front + .07, .035, .035, .18);
+      box(m.metal, x + s * .22, 3.025, f.front + .01, .035, .12, .035);
+    }
     box(m.pot, x, 3.055, z, .62, .13, .21);
     box(m.dark, x, 3.126, z, .57, .012, .16);
     for (const dx of [-.20, 0, .20]) {
@@ -330,7 +340,9 @@ export async function makeShop(row, kind) {
   const side = f.sideZ.map(x => ({ x, y: 1.14, w: .65, h: .85 }));
   box(m.stone, f.cx, .09, f.cz, f.bw + .15, .18, f.bd + .15);
   wall(m.wall, [f.cx, f.front - .08], f.bw, f.top, [...low, ...upper, { x: row.entrance.x, y: 1.10, w: .76, h: 1.84 }]);
-  wall(m.wall, [f.cx, f.back + .08], f.bw, f.top, [{ x: f.backDoor, y: .905, w: .65, h: 1.45 }]);
+  // The opaque service leaf sits outside the original solid rear wall. One
+  // continuous plaster surface prevents an artificial horizontal shading band.
+  box(m.wall, f.cx, (f.top + .18) / 2, f.back + .08, f.bw, f.top - .18, .16);
   wall(m.wall, [f.cz, f.right - .08], f.bd - .16, f.top, side, true);
   wall(m.wall, [f.cz, f.left + .08], f.bd - .16, f.top, [], true);
   box(m.trim, f.cx, f.top - .04, f.cz, f.bw - .32, .08, f.bd - .32);
@@ -340,5 +352,5 @@ export async function makeShop(row, kind) {
   side.forEach(o => window(m, f.right, o.y, o.x, o.w + .13, o.h + .13, 90, -1, nail));
   canopy(m, f, row, nail); entrance(m, f, row, nail); rearDoor(m, f);
   shopDetail(m, f, row, nail); utilities(m, f);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
