@@ -48,8 +48,10 @@ function barnRoofX(M, x0, x1, z0, z1, eave, ridge) {
 }
 
 function barnRoofZ(M, x0, x1, z0, z1, eave, ridge) {
-  const xm = (x0 + x1) / 2, run = (x1 - x0) / 2, breakRun = Math.min(.92, run * .43);
-  const xl = xm - breakRun, xr = xm + breakRun, by = eave + (ridge - eave) * .70;
+  // As in the original gambrel: a steep lower slope over the outer ~0.55 m rising most of the way, then a shallow
+  // upper slope to the ridge (main review).
+  const xm = (x0 + x1) / 2, run = (x1 - x0) / 2, breakRun = run - .55;
+  const xl = xm - breakRun, xr = xm + breakRun, by = eave + (ridge - eave) * .62;
   roofSlab(M, [[x0, eave, z0], [x0, eave, z1], [xl, by, z1], [xl, by, z0]]);
   roofSlab(M, [[xl, by, z0], [xl, by, z1], [xm, ridge, z1], [xm, ridge, z0]]);
   roofSlab(M, [[xr, by, z0], [xr, by, z1], [x1, eave, z1], [x1, eave, z0]]);
@@ -165,7 +167,7 @@ function acUnit(M, x, y, z, turn) {
 function commonMaterials(B) {
   const materials = [], M = {};
   const add = (key, name, color, extra = {}) => { M[key] = materials.push({ name, color, ...extra }) - 1; };
-  add('wall', 'warm plaster', B ? [.83, .76, .64, 1] : [.86, .77, .63, 1]);
+  add('wall', 'warm plaster', B ? [.96, .87, .70, 1] : [.96, .87, .68, 1]);
   add('roof', 'deep slate', [.09, .13, .15, 1]);
   add('glass', 'jade glazing', B ? [.27, .57, .55, 1] : [.30, .61, .58, 1]);
   add('trim', 'ivory trim', [.96, .91, .79, 1]);
@@ -257,8 +259,8 @@ export async function makeFarm(row) {
     // The altered farmhouse keeps its broad slate main roof and the perpendicular clay-roofed wing.
     box(M.stone, (mainLeft + mainRight) / 2, .11, mainZ, mainW - .04, .22, mainD + .12);
     const wingLeft = mainRight - .16, wingRight = right, wingWallRight = right - .18, wingBack = -1.96, wingFront = front;
-    box(M.stone, (wingLeft + wingWallRight) / 2, .105, (wingBack + wingFront) / 2,
-      wingWallRight - wingLeft - .04, .21, wingFront - wingBack + .10);
+     box(M.stone, (wingLeft + right) / 2, .105, (wingBack + wingFront) / 2,
+       right - wingLeft, .21, wingFront - wingBack + .10);
     box(M.wall, (wingLeft + wingWallRight) / 2, (wingEave + .18) / 2, (wingBack + wingFront) / 2,
       wingWallRight - wingLeft, wingEave - .18, wingFront - wingBack);
 
@@ -273,7 +275,7 @@ export async function makeFarm(row) {
     box(M.wall, (doorRight + mainRight) / 2, (eave + .18) / 2, passageZ,
       mainRight - doorRight, eave - .18, passageDepth);
     box(M.wall, dx, (2.10 + eave) / 2, passageZ, doorW, eave - 2.10, passageDepth);
-    gableX(M, left, mainRight, back, row.d / 2, eave, row.h);
+    gableX(M, left, mainRight, back, row.d / 2, eave, row.h, M.roof); // slate gable ends, as in the original
     hippedZ(M, wingLeft, wingWallRight, wingBack, wingFront, wingEave, wingRidge);
 
     // Front porch remains a distinct turquoise lean-to canopy on its original narrow posts.
@@ -287,10 +289,10 @@ export async function makeFarm(row) {
     door(M, row, front, row.d / 2, .84);
 
     // The continuous teal clerestory strip sits directly above the front porch roof.
-    const skyW = 2.42, skyH = .19, skyY = 2.51, skyZ = front + .075;
-    box(M.glass, dx, skyY, skyZ, skyW - .10, skyH - .08, .025);
-    for (const s of [-1, 1]) box(M.trim, dx + s * (skyW / 2 - .035), skyY, skyZ + .025, .07, skyH, .06);
-    for (const s of [-1, 1]) box(M.trim, dx, skyY + s * (skyH / 2 - .035), skyZ + .025, skyW, .07, .06);
+    const skyW = 2.42, skyH = .20, skyY = 2.54, skyZ = row.d / 2 - .055;
+    box(M.glass, dx, skyY, skyZ, skyW - .08, skyH - .08, .025);
+    for (const s of [-1, 1]) box(M.trim, dx + s * (skyW / 2 - .0225), skyY, skyZ + .025, .045, skyH, .06);
+    for (const s of [-1, 1]) box(M.trim, dx, skyY + s * (skyH / 2 - .0225), skyZ + .025, skyW, .045, .06);
     // Lower windows and the upper side glazing retain the original home's rhythm.
     for (const x of [-2.05, .12]) windowUnit(M, x, 1.13, front + .025, .72, .82, 0, true);
     for (const z of [-1.64, -.30, 1.02]) windowUnit(M, mainLeft - .055, 1.12, z, .76, .82, -90, false);
