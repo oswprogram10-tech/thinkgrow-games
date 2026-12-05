@@ -22,13 +22,12 @@ function local(x, y, z, angle, fn) {
   for (const p of allParts().slice(start)) transform(p, { rotY: angle, move: [x, y, z] });
 }
 
-function frontWindow(M, x, y, z, w, h, face = '+z', compact = false) {
+function frontWindow(M, x, y, z, w, h, face = '+z', compact = false, scene = false) {
   const angle = face === '+x' ? 90 : face === '-x' ? -90 : face === '-z' ? 180 : 0;
   local(x, y, z, angle, () => {
     // A single clean flat pane sits behind the independently modelled frame.
     const railZ = compact ? .028 : .048, railD = compact ? .045 : .075;
     box(M.glass, 0, 0, compact ? .010 : .018, w - .11, h - .11, .024);
-    box(M.curtain, -w * .37, 0, compact ? .025 : .034, .055, h - .17, .012);
     for (const s of [-1, 1]) {
       box(M.trim, s * (w / 2 - .028), 0, railZ, .056, h, railD);
       box(M.trim, 0, s * (h / 2 - .028), railZ, w - .056, .056, railD);
@@ -36,11 +35,16 @@ function frontWindow(M, x, y, z, w, h, face = '+z', compact = false) {
     box(M.trim, 0, 0, compact ? .046 : .072, .034, h - .11, compact ? .018 : .026);
     box(M.trim, 0, -.045, compact ? .047 : .073, w - .11, .032, compact ? .018 : .026);
     box(M.trim, 0, -h / 2 - .018, compact ? .018 : .09, w + .12, .065, compact ? .09 : .18);
-    // A shallow indoor ledge and a few books/boxes make the opaque glazing read as occupied.
-    box(M.wood, 0, -h * .24, .035, w - .18, .025, .025);
-    for (let i = 0; i < 3; i++) {
-      const xx = (i - 1) * w * .22;
-      box([M.paper, M.butter, M.sage][i], xx, -h * .24 + .10, .042, .085, .14 + (i % 2) * .04, .016);
+    // A few selected panes show control-room equipment behind the flat opaque glazing.
+    if (scene) {
+      box(M.wood, 0, -h * .24, .035, w - .18, .025, .025);
+      box(M.dark, 0, -.03, .04, .27, .21, .035);
+      box(M.glass, 0, -.02, .063, .22, .15, .012);
+      box(M.steel, 0, -.17, .045, .035, .08, .03);
+      for (let i = 0; i < 2; i++) {
+        const xx = (i - .5) * w * .35;
+        box(i ? M.butter : M.sage, xx, -h * .24 + .10, .042, .075, .13 + i * .025, .016);
+      }
     }
   });
 }
@@ -139,7 +143,7 @@ function materialsFor(kind, B) {
     add('trim', [.947, .871, .708, 1]); add('stone', [.59, .53, .42, 1]);
     add('roof', B ? [.105, .145, .165, 1] : [.122, .178, .202, 1]);
     add('glass', [.347, .624, .558, 1]); add('door', B ? [.075, .13, .24, 1] : [.09, .21, .20, 1]);
-    add('canopy', B ? [.43, .18, .12, 1] : [.27, .35, .17, 1]);
+    add('canopy', B ? [.22, .30, .15, 1] : [.27, .35, .17, 1]);
     add('panel', B ? [.15, .25, .29, 1] : [.16, .30, .22, 1]);
     add('dark', [.17, .19, .19, 1]); add('brass', [.50, .34, .12, 1]);
     add('steel', [.43, .47, .48, 1]); add('pipe', [.22, .34, .32, 1]);
@@ -194,6 +198,20 @@ function cabin(M, cx, bottom, top, w, d, B) {
   box(M.trim, cx + w / 2 + .015, (bottom + top) / 2, 0, .055, top - bottom - .12, d - .18);
 }
 
+function controlConsole(M, x, floor) {
+  const deskY = floor + .34, screenY = floor + .69;
+  box(M.wood, x, deskY, .04, 1.30, .075, .48);
+  for (const sx of [-1, 1]) box(M.dark, x + sx * .49, floor + .18, .04, .055, .30, .38);
+  for (let i = 0; i < 2; i++) {
+    const mx = x + (i ? .31 : -.31);
+    box(M.dark, mx, screenY, .24, .45, .31, .045);
+    box(M.glass, mx, screenY + .01, .267, .39, .24, .012);
+    box(M.steel, mx, screenY - .19, .22, .055, .08, .055);
+  }
+  box(M.dark, x, floor + .38, .30, .36, .035, .17);
+  box(M.brass, x, floor + .405, .30, .15, .012, .08);
+}
+
 export async function makeTower(row, B = false) {
   const { materials, M } = materialsFor('tower', B), ex = row.entrance.x, ez = row.entrance.z;
   const textures = [await labelTexture([{ text: B ? '교통 관제' : '도로 관제', size: 38 }, { text: '통합 운영센터', size: 25 }],
@@ -213,12 +231,15 @@ export async function makeTower(row, B = false) {
 
   // Original glazed control cabin and broad shallow hip cap stay high above the narrow shaft.
   cabin(M, ex, cabinBottom, cabinTop, cabinW, cabinD, B);
+  controlConsole(M, ex, cabinBottom);
   hipRoof(M, row.w, row.d, eaveY, ridgeY);
   cylinder(M.steel, 0, (ridgeY + row.h) / 2, -.18, .026, row.h - ridgeY, { seg: 8, res: 5 });
   cylinder(M.dark, 0, row.h - .02, -.18, .045, .035, { seg: 8, res: 5 });
 
   door(M, ex, .99, ez, .78, 1.82, ez);
   sign(M, ex, 2.18, ez + .02, 1.26, .36, labelMat);
+  box(M.panel, ex, 2.53, ez + .17, 1.48, .10, .36);
+  for (const sx of [-1, 1]) box(M.steel, ex + sx * .48, 2.42, ez + .12, .035, .15, .24);
   lamp(M, ex + .61, 1.65, ez + .08);
   box(M.panel, ex - .61, 1.61, ez + .025, .31, .20, .05);
   decal(numberMat, ex - .61, 1.61, ez + .055, .26, .15, '+z');
@@ -267,7 +288,10 @@ function officeShell(M, row, B) {
   box(M.stone, 0, .135, (front + back) / 2, w - .06, .035, front - back - .18);
   const floors = B ? [1.10, 2.54, 3.94] : [1.02, 2.34];
   const frontXs = B ? [-1.78, 1.78] : [-1.47, 1.47];
-  for (const y of floors) for (const x of frontXs) frontWindow(M, x, y, front, B ? .70 : .74, B ? .68 : .67);
+  for (const y of floors) for (const x of frontXs) {
+    const display = y === floors[0] && x === frontXs[0];
+    frontWindow(M, x, y, front, B ? .70 : .74, B ? .68 : .67, '+z', false, display);
+  }
   const sideX = w / 2 - thick / 2;
   const sideZs = B ? [-1.30, -.02, 1.02] : [-1.35, .05];
   for (const side of [-1, 1]) for (const y of floors) for (const z of sideZs) {
@@ -318,10 +342,10 @@ export async function makeTunnelOffice(row, B = false) {
     const x = row.entrance.x - canopyW / 2 + (i + .5) * canopyW / 7;
     box(M.trim, x, canopyY - .10, front + canopyD - .02, .055, .07, .012);
   }
+  // Compact wall brackets carry the original wall-mounted awning without adding a new portico.
   for (const sx of [-1, 1]) {
-    const x = row.entrance.x + sx * (canopyW / 2 - .12);
-    box(M.canopy, x, (canopyY + .15) / 2, front + canopyD - .09, .085, canopyY - .15, .085);
-    box(M.brass, x, .12, front + canopyD - .09, .10, .20, .10);
+    const x = row.entrance.x + sx * .86;
+    box(M.steel, x, canopyY - .115, front + .12, .045, .13, .24);
   }
   sign(M, row.entrance.x, canopyY + .20, front + canopyD - .08, 2.05, .27, labelMat);
 
@@ -333,11 +357,11 @@ export async function makeTunnelOffice(row, B = false) {
   if (!B) {
     for (const sx of [-1, 1]) {
       const x = sx * (w / 2 - .16);
-      drain(M, x, top - .10, back - .015, -1);
+      drain(M, x, top - .10, back + .12, -1);
     }
     airConditioner(M, -w / 2 + .24, 1.78, -.48, -1);
   } else {
-    for (const sx of [-1, 1]) drain(M, sx * (w / 2 - .14), 4.46, back - .015, -1);
+    for (const sx of [-1, 1]) drain(M, sx * (w / 2 - .14), 4.46, back + .12, -1);
     airConditioner(M, -w / 2 + .24, 3.18, -.55, -1);
     box(M.steel, -1.00, 4.54, back + .16, .45, .18, .32);
     for (let i = 0; i < 4; i++) box(M.dark, -.18 + i * .09, 4.54, back + .16, .025, .10, .24);

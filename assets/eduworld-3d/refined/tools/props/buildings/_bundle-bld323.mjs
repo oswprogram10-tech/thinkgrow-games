@@ -34,7 +34,7 @@ function materialsFor(kind, B) {
   add('brightMetal', [180, 184, 171]); add('safety', colors.safety); add('white', [247, 235, 204]);
   add('blue', [73, 125, 149]); add('wood', [151, 108, 70]); add('leaf', [88, 137, 73]);
   add('pot', [171, 113, 78]); add('light', [255, 217, 119]); add('signPanel', [58, 125, 103]);
-  add('sign', [1, 1, 1], { texture: 0 }); add('platePanel', [245, 237, 207]); add('plate', [1, 1, 1], { texture: 1 });
+  add('sign', [255, 255, 255], { texture: 0 }); add('platePanel', [245, 237, 207]); add('plate', [255, 255, 255], { texture: 1 });
   return { materials, M };
 }
 
