@@ -239,7 +239,7 @@ export default async function make(row) {
   add('roof', 'Original dark slate roof', [0.12, 0.18, 0.20, 1]); add('roofEdge', 'Slate roof edge', [0.09, 0.14, 0.16, 1]);
   add('canopy', f.B ? 'Deep teal extension canopy' : 'Olive green boarding canopy', canopyColor); add('post', 'Warm timber canopy posts', [0.62, 0.40, 0.17, 1]);
   add('glass', 'Clean jade terminal glazing', [0.35, 0.62, 0.56, 1]); add('door', 'Saturated terminal entrance', door);
-  add('brass', 'Warm brass handles and lamps', [0.67, 0.44, 0.15, 1]); add('wood', 'Oiled interior timber', [1, 1, 1, 1], { texture: 2 });
+  add('brass', 'Warm brass handles and lamps', [0.67, 0.44, 0.15, 1]); add('wood', 'Oiled interior timber', rgba([166, 121, 65]));
   add('dark', 'Deep detail shadow metal', rgba(P.charcoal, 0.42)); add('metal', 'Muted blue grey equipment', rgba(P.steel, 0.5)); add('steel', 'Roof service equipment', rgba(P.navy, 0.72));
   add('pipe', 'Painted rainwater pipes', rgba(P.teal, 0.56)); add('paper', 'Ticket papers', rgba(P.cream)); add('curtain', 'Warm curtain edges', rgba(f.B ? P.lilac : P.sand));
   add('sky', 'Display screens', rgba(P.sky, 0.86)); add('clay', 'Display luggage', rgba(P.clay, 0.88)); add('mint', 'Display luggage mint', rgba(P.mint, 0.88)); add('butter', 'Display luggage gold', rgba(P.butter, 0.88));

@@ -160,6 +160,11 @@ function canopies(M, f) {
   if (f.B) {
     box(M.canopy, f.left - .10, y, f.cz, 1.10, .13, f.bd + 1);
     for (const x of [f.left - .55, f.left + .35]) box(M.post, x, 1.19, f.front + .40, .10, 2.38, .10);
+    const count = Math.ceil((f.bd + 1) / .48);
+    for (let i = 0; i < count; i += 2) box(M.trim, f.left - .644, 2.425,
+      f.cz - (f.bd + 1) / 2 + (i + .5) * (f.bd + 1) / count, .012, .065, (f.bd + 1) / count * .48);
+    box(M.dark, f.left - .23, 2.355, f.cz + .72, .13, .05, .42);
+    box(M.lamp, f.left - .23, 2.323, f.cz + .72, .08, .014, .34);
   }
   // Original standing wall sign, in exactly its existing location above the canopy's back edge.
   box(M.accent, f.cx, 2.425, f.front + .12, 1.8, .75, .09);
@@ -191,6 +196,8 @@ function approach(M, f, row) {
   for (const s of [-1, 1]) box(M.glass, x + s * .205, 1.21, z - .025, .30, .94, .015);
   box(M.gold, x, 1.10, z - .010, .025, 1.43, .012);
   box(M.gold, x + .27, 1.02, z - .009, .025, .23, .018);
+  box(M.dark, x + .55, 1.94, z - .055, .11, .16, .07);
+  box(M.lamp, x + .55, 1.94, z - .012, .075, .11, .012);
   box(M.stone, x, .035, z - .13, 1.04, .07, .26);
   box(M.trim, x, .115, z - .18, .97, .09, .22);
   label(M.labels, [0, 160, 128, 32], x - .04, .59, z - .027, .60, .13);
@@ -215,6 +222,72 @@ function bench(M, x, z, width = 1.45) {
   }
   for (let i = 0; i < 3; i++) box(M.wood, x, .405, z - .10 + i * .10, width, .05, .085, { uv: .8 });
   for (let i = 0; i < 2; i++) box(M.wood, x, .60 + i * .11, z - .13, width, .08, .035, { uv: .8 });
+}
+
+function lifeRing(M, x, y, z) {
+  const outer = .225, inner = .14, depth = .055, count = 12;
+  const point = (r, a, dz) => [x + Math.cos(a) * r, y + Math.sin(a) * r, z + dz];
+  for (let i = 0; i < count; i++) {
+    const a = i / count * Math.PI * 2, b = (i + 1) / count * Math.PI * 2;
+    const mat = i % 3 === 0 ? M.paper : M.safety;
+    face(mat, [point(inner, a, depth / 2), point(outer, a, depth / 2), point(outer, b, depth / 2), point(inner, b, depth / 2)]);
+    face(mat, [point(outer, a, -depth / 2), point(outer, b, -depth / 2), point(outer, b, depth / 2), point(outer, a, depth / 2)]);
+    face(mat, [point(inner, b, -depth / 2), point(inner, a, -depth / 2), point(inner, a, depth / 2), point(inner, b, depth / 2)]);
+    face(mat, [point(outer, a, -depth / 2), point(inner, a, -depth / 2), point(inner, b, -depth / 2), point(outer, b, -depth / 2)]);
+  }
+}
+
+function safetyEquipment(M, f) {
+  local(f.right, 0, f.cz - 1.25, 90, () => {
+    // A shallow wall-fastened cabinet, open at the front so its safety equipment is visible.
+    box(M.accent, 0, 1.15, .018, .72, .90, .036);
+    for (const s of [-1, 1]) {
+      box(M.paper, s * .3375, 1.15, .095, .045, .90, .19);
+      box(M.paper, 0, 1.15 + s * .4275, .095, .63, .045, .19);
+    }
+    box(M.wood, 0, .90, .11, .63, .05, .18);
+    if (f.water) {
+      for (const s of [-1, 1]) {
+        box(M.safety, s * .16, 1.15, .105, .21, .42, .09);
+        box(M.gold, s * .16, 1.25, .160, .16, .06, .02);
+        box(M.dark, s * .16, 1.045, .160, .16, .025, .018);
+      }
+      box(M.dark, 0, 1.94, .07, .10, .14, .14);
+      lifeRing(M, 0, 1.91, .14);
+      label(M.labels, [0, 224, 256, 32], 0, .80, .198, .63, .10);
+    } else {
+      cylinder(M.safety, -.14, 1.095, .11, .075, .34, { seg: 10, res: 12 });
+      box(M.dark, -.14, 1.295, .11, .05, .06, .065);
+      box(M.gold, -.11, 1.335, .11, .15, .025, .035);
+      box(M.paper, -.14, 1.095, .187, .085, .11, .012);
+      box(M.door, .15, 1.075, .105, .24, .30, .13);
+      box(M.gold, .15, 1.075, .177, .035, .27, .012);
+      for (const s of [-1, 1]) box(M.gold, .15 + s * .06, 1.25, .105, .018, .05, .025);
+      box(M.gold, .15, 1.28, .105, .14, .018, .025);
+      box(M.accent, 0, 1.91, .03, .40, .40, .06);
+      // Familiar helipad H, made as three clean cream bars, fixed to its backing.
+      for (const s of [-1, 1]) box(M.paper, s * .085, 1.91, .07, .045, .26, .025);
+      box(M.paper, 0, 1.91, .07, .17, .045, .025);
+      label(M.labels, [128, 160, 128, 32], 0, .80, .198, .63, .10);
+    }
+  });
+}
+
+function luggageCart(M, f) {
+  const x = f.wx[0] + .12, z = f.front + 1.05;
+  box(M.dark, x, .175, z, .72, .05, .38);
+  for (const s of [-1, 1]) {
+    cylinder(M.dark, x + s * .30, .075, z - .10, .075, .055, { axis: 'x', seg: 8, res: 12 });
+    cylinder(M.gold, x + s * .332, .075, z - .10, .03, .015, { axis: 'x', seg: 8, res: 12 });
+    box(M.steel, x + s * .29, .38, z - .13, .028, .41, .028);
+  }
+  box(M.steel, x, .59, z - .13, .61, .028, .028);
+  box(M.steel, x, .075, z + .13, .035, .15, .035);
+  roundedBox(M.door, x - .17, .38, z, .30, .36, .25, .025, soft);
+  roundedBox(f.B ? M.safety : M.gold, x + .17, .335, z, .28, .27, .24, .02, soft);
+  for (const s of [-1, 1]) box(M.paper, x - .17 + s * .085, .38, z + .132, .018, .33, .014);
+  box(M.gold, x - .17, .58, z, .11, .04, .035);
+  box(M.dark, x + .17, .49, z, .10, .04, .035);
 }
 
 function utilities(M, f) {
@@ -272,13 +345,14 @@ function passengerDetails(M, f) {
   }
   // Original helipad rear equipment is retained as two small, separate service cases.
   if (!f.water) for (let i = 0; i < 2; i++) {
-    const ex = f.cx - f.bw * .33 + (i ? .12 : -.12), ez = f.back + .12, h = i ? .355 : .32;
+    const ex = f.cx - f.bw * .33 + (i ? .12 : -.12), ez = f.back - .11, h = i ? .355 : .32;
     box(M.stone, ex, h / 2, ez, .16, h, .20);
     box(M.gold, ex, h - .025, ez + .105, .10, .025, .014);
   }
   bench(M, f.wx[2], f.front + .65, f.B ? 1.65 : 1.40);
   plant(M, f.right - .27, f.front + .48, f.B ? 1.03 : .87);
   plant(M, f.cx - f.bw * .25, f.front + 1.0, .78);
+  safetyEquipment(M, f); luggageCart(M, f);
 }
 
 export default async function make(row) {
@@ -296,6 +370,7 @@ export default async function make(row) {
   add('dark', rgba(P.charcoal, .40)); add('steel', rgba(P.steel, .48)); add('pipe', rgba(P.teal, .48));
   add('paper', rgba(P.cream)); add('curtain', rgba(f.B ? P.peach : P.sand)); add('floor', rgba(P.sand));
   add('sky', rgba(P.sky, .82)); add('clay', rgba(P.clay, .82)); add('lamp', rgba(P.butter));
+  add('safety', [...P.clay.map(v => (v / 255) ** 2.2), 1]);
   add('pot', rgba(f.B ? P.clay : P.teal, .66)); add('leaf', rgba(P.sage, .40)); add('leafLight', rgba(P.mint, .53));
   add('names', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
   add('routes', [1, 1, 1, 1], { texture: 2 }); add('wood', [1, 1, 1, 1], { texture: 3 });

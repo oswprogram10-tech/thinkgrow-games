@@ -22,10 +22,10 @@ export async function bundleTextures(row) {
   const details = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
     <rect width="256" height="256" rx="14" fill="#fff8e7"/>
     <rect x="7" y="7" width="242" height="242" rx="10" fill="none" stroke="${sign}" stroke-width="7"/>
-    <text x="128" y=" sixty" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="34" fill="${sign}">출입구</text>
+    <text x="128" y="68" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="34" fill="${sign}">출입구</text>
     <text x="128" y="126" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="30" fill="#8c4e3c">안내</text>
     <text x="128" y="181" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="27" fill="${sign}">탑승</text>
     <text x="128" y="222" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="#8c4e3c">04 · 05</text>
-  </svg>`.replace('y=" sixty"', 'y=" sixty"'), 256, 256);
+  </svg>`, 256, 256);
   return [main, details];
 }
