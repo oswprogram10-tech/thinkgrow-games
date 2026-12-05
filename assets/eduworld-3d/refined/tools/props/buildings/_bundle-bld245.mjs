@@ -296,7 +296,7 @@ export async function makeMarine(row, kind) {
   add('pot', [180, 107, 69]);
   add('leaf', [74, 150, 86]);
   add('lamp', [255, 211, 116]);
-  add('signBoard', [47, 83, 77]);
+  add('signBoard', [224, 185, 101]);
   add('signInk', [1, 1, 1], { texture: 0 });
   add('plateInk', [1, 1, 1], { texture: 1 });
   add('step', [184, 143, 81]);

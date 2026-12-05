@@ -1,4 +1,4 @@
-import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { box, roundedBox, cylinder as kitCylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P } from '../../style.mjs';
 import { bundleTextures } from './_bundle-bld248-art.mjs';
 
@@ -15,6 +15,15 @@ const schemes = [
   { accent: [27, 121, 107], panel: [58, 158, 140] },
   { accent: [156, 54, 40], panel: [190, 76, 50] },
 ];
+
+function cylinder(material, x, y, z, radius, length, options = {}) {
+  const p = kitCylinder(material, x, y, z, radius, length, options);
+  // The kit's z-axis coordinate permutation reverses handedness; correct only this bundle's faces.
+  if (options.axis === 'z') for (let i = 0; i < p.indices.length; i += 3) {
+    [p.indices[i + 1], p.indices[i + 2]] = [p.indices[i + 2], p.indices[i + 1]];
+  }
+  return p;
+}
 
 function atlas(mat, x, y, z, w, h, facing, index, cols = 4, rows = 4) {
   const p = decal(mat, x, y, z, w, h, facing), u = index % cols / cols, v = Math.floor(index / cols) / rows;
@@ -65,7 +74,7 @@ function door(M, row, index) {
     box(M.pipe, x + dx, 1.685, 2.20, 0.045, 0.035, 0.23);
   }
   plate(M, x, 1.99, 2.10, 0.46, 0.23, index);
-  box(M.trim, x, 1.99, 2.059, 0.11, 0.29, 0.07);
+  box(M.trim, x, 1.90, 2.059, 0.11, 0.26, 0.07);
   box(M.dark, x + 0.62, 1.47, 2.09, 0.15, 0.21, 0.12);
   roundedBox(M.lamp, x + 0.62, 1.47, 2.162, 0.11, 0.15, 0.045, 0.015, { seg: 1, res: 5 });
   box(M.trim, x + 0.53, 1.47, 2.084, 0.13, 0.055, 0.07);
@@ -85,10 +94,10 @@ function shell(M, row, index, cx) {
   }
   for (const dx of [-1.472, 0, 1.472]) window(M, cx + dx);
   door(M, row, index);
-  // Korean board hangs from the back wall below the original roof strip.
-  box(M.accent, cx + 0.10, 2.59, -2.065, 3.14, 0.54, 0.13);
-  for (const dx of [-1.30, 1.50]) box(M.pipe, cx + dx, 2.59, -2.145, 0.045, 0.43, 0.07);
-  atlas(M.signs, cx + 0.10, 2.59, -1.992, 3.04, 0.45, '+z', index, 1, 4);
+  // Fascia sign hangs just ahead of the rear roof edge, visible above the original equipment.
+  box(M.accent, cx + 0.10, 2.795, -0.145, 3.14, 0.43, 0.13);
+  for (const dx of [-1.30, 1.50]) box(M.pipe, cx + dx, 2.865, -0.248, 0.045, 0.17, 0.10);
+  atlas(M.signs, cx + 0.10, 2.795, -0.072, 3.04, 0.37, '+z', index, 1, 4);
   for (const dx of [-2.2, 2.2]) {
     box(M.pipe, cx + dx, 2.86, -1.48, 0.74, 0.08, 0.20);
     box(M.lamp, cx + dx, 2.811, -1.48, 0.64, 0.025, 0.12);
@@ -121,6 +130,12 @@ function acAndDrain(M, cx) {
   // A low wide louver is fastened under the roof; it does not raise or enlarge it.
   box(M.pipe, cx + 1.0, 2.83, -1.1, 0.76, 0.18, 0.43);
   for (let i = 0; i < 4; i++) box(M.dark, cx + 0.75 + i * 0.17, 2.815, -0.876, 0.09, 0.07, 0.015);
+  // Flush-mounted rear service hatch, with its leaf and label proud of the wall.
+  box(M.roof, cx + 2.43, 0.73, -2.374, 0.54, 0.65, 0.058);
+  box(M.panel, cx + 2.43, 0.73, -2.409, 0.44, 0.54, 0.018);
+  box(M.brass, cx + 2.57, 0.73, -2.425, 0.025, 0.10, 0.015);
+  for (const y of [0.56, 0.91]) box(M.trim, cx + 2.19, y, -2.413, 0.055, 0.065, 0.025);
+  plate(M, cx - 2.35, 0.88, -2.367, 0.34, 0.27, 8, '-z');
 }
 function streetLife(M, cx, index) {
   const bx = cx + 0.20, bz = 1.67;
@@ -130,16 +145,17 @@ function streetLife(M, cx, index) {
   }
   for (const dz of [-0.12, 0, 0.12]) box(M.wood, bx, 0.51, bz + dz, 1.08, 0.06, 0.095);
   for (const y of [0.67, 0.80]) box(M.wood, bx, y, bz - 0.135, 1.08, 0.085, 0.04);
-  plant(M, cx + 2.74, 1.65);
+  plant(M, cx + 2.74, 1.46);
   for (let i = 0; i < 2; i++) {
     const x = cx + 1.31 + i * 0.37;
-    box(i ? M.accent : M.panel, x, 0.39, 1.66, 0.29, 0.52, 0.32);
-    box(M.dark, x, 0.67, 1.66, 0.31, 0.045, 0.34);
-    atlas(M.labels, x, 0.43, 1.828, 0.22, 0.20, '+z', i + 4);
+    box(i ? M.accent : M.panel, x, 0.39, 1.44, 0.29, 0.52, 0.32);
+    box(M.dark, x, 0.67, 1.44, 0.31, 0.045, 0.34);
+    atlas(M.labels, x, 0.43, 1.608, 0.22, 0.20, '+z', i + 4);
   }
   // Small wall notice and fire extinguisher remain beside the working aisle.
   plate(M, cx + 1.57, 1.22, -2.105, 0.43, 0.37, index === 3 ? 15 : 8);
   pipe(M, cx + 1.94, 0.48, -1.97, 0.09, 0.49, 'y', M.red);
+  box(M.pipe, cx + 1.94, 0.51, -2.10, 0.13, 0.08, 0.16);
   box(M.dark, cx + 1.94, 0.76, -1.97, 0.15, 0.07, 0.06);
 }
 
@@ -159,7 +175,7 @@ function rack(M, row, left, cx) {
     box(M.trim, x, sy, z, w - 0.1085, 0.1085, 0.93);
     for (let i = 0; i < 3; i++) {
       const xx = x - w * 0.267 + i * w * 0.267;
-      cartons(M, xx, 0.62 + level * 0.93, z, 0.5425, 0.527, 0.651, left ? 7 : 6);
+      cartons(M, xx, 0.60475 + level * 0.93, z, 0.5425, 0.527, 0.651, left ? 7 : 6);
     }
   }
   if (!left) {
@@ -174,7 +190,7 @@ function machine(M, row, right, cx) {
   box(M.trim, x0 + 0.3875, 1.4725, z, 0.465, 1.705, 1.24);
   box(M.wall, x0 + 1.55, 1.124, z, 1.085, 1.008, 1.008);
   // Original large round face on the waste handling / spill response machine.
-  cylinder(M.roof, x0 + 1.55, 1.24, z + 0.542, 0.341, 0.093, { axis: 'z', seg: 16, inner: 0.25, res: 5 });
+  cylinder(M.roof, x0 + 1.55, 1.24, z + 0.542, 0.341, 0.093, { axis: 'z', seg: 16, res: 5 });
   cylinder(M.trim, x0 + 1.55, 1.24, z + 0.595, 0.25, 0.017, { axis: 'z', seg: 16, res: 5 });
   box(M.panel, x0 + 0.3875, 1.67, z + 0.632, 0.31, 0.35, 0.025);
   box(M.dark, x0 + 0.3875, 1.74, z + 0.649, 0.22, 0.10, 0.014);
@@ -190,6 +206,7 @@ function solidWaste(M, row, cx) {
   box(M.trim, sx, 1.18575, z, 1.395, 0.1395, 1.054);
   for (const dx of [-0.558, 0.558]) box(M.roof, sx + dx, 0.558, z, 0.1085, 1.116, 0.837);
   box(M.roof, sx, 1.61975, z - 0.279, 1.1625, 0.6975, 0.124);
+  box(M.pipe, sx, 1.263, z - 0.279, 0.24, 0.03, 0.09);
   box(M.glass, sx, 1.581, z - 0.186, 0.93, 0.465, 0.0388);
   box(M.dark, sx, 1.60, z - 0.158, 0.73, 0.30, 0.018);
   for (let i = 0; i < 3; i++) box(M.panel, sx - 0.27 + i * 0.26, 1.59, z - 0.144, 0.12, 0.06 + i * 0.06, 0.012);
@@ -209,7 +226,7 @@ function fireSupport(M, row, cx) {
   // Preserve the two long rails, and add their missing practical supports.
   for (const dz of [-0.8525, 0.8525]) {
     pipe(M, x, 1.705, z + dz, 0.05425, 2.790, 'x', M.roof);
-    for (const dx of [-1.33, 1.33]) pipe(M, x + dx, 1.20, z + dz, 0.034, 0.86, 'y', M.roof);
+    for (const dx of [-1.33, 1.33]) pipe(M, x + dx, 1.255, z + dz, 0.034, 0.90, 'y', M.roof);
   }
   // A low hose cradle and folded fire boat support gear sit on the original platform.
   for (const dx of [-0.83, 0.83]) box(M.accent, x + dx, 0.94, z, 0.07, 0.26, 0.64);
@@ -234,12 +251,12 @@ export default async function make(row) {
   for (const [name, color] of Object.entries(original)) add(name, { color });
   for (const [name, color] of Object.entries({ accent: scheme.accent, panel: scheme.panel, pipe: [78, 108, 108], dark: [30, 54, 60], sand: P.sand, lamp: P.butter, pot: P.clay, leaf: [64, 128, 64], tape: P.butter, red: [180, 47, 31], hose: P.peach })) add(name, { color: rgba(color) });
   add('signs', { texture: 0 }); add('labels', { texture: 1 }); add('wood', { texture: 2 }); add('tiles', { texture: 3 });
-  const cx = row.entrance.x + 2.176;
+  const cx = index === 1 ? row.entrance.x + 2.176 : row.w / 2 - 3.29;
   shell(M, row, index, cx);
   if (index === 0) solidWaste(M, row, cx);
   if (index === 1) { machine(M, row, false, cx); rack(M, row, false, cx); }
   if (index === 2) { rack(M, row, true, cx); machine(M, row, true, cx); }
   if (index === 3) fireSupport(M, row, cx);
   acAndDrain(M, cx); streetLife(M, cx, index);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };
 }

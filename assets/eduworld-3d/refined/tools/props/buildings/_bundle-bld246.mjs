@@ -58,6 +58,7 @@ function palette(kind) {
   add('clay', rgb(P.clay, .8));
   add('leaf', rgb(P.sage, .48));
   add('leafLight', rgb(P.mint, .63));
+  add('culture', [.2831, .3663, .1812, 1]);
   add('butter', rgb(P.butter));
   add('peach', rgb(P.peach));
   add('floor', [1, 1, 1, 1], { texture: 2 });
@@ -152,8 +153,11 @@ function shell(M, f, row) {
   // A small flat vent sits on the existing roof area, below its original maximum height.
   if (!f.lab) {
     const x = f.cx + 2.35, z = f.back + .6, y = 2.9 + 2.35 / 3.2 * .75;
-    box(M.steel, x, y + .049, z, .38, .10, .36);
-    box(M.roofEdge, x, y + .109, z, .43, .024, .4);
+    // Level the low vent on two feet fitted to the slope, rather than sinking it into the roof.
+    for (const dx of [-.13, .13]) rod(M.steel, [x + dx, y + dx / 3.2 * .75, z], [x + dx, y + .05, z], .026);
+    box(M.steel, x, y + .10, z, .38, .10, .36);
+    box(M.roofEdge, x, y + .165, z, .43, .03, .4);
+    for (let i = 0; i < 3; i++) box(M.roofEdge, x - .11 + i * .11, y + .10, z + .183, .055, .04, .012);
   }
 }
 
@@ -177,6 +181,7 @@ function entry(M, f, row) {
   // Retain the low blue entrance canopy; its short brackets reach the original jambs.
   const canopyFront = Math.min(row.d / 2 - .004, z + .012);
   box(M.roof, x, 1.75, (f.front - .06 + canopyFront) / 2, 1.35, .1, canopyFront - f.front + .06);
+  for (let i = 0; i < 6; i++) box(M.trim, x - .53 + i * .212, 1.733, canopyFront + .0005, .03, .047, .003);
   for (const s of [-1, 1]) rod(M.brass, [x + s * .44, 1.48, z - .06], [x + s * .44, 1.70, z - .16], .016, 6);
   box(M.roofEdge, x - .55, 1.34, f.front + .06, .15, .21, .12);
   box(M.butter, x - .55, 1.34, f.front + .126, .10, .14, .025);
@@ -226,6 +231,7 @@ function utilities(M, f, row) {
     cylinder(M.roofEdge, xx, .13, f.back - .076, .031, .12, { axis: 'z', seg: 8, res: 10 });
     for (const yy of [.43, 1.44, 2.48]) box(M.brass, xx, yy, f.back - .024, .09, .026, .06);
   }
+  box(M.roofEdge, f.cx, 2.87, f.back - .04, 6.1, .08, .08);
   for (let i = 0; i < 2; i++) {
     const bx = f.cx - .23 + i * .40;
     box(i ? M.leaf : M.roof, bx, .24, f.back - .10, .30, .48, .20);
@@ -311,7 +317,17 @@ function workbench(M, x, z, w = 1.5, floor = .132, monitor = true) {
 }
 
 function hatchery(M, f) {
-  tank(M, f);
+  const t = tank(M, f);
+  // Shallow egg baskets sit on the water inside the original trough.
+  for (let i = 0; i < 3; i++) {
+    const x = t.x - .72 + i * .72, z = t.z + .48;
+    box(M.accent, x, .286, z, .49, .014, .39);
+    for (const s of [-1, 1]) {
+      box(M.trim, x + s * .245, .317, z, .027, .076, .417);
+      box(M.trim, x, .317, z + s * .195, .463, .076, .027);
+    }
+    for (let j = 0; j < 3; j++) cylinder(M.butter, x - .14 + j * .14, .305, z, .038, .024, { seg: 6, res: 10 });
+  }
   workbench(M, f.cx + 1.55, f.cz - .48, 1.65);
   // A stack of perforated incubation trays and a low sample trolley remain below the roof line.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -342,9 +358,18 @@ function filtration(M, f) {
   tube(M.trim, x, y, z, 1.24, 1.20, 1.86);
   cylinder(M.accent, x, y, z - .90, 1.195, .025, { axis: 'z', seg: 20, res: 10 });
   tube(M.roof, x, y, z + .93, 1.2865, 1.147, .155);
+  for (let i = 0; i < 10; i++) {
+    const a = (i + .5) * 2 * Math.PI / 10;
+    cylinder(M.brass, x + Math.cos(a) * 1.215, y + Math.sin(a) * 1.215, z + 1.033, .024, .014, { axis: 'z', seg: 6, res: 10 });
+  }
   // Filter media and a central hub are visible through the original open end, never capped with a front wall.
   cylinder(M.steel, x, y, z - .57, .78, .04, { axis: 'z', seg: 16, res: 10 });
   cylinder(M.roof, x, y, z - .53, .19, .08, { axis: 'z', seg: 12, res: 10 });
+  for (const d of [-.44, -.22, 0, .22, .44]) {
+    const len = 2 * Math.sqrt(.75 ** 2 - d ** 2);
+    box(M.roofEdge, x + d, y, z - .535, .016, len, .018);
+    box(M.roofEdge, x, y + d, z - .535, len, .016, .018);
+  }
   for (let i = 0; i < 6; i++) {
     const a = i * Math.PI / 3;
     rod(M.roofEdge, [x + Math.cos(a) * .23, y + Math.sin(a) * .23, z - .50], [x + Math.cos(a) * .74, y + Math.sin(a) * .74, z - .50], .025, 6);
@@ -371,14 +396,17 @@ function seaweed(M, f) {
   for (let i = 0; i < 7; i++) {
     const x = t.x - 1.86 + i * .62;
     // Preserve the original fourteen-centimetre round cultivation bars.
-    cylinder(M.leaf, x, 1.085, t.z, .06975, 2.17, { axis: 'z', seg: 8, res: 10 });
+    cylinder(M.culture, x, 1.085, t.z, .06975, 2.17, { axis: 'z', seg: 8, res: 10 });
+    box(M.brass, x, .995, t.z + 1.045, .012, .08, .016);
+    box(M.trim, x, .926, t.z + 1.052, .13, .10, .022);
+    box(M.culture, x, .926, t.z + 1.067, .082, .014, .010);
     for (let j = 0; j < 2; j++) {
       const z = t.z - .55 + j * 1.02;
       rod(M.leafLight, [x, .30, z], [x, 1.015, z], .012, 5);
       for (let k = 0; k < 3; k++) {
         const y = .40 + k * .17, s = k % 2 ? -1 : 1;
         const vv = [[x, y - .08, z], [x + s * .15, y + .03, z - .035], [x + s * .20, y + .15, z], [x, y + .08, z + .025]];
-        face(M.leaf, vv); face(M.leafLight, [...vv].reverse());
+        face(M.culture, vv); face(M.leafLight, [...vv].reverse());
       }
     }
   }
@@ -428,6 +456,15 @@ function quarantine(M, f, row) {
     cylinder(M.trim, xx, 1.645, tableZ, .11, .035, { seg: 10, res: 10 });
     box(M.inside, xx, 1.45, tableZ + .138, .11, .095, .012);
   }
+  // Soap, a shallow instrument tray and two tools leave all three original specimens unobstructed.
+  cylinder(M.trim, lx - .64, 1.3555, tableZ + .12, .044, .20, { seg: 8, res: 10 });
+  cylinder(M.roof, lx - .64, 1.4905, tableZ + .12, .015, .07, { seg: 6, res: 10 });
+  box(M.roof, lx - .60, 1.53, tableZ + .12, .11, .015, .024);
+  box(M.steel, lx, 1.2705, tableZ + .34, .45, .03, .18);
+  for (const s of [-1, 1]) box(M.roofEdge, lx + s * .095, 1.291, tableZ + .34, .012, .011, .12);
+  // The dispenser is fixed to the inside of the lab's retained teal side panel.
+  box(M.trim, lx - 1.205, 1.40, lf - .40, .13, .27, .18);
+  box(M.roof, lx - 1.132, 1.31, lf - .40, .018, .055, .12);
   atlas(M.labels, lx, 1.94, tableZ - .336, .92, .30, '+z', [128, 32, 128, 64]);
   box(M.roofEdge, lx - 1.12, 2.48, lf - .09, .13, .16, .18);
   box(M.butter, lx - 1.12, 2.48, lf - .008, .085, .10, .015);

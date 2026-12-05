@@ -7,11 +7,11 @@ export function bundleTextures() {
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
       <rect width="512" height="256" fill="#234d51"/>
       ${[
-        ['어항 제빙 공장', '저빙 · 얼음 공급', '#27707b'],
-        ['어선 급수 보급소', '어선 식수와 청수', '#245f72'],
-        ['어구 건조 · 수선장', '그물 손질 · 건조', '#725139'],
-        ['패류 정화 처리동', '깨끗한 해수 순환', '#286c68'],
-      ].map(([title, sub, color], i) => `<g transform="translate(0 ${i * 64})"><rect width="512" height="64" fill="${color}"/><rect x="5" y="4" width="502" height="56" rx="7" fill="none" stroke="#efcf86" stroke-width="3"/><text x="256" y="32" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="27" fill="#fff1cb">${title}</text><text x="256" y="53" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#d9eee1">${sub}</text></g>`).join('')}
+        ['어항 제빙 공장', '저빙 · 얼음 공급', '#e8c36d'],
+        ['어선 급수 보급소', '어선 식수와 청수', '#9ccbd2'],
+        ['어구 건조 · 수선장', '그물 손질 · 건조', '#d99158'],
+        ['패류 정화 처리동', '깨끗한 해수 순환', '#89bd9c'],
+      ].map(([title, sub, color], i) => `<g transform="translate(0 ${i * 64})"><rect width="512" height="64" fill="${color}"/><rect x="5" y="4" width="502" height="56" rx="7" fill="none" stroke="#fff0bf" stroke-width="3"/><text x="256" y="32" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="31" fill="#173f49">${title}</text><text x="256" y="54" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="16" fill="#274f53">${sub}</text></g>`).join('')}
     </svg>`, 512, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128">
       <rect width="256" height="128" fill="#f4dfad"/>
