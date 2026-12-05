@@ -137,7 +137,7 @@ function canopy(M, f, kind) {
   // Small inlaid edge marks keep the entire original solid canopy colour readable.
   const n = Math.floor(w / .4);
   for (let i = 0; i < n; i += 2) label(M.trim, [0, 0, 256, 256], f.cx - w / 2 + (i + .5) * w / n,
-    y - .006, edge + .003, .055, .055);
+    y + .068, edge - .035, .055, .045, 'up');
   if (B) {
     for (const s of [-1, 1]) box(M.post, f.cx + s * (w / 2 - .1), 1.075, edge - .1, .1, 2.15, .1);
     // The two tops meet edge-to-edge, avoiding a coplanar patch at the corner.
@@ -261,6 +261,67 @@ function scooter(M, x, z, B, kind) {
   for (const s of [-1, 1]) box(M.steel, x - .28, .06, z + s * .065, .24, .035, .025);
 }
 
+function serviceGear(M, f, kind) {
+  const x = f.left + .16, z = f.front + .52;
+  if (!kind) {
+    // A public floor pump, complete with pressure dial and a returned air hose.
+    box(M.dark, x, .04, z, .24, .08, .2);
+    cylinder(M.door, x, .39, z, .038, .62, { seg: 8, res: 8 });
+    cylinder(M.steel, x, .715, z, .022, .09, { seg: 8, res: 8 });
+    box(M.dark, x, .776, z, .27, .055, .055);
+    box(M.steel, x + .035, .58, z + .026, .09, .035, .055);
+    cylinder(M.dark, x + .075, .58, z + .059, .065, .034, { axis: 'z', seg: 10, res: 8 });
+    cylinder(M.trim, x + .075, .58, z + .079, .05, .009, { axis: 'z', seg: 10, res: 8 });
+    const needle = box(M.door, x + .081, .589, z + .088, .008, .056, .008);
+    transform(needle, { rotZ: -34, about: [x + .075, .58, z + .088] });
+    cylinder(M.dark, x + .12, .355, z - .035, .013, .47, { seg: 6, res: 8 });
+    cylinder(M.dark, x + .07, .59, z - .035, .013, .1, { axis: 'x', seg: 6, res: 8 });
+    cylinder(M.dark, x + .08, .12, z - .035, .013, .08, { axis: 'x', seg: 6, res: 8 });
+    box(M.brass, x + .038, .12, z - .035, .025, .055, .03);
+  } else {
+    // A narrow charging/return pedestal stands beside the original service counter.
+    box(M.dark, x, .055, z, .28, .11, .24);
+    roundedBox(M.door, x, .44, z, .26, .66, .23, .015, soft);
+    box(M.steel, x, .795, z, .28, .05, .25);
+    box(M.dark, x, .65, z + .123, .16, .12, .016);
+    for (const s of [-1, 1]) {
+      box(M.steel, x + s * .04, .654, z + .136, .027, .044, .01);
+      box(M.mint, x + s * .04, .687, z + .136, .018, .012, .01);
+    }
+    box(M.trim, x, .458, z + .123, .115, .17, .016);
+    box(M.trim, x, .552, z + .123, .041, .018, .016);
+    const a = box(M.brass, x + .005, .48, z + .137, .017, .075, .01);
+    transform(a, { rotZ: -28, about: [x + .005, .48, z + .137] });
+    const b = box(M.brass, x - .005, .43, z + .137, .017, .075, .01);
+    transform(b, { rotZ: -28, about: [x - .005, .43, z + .137] });
+    box(M.brass, x, .455, z + .137, .043, .017, .01);
+    label(M.labels, [128, 224, 128, 32], x, .29, z + .138, .215, .061);
+    // The cable has a connected top return and a plug clipped to the pedestal.
+    cylinder(M.dark, x + .143, .355, z, .012, .43, { seg: 6, res: 8 });
+    cylinder(M.dark, x + .12, .57, z, .012, .046, { axis: 'x', seg: 6, res: 8 });
+    cylinder(M.dark, x + .12, .14, z, .012, .046, { axis: 'x', seg: 6, res: 8 });
+    box(M.steel, x + .104, .16, z, .025, .06, .035);
+  }
+}
+
+function flowerBoxes(M, f, kind) {
+  for (const x of f.wx) {
+    const z = f.front + .14, w = .7;
+    for (const s of [-1, 1]) {
+      box(M.dark, x + s * .22, 3.015, f.front + .022, .03, .17, .044);
+      box(M.dark, x + s * .22, 2.98, f.front + .12, .03, .04, .24);
+    }
+    box(kind ? M.door : M.pot, x, 3.075, z, w, .15, .22);
+    box(M.dark, x, 3.157, z, w - .04, .014, .18);
+    for (let i = -1; i <= 1; i++) {
+      const xx = x + i * .19;
+      box(M.leaf, xx, 3.22, z, .017, .12, .017);
+      foliage(i ? M.leaf : M.leafLight, xx, 3.235, z, .1, .067, .075);
+      cylinder(kind ? M.lilac : M.clay, xx, 3.31, z, .039, .035, { seg: 6, res: 8 });
+    }
+  }
+}
+
 function bench(M, x, z) {
   for (const s of [-1, 1]) {
     box(M.dark, x + s * .32, .205, z, .05, .41, .24);
@@ -334,6 +395,8 @@ export default async function make(row) {
   if (B) for (const x of [f.wx[0], f.cx, f.wx[1]]) window(M, x, 3.555, f.front + .012, .2 * f.bw + .13, .75, 0, -1, B);
   entrance(M, f, row, kind); rearDoor(M, f); cabinet(M, f, kind);
   scooter(M, f.wx[1], f.front + .54, B, kind);
+  serviceGear(M, f, kind);
+  if (B) flowerBoxes(M, f, kind);
   plant(M, f.right - .16, f.front + .75, B ? .88 : .76);
   utilities(M, f, kind);
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
