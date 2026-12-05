@@ -79,15 +79,16 @@ function windowUnit(m, x, z, y, w, h, side, display = 0) {
     ? box(mat, plane + offset, yy, u, dep, hh, uw)
     : box(mat, u, yy, plane + offset, uw, hh, dep);
   const u = side ? z : x, paneW = w - 0.13, paneH = h - 0.13;
+  const frameOffset = side ? 0.14 : 0.165, barOffset = side ? 0.17 : 0.222;
   // Flat, opaque glass stays clear of its projecting timber frame.
   uBox(m.glass, u, y, 0.112, paneW, paneH, 0.025);
   for (const s of [-1, 1]) {
-    uBox(m.trim, u + s * (w / 2 - 0.035), y, 0.165, 0.07, h + 0.09, 0.09);
-    uBox(m.trim, u, y + s * (h / 2 - 0.035), 0.165, w, 0.07, 0.09);
+    uBox(m.trim, u + s * (w / 2 - 0.035), y, frameOffset, 0.07, h + 0.09, 0.08);
+    uBox(m.trim, u, y + s * (h / 2 - 0.035), frameOffset, w, 0.07, 0.08);
   }
-  uBox(m.trim, u, y, 0.222, 0.035, paneH, 0.025);
-  uBox(m.trim, u, y - 0.045, 0.222, paneW, 0.035, 0.025);
-  uBox(m.trim, u, y - h / 2 - 0.095, 0.135, w + 0.18, 0.08, 0.22);
+  uBox(m.trim, u, y, barOffset, 0.035, paneH, 0.025);
+  uBox(m.trim, u, y - 0.045, barOffset, paneW, 0.035, 0.025);
+  uBox(m.trim, u, y - h / 2 - 0.095, side ? 0.11 : 0.135, w + 0.18, 0.08, side ? 0.18 : 0.22);
   // A warm shelf and neatly stacked colour in the room sit immediately behind each pane.
   if (display) {
     uBox(m.wood, u, y - h * 0.20, 0.045, w * 0.58, 0.055, 0.09);
@@ -215,10 +216,10 @@ function streetDetails(g, m, entrance) {
 
 function roofAndUtilities(g, m, B) {
   if (!B) {
-    hipRoof(m, 0, g.cz, g.W, g.D, 2.63, g.H, g.H - 2.63);
+    hipRoof(m, 0, 0, g.W, g.D, 2.63, g.H, g.H - 2.63);
     // The original's small capped chimney stays low against the slate roof.
-    const x = -g.W * 0.30, z = g.cz - g.D * 0.27;
-    const y = 2.63 + (g.H - 2.63) * (1 - Math.max(Math.abs(x) / (g.W / 2), Math.abs(z - g.cz) / (g.D / 2)));
+    const x = -g.W * 0.30, z = -g.D * 0.27;
+    const y = 2.63 + (g.H - 2.63) * (1 - Math.max(Math.abs(x) / (g.W / 2), Math.abs(z) / (g.D / 2)));
     box(m.chimney, x, y + 0.13, z, 0.23, 0.26, 0.23);
     box(m.ivory, x, y + 0.275, z, 0.31, 0.05, 0.31);
     return;
