@@ -145,12 +145,13 @@ function entrance(M, f, row, kind) {
 
 function rearDoor(M, f) {
   const x = f.w * -.25, z = f.back;
-  box(M.door, x, .91, z + .055, .66, 1.48, .07);
-  for (const s of [-1, 1]) box(M.trim, x + s * .37, .96, z + .09, .075, 1.58, .08);
-  box(M.trim, x, 1.72, z + .09, .82, .075, .08);
-  box(M.brass, x + .2, .95, z + .135, .025, .18, .035);
-  box(M.step, x, .05, z + .15, .88, .1, .22);
-  atlas(M.labels, x, 1.9, z + .135, .55, .12, '-z', [0, 174, 256, 40]);
+  // Back-facing leaf and raised frame sit just outside the rear wall plane.
+  box(M.door, x, .91, z - .045, .66, 1.48, .05);
+  for (const s of [-1, 1]) box(M.trim, x + s * .37, .96, z - .035, .075, 1.58, .08);
+  box(M.trim, x, 1.72, z - .035, .82, .075, .08);
+  box(M.brass, x + .2, .95, z - .078, .025, .18, .035);
+  box(M.step, x, .05, z - .13, .88, .1, .22);
+  atlas(M.labels, x, 1.9, z - .078, .55, .12, '-z', [0, 174, 256, 40]);
 }
 
 function plant(M, x, z, scale = 1) {
@@ -174,23 +175,28 @@ function bench(M, x, z, width = 1.05) {
 }
 
 function utilities(M, f) {
-  const y = f.B ? 1.98 : 1.83, x = f.w / 2 - .28, z = -.12;
-  for (const s of [-1, 1]) box(M.dark, x - .12, y - .25, z + s * .22, .08, .04, .05);
-  roundedBox(M.ac, x - .13, y, z, .2, .42, .58, .025, soft);
-  for (let i = -2; i <= 2; i++) box(M.steel, x - .237, y + i * .05, z - .08, .014, .018, .22);
-  box(M.pipe, x - .02, y - .39, z + .25, .045, .34, .04);
+  const y = f.B ? 1.98 : 1.83, wallX = f.w / 2 - .2, acX = wallX + .12, z = -.12;
+  for (const s of [-1, 1]) box(M.dark, wallX + .135, y - .25, z + s * .22, .29, .04, .05);
+  roundedBox(M.ac, acX, y, z, .2, .42, .58, .025, soft);
+  for (let i = -2; i <= 2; i++) box(M.steel, acX + .105, y + i * .05, z - .08, .014, .018, .22);
+  cylinder(M.dark, acX + .108, y, z + .11, .13, .014, { axis: 'x', seg: 10, res: 8 });
+  box(M.pipe, wallX + .22, y - .39, z + .25, .045, .34, .04);
   const top = f.B ? 2.51 : 2.5;
-  for (const px of [-f.w / 2 + .12, f.w / 2 - .12]) {
+  for (const px of [-f.w / 2 + .23, f.w / 2 - .23]) {
     cylinder(M.pipe, px, (top + .16) / 2, f.back + .05, .03, top - .16, { seg: 8, res: 8 });
     box(M.dark, px, top - .05, f.back + .04, .08, .04, .08);
     box(M.pipe, px, .13, f.back + .08, .06, .07, .14);
   }
   // A low, wide roof vent remains below the ridge in both forms.
-  const vx = f.B ? .65 : .72, vz = -.65, vy = f.B ? 3.55 : 3.28;
+  const vx = f.B ? .52 : .72, vz = -2.0;
+  const roofY = f.eave + (rowHeight(f) - f.eave) * (1 - Math.abs(vz) / (f.d / 2));
+  const vy = roofY + .13;
   box(M.steel, vx, vy, vz, .46, .22, .3);
   box(M.slate, vx, vy + .125, vz, .52, .035, .34);
   for (let i = 0; i < 3; i++) box(M.dark, vx - .14 + i * .14, vy + .02, vz + .16, .025, .08, .025);
 }
+
+function rowHeight(f) { return f.B ? 4.43 : 3.8983; }
 
 function streetDetails(M, f, kind) {
   const z = f.d / 2 - .2;
@@ -239,8 +245,8 @@ export async function makeCentre(row, kind = 0) {
   const B = row.h > 4, f = plan(row, B), materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
   // Saturated ochre survives the renderer's baked shade without becoming grey.
-  add('wall', B ? [.72, .45, .15, 1] : [.65, .41, .12, 1]);
-  add('gable', B ? [.82, .58, .27, 1] : [.78, .54, .22, 1]);
+  add('wall', B ? [.69, .44, .2, 1] : [.67, .44, .2, 1]);
+  add('gable', B ? [.8, .57, .29, 1] : [.76, .55, .29, 1]);
   add('trim', [.96, .9, .72, 1]); add('cream', rgba(P.cream)); add('step', rgba(P.sand, .92)); add('stepTop', rgba(P.cream, .8));
   add('roof', [.12, .18, .21, 1]); add('slate', [.11, .16, .19, 1]);
   add('canopy', [.13, .2, .23, 1]); add('door', kind ? [.07, .16, .23, 1] : [.045, .22, .18, 1]);

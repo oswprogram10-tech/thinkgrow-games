@@ -90,7 +90,7 @@ function terrace(M, f, H) {
   for (const s of [-1, 1]) box(M.dark, tx + s * .16, 4.3, tz, .05, .08, .38);
   cylinder(M.steel, tx, 4.62, tz, .24, .56, { seg: 10, res: 8 });
   for (const yy of [4.38, 4.86]) cylinder(M.pipe, tx, yy, tz, .252, .025, { seg: 10, res: 8 });
-  cylinder(M.steel, tx, 4.94, tz, .26, .06, { seg: 10, res: 8 });
+  cylinder(M.steel, tx, 4.93, tz, .26, .06, { seg: 10, res: 8 });
   box(M.pipe, tx + .26, 4.46, tz, .08, .04, .04);
   box(M.pipe, tx + .3, 4.36, tz, .04, .23, .04);
 }
@@ -101,12 +101,12 @@ function display(M, width, feed, alternate) {
     const colors = alternate ? [M.clay, M.mint, M.butter] : [M.butter, M.sage, M.cream];
     for (let i = 0; i < 3; i++) {
       const x = (i - 1) * width * .29;
-      roundedBox(colors[i], x, -.11, .086, width * .22, .32, .035, .012, soft);
-      box(M.cream, x, -.1, .111, width * .15, .11, .009);
-      box(M.leaf, x, -.1, .12, .014, .075, .008);
-      box(M.brass, x + .03, -.085, .12, .046, .018, .008);
-      box(colors[(i + 1) % 3], x, .29, .085, width * .2, .27, .033);
-      box(M.cream, x, .29, .11, width * .13, .07, .008);
+      roundedBox(colors[i], x, -.1325, .086, width * .22, .32, .035, .012, soft);
+      box(M.cream, x, -.1225, .111, width * .15, .11, .009);
+      box(M.leaf, x, -.1225, .12, .014, .075, .008);
+      box(M.brass, x + .03, -.1075, .12, .046, .018, .008);
+      box(colors[(i + 1) % 3], x, .2725, .085, width * .2, .27, .033);
+      box(M.cream, x, .2725, .11, width * .13, .07, .008);
     }
   } else {
     // Shallow room silhouettes retain the original opaque, flat jade glazing.
@@ -114,7 +114,7 @@ function display(M, width, feed, alternate) {
     box(alternate ? M.clay : M.door, 0, -.07, .112, width * .52, .19, .018);
     for (const s of [-1, 1]) cylinder(M.dark, s * width * .27, -.24, .128, .065, .018,
       { axis: 'z', seg: 8, res: 8 });
-    box(M.steel, 0, .31, .084, width * .82, .31, .028);
+    box(M.steel, 0, .2925, .084, width * .82, .31, .028);
     for (let i = 0; i < 4; i++) {
       const x = (i - 1.5) * width * .19;
       box(i % 2 ? M.brass : M.dark, x, .31, .105, .022, .21, .012);
@@ -187,7 +187,7 @@ function entrance(M, f, row, feed) {
   box(M.stone, x, .04, z - .01, 1.01, .08, .42);
   box(M.trim, x, .115, z - .06, .93, .07, .29);
   box(M.dark, x, .155, z - .015, .66, .012, .17);
-  box(M.trim, x, .171, z - .025, .8, .018, .09);
+  box(M.trim, x, .17, z - .025, .8, .02, .09);
   label(M.labels, [0, 64, 256, 36], x - .055, .63, z + .004, .46, .08);
   box(M.dark, x + .58, 1.67, f.front + .06, .14, .2, .12);
   box(M.lamp, x + .58, 1.67, f.front + .129, .1, .12, .018);
@@ -314,7 +314,7 @@ function tradeDetails(M, f, feed) {
       const xx = x + (i ? .025 : 0);
       roundedBox(i ? M.sage : M.butter, xx, bottom + h / 2, z, .34, h, .29, .045, soft);
       label(M.labels, [128, 130, 128, 60], xx, bottom + h * .52, z + .15, .25, .13);
-      box(M.cream, xx, bottom + h - .015, z, .25, .018, .23);
+      box(M.cream, xx, bottom + h - .05, z + .15, .25, .018, .014);
     }
   } else {
     // The tool board occupies the gap between the two original side windows.
