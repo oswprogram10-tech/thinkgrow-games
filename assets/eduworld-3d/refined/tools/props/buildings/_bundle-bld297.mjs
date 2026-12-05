@@ -410,9 +410,9 @@ function storageEquipment(M, f, B) {
   for (let i = 0; i < 8; i++) {
     const a = i / 8 * Math.PI * 2, b = (i + 1) / 8 * Math.PI * 2;
     face(M.pot, [[coneX + .105 * Math.cos(a), .22, coneZ + .105 * Math.sin(a)],
-      [coneX + .105 * Math.cos(b), .22, coneZ + .105 * Math.sin(b)],
+      [coneX + .024 * Math.cos(a), .6, coneZ + .024 * Math.sin(a)],
       [coneX + .024 * Math.cos(b), .6, coneZ + .024 * Math.sin(b)],
-      [coneX + .024 * Math.cos(a), .6, coneZ + .024 * Math.sin(a)]]);
+      [coneX + .105 * Math.cos(b), .22, coneZ + .105 * Math.sin(b)]]);
   }
   cylinder(M.white, coneX, .43, coneZ, .061, .065, { seg: 8, res: 8 });
 }
