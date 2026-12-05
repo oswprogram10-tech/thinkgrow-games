@@ -174,11 +174,6 @@ function canopy(M, f, row, B, grocery) {
   const edge = z + d / 2;
   // Full solid original slab, never a narrow awning strip.
   box(M.canopy, f.cx, y, z, w, .13, d);
-  const stripes = Math.floor(w / .36);
-  for (let i = 0; i < stripes; i += 2) {
-    atlas(M.trim, f.cx - w / 2 + (i + .5) * w / stripes, y - .045, edge + .001,
-      w / stripes * .56, .06, '+z', [0, 0, 256, 256]);
-  }
   if (B) {
     for (const s of [-1, 1]) box(M.post, f.cx + s * (w / 2 - .1), 1.075, edge - .1, .1, 2.15, .1);
     box(M.canopy, f.right + .2, y, f.cz, .65, .13, f.bd + .25);
@@ -353,7 +348,7 @@ export default async function make(row) {
   const B = row.h > 4, grocery = row.name.includes('식료품'), f = form(row, B);
   const materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
-  add('wall', grocery ? (B ? [.89, .805, .64, 1] : [.87, .785, .62, 1]) : (B ? [.865, .78, .62, 1] : [.90, .825, .68, 1]));
+  add('wall', B ? [.96, .885, .7, 1] : [.94, .86, .68, 1]);
   add('trim', [.94731, .87137, .70838, 1]); add('stone', [.57758, .521, .41254, 1]);
   add('roof', [.12214, .17789, .20156, 1]);
   add('slate', [.12214, .17789, .20156, 1]);
