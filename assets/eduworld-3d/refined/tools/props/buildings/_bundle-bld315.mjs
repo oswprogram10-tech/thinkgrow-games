@@ -89,7 +89,7 @@ function pane(M, x, y, z, w, h, facing = '+z', display = 'bonsai') {
     }
     box(M.trim, 0, 0, .112, .035, h - .13, .025);
     box(M.trim, 0, -.0475, .112, w - .13, .035, .025);
-    box(M.trim, 0, -h / 2 - .005, .095, w + .09, .07, .19);
+    box(M.trim, 0, -h / 2 - .005, .06, w + .09, .07, .12);
     if (display === 'bonsai') {
       box(M.wood, 0, -.25, .01, w - .22, .04, .06);
       for (let i = 0; i < 3; i++) {
@@ -112,8 +112,8 @@ function pane(M, x, y, z, w, h, facing = '+z', display = 'bonsai') {
 function canopy(M, f, row, kind) {
   if (!f.B) {
     const y = 2.02, d = .84, z = f.roofFront - d / 2, w = f.w + .18;
-    box(M.canopy, f.x, y, z, w, .16, d);
-    box(M.trim, f.x, y - .095, z + d / 2 - .006, w, .07, .022);
+    box(M.canopy, 0, y, z, w, .16, d);
+    box(M.trim, f.x, y - .095, z + d / 2 - .03, w, .07, .022);
     for (let i = 0; i < Math.floor(w / .34); i += 2) box(M.cream, f.x - w / 2 + (i + .5) * w / Math.floor(w / .34), y - .095, z + d / 2 - .005, w / Math.floor(w / .34) * .48, .06, .01);
     const sy = 2.52, sz = f.front + .39;
     for (const s of [-1, 1]) box(M.post, f.x + s * .66, (y + .09 + sy - .26) / 2, sz, .04, sy - .26 - y - .09, .04);
@@ -121,11 +121,11 @@ function canopy(M, f, row, kind) {
     atlas(M.sign, f.x, sy, sz + .046, 1.62, .68, '+z', [kind * 256, 0, 256, 128], 512, 256);
   } else {
     const y = 2.22, d = 1.34, z = f.roofFront - d / 2 - .01, w = row.w;
-    box(M.canopy, f.x, y, z, w, .16, d);
+    box(M.canopy, 0, y, z, w, .16, d);
     const sideW = Math.max(.02, row.w / 2 - f.right);
     box(M.canopy, f.right + sideW / 2, y, f.z - .05, sideW, .16, f.d - .2);
-    box(M.trim, f.x, y - .095, z + d / 2 - .006, w, .07, .022);
-    for (const s of [-1, 1]) box(M.post, f.x + s * (w / 2 - .1), 1.12, z + d / 2 - .1, .1, 2.2, .1);
+    box(M.trim, 0, y - .095, z + d / 2 - .03, w, .07, .022);
+    for (const s of [-1, 1]) box(M.post, s * (w / 2 - .1), 1.12, z + d / 2 - .1, .1, 2.2, .1);
     for (const s of [-1, 1]) box(M.post, f.right + sideW - .05, 1.12, f.z + s * (f.d / 2 - .22), .1, 2.2, .1);
     const sy = 2.72, sz = f.front + .4;
     for (const s of [-1, 1]) box(M.post, f.x + s * .7, (y + .09 + sy - .28) / 2, sz, .04, sy - .28 - y - .09, .04);
@@ -197,7 +197,7 @@ function utilities(M, f, row) {
   const y = f.B ? 2.9 : 1.84;
   if (f.B) {
     const ax = f.right + .09, az = f.z + .05;
-    for (const s of [-1, 1]) box(M.dark, ax + s * .24, y - .25, az, .04, .04, .22);
+    for (const s of [-1, 1]) box(M.dark, ax, y - .25, az + s * .24, .18, .04, .04);
     roundedBox(M.trim, ax, y, az, .18, .45, .68, .025, soft);
     cylinder(M.dark, ax + .1, y, az - .12, .14, .015, { axis: 'x', seg: 10, res: 8 });
     for (let i = 0; i < 5; i++) box(M.steel, ax + .095, y - .13 + i * .065, az + .23, .015, .018, .2);
@@ -209,8 +209,8 @@ function utilities(M, f, row) {
   }
   for (const xx of [f.left + .13, f.right - .13]) {
     cylinder(M.pipe, xx, 1.35, f.back + .07, .032, 2.39, { seg: 8, res: 8 });
-    box(M.pipe, xx, 2.55, f.back + .05, .065, .06, .12);
-    box(M.dark, xx, .24, f.back + .14, .28, .46, .2);
+    box(M.pipe, xx, 2.55, f.back + .07, .065, .06, .12);
+    box(M.dark, xx, .24, f.back + .14, .22, .46, .2);
   }
   if (f.B) {
     cylinder(M.steel, .8, 4.62, -.75, .22, .5, { seg: 10, res: 8 });

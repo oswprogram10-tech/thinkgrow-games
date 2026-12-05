@@ -320,7 +320,7 @@ function officeShell(M, f) {
     box(M.trim, sx * (f.bw / 2 - .08), 1.52, sz * (f.bd / 2 - .08), .09, 2.8, .09);
     box(M.brass, sx * (f.bw / 2 - .08), .18, sz * (f.bd / 2 - .08), .094, .12, .094);
     if (f.B) {
-      const z = sz * (f.bd / 2 - .08), high = f.eave + (f.ridge - f.eave) * (1 - Math.abs(z) / (f.rd / 2));
+      const z = sz * (f.bd / 2 - .08), high = f.eave + (f.ridge - f.eave) * (1 - (Math.abs(z) + .045) / (f.rd / 2));
       box(M.trim, sx * (f.bw / 2 - .08), (2.92 + high) / 2, z, .09, high - 2.92, .09);
     }
   }
