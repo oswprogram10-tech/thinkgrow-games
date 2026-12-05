@@ -36,10 +36,15 @@ function values(json, data, index) {
 const mode = process.argv[2] ?? 'verify';
 if (mode === 'compare') {
   const cmp = join(run, 'cmp.png');
-  const items = rows.flatMap(row => [
-    `${row.name} 원본@11.8@2.29=${join(original, row.short + '.glb')}`,
-    `${row.name} 개선@11.8@2.29=${join(refined, basename(row.path))}`,
-  ]);
+  const items = rows.flatMap(row => {
+    // The required 11.8 m comparison was used during both passes. Pull back slightly
+    // for the final tall-variant views so the full rooftop gable is visible.
+    const framing = row.h > 4 ? '13@2.6' : '11.8@2.29';
+    return [
+      `${row.name} 원본@${framing}=${join(original, row.short + '.glb')}`,
+      `${row.name} 개선@${framing}=${join(refined, basename(row.path))}`,
+    ];
+  });
   const render = spawnSync(process.execPath, ['ev.cjs', cmp, ...items], {
     cwd: join(original, '..'), stdio: 'inherit',
     env: { ...process.env, VIEWS: '[["앞",0.55],["뒤",3.84159265]]' },
