@@ -44,8 +44,9 @@ function wall(M, axis, fixed, lo, hi, bottom, top, holes = []) {
     for (const hole of [...openings, { l: hi, r: hi }]) {
       const r = Math.min(hi, hole.l);
       if (r > l + 1e-6) {
-        if (axis === 'z') box(M.wall, (l + r) / 2, (b + t) / 2, fixed, r - l, t - b, .16);
-        else box(M.wall, fixed, (b + t) / 2, (l + r) / 2, .16, t - b, r - l);
+        const res = r - l > 2.5 && t - b > 1.3 ? 1.3 : 0;
+        if (axis === 'z') box(M.wall, (l + r) / 2, (b + t) / 2, fixed, r - l, t - b, .16, { res });
+        else box(M.wall, fixed, (b + t) / 2, (l + r) / 2, .16, t - b, r - l, { res });
       }
       l = Math.max(l, hole.r);
     }
@@ -103,7 +104,7 @@ function shell(M, f, row, B) {
   wall(M, 'x', f.right - .08, f.back + .16, f.front - .16, .18, f.roof);
   // Low masonry skirt only; broad cream walls deliberately have no noise texture.
   for (const x of [f.left, f.right]) box(M.brick, x, .32, f.cz, .018, .28, f.bd, { uv: 1.3 });
-  box(M.roofEdge, 0, f.roof + .065, f.cz, row.w - .1, .13, f.bd + .4);
+  box(M.roofEdge, 0, f.roof + .065, f.cz, row.w - .1, .13, f.bd + .4, { res: 1.3 });
   for (const s of [-1, 1]) {
     box(M.parapet, s * (row.w / 2 - .05), f.roof + .14, f.cz, .1, .28, f.bd + .4);
     box(M.parapet, 0, f.roof + .14, f.cz + s * (f.bd / 2 + .2), row.w - .1, .28, .1);
@@ -181,6 +182,10 @@ function canopy(M, f, B, arcade) {
   // Original posts remain exactly 10 cm square and meet the solid canopy underside.
   for (const s of [-1, 1]) box(M.post, s * (f.canopyW / 2 - .1), 1.15, f.z1 - .1, .1, 2.3, .1);
   box(M.canopy, 0, 2.27, f.z1 - .018, f.canopyW, .06, .036);
+  for (const x of [-f.canopyW * .28, 0, f.canopyW * .28]) {
+    box(M.dark, x, 2.281, f.front + .4, .17, .038, .14);
+    box(M.lamp, x, 2.257, f.front + .4, .12, .01, .09);
+  }
   const n = Math.floor(f.canopyW / .4);
   for (let i = 0; i < n; i++) box(M.trim, -f.canopyW / 2 + (i + .5) * f.canopyW / n, 2.27, f.z1 - .003, .07, .06, .006);
   // The sign retains its original standing position immediately above the canopy.
@@ -214,11 +219,26 @@ function entry(M, f, row, B, arcade) {
   box(M.trim, x, .105, z - .21, .99, .05, .29);
   box(M.dark, x, .135, z - .2, .74, .01, .15);
   atlas(M.labels, x, .65, z - .008, .61, .09, '+z', [0, 96, 256, 40]);
-  const lx = x + .64;
-  box(M.dark, lx, 2.1, f.front + .085, .18, .24, .17);
-  box(M.lamp, lx, 2.1, f.front + .178, .12, .15, .024);
-  box(M.dark, lx, 2.23, f.front + .1, .23, .035, .21);
-  atlas(M.labels, x - .7, 1.91, f.front + .17, .34, .14, '+z', [(B ? 1 : 0) * 128, arcade ? 48 : 0, 128, 48]);
+  const lx = x + .55;
+  box(M.dark, lx, 2.1, z - .1, .18, .24, .18);
+  box(M.lamp, lx, 2.1, z - .006, .12, .15, .012);
+  box(M.dark, lx, 2.23, z - .11, .23, .035, .21);
+  const px = -.325 * f.bw - .27;
+  box(M.door, px, 1.91, f.front + .021, .38, .18, .042);
+  atlas(M.labels, px, 1.91, f.front + .046, .34, .14, '+z', [(B ? 1 : 0) * 128, arcade ? 48 : 0, 128, 48]);
+  if (arcade) {
+    const sx = f.right - .47;
+    box(M.door, sx, 1.63, f.front + .035, .64, .74, .07);
+    atlas(M.labels, sx, 1.63, f.front + .074, .55, .64, '+z', [128, 176, 128, 80]);
+    box(M.brass, x, .085, z - .38, .74, .01, .06);
+    for (let i = 0; i < 6; i++) box(M.lamp, x - .28 + i * .112, .094, z - .38, .028, .008, .032);
+  } else {
+    for (let i = 0; i < (B ? 2 : 1); i++) {
+      box(M.wood, -1.12, .14 + i * .28, f.front + .68, .46, .28, .34);
+      box(M.cream, -1.12, .14 + i * .28, f.front + .855, .25, .09, .01);
+      box(M.brass, -1.12, .285 + i * .28, f.front + .68, .035, .01, .34);
+    }
+  }
 }
 
 function pane(M, x, y, z, w, h, facing = '+z', curtain = true) {
@@ -268,6 +288,15 @@ function utilities(M, f, B) {
   for (const s of [-1, 1]) box(M.dark, rx + s * .27, ry + .055, rz, .06, .11, .44);
   box(M.trim, rx, ry + .27, rz, .85, .32, .62);
   for (let i = 0; i < 5; i++) box(M.dark, rx - .29 + i * .145, ry + .438, rz, .055, .016, .48);
+  if (B) {
+    const tx = f.right - .78, tz = f.back + .87, floor = f.roof + .13;
+    for (const s of [-1, 1]) box(M.dark, tx + s * .18, floor + .065, tz, .06, .13, .37);
+    cylinder(M.steel, tx, floor + .39, tz, .27, .55, { seg: 10, res: 5 });
+    for (const y of [floor + .18, floor + .61]) cylinder(M.pipe, tx, y, tz, .282, .027, { seg: 10, res: 5, caps: false });
+    cylinder(M.steel, tx, floor + .695, tz, .29, .05, { seg: 10, res: 5 });
+    box(M.pipe, tx - .3, floor + .2, tz, .12, .045, .045);
+    box(M.pipe, tx - .35, floor + .12, tz, .045, .24, .045);
+  }
   for (let i = 0; i < 2; i++) {
     const bx = f.right - .65 - i * .43;
     box(i ? M.mint : M.door, bx, .27, f.back - .115, .34, .54, .2);
@@ -332,6 +361,7 @@ export async function makeTownShop(row, kind) {
   entry(M, f, row, B, arcade); rearDoor(M, f); utilities(M, f, B); street(M, f, arcade);
   // Small framed clerestories add depth without changing the original storey heights.
   if (B) for (const x of [-f.bw * .3, 0, f.bw * .3]) pane(M, x, 4.43, f.front, 1.38, .66);
+  if (B) for (const x of [-f.bw * .17, f.bw * .23]) pane(M, x, 4.43, f.back, 1.38, .66, '-z');
   for (const z of [f.cz - .25 * f.bd, f.cz + .31 * f.bd]) pane(M, f.right, 1.72, z, .95, 1.08, '+x');
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
