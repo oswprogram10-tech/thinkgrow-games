@@ -81,6 +81,7 @@ function roof(M, f, row) {
   for (const s of [-1, 1]) box(M.trim, r.x - .81 + s * .29, 3.75, r.z + r.d / 2 + .032, .04, 1.05, .064);
   box(M.trim, r.x - .81, 4.255, r.z + r.d / 2 + .032, .62, .04, .064);
   box(M.brass, r.x - .64, 3.7, r.z + r.d / 2 + .061, .025, .13, .025);
+  box(M.trim, r.x - .81, 3.23, r.z + r.d / 2 + .045, .62, .04, .09);
   const tx = f.bw * .34, tz = f.cz - .55;
   for (const s of [-1, 1]) box(M.metal, tx + s * .17, 3.25, tz, .055, .08, .44);
   cylinder(M.steel, tx, 3.62, tz, .27, .66, { seg: 10, res: 8 });
@@ -247,6 +248,34 @@ function notice(M, x, y, z, angle, kind) {
   });
 }
 
+function exhibitionBoard(M, f, kind) {
+  const x = -1.02, z = f.front + .57;
+  // Both pairs of legs meet the ground and the hinge; the board remains clear
+  // of the doorway, the canopy brackets, and the original sculpture.
+  for (const side of [-1, 1]) {
+    for (const sx of [-1, 1]) {
+      const leg = box(M.wood, x + sx * .205, .37, z + side * .09, .045, .75, .045);
+      transform(leg, { rotX: side * 15, about: [x + sx * .205, .37, z + side * .09] });
+    }
+  }
+  cylinder(M.brass, x, .735, z, .025, .51, { axis: 'x', seg: 8, res: 8 });
+  const first = allParts().length;
+  box(M.door, 0, 0, 0, .455, .57, .035);
+  atlas(M.labels, [kind * 128, 116, 128, 76], 0, .04, .023, .395, .43);
+  atlas(M.labels, [0, 224, 256, 32], 0, -.22, .024, .395, .055);
+  for (const part of allParts().slice(first)) transform(part, { rotX: 15, move: [x, .43, z + .095] });
+  box(M.brass, x, .21, z, .4, .025, .24);
+}
+
+function displayLights(M, f) {
+  for (const x of f.wx) {
+    box(M.metal, x, 2.61, f.front + .02, .14, .16, .04);
+    box(M.metal, x, 2.66, f.front + .13, .035, .035, .24);
+    box(M.metal, x, 2.63, f.front + .245, .25, .08, .11);
+    box(M.lamp, x, 2.584, f.front + .245, .19, .012, .075);
+  }
+}
+
 export async function makeGallery(row, kind) {
   const B = row.h > 4.5, f = form(row, B), materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name: `bld303-${name}`, color, ...extra }) - 1;
@@ -271,15 +300,17 @@ export async function makeGallery(row, kind) {
   window(M, f.right, 1.7, f.cz - .35, 1.13, 1.12, 90, -1);
   window(M, f.bw * .15, 1.66, f.back, 1.13, 1.05, 180, -1);
   canopy(M, f, kind);
+  displayLights(M, f);
   entrance(M, f, row, kind);
   rearDoor(M, f);
   sculpture(M, f, kind);
   bench(M, f.wx[1], f.front + .57, 0, 1.2);
   plant(M, f.right - .26, f.front + .56, .95);
-  plant(M, -1.15, f.front + .48, .8);
+  plant(M, f.left + .3, f.front + .39, .8);
   plant(M, f.left + .62, f.back - .15, .58);
   notice(M, f.right, 1.56, f.cz + 1.1, 90, kind);
   notice(M, f.left, 1.45, f.cz - 1.24, -90, kind);
+  exhibitionBoard(M, f, kind);
   utilities(M, f);
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

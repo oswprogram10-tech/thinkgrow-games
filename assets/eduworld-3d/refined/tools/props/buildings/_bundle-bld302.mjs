@@ -298,7 +298,7 @@ export default async function make(row) {
   add('wall', f.B ? [.96, .885, .7, 1] : [.94, .86, .68, 1]);
   add('trim', [.9473, .8714, .7084, 1]); add('cream', rgba(P.cream));
   add('stone', [.5776, .521, .4125, 1]);
-  add('slate', [.1221, .1779, .2016, 1]); add('roof', [.1221, .1779, .2016, 1], { texture: 3 });
+  add('slate', [.1221, .1779, .2016, 1]); add('roof', [.1221, .1779, .2016, 1]); // flat slate like the original, no shingle speckle
   add('glass', [.3467, .624, .5583, 1]);
   const door = f.art ? (f.B ? [.105, .14, .235, 1] : [.25, .125, .08, 1]) : (f.B ? [.25, .09, .135, 1] : [.1384, .2623, .227, 1]);
   add('door', door); add('entryLeaf', door); materials[M.entryLeaf].name = 'Entrance door leaf';
