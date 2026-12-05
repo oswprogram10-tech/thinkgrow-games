@@ -125,7 +125,7 @@ function windows(M, f) {
           if (f.blocks.some((other, index) => index !== owner && y > other.bottom && y < other.top &&
             inside([x + nx * .12, z + nz * .12], polygon(other)))) continue;
           if (owner === 0 && floor === 0 && nz > .999 && Math.abs(x) < .70) continue;
-          window(M, x, y, z, angle, width, b.polygon ? .91 : .90, sequence++);
+          window(M, x + (b.polygon ? nx * .01 : 0), y, z + (b.polygon ? nz * .01 : 0), angle, width, b.polygon ? .91 : .90, sequence++);
         }
       }
     }
