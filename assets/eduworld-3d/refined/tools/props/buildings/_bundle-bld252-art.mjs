@@ -13,9 +13,10 @@ export function bundleTextures() {
       ].map(([title, sub, color], i) => `<g transform="translate(${i % 2 * 256},${Math.floor(i / 2) * 128})">
         <rect width="256" height="128" fill="${color}"/>
         <rect x="4" y="4" width="248" height="120" rx="5" fill="none" stroke="#e4cd99" stroke-width="2"/>
-        <path d="M120 13h16v14h14v16h-14v14h-16V43h-14V27h14z" fill="#fff1c9"/>
-        <text x="128" y="86" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="29" fill="#fff1c9">${title}</text>
-        <text x="128" y="111" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="16" fill="#e6ddb9">${sub}</text>
+        <path d="M33.7 18h25.6v30H85v30H59.3v30H33.7V78H8V48h25.7z" fill="#fff1c9"/>
+        <text x="172" y="51" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="29" fill="#fff1c9">${title.replace(/\s*의원$/, '')}</text>
+        <text x="172" y="82" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="26" fill="#fff1c9">의원</text>
+        <text x="172" y="109" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="13" fill="#e6ddb9">${sub}</text>
       </g>`).join('')}
     </svg>`, 512, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">

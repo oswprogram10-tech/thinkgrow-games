@@ -44,6 +44,21 @@ function beam(M, a, b, width, depth, material = M.pipe) {
   transform(p, { rotZ: -Math.atan2(dx, dy) * 180 / Math.PI, about: [x, y, z] });
   return p;
 }
+function ring(x, y, z, radius, thickness, a, b = a) {
+  // Four short torus arcs, with contrasting rescue-ring bands; 100 points in total.
+  for (let q = 0; q < 4; q++) {
+    const positions = [], normals = [], uvs = [], indices = [];
+    for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) {
+      const u = (q + i / 4) * Math.PI / 2, v = j / 4 * Math.PI * 2;
+      const n = [Math.cos(u) * Math.cos(v), Math.sin(u) * Math.cos(v), Math.sin(v)];
+      positions.push(x + (radius + thickness * Math.cos(v)) * Math.cos(u), y + (radius + thickness * Math.cos(v)) * Math.sin(u), z + thickness * Math.sin(v));
+      normals.push(...n); uvs.push((q + i / 4) / 4, j / 4);
+      if (i < 4 && j < 4) { const k = i * 5 + j; indices.push(k, k + 5, k + 6, k, k + 6, k + 1); }
+    }
+    allParts().push({ material: q % 2 ? a : b, positions, normals, uvs, indices,
+      box: { min: [0, 1, 2].map(k => Math.min(...positions.filter((_, i) => i % 3 === k))), max: [0, 1, 2].map(k => Math.max(...positions.filter((_, i) => i % 3 === k))) } });
+  }
+}
 function form(row, index) {
   const large = index === 0, cx = large ? -.22415 : row.entrance.x + 2.176;
   const cz = large ? -.599175 : -.145, bw = large ? 8.8 : 6.4, bd = large ? 3.9 : 4.4;
@@ -189,12 +204,28 @@ function isolation(M, row, f) {
   pipe(M, -4.35025, 1.6515, z, .093, 2.277, 'y', M.trim);
   pipe(M, -3.769, 2.79, z, .0465, 1.1625, 'x', M.trim);
   cylinder(M.trim, -3.25, 2.744, z, .15, .06, { seg: 10 });
+  cylinder(M.pipe, -4.35025, .53, z, .125, .075, { seg: 8 });
+  // Eyewash, shower pull handle and lid fittings refine the existing decontamination equipment.
+  pipe(M, -4.16, 1.20, z, .025, .36, 'x', M.trim);
+  cylinder(M.trim, -3.99, 1.22, z, .12, .065, { seg: 10 });
+  pipe(M, -3.25, 2.132, z + .20, .017, .95, 'y', M.brass);
+  pipe(M, -3.25, 2.59, z + .10, .017, .20, 'z', M.brass);
+  pipe(M, -3.25, 2.652, z, .017, .184, 'y', M.brass);
+  ring(-3.25, 1.59, z + .20, .075, .013, M.brass);
+  cylinder(M.brass, drumX + .13, 1.854, z, .047, .022, { seg: 8 });
+  box(M.pipe, drumX - .11, 1.855, z, .16, .025, .04);
   plate(M, trayX, .27, .411, .60, .20, 7);
   const gx = row.w / 2 - 1.9375, gz = -.150675;
   for (const dx of [-1.4725, 1.4725]) box(M.trim, gx + dx, 1.705, gz, .279, 3.41, .465);
   box(M.roof, gx, 3.565, gz, 3.255, .31, .5425);
   box(M.glass, gx, 1.55, gz, 2.48, 2.015, .155);
   box(M.roof, row.w / 2 - .2325, .3875, gz, .465, .775, .465);
+  for (const dx of [-1.4725, 1.4725]) for (let i = 0; i < 3; i++) box(i % 2 ? M.dark : M.brass, gx + dx, .24 + i * .12, gz + .239, .23, .085, .012);
+  plate(M, gx, 3.565, gz + .283, .91, .20, 6);
+  const controlX = row.w / 2 - .2325;
+  box(M.dark, controlX, .52, gz + .245, .25, .21, .023);
+  box(M.sky, controlX, .55, gz + .261, .19, .09, .012);
+  cylinder(M.red, controlX + .055, .45, gz + .266, .029, .015, { axis: 'z', seg: 8 });
   platform(M, f.cx, 1.844175);
   plate(M, drumX, 1.18, z + .397, .31, .25, 6);
 }
@@ -216,6 +247,18 @@ function radiation(M, row, f) {
   box(M.pipe, x, 2.06, z + .09, .14, .09, .16);
   box(M.panel, f.cx, .138, .55, 1.55, .016, 1.7);
   for (const sx of [-1, 1]) box(M.brass, f.cx + sx * .73, .15, .55, .06, .012, 1.66);
+  // A compact status lamp stays below the source mast's full height.
+  box(M.pipe, x + .18, 3.69, z, .36, .05, .11);
+  pipe(M, x + .31, 3.90, z, .035, .42);
+  for (let i = 0; i < 3; i++) cylinder([M.green, M.brass, M.red][i], x + .31, 3.84 + i * .10, z, .068, .085, { seg: 8 });
+  cylinder(M.dark, x + .31, 4.10, z, .077, .035, { seg: 8 });
+  // Calibrated meter fixed to the rear wall, with separate glass dial and needle.
+  const meterX = f.cx + 2.02, meterZ = f.back + .26;
+  box(M.accent, meterX, .84, meterZ, .62, .62, .12);
+  cylinder(M.trim, meterX, .93, meterZ + .076, .19, .024, { axis: 'z', seg: 12 });
+  const needle = box(M.red, meterX + .035, .97, meterZ + .094, .018, .17, .012);
+  transform(needle, { rotZ: -38, about: [meterX + .035, .97, meterZ + .094] });
+  box(M.dark, meterX, .65, meterZ + .078, .33, .075, .015);
 }
 function diving(M, row, f) {
   const x0 = -row.w / 2, mx = x0 + 1.55, z = .02;
@@ -230,23 +273,57 @@ function diving(M, row, f) {
   for (let i = 0; i < 4; i++) box(M.pipe, x0 + .3875, .88 + i * .07, .653, .31, .024, .018);
   platform(M, row.w / 2 - 1.705, .361);
   plate(M, mx, .89, .644, .45, .15, 10);
+  // Three pressure cylinders stand in saddles on the original maintenance platform.
+  const tableX = row.w / 2 - 1.705;
+  for (let i = 0; i < 3; i++) {
+    const tx = tableX - .78 + i * .49, tz = -.16;
+    cylinder(M.dark, tx, .831, tz, .16, .05, { seg: 8 });
+    cylinder(i % 2 ? M.trim : M.panel, tx, 1.176, tz, .14, .64, { seg: 10 });
+    cylinder(M.pipe, tx, 1.40, tz, .15, .045, { seg: 10 });
+    pipe(M, tx, 1.54, tz, .04, .09, 'y', M.brass);
+    pipe(M, tx, 1.60, tz, .025, .16, 'x', M.brass);
+    cylinder(M.trim, tx, 1.39, tz + .15, .065, .025, { axis: 'z', seg: 10 });
+    box(M.red, tx + .015, 1.407, tz + .171, .012, .07, .012);
+  }
+  const toolX = tableX + .90;
+  roundedBox(M.accent, toolX, .936, .75, .56, .26, .39, .025, { seg: 1, res: 8 });
+  box(M.brass, toolX, .94, .952, .065, .09, .012);
+  for (const dx of [-.10, .10]) box(M.pipe, toolX + dx, 1.105, .75, .035, .08, .04);
+  box(M.pipe, toolX, 1.145, .75, .23, .035, .04);
+  box(M.brass, tableX + .85, 1.58, 1.265, .035, .25, .08);
+  ring(tableX + .85, 1.25, 1.305, .20, .045, M.trim, M.red);
 }
 function welfare(M, row, f) {
   const x = -row.w / 2 + 1.395, z = .02;
   box(M.green, x, .093, z, 2.79, .186, 2.17);
   box(M.trim, x, 1.18575, z, 1.395, .1395, 1.054);
-  for (const dx of [-.558, .558]) box(M.roof, x + dx, .558, z, .1085, 1.116, .837);
+  for (const dx of [-.558, .558]) box(M.roof, x + dx, .651, z, .1085, .93, .837);
   for (const dx of [-1.085, 1.085]) box(M.trim, x + dx, .651, z, .279, .93, 1.705);
   // The source's full blue appliance and squat brass vessel stay on the counter.
-  box(M.roof, x - .5425, 1.581, z, .465, .62, .465);
-  box(M.dark, x - .5425, 1.61, z + .245, .33, .29, .025);
-  box(M.sky, x - .5425, 1.65, z + .263, .26, .15, .011);
-  cylinder(M.brass, x + .465, 1.395, z, .31, .248, { seg: 12 });
-  cylinder(M.trim, x + .465, 1.528, z, .265, .018, { seg: 12 });
+  box(M.roof, x - .5425, 1.5655, z, .465, .62, .465);
+  box(M.dark, x - .5425, 1.5945, z + .245, .33, .29, .025);
+  box(M.sky, x - .5425, 1.6345, z + .263, .26, .15, .011);
+  cylinder(M.brass, x + .465, 1.3795, z, .31, .248, { seg: 12 });
+  cylinder(M.trim, x + .465, 1.5125, z, .265, .018, { seg: 12 });
+  for (const dx of [-.08, .11]) cylinder(M.trim, x + dx, 1.3155, z + .35, .06, .12, { seg: 8 });
   plate(M, x, 1.02, z + .55, .48, .18, 12);
   // Notice board mounted on the inside rear wall, beside the reading corner.
   box(M.wood, f.cx + 1.58, 1.65, f.back + .219, .91, .71, .07);
   for (let i = 0; i < 3; i++) box(i % 2 ? M.sky : M.lamp, f.cx + 1.30 + i * .27, 1.68, f.back + .263, .20, .39, .016);
+  const bx = f.cx + 1.58, bz = f.back + .40;
+  box(M.wood, bx, .73, f.back + .226, 1.13, 1.20, .05);
+  for (const s of [-1, 1]) box(M.wood, bx + s * .57, .73, bz, .06, 1.20, .38);
+  for (const y of [.17, .61, 1.05, 1.33]) box(M.wood, bx, y, bz, 1.15, .055, .38);
+  for (let level = 0; level < 2; level++) for (let i = 0; i < 6; i++) {
+    const bookX = bx - .43 + i * .17, h = .25 + i % 3 * .035, yy = .1975 + level * .44 + h / 2;
+    box([M.panel, M.sky, M.red, M.brass][i % 4], bookX, yy, bz + .045, .115, h, .20);
+    box(M.trim, bookX, yy + .055, bz + .152, .075, .019, .012);
+  }
+  const sx = f.cx + .12, sz = -.15;
+  for (const dx of [-.43, .43]) for (const dz of [-.19, .19]) box(M.wood, sx + dx, .245, sz + dz, .065, .23, .065);
+  roundedBox(M.sky, sx, .41, sz, 1.09, .18, .58, .045, { seg: 1, res: 8 });
+  roundedBox(M.panel, sx, .75, sz - .255, 1.09, .60, .13, .035, { seg: 1, res: 8 });
+  for (const s of [-1, 1]) roundedBox(M.panel, sx + s * .53, .63, sz, .12, .30, .58, .025, { seg: 1, res: 8 });
 }
 
 function exactEnvelope(row) {

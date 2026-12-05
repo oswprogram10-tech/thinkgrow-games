@@ -138,15 +138,17 @@ function entry(M, f, row) {
   }
   box(M.trim, x, top - .035, front - .04, .88, .07, .08);
   box(M.door, x, .94, front - .065, .73, 1.52, .07);
+  box(M.glass, x, 1.735, front - .05, .73, .08, .018);
   for (const s of [-1, 0, 1]) box(M.brass, x + s * .215, .94, front - .024, .018, 1.27, .012);
   box(M.brass, x + .23, .9, front - .008, .03, .2, .016);
   box(M.stone, x, .04, front - .16, .96, .08, .32);
   box(M.trim, x, .115, front - .18, .88, .07, .28);
   box(M.dark, x, .155, front - .14, .63, .01, .2);
+  box(M.trim, x, .165, front - .035, .77, .03, .07);
   atlas(M.labels, x, 1.49, front - .023, .47, .08, [0, 80, 256, 40]);
   box(M.canopyGreen, x, 1.965, f.front + .8, 1.35, .13, 1.4);
   // Thin brackets attach the original canopy to the wall and the entrance jambs.
-  for (const s of [-1, 1]) box(M.brass, x + s * .405, 1.87, front - .12, .035, .07, .18);
+  for (const s of [-1, 1]) box(M.brass, x + s * .405, 1.865, front - .12, .035, .08, .18);
 }
 
 function rearDoor(M, f) {
@@ -183,6 +185,21 @@ function bench(M, x, z, w = 1) {
   }
   for (let i = 0; i < 3; i++) box(M.wood, x, .405, z - .08 + i * .08, w, .05, .07);
   for (const y of [.58, .7]) box(M.wood, x, y, z - .11, w, .085, .035);
+}
+
+function flowerBox(M, x, front) {
+  // The brackets reach the wall; the trough rests against the inherited sill.
+  for (const s of [-1, 1]) {
+    box(M.metal, x + s * .24, 2.97, front + .12, .035, .035, .24);
+    box(M.metal, x + s * .24, 3.025, front + .225, .035, .13, .035);
+  }
+  box(M.pot, x, 3.07, front + .19, .67, .15, .19);
+  box(M.dark, x, 3.148, front + .19, .6, .006, .13);
+  for (let i = 0; i < 3; i++) {
+    const xx = x + (i - 1) * .2;
+    leaf(M.leafLight, xx, 3.19, front + .19, .12, .09, .08);
+    leaf(M.flower, xx, 3.275, front + .19, .055, .035, .05);
+  }
 }
 
 function utilities(M, f, B) {
@@ -233,7 +250,7 @@ export default async function make(row) {
   const B = row.h > 4, derm = row.name.includes('피부'), f = form(row, B);
   const materials = [], M = {};
   const add = (key, color, extra = {}) => M[key] = materials.push({ name: key, color, ...extra }) - 1;
-  add('wall', derm ? (B ? [.87, .71, .45, 1] : [.94, .8, .57, 1]) : (B ? [.8, .66, .41, 1] : [.86, .75, .53, 1]));
+  add('wall', derm ? (B ? [.92, .82, .62, 1] : [.94, .8, .57, 1]) : (B ? [.9, .81, .62, 1] : [.86, .75, .53, 1]));
   add('trim', [.9473, .8714, .7084, 1]); add('cream', rgb(P.cream));
   add('stone', [.5776, .521, .4125, 1]); add('brick', [1, 1, 1, 1], { texture: 4 });
   add('roof', [.1221, .1779, .2016, 1], { texture: 2 }); add('slate', [.1221, .1779, .2016, 1]);
@@ -249,6 +266,7 @@ export default async function make(row) {
   add('pipe', rgb(P.teal, .5)); add('pot', rgb(P.clay, .72));
   add('leaf', rgb(P.sage, .37)); add('leafLight', rgb(P.mint, .52));
   add('navy', rgb(P.navy, .6)); add('lamp', rgb(P.butter));
+  add('flower', rgb(derm ? P.blush : P.butter, .9));
   add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
 
   const top = B ? 4.13 : 2.63;
@@ -289,8 +307,12 @@ export default async function make(row) {
 
   f.wx.forEach((x, i) => clinicWindow(M, x, 1.155, f.front + .012, f.ww, 1.21, 0, i ? 'care' : 'chairs', derm));
   for (const z of f.sideZ) clinicWindow(M, f.right + .012, 1.14, z, .78, .98, 90);
-  if (B) for (const x of [f.wx[0], f.cx, f.wx[1]]) clinicWindow(M, x, 3.555, f.front + .012, .2 * f.bw + .13, .75);
+  if (B) {
+    for (const x of [f.wx[0], f.cx, f.wx[1]]) clinicWindow(M, x, 3.555, f.front + .012, .2 * f.bw + .13, .75);
+    for (const x of f.wx) flowerBox(M, x, f.front);
+  }
   // Retain the small secondary medical cross above the right-hand ground-floor window.
+  roundedBox(M.canopyGreen, f.wx[1], 2.05, f.front + .085, .54, .54, .17, .015, soft);
   box(M.trim, f.wx[1], 2.05, f.front + .18, .154, .495, .035);
   box(M.trim, f.wx[1], 2.05, f.front + .203, .495, .154, .035);
   entry(M, f, row); rearDoor(M, f); utilities(M, f, B);
