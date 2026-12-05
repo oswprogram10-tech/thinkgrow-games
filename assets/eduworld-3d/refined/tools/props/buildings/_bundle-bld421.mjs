@@ -193,8 +193,8 @@ function moduleWindows(M, row, f, kind) {
     }
   }
   const [x, z, w, d, floors] = f.modules[f.core], front = z + d / 2;
-  if (kind === 0) for (const s of [-1, 1]) window(M, x + s * .805, .955, front + .065, .81, 1.15, 0, s < 0 ? 1 : 2);
-  if (kind === 1) for (const s of [-1, 1]) window(M, x + s * 1.05, .955, front + .04, .81, 1.15, 0, s < 0 ? 1 : 2);
+  if (kind === 0) for (const s of [-1, 1]) window(M, x + s * .805, .955, front + .015, .81, 1.15, 0, s < 0 ? 1 : 2);
+  if (kind === 1) for (const s of [-1, 1]) window(M, x + s * 1.05, .955, front + .015, .81, 1.15, 0, s < 0 ? 1 : 2);
   if (kind === 2) for (let floor = 1; floor < floors; floor++) window(M, x, 1.015 + floor * 1.65, front + .005, .48, 1.03, 0);
 }
 
@@ -269,6 +269,88 @@ function rack(M, x, z) {
   }
 }
 
+function beam(mat, a, b, width, depth = width) {
+  const len = Math.hypot(...b.map((v, k) => v - a[k])), dir = b.map((v, k) => (v - a[k]) / len);
+  const p = bar(mat, 0, 0, 0, width, len, depth);
+  transform(p, { rotZ: -Math.asin(dir[0]) * 180 / Math.PI });
+  transform(p, { rotX: Math.atan2(dir[2], dir[1]) * 180 / Math.PI,
+    move: a.map((v, k) => (v + b[k]) / 2) });
+  return p;
+}
+
+function wheel(M, x, y, z) {
+  // An actual open-centred tyre, not a solid cylinder. Twelve arcs put the
+  // bottom exactly on y=0 while keeping both wheels to just 130 vertices.
+  const n = 12, tube = 4, r = .205, t = .025, positions = [], normals = [], uvs = [], indices = [];
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= tube; j++) {
+    const a = i / n * Math.PI * 2, b = j / tube * Math.PI * 2, rho = r + t * Math.cos(b);
+    positions.push(x + Math.cos(a) * rho, y + Math.sin(a) * rho, z + Math.sin(b) * t);
+    normals.push(Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b));
+    uvs.push(i / n, j / tube);
+    if (i < n && j < tube) {
+      const k = i * (tube + 1) + j;
+      indices.push(k, k + tube + 1, k + tube + 2, k, k + tube + 2, k + 1);
+    }
+  }
+  allParts().push({ material: M.metal, positions, normals, uvs, indices,
+    box: { min: [x - r - t, y - r - t, z - t], max: [x + r + t, y + r + t, z + t] } });
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI / 3, dx = Math.cos(a) * .19, dy = Math.sin(a) * .19;
+    beam(M.steel, [x - dx, y - dy, z], [x + dx, y + dy, z], .009);
+  }
+  bar(M.steel, x, y, z, .04, .04, .09);
+}
+
+function bicycle(M, x, z) {
+  local(x, 0, z, 0, () => {
+    wheel(M, -.34, .23, 0); wheel(M, .34, .23, 0);
+    const rear = [-.34, .23, 0], crank = [-.02, .25, 0], seat = [-.13, .53, 0], head = [.20, .52, 0];
+    for (const [a, b] of [[rear, crank], [crank, seat], [seat, rear], [seat, head], [head, crank], [head, [.34, .23, 0]]]) beam(M.accent, a, b, .026);
+    beam(M.steel, seat, [-.14, .59, 0], .022);
+    bar(M.metal, -.14, .61, 0, .20, .038, .10);
+    beam(M.steel, head, [.22, .65, 0], .022);
+    bar(M.steel, .22, .65, 0, .035, .025, .24);
+    for (const s of [-1, 1]) bar(M.metal, .22, .65, s * .105, .07, .033, .045);
+    cylinder(M.brass, -.02, .25, .026, .055, .025, { axis: 'z', seg: 8, res: 20 });
+    beam(M.steel, [-.02, .25, .043], [.08, .20, .043], .017);
+    bar(M.metal, .08, .20, .061, .07, .022, .055);
+  });
+}
+
+function sharedBooks(M, x, y, wall) {
+  // Wall-mounted open book-swap cabinet; all five boards are separate solid
+  // pieces and the books stand on its bottom shelf.
+  const w = .45, h = .46, d = .19;
+  box(M.wood, x, y, wall + .012, w, h, .024);
+  for (const s of [-1, 1]) {
+    box(M.wood, x + s * (w / 2 - .018), y, wall + d / 2, .036, h - .036, d - .024);
+    box(M.wood, x, y + s * (h / 2 - .018), wall + d / 2, w, .036, d);
+  }
+  for (let i = 0; i < 5; i++) bar(i % 2 ? M.linen : M.accent, x - .15 + i * .065,
+    y - .11 + i % 2 * .02, wall + .105, .042, .16 + i % 2 * .04, .10);
+  label(M.labels, [0, 216, 128, 24], x, y + .14, wall + .028, .33, .065);
+}
+
+function awning(M, x, wall, y = 1.60) {
+  local(x, 0, wall, 0, () => {
+    const p = box(M.accent, 0, y, .12, .92, .035, .24);
+    transform(p, { rotX: 12, about: [0, y, .12] });
+    for (const s of [-1, 1]) beam(M.metal, [s * .34, y - .14, .008], [s * .34, y - .04, .20], .025);
+    bar(M.accent, 0, y - .044, .24, .92, .035, .025);
+  });
+}
+
+function laundry(M, f) {
+  const core = f.modules[f.core], rail = core[1] + core[3] / 2 + .54;
+  for (let i = 0; i < 2; i++) {
+    const x = -.45 + i * .48, mat = i ? M.curtain : M.linen;
+    box(mat, x, 3.94, rail + .042, .34, .30, .015);
+    box(mat, x, 4.0875, rail, .34, .025, .085);
+    for (const s of [-1, 1]) bar(M.wood, x + s * .11, 4.104, rail + .01, .018, .035, .06);
+    decal(i ? M.linen : M.curtain, x, 3.825, rail + .052, .30, .015, '+z');
+  }
+}
+
 function bins(M, x, z) {
   for (let i = 0; i < 2; i++) {
     const xx = x + i * .31;
@@ -330,12 +412,15 @@ function balcony(M, f) {
 
 function first(M, row, f) {
   const core = f.modules[f.core], front = core[1] + core[3] / 2;
-  sign(M, 0, core[0], 2.71, front, 2.04, .36);
-  notices(M, 0, -1.60, 1.34, 1.015);
+  sign(M, 0, core[0], 2.71, front, 2.04, .47);
+  notices(M, 0, .80, 2.05, front);
+  sharedBooks(M, -.78, 2.10, front);
+  awning(M, -2.50, f.modules[0][1] + 2.1);
   bench(M, -2.37, 1.60);
   plant(M, -3.08, 1.59, .78);
   bins(M, 2.12, 2.56);
   rack(M, 1.42, 3.05);
+  bicycle(M, 1.55, 3.05);
   pipe(M, -3.18, f.modules[0][1] - 2.1, 6.76);
   pipe(M, 3.18, f.modules[1][1] - 2.1, 6.76);
   aircon(M, 1.62, 1.98, f.modules[1][1] - 2.1);
@@ -345,7 +430,7 @@ function first(M, row, f) {
 function second(M, row, f) {
   const core = f.modules[f.core], front = core[1] + core[3] / 2;
   balcony(M, f);
-  sign(M, 1, core[0], 4.55, front, 2.47, .38);
+  sign(M, 1, core[0], 4.55, front, 2.47, .48);
   notices(M, 1, -.94, 2.57, front);
   label(M.sign, [0, 213, 512, 21], .42, 2.94, front + .012, 1.56, .10, 512, 256);
   plant(M, 1.19, front + .25, .58, 1.92);
@@ -353,6 +438,10 @@ function second(M, row, f) {
   plant(M, -3.12, 1.06, .74);
   bins(M, 2.14, 1.08);
   rack(M, 2.43, 2.31);
+  bicycle(M, 2.43, 2.31);
+  sharedBooks(M, .96, 2.53, front);
+  awning(M, 2.2333333333, f.modules[0][1] + 1.65);
+  laundry(M, f);
   pipe(M, -3.14, f.modules[0][1] - 1.65, 8.41);
   pipe(M, 3.14, f.modules[0][1] - 1.65, 8.41);
   aircon(M, 2.58, 2.00, f.modules[0][1] + 1.65, 0);
@@ -361,12 +450,15 @@ function second(M, row, f) {
 
 function third(M, row, f) {
   const core = f.modules[f.core], front = core[1] + core[3] / 2;
-  sign(M, 2, -1.90, 2.03, 1.74, 2.20, .29);
+  sign(M, 2, -1.90, 2.03, 1.74, 2.20, .36);
   notices(M, 2, 1.91, 1.72, 1.74);
   bench(M, -2.32, 2.20, 1.16);
   plant(M, -3.17, 2.19, .75);
   bins(M, 2.22, 2.17);
   rack(M, 1.21, 2.28);
+  bicycle(M, 1.29, 2.28);
+  sharedBooks(M, 3.12, 1.73, 1.74);
+  awning(M, -2.4333333333, f.modules[0][1] + 2.1);
   pipe(M, -3.25, f.modules[0][1] - 2.1, 6.76);
   pipe(M, 3.24, f.modules[1][1] - 2.1, 5.11);
   aircon(M, 2.50, 3.61, f.modules[1][1] + 2.1, 0);
@@ -395,5 +487,5 @@ export default async function make(row) {
   entry(M, row, f, kind);
   [first, second, third][kind](M, row, f);
   exactBounds(row);
-  return { materials, textures: await textures() };
+  return { materials, textures: await textures(), bake: { strength: .15 } };
 }

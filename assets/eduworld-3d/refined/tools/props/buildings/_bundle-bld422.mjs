@@ -241,15 +241,28 @@ function entrance(M, f, row) {
 }
 
 function foliage(M, x, y, z, scale = 1) {
-  const first = allParts().length;
-  const p = cylinder(M.leaf, x, y, z, .13 * scale, .26 * scale, { seg: 6, res: 20 });
-  // Low-poly leaves taper, rather than looking like square topiary blocks.
-  for (let i = 0; i < p.positions.length; i += 3) {
-    const dy = (p.positions[i + 1] - y) / (.13 * scale), k = .7 + .3 * (1 - Math.abs(dy));
-    p.positions[i] = x + (p.positions[i] - x) * k;
-    p.positions[i + 2] = z + (p.positions[i + 2] - z) * k;
+  const radius = .13 * scale, positions = [x, y - radius, z], normals = [0, -1, 0];
+  const uvs = [0, 0], indices = [];
+  for (let ring = 0; ring < 3; ring++) {
+    const latitude = (ring - 1) * Math.PI / 4;
+    for (let j = 0; j < 6; j++) {
+      const a = j * Math.PI / 3, n = [Math.cos(latitude) * Math.cos(a), Math.sin(latitude), Math.cos(latitude) * Math.sin(a)];
+      positions.push(x + radius * n[0], y + radius * n[1], z + radius * n[2]);
+      normals.push(...n); uvs.push(j / 6, (ring + 1) / 4);
+    }
   }
-  return allParts().length - first;
+  positions.push(x, y + radius, z); normals.push(0, 1, 0); uvs.push(.5, 1);
+  for (let j = 0; j < 6; j++) {
+    const next = (j + 1) % 6;
+    indices.push(0, 1 + j, 1 + next);
+    for (let ring = 0; ring < 2; ring++) {
+      const k = 1 + ring * 6;
+      indices.push(k + j, k + 6 + next, k + next, k + j, k + 6 + j, k + 6 + next);
+    }
+    indices.push(13 + j, 19, 13 + next);
+  }
+  allParts().push({ material: M.leaf, positions, normals, uvs, indices,
+    box: { min: [x - radius, y - radius, z - radius], max: [x + radius, y + radius, z + radius] } });
 }
 
 function plant(M, x, z, scale = 1) {
@@ -271,12 +284,45 @@ function bench(M, x, z, width) {
 }
 
 function notice(M, x, z, cafeteria = false) {
-  box(M.wood, x, 1.04, z + .026, .69, .6, .052);
-  label(M.labels, cafeteria ? [0, 202, 256, 52] : [0, 45, 256, 82], x, 1.04, z + .059, .61, cafeteria ? .18 : .5);
-  if (cafeteria) {
-    box(M.door, x, .94, z + .061, .5, .023, .014);
-    label(M.labels, [0, 45, 256, 82], x, .85, z + .07, .52, .16);
+  // This clear strip is above the ground-floor glass, below the next sills.
+  box(M.wood, x, 1.98, z + .04, .69, .34, .08);
+  label(M.labels, cafeteria ? [0, 202, 256, 52] : [0, 45, 256, 82], x, 1.98, z + .086, .61, .28);
+}
+
+function flowerBox(M, x, wy, z) {
+  const y = wy - .575;
+  for (const s of [-1, 1]) {
+    box(M.metal, x + s * .23, y - .02, z + .015, .03, .17, .03);
+    box(M.metal, x + s * .23, y - .0875, z + .11, .03, .035, .22);
   }
+  box(M.pot, x, y, z + .15, .66, .14, .18);
+  quad(M.soil, [[x - .29, y + .072, z + .07], [x - .29, y + .072, z + .23],
+    [x + .29, y + .072, z + .23], [x + .29, y + .072, z + .07]]);
+  for (const s of [-1, 1]) {
+    foliage(M, x + s * .17, y + .15, z + .15, .6);
+    box(M.leaf, x + s * .17, y + .22, z + .19, .018, .12, .018);
+    const cx = x + s * .17, cy = y + .28;
+    quad(s < 0 ? M.flower : M.butter, [[cx, cy - .035, z + .203], [cx + .03, cy, z + .203],
+      [cx, cy + .035, z + .203], [cx - .03, cy, z + .203]]);
+  }
+}
+
+function laundry(M, x, y, z) {
+  for (const s of [-1, 1]) box(M.steel, x + s * .31, y, z + .11, .035, .025, .22);
+  box(M.steel, x, y, z + .23, .72, .025, .025);
+  for (const s of [-1, 1]) {
+    const cx = x + s * .15;
+    box(s < 0 ? M.curtain : M.book, cx, y - .15, z + .231, .22, .3, .012);
+    rect(M.trim, cx, y - .265, z + .24, .2, .014);
+  }
+  rect(M.brass, x - .22, y + .004, z + .244, .025, .035);
+}
+
+function livedIn(M, f) {
+  const z = f.wings[0].z + f.wings[0].d / 2;
+  const xs = f.kind === 0 ? [-2.6785714286, 2.6785714286] : f.kind === 1 ? [-2, 2] : [-2.075, 2.525];
+  for (const x of xs) flowerBox(M, x, f.kind === 1 ? 2.69 : 4.34, z);
+  laundry(M, f.kind === 0 ? -.5357142857 : f.kind === 1 ? 2.925 : .225, 5.47, z);
 }
 
 function aircon(M, x, y, z, angle) {
@@ -333,7 +379,7 @@ function street(M, f, row) {
     plant(M, 2.4, 2.3, .92);
     plant(M, 3.43, 2.3, 1.05);
     notice(M, -2, f.wings[0].z + f.wings[0].d / 2);
-    box(M.wood, 1.7, .36, 2.19, .55, .4, .3);
+    box(M.wood, 1.7, .28, 2.19, .55, .56, .3);
     label(M.labels, [0, 126, 256, 31], 1.7, .41, 2.346, .48, .09);
     box(M.dark, 1.7, .52, 2.349, .38, .018, .009);
   } else {
@@ -341,7 +387,7 @@ function street(M, f, row) {
     plant(M, -2.42, 1.92, 1.05);
     plant(M, 4.65, 2.1, .85);
     notice(M, -.7, f.main.z + f.main.d / 2);
-    box(M.wood, .53, .32, 1.52, .46, .32, .28);
+    box(M.wood, .53, .24, 1.52, .46, .48, .28);
     label(M.labels, [0, 126, 256, 31], .53, .36, 1.666, .4, .08);
     box(M.dark, .53, .45, 1.669, .33, .016, .009);
   }
@@ -375,6 +421,7 @@ export default async function make(row) {
   add('curtain', rgba([P.cream, P.lilac, P.peach][f.kind], .92));
   add('pot', rgba([P.clay, P.sky, P.peach][f.kind], .65));
   add('soil', rgba(WOODS.walnut.base, .2)); add('leaf', rgba(P.sage, .34));
+  add('flower', rgba(P.blush, .88));
   add('book', rgba([P.clay, P.navy, P.teal][f.kind], .62));
   add('butter', rgba(P.butter, .8)); add('screen', rgba(P.mint, .65)); add('lamp', rgba(P.butter));
   add('wood', [1, 1, 1, 1], { texture: 2 });
@@ -388,6 +435,7 @@ export default async function make(row) {
   entrance(M, f, row);
   utilities(M, f, row);
   street(M, f, row);
+  livedIn(M, f);
   exactBounds(row);
   // The first comparison showed the default .55 bake greying the source's
   // cream, blue and jade. Preserve their colours and use the requested light bake.

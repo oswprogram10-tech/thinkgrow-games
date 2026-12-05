@@ -11,8 +11,8 @@ export function textures() {
         <rect width="512" height="64" rx="4" fill="${bg}"/>
         <rect x="3" y="3" width="506" height="58" rx="3" fill="none" stroke="#e7c281" stroke-width="2"/>
         <path d="M16 26 L42 15 L68 26 L42 38 Z M25 32 V43 Q42 55 59 43 V32 M67 27 V46" fill="none" stroke="#ffeac0" stroke-width="3" stroke-linejoin="round"/>
-        <text x="289" y="28" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="25" fill="#fff2cd">아파트형 학생 기숙사</text>
-        <text x="289" y="53" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="#f2d89d">${subtitle}</text>
+        <text x="289" y="29" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="29" fill="#fff2cd">아파트형 학생 기숙사</text>
+        <text x="289" y="55" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="24" fill="#f2d89d">${subtitle}</text>
       </g>`).join('')}
       ${['공유 서가 · 함께 배우는 집', '공동 주방 · 학생 라운지', '조용한 배움 · 편안한 쉼'].map((t, i) => `<g transform="translate(0 ${192 + i * 21})">
         <rect width="512" height="21" fill="#f4dfb4"/>

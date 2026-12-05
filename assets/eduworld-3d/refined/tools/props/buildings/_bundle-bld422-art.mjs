@@ -7,8 +7,8 @@ export function bundleTextures() {
       <rect width="256" height="256" fill="#234953"/>
       ${['식당 일체형', '중앙 현관형', '긴 학생실 날개'].map((name, i) => `<g transform="translate(0 ${i * 84})">
         <rect x="3" y="4" width="250" height="74" rx="3" fill="none" stroke="#e9dcb6" stroke-width="2"/>
-        <text x="128" y="52" text-anchor="middle" textLength="232" lengthAdjust="spacingAndGlyphs" font-family="WenQuanYi Zen Hei" font-size="46" fill="#fff1cd">복도식 학생 기숙사</text>
-        <text x="128" y="72" text-anchor="middle" textLength="180" lengthAdjust="spacingAndGlyphs" font-family="WenQuanYi Zen Hei" font-size="19" fill="#b9daca">${name}</text>
+        <text x="128" y="44" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="26" fill="#fff1cd">복도식 학생 기숙사</text>
+        <text x="128" y="68" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="18" fill="#b9daca">${name}</text>
       </g>`).join('')}
     </svg>`, 256, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
