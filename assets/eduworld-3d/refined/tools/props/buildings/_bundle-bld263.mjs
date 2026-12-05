@@ -350,5 +350,5 @@ export default async function make(row) {
   }
   for (const z of f.sideZ) window(M, f.right, 1.14, z, .78, .98, '+x');
   frontDoor(M, f, row, B, massage); rearDoor(M, f); utilities(M, f, B); street(M, f, B, massage);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

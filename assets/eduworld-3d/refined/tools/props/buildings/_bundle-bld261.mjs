@@ -85,8 +85,8 @@ function skinDisplay(M, width, alt) {
   const colors = [M.mint, M.cream, M.blush, M.sage];
   for (let i = 0; i < 4; i++) {
     const x = (i - 1.5) * width * .22, h = i % 2 ? .22 : .27;
-    box(colors[(i + (alt ? 1 : 0)) % 4], x, -.26 + h / 2, .087, width * .14, h, .04);
-    box(M.brass, x, -.25 + h, .087, width * .095, .04, .035);
+    box(colors[(i + (alt ? 1 : 0)) % 4], x, -.2625 + h / 2, .087, width * .14, h, .04);
+    box(M.brass, x, -.2525 + h, .087, width * .095, .04, .035);
     box(M.cream, x, -.13, .113, width * .095, .055, .008);
   }
   if (alt) {
@@ -106,9 +106,9 @@ function makeupDisplay(M, width, alt) {
   for (const yy of [-.28, .15]) box(M.wood, 0, yy, .085, width, .035, .06);
   for (let i = 0; i < 5; i++) {
     const x = (i - 2) * width * .18;
-    box(M.dark, x, -.18, .088, width * .10, .16, .04);
-    box(i % 2 ? M.rose : M.clay, x, -.055, .088, width * .065, .09, .035);
-    box(M.brass, x, -.105, .112, width * .11, .025, .008);
+    box(M.dark, x, -.1825, .088, width * .10, .16, .04);
+    box(i % 2 ? M.rose : M.clay, x, -.0575, .088, width * .065, .09, .035);
+    box(M.brass, x, -.1075, .112, width * .11, .025, .008);
   }
   if (alt) {
     // Three small compacts on stands, with their original green glazing behind them.
@@ -258,8 +258,8 @@ function utilities(M, f, B) {
 export async function makeShop(row, kind) {
   const B = row.h > 4, makeup = kind === 'makeup', f = form(row, B), materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
-  add('wall', rgb(makeup ? (B ? [239, 225, 196] : [242, 230, 205]) : (B ? [242, 231, 204] : [238, 228, 200])));
-  add('upper', rgb(makeup ? [239, 225, 196] : [242, 231, 204]));
+  add('wall', rgb(makeup ? (B ? [240, 220, 172] : [242, 222, 176]) : (B ? [240, 220, 172] : [242, 222, 176])));
+  add('upper', rgb([240, 220, 172]));
   add('trim', [.947, .871, .708, 1]); add('cream', rgb(P.cream));
   add('curtain', rgb(makeup ? P.blush : P.sage)); add('plinth', rgb(P.sand));
   add('brick', [1, 1, 1, 1], { texture: 3 });
