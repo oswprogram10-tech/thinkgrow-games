@@ -103,24 +103,24 @@ function pane(M, x, y, z, w, h, angle, detail = 0) {
     // Original flat opaque jade pane; no noisy reflection texture or coplanar faces.
     box(M.glass, 0, 0, .077, w - .13, h - .13, .036);
     for (const s of [-1, 1]) {
-      box(M.trim, s * (w / 2 - .0325), 0, .058, .065, h, .075);
-      box(M.trim, 0, s * (h / 2 - .0325), .058, w - .13, .065, .075);
+      box(M.trim, s * (w / 2 - .0325), 0, .03, .065, h, .075);
+      box(M.trim, 0, s * (h / 2 - .0325), .03, w - .13, .065, .075);
     }
     // Shallow interior silhouettes remain behind the proud sash and sill.
     if (detail === 1) {
-      box(M.wood, 0, -h * .27, .108, w - .19, .025, .022);
-      box(M.dark, -.1, -h * .1, .104, w * .37, h * .25, .012);
-      box(M.sky, -.1, -h * .085, .114, w * .29, h * .16, .008);
+      box(M.wood, 0, -h * .27, .105, w - .19, .025, .02);
+      box(M.dark, -.1, -h * .1, .101, w * .37, h * .25, .012);
+      box(M.sky, -.1, -h * .085, .111, w * .29, h * .16, .008);
     } else if (detail === 2) {
-      box(M.wood, 0, -h * .27, .106, w - .19, .028, .022);
-      for (let i = 0; i < 3; i++) box([M.clay, M.sky, M.butter][i], (i - 1) * .12, -h * .14, .107, .07, h * .24, .018);
+      box(M.wood, 0, -h * .27, .105, w - .19, .028, .02);
+      for (let i = 0; i < 3; i++) box([M.clay, M.sky, M.butter][i], (i - 1) * .12, -h * .14, .104, .07, h * .24, .018);
     } else {
-      for (const s of [-1, 1]) box(M.curtain, s * (w / 2 - .105), 0, .107, .055, h - .17, .018);
-      box(M.pot, w * .19, -h * .29, .109, .1, .1, .022);
-      foliage(M.leaf, w * .19, -h * .13, .108, .075, .085, .012);
+      for (const s of [-1, 1]) box(M.curtain, s * (w / 2 - .105), 0, .101, .055, h - .17, .012);
+      box(M.pot, w * .19, -h * .29, .104, .1, .1, .018);
+      foliage(M.leaf, w * .19, -h * .13, .104, .075, .085, .009);
     }
-    box(M.trim, 0, 0, .128, .035, h - .13, .024);
-    box(M.trim, 0, -.0475, .128, w - .13, .035, .024);
+    box(M.trim, 0, 0, .103, .035, h - .13, .024);
+    box(M.trim, 0, -.0475, .103, w - .13, .035, .024);
     box(M.trim, 0, -h / 2 - .005, .09, w + .09, .07, .19);
   });
 }
@@ -137,6 +137,7 @@ function canopy(M, f, kind) {
   }
   // Restrained stripes on the top lip, offset from the solid slab by 4 mm.
   for (let i = -4; i <= 4; i += 2) decal(M.trim, i * w / 10, 2.234, f.front + .94, w / 19, .08, 'up');
+  for (const s of [-1, 1]) box(M.metal, s * .64, 2.43, f.front + .028, .055, .16, .056);
   box(M.door, 0, 2.225, f.front + .1, 1.8, .75, .09);
   label(M.sign, [0, (kind * 2 + Number(f.B)) * 64, 256, 64], 0, 2.42, f.front + .151, 1.7, .30);
 }
