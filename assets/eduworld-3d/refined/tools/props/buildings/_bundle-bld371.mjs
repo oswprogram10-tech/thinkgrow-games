@@ -301,7 +301,15 @@ function barrelRoom(m, row, f) {
 
 function roofVent(m, row, f) {
   const z = f.cz - .4;
-  box(m.roof, f.cx, 3.37, z, .76, .28, .46);
+  const l = f.cx - .38, r = f.cx + .38, b = z - .23, a = z + .23;
+  const by = f.top + (f.ridge - f.top) * (1 - Math.abs(b - f.cz) / (f.roofD / 2));
+  const ay = f.top + (f.ridge - f.top) * (1 - Math.abs(a - f.cz) / (f.roofD / 2));
+  // The leveling curb meets the actual sloping roof; its top supports the original low vent.
+  face(m.roof, [[l, ay, a], [r, ay, a], [r, 3.5, a], [l, 3.5, a]]);
+  face(m.roof, [[r, by, b], [l, by, b], [l, 3.5, b], [r, 3.5, b]]);
+  face(m.roof, [[l, by, b], [l, ay, a], [l, 3.5, a], [l, 3.5, b]]);
+  face(m.roof, [[r, ay, a], [r, by, b], [r, 3.5, b], [r, 3.5, a]]);
+  face(m.roof, [[l, 3.5, a], [r, 3.5, a], [r, 3.5, b], [l, 3.5, b]]);
   box(m.trim, f.cx, 3.75, z, .90, .50, .585);
   for (let i = 0; i < 4; i++) box(m.roof, f.cx, 3.60 + i * .1066667, z + .312, .72, .04, .03);
   // The original unit, not an extra chimney, establishes the exact 4.00 m height.

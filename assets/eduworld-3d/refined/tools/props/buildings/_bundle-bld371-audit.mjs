@@ -69,20 +69,29 @@ function inspect(row, profileOnly = false) {
     }
   }
 }
-function audit(row) {
-  const path = `${REFINED}/${basename(row.path)}`, { json: j } = readGlb(path);
+async function audit(row) {
+  const path = `${REFINED}/${basename(row.path)}`, glb = readGlb(path), { json: j } = glb;
   const primitives = j.meshes.flatMap(m => m.primitives);
   const points = primitives.reduce((sum, p) => sum + j.accessors[p.attributes.POSITION].count, 0);
-  const min = [0, 1, 2].map(k => Math.min(...primitives.map(p => j.accessors[p.attributes.POSITION].min[k])));
-  const max = [0, 1, 2].map(k => Math.max(...primitives.map(p => j.accessors[p.attributes.POSITION].max[k])));
+  const positions = primitives.flatMap(p => attribute(glb, p.attributes.POSITION));
+  const min = [0, 1, 2].map(k => Math.min(...positions.map(p => p[k])));
+  const max = [0, 1, 2].map(k => Math.max(...positions.map(p => p[k])));
   const size = [max[0] - min[0], max[2] - min[2], max[1] - min[1]], kb = statSync(path).size / 1024;
-  const ok = points <= 10000 && kb <= 450 && (j.textures?.length || 0) <= 6 && size.every((v, i) => Math.abs(v - [row.w, row.d, row.h][i]) < 0.0001) && Math.abs(min[1]) < 0.0001 && Math.abs(min[0] + max[0]) < 0.0001 && Math.abs(min[2] + max[2]) < 0.0001;
-  console.log(JSON.stringify({ short: row.short, kb: +kb.toFixed(2), points, textures: j.textures?.length || 0, min, max, size, ok }));
+  const sharp = (await import('sharp')).default;
+  const textureSizes = [];
+  for (const image of j.images || []) {
+    const v = j.bufferViews[image.bufferView], metadata = await sharp(glb.bin.subarray(v.byteOffset, v.byteOffset + v.byteLength)).metadata();
+    textureSizes.push([metadata.width, metadata.height]);
+  }
+  const textureOK = textureSizes.every(([w, h], i) => w <= (i === 0 ? 512 : 256) && h <= 256);
+  const finite = positions.every(p => p.every(Number.isFinite));
+  const ok = finite && textureOK && points <= 10000 && kb <= 450 && (j.textures?.length || 0) <= 6 && size.every((v, i) => Math.abs(v - [row.w, row.d, row.h][i]) < 0.0001) && Math.abs(min[1]) < 0.0001 && Math.abs(min[0] + max[0]) < 0.0001 && Math.abs(min[2] + max[2]) < 0.0001;
+  console.log(JSON.stringify({ short: row.short, kb: +kb.toFixed(2), points, textures: j.textures?.length || 0, textureSizes, min, max, size, ok }));
   if (!ok) process.exitCode = 1;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const mode = process.argv[2] || 'audit';
-  if (mode === 'inspect') rows().forEach(inspect);
+  if (mode === 'inspect') rows().forEach(row => inspect(row));
   else if (mode === 'profile') rows().filter(row => row.short.includes('-b-')).forEach(row => inspect(row, true));
   else if (mode === 'render') {
     const { spawnSync } = await import('node:child_process');
@@ -92,5 +101,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     ]);
     const result = spawnSync(process.execPath, ['ev.cjs', `${RUN}/cmp.png`, ...args], { cwd: SOURCE, stdio: 'inherit' });
     process.exitCode = result.status ?? 1;
-  } else rows().forEach(audit);
+  } else for (const row of rows()) await audit(row);
 }
