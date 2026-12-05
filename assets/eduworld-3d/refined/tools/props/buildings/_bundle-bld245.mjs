@@ -297,8 +297,8 @@ export async function makeMarine(row, kind) {
   add('leaf', [74, 150, 86]);
   add('lamp', [255, 211, 116]);
   add('signBoard', [224, 185, 101]);
-  add('signInk', [1, 1, 1], { texture: 0 });
-  add('plateInk', [1, 1, 1], { texture: 1 });
+  add('signInk', [255, 255, 255], { texture: 0 });
+  add('plateInk', [255, 255, 255], { texture: 1 });
   add('step', [184, 143, 81]);
 
   const front = row.entrance.z - 0.59;
