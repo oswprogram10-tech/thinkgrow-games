@@ -1,3 +1,1 @@
-import { makeC14 } from './_bundle-bld352.mjs';
-
-export default async function make(row) { return makeC14(row, true); }
+export { makeInsurance as default } from './_bundle-bld352.mjs'; // kind 0: currency exchange

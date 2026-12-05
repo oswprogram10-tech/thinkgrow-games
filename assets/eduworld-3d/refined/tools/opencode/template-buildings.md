@@ -80,6 +80,10 @@ form), with clearly different colours and details. Read every row first.
   wall-mounted return box; B adds a full-size hipped rooftop room on a flat roof with a cream parapet): keep the
   rooftop room at full size and height, the olive canopy, the sign panel and the return box. Reviewed example:
   {{T}}/props/buildings/_bundle-bld359.mjs (form(row) derives the plan).
+- Closed originals stay closed: every wall the original has (sides and back) stays a full solid wall; never leave a
+  building as a front wall with an open floor behind it. Small two- or three-storey offices (A hipped roof, B flat roof
+  with a cream parapet and a rooftop unit, an olive canopy with a sign panel): reviewed example
+  {{T}}/props/buildings/_bundle-bld351.mjs (makeOffice(row, kind)).
 - Podiums, end walls and gable ends keep a colour as clear as the original cream or clearer, never off-white or grey.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 

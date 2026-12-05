@@ -75,6 +75,20 @@ function roof(M, f, row) {
   pane(M, x - w * .19, 3.83, z + d / 2, .85, .65, '+z');
   pane(M, x + w * .19, 3.83, z + d / 2, .85, .65, '+z');
   pane(M, x, 3.83, z - d / 2, 1.1, .61, '-z');
+  for (const side of [-1, 1]) {
+    const px = x + side * w * .19, pz = z + d / 2 + .13;
+    for (const dx of [-.21, .21]) {
+      box(M.dark, px + dx, 3.335, z + d / 2 + .07, .035, .035, .14);
+      box(M.dark, px + dx, 3.385, z + d / 2 + .02, .035, .13, .04);
+    }
+    box(side < 0 ? M.door : M.pot, px, 3.42, pz, .66, .15, .2);
+    box(M.dark, px, 3.502, pz, .61, .014, .15);
+    for (const i of [-1, 0, 1]) {
+      box(M.leaf, px + i * .19, 3.565, pz, .018, .12, .018);
+      roundedBox(M.leafLight, px + i * .19, 3.56, pz, .14, .08, .11, .025, soft);
+      roundedBox(i ? M.lilac : M.butter, px + i * .19, 3.645, pz, .085, .07, .08, .02, soft);
+    }
+  }
   // A low water tank stands on the terrace, clear of the original rooftop room.
   const tx = f.bw * .31, tz = f.cz - .65;
   for (const dx of [-.16, .16]) box(M.dark, tx + dx, 3.25, tz, .055, .08, .43);
@@ -160,6 +174,7 @@ function display(M, w, kind, B, alternate) {
 
 function pane(M, x, y, z, w, h, facing, scene) {
   local(x, y, z, facing, () => {
+    box(M.wall, 0, 0, .007, w - .025, h - .025, .014);
     box(M.glass, 0, 0, .07, w - .13, h - .13, .024);
     for (const s of [-1, 1]) {
       box(M.trim, s * (w / 2 - .0325), 0, .05, .065, h, .075);
@@ -184,6 +199,7 @@ function entry(M, f, row, kind) {
   for (const s of [-1, 1]) box(M.trim, x + s * .4975, 1.065, f.front + .075, .065, 1.77, .15);
   box(M.trim, x, 1.9175, f.front + .075, .93, .065, .15);
   box(M.door, x, 1.005, z, .9, 1.65, .06);
+  for (const yy of [.55, 1.5]) box(M.brass, x - .46, yy, z - .015, .075, .075, .035);
   for (const dx of [-.27, 0, .27]) box(M.brass, x + dx, 1.005, z + .039, .018, 1.45, .012);
   box(M.brass, x + .27, 1.02, z + .074, .025, .22, .024);
   for (const yy of [.93, 1.11]) box(M.brass, x + .27, yy, z + .054, .025, .022, .06);
@@ -202,11 +218,19 @@ function entry(M, f, row, kind) {
   label(M.labels, [0, 208, 256, 48], x - .7, 1.3, f.front + .059, .32, .25);
   // Original solid olive canopy: same width, depth, height and wall mounting.
   box(M.canopy, 0, 2.215, f.front + .45, .55 * f.bw, .13, 1);
+  const edge = f.front + .95, canopyWidth = .55 * f.bw;
+  box(M.canopy, 0, 2.11, edge - .018, canopyWidth, .08, .026);
+  const stripes = Math.floor(canopyWidth / .27);
+  for (let i = 0; i < stripes; i += 2) {
+    const xx = -canopyWidth / 2 + (i + .5) * canopyWidth / stripes;
+    box(M.trim, xx, 2.11, edge - .002, canopyWidth / stripes * .62, .066, .004);
+  }
   for (const s of [-1, 1]) {
     box(M.door, s * .55 * f.bw * .4, 2.105, f.front + .17, .045, .09, .43);
     const arm = box(M.door, s * .55 * f.bw * .4, 2, f.front + .17, .035, .045, .44);
     transform(arm, { rotX: -28, about: [s * .55 * f.bw * .4, 2, f.front + .17] });
   }
+  for (const s of [-1, 1]) box(M.dark, s * .6, 2.795, f.front + .045, .055, .3, .09);
   roundedBox(M.door, 0, 2.795, f.front + .13, 1.95, .75, .09, .022, soft);
   label(M.sign, [f.B ? 256 : 0, kind === 'culture' ? 0 : 128, 256, 128], 0, 2.795, f.front + .18, 1.86, .66, '+z', 512, 256);
 }
@@ -282,9 +306,9 @@ function neighborhood(M, f, kind) {
   label(M.labels, [0, 168, 256, 40], f.left - .077, 1.145, f.cz + .3, .78, .12, '-x');
   for (const zz of [f.cz - .85, f.cz + .9]) pane(M, f.right, 1.55, zz, 1.05, 1.1, '+x');
   // Small door-side club notice, separate from the clean glass panes.
-  const x = f.wx[0], zz = f.front + .05;
-  box(M.wood, x, .35, zz + .02, .7, .3, .08);
-  label(M.labels, [0, 168, 256, 40], x, .35, zz + .066, .63, .17);
+  const x = f.wx[0];
+  box(M.wood, x, .35, f.front + .04, .7, .3, .08);
+  label(M.labels, [0, 168, 256, 40], x, .35, f.front + .086, .63, .17);
 }
 
 export default async function make(row) {

@@ -1,4 +1,4 @@
-import { box, roundedBox, cylinder, decal, prism, allParts } from '../../kit.mjs';
+import { box, roundedBox, cylinder, decal, allParts } from '../../kit.mjs';
 import { bundleTextures } from './_bundle-bld355-art.mjs';
 
 const slate = [.122, .178, .202, 1];
@@ -68,7 +68,7 @@ function buildFrontWall(M, f) {
   for (const s of [-1, 1]) box(M.wall, s * (f.bw / 2 - .08), f.wallTop / 2, f.cz, .16, f.wallTop, f.bd);
   box(M.wall, 0, f.wallTop / 2, f.back + .08, f.bw, f.wallTop, .16);
   box(M.floor, 0, .075, f.cz, f.bw - .2, .15, f.bd - .22);
-  box(M.stone, 0, .105, f.cz, f.bw + .12, .21, f.bd + .12);
+  box(M.stone, 0, .105, f.cz + .06, f.bw + .12, .21, f.bd + .12);
 }
 
 function windowAssembly(M, f, x, index) {
@@ -114,7 +114,7 @@ function frontDoor(M, f, row) {
   box(M.stone, x, .065, z + .15, 1.12, .13, .20);
   box(M.trim, x, .16, z + .345, 1.02, .12, .19);
   box(M.stone, x, .025, z + .345, 1.12, .05, .20);
-  label(M.labels, 0, x - .64, 2.22, z + .01, .38, .14);
+  label(M.labels, 0, x + .66, 1.94, z + .01, .38, .14);
   box(M.lampCase, x + .66, 2.26, z + .055, .18, .30, .12);
   box(M.lamp, x + .66, 2.25, z + .125, .12, .19, .015);
   label(M.labels, 3, x - .69, 1.94, z + .015, .40, .14);
@@ -144,7 +144,7 @@ function canopyAndSign(M, f, kind, variant) {
   // Small proud fascia carries a readable Korean branch name, above rather than flush to the awning.
   const panelW = kind ? 1.82 : 1.68, panelH = .56, panelY = 2.77, panelZ = f.front + .075;
   roundedBox(M.signEdge, 0, panelY, panelZ, panelW, panelH, .09, .025, soften);
-  atlas(M.sign, [kind ? 0 : 0, (kind ? 128 : 0) + variant * 0, 256, 128],
+  atlas(M.sign, [variant * 256, kind ? 128 : 0, 256, 128],
     0, panelY, panelZ + .047, panelW - .10, panelH - .07);
 }
 
@@ -170,7 +170,7 @@ function bench(M, x, z, width = .98) {
 }
 
 function streetBins(M, f) {
-  const x = f.bw / 2 - .58, z = f.d / 2 - .19;
+  const x = f.bw / 2 - .58, z = f.d / 2 - .21;
   for (let i = 0; i < 2; i++) {
     const xx = x - i * .39, body = i ? M.binGreen : M.binBlue;
     roundedBox(body, xx, .30, z, .32, .58, .36, .025, soften);
@@ -201,7 +201,7 @@ function drains(M, f) {
 
 function roofA(M, row, f) {
   const eave = 3.28;
-  hipRoof(M.roof, 0, f.cz, row.w, row.d, eave, row.h, .22);
+  hipRoof(M.roof, 0, 0, row.w, row.d, eave, row.h, .22);
   for (const s of [-1, 1]) {
     box(M.roofEdge, 0, eave - .045, s * (row.d / 2 - .045), row.w, .09, .09);
     box(M.roofEdge, s * (row.w / 2 - .045), eave - .045, 0, .09, .09, row.d - .09);
@@ -299,14 +299,15 @@ function exactBounds(row) {
   const target = [row.w, row.d, row.h];
   for (let i = 0; i < 3; i++) {
     if (Math.abs(got[i] - target[i]) > .0001 || Math.abs(min[i === 0 ? 0 : i === 1 ? 2 : 1] - (i === 2 ? 0 : -target[i] / 2)) > .0001) {
-      throw new Error(`bld355 exact bounds mismatch (${got.join(', ')}; expected ${target.join(', ')})`);
+      const outliers = allParts().map((p, j) => ({ j, box: p.box, material: p.material })).filter(p => p.box.min[2] < -row.d / 2 - .0001 || p.box.max[2] > row.d / 2 + .0001);
+      throw new Error(`bld355 exact bounds mismatch (${got.join(', ')}; expected ${target.join(', ')}); min=${min.join(',')} max=${max.join(',')} out=${JSON.stringify(outliers)}`);
     }
   }
 }
 
 export async function makeLibrary(row, kind = 0) {
   const variant = row.h > 4.8 ? 1 : 0;
-  const wallTop = variant ? 4.47 : 3.28;
+  const wallTop = variant ? 4.05 : 3.28;
   const front = row.d / 2 - .51;
   const back = variant ? -row.d / 2 : -row.d / 2 + .175;
   const bw = row.w - .35, bd = front - back, cz = (front + back) / 2;
@@ -331,11 +332,6 @@ export async function makeLibrary(row, kind = 0) {
   streetBins(M, f);
   pottedPlant(M, -bw / 2 + .27, halfFront - .22, .82);
   pottedPlant(M, bw / 2 - .26, halfFront - .22, .70);
-
-  if (!variant) {
-    // A short, low profile ridge vent echoes the original's plain hipped silhouette.
-    // Its casing stays below the ridge and does not change the roof form.
-  }
 
   exactBounds(row);
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
