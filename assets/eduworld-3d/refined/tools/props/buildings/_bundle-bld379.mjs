@@ -336,5 +336,5 @@ export default async function make(row) {
   scooter(M, f.wx[1], f.front + .54, B, kind);
   plant(M, f.right - .16, f.front + .75, B ? .88 : .76);
   utilities(M, f, kind);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
