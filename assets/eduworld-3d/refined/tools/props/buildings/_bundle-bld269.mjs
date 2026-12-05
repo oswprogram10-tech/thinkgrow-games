@@ -45,6 +45,19 @@ function leaf(mat, x, y, z, rx, ry, rz) {
   }
 }
 
+function tunnel(M, x, z) {
+  const y = .18, outer = .18, inner = .135, depth = .34, count = 12;
+  for (let i = 0; i < count; i++) {
+    const a = i / count * Math.PI * 2, b = (i + 1) / count * Math.PI * 2;
+    const at = (r, angle, zz) => [x + Math.cos(angle) * r, y + Math.sin(angle) * r, zz];
+    const f = z + depth / 2, back = z - depth / 2;
+    face(M.sky, [at(outer, a, back), at(outer, b, back), at(outer, b, f), at(outer, a, f)]);
+    face(M.door, [at(inner, a, f), at(inner, b, f), at(inner, b, back), at(inner, a, back)]);
+    face(M.butter, [at(outer, a, f), at(outer, b, f), at(inner, b, f), at(inner, a, f)]);
+    face(M.butter, [at(outer, b, back), at(outer, a, back), at(inner, a, back), at(inner, b, back)]);
+  }
+}
+
 // Openings retain separate 6.5 cm frames and clean, flat mint glazing.
 function wall(mat, axis, fixed, lo, hi, y0, y1, holes) {
   const levels = [...new Set([y0, y1, ...holes.flatMap(h => [h.y0, h.y1])])].sort((a, b) => a - b);
@@ -209,9 +222,11 @@ function entry(M, f, row, dog) {
   }
   box(M.brass, x + .28, .89, z + .038, .025, .24, .025);
   for (const y of [.8, .98]) box(M.brass, x + .28, y, z + .024, .025, .022, .04);
-  box(M.tile, x, .04, outer - .2, .98, .08, .4);
-  box(M.trim, x, .105, outer - .2, .89, .05, .27);
-  box(M.trim, x, .15, outer - .12, .8, .04, .18);
+  // A narrow continuous threshold supports the porch, with two shallow outer steps.
+  const threshold = outer - f.front;
+  box(M.tile, x, .04, (outer + f.front) / 2, .98, .08, threshold);
+  box(M.trim, x, .105, (outer + f.front - .09) / 2, .89, .05, threshold - .09);
+  box(M.trim, x, .15, (outer + f.front - .2) / 2, .8, .04, threshold - .2);
   box(M.dark, x, .134, outer - .16, .65, .008, .15);
   atlas(M.labels, 'open', x - .08, .61, z + .007, .4, .065);
   box(M.dark, x, 1.775, outer - .17, .21, .15, .15);
@@ -270,7 +285,7 @@ function windowBoxes(M, f, dog) {
     box(M.wood, x, 3.085, z, w, .05, .23);
     box(c, x, 3.15, z + .1, w, .13, .03);
     for (const s of [-1, 1]) box(c, x + s * (w / 2 - .015), 3.15, z, .03, .13, .2);
-    box(M.soil, x, 3.15, z, w - .06, .025, .16);
+    box(M.soil, x, 3.135, z, w - .06, .05, .16);
     for (let i = -1; i <= 1; i++) {
       const px = x + i * w * .28;
       box(M.leaf, px, 3.225, z, .016, .13, .016);
@@ -321,11 +336,9 @@ function street(M, f, dog) {
   const label = atlas(M.labels, dog ? 'dogMenu' : 'homeMenu', bx, by + .03, bz + .103, .39, .25);
   transform(label, { rotX: -12, about: [bx, by, bz + .08] });
   if (dog) {
-    // A compact play tunnel is beside the window, clear of the entrance.
+    // An actual hollow play tunnel is beside the window, clear of the entrance.
     const x = f.wx[0] + f.ww * .37, zz = f.front + .31;
-    box(M.sky, x, .19, zz, .34, .38, .29);
-    box(M.door, x, .15, zz + .15, .2, .29, .012);
-    cylinder(M.butter, x, .39, zz, .17, .29, { axis: 'z', seg: 10, res: 5 });
+    tunnel(M, x, zz);
     for (let i = 0; i < 2; i++) {
       const xx = f.cx - .76 - i * .22, bowlZ = f.front + .92;
       cylinder(i ? M.sky : M.steel, xx, .04, bowlZ, .09, .08, { seg: 10, res: 5 });
@@ -340,12 +353,28 @@ function street(M, f, dog) {
     for (let i = 0; i < 3; i++) box([M.sky, M.blush, M.trim][i], x, .505 + i * .045, zz, .31, .04, .23);
     for (const s of [-1, 1]) cylinder(M.dark, x + s * .145, .055, zz, .055, .035, { axis: 'z', seg: 8, res: 5 });
   }
+  if (f.B) {
+    const x = f.left + .22, zz = f.front + .04;
+    if (dog) {
+      box(M.wood, x, 1.14, zz, .26, .09, .08);
+      for (const s of [-1, 1]) {
+        cylinder(M.brass, x + s * .075, 1.14, zz + .065, .025, .07, { axis: 'z', seg: 8, res: 5 });
+        box(s < 0 ? M.blush : M.sky, x + s * .075, .96, zz + .06, .022, .34, .025);
+      }
+    } else {
+      // A bracketed cleaning brush rests on the ground beside the reception cart.
+      box(M.steel, x, .61, zz + .045, .025, 1.05, .025);
+      box(M.door, x, 1.14, zz, .14, .08, .08);
+      box(M.wood, x, .075, zz + .045, .27, .07, .13);
+      for (let i = 0; i < 5; i++) box(M.butter, x - .105 + i * .0525, .0275, zz + .045, .035, .055, .11);
+    }
+  }
 }
 
 export default async function make(row) {
   const B = row.h > 4, dog = row.short.includes('-09-'), f = form(row, B), materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
-  add('wall', srgb(mix(P.cream, P.sand, B ? .23 : .12)));
+  add('wall', B ? [.96, .885, .7, 1] : [.94, .86, .68, 1]);
   add('trim', [.947307, .871367, .708376, 1]); add('plinth', [.57758, .520996, .412543, 1]);
   add('roof', [.122139, .177888, .201556, 1], { texture: 3 }); add('slate', [.122139, .177888, .201556, 1]);
   add('canopy', B ? [.48515, .158961, .088656, 1] : [.283149, .366253, .181164, 1]);

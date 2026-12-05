@@ -1,6 +1,6 @@
 import { PALETTE as P, drawing, woodTexture, roofTexture } from '../../style.mjs';
 
-// Every building embeds the same four images; the two functions select atlas cells only.
+// Every building embeds the same five images; the model selects atlas cells only.
 let shared;
 export function bundleTextures() {
   return shared ??= Promise.all([
@@ -38,5 +38,23 @@ export function bundleTextures() {
     </svg>`, 256, 256),
     woodTexture('oak', { size: 128, seed: 282, marks: false }),
     roofTexture(P.white, { size: 256, rows: 5, seed: 282 }),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+      <rect width="256" height="256" fill="#f2ead6"/>
+      <rect x="4" y="4" width="248" height="136" rx="4" fill="none" stroke="#325e55" stroke-width="4"/>
+      <text x="128" y="28" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="23" fill="#294c66">우리 동네 물길</text>
+      <path d="M12 94Q53 42 104 83T244 66" fill="none" stroke="#aecfce" stroke-width="22"/>
+      <path d="M22 94Q65 48 111 84T232 72" fill="none" stroke="#356f86" stroke-width="3" stroke-dasharray="5 4"/>
+      ${[[35, 84], [126, 88], [221, 79]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="#f6edce" stroke="#b77a3d" stroke-width="4"/>`).join('')}
+      <text x="42" y="126" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#294c66">마을나루</text>
+      <text x="128" y="126" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#294c66">강변공원</text>
+      <text x="215" y="126" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#294c66">건너마을</text>
+      <rect x="3" y="147" width="122" height="61" rx="3" fill="#294c66"/>
+      <text x="64" y="173" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="24" fill="#fff2d5">승선권</text>
+      <text x="64" y="197" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="#dfc38b">카드 결제</text>
+      <rect x="131" y="147" width="122" height="61" rx="3" fill="#285f50"/>
+      <text x="192" y="173" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="#fff2d5">물길 지도</text>
+      <text x="192" y="197" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="#dfc38b">무료 안내</text>
+      <text x="128" y="239" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="#285f50">나루에서 만나요</text>
+    </svg>`, 256, 256),
   ]);
 }

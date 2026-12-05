@@ -1,4 +1,4 @@
-import { PALETTE as P, drawing, woodTexture, roofTexture, tileTexture } from '../../style.mjs';
+import { PALETTE as P, drawing, woodTexture, tileTexture } from '../../style.mjs';
 
 export const REGIONS = {
   dogA: [0, 0, 512, 128], dogB: [0, 128, 512, 128],
@@ -72,7 +72,13 @@ export function bundleTextures() {
         <path d="M108 18V39M98 28H118" stroke="#ceb070" stroke-width="5"/>
       </g>
     </svg>`, 256, 256),
-    roofTexture(P.white, { size: 256, rows: 5, seed: 269 }),
+    // Almost-white modulation lets the original slate material supply its colour.
+    // Fine courses replace the first pass's overly dark, broad shingle pattern.
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+      <rect width="256" height="256" fill="#ffffff"/>
+      ${Array.from({ length: 8 }, (_, row) => `<path d="M0 ${row * 32 + .5}H256" stroke="#eeeeec" stroke-width="1"/>
+        ${Array.from({ length: 5 }, (_, col) => `<path d="M${col * 64 + (row % 2 ? 32 : 0)} ${row * 32 + 1}v31" stroke="#f3f3f1" stroke-width=".8"/>`).join('')}`).join('')}
+    </svg>`, 256, 256),
     woodTexture('oak', { size: 128, marks: false, seed: 269 }),
     tileTexture(P.cream, { size: 128, count: 5, grout: P.sand, seed: 269 }),
   ]);

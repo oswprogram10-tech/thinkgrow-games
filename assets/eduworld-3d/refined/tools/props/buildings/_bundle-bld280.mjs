@@ -21,20 +21,21 @@ function face(material, vertices, repeat = 1.4) {
 }
 
 function roof(M, f) {
-  // The original is a broad, shallow hip roof. Its four outer corners are also
-  // the catalog footprint, so every roof edge is kept inside the exact bounds.
-  const { x, z, W, D, eave, H } = f, x0 = x - W / 2, x1 = x + W / 2, z0 = z - D / 2, z1 = z + D / 2;
+  // The low, broad hip roof sits over the enclosed hall; the full-width green
+  // passenger canopy remains forward of its eave, as on the source terminal.
+  const { x, z, eave, H } = f, W = f.roofW, D = f.roofD;
+  const x0 = x - W / 2, x1 = x + W / 2, z0 = f.roofBack, z1 = f.roofFront;
   const ridge = W * 0.56, r0 = x - ridge / 2, r1 = x + ridge / 2;
-  face(M.roof, [[x0, eave, z1], [x1, eave, z1], [r1, H, z], [r0, H, z]], 1.35);
-  face(M.roof, [[x1, eave, z0], [x0, eave, z0], [r0, H, z], [r1, H, z]], 1.35);
-  face(M.roof, [[x0, eave, z0], [x0, eave, z1], [r0, H, z]], 1.35);
-  face(M.roof, [[x1, eave, z1], [x1, eave, z0], [r1, H, z]], 1.35);
-  // Thin slate edges are set just inside the roof silhouette, never enlarging it.
+  const rz = (z0 + z1) / 2;
+  face(M.roof, [[x0, eave, z1], [x1, eave, z1], [r1, H, rz], [r0, H, rz]], 1.35);
+  face(M.roof, [[x1, eave, z0], [x0, eave, z0], [r0, H, rz], [r1, H, rz]], 1.35);
+  face(M.roof, [[x0, eave, z0], [x0, eave, z1], [r0, H, rz]], 1.35);
+  face(M.roof, [[x1, eave, z1], [x1, eave, z0], [r1, H, rz]], 1.35);
   box(M.roofEdge, x, eave - .035, z1 - .035, W - .08, .07, .07);
   box(M.roofEdge, x, eave - .035, z0 + .035, W - .08, .07, .07);
-  box(M.roofEdge, x0 + .035, eave - .035, z, .07, .07, D - .08);
-  box(M.roofEdge, x1 - .035, eave - .035, z, .07, .07, D - .08);
-  box(M.roofEdge, x, H - .035, z, ridge - .04, .07, .07);
+  box(M.roofEdge, x0 + .035, eave - .035, rz, .07, .07, f.roofD - .08);
+  box(M.roofEdge, x1 - .035, eave - .035, rz, .07, .07, f.roofD - .08);
+  box(M.roofEdge, x, H - .035, rz, ridge - .04, .07, .07);
 }
 
 function atlas(material, x, y, z, w, h, facing, rect, tw = 512, th = 256) {
@@ -134,7 +135,7 @@ function rearDoor(M, f) {
 
 function canopy(M, f) {
   const depth = f.frontEdge - f.front, y = f.B ? 2.76 : 2.42, z = f.front + depth / 2;
-  box(M.canopy, f.x, y, z, f.W - .08, .18, depth);
+  box(M.canopy, f.x, y, z, f.W, .18, depth);
   box(M.canopyEdge, f.x, y - .115, f.frontEdge - .035, f.W - .16, .08, .07);
   const postY = (y - .14) / 2;
   for (const px of [f.x - f.W / 2 + .17, f.x + f.W / 2 - .17]) {
@@ -192,16 +193,16 @@ function utilities(M, f) {
   cylinder(M.dark, acx - .08, acy, acz - .12, .12, .025, { axis: 'z', seg: 10, res: 5 });
   for (let i = 0; i < 4; i++) box(M.metal, acx + .16, acy - .12 + i * .07, acz - .125, .12, .018, .018);
   cylinder(M.pipe, acx + .24, .85, acz + .13, .018, Math.max(.35, acy - .82), { seg: 6, res: 5 });
-  const ventZ = f.z - f.D / 2 + 1.25;
-  const ventBase = f.eave + (f.H - f.eave) * (1 - Math.abs(ventZ) / (f.D / 2));
+  const ventZ = f.roofBack + .75;
+  const ventBase = f.eave + (f.H - f.eave) * (1 - Math.abs(ventZ - f.roofZ) / (f.roofD / 2));
   const ventY = ventBase + .11;
   box(M.steel, f.x + .35, ventY, ventZ, .68, .22, .40);
   box(M.roofEdge, f.x + .35, ventBase + .24, ventZ, .76, .04, .46);
   for (let i = 0; i < 5; i++) box(M.dark, f.x + .10 + i * .125, ventY, ventZ + .205, .035, .13, .018);
   if (f.B) {
     // A low tank/vent cluster differentiates B while staying below the ridge.
-    const tz = f.z - f.D / 2 + 1.75;
-    const roofAt = f.eave + (f.H - f.eave) * (1 - Math.abs(tz) / (f.D / 2));
+    const tz = f.roofBack + 1.75;
+    const roofAt = f.eave + (f.H - f.eave) * (1 - Math.abs(tz - f.roofZ) / (f.roofD / 2));
     box(M.dark, f.x + .95, roofAt + .035, tz, .68, .07, .52);
     box(M.tank, f.x + .95, roofAt + .17, tz, .62, .20, .46);
     box(M.pipe, f.x + .95, roofAt + .28, tz, .66, .025, .50);
@@ -246,9 +247,11 @@ export async function makeTerminal(row) {
 
   const W = row.w, D = row.d, H = row.h, x = 0, frontEdge = D / 2, backEdge = -D / 2;
   const bodyW = W - (B ? 1.0 : .85), bodyBack = backEdge + (B ? .425 : .225), bodyFront = frontEdge - 1.85;
-  const top = B ? 3.13 : 2.78, eave = B ? 3.03 : 2.70;
+  const top = B ? 3.13 : 2.78, eave = B ? 3.17 : 2.84;
+  const roofFront = bodyFront + .02, roofBack = backEdge;
+  const roofW = W - (B ? .40 : .50), roofZ = (roofBack + roofFront) / 2, roofD = roofFront - roofBack;
   const f = { B, cruise, kind: cruise ? 'cruise' : 'ferry', x: 0, z: 0, W, D, H, frontEdge, backEdge, front: bodyFront, back: bodyBack,
-    left: -bodyW / 2, right: bodyW / 2, top, eave, doorX: row.entrance.x };
+    left: -bodyW / 2, right: bodyW / 2, top, eave, roofW, roofD, roofZ, roofFront, roofBack, doorX: row.entrance.x };
 
   // The floor slab is only the terminal's narrow foundation band.
   box(M.stone, x, .07, (bodyBack + bodyFront) / 2, bodyW + .14, .14, bodyFront - bodyBack + .12);

@@ -171,8 +171,8 @@ function canopies(M, f, taxi) {
   // A second, modest hanging name repeats the name at the visible leading fascia.
   const hz = f.edge - .16;
   for (const side of [-1, 1]) box(M.dark, f.cx + side * 1.10, 2.30, hz, .025, .16, .025);
-  box(M.accent, f.cx, 2.20, hz, 2.8, .28, .065);
-  label(M.names, [0, taxi ? 128 : 0, 512, 128], f.cx, 2.20, hz + .038, 2.71, .23, '+z', 512, 256);
+  box(M.accent, f.cx, 2.17, hz, 2.8, .38, .065);
+  label(M.names, [108, (taxi ? 128 : 0) + 14, 390, 56], f.cx, 2.17, hz + .038, 2.63, .29, '+z', 512, 256);
   // Fine striped valance sits clear of the slab face; no roof or glass surface is overlaid.
   const stripes = Math.floor(w / .45);
   for (let i = 0; i < stripes; i++) if (i % 2 === 0) box(M.trim,
@@ -222,6 +222,8 @@ function deck(M, row, f, taxi) {
   for (const s of [-1, 1]) box(M.gold, ex + s * .35, .46, ez - .018, .018, .52, .012);
   box(M.gold, ex, .46, ez - .018, .018, .52, .012);
   box(M.gold, ex + .28, .58, ez - .009, .035, .15, .018);
+  for (const y of [.29, .66]) box(M.gold, ex - .448, y, ez - .035, .095, .045, .04);
+  box(M.gold, ex + .444, .58, ez - .035, .075, .035, .04);
   label(M.labels, [0, 160, 128, 32], ex - .015, .60, ez - .022, .48, .10);
   box(M.stone, ex, .035, ez - .12, .94, .07, .24);
   box(M.trim, ex, .1025, ez - .20, .90, .065, .22);
@@ -281,6 +283,37 @@ function utilities(M, f, taxi) {
   label(M.labels, [0, 64, 128, 64], nx, 1.58, nz + .063, .34, .48);
 }
 
+function passengerDetails(M, f) {
+  // A map case fastened to the original blank side wall, within its roof overhang.
+  local(f.right, 1.62, f.cz + .25, 90, () => {
+    box(M.accent, 0, 0, .032, .96, .72, .064);
+    label(M.routes, [0, 0, 256, 144], 0, 0, .071, .89, .64);
+    for (const s of [-1, 1]) box(M.gold, s * .43, -.30, .074, .024, .024, .014);
+  });
+  const x = f.left + .30, z = f.front + .43;
+  box(M.dark, x, .02, z, .43, .04, .36);
+  if (f.B) {
+    // B's larger service offer: a compact ticket machine on its own feet.
+    roundedBox(M.accent, x, .58, z, .40, 1.08, .33, .025, soft);
+    box(M.dark, x, .88, z + .176, .31, .31, .022);
+    label(M.routes, [0, 144, 128, 64], x, .88, z + .193, .27, .26);
+    box(M.dark, x + .09, .62, z + .177, .10, .11, .025);
+    box(M.gold, x + .09, .62, z + .195, .065, .012, .012);
+    box(M.dark, x, .39, z + .174, .27, .035, .018);
+    box(M.gold, x, .36, z + .21, .29, .025, .10);
+    box(M.door, x, .20, z + .172, .31, .21, .014);
+  } else {
+    // A keeps a low timber leaflet cabinet with three visible folded guides.
+    box(M.wood, x, .34, z, .40, .60, .32);
+    box(M.accent, x, .64, z + .005, .43, .055, .35);
+    label(M.routes, [128, 144, 128, 64], x, .37, z + .168, .33, .26);
+    for (let i = 0; i < 3; i++) {
+      box([M.paper, M.sky, M.clay][i], x - .12 + i * .12, .735, z - .04, .085, .15, .08);
+      box(M.gold, x - .12 + i * .12, .70, z + .008, .075, .025, .014);
+    }
+  }
+}
+
 export default async function make(row) {
   const f = form(row), taxi = row.short.includes('-07-'), materials = [], M = {};
   const add = (key, color, extra = {}) => M[key] = materials.push({ name: key, color, ...extra }) - 1;
@@ -299,10 +332,12 @@ export default async function make(row) {
   add('sky', rgba(P.sky, .82)); add('clay', rgba(P.clay, .82)); add('lamp', rgba(P.butter));
   add('pot', rgba(f.B ? P.clay : P.teal, .66)); add('leaf', rgba(P.sage, .40)); add('leafLight', rgba(P.mint, .53));
   add('names', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
+  add('routes', [1, 1, 1, 1], { texture: 4 });
 
   facade(M, f); roof(M, f, row.h);
   for (let i = 0; i < f.wx.length; i++) window(M, f.wx[i], f, i, taxi);
   door(M, f); door(M, f, true); canopies(M, f, taxi); deck(M, row, f, taxi); utilities(M, f, taxi);
+  passengerDetails(M, f);
   bench(M, f.cx + f.bw * .20, f.edge - .91, .15, taxi ? 1.10 : 1.35);
   plant(M, f.cx - f.bw * .25, f.edge - .93, .15, f.B ? 1 : .87);
   plant(M, f.right - .24, f.front + .46, 0, .82);
