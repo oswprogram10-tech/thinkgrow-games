@@ -41,6 +41,8 @@ try {
   page.on('pageerror', error => { throw error; });
   await page.goto(`http://127.0.0.1:${server.address().port}/ev.html`);
   await page.evaluate(items => window.draw(items), list);
+  const layout = await page.evaluate(() => [...document.querySelectorAll('.c')].map(c => ({ y: c.offsetTop, h: c.offsetHeight })));
+  console.log(JSON.stringify({ comparisonRows: layout.filter((_, i) => i % 2 === 0) }));
   await page.screenshot({ path: join(run, 'cmp.png'), fullPage: true });
 } finally {
   await browser?.close();

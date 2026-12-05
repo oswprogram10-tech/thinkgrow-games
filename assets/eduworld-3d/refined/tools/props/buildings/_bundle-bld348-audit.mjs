@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const run = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/bld348';
 const originals = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -75,7 +77,11 @@ export function inspect(file, components = false) {
   }
   for (const i of json.scenes[json.scene || 0].nodes) walk(i, identity());
   const points = json.meshes.reduce((s, m) => s + m.primitives.reduce((t, p) => t + json.accessors[p.attributes.POSITION].count, 0), 0);
-  return { json, parts, min: all.min, max: all.max, points, kb: buffer.length / 1024, bytes: buffer.length };
+  const images = (json.images || []).map(image => {
+    const v = json.bufferViews[image.bufferView];
+    return bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength);
+  });
+  return { json, images, parts, min: all.min, max: all.max, points, kb: buffer.length / 1024, bytes: buffer.length };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -84,6 +90,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const [id, short, path, name, w, d, h, entrance] = line.split('\t');
     return { id, short, path, name, w: +w, d: +d, h: +h, entrance: JSON.parse(entrance) };
   });
+  let imageHashes;
   for (const row of rows) {
     const filter = process.argv.indexOf('--short');
     if (filter >= 0 && row.short !== process.argv[filter + 1]) continue;
@@ -100,6 +107,42 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       if (size.some((n, i) => Math.abs(n - target[i]) > 1e-5) || Math.abs(data.min[1]) > 1e-6
         || Math.abs(data.min[0] + data.max[0]) > 1e-5 || Math.abs(data.min[2] + data.max[2]) > 1e-5) throw Error('Exact catalog bounds failed');
       for (const p of data.parts) if (p.min.some(n => !Number.isFinite(n)) || p.max.some(n => !Number.isFinite(n))) throw Error('Invalid geometry');
+      const hashes = data.images.map(image => createHash('sha256').update(image).digest('hex'));
+      if (imageHashes && JSON.stringify(hashes) !== JSON.stringify(imageHashes)) throw Error('Textures are not shared across the bundle');
+      imageHashes = hashes;
+      for (let i = 0; i < data.images.length; i++) {
+        const { width, height } = await sharp(data.images[i]).metadata();
+        if (width > (i === 0 ? 512 : 256) || height > 256) throw Error('Texture dimensions exceeded');
+      }
     }
+  }
+  if (process.argv.includes('--pixels')) {
+    const { data, info } = await sharp(join(run, 'cmp.png')).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const normal = v => { const l = Math.hypot(...v); return v.map(n => n / l); };
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const dot = (a, b) => a.reduce((s, n, k) => s + n * b[k], 0);
+    function project(p, angle) {
+      const c = [Math.sin(angle) * 11, 11 * .62, Math.cos(angle) * 11];
+      const forward = normal([-c[0], 2.08 - c[1], -c[2]]), right = normal(cross(forward, [0, 1, 0])), up = cross(right, forward);
+      const v = p.map((n, k) => n - c[k]), depth = dot(v, forward), t = Math.tan(16 * Math.PI / 180);
+      return [(1 + dot(v, right) / (depth * t * 4 / 3)) * 240, (1 - dot(v, up) / (depth * t)) * 180];
+    }
+    function sample(x, y) {
+      const out = [0, 0, 0];
+      for (let yy = -2; yy <= 2; yy++) for (let xx = -2; xx <= 2; xx++) {
+        const offset = ((Math.round(y) + yy) * info.width + Math.round(x) + xx) * info.channels;
+        for (let k = 0; k < 3; k++) out[k] += data[offset + k] / 25;
+      }
+      return out.map(n => Math.round(n));
+    }
+    rows.forEach((row, i) => {
+      const front = -.375 + (row.d - 1.25) / 2, back = -.375 - (row.d - 1.25) / 2;
+      for (let view = 0; view < 2; view++) {
+        const p = view ? [0, row.h > 4 ? 3.6 : 2.6, back] : [0, row.h > 4 ? 3.25 : 2.68, front];
+        // The unchanged viewer's 360 px image and Korean caption make a 378 px row.
+        const [x, y] = project(p, view ? Math.PI + .7 : .55), screenY = y + (i * 2 + view) * 378;
+        console.log(JSON.stringify({ wallPixels: row.short, view: view ? 'back' : 'front', originalRGB: sample(x, screenY), refinedRGB: sample(x + 480, screenY) }));
+      }
+    });
   }
 }

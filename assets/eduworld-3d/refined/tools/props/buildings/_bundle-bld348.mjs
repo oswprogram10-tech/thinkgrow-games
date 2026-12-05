@@ -313,7 +313,9 @@ export default async function make(row) {
   add('lamp', rgba(P.butter)); add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
 
   box(M.stone, 0, .10, f.cz, f.bw + .15, .16, f.bd + .15);
-  box(M.wall, 0, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd);
+  // Let shade fall off near the eaves/plinth instead of stretching the dark
+  // corner samples over the whole wall. The material itself stays flat.
+  box(M.wall, 0, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd, { res: .8 });
   box(M.skirt, 0, .26, f.cz, f.bw + .012, .16, f.bd + .012, { uv: 1.4 });
   roof(M, f, row);
   for (let floor = 0; floor < (B ? 3 : 2); floor++) {
