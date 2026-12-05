@@ -84,8 +84,8 @@ function roof(M, f, H) {
   // Small, broad ventilator seated into the rear roof slope, below the skyline.
   const vx = f.cx + f.bw * .30, vz = f.cz - f.bd * .30;
   const vy = roofHeight(f, vx, vz);
-  box(M.steel, vx, vy + .045, vz, .62, .18, .38);
-  box(M.slate, vx, vy + .15, vz, .69, .045, .45);
+  box(M.steel, vx, vy + .015, vz, .62, .25, .38);
+  box(M.slate, vx, vy + .16, vz, .69, .04, .45);
   for (let i = 0; i < 4; i++) box(M.metal, vx - .21 + i * .14, vy + .05, vz - .198, .065, .075, .016);
 }
 
@@ -118,6 +118,7 @@ function window(M, x, y, z, w, h, angle, scene = -1, kind = 0) {
     box(M.trim, 0, -.0475, .137, w - .13, .035, .024);
     box(M.trim, 0, -h / 2 - .005, .0975, w + .09, .07, .195);
     if (scene >= 0) {
+      box(M.trim, 0, h / 2 + .070, .045, w + .05, .11, .09);
       box(M.steel, 0, -.32, .113, w - .24, .045, .045);
       for (let i = 0; i < 3; i++) {
         const xx = (i - 1) * (w - .30) * .28;
@@ -178,6 +179,8 @@ function entrances(M, f, row, kind) {
     doorLeaf(M, f.px, f.pfront + .15, 1.40);
     box(M.stone, f.px, .04, f.pfront + .22, .90, .08, .28);
     box(M.trim, f.px, .11, f.pfront + .30, .90, .06, .28);
+    box(M.accent, f.px, 1.88, f.pfront + .022, .68, .17, .044);
+    atlas(M.labels, [128, 160, 128, 32], f.px, 1.88, f.pfront + .051, .61, .12);
   }
   local(f.cx - f.bw * .27, 0, f.back, 180, () => {
     // A real framed service door, leaf, handle, and both steps.
@@ -260,11 +263,15 @@ function marketDetails(M, f, kind) {
   // Retain both warm timber delivery crates from the originals.
   for (const s of [-1, 1]) {
     const x = f.cx + s * .37 * f.bw;
+    // The source delivery boxes begin 15 cm above grade: add their missing
+    // pallet runners instead of leaving the heavy crates suspended in air.
+    box(M.wood, x, .11, bz, 1.20, .08, .45, { uv: .8 });
+    for (const dx of [-.43, .43]) box(M.post, x + dx, .035, bz, .10, .07, .38);
     box(M.wood, x, .475, bz, 1.20, .65, .45, { uv: .8 });
     for (const yy of [.25, .49, .72]) box(M.post, x, yy, bz + .232, 1.20, .025, .014);
     for (const dx of [-.52, .52]) box(M.post, x + dx, .475, bz + .246, .055, .65, .025);
   }
-  tradeCrate(M, bx, .80, bz, .74, kind, f.B);
+  tradeCrate(M, bx - (f.B ? 0 : .18), .80, bz, .74, kind, f.B);
   tradeCrate(M, f.cx - f.bw * .37, .80, bz, .74, kind, !f.B);
   // The B hall has a delivery trolley; A has a small countertop scale.
   if (f.B) {
@@ -276,10 +283,10 @@ function marketDetails(M, f, kind) {
     tradeCrate(M, x, .195, z + .015, .47, kind, true);
   } else {
     const x = f.cx + f.bw * .37, z = bz;
-    box(M.steel, x + .35, .87, z, .28, .14, .29);
-    box(M.paper, x + .35, .96, z, .34, .04, .32);
-    box(M.metal, x + .35, .93, z + .153, .16, .065, .014);
-    box(M.lamp, x + .35, .93, z + .165, .12, .034, .009);
+    box(M.steel, x + .39, .87, z, .28, .14, .29);
+    box(M.paper, x + .39, .96, z, .34, .04, .32);
+    box(M.metal, x + .39, .93, z + .153, .16, .065, .014);
+    box(M.lamp, x + .39, .93, z + .165, .12, .034, .009);
   }
   bench(M, f.cx + f.bw * .32, f.front + .80, f.B ? 1.18 : 1.03);
   plant(M, f.px - f.pw / 2 + .21, f.edge - .30, f.B ? .85 : .76);
@@ -292,6 +299,9 @@ function marketDetails(M, f, kind) {
   });
   box(M.accent, f.cx + .32 * f.bw, 2.91, f.front + .027, .65, .49, .054);
   atlas(M.market, [kind * 128, 128, 128, 96], f.cx + .32 * f.bw, 2.91, f.front + .062, .59, .42);
+  box(M.accent, f.cx + .32 * f.bw, 2.52, f.front + .022, .43, .17, .044);
+  atlas(M.labels, [Number(f.B) * 128, 64 + kind * 32, 128, 32],
+    f.cx + .32 * f.bw, 2.52, f.front + .051, .37, .12);
 }
 
 function utilities(M, f) {
@@ -307,11 +317,33 @@ function utilities(M, f) {
     for (let i = 0; i < 4; i++) box(M.metal, .23, -.13 + i * .08, .171, .16, .018, .012);
     box(M.pipe, .44, -.23, .027, .035, .52, .054);
   });
+  // A compact wash-down reel, fixed under the frontmost high side window.
+  // Flat annular faces make a legible coil without expensive torus geometry.
+  local(f.right, .90, f.front - .62, 90, () => {
+    box(M.metal, 0, 0, .035, .14, .24, .07);
+    cylinder(M.steel, 0, 0, .09, .22, .04, { axis: 'z', seg: 12, res: 10 });
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2, b = (i + 1) / 12 * Math.PI * 2;
+      face(M.canopy, [[.13 * Math.cos(a), .13 * Math.sin(a), .114],
+        [.193 * Math.cos(a), .193 * Math.sin(a), .114],
+        [.193 * Math.cos(b), .193 * Math.sin(b), .114],
+        [.13 * Math.cos(b), .13 * Math.sin(b), .114]]);
+    }
+    cylinder(M.metal, 0, 0, .117, .055, .014, { axis: 'z', seg: 8, res: 10 });
+    box(M.canopy, .145, -.25, .114, .035, .39, .035);
+    box(M.gold, .145, -.455, .114, .055, .08, .045);
+  });
   for (const x of [f.left + .13, f.right - .13]) {
     cylinder(M.pipe, x, (f.top + .12) / 2, f.back - .058, .030, f.top - .12, { seg: 8, res: 10 });
     for (const y of [.42, 1.70, f.top - .17]) box(M.metal, x, y, f.back - .029, .08, .03, .058);
     box(M.pipe, x, f.top - .025, f.back - .10, .06, .065, .10);
     box(M.pipe, x, .12, f.back - .09, .06, .06, .11);
+  }
+  if (!f.B) for (const side of [-1, 1]) {
+    const edgeX = f.cx + side * (f.roofW / 2 - .045);
+    const pipeX = side < 0 ? f.left + .13 : f.right - .13;
+    box(M.slate, edgeX, f.top - .05, f.cz, .075, .075, f.roofD - .035);
+    box(M.pipe, (edgeX + pipeX) / 2, f.top - .05, f.back - .058, Math.abs(edgeX - pipeX), .060, .060);
   }
   for (let i = 0; i < 2; i++) {
     const x = f.right - .42 - i * .37, z = f.back - .065;
@@ -322,6 +354,12 @@ function utilities(M, f) {
   box(M.steel, f.left + .47, 1.40, f.back - .037, .40, .54, .074);
   box(M.gold, f.left + .59, 1.40, f.back - .082, .018, .08, .014);
   box(M.pipe, f.left + .47, .72, f.back - .024, .035, .82, .048);
+  // Cold-store ventilation is mounted against the rear wall with separate
+  // shallow blades, keeping the broad cream wall and original skyline clear.
+  local(f.cx + f.bw * .23, 2.64, f.back, 180, () => {
+    box(M.metal, 0, 0, .025, 1.18, .43, .05);
+    for (let i = 0; i < 5; i++) box(M.steel, 0, -.15 + i * .075, .061, 1.08, .035, .028);
+  });
 }
 
 export async function makeMarket(row, kind) {
@@ -348,6 +386,12 @@ export async function makeMarket(row, kind) {
     // On B the second display becomes the entrance on the catalog x axis;
     // the original left display and displaced reception door remain visible.
     if (!f.B || i === 0) window(M, f.wx[i], 1.165, f.pfront + .003, f.ww, 1.23, 0, i, kind);
+  }
+  if (f.B) {
+    // Retain a second glazed display beyond the entry return, leaving the
+    // original enlarged office legible without intersecting the door jambs.
+    const w = Math.min(.70, f.px + f.pw / 2 - row.entrance.x - .62);
+    window(M, f.px + f.pw / 2 - w / 2 - .07, 1.165, f.pfront + .003, w, 1.23, 0, 1, kind);
   }
   for (const z of f.sideZ) window(M, f.right, 2.39, z, f.bd * .17 + .13, .78, 90);
   canopyAndSigns(M, f, kind); entrances(M, f, row, kind);

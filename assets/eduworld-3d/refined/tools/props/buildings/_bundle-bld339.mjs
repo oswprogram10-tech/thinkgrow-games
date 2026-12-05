@@ -48,6 +48,33 @@ function atlas(material, rect, x, y, z, w, h, facing = '+z', tw = 256, th = 256)
   return p;
 }
 
+function joinSurface(material, pieces, bounds) {
+  const merged = { material, positions: [], normals: [], uvs: [], indices: [], box: bounds };
+  for (const p of pieces) {
+    const offset = merged.positions.length / 3;
+    merged.positions.push(...p.positions); merged.normals.push(...p.normals); merged.uvs.push(...p.uvs);
+    merged.indices.push(...p.indices.map(i => i + offset));
+  }
+  for (const p of pieces) allParts().splice(allParts().indexOf(p), 1);
+  allParts().push(merged);
+}
+
+function roofSlope(material, corners, columns, rows) {
+  const p = face(material, corners), n = p.normals.slice(0, 3);
+  p.positions = []; p.normals = []; p.uvs = []; p.indices = [];
+  for (let j = 0; j <= rows; j++) for (let i = 0; i <= columns; i++) {
+    const u = i / columns, v = j / rows;
+    const a = corners[0].map((x, k) => x + u * (corners[1][k] - x));
+    const b = corners[3].map((x, k) => x + u * (corners[2][k] - x));
+    const at = a.map((x, k) => x + v * (b[k] - x));
+    p.positions.push(...at); p.normals.push(...n); p.uvs.push(at[0], at[2]);
+  }
+  for (let j = 0; j < rows; j++) for (let i = 0; i < columns; i++) {
+    const k = j * (columns + 1) + i;
+    p.indices.push(k, k + 1, k + columns + 2, k, k + columns + 2, k + columns + 1);
+  }
+}
+
 function barrelRoof(M, f, H) {
   const start = allParts().length;
   const rx = f.rw / 2, ry = H - f.eave, z0 = f.cz - f.rd / 2, z1 = f.cz + f.rd / 2;
@@ -72,24 +99,21 @@ function barrelRoof(M, f, H) {
   // This is one continuous original roof. A single occluder prevents adjacent
   // curved strips from falsely shading one another into dark longitudinal bands.
   const roof = allParts().slice(start).filter(p => p.material === M.slate);
-  const merged = { material: M.slate, positions: [], normals: [], uvs: [], indices: [] };
-  for (const p of roof) {
-    const offset = merged.positions.length / 3;
-    merged.positions.push(...p.positions); merged.normals.push(...p.normals); merged.uvs.push(...p.uvs);
-    merged.indices.push(...p.indices.map(i => i + offset));
-  }
-  merged.box = { min: [f.cx - rx, f.eave, z0], max: [f.cx + rx, H, z1] };
-  for (const p of roof) allParts().splice(allParts().indexOf(p), 1);
-  allParts().push(merged);
+  joinSurface(M.slate, roof, { min: [f.cx - rx, f.eave, z0], max: [f.cx + rx, H, z1] });
 }
 
 function gableRoof(M, f, H) {
+  const start = allParts().length;
   const xl = f.cx - f.rw / 2, xr = f.cx + f.rw / 2;
   const zb = f.cz - f.rd / 2, zf = f.cz + f.rd / 2;
-  face(M.slate, [[xl, f.eave, zf], [xr, f.eave, zf], [xr, f.ridge, f.cz], [xl, f.ridge, f.cz]]);
-  face(M.slate, [[xr, f.eave, zb], [xl, f.eave, zb], [xl, f.ridge, f.cz], [xr, f.ridge, f.cz]]);
+  // Sparse subdivision confines the eave bake to the roof edges instead of
+  // interpolating four shaded corners over each otherwise smooth slate slope.
+  const columns = Math.ceil(f.rw / .8), rows = 6;
+  roofSlope(M.slate, [[xl, f.eave, zf], [xr, f.eave, zf], [xr, f.ridge, f.cz], [xl, f.ridge, f.cz]], columns, rows);
+  roofSlope(M.slate, [[xr, f.eave, zb], [xl, f.eave, zb], [xl, f.ridge, f.cz], [xr, f.ridge, f.cz]], columns, rows);
   face(M.slate, [[xl, f.eave, zb], [xl, f.eave, zf], [xl, f.ridge, f.cz]]);
   face(M.slate, [[xr, f.eave, zf], [xr, f.eave, zb], [xr, f.ridge, f.cz]]);
+  joinSurface(M.slate, allParts().slice(start), { min: [xl, f.eave, zb], max: [xr, f.ridge, zf] });
   for (const s of [-1, 1]) box(M.slate, f.cx, f.eave - .05, f.cz + s * f.rd / 2, f.rw, .12, .09);
   cylinder(M.slate, f.cx, H - .05, f.cz, .05, f.rw, { axis: 'x', seg: 6, res: 20 });
   // Retain the original low, wide pale rooftop unit and its location.
@@ -256,9 +280,9 @@ function street(M, f) {
   const z = f.front + .31;
   // The visible outer two of the original four timber vendor counters.
   counter(M, f.cx - .37 * f.bw, z - .11, f.B);
-  if (f.B) bench(M, f.cx + .37 * f.bw, z + .07, 1.20);
-  else counter(M, f.cx + .37 * f.bw, z - .11, false);
-  if (!f.B) bench(M, f.cx + .33 * f.bw, f.front + .82, 1.02);
+  counter(M, f.cx + .37 * f.bw, z - .11, f.B);
+  if (f.B) bench(M, f.pr + 1.03, f.front + .80, 1.20);
+  else bench(M, f.cx + .33 * f.bw, f.front + .70, 1.02);
   plant(M, f.pr - .08, f.edge - .23, f.B ? .90 : .72);
   plant(M, f.left + .28, f.front + .49, .95);
   // A standing menu beside the doors and a separate opening-hours plate.
@@ -268,6 +292,25 @@ function street(M, f) {
   box(M.post, mx, .66, mz, .50, .68, .06);
   atlas(M.labels, [f.B ? 128 : 0, 64, 128, 96], mx, .66, mz + .037, .44, .56);
   atlas(M.labels, [0, 32, 256, 32], f.px, 1.97, f.pf + .018, 1.20, .11);
+  const menuX = f.cx + .37 * f.bw;
+  box(M.post, menuX, 1.55, f.front + .025, .80, .68, .05);
+  atlas(M.labels, [f.B ? 128 : 0, 64, 128, 96], menuX, 1.55, f.front + .056, .71, .59);
+}
+
+function windowPlanter(M, f) {
+  const z = f.sideZ[1];
+  for (const s of [-1, 1]) {
+    box(M.metal, f.right + .065, 1.79, z + s * .25, .13, .04, .035);
+    box(M.metal, f.right + .018, 1.86, z + s * .25, .036, .18, .035);
+  }
+  box(M.pot, f.right + .125, 1.88, z, .12, .16, .78);
+  box(M.dark, f.right + .125, 1.963, z, .09, .012, .73);
+  for (let i = -1; i <= 1; i++) {
+    const zz = z + i * .23;
+    box(M.leaf, f.right + .125, 2.02, zz, .018, .12, .018);
+    box(M.leafLight, f.right + .135, 2.025, zz, .06, .08, .16);
+    roundedBox(M.food, f.right + .137, 2.10, zz, .045, .065, .085, .012, soft);
+  }
 }
 
 function rearDoor(M, f) {
@@ -344,6 +387,7 @@ export default async function make(row) {
   if (f.B) window(M, f.pr - .30, 1.165, f.pf + .01, .48, 1.23, 0, 1);
   else window(M, f.wx[1], 1.165, f.pf + .01, f.ww, 1.23, 0, 1);
   for (const z of f.sideZ) window(M, f.right + .01, 2.39, z, f.sw, .78, 90, 2);
+  if (f.B) windowPlanter(M, f);
   entrance(M, f, row);
   street(M, f);
   rearDoor(M, f);

@@ -67,6 +67,41 @@ for (const row of rows) {
   if (original) {
     console.log('MATERIALS', JSON.stringify(json.materials.map((m, i) => ({ i, name: m.name, ...m.pbrMetallicRoughness, alphaMode: m.alphaMode }))));
     for (const m of meshes) console.log(JSON.stringify({ ...m, min: m.min.map(f), max: m.max.map(f), center: m.center.map(f), size: m.size.map(f) }));
+    if (process.argv.includes('--parts') && row.short.includes('-04-')) {
+      console.log('NODES', JSON.stringify(json.nodes));
+      for (const mesh of json.meshes) for (const p of mesh.primitives) {
+        const positions = values(json, bin, p.attributes.POSITION), colors = values(json, bin, p.attributes.COLOR_0);
+        const indices = p.indices === undefined ? positions.map((_, i) => i) : values(json, bin, p.indices).flat();
+        const groups = new Map();
+        for (let i = 0; i < indices.length; i += 3) {
+          const ids = indices.slice(i, i + 3), color = colors[ids[0]].map(v => +v.toFixed(5)).join(',');
+          if (!groups.has(color)) groups.set(color, []);
+          groups.get(color).push(ids);
+        }
+        for (const [color, triangles] of groups) {
+          const sets = [], points = new Map();
+          const root = i => sets[i] === i ? i : sets[i] = root(sets[i]);
+          for (const tri of triangles) {
+            const ids = tri.map(i => {
+              const key = positions[i].map(v => v.toFixed(4)).join(',');
+              if (!points.has(key)) { const n = sets.length; sets.push(n); points.set(key, n); }
+              return points.get(key);
+            });
+            for (const i of ids.slice(1)) sets[root(i)] = root(ids[0]);
+          }
+          const components = new Map();
+          for (const [key, i] of points) {
+            const r = root(i);
+            if (!components.has(r)) components.set(r, []);
+            components.get(r).push(key.split(',').map(Number));
+          }
+          for (const pts of components.values()) {
+            const min = [0, 1, 2].map(k => Math.min(...pts.map(p => p[k]))), max = [0, 1, 2].map(k => Math.max(...pts.map(p => p[k])));
+            console.log('PART', JSON.stringify({ color, vertices: pts.length, center: min.map((v, k) => f((v + max[k]) / 2)), size: min.map((v, k) => f(max[k] - v)), min, max }));
+          }
+        }
+      }
+    }
   } else {
     for (const image of json.images || []) {
       const view = json.bufferViews[image.bufferView];
