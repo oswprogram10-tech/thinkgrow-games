@@ -17,8 +17,8 @@ export function bundleTextures() {
         <path d="M52 47V85" stroke="${color}" stroke-width="3"/>
         <path d="M24 49Q36 45 45 51M24 58Q36 54 45 60M60 51Q70 45 80 49M60 60Q70 54 80 58" fill="none" stroke="#ccb080" stroke-width="2"/>
         ${i % 2 ? '<rect x="59" y="70" width="32" height="23" rx="3" fill="#91c8bf" stroke="#f2ead6" stroke-width="3"/><path d="M68 96H83M76 93V96" stroke="#f2ead6" stroke-width="3"/>' : ''}
-        <text x="167" y="46" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="29" font-weight="bold" fill="#fff4d9">${first}</text>
-        <text x="167" y="82" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="31" font-weight="bold" fill="#fff4d9">${second}</text>
+        <text x="167" y="46" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="33" font-weight="bold" fill="#fff4d9">${first}</text>
+        <text x="167" y="84" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="35" font-weight="bold" fill="#fff4d9">${second}</text>
         <text x="128" y="112" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="12" fill="#edd391">${sub}</text>
       </g>`).join('')}
     </svg>`, 512, 256),

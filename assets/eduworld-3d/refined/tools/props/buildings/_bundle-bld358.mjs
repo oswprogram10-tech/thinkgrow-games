@@ -47,8 +47,9 @@ function hipRoof(M, x, z, w, d, eave, ridge) {
   face(M.roof, [fl, fr, rr, rl]); face(M.roof, [br, bl, rl, rr]);
   face(M.roof, [bl, fl, rl]); face(M.roof, [fr, br, rr]);
   for (const s of [-1, 1]) {
-    box(M.roof, x, eave, z + s * hd, w, .12, .1);
-    box(M.roof, x + s * hw, eave, z, .1, .12, d);
+    // Butt joints retain the original 10 x 12 cm edge without duplicate coplanar corner faces.
+    box(M.roof, x, eave, z + s * hd, w + .1, .12, .1);
+    box(M.roof, x + s * hw, eave, z, .1, .12, d - .1);
   }
   box(M.roof, x, ridge - .015, z, hw, .03, .045);
 }
@@ -133,14 +134,25 @@ function rooftop(M, f, row) {
   box(M.roof, f.cx, 3.145, f.cz, f.bw + .4, .13, f.bd + .4);
   // B has a one-storey podium and a full 1.25 m rooftop room under a HIP roof.
   for (const s of [-1, 1]) {
-    box(M.parapet, f.cx + s * (f.bw / 2 + .2), 3.22, f.cz, .1, .28, f.bd + .4);
-    box(M.parapet, f.cx, 3.22, f.cz + s * (f.bd / 2 + .2), f.bw + .4, .28, .1);
+    box(M.parapet, f.cx + s * (f.bw / 2 + .2), 3.22, f.cz, .1, .28, f.bd + .3);
+    box(M.parapet, f.cx, 3.22, f.cz + s * (f.bd / 2 + .2), f.bw + .5, .28, .1);
   }
   const r = f.room;
   box(M.stone, r.x, 3.14, r.z, r.w + .15, .16, r.d + .15);
   box(M.wall, r.x, 3.845, r.z, r.w, 1.25, r.d);
   hipRoof(M, r.x, r.z, r.w + .4, r.d + .4, 4.47, row.h);
   window(M, r.x, 3.91, r.z + r.d / 2, r.w * .46, .63, 0);
+  const rz = r.z + r.d / 2;
+  for (const s of [-1, 1]) {
+    box(M.dark, r.x + s * .3, 3.42, rz + .095, .035, .035, .19);
+    box(M.dark, r.x + s * .3, 3.46, rz + .018, .035, .12, .036);
+  }
+  box(M.pot, r.x, 3.49, rz + .105, .88, .14, .2);
+  box(M.soil, r.x, 3.564, rz + .105, .82, .008, .15);
+  for (let i = -1; i <= 1; i++) {
+    foliage(M.leaf, r.x + i * .24, 3.62, rz + .105, .105, .085, .072);
+    cylinder(M.flower, r.x + i * .24, 3.71, rz + .105, .044, .036, { seg: 6, res: 8 });
+  }
   local(r.x + r.w / 2, 3.22, r.z + .33, 90, () => {
     box(M.door, 0, .535, .035, .51, 1.07, .07);
     for (const s of [-1, 1]) box(M.trim, s * .29, .57, .047, .06, 1.14, .094);
@@ -167,6 +179,7 @@ function canopyAndSign(M, f, kind) {
   }
   box(M.canopy, 0, 2.12, f.front + .93, w, .06, .026);
   for (let i = 0; i < 11; i++) box(M.trim, -w / 2 + (i + .5) * w / 11, 2.12, f.front + .945, .06, .055, .008);
+  for (const s of [-1, 1]) box(M.brass, s * .61, 2.795, f.front + .045, .065, .43, .09);
   roundedBox(M.door, 0, 2.795, f.front + .13, 1.8, .75, .09, .02, soft);
   label(M.sign, [kind * 256, f.B ? 128 : 0, 256, 128], 0, 2.795, f.front + .181, 1.72, .67, '+z', 512, 256);
 }
@@ -282,6 +295,12 @@ function notice(M, f, kind) {
   label(M.labels, [kind * 128, 224, 128, 32], f.left - .057, 1.72, f.cz + .3, .45, .1, '-x');
   box(M.paper, f.left - .058, 1.48, f.cz + .3, .012, .25, .39);
   for (let i = 0; i < 3; i++) box(M.pipe, f.left - .067, 1.55 - i * .065, f.cz + .3, .008, .012, .29 - i * .04);
+  // A shallow programme case is fixed to the pier beside the original entrance.
+  const x = -.79, z = f.front;
+  box(M.wood, x, 1.4, z + .028, .32, .46, .056);
+  box(M.paper, x, 1.39, z + .062, .27, .38, .012);
+  label(M.labels, [kind * 128, 224, 128, 32], x, 1.535, z + .075, .27, .075);
+  for (let i = 0; i < 3; i++) box(M.pipe, x, 1.43 - i * .065, z + .074, .19 - i * .025, .012, .008);
 }
 
 export async function makeLibrary(row, kind) {
@@ -297,6 +316,7 @@ export async function makeLibrary(row, kind) {
   add('paper', rgb(P.cream)); add('curtain', rgb(B ? P.lilac : P.butter)); add('lamp', rgb(P.butter));
   add('pot', rgb(P.clay, .75)); add('soil', rgb(WOODS.walnut.base, .25));
   add('leaf', rgb(P.sage, .4)); add('leafLight', rgb(P.mint, .55));
+  add('flower', rgb(kind ? P.lilac : P.butter));
   for (let i = 0; i < furnishingColors.length; i++) add(['clay', 'mint', 'lilac', 'sky', 'butter'][i], rgb(furnishingColors[i], .88));
   add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
 
@@ -320,5 +340,6 @@ export async function makeLibrary(row, kind) {
     throw Error(`L01 exact bounds axis ${k}: ${min[k]} .. ${max[k]} (expected ${expected[k]})`);
   }
   if (Math.abs(min[1]) > 1e-6 || Math.abs(min[0] + max[0]) > 1e-6 || Math.abs(min[2] + max[2]) > 1e-6) throw Error('L01 origin');
-  return { materials, textures: await bundleTextures() };
+  // Comparison pass 1: the default .55 bake greyed the walls and smooth slate roofs.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
