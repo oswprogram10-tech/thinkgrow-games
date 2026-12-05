@@ -138,6 +138,7 @@ function importLandmark(row, kind, list) {
 }
 
 function wallLamp(m, x, y, z, angle = 0) {
+  if (angle === 0) z = originalSurface(x, y) + .002;
   local(x, y, z, angle, () => {
     box(m.metal, 0, 0, .025, .14, .24, .05);
     box(m.lamp, 0, 0, .064, .10, .16, .028);
@@ -145,20 +146,53 @@ function wallLamp(m, x, y, z, angle = 0) {
   });
 }
 
-function nameSign(m, kind, x, y, z, w) {
-  const h = kind === 3 ? .47 : .49;
+function originalSurface(x, y, back = false, required = true) {
+  const hits = [];
+  for (const p of allParts().filter(p => p.original)) {
+    if (x < p.box.min[0] - .0001 || x > p.box.max[0] + .0001 || y < p.box.min[1] - .0001 || y > p.box.max[1] + .0001) continue;
+    for (let i = 0; i < p.indices.length; i += 3) {
+      const [a, b, c] = p.indices.slice(i, i + 3).map(id => p.positions.slice(id * 3, id * 3 + 3));
+      const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+      if (Math.abs(d) < 1e-10) continue;
+      const u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d;
+      const v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d;
+      if (u >= -1e-5 && v >= -1e-5 && u + v <= 1 + 1e-5) hits.push(u * a[2] + v * b[2] + (1 - u - v) * c[2]);
+    }
+  }
+  if (!hits.length) {
+    if (!required) return null;
+    throw Error(`No source wall behind mounting point (${x}, ${y})`);
+  }
+  return back ? Math.min(...hits) : Math.max(...hits);
+}
+
+function mountingSpacers(m, x, y, z, w, height = .06) {
+  const used = new Set();
+  for (const side of [-1, 1]) {
+    let px = x + side * w * .32, wall = originalSurface(px, y, false, false);
+    if (wall === null) { px = x; wall = originalSurface(px, y); }
+    if (used.has(px)) continue;
+    used.add(px);
+    if (z > wall + .004) box(m.metal, px, y, (wall + z) / 2, .055, height, z - wall);
+  }
+}
+
+function nameSign(m, kind, x, y, z, w, h = .49) {
   box(kind === 1 ? m.clay : kind === 2 ? m.gold : m.teal, x, y, z - .045, w, h, .09);
   label(m.names, [0, kind * 64, 512, 64], x, y, z + .006, w - .045, h - .03, '+z', [512, 256]);
+  if (kind !== 3) mountingSpacers(m, x, y, z - .09, w);
 }
 
 function address(m, kind, x, y, z) {
+  z = Math.max(z, originalSurface(x, y) + .002);
+  mountingSpacers(m, x, y, z, .44);
   box(m.metal, x, y, z + .014, .44, .15, .028);
   label(m.labels, [kind % 2 * 128, Math.floor(kind / 2) * 32, 128, 32], x, y, z + .034, .41, .125);
 }
 
 function frontDoor(m, row, kind) {
   const z = row.entrance.z, x = row.entrance.x;
-  const w = kind === 3 ? 2.78 : 1.47, h = kind === 2 ? 1.76 : 1.86, bottom = kind === 3 ? .16 : .25;
+  const w = kind === 3 ? 1.62 : 1.47, h = kind === 2 ? 1.76 : 1.86, bottom = kind === 3 ? .16 : .25;
   // The refined dark double door is placed on the catalog entrance plane.
   // Its source surround remains complete behind this shallow replacement assembly.
   for (const s of [-1, 1]) {
@@ -173,6 +207,7 @@ function frontDoor(m, row, kind) {
   // Existing ground slab carries the new threshold and its narrow, footprint-contained step.
   const front = Math.min(row.d / 2, z + .04), depth = .21;
   box(m.stone, x, .20, front - depth / 2, w + .23, .08, depth);
+  box(m.stone, x, .08, front - depth / 2, w + .23, .16, depth);
   box(m.cream, x, .246, front - depth / 2, w + .13, .012, depth - .02);
   label(m.labels, [0, 64, 256, 32], x, bottom + h - .17, z + .027, .75, .09);
 }
@@ -184,7 +219,7 @@ function foliage(m, x, y, z, scale = 1) {
     const n = [Math.cos(a) * Math.cos(b), Math.sin(a), Math.cos(a) * Math.sin(b)];
     positions.push(x + n[0] * .18 * scale, y + n[1] * .25 * scale, z + n[2] * .16 * scale);
     normals.push(...n);
-    if (i < rings && j < seg) { const k = i * (seg + 1) + j; indices.push(k, k + 1, k + seg + 2, k, k + seg + 2, k + seg + 1); }
+    if (i < rings && j < seg) { const k = i * (seg + 1) + j; indices.push(k, k + seg + 2, k + 1, k, k + seg + 1, k + seg + 2); }
   }
   meshPart(m.leaf, positions, indices, normals);
 }
@@ -199,7 +234,8 @@ function planter(m, x, z, floor = .16, scale = 1) {
 function bench(m, x, z, angle = 0, floor = .16) {
   local(x, floor, z, angle, () => {
     for (const s of [-1, 1]) {
-      box(m.metal, s * .50, .20, 0, .07, .40, .34);
+      box(m.metal, s * .50, .20, -.13, .07, .40, .08);
+      box(m.metal, s * .50, .375, 0, .07, .05, .37);
       box(m.metal, s * .50, .55, -.14, .045, .42, .045);
       box(m.metal, s * .60, .57, 0, .045, .045, .40);
     }
@@ -219,6 +255,7 @@ function bins(m, x, z, floor = .16) {
 }
 
 function poster(m, kind, x, y, z, angle = 0, floorStand = false) {
+  if (!floorStand && angle === 0) mountingSpacers(m, x, y, z - .035, .66, .16);
   local(x, y, z, angle, () => {
     if (floorStand) for (const s of [-1, 1]) {
       box(m.metal, s * .23, -.48, -.015, .045, .96, .07);
@@ -230,6 +267,19 @@ function poster(m, kind, x, y, z, angle = 0, floorStand = false) {
 }
 
 function condenser(m, x, y, z, angle = 0) {
+  let depthScale = 1;
+  if (angle === 180) {
+    const skin = [];
+    for (const dx of [-.4, 0, .4]) for (const dy of [-.24, 0, .24]) skin.push(originalSurface(x + dx, y + dy, true));
+    z = Math.min(...skin) - .005;
+    depthScale = Math.min(1, (z + m.row.d / 2 - .008) / .187);
+    if (depthScale < .18) throw Error('Insufficient depth for a wall-mounted condenser');
+    for (const side of [-1, 1]) {
+      const px = x + side * .29, wall = originalSurface(px, y - .19, true);
+      box(m.metal, px, y - .19, (wall + z) / 2, .045, .13, Math.max(.006, wall - z));
+    }
+  }
+  const first = allParts().length;
   local(x, y, z, angle, () => {
     for (const s of [-1, 1]) {
       box(m.metal, s * .29, -.255, .075, .04, .045, .15);
@@ -242,6 +292,11 @@ function condenser(m, x, y, z, angle = 0) {
     for (let i = 0; i < 5; i++) box(m.metal, .23, -.14 + i * .07, .158, .19, .015, .012);
     box(m.steel, .44, -.16, .025, .035, .65, .05);
   });
+  if (depthScale !== 1) for (const part of allParts().slice(first)) {
+    for (let i = 2; i < part.positions.length; i += 3) part.positions[i] = z + (part.positions[i] - z) * depthScale;
+    part.box.min[2] = z + (part.box.min[2] - z) * depthScale;
+    part.box.max[2] = z + (part.box.max[2] - z) * depthScale;
+  }
 }
 
 function downpipe(m, x, top, z, angle = 0, floor = .16) {
@@ -258,6 +313,35 @@ function lowVent(m, x, y, z, w = .72, depth = .38) {
   for (let i = 0; i < 5; i++) box(m.metal, x - w * .38 + i * w * .19, y + .018, z, .025, .006, depth * .8);
 }
 
+function roofHeight(x, z) {
+  const hits = [];
+  for (const p of allParts().filter(p => p.original)) {
+    if (x < p.box.min[0] || x > p.box.max[0] || z < p.box.min[2] || z > p.box.max[2]) continue;
+    for (let i = 0; i < p.indices.length; i += 3) {
+      const [a, b, c] = p.indices.slice(i, i + 3).map(id => p.positions.slice(id * 3, id * 3 + 3));
+      const d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+      if (Math.abs(d) < 1e-10) continue;
+      const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d;
+      const v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d;
+      if (u >= -1e-5 && v >= -1e-5 && u + v <= 1 + 1e-5) hits.push(u * a[1] + v * b[1] + (1 - u - v) * c[1]);
+    }
+  }
+  if (!hits.length) throw Error('Roof vent has no supporting roof');
+  return Math.max(...hits);
+}
+
+function fittedRoofVent(m, x, z, w, depth) {
+  const y = roofHeight(x, z) + .016;
+  const dx = (roofHeight(x + w / 2, z) - roofHeight(x - w / 2, z)) / w;
+  const dz = (roofHeight(x, z + depth / 2) - roofHeight(x, z - depth / 2)) / depth;
+  const first = allParts().length;
+  lowVent(m, x, y, z, w, depth);
+  for (const p of allParts().slice(first)) transform(p, {
+    rotX: -Math.atan(dz) * 180 / Math.PI, rotZ: Math.atan(dx) * 180 / Math.PI,
+    about: [x, y, z],
+  });
+}
+
 function rearDoor(m, x, z, bottom = .16) {
   local(x, bottom, z, 180, () => {
     box(m.door, 0, .91, .017, .74, 1.82, .034);
@@ -271,41 +355,43 @@ function rearDoor(m, x, z, bottom = .16) {
 
 function cube(m, row) {
   const front = 5.85402, back = -6.14598;
-  nameSign(m, 0, 0, 3.00, front + .035, 2.45);
+  nameSign(m, 0, 0, 3.05, 6.10, 2.92);
   frontDoor(m, row, 0);
   for (const s of [-1, 1]) wallLamp(m, s * .99, 1.94, row.entrance.z - .055);
-  address(m, 0, 1.39, 2.21, front + .012);
-  poster(m, 0, -2.43, 1.64, front + .18);
-  bench(m, 4.6, 5.79);
-  planter(m, -1.42, 5.97, .16, .79);
-  planter(m, 1.47, 5.95, .16, .79);
-  bins(m, -5.95, 5.78);
+  address(m, 0, 1.76, 2.34, 5.98);
+  poster(m, 0, -2.43, 1.64, 6.035);
+  bench(m, 4.6, 6.12);
+  planter(m, -1.48, 6.10, .16, .79);
+  planter(m, 1.48, 6.10, .16, .79);
+  for (const x of [-1.48, 1.48]) box(m.stone, x, .08, 6.10, .35, .16, .35);
+  bins(m, -5.95, 6.10);
+  for (const x of [-5.95, -5.57]) box(m.stone, x, .08, 6.10, .32, .16, .30);
   condenser(m, 4.25, 1.60, back, 180);
   rearDoor(m, -4.35, back);
   downpipe(m, -6.78, 4.55, back, 180);
   downpipe(m, 6.78, 4.55, back, 180);
   // A thin roof grille sits below the raised translucent-looking roof panels.
-  lowVent(m, 5.5, 4.774, -4.7, .76, .36);
+  lowVent(m, 5.5, 4.774, -4.14598, .76, .36);
 }
 
 function concert(m, row) {
   const front = 4.10, back = -4.10;
-  nameSign(m, 1, 0, 2.67, front + .065, 3.13);
+  nameSign(m, 1, 0, 3.03, 4.30, 3.48);
   frontDoor(m, row, 1);
   for (const s of [-1, 1]) wallLamp(m, s * 1.00, 2.05, front + .025);
   address(m, 1, 1.90, 2.48, front + .025);
   poster(m, 1, -2.0, 1.62, front + .05);
   poster(m, 1, 3.5, 1.62, front + .05);
-  bench(m, -4.82, 4.14);
-  planter(m, -1.32, 4.18, .16, .78);
-  planter(m, 1.32, 4.18, .16, .78);
-  bins(m, 5.62, 4.16);
+  bench(m, -4.82, 4.30);
+  planter(m, -1.32, 4.31, .16, .78);
+  planter(m, 1.32, 4.31, .16, .78);
+  bins(m, 5.62, 4.32);
   condenser(m, 4.45, 2.55, back, 180);
   rearDoor(m, -4.55, back);
   downpipe(m, -6.23, 3.58, back, 180);
   downpipe(m, 6.23, 3.58, back, 180);
   // The large wave roof is retained without rooftop additions on its ridge.
-  lowVent(m, -2.6, 3.92, -3.3, .66, .35);
+  fittedRoofVent(m, -2.6, -3.3, .66, .35);
 }
 
 function readingBay(m, x, z, variant = 0) {
@@ -322,43 +408,61 @@ function readingBay(m, x, z, variant = 0) {
 function library(m, row) {
   const front = 3.375, back = -3.575;
   frontDoor(m, row, 2);
-  // Board stands on the original door's timber header, clear of its full-height screen.
-  nameSign(m, 2, 0, 2.43, 3.96, 2.02);
+  // Board clears the tallest original screen fin and is fixed back to the upper glazing mullions.
+  nameSign(m, 2, 0, 3.56, 3.91, 2.85);
   for (const s of [-1, 1]) wallLamp(m, s * .92, 2.11, 3.76);
-  address(m, 2, 1.45, 2.43, 3.53);
+  address(m, 2, 1.45, 2.43, 3.66);
   // Individual shelves are visible through the broad gaps between the wooden fins.
   for (let i = 0; i < 4; i++) readingBay(m, -5.58 + i * 3.75, front + .038, i);
-  poster(m, 2, -2.2, 1.58, 3.59);
-  box(m.gold, 2.15, .92, 3.63, .59, .69, .28);
-  box(m.metal, 2.15, 1.075, 3.781, .43, .075, .026);
-  label(m.labels, [2 * 64, 160, 64, 96], 2.15, .78, 3.784, .25, .32);
-  bench(m, -4.8, -3.58, 180);
-  planter(m, -1.22, 3.64, .16, .70);
-  planter(m, 1.22, 3.64, .16, .70);
-  bins(m, 4.9, -3.60);
+  poster(m, 2, -2.25, 1.58, 3.685);
+  box(m.gold, 2.15, .92, 3.78, .59, .69, .28);
+  mountingSpacers(m, 2.15, .92, 3.64, .59, .35);
+  box(m.metal, 2.15, 1.075, 3.931, .43, .075, .026);
+  label(m.labels, [2 * 64, 160, 64, 96], 2.15, .78, 3.934, .25, .32);
+  bench(m, -4.8, -3.77, 180);
+  planter(m, -1.25, 3.67, .16, .55);
+  planter(m, 1.25, 3.67, .16, .55);
+  bins(m, 4.9, -3.79);
   condenser(m, 4.15, 1.43, back, 180);
   rearDoor(m, -1.6, back);
   downpipe(m, -6.73, 2.05, back, 180);
   downpipe(m, 6.73, 2.05, back, 180);
   // Small louvers lie flat on the original low side roof strip.
-  lowVent(m, -6.2, 5.13, -2.65, .48, .24);
+  fittedRoofVent(m, -6.2, -2.65, .48, .24);
 }
 
 function ddp(m, row) {
   frontDoor(m, row, 3);
-  // The name follows the entrance shell fascia, leaving all three original domes exposed.
-  nameSign(m, 3, 0, 2.53, 6.035, 3.05);
-  for (const s of [-1, 1]) wallLamp(m, s * 1.13, 1.82, 6.02);
-  address(m, 3, 1.46, 1.60, 5.82);
+  // Two small metal brackets connect the nameboard directly to the original jambs.
+  // Its bottom clears the arched fascia and keeps the entrance landmark visible.
+  nameSign(m, 3, 0, 2.70, 6.45, 2.72, .38);
+  for (const s of [-1, 1]) {
+    box(m.metal, s * .975, 2.45, 6.175, .045, .34, .075);
+    box(m.metal, s * .975, 2.62, 6.2835, .045, .045, .217);
+    wallLamp(m, s * 1.13, 1.82, 5.93);
+  }
+  address(m, 3, 1.46, 1.60, 5.94);
   poster(m, 3, -3.3, 1.12, 4.9, 0, true);
   bench(m, 4.55, 5.50);
-  planter(m, -1.61, 5.94, .16, .85);
-  planter(m, 1.61, 5.94, .16, .85);
+  planter(m, -1.80, 6.24, .16, .85);
+  planter(m, 1.80, 6.24, .16, .85);
   bins(m, 5.73, 4.72);
   // A modest service cabinet sits against a lower shell, below the changing skyline.
   condenser(m, -4.53, 1.01, -5.30, 180);
-  downpipe(m, -4.95, 1.56, -5.16, 180);
-  lowVent(m, -4.9, 1.48, -4.9, .42, .22);
+  const x = -4.95, levels = [.19, .55, .91, 1.27, 1.56];
+  const points = levels.map(y => [x, y, originalSurface(x, y, true) - .04]);
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i], b = points[i + 1], dy = b[1] - a[1], dz = b[2] - a[2];
+    const cy = (a[1] + b[1]) / 2, cz = (a[2] + b[2]) / 2;
+    const pipe = cylinder(m.steel, x, cy, cz, .025, Math.hypot(dy, dz), { seg: 8, res: 10 });
+    transform(pipe, { rotX: Math.atan2(dz, dy) * 180 / Math.PI, about: [x, cy, cz] });
+    box(m.metal, x, a[1], a[2] + .025, .075, .035, .055);
+  }
+  // Flat, close-set ventilation slots follow the lower shell's rear surface.
+  for (let i = 0; i < 5; i++) {
+    const px = -4.05 + i * .10, y = 1.14, z = originalSurface(px, y, true) - .01;
+    box(m.metal, px, y, z, .035, .22, .015);
+  }
 }
 
 function exactBounds(row) {
@@ -381,6 +485,7 @@ export default async function make(row) {
   if (kind < 0 || kind > 3) throw Error('Unexpected bld418 model');
   if (row.entrance.nx !== 0 || row.entrance.nz !== 1) throw Error('Unexpected entrance normal');
   const { list, m } = materials();
+  m.row = row;
   importLandmark(row, kind, list);
   [cube, concert, library, ddp][kind](m, row);
   exactBounds(row);
