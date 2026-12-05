@@ -40,11 +40,29 @@ export function bundleTextures() {
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
       <rect width="256" height="256" fill="#f6efdc"/>
       ${[
-        ['12-3', '#28564d'], ['열람실', '#315b65'], ['책 반납', '#78533b'], ['영업중', '#6a473c'],
+        ['12-3', '#28564d'], ['열람실', '#315b65'], ['책 반납', '#78533b'], ['개관중', '#6a473c'],
         ['09:00–18:00', '#315b65'], ['그림책', '#9e5034'], ['조용히', '#28564d'], ['안내', '#59416c'],
         ['신간', '#9e5034'], ['독서모임', '#315b65'], ['어린이', '#59416c'], ['책 읽는 집', '#28564d'],
         ['분리수거', '#596d52'], ['직원용', '#59416c'], ['반납함', '#78533b'], ['환영합니다', '#315b65'],
       ].map(([label, color], i) => `<g transform="translate(${i % 4 * 64} ${Math.floor(i / 4) * 64})"><rect x="2" y="3" width="60" height="58" rx="5" fill="${color}"/><rect x="5" y="6" width="54" height="52" rx="3" fill="none" stroke="#ead49e" stroke-width="1.5"/><text x="32" y="38" font-family="WenQuanYi Zen Hei" font-size="${label.length > 6 ? 11 : label.length > 4 ? 13 : 17}" fill="#fff4d8" text-anchor="middle">${label}</text></g>`).join('')}
+    </svg>`, 256, 256),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+      ${[
+        ['책과 함께', '우리 동네 독서모임', '#285b4d', '#efd898'],
+        ['함께 읽어요', '매주 토요일 책 이야기', '#31556a', '#e1cc98'],
+        ['이야기 시간', '그림책 읽고 상상해요', '#a34f36', '#f5d78c'],
+        ['상상 도서관', '토요일 그림책 놀이터', '#624c78', '#ecd19d'],
+      ].map(([title, subtitle, ink, gold], i) => `<g transform="translate(${i % 2 * 128} ${Math.floor(i / 2) * 128})">
+        <rect width="128" height="128" fill="#f3e4be"/>
+        <rect x="4" y="4" width="120" height="120" rx="4" fill="none" stroke="${ink}" stroke-width="3"/>
+        <rect x="10" y="10" width="108" height="30" rx="3" fill="${ink}"/>
+        <text x="64" y="31" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="#fff2cf" font-weight="bold">${title}</text>
+        <path d="M25 59q19-10 39 0q20-10 39 0v33q-20-10-39 0q-20-10-39 0z" fill="#fffbeb" stroke="${ink}" stroke-width="2"/>
+        <path d="M64 59v33M31 66l24-1M31 73h24M31 80h24M73 66h22M73 73h22M73 80h22" fill="none" stroke="${gold}" stroke-width="3"/>
+        <circle cx="103" cy="53" r="8" fill="${gold}"/>
+        <text x="64" y="108" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="9" fill="${ink}">${subtitle}</text>
+        <text x="64" y="119" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="7" fill="${ink}">09:00 – 18:00 · 책 반납함 이용</text>
+      </g>`).join('')}
     </svg>`, 256, 256),
   ]);
 }

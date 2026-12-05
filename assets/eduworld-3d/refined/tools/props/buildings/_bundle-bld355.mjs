@@ -71,29 +71,68 @@ function buildFrontWall(M, f) {
   box(M.stone, 0, .10, f.cz, f.bw + .15, .16, f.bd + .15);
 }
 
-function windowAssembly(M, f, x, index) {
+function windowAssembly(M, f, x, index, kind, variant) {
   const w = f.windowW, h = f.windowH, y = f.windowY, z = f.front;
-  // The original is opaque teal glazing; the shelf and bright book spines sit just inside its opening.
+  // Preserve the flat opaque teal pane. Shallow sill displays sit within the proud window frame.
   box(M.glass, x, y, z + .031, w - .12, h - .12, .018);
   const frameZ = z + .055;
   for (const s of [-1, 1]) box(M.trim, x + s * (w / 2 - .032), y, frameZ, .064, h, .09);
   for (const s of [-1, 1]) box(M.trim, x, y + s * (h / 2 - .032), frameZ, w - .08, .064, .09);
   box(M.trim, x, y, z + .105, .037, h - .12, .025);
   box(M.trim, x, y - .08, z + .105, w - .12, .037, .025);
-  box(M.stone, x, y - h / 2 - .035, z + .07, w + .13, .075, .20);
-  const shelfZ = z - .10;
-  box(M.wood, x, y - .44, shelfZ, w - .25, .045, .16);
-  box(M.wood, x, y + .24, shelfZ, w - .25, .045, .16);
+  box(M.trim, x, y - h / 2 - .005, z + .07, w + .13, .075, .20);
+  const shelfZ = z + .072;
+  box(M.wood, x, .60, shelfZ, w - .25, .045, .055);
   const bookColors = index === 0
     ? [M.bookGreen, M.bookBlue, M.bookGold, M.bookRose, M.bookGreen]
     : [M.bookRose, M.bookGold, M.bookBlue, M.bookGreen, M.bookRose];
   for (let i = 0; i < 5; i++) {
-    const bx = x - (w - .42) / 2 + i * (w - .42) / 4;
-    const bh = .25 + (i % 2) * .07;
-    box(bookColors[i], bx, y - .055 + bh / 2, shelfZ + .003, .105, bh, .095);
-    box(M.paper, bx, y - .055 + bh * .68, shelfZ + .052, .069, .018, .008);
-    box(bookColors[(i + 2) % bookColors.length], bx, y + .075, shelfZ + .004, .14, .22, .09);
+    const bx = x - w * .34 + i * w * .105;
+    const bh = .29 + (i % 3) * .065;
+    box(bookColors[i], bx, .625 + bh / 2, shelfZ, .14, bh, .042);
+    box(M.paper, bx, .625 + bh * .73, shelfZ + .025, .10, .023, .006);
   }
+  for (let i = 0; i < 3; i++) box(bookColors[i + 1], x + w * .26, .65 + i * .048, shelfZ, .30, .048, .044);
+  label(M, index ? (kind ? 5 : 6) : (variant ? 9 : 8), x + w * .28, 1.85, z + .051, .35, .32);
+  if (kind) {
+    // Paper storybook covers on the inside edge of the display, clear of the flat glazing field.
+    const colors = [M.bookGold, M.bookRose, M.bookBlue];
+    for (let i = 0; i < 3; i++) {
+      const bx = x - w * .30 + i * .21;
+      box(colors[i], bx, 1.91 + (i % 2) * .06, z + .052, .15, .21, .012);
+      box(M.paper, bx, 1.90 + (i % 2) * .06, z + .062, .07, .08, .006);
+    }
+  }
+}
+
+function rearService(M, f, variant) {
+  const x = f.bw * .28, z = f.back;
+  // A complete service entrance, with a leaf inside its frame and a step on the original footprint.
+  for (const s of [-1, 1]) box(M.trim, x + s * .455, 1.08, z - .045, .07, 1.84, .09);
+  box(M.trim, x, 2.00, z - .045, .98, .07, .09);
+  box(M.door, x, 1.08, z - .04, .84, 1.77, .06);
+  box(M.doorPanel, x, .86, z - .078, .65, 1.05, .016);
+  box(M.doorGlass, x, 1.64, z - .08, .52, .25, .015);
+  box(M.brass, x - .27, 1.06, z - .095, .025, .18, .025);
+  box(M.stone, x, .075, z - .115, 1.10, .15, .22);
+  label(M, 13, x, 1.89, z - .083, .36, .13, '-z');
+  box(M.lampCase, x, 2.25, z - .06, .25, .16, .12);
+  box(M.lamp, x, 2.25, z - .126, .18, .095, .014);
+  const wx = -f.bw * .22, wy = variant ? 1.94 : 2.03, ww = 1.55, wh = .78;
+  box(M.glass, wx, wy, z - .023, ww, wh, .018);
+  for (const s of [-1, 1]) {
+    box(M.trim, wx + s * (ww / 2 + .025), wy, z - .045, .055, wh + .12, .09);
+    box(M.trim, wx, wy + s * (wh / 2 + .025), z - .045, ww + .10, .055, .09);
+  }
+  box(M.trim, wx, wy, z - .075, .04, wh, .035);
+  box(M.stone, wx, wy - wh / 2 - .065, z - .06, ww + .20, .08, .14);
+}
+
+function noticeboard(M, f, kind, variant) {
+  const x = f.bw / 2, y = 1.54, z = f.front - .61;
+  box(M.signEdge, x + .035, y, z, .07, 1.12, .88);
+  atlas(M.poster, [variant * 128, kind * 128, 128, 128], x + .075, y, z, .78, 1.00, '+x', 256, 256);
+  box(M.wood, x + .09, y - .585, z, .18, .055, 1.00);
 }
 
 function frontDoor(M, f, row) {
@@ -117,6 +156,8 @@ function frontDoor(M, f, row) {
   box(M.lampCase, x + .66, 2.40, z + .07, .18, .24, .14);
   box(M.lamp, x + .66, 2.39, z + .148, .12, .15, .016);
   label(M, 3, x - .69, 1.94, z + .015, .40, .14);
+  box(M.signEdge, x - .71, 1.63, z + .016, .42, .24, .032);
+  label(M, 4, x - .71, 1.63, z + .036, .39, .21);
 }
 
 function bookReturn(M, f) {
@@ -192,11 +233,14 @@ function airConditioner(M, f, isB) {
 }
 
 function drains(M, f) {
+  const gutterY = f.wallTop - .055, gutterZ = f.back - .20;
+  box(M.pipe, 0, gutterY, gutterZ, f.bw + .40, .07, .075);
   for (const s of [-1, 1]) {
     const x = s * (f.bw / 2 + .027), y = (f.wallTop + .18) / 2, h = f.wallTop - .18;
     cylinder(M.pipe, x, y, f.back + .28, .032, h, { seg: 8, res: 7 });
     for (const yy of [.42, 1.55, f.wallTop - .34]) box(M.metal, x, yy, f.back + .28, .085, .035, .08);
     cylinder(M.pipe, x, .18, f.back + .18, .032, .20, { axis: 'z', seg: 8, res: 5 });
+    box(M.pipe, x, gutterY, f.back + .04, .064, .064, .48);
   }
 }
 
@@ -227,6 +271,18 @@ function roofB(M, row, f) {
   const roomW = f.bw * .55, roomD = f.bd * .60, roomZ = f.cz - f.bd * .15, roomX = -f.bw * .20;
   box(M.stone, roomX, 3.14, roomZ, roomW + .15, .16, roomD + .15);
   box(M.rooftop, roomX, 3.845, roomZ, roomW, 1.25, roomD);
+  const wz = roomZ + roomD / 2;
+  box(M.glass, roomX, 3.88, wz + .018, 1.18, .56, .02);
+  for (const s of [-1, 1]) {
+    box(M.trim, roomX + s * .62, 3.88, wz + .035, .06, .68, .07);
+    box(M.trim, roomX, 3.88 + s * .31, wz + .035, 1.18, .06, .07);
+  }
+  box(M.trim, roomX, 3.88, wz + .065, .035, .56, .025);
+  // The larger branch has paired slatted shutters on its full-height rooftop reading room.
+  for (const s of [-1, 1]) {
+    box(M.boxTeal, roomX + s * .85, 3.88, wz + .03, .31, .68, .06);
+    for (let i = 0; i < 4; i++) box(M.doorPanel, roomX + s * .85, 3.65 + i * .15, wz + .068, .25, .055, .018);
+  }
   const eave = 4.47, roofW = roomW + .40, roofD = roomD + .40;
   hipRoof(M.roof, roomX, roomZ, roofW, roofD, eave, row.h);
   for (const s of [-1, 1]) {
@@ -248,7 +304,7 @@ function materialsFor(kind, variant) {
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
   const kids = kind === 1;
   const wall = kids
-    ? (variant ? [.975, .866, .733, 1] : [.955, .83, .685, 1])
+    ? (variant ? [.965, .89, .74, 1] : [.95, .87, .715, 1])
     : (variant ? [.96, .885, .70, 1] : [.94, .86, .68, 1]);
   add('wall', wall);
   add('trim', creamTrim);
@@ -261,7 +317,7 @@ function materialsFor(kind, variant) {
   add('rooftop', variant ? [.95, .86, .69, 1] : wall);
   add('glass', glassTint);
   add('door', kids ? (variant ? [.13, .13, .25, 1] : [.29, .075, .105, 1]) : (variant ? [.075, .18, .25, 1] : [.065, .205, .17, 1]));
-  add('doorPanel', kids ? [.42, .15, .18, 1] : [.16, .29, .24, 1]);
+  add('doorPanel', kids ? (variant ? [.24, .18, .34, 1] : [.42, .15, .18, 1]) : (variant ? [.12, .23, .33, 1] : [.16, .29, .24, 1]));
   add('doorGlass', glassTint);
   add('brass', [.67, .45, .16, 1]);
   add('canopy', variant ? [.28, .38, .18, 1] : [.31, .42, .20, 1]);
@@ -270,6 +326,7 @@ function materialsFor(kind, variant) {
   add('signEdge', kids ? (variant ? [.25, .19, .32, 1] : [.42, .16, .11, 1]) : (variant ? [.10, .23, .29, 1] : [.10, .29, .23, 1]));
   add('sign', [1, 1, 1, 1], { texture: 0 });
   add('labels', [1, 1, 1, 1], { texture: 1 });
+  add('poster', [1, 1, 1, 1], { texture: 2 });
   add('wood', [.56, .36, .20, 1]);
   add('metal', [.30, .35, .36, 1]);
   add('dark', [.12, .16, .16, 1]);
@@ -323,12 +380,14 @@ export async function makeLibrary(row, kind = 0) {
 
   buildFrontWall(M, f);
   if (variant) roofB(M, row, f); else roofA(M, row, f);
-  windows.forEach((opening, i) => windowAssembly(M, f, opening.x, i));
+  windows.forEach((opening, i) => windowAssembly(M, f, opening.x, i, kind, variant));
   frontDoor(M, f, row);
   canopyAndSign(M, f, kind, variant);
   bookReturn(M, f);
   airConditioner(M, f, variant);
   drains(M, f);
+  rearService(M, f, variant);
+  noticeboard(M, f, kind, variant);
 
   // One bench, two small sorting bins, and paired planters sit within the roof's original footprint.
   const halfFront = row.d / 2;

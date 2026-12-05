@@ -23,7 +23,8 @@ function face(material, points, normal = null) {
   const b = points[2].map((v, i) => v - points[0][i]);
   const n0 = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const length = Math.hypot(...n0) || 1, n = normal || n0.map(v => v / length), indices = [];
-  for (let i = 1; i < points.length - 1; i++) indices.push(0, i, i + 1);
+  const reverse = n0.reduce((sum, v, i) => sum + v * n[i], 0) < 0;
+  for (let i = 1; i < points.length - 1; i++) indices.push(...(reverse ? [0, i + 1, i] : [0, i, i + 1]));
   allParts().push({ material, positions: points.flat(), normals: points.flatMap(() => n),
     uvs: points.flatMap(p => [p[0], p[2]]), indices,
     box: { min: [0, 1, 2].map(k => Math.min(...points.map(p => p[k]))),
@@ -149,7 +150,7 @@ function barrelRoof(M, f) {
   }
   for (let i = 0; i < steps; i++) {
     const a = i * 2;
-    indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
   }
   allParts().push({ material: M.slate, positions, normals, uvs, indices,
     box: { min: [cx - radius, eave, cz - halfD], max: [cx + radius, f.row.h, cz + halfD] } });
