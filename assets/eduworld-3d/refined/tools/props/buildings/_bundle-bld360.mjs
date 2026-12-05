@@ -176,10 +176,16 @@ function canopy(M, f) {
   const width = Math.min(3.92, f.bw * .55), depth = .78, y = 2.56;
   const cz = f.edge - depth / 2;
   box(M.canopy, 0, y, cz, width, .14, depth);
-  // The fascia stays below the solid awning, carrying the Korean name on its street-facing face.
+  // A simple striped valance keeps the original solid green canopy easy to read.
   const fasciaZ = f.edge - .055;
   box(M.canopy, 0, y - .14, fasciaZ, width, .22, .085);
-  atlas(M.sign, 0, y - .14, fasciaZ + .044, width - .18, .18, '+z', [f.B ? 256 : 0, f.kind * 128, 256, 128], 512, 256);
+  const boardY = y - .14, boardZ = f.edge - .03;
+  box(M.nameboard, 0, boardY, boardZ, Math.min(2.75, width - .3), .205, .06);
+  atlas(M.sign, 0, boardY, f.edge + .002, Math.min(2.67, width - .38), .17, '+z', [f.B ? 256 : 0, f.kind * 128, 256, 128], 512, 256);
+  for (let i = 0; i < Math.floor(width / .48); i += 2) {
+    const x = -width / 2 + (i + .5) * width / Math.floor(width / .48);
+    box(M.trim, x, y - .14, fasciaZ + .047, .08, .18, .012);
+  }
   for (const s of [-1, 1]) {
     const bx = s * (width * .39);
     box(M.metal, bx, 2.48, f.front + .12, .045, .06, .24);
@@ -277,12 +283,6 @@ function streetFurniture(M, f) {
 function sideDetails(M, f) {
   if (f.B) return;
   const sideX = f.right;
-  sideWindow(M, sideX + .004, 1.48, f.cz + .55, .90, .95, '+x', f.kind);
-  sideWindow(M, sideX + .004, 1.48, f.cz - 1.00, .82, .88, '+x', f.kind);
-  // A mounted programme notice on the visible side wall adds civic wayfinding without masking a window.
-  box(M.trim, sideX + .018, 2.40, f.cz - .05, .06, .58, .74);
-  atlas(M.labels, sideX + .052, 2.40, f.cz - .05, .48, .34, '+x', [4, 103, 248, 58]);
-  box(M.dark, sideX + .045, 2.72, f.cz - .05, .08, .035, .79);
 }
 
 export async function makeCentre(row, kind = 0) {
@@ -303,6 +303,7 @@ export async function makeCentre(row, kind = 0) {
     ? (B ? [.245, .31, .14, 1] : [.28315, .36625, .18116, 1])
     : (B ? [.20, .34, .23, 1] : [.245, .35, .205, 1]);
   add('canopy', canopyColor);
+  add('nameboard', kind === 0 ? rgb(B ? [61, 87, 64] : [49, 95, 85]) : rgb(B ? [101, 70, 74] : [54, 92, 100]));
   add('metal', rgb([91, 98, 99], .52)); add('steel', rgb([150, 160, 161], .46));
   add('pipe', rgb(kind === 0 ? [101, 143, 133] : [95, 137, 145], .62));
   const doorColor = kind === 0

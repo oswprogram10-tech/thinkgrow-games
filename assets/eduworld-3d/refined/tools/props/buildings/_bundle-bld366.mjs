@@ -120,8 +120,9 @@ function shelter(M, row) {
   box(M.light, -hx + .34, 1.19, hz - .211, .19, .10, .015);
   box(M.steel, -hx + .34, .88, hz - .207, .11, .06, .018);
   // Timetable case attaches to the inside of the rear panel, above the bench.
-  box(M.trim, hx - .52, 1.68, -hz + .114, .77, .94, .08);
-  raisedDecal(M.info, hx - .52, 1.68, -hz + .066, .68, .84, '-z');
+  const infoZ = -hz + .23;
+  box(M.trim, hx - .52, 1.68, infoZ, .77, .94, .08);
+  raisedDecal(M.info, hx - .52, 1.68, infoZ + .048, .68, .84, '+z');
   // Fascia sign hangs from the open front edge and faces the approaching passenger.
   const sy = frontY - .32, sz = hz - .055;
   box(M.accent, 0, sy, sz, Math.min(2.75, W * .66), .48, .08);
@@ -134,8 +135,8 @@ function shelter(M, row) {
   box(M.trim, -postX, 1.05, hz - .055, .18, .25, .065);
   raisedDecal(M.labels, -postX, 1.05, hz - .018, .14, .18);
   cylinder(M.accent, postX - .05, 2.00, hz - .02, .14, .035, { axis: 'z', seg: 12, res: 5 });
-  cylinder(M.trim, postX - .05, 2.00, hz + .003, .105, .014, { axis: 'z', seg: 12, res: 5 });
-  box(M.accent, postX - .05, 2.00, hz + .014, .028, .15, .012);
+  cylinder(M.trim, postX - .05, 2.00, hz - .010, .105, .014, { axis: 'z', seg: 12, res: 5 });
+  box(M.accent, postX - .05, 2.00, hz - .008, .028, .15, .012);
   bench(M, -hx + .80, hz - .48, .82);
   // Waste sorting bins stay at the right rear corner; pots sit outside the clear approach.
   for (let i = 0; i < 2; i++) {
@@ -175,8 +176,8 @@ function terminalRoof(M, f) {
     // Triangular gable ends preserve the shallow roof form at both long ends.
     face(M.wall, [[xl + .02, eave + .015, zf - .02], [xl + .02, eave + .015, zb + .02], [xl + .02, h - .11, cz]]);
     face(M.wall, [[xr - .02, eave + .015, zb + .02], [xr - .02, eave + .015, zf - .02], [xr - .02, h - .11, cz]]);
-    box(M.roof, 0, eave - .035, zf, rw, .07, .08);
-    box(M.roof, 0, eave - .035, zb, rw, .07, .08);
+    box(M.roof, 0, eave - .035, zf - .04, rw, .07, .08);
+    box(M.roof, 0, eave - .035, zb + .04, rw, .07, .08);
   } else {
     const rh = rw * .31, rl = [cx - rh, h, cz], rr = [cx + rh, h, cz];
     face(M.roof, [[xl, eave, zf], [xr, eave, zf], rr, rl]);
@@ -187,8 +188,8 @@ function terminalRoof(M, f) {
     face(M.roof, [[xr, eave - t, zb], [xl, eave - t, zb], [rl[0], h - t, cz], [rr[0], h - t, cz]]);
     face(M.roof, [[xl, eave - t, zb], [xl, eave - t, zf], [rl[0], h - t, cz]]);
     face(M.roof, [[xr, eave - t, zf], [xr, eave - t, zb], [rr[0], h - t, cz]]);
-    box(M.roof, 0, eave - .035, zf, rw, .07, .08);
-    box(M.roof, 0, eave - .035, zb, rw, .07, .08);
+    box(M.roof, 0, eave - .035, zf - .04, rw, .07, .08);
+    box(M.roof, 0, eave - .035, zb + .04, rw, .07, .08);
   }
 }
 
@@ -234,9 +235,9 @@ function terminalDoor(M, f, row) {
   box(M.door, x, y, faceZ - .055, width, height, .095);
   for (const s of [-1, 1]) box(M.trim, x + s * (width / 2 + .045), y, z - .05, .075, height + .1, depth + .04);
   box(M.trim, x, .18 + height + .05, z - .05, width + .17, .08, depth + .04);
-  for (const s of [-1, 1]) box(M.glass, x + s * .19, y + .28, faceZ - .006, .22, .62, .025);
-  box(M.brass, x + .30, 1.02, faceZ + .009, .025, .22, .03);
-  for (const yy of [.92, 1.12]) box(M.brass, x + .30, yy, faceZ + .015, .04, .025, .045);
+  for (const s of [-1, 1]) box(M.glass, x + s * .19, y + .28, faceZ - .025, .22, .62, .025);
+  box(M.brass, x + .30, 1.02, faceZ - .02, .025, .22, .03);
+  for (const yy of [.92, 1.12]) box(M.brass, x + .30, yy, faceZ - .03, .04, .025, .045);
   box(M.floor, x, .04, faceZ - .20, 1.18, .08, .34);
   box(M.trim, x, .115, faceZ - .12, 1.08, .07, .24);
   box(M.trim, x, .205, faceZ - .22, .94, .11, .25);
@@ -258,11 +259,11 @@ function terminalBackDoor(M, f) {
 }
 
 function terminalSignAndCanopy(M, f, B) {
-  const edgeZ = f.row.d / 2 - .04, depth = edgeZ - f.front + .08, midZ = edgeZ - depth / 2;
+  const edgeZ = f.row.d / 2, depth = edgeZ - f.front + .08, midZ = edgeZ - depth / 2;
   const width = f.row.w - .20;
   const cy = B ? 2.53 : 2.34;
   box(M.canopy, 0, cy, midZ, width, .15, depth);
-  box(M.canopyEdge, 0, cy - .082, edgeZ - .01, width, .055, .045);
+  box(M.canopyEdge, 0, cy - .082, edgeZ - .035, width, .055, .045);
   const postCount = B ? 5 : 4;
   for (let i = 0; i < postCount; i++) {
     const x = -width / 2 + .13 + i * (width - .26) / (postCount - 1);
@@ -271,9 +272,9 @@ function terminalSignAndCanopy(M, f, B) {
   }
   // Suspended Korean fascia board is spaced a few millimetres in front of the canopy edge.
   const sy = cy - .02, sw = Math.min(3.35, width * .48);
-  box(M.accent, 0, sy, edgeZ + .024, sw + .12, .48, .07);
-  raisedDecal(M.sign, 0, sy, edgeZ + .064, sw, .38);
-  for (const x of [-sw / 2 + .08, sw / 2 - .08]) box(M.brass, x, sy, edgeZ + .075, .025, .42, .025);
+  box(M.accent, 0, sy, edgeZ - .055, sw + .12, .48, .07);
+  raisedDecal(M.sign, 0, sy, edgeZ - .015, sw, .38);
+  for (const x of [-sw / 2 + .08, sw / 2 - .08]) box(M.brass, x, sy, edgeZ - .025, .025, .42, .025);
   for (const x of [-f.bw * .25, f.bw * .25]) {
     box(M.dark, x, cy - .13, midZ - .12, .28, .035, .24);
     box(M.light, x, cy - .155, midZ - .12, .21, .018, .18);
@@ -299,7 +300,7 @@ function terminalDetails(M, f, row, B) {
   for (const x of [f.left + .13, f.right - .13]) {
     cylinder(M.steel, x, (f.eave + .14) / 2, f.back - .055, .032, f.eave - .14, { seg: 8, res: 6 });
     for (const y of [.48, 1.42, f.eave - .2]) box(M.dark, x, y, f.back - .02, .08, .035, .07);
-    cylinder(M.steel, x, .13, f.back - .10, .032, .17, { axis: 'z', seg: 8, res: 5 });
+    cylinder(M.steel, x, .13, f.back - .05, .032, .04, { axis: 'z', seg: 8, res: 5 });
   }
   // Rooftop ventilation unit is a low, pale mint box seated on the back roof slope.
   const ux = f.cx + (B ? -.35 : .42), uz = f.cz - 1.48;
@@ -326,6 +327,7 @@ function terminalDetails(M, f, row, B) {
     for (const sx of [-1, 1]) box(M.steel, x + sx * .23, .55, z - .21, .035, .72, .035);
     box(M.accent, x - .05, .43, z + .03, .29, .36, .27);
     box(M.brass, x - .05, .43, z + .175, .018, .32, .015);
+    bench(M, f.right - 1.65, f.row.d / 2 - .95, 1.18);
   }
   plant(M, f.left + .25, f.row.d / 2 - .38, .78);
 }
@@ -341,12 +343,12 @@ export async function makeTerminal(row) {
   const { materials, M } = materialsFor(B ? 'B' : 'A');
   const f = {
     row, B, w: row.w, d: row.d, h: row.h,
-    bw: row.w - (B ? .70 : .60), bd: row.d - (B ? 1.16 : 1.30),
-    cx: B ? .04 : 0, cz: B ? -.50 : -.62,
-    roofCx: 0, roofCz: 0,
-    eave: B ? 3.12 : 2.48, rw: row.w, rd: row.d,
-    front: (B ? -.50 : -.62) + (row.d - (B ? 1.16 : 1.30)) / 2,
-    back: (B ? -.50 : -.62) - (row.d - (B ? 1.16 : 1.30)) / 2,
+    bw: row.w - (B ? .70 : .60), bd: row.d - 1.36,
+    cx: B ? .04 : 0, cz: B ? -.50 : -.59,
+    roofCx: 0, roofCz: -.50,
+    eave: B ? 3.12 : 2.48, rw: row.w, rd: row.d - 1.0,
+    front: (B ? -.50 : -.59) + (row.d - 1.36) / 2,
+    back: (B ? -.50 : -.59) - (row.d - 1.36) / 2,
     floorTop: .18, t: .18,
   };
   f.left = f.cx - f.bw / 2; f.right = f.cx + f.bw / 2;
@@ -361,7 +363,7 @@ export async function makeTerminal(row) {
   for (const w of windows) window(M, w.x, w.y, f.front, w.w, w.h, B);
   terminalRoof(M, f);
   terminalSignAndCanopy(M, f, B);
-  terminalDoor(M, f, row); terminalBackDoor(M, f);
+  terminalDoor(M, f, row);
   // Timetable case is fixed against the shell return by the entrance, with its face offset from its backing.
   const infoX = f.cx - f.bw * .38, infoZ = f.front + .105;
   box(M.trim, infoX, 1.62, infoZ, .78, 1.0, .08);

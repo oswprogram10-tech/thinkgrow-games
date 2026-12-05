@@ -34,7 +34,7 @@ function wallBox(M, x, y, z, w, h, d, mat = M.wall) {
   if (w > .01 && h > .01 && d > .01) box(mat, x, y, z, w, h, d);
 }
 
-function frontWall(M, f, top) {
+function frontWall(M, f, top, B) {
   const { bw, front, thick } = f, edge = bw / 2, z = front - thick / 2;
   const openings = [
     { x: -2.2, w: 1.52, bottom: .90, top: 2.08, kind: 'window' },
@@ -60,22 +60,32 @@ function frontWall(M, f, top) {
   for (const [i, o] of openings.entries()) {
     if (o.kind !== 'window') continue;
     const x = o.x, y = (o.bottom + o.top) / 2, w = o.w, h = o.top - o.bottom;
-    box(M.glass, x, y, front - .07, w - .13, h - .13, .035);
+    box(M.glass, x, y, front - .235, w - .13, h - .13, .035);
     for (const s of [-1, 1]) {
-      box(M.frame, x + s * (w / 2 - .032), y, front + .005, .064, h + .02, .09);
-      box(M.frame, x, y + s * (h / 2 - .032), front + .005, w, .064, .09);
+      box(M.frame, x + s * (w / 2 - .032), y, front - .195, .064, h + .02, .09);
+      box(M.frame, x, y + s * (h / 2 - .032), front - .195, w, .064, .09);
     }
-    box(M.frame, x, y, front + .044, .034, h - .12, .025);
-    box(M.frame, x, y - .08, front + .044, w - .12, .034, .025);
-    box(M.stone, x, o.bottom - .045, front + .025, w + .12, .08, .18);
+    box(M.frame, x, y, front - .16, .034, h - .12, .025);
+    box(M.frame, x, y - .08, front - .16, w - .12, .034, .025);
+    box(M.stone, x, o.bottom - .045, front - .245, w + .12, .08, .18);
     // Small art and pottery shapes sit just inside the pane as a street-readable gallery display.
-    const displayZ = front - .015;
+    const displayZ = front - .19;
     box(M.wood, x, o.bottom + .18, displayZ, w - .20, .035, .08);
     if (i === 0) {
       for (let j = 0; j < 3; j++) {
         const px = x + (j - 1) * .35;
         box([M.clay, M.yellow, M.blue][j], px, o.bottom + .49 + (j % 2) * .08, displayZ + .015, .27, .42, .035);
         box(M.paper, px, o.bottom + .63 + (j % 2) * .08, displayZ + .04, .17, .17, .012);
+      }
+    } else if (B) {
+      // The larger variant presents small contemporary sculptures on separate plinths.
+      for (let j = 0; j < 3; j++) {
+        const px = x + (j - 1) * .42, tint = [M.blue, M.clay, M.green][j];
+        box(M.stone, px, o.bottom + .25, displayZ, .31, .12, .16);
+        const sculpture = roundedBox(tint, px, o.bottom + .51 + (j === 1 ? .06 : 0), displayZ + .02,
+          .20 + (j % 2) * .035, .38 + (j === 1 ? .12 : 0), .14, .045, soft);
+        transform(sculpture, { rotY: (j - 1) * 16, about: [px, o.bottom + .51, displayZ + .02] });
+        box(M.paper, px, o.bottom + .76, displayZ + .04, .18, .025, .012);
       }
     } else {
       for (let j = 0; j < 3; j++) {
@@ -90,13 +100,13 @@ function frontWall(M, f, top) {
 
 function doorAndSign(M, f, opening, B) {
   const x = opening.x, front = f.front, bottom = opening.bottom, h = opening.top - bottom;
-  box(M.door, x, bottom + h / 2, front - .035, opening.w - .11, h - .06, .09);
-  for (const s of [-1, 1]) box(M.frame, x + s * (opening.w / 2 - .035), bottom + h / 2, front + .008, .07, h + .04, .11);
-  box(M.frame, x, opening.top + .015, front + .008, opening.w + .07, .07, .11);
-  box(M.glass, x, 1.68, front + .014, .36, .42, .018);
-  box(M.doorLine, x, .95, front + .017, .035, 1.43, .018);
-  box(M.brass, x + .31, 1.12, front + .055, .028, .18, .028);
-  for (const yy of [1.04, 1.20]) cylinder(M.brass, x + .31, yy, front + .057, .024, .012, { axis: 'z', seg: 8, res: 8 });
+  box(M.door, x, bottom + h / 2, front - .19, opening.w - .11, h - .06, .09);
+  for (const s of [-1, 1]) box(M.frame, x + s * (opening.w / 2 - .035), bottom + h / 2, front - .195, .07, h + .04, .11);
+  box(M.frame, x, opening.top + .015, front - .195, opening.w + .07, .07, .11);
+  box(M.glass, x, 1.68, front - .11, .36, .42, .018);
+  box(M.doorLine, x, .95, front - .115, .035, 1.43, .018);
+  box(M.brass, x + .31, 1.12, front - .075, .028, .18, .028);
+  for (const yy of [1.04, 1.20]) cylinder(M.brass, x + .31, yy, front - .075, .024, .012, { axis: 'z', seg: 8, res: 8 });
   box(M.step, x, .07, front + .18, 1.20, .14, .32);
   box(M.step, x, .15, front + .34, 1.05, .08, .18);
   box(M.mat, x, .20, front + .34, .70, .018, .12);
@@ -152,7 +162,7 @@ function bench(M, x, z) {
 }
 
 function sideUtilities(M, f, B) {
-  const x = f.right + (B ? .05 : .065), y = B ? 2.05 : 1.95, z = -.25;
+  const x = f.right + (B ? .05 : .04), y = B ? 2.05 : 1.95, z = -.25;
   for (const s of [-1, 1]) box(M.metal, f.right + .035, y - .22, z + s * .29, .11, .045, .08);
   box(M.ac, x, y, z, B ? .22 : .20, .48, .72);
   const faceX = x + (B ? .10 : .105);
@@ -200,7 +210,16 @@ function artMedallion(M, x, y, z) {
 
 async function make(row) {
   const B = row.short.endsWith('-10-b-v1') || row.name.includes('B ·'), materials = [], M = {};
-  const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
+  const materialKeys = ['wall', 'upper', 'stone', 'roof', 'roofEdge', 'glass', 'frame', 'canopy', 'canopyEdge',
+    'door', 'doorLine', 'hardware', 'step', 'mat', 'brass', 'lamp', 'lampHousing', 'ac', 'vent', 'pipe', 'leaf',
+    'leafLight', 'stem', 'pot', 'potLip', 'soil', 'wood', 'metal', 'blue', 'clay', 'yellow', 'paper', 'green',
+    'terrace', 'signBoard', 'sign', 'noticeBoard', 'notice'];
+  let nextMaterial = 0;
+  const add = (name, color, extra = {}) => {
+    const index = materials.push({ name, color, ...extra }) - 1;
+    M[materialKeys[nextMaterial++]] = index;
+    return index;
+  };
   add('warm ivory plaster', B ? [.96, .885, .70, 1] : [.94, .86, .68, 1]);
   add('upper room cream', [.96, .89, .73, 1]);
   add('footing stone', [.64, .57, .43, 1]);
@@ -235,7 +254,9 @@ async function make(row) {
   add('paper display', [.95, .87, .70, 1]);
   add('small greenery', [.19, .39, .24, 1]);
   add('terrace slate', [.16, .21, .22, 1]);
-  add('name board', [1, 1, 1, 1], { texture: 0 });
+  add('name board backing', B ? [.08, .23, .19, 1] : [.12, .28, .27, 1]);
+  add('Korean name board print', [1, 1, 1, 1], { texture: 0 });
+  add('wayfinding board stock', [.82, .71, .49, 1]);
   add('wayfinding print', [1, 1, 1, 1], { texture: 1 });
 
   const bw = row.w - .35, bd = row.d - (B ? .56 : .685), cz = B ? -.23 : -.1675;
@@ -248,7 +269,7 @@ async function make(row) {
   box(M.wall, bw / 2 - thick / 2, (bodyTop + .16) / 2, cz, thick, bodyTop - .16, bd);
   box(M.wall, 0, (bodyTop + .16) / 2, back + thick / 2, bw - thick, bodyTop - .16, thick);
   box(M.frame, 0, .17, cz, bw - .36, .045, bd - .36);
-  const opening = frontWall(M, f, bodyTop);
+  const opening = frontWall(M, f, bodyTop, B);
 
   if (!B) {
     hipRoof(M, 0, 0, row.w, row.d, 3.45, row.h, .54);
@@ -260,8 +281,8 @@ async function make(row) {
     // B keeps the source's low slate terrace, fine cream coping, and complete hipped rooftop room.
     box(M.terrace, 0, 3.18, 0, row.w, .12, row.d);
     for (const s of [-1, 1]) {
-      box(M.upper, s * (row.w / 2 - .06), 3.34, 0, .12, .20, row.d - .12);
-      box(M.upper, 0, 3.34, s * (row.d / 2 - .06), row.w - .12, .20, .12);
+      box(M.upper, s * (row.w / 2 - .05), 3.33, 0, .10, .18, row.d - .10);
+      box(M.upper, 0, 3.33, s * (row.d / 2 - .05), row.w - .10, .18, .10);
     }
     const roomW = 4.48, roomD = 2.72, roomZ = -.34, eave = 4.34, roomBase = 3.24;
     box(M.upper, 0, (eave + roomBase) / 2, roomZ, roomW, eave - roomBase, roomD);
@@ -276,9 +297,9 @@ async function make(row) {
     box(M.frame, 0, 3.82, wz + .07, .035, .63, .025);
     artMedallion(M, 0, 3.83, wz + .09);
     // Low rooftop ventilation box stands behind the room and below its roofline.
-    box(M.ac, 3.05, 3.49, -1.72, .58, .34, .50);
-    box(M.vent, 3.05, 3.68, -1.72, .62, .04, .54);
-    for (let i = 0; i < 4; i++) box(M.vent, 3.05, 3.40 + i * .045, -1.46, .40, .018, .02);
+    box(M.ac, 3.05, 3.43, -1.72, .58, .38, .50);
+    box(M.vent, 3.05, 3.65, -1.72, .62, .04, .54);
+    for (let i = 0; i < 4; i++) box(M.vent, 3.05, 3.34 + i * .045, -1.46, .40, .018, .02);
   }
 
   canopy(M, f, B);
@@ -297,12 +318,10 @@ async function make(row) {
   } else bench(M, 2.93, front + .29);
 
   // Poster panels are mounted with a small stand-off so their printed face never shares the wall plane.
-  const signSvg = B
-    ? `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="160"><rect width="512" height="160" rx="20" fill="#174b3b"/><rect x="9" y="9" width="494" height="142" rx="15" fill="none" stroke="#d8c98f" stroke-width="5"/><circle cx="67" cy="80" r="39" fill="#c78b42"/><path d="M47 83q20-32 40 0q-20 31-40 0" fill="#f4e4bc"/><text x="294" y="76" font-family="WenQuanYi Zen Hei,sans-serif" font-size="42" font-weight="bold" fill="#fff1d0" text-anchor="middle">주민예술회관</text><text x="294" y="120" font-family="WenQuanYi Zen Hei,sans-serif" font-size="22" fill="#d3e4c4" text-anchor="middle">전시 · 공연 · 마을문화</text></svg>`
-    : `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="160"><rect width="512" height="160" rx="20" fill="#225854"/><rect x="9" y="9" width="494" height="142" rx="15" fill="none" stroke="#e8d9ae" stroke-width="5"/><circle cx="67" cy="80" r="39" fill="#d29b56"/><path d="M44 83q23-38 46 0q-23 36-46 0" fill="#f8edce"/><text x="294" y="76" font-family="WenQuanYi Zen Hei,sans-serif" font-size="42" font-weight="bold" fill="#fff4d9" text-anchor="middle">주민예술회관</text><text x="294" y="120" font-family="WenQuanYi Zen Hei,sans-serif" font-size="22" fill="#dbe8d1" text-anchor="middle">동네 문화 · 예술 · 배움</text></svg>`;
-  const noticeSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="112"><rect width="320" height="112" rx="12" fill="#f4e9c9"/><rect x="5" y="5" width="310" height="102" rx="9" fill="none" stroke="#9c7544" stroke-width="5"/><text x="160" y="49" font-family="WenQuanYi Zen Hei,sans-serif" font-size="31" font-weight="bold" fill="#31534a" text-anchor="middle">12-3 · 예술교실</text><text x="160" y="83" font-family="WenQuanYi Zen Hei,sans-serif" font-size="22" fill="#6e5540" text-anchor="middle">오늘도 열려 있습니다</text></svg>`;
-  const textures = [await drawing(signSvg, 512, 160), await drawing(noticeSvg, 320, 112)];
-  return { materials, textures };
+  const signSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="160"><rect width="512" height="160" rx="20" fill="#225854"/><rect x="9" y="9" width="494" height="142" rx="15" fill="none" stroke="#e8d9ae" stroke-width="5"/><circle cx="67" cy="80" r="39" fill="#d29b56"/><path d="M44 83q23-38 46 0q-23 36-46 0" fill="#f8edce"/><text x="294" y="76" font-family="WenQuanYi Zen Hei,sans-serif" font-size="42" font-weight="bold" fill="#fff4d9" text-anchor="middle">주민예술회관</text><text x="294" y="120" font-family="WenQuanYi Zen Hei,sans-serif" font-size="22" fill="#dbe8d1" text-anchor="middle">동네 문화 · 예술 · 배움</text></svg>`;
+  const noticeSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="90"><rect width="256" height="90" rx="10" fill="#f4e9c9"/><rect x="4" y="4" width="248" height="82" rx="8" fill="none" stroke="#9c7544" stroke-width="4"/><text x="128" y="39" font-family="WenQuanYi Zen Hei,sans-serif" font-size="24" font-weight="bold" fill="#31534a" text-anchor="middle">12-3 · 예술교실</text><text x="128" y="68" font-family="WenQuanYi Zen Hei,sans-serif" font-size="17" fill="#6e5540" text-anchor="middle">오늘도 열려 있습니다</text></svg>`;
+  const textures = [await drawing(signSvg, 512, 160), await drawing(noticeSvg, 256, 90)];
+  return { materials, textures, bake: { strength: .15 } };
 }
 
 export default make;
