@@ -85,22 +85,26 @@ function windowDisplay(M, f, x, index) {
 }
 
 function frontDoor(M, f) {
-  const x = f.row.entrance.x, z = f.front;
-  // The original entrance is recessed in the facade under the deep canopy; the catalog point is its covered approach.
-  for (const s of [-1, 1]) box(M.trim, x + s * .515, 1.08, z + .04, .075, 1.86, .12);
-  box(M.trim, x, 2.025, z + .04, 1.10, .075, .12);
-  box(M.door, x, 1.065, z + .04, .90, 1.78, .11);
-  box(M.glass, x - .18, 1.48, z + .103, .25, .48, .018);
-  box(M.doorLine, x + .10, 1.08, z + .104, .026, 1.38, .018);
-  box(M.brass, x + .29, 1.08, z + .114, .03, .17, .025);
-  for (const y of [1.00, 1.16]) cylinder(M.brass, x + .29, y, z + .12, .022, .014, { axis: 'z', seg: 8, res: 8 });
-  box(M.stone, x, .06, z + .23, 1.18, .12, .40);
-  box(M.stoneLight, x, .13, z + .48, 1.05, .08, .22);
-  box(M.mat, x, .175, z + .48, .70, .012, .13);
-  box(M.signBase, x - .73, 1.80, z + .045, .44, .22, .07);
-  atlas(M.labels, [0, 0, 128, 32], x - .73, 1.80, z + .083, .38, .16, '+z', 256, 128);
-  box(M.dark, x + .72, 1.77, z + .04, .13, .20, .12);
-  box(M.lamp, x + .72, 1.77, z + .108, .09, .14, .025);
+  const x = f.row.entrance.x, facade = f.front, doorZ = f.row.entrance.z - .15;
+  // A covered vestibule carries the entrance from the original front-wall opening to the catalog threshold.
+  const run = doorZ - facade;
+  for (const s of [-1, 1]) box(M.wall, x + s * .55, 1.08,
+    (facade + doorZ) / 2, .12, 1.80, run);
+  for (const s of [-1, 1]) box(M.trim, x + s * .515, 1.08, doorZ - .06, .075, 1.86, .12);
+  box(M.trim, x, 2.025, doorZ - .06, 1.10, .075, .12);
+  box(M.door, x, 1.065, doorZ - .06, .90, 1.78, .10);
+  box(M.glass, x - .18, 1.48, doorZ - .003, .25, .48, .018);
+  box(M.doorLine, x + .10, 1.08, doorZ - .003, .026, 1.38, .018);
+  box(M.brass, x + .29, 1.08, doorZ + .008, .03, .17, .025);
+  for (const y of [1.00, 1.16]) cylinder(M.brass, x + .29, y, doorZ + .014, .022, .014, { axis: 'z', seg: 8, res: 8 });
+  // A shallow stone sill sits just inside the threshold to stay within the exact catalog outline.
+  box(M.stone, x, .06, doorZ - .11, 1.18, .12, .22);
+  box(M.stoneLight, x, .13, doorZ - .14, 1.05, .08, .16);
+  box(M.mat, x, .175, doorZ - .14, .70, .012, .10);
+  box(M.signBase, x - .73, 1.80, facade + .045, .44, .22, .07);
+  atlas(M.labels, [0, 0, 128, 32], x - .73, 1.80, facade + .083, .38, .16, '+z', 256, 128);
+  box(M.dark, x + .72, 1.77, facade + .04, .13, .20, .12);
+  box(M.lamp, x + .72, 1.77, facade + .108, .09, .14, .025);
 }
 
 function sign(M, f) {

@@ -47,8 +47,9 @@ function gable(m, f) {
   const e = 3.13, r = 4.03;
   face(m.roof, [[xl, e, fr], [xr, e, fr], [xr, r, f.cz], [xl, r, f.cz]]);
   face(m.roof, [[xr, e, b], [xl, e, b], [xl, r, f.cz], [xr, r, f.cz]]);
-  face(m.upper, [[f.left, e - .03, b + .25], [f.left, e - .03, fr - .25], [f.left, r - .035, f.cz]]);
-  face(m.upper, [[f.right, e - .03, fr - .25], [f.right, e - .03, b + .25], [f.right, r - .035, f.cz]]);
+  // These originals have closed slate gable ends, including the original deep eave edge.
+  face(m.roof, [[xl, 3.03, b], [xl, 3.03, fr], [xl, e, fr], [xl, r, f.cz], [xl, e, b]]);
+  face(m.roof, [[xr, 3.03, fr], [xr, 3.03, b], [xr, e, b], [xr, r, f.cz], [xr, e, fr]]);
   for (const s of [-1, 1]) box(m.roof, f.cx, 3.08, f.cz + s * f.roofD / 2, f.roofW, .12, .09);
   box(m.roof, f.cx, 4.065, f.cz, f.roofW, .07, .10);
 }
@@ -144,6 +145,12 @@ function canopy(m, row, f) {
   box(m.signBack, f.cx, 2.73, sz, sw, .44, .09);
   stamp(m.main, name, f.cx, 2.73, sz + .05, sw - .07, .39, '+z', true);
   for (const s of [-1, 1]) box(m.signBack, f.cx + s * sw * .38, 2.56, sz - .015, .045, .20, .06);
+  for (const s of [-1, 1]) {
+    const x = f.cx + s * f.bw * .24, z = fe - .65;
+    box(m.dark, x, 2.345, z, .43, .07, .14);
+    box(m.lamp, x, 2.307, z, .36, .012, .10);
+  }
+  stamp(m.small, 'tickets', f.windows[1], 2.30, f.front + .008, .55, .15);
 }
 
 function entrance(m, row, f) {
@@ -152,13 +159,13 @@ function entrance(m, row, f) {
   // This narrow glazed vestibule ends directly behind each marker, under the original canopy.
   for (const s of [-1, 1]) {
     const sx = x + s * .52;
-    box(m.trim, sx, 1.19, (back + dz) / 2, .065, 2.10, dz - back);
-    box(m.glass, sx + s * .038, 1.33, (back + dz) / 2, .024, 1.5, dz - back - .12);
+    for (const yy of [.205, .73, 2.205]) box(m.trim, sx, yy, (back + dz) / 2, .065, .065, dz - back);
+    box(m.door, sx + s * .038, 1.33, (back + dz) / 2, .024, 1.5, dz - back - .12); // dark returned jambs, not a glass vestibule
     box(m.door, sx + s * .055, .45, (back + dz) / 2, .028, .53, dz - back - .12);
     box(m.trim, sx, 1.19, dz - .015, .065, 2.10, .075);
     box(m.trim, sx, 1.19, back + .035, .065, 2.10, .075);
   }
-  box(m.trim, x, 2.205, (back + dz) / 2, 1.11, .07, dz - back + .075);
+  for (const z of [back + .035, dz - .015]) box(m.trim, x, 2.205, z, 1.11, .07, .075);
   box(m.door, x, 1.15, dz - .03, .93, 1.98, .06);
   for (const s of [-1, 1]) {
     box(m.glass, x + s * .235, 1.51, dz + .009, .37, .93, .018);
@@ -170,9 +177,9 @@ function entrance(m, row, f) {
   box(m.floor, x, .11, edge - .20, 1.09, .06, .27);
   box(m.dark, x, .145, edge - .19, .73, .01, .18);
   stamp(m.small, 'open', x, .69, dz + .033, .39, .12);
-  box(m.dark, x + .74, 2.08, f.front + .08, .15, .23, .16);
-  box(m.lamp, x + .74, 2.08, f.front + .169, .10, .14, .025);
-  stamp(m.small, f.funicular ? 'numberB' : 'numberA', f.right - .36, 2.18, f.front + .008, .40, .15);
+  box(m.dark, x + .64, 2.08, f.front + .08, .15, .23, .16);
+  box(m.lamp, x + .64, 2.08, f.front + .169, .10, .14, .025);
+  stamp(m.small, f.funicular ? 'numberB' : 'numberA', f.right - .30, 2.66, f.front + .008, .40, .15);
 }
 
 function clockTower(m, row, f) {
@@ -184,6 +191,10 @@ function clockTower(m, row, f) {
   hip(m, x, z, 1.55, 1.55, 5.25, row.h, .23);
   cylinder(m.signBack, x, 4.60, z + .607, .397, .045, { axis: 'z', seg: 20, res: 8 });
   cylinder(m.clock, x, 4.60, z + .635, .35, .02, { axis: 'z', seg: 20, res: 8 });
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2, mark = box(m.dark, 0, 0, 0, .015, i % 3 ? .035 : .060, .008);
+    transform(mark, { rotZ: -i * 30, move: [x + Math.sin(a) * .294, 4.60 + Math.cos(a) * .294, z + .657] });
+  }
   box(m.dark, x, 4.69, z + .651, .026, .24, .015);
   box(m.dark, x + .095, 4.60, z + .652, .215, .027, .014);
   cylinder(m.brass, x, 4.60, z + .667, .034, .018, { axis: 'z', seg: 8, res: 8 });
@@ -192,7 +203,10 @@ function clockTower(m, row, f) {
 
 function barrelRoom(m, row, f) {
   const rw = f.bw * .60, rd = f.bd * .85, rx = rw / 2;
-  box(m.upper, f.cx, 3.74, f.cz, f.bw * .5, 1.32, f.bd * .8);
+  // The original full-size 0.9 m machinery room rests on a discreet collar, rather than floating above the roof.
+  box(m.upper, f.cx, 3.125, f.cz, f.bw * .5 - .28, .81, f.bd * .8 - .28);
+  box(m.upper, f.cx, 3.95, f.cz, f.bw * .5, .90, f.bd * .8);
+  box(m.trim, f.cx, 3.52, f.cz, f.bw * .5 + .04, .075, f.bd * .8 + .04);
   const n = 16, eave = 4.4, rise = row.h - eave;
   const curve = Array.from({ length: n + 1 }, (_, i) => {
     const a = Math.PI - i / n * Math.PI;
@@ -204,10 +218,18 @@ function barrelRoom(m, row, f) {
     face(m.roof, [[x0, y0, f.cz + rd / 2], [x1, y1, f.cz + rd / 2], [x1, y1, f.cz - rd / 2], [x0, y0, f.cz - rd / 2]], [normal(i), normal(i + 1), normal(i + 1), normal(i)]);
   }
   const profile = curve.map(([x, y]) => [x, y]);
-  face(m.upper, profile.map(([x, y]) => [x, y, f.cz + rd / 2]));
-  face(m.upper, [...profile].reverse().map(([x, y]) => [x, y, f.cz - rd / 2]));
+  face(m.upper, [...profile].reverse().map(([x, y]) => [x, y, f.cz + rd / 2]));
+  face(m.upper, profile.map(([x, y]) => [x, y, f.cz - rd / 2]));
   for (const side of [-1, 1]) box(m.roof, f.cx + side * rx, 4.385, f.cz, .07, .06, rd);
-  // Paired funicular guide rails retain their full front-to-back run, resting on the roof/canopy.
+  const front = f.cz + f.bd * .4;
+  box(m.signBack, f.cx, 4.11, front + .025, .86, .25, .05);
+  stamp(m.small, 'platform', f.cx, 4.11, front + .056, .78, .19);
+  for (const s of [-1, 1]) {
+    const x = f.cx + s * (f.bw * .25 + .011);
+    box(m.dark, x, 3.97, f.cz + .12, .02, .34, .65);
+    for (let i = 0; i < 4; i++) box(m.trim, x + s * .016, 3.85 + i * .08, f.cz + .12, .018, .025, .58);
+  }
+  // The visible paired guide rails lie on the original roof slopes, entering the machinery room.
   const bar = (x, a, b) => {
     const dy = b[0] - a[0], dz = b[1] - a[1];
     const p = box(m.roof, 0, 0, 0, .07, .06, Math.hypot(dy, dz));
@@ -215,13 +237,18 @@ function barrelRoom(m, row, f) {
   };
   for (const s of [-1, 1]) {
     const x = f.cx + s * .35;
-    bar(x, [f.wallTop + .08, f.cz - f.roofD / 2], [3.55, f.cz - f.bd * .4]);
-    bar(x, [3.55, f.cz + f.bd * .4], [2.56, row.d / 2 - .55]);
+    const roofY = z => (f.B ? 3.13 : 2.78) + ((f.B ? 4.03 : 3.23) - (f.B ? 3.13 : 2.78)) * (1 - Math.abs(z - f.cz) / (f.roofD / 2));
+    const back = f.cz - f.roofD / 2, front = f.cz + f.roofD / 2;
+    const rb = f.cz - f.bd * .4, rf = f.cz + f.bd * .4;
+    bar(x, [roofY(back) + .047, back], [roofY(rb) + .047, rb]);
+    bar(x, [roofY(rf) + .047, rf], [roofY(front) + .047, front]);
+    for (const z of [(back + rb) / 2, (front + rf) / 2]) box(m.brass, x, roofY(z) + .015, z, .16, .035, .10);
   }
 }
 
 function roofVent(m, f) {
-  box(m.upper, f.cx, 3.60, f.cz - .4, .9, .80, .585);
+  box(m.upper, f.cx, 3.25, f.cz - .4, .68, .50, .42);
+  box(m.upper, f.cx, 3.7275, f.cz - .4, .9, .455, .585);
   box(m.trim, f.cx, 3.975, f.cz - .4, .94, .05, .625);
   for (let i = 0; i < 4; i++) box(m.roof, f.cx, 3.60 + i * .1067, f.cz - .0925, .72, .04, .03);
 }
@@ -258,9 +285,9 @@ function street(m, row, f) {
   box(m.dark, bx, .46, bz + .165, .21, .055, .02);
   stamp(m.small, 'recycling', bx, .29, bz + .163, .28, .085);
   // Timetable casing mounts directly to the wall, away from the window apertures.
-  const tx = f.right - .21;
-  box(m.signBack, tx + .015, 1.72, f.cz - 1.2, .09, .84, .65);
-  stamp(m.small, 'timetable', tx + .066, 1.72, f.cz - 1.2, .59, .76, '+x');
+  const tx = f.right + .045;
+  box(m.signBack, tx, 1.72, f.cz - 1.2, .09, .84, .65);
+  stamp(m.small, 'timetable', tx + .051, 1.72, f.cz - 1.2, .59, .76, '+x');
 }
 
 function utilities(m, f) {
@@ -269,9 +296,11 @@ function utilities(m, f) {
     cylinder(m.pipe, x, (f.wallTop + .1) / 2, z, .035, f.wallTop - .1, { seg: 8, res: 8 });
     for (const y of [.4, 1.45, f.wallTop - .18]) box(m.dark, x, y, f.back - .026, .09, .035, .075);
     box(m.pipe, x, .11, f.back - .10, .065, .07, .15);
+    box(m.pipe, x, f.wallTop - .025, f.back - .15, .06, .06, .24);
   }
+  box(m.pipe, f.cx, f.wallTop - .015, f.cz - f.roofD / 2 + .035, f.roofW - .10, .075, .075);
   const x = f.cx + f.bw * .26, y = 1.97, z = f.back - .115;
-  for (const s of [-1, 1]) box(m.dark, x + s * .28, y - .28, z + .05, .045, .045, .27);
+  for (const s of [-1, 1]) box(m.dark, x + s * .28, y - .26, z + .05, .045, .045, .27);
   roundedBox(m.steel, x, y, z, .77, .48, .23, .025, soft);
   cylinder(m.dark, x - .15, y, z - .128, .158, .025, { axis: 'z', seg: 12, res: 8 });
   cylinder(m.steel, x - .15, y, z - .147, .045, .018, { axis: 'z', seg: 8, res: 8 });
@@ -328,5 +357,5 @@ export async function makeStation(row) {
   else roofVent(m, f);
   utilities(m, f);
   street(m, row, f);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

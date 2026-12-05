@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 const scratch = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const refined = fileURLToPath(new URL('../../../', import.meta.url));
@@ -44,7 +45,23 @@ function glb(file) {
   return { bytes, json, meshes };
 }
 
-if (process.argv.includes('--original') || process.argv.includes('--original-details')) {
+if (process.argv.includes('--pixels')) {
+  const { default: sharp } = await import('sharp');
+  const { data, info } = await sharp(`${scratch}/oc/runs/bld370/cmp.png`).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const dominant = (row, wall) => {
+    const counts = new Map();
+    for (let y = row * 380 + 155; y < row * 380 + 315; y++) for (let x = 550; x < 900; x++) {
+      const i = (y * info.width + x) * info.channels, c = [...data.subarray(i, i + 3)];
+      const match = wall ? c[0] > c[1] + 2 && c[1] > c[2] + 8 && c[0] < 240 : c[0] + 7 < c[1] && c[1] <= c[2] && c[2] < 180;
+      if (!match) continue;
+      const key = c.map(v => Math.round(v / 4) * 4).join(',');
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  };
+  console.log(JSON.stringify({ width: info.width, height: info.height }));
+  for (let i = 0; i < 8; i++) console.log(JSON.stringify({ model: shorts[Math.floor(i / 2)], version: i % 2 ? 'refined' : 'original', wall: dominant(i, true), roof: dominant(i, false) }));
+} else if (process.argv.includes('--original') || process.argv.includes('--original-details')) {
   for (const short of shorts) {
     const g = glb(`${scratch}/refine/orig-bld/${short}.glb`);
     console.log(JSON.stringify({ short, materials: g.json.materials.map((m, i) => ({ i, name: m.name, ...m.pbrMetallicRoughness, alpha: m.alphaMode })) }));
@@ -67,6 +84,8 @@ if (process.argv.includes('--original') || process.argv.includes('--original-det
 } else {
   const { buildingRow } = await import('../../build.mjs');
   const { reset, allParts, sizeCheck } = await import('../../kit.mjs');
+  const { default: sharp } = await import('sharp');
+  let sharedHashes;
   for (const short of shorts) {
     const row = buildingRow('model:ew3d-' + short);
     reset();
@@ -81,8 +100,28 @@ if (process.argv.includes('--original') || process.argv.includes('--original-det
     const positions = new Set(g.json.meshes.flatMap(m => m.primitives.map(p => p.attributes.POSITION)));
     const points = [...positions].reduce((sum, index) => sum + g.json.accessors[index].count, 0);
     assert(points <= 10000 && g.bytes.length <= 450 * 1024 && made.textures.length <= 6);
-    const leaf = parts.find(p => made.materials[p.material].name === 'Entrance dark enamel' && Math.abs((p.box.min[0] + p.box.max[0]) / 2 - row.entrance.x) < 0.001 && Math.abs(p.box.max[2] - row.entrance.z) < 0.001);
-    assert(leaf, `${short}: door face at catalog entrance`);
-    console.log(JSON.stringify({ short, KB: +(g.bytes.length / 1024).toFixed(1), points, textures: made.textures.length, size: sizeCheck(row).line, min: round(min), max: round(max), entrance: row.entrance, doorVerified: true }));
+    assert.equal(points, parts.reduce((sum, p) => sum + p.positions.length / 3, 0), 'GLB contains the current complete geometry');
+    assert.equal(g.json.textures.length, made.textures.length);
+    const binOffset = 28 + g.bytes.readUInt32LE(12), hashes = [], textureSizes = [];
+    for (const [i, image] of g.json.images.entries()) {
+      const v = g.json.bufferViews[image.bufferView], imageBytes = g.bytes.subarray(binOffset + v.byteOffset, binOffset + v.byteOffset + v.byteLength);
+      const meta = await sharp(imageBytes).metadata();
+      assert(meta.width <= (i === 0 ? 512 : 256) && meta.height <= 256);
+      textureSizes.push(`${meta.width}x${meta.height}`);
+      hashes.push(createHash('sha256').update(imageBytes).digest('hex'));
+    }
+    if (sharedHashes) assert.deepEqual(hashes, sharedHashes, 'Texture bytes are shared across all four models');
+    else sharedHashes = hashes;
+    const manifest = JSON.parse(fs.readFileSync(path.join(refined, 'manifest', `building-${short}.json`), 'utf8'));
+    assert.equal(manifest[row.id].file, path.basename(row.path));
+    assert.equal(manifest[row.id].path, row.path);
+    const glass = made.materials.find(m => m.name === 'Clean original opaque jade panes');
+    assert.deepEqual(glass.color, [.3467, .624, .5583, 1]);
+    assert.equal(glass.texture, undefined);
+    assert.equal(made.materials.find(m => m.name === 'Original smooth dark slate').texture, undefined);
+    assert.equal(made.bake.strength, .15);
+    const leaf = parts.find(p => made.materials[p.material].name === 'Entrance dark enamel' && Math.abs((p.box.min[0] + p.box.max[0]) / 2 - row.entrance.x) < 0.001 && Math.abs(p.box.max[2] - (row.d / 2 - .05)) < 0.001);
+    assert(leaf, `${short}: door aligned directly behind catalog entrance`);
+    console.log(JSON.stringify({ short, KB: +(g.bytes.length / 1024).toFixed(1), points, textures: made.textures.length, textureSizes, size: sizeCheck(row).line, min: round(min), max: round(max), entrance: row.entrance, doorFaceZ: +(row.d / 2 - .05).toFixed(4), doorVerified: true }));
   }
 }
