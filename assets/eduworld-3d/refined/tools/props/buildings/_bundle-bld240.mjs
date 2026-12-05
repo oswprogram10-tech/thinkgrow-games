@@ -32,7 +32,7 @@ function roof(material, w, d, eave, ridge, zc = 0) {
   face(material, [fr, br, rr]);
   // Slim eave boards preserve the roof's original edge without turning it into a bulky plate.
   for (const s of [-1, 1]) box(material, 0, eave - 0.025, zc + s * z, w, 0.11, 0.09);
-  for (const s of [-1, 1]) box(material, s * x, eave - 0.025, zc, 0.09, 0.11, d);
+  for (const s of [-1, 1]) box(material, s * (x - 0.045), eave - 0.025, zc, 0.09, 0.11, d);
   box(material, 0, ridge - 0.018, zc, rx * 2, 0.036, 0.07);
 }
 
@@ -101,24 +101,23 @@ function windowAssembly(m, cx, front, w, y = 1.92, h = 1.44, display = 0) {
 }
 
 function portal(m, row, wallFront, frontEdge, canopyY) {
-  const ex = row.entrance.x, doorZ = frontEdge - 0.18, backZ = wallFront + 0.04;
+  const ex = row.entrance.x, doorZ = frontEdge - 0.05, backZ = wallFront + 0.04;
   const portalW = 1.72, portalH = 2.54, bottom = 0.16, midZ = (doorZ + backZ) / 2;
   // A shallow glazed entry vestibule reaches the catalog entrance beneath the station's original deep canopy.
   for (const s of [-1, 1]) {
     box(m.wall, ex + s * (portalW / 2 - 0.07), (bottom + portalH) / 2, midZ,
       0.14, portalH - bottom, Math.max(0.12, doorZ - backZ));
     box(m.trim, ex + s * (portalW / 2 - 0.07), portalH / 2, doorZ - 0.055, 0.18, portalH, 0.12);
-    box(m.glass, ex + s * (portalW / 2 - 0.07), 1.54, doorZ - 0.09, 0.09, 0.90, 0.035);
   }
   box(m.trim, ex, portalH - 0.04, doorZ - 0.055, portalW, 0.16, 0.12);
   // Deeply saturated paired door leaves; small clean upper glass lights sit proud of the leaf colour.
   const leafW = 0.66, leafH = 2.25, leafY = bottom + leafH / 2;
   for (const s of [-1, 1]) {
     const dx = ex + s * (leafW / 2 + 0.025);
-    box(m.door, dx, leafY, doorZ - 0.04, leafW, leafH, 0.09);
+    box(m.door, dx, leafY, doorZ - 0.045, leafW, leafH, 0.09);
     box(m.glass, dx, 1.82, doorZ + 0.012, 0.40, 0.58, 0.024);
-    box(m.brass, dx - s * 0.20, 1.12, doorZ + 0.07, 0.026, 0.26, 0.025);
-    box(m.brass, dx - s * 0.20, 1.23, doorZ + 0.085, 0.085, 0.025, 0.025);
+    box(m.brass, dx - s * 0.20, 1.12, doorZ + 0.012, 0.026, 0.26, 0.025);
+    box(m.brass, dx - s * 0.20, 1.23, doorZ + 0.027, 0.085, 0.025, 0.025);
   }
   box(m.stone, ex, 0.06, frontEdge - 0.12, 1.9, 0.12, 0.24);
   box(m.cream, ex, 0.135, frontEdge - 0.32, 1.8, 0.035, 0.38);
@@ -251,10 +250,10 @@ export async function makeStation(row) {
   const materials = [], m = {};
   const add = (key, name, color) => { m[key] = materials.push({ name, color }) - 1; };
   const palettes = {
-    city: { wall: [187, 151, 91], upper: [220, 201, 151], canopy: [130, 157, 87], accent: [31, 89, 87], door: [26, 63, 58], trim: [244, 222, 174] },
-    high: { wall: [191, 143, 113], upper: [224, 193, 160], canopy: [151, 111, 56], accent: [116, 52, 42], door: [72, 37, 40], trim: [243, 220, 185] },
-    transferA: { wall: [197, 161, 97], upper: [227, 207, 151], canopy: [149, 176, 103], accent: [41, 94, 80], door: [27, 75, 67], trim: [245, 224, 177] },
-    transferB: { wall: [165, 137, 81], upper: [215, 186, 130], canopy: [81, 139, 115], accent: [35, 86, 109], door: [26, 53, 77], trim: [238, 219, 171] },
+    city: { wall: [177, 162, 135], upper: [218, 201, 160], canopy: [83, 112, 51], accent: [31, 89, 87], door: [26, 63, 58], trim: [244, 222, 174] },
+    high: { wall: [174, 157, 138], upper: [221, 197, 166], canopy: [90, 112, 52], accent: [116, 52, 42], door: [72, 37, 40], trim: [243, 220, 185] },
+    transferA: { wall: [180, 165, 137], upper: [224, 207, 166], canopy: [95, 125, 59], accent: [41, 94, 80], door: [27, 75, 67], trim: [245, 224, 177] },
+    transferB: { wall: [155, 146, 121], upper: [208, 184, 139], canopy: [61, 105, 65], accent: [35, 86, 109], door: [26, 53, 77], trim: [238, 219, 171] },
   };
   const c = category === 'transfer' ? (variantA ? palettes.transferA : palettes.transferB) : palettes[category];
   add('wall', 'Station ochre mineral render', rgba(c.wall));
@@ -284,8 +283,8 @@ export async function makeStation(row) {
   add('clockFace', 'Warm clock dial', rgba([242, 225, 173]));
   add('clockHand', 'Dark clock hands', rgba([50, 63, 59]));
   add('tank', 'Rooftop water tank', rgba(category === 'high' ? [89, 119, 133] : [126, 151, 128]));
-  add('sign', 'Korean station name atlas', [1, 1, 1, 1]);
-  add('smallSign', 'Shared platform and service atlas', [1, 1, 1, 1]);
+  m.sign = materials.push({ name: 'Korean station name atlas', color: [1, 1, 1, 1], texture: 0 }) - 1;
+  m.smallSign = materials.push({ name: 'Shared platform and service atlas', color: [1, 1, 1, 1], texture: 1 }) - 1;
   add('signBack', 'Painted signboard casing', rgba(c.accent));
 
   const W = row.w, D = row.d, H = row.h;
@@ -293,7 +292,7 @@ export async function makeStation(row) {
   const front = frontEdge - 1.60, back = backEdge + 0.42;
   const bodyW = W - 0.92, x0 = -bodyW / 2, x1 = bodyW / 2, bodyD = front - back, bodyZ = (front + back) / 2;
   const wallTop = tall ? 3.84 : 3.14, roofEave = tall ? 3.92 : 3.22, roofRidge = tall ? 5.25 : H;
-  const roofD = Math.min(D - 0.42, bodyD + 0.78), roofZ = bodyZ - 0.06;
+  const roofD = Math.min(D - 0.42, bodyD + 0.60), roofZ = bodyZ;
   const canopyY = tall ? 3.30 : 2.62, canopyDepth = frontEdge - front, canopyZ = (front + frontEdge) / 2;
 
   // Narrow foundation band only; no plaza plate.
@@ -312,7 +311,9 @@ export async function makeStation(row) {
   openings.push({ x: row.entrance.x, w: 1.78, type: 'door' });
   frontOpeningWall(m, x0, x1, front, 0.24, wallTop, openings);
   // Gently projecting light stone belt, separate from the painted wall.
-  box(m.trim, 0, 0.38, front + 0.055, bodyW, 0.12, 0.13);
+  const entryLeft = row.entrance.x - 0.89, entryRight = row.entrance.x + 0.89;
+  box(m.trim, (x0 + entryLeft) / 2, 0.38, front + 0.055, entryLeft - x0, 0.12, 0.13);
+  box(m.trim, (entryRight + x1) / 2, 0.38, front + 0.055, x1 - entryRight, 0.12, 0.13);
   for (const x of centers) windowAssembly(m, x, front, 1.22, 1.90, 1.48, category === 'high' ? 1 : 0);
 
   // Main roof silhouette: the existing long, shallow hip roof and short ridge remain dominant.
@@ -323,15 +324,15 @@ export async function makeStation(row) {
   for (let i = 0; i < 6; i++) {
     const x = -W / 2 + 0.09 + i * (W - 0.18) / 5;
     box(m.post, x, canopyY / 2 - 0.10, frontEdge - 0.19, 0.15, canopyY - 0.20, 0.15);
-    box(m.gold, x, canopyY - 0.18, frontEdge - 0.19, 0.22, 0.09, 0.21);
+    box(m.gold, x, canopyY - 0.18, frontEdge - 0.19, 0.16, 0.09, 0.21);
   }
   box(m.canopy, 0, canopyY - 0.06, (back + backEdge) / 2, W - 0.08, 0.15, back - backEdge);
-  for (const x of [-W / 2 + 0.12, W / 2 - 0.12]) box(m.post, x, (canopyY - 0.17) / 2, backEdge + 0.10, 0.14, canopyY - 0.17, 0.14);
+  for (const x of [-W / 2 + 0.12, W / 2 - 0.12]) box(m.post, x, (canopyY - 0.09) / 2, backEdge + 0.10, 0.14, canopyY - 0.09, 0.14);
 
   portal(m, row, front, frontEdge, canopyY);
   const mainKey = category === 'city' ? 'city' : category === 'high' ? 'high' : variantA ? 'transfer' : 'transferB';
-  const signY = canopyY + 0.35, signZ = front + 0.16;
-  standingSign(m, mainKey, 0, signY, signZ, category === 'high' ? 2.55 : 2.70, 0.50, m.signBack, signZ + 0.067);
+  const signY = canopyY + 0.41, signZ = front + 0.16;
+  standingSign(m, mainKey, 0, signY, signZ, category === 'high' ? 2.55 : 2.70, 0.62, m.signBack, signZ + 0.067);
   for (const s of [-1, 1]) {
     box(m.gold, s * 1.63, signY, front + 0.12, 0.075, 0.14, 0.15);
     box(m.lamp, s * 1.63, signY - 0.18, front + 0.17, 0.17, 0.07, 0.13);

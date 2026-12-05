@@ -120,20 +120,22 @@ function pane(m, x, y, z, w, h, facing, display) {
     const iw = w - .13, ih = h - .13;
     // Separate 6.5 cm rails and 3.5 cm mullions retain the original sections.
     // Objects sit in the reveal, behind the projecting bars, over one clean opaque jade pane.
-    box(m.glass, 0, 0, .083, iw, ih, .036);
+    box(m.glass, 0, 0, .04, iw, ih, .036);
     for (const s of [-1, 1]) {
-      box(m.trim, s * (w / 2 - .0325), 0, .0825, .065, h, .075);
-      box(m.trim, 0, s * (h / 2 - .0325), .0825, iw, .065, .075);
+      box(m.trim, s * (w / 2 - .0325), 0, .0375, .065, h, .075);
+      box(m.trim, 0, s * (h / 2 - .0325), .0375, iw, .065, .075);
     }
-    box(m.trim, 0, 0, .137, .035, ih, .024);
-    box(m.trim, 0, -.0475, .137, iw, .035, .024);
+    box(m.trim, 0, 0, .113, .035, ih, .024);
+    box(m.trim, 0, -.0475, .113, iw, .035, .024);
     box(m.trim, 0, -h / 2 - .005, .1, w + .09, .07, .19);
+    const start = allParts().length;
     if (display) display(iw);
     else {
       for (const s of [-1, 1]) box(m.curtain, s * (iw / 2 - .035), .02, .108, .045, ih - .03, .009);
       box(m.pot, iw * .23, -ih / 2 + .08, .109, .11, .13, .018);
       oval(m.leaf, iw * .23, -ih / 2 + .2, .113, .08, .095, .014, 6);
     }
+    for (const p of allParts().slice(start)) transform(p, { move: [0, 0, -.038] });
   });
 }
 
@@ -288,6 +290,36 @@ function activityPlaque(m, f, play) {
   });
 }
 
+function shoeRack(m, f) {
+  // A low open rack against the annex side wall, clear of the door and bench.
+  local(f.ax + f.aw / 2, 0, f.az + .3, '+x', () => {
+    for (const s of [-1, 1]) box(m.wood, s * .29, .285, .18, .035, .57, .32);
+    box(m.wood, 0, .285, .025, .55, .57, .05);
+    for (const y of [.055, .285, .555]) box(m.wood, 0, y, .18, .55, .035, .32);
+    for (let level = 0; level < 2; level++) for (const s of [-1, 1]) {
+      for (const dx of [-.045, .045]) {
+        oval(level ? m.teal : m.clay, s * .145 + dx, .105 + level * .23, .22, .034, .032, .075, 6);
+        box(m.trim, s * .145 + dx, .08 + level * .23, .225, .063, .015, .14);
+      }
+    }
+  });
+}
+
+function reservationPanel(m, f) {
+  const x = f.B ? f.right - .98 : f.left + .88;
+  local(x, 1.38, f.front, '+z', () => {
+    roundedBox(m.trim, 0, 0, .05, .39, .58, .1, .025, soft);
+    box(m.dark, 0, .065, .109, .31, .29, .018);
+    box(m.blue, 0, .065, .122, .27, .25, .008);
+    for (let i = 0; i < 3; i++) box(i === 2 ? m.teal : m.sky, 0, .14 - i * .075, .13, .19, .025, .008);
+    for (const s of [-1, 1]) box(s > 0 ? m.teal : m.clay, s * .085, -.16, .106, .09, .055, .025);
+    box(m.dark, 0, -.235, .107, .17, .018, .02);
+    box(m.door, 0, .37, .014, .47, .12, .028);
+    atlas(m.labels, 0, .37, .034, .43, .09, [128, 227, 128, 29]);
+    box(m.door, 0, .305, .07, .48, .025, .14);
+  });
+}
+
 function rear(m, f) {
   local(f.cx - f.bw * .21, 0, f.back, '-z', () => {
     box(m.door, 0, 1.05, .055, .78, 1.78, .07);
@@ -362,5 +394,7 @@ export async function makeActivityHall(row, kind) {
   planter(m, f.B ? f.right - .28 : f.left + .4, row.entrance.z - .5, .9);
   planter(m, f.ax + f.aw * .43, row.entrance.z + .12, .72);
   board(m, f, row, play);
+  if (play) shoeRack(m, f);
+  else reservationPanel(m, f);
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

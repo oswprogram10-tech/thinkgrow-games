@@ -36,7 +36,7 @@ export function bundleTextures() {
         <text x="193" y="181" font-size="20" fill="${C.cream}">VR 체험 안내</text>
         <text x="193" y="208" font-size="18" fill="${C.sky}">우주 · 바다</text>
         <text x="64" y="248" font-size="20" fill="${hex(P.teal, .46)}">분리수거</text>
-        <text x="192" y="248" font-size="20" fill="${hex(P.navy, .48)}">이용 안내</text>
+        <text x="192" y="248" font-size="20" fill="${hex(P.navy, .48)}">체험 예약</text>
       </g>
     </svg>`, 256, 256),
     woodTexture('oak', { size: 128, seed: 237, marks: false }),

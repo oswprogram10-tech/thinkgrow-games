@@ -3,10 +3,10 @@ import { drawing } from '../../style.mjs';
 const mainSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" viewBox="0 0 512 256">
 <rect width="512" height="256" fill="#f3ead2"/>
 <g font-family="WenQuanYi Zen Hei, sans-serif" text-anchor="middle">
- <g><rect x="4" y="4" width="248" height="120" rx="12" fill="#f6eed9" stroke="#bd8b36" stroke-width="7"/><text x="128" y="57" font-size="34" font-weight="bold" fill="#194f52">도시철도역</text><text x="128" y="94" font-size="19" letter-spacing="2" fill="#6c4930">CITY RAIL · 02</text></g>
- <g><rect x="260" y="4" width="248" height="120" rx="12" fill="#f7eee0" stroke="#963f31" stroke-width="7"/><text x="384" y="57" font-size="34" font-weight="bold" fill="#57352c">고속철도역</text><text x="384" y="94" font-size="19" letter-spacing="2" fill="#9c4b36">EXPRESS · KTX</text></g>
- <g><rect x="4" y="132" width="248" height="120" rx="12" fill="#f5edd8" stroke="#387361" stroke-width="7"/><text x="128" y="185" font-size="31" font-weight="bold" fill="#285546">광역철도 환승</text><text x="128" y="222" font-size="18" letter-spacing="2" fill="#6b5038">TRANSFER · G12</text></g>
- <g><rect x="260" y="132" width="248" height="120" rx="12" fill="#f1e8d7" stroke="#286378" stroke-width="7"/><text x="384" y="185" font-size="31" font-weight="bold" fill="#24556a">광역철도 환승역</text><text x="384" y="222" font-size="18" letter-spacing="2" fill="#69523b">REGIONAL LINE · 04</text></g>
+ <g><rect x="4" y="4" width="248" height="120" rx="12" fill="#285b55" stroke="#e0bd69" stroke-width="7"/><text x="128" y="57" font-size="36" font-weight="bold" fill="#fff3d3">도시철도역</text><text x="128" y="96" font-size="21" letter-spacing="2" fill="#f0d997">CITY RAIL · 02</text></g>
+ <g><rect x="260" y="4" width="248" height="120" rx="12" fill="#704238" stroke="#ddb66d" stroke-width="7"/><text x="384" y="57" font-size="36" font-weight="bold" fill="#fff0d9">고속철도역</text><text x="384" y="96" font-size="21" letter-spacing="2" fill="#f2d39a">EXPRESS · KTX</text></g>
+ <g><rect x="4" y="132" width="248" height="120" rx="12" fill="#356c53" stroke="#e1c579" stroke-width="7"/><text x="128" y="185" font-size="33" font-weight="bold" fill="#fff1d2">광역철도 환승</text><text x="128" y="224" font-size="20" letter-spacing="2" fill="#f3daa0">TRANSFER · G12</text></g>
+ <g><rect x="260" y="132" width="248" height="120" rx="12" fill="#285b67" stroke="#e1be77" stroke-width="7"/><text x="384" y="185" font-size="33" font-weight="bold" fill="#fff1d5">광역철도 환승역</text><text x="384" y="224" font-size="20" letter-spacing="2" fill="#f1d79e">REGIONAL LINE · 04</text></g>
 </g></svg>`;
 
 const smallSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="192" viewBox="0 0 512 192">
