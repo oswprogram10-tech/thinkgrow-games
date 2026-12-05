@@ -24,9 +24,9 @@ if (process.argv.includes('--render')) {
   // The supplied viewer puts front/back beside one another. Rearrange its cells
   // so each original/refined view is adjacent, with front then back per model.
   const png = readFileSync(output), { width } = await sharp(png).metadata();
-  // ev.html's cells are 360 px images + 16 px caption line boxes. Its viewport
+  // ev.html's cells are 360 px images + 18 px Korean caption line boxes. Its viewport
   // uses 380 px per row and consequently has spare pixels below the whole grid.
-  const cw = width / 2, ch = 376, height = ch * items.length, patches = [];
+  const cw = width / 2, ch = 378, height = ch * items.length, patches = [];
   for (let pair = 0; pair < rows.length; pair++) for (let view = 0; view < 2; view++) {
     for (let variant = 0; variant < 2; variant++) {
       patches.push({ input: await sharp(png).extract({ left: view * cw,
