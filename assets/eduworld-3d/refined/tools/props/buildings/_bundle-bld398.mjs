@@ -163,7 +163,7 @@ function rearDoor(M, x, wallBack) {
   box(M.door, x, 0.86, wallBack - 0.038, 0.68, 1.40, 0.025);
   for (const s of [-1, 1]) box(M.creamTrim, x + s * 0.38, 0.87, wallBack - 0.018, 0.06, 1.55, 0.045);
   box(M.creamTrim, x, 1.65, wallBack - 0.018, 0.82, 0.07, 0.045);
-  box(M.plinth, x, 0.08, wallBack - 0.075, 0.90, 0.16, 0.10);
+  box(M.plinth, x, 0.08, wallBack - 0.02, 0.90, 0.16, 0.04);
   box(M.brass, x + 0.23, 0.84, wallBack - 0.054, 0.03, 0.15, 0.018);
 }
 
@@ -218,7 +218,7 @@ function finishing(M, row, wallFront, wallBack, sideX, sideWindowZ, signX) {
   for (const z of sideWindowZ) {
     window(M, sideX, 1.23, z, 0.72, 0.82, sideX > 0 ? '+x' : '-x', Math.round(z * 10));
   }
-  window(M, 0, 1.20, wallBack + 0.005, 0.72, 0.78, '-z', 2);
+  window(M, 0, 1.20, wallBack + 0.04, 0.72, 0.78, '-z', 2);
   rearDoor(M, signX * 0.35, wallBack);
   downpipe(M, -row.w / 2 + 0.16, wallBack + 0.03, 2.20);
   downpipe(M, row.w / 2 - 0.16, wallBack + 0.03, 2.20);
@@ -403,7 +403,7 @@ export async function makeRural(row, kind) {
     hipRoof(M, roofCx, roofCz, roofW, roofD, eave, row.h, ridgeHalf);
     window(M, -1.86, 1.28, front + 0.01, 0.72, 0.84, '+z', 0);
     window(M, 0.22, 1.28, front + 0.01, 0.72, 0.84, '+z', 1);
-    for (const x of [-1.75, -0.45]) window(M, x, 1.22, back - 0.01, 0.70, 0.78, '-z', 2);
+    for (const x of [-1.75, -0.45]) window(M, x, 1.22, back + 0.04, 0.70, 0.78, '-z', 2);
     for (const z of [-1.15, 0.25]) window(M, cx - bw / 2 + 0.135, 1.23, z, 0.70, 0.78, '-x', 3);
     entry(M, row, front, -1.65);
     greenhouse(M, row);

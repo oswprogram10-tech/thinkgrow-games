@@ -150,8 +150,10 @@ function entrance(M,f) {
   box(M.brass,x+.235,f.floor+.68,z+.203,.025,.17,.035);
   for(const y of [.61,.75])box(M.brass,x+.235,f.floor+y,z+.178,.025,.025,.06);
   box(M.trim,x,f.floor+.018,z+.16,.74,.036,.2);
-  roundedBox(M.door,x,f.floor+1.575,z+.055,2.1,.185,.075,.012,soft);
-  atlas(M.sign,[2,f.kind*40+2,252,36],x,f.floor+1.575,z+.096,2.025,.163);
+  for(const s of [-1,1])box(M.dark,x+s*.72,f.floor+1.585,z+.033,.065,.08,.066);
+  roundedBox(M.door,x,f.floor+1.585,z+.095,2.1,.225,.065,.012,soft);
+  // Crop the label margins, keeping the Korean glyphs close to square.
+  atlas(M.sign,[4,f.kind*40+8,248,24],x,f.floor+1.585,z+.131,2.025,.2);
   // A little wall-supported weather hood sits below the standing wall sign.
   const hood=box(M.awning,x,f.floor+1.492,z+.225,1.02,.055,.36);
   transform(hood,{rotX:7,about:[x,f.floor+1.492,z+.225]});
@@ -168,7 +170,7 @@ function entrance(M,f) {
 function plant(M,x,y,z,scale=1) {
   cylinder(M.pot,x,y+.105*scale,z,.11*scale,.21*scale,{seg:8,res:8});
   cylinder(M.pot,x,y+.205*scale,z,.123*scale,.033*scale,{seg:8,res:8});
-  cylinder(M.soil,x,y+.225*scale,z,.098*scale,.009,{seg:8,res:8});
+  cylinder(M.soil,x,y+.212*scale,z,.098*scale,.009,{seg:8,res:8});
   for(const [dx,dy,dz] of [[-.055,.33,0],[.05,.38,.015],[0,.45,-.02]]) {
     box(M.leaf,x+dx*scale,y+(dy-.06)*scale,z+dz*scale,.018,.18*scale,.018);
     for(const s of [-1,1]) {
@@ -210,11 +212,11 @@ function services(M,f) {
   plant(M,f.left+.22,f.floor,f.front+.58,f.kind===2?1.03:.86);
   if(f.kind===2)plant(M,f.right-.21,f.floor,f.front+.59,.72);
   // Flood-depth marks on a pile make the climate adaptation legible.
-  const mx=f.cx-f.bw*.42,mz=f.cz+f.bd*.4+.103,hh=Math.min(1.1,f.floor-.15);
+  const mx=f.cx-f.bw*.42,mz=f.cz+f.bd*.4+.096,hh=Math.min(1.1,f.floor-.15);
   box(M.trim,mx,.12+hh/2,mz,.095,hh,.014);
   for(let i=0;i<6;i++)box(i%2?M.door:M.awning,mx+(i%2?.01:0),.17+i*(hh-.1)/5,mz+.009,i%2?.05:.075,.022,.008);
-  box(M.post,f.cx-f.bw*.42,.48,f.cz+f.bd*.4+.125,.34,.12,.035);
-  atlas(M.sign,[2,195,122,26],f.cx-f.bw*.42,.48,f.cz+f.bd*.4+.146,.32,.085);
+  box(M.post,f.cx-f.bw*.42,.48,f.cz+f.bd*.4+.1075,.34,.12,.035);
+  atlas(M.sign,[2,195,122,26],f.cx-f.bw*.42,.48,f.cz+f.bd*.4+.128,.32,.085);
 }
 
 function torus(mat,x,y,z,r,tube,rotX=0,rotY=0) {
@@ -281,7 +283,7 @@ export default async function make(row) {
     trim:add('Ivory painted frames',[.98,.925,.79,1]),
     roof:add('Original smooth slate gable',[.12214,.17789,.20156,1]),
     post:add('Warm structural timber',[.314,.1356,.063,1]),
-    wood:add('Oiled veranda and dock boards',[1,.96,.87,1],1),
+    wood:add('Oiled veranda and dock boards',[1,.88,.66,1],1),
     stone:add('Warm stone treads',[.66,.605,.49,1]),
     glass:add('Original clean jade glazing',[.3467,.62396,.55834,1]),
     door:add('Saturated front door',[[.095,.265,.215,1],[.075,.205,.265,1],[.13,.29,.21,1],[.08,.235,.29,1]][f.kind]),

@@ -104,6 +104,21 @@ function windowFront(M, x, y, z, w, h, scene = 0) {
   box(M.stone, x, y - h / 2 - .075, z + .03, w + .24, .12, .24);
 }
 
+function castleWindow(M, x, y, z, w, h) {
+  box(M.wood, x, y, z + .018, w + .14, h + .16, .12);
+  box(M.glass, x, y, z + .091, w, h, .022);
+  for (const side of [-1, 1]) box(M.ivory, x + side * (w / 2 - .025), y, z + .108, .045, h, .018);
+  box(M.wood, x, y, z + .11, .035, h - .04, .022);
+  box(M.gold, x, y, z + .11, w - .04, .035, .022);
+  box(M.stone, x, y - h / 2 - .075, z + .025, w + .22, .12, .22);
+}
+
+function castleWindowBack(M, x, y, z, w, h) {
+  const start = allParts().length;
+  castleWindow(M, x, y, z, w, h);
+  for (const part of allParts().slice(start)) transform(part, { rotY: 180, about: [x, y, z] });
+}
+
 function entrance(M, row, { floor = 0.08, width = 1.2, height = 2.0, door = M.door } = {}) {
   const { x, z } = row.entrance;
   const faceZ = z - .055, cy = floor + height / 2;
@@ -193,8 +208,8 @@ function cathedral(M, row) {
   box(M.stone, 0, .28, 0, row.w, .56, row.d);
   box(M.brick, 0, .91, 0, row.w - 1.7, .72, row.d - 1.7);
   box(M.gold, 0, 1.31, 0, row.w - 1.76, .11, row.d - 1.76);
-  box(M.brick, 0, 3.25, -.18, row.w - 3.4, 3.1, row.d - 3.4);
-  for (const y of [1.55, 4.78]) box(M.stone, 0, y, -.18, row.w - 3.28, .16, row.d - 3.28);
+  box(M.brick, 0, 2.22, -.18, row.w - 6.0, 1.9, row.d - 4.4);
+  for (const y of [1.55, 3.10]) box(M.stone, 0, y, -.18, row.w - 3.28, .16, row.d - 3.28);
   // Repeated blind arches and turquoise medallions enliven the broad masonry plinth.
   for (const side of [-1, 1]) for (let i = -3; i <= 3; i++) {
     const x = i * 1.32, z = side * (row.d / 2 - .89);
@@ -204,14 +219,14 @@ function cathedral(M, row) {
   }
   const towers = [
     [0, -.30, 1.28, 7.55, 3.50, 0],
-    [-3.42, -3.42, .78, 5.42, 2.15, 1], [0, -4.10, .76, 5.62, 2.0, 2], [3.42, -3.42, .78, 5.30, 2.18, 3],
-    [-4.10, 0, .74, 5.28, 2.08, 4], [4.10, 0, .74, 5.32, 2.03, 5],
-    [-3.42, 3.42, .79, 5.65, 2.10, 6], [0, 4.10, .78, 5.44, 2.12, 7], [3.42, 3.42, .79, 5.55, 2.02, 8],
+    [-3.78, -3.78, .78, 6.02, 1.92, 1], [0, -4.10, .76, 5.85, 2.0, 2], [3.78, -3.78, .78, 5.96, 1.94, 3],
+    [-4.10, 0, .74, 5.82, 2.0, 4], [4.10, 0, .74, 5.90, 2.03, 5],
+    [-3.78, 3.30, .79, 6.05, 1.96, 6], [0, 3.90, .78, 5.94, 1.98, 7], [3.78, 3.30, .79, 5.86, 1.96, 8],
   ];
   const colors = [M.rose, M.gold, M.teal, M.red, M.mint, M.blue, M.gold, M.teal, M.rose];
   towers.forEach(([x, z, r, bodyTop, requestedDomeH, i]) => {
     const domeH = Math.min(requestedDomeH, row.h - bodyTop - .73);
-    const bottom = 4.68;
+    const bottom = 3.10;
     cylinder(M.brick, x, (bottom + bodyTop) / 2, z, r, bodyTop - bottom, { seg: 12, res: .55 });
     cylinder(M.ivory, x, bodyTop - .05, z, r + .09, .20, { seg: 12, res: 20 });
     cylinder(M.gold, x, bodyTop + .10, z, r * .79, .11, { seg: 12, res: 20 });
