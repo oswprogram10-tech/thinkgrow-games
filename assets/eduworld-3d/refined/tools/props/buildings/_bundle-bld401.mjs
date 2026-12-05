@@ -25,7 +25,7 @@ function polygonDeck(M, f) {
   face(M.deck, outline, .8);
   for (let i = 0; i < outline.length; i++) {
     const a = outline[i], b = outline[(i + 1) % outline.length];
-    face(M.deck, [a, b, [b[0], yBottom, b[2]], [a[0], yBottom, a[2]]], .8);
+    face(M.deck, [a, [a[0], yBottom, a[2]], [b[0], yBottom, b[2]], b], .8);
   }
   // A faceted, clipped bow and tapering lower hull remain visible below the timber deck.
   const top = [
