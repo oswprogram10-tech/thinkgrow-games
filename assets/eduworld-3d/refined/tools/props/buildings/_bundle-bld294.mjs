@@ -114,14 +114,14 @@ function barrelRoof(M, f, row) {
     face(M.roof, [[x0, y0, -row.d / 2], [x0, y0, row.d / 2], [x1, y1, row.d / 2], [x1, y1, -row.d / 2]], 1, 1);
   }
   // Curved cream end walls preserve B's distinctive round-ended roof profile at both ends.
-  for (const [endZ, direction] of [[f.front + .012, 1], [f.back - .012, -1]]) {
+  for (const [endZ, direction] of [[f.front + .083, 1], [f.back - .083, -1]]) {
     const arch = [[-f.bw / 2, eave, endZ]];
     for (let i = 1; i <= 18; i++) {
       const x = -f.bw / 2 + f.bw * i / 18;
       const rel = x / (f.bw / 2);
       arch.push([x, eave + rise * Math.sqrt(Math.max(0, 1 - rel * rel)), endZ]);
     }
-    const center = [0, eave + .36, endZ];
+    const center = [0, eave, endZ];
     for (let i = 0; i < arch.length - 1; i++) face(M.wall, [center, arch[i], arch[i + 1]], 2, direction);
   }
 }
@@ -321,5 +321,5 @@ export async function makeStudio(row, B = false) {
     for (let i = 0; i < 4; i++) box(M.dark, x - .21 + i * .14, y + .145, zz, .035, .02, .59);
   }
 
-  return { materials, textures: [signTexture, numberTexture] };
+  return { materials, textures: [signTexture, numberTexture], bake: { strength: .15 } };
 }

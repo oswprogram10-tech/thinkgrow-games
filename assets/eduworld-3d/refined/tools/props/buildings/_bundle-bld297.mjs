@@ -113,14 +113,15 @@ function entry(M, row, front, { width = .72, height = 1.4, number = 0, lightSide
   atlas(M.labels, lx, ly - .29, front + .048, .25, .115, '+z', [number % 2 * 128, Math.floor(number / 2) * 36, 128, 36]);
 }
 
-function rearDoor(M, x, z, width = .62) {
+function rearDoor(M, x, z, width = .62, projection = .18) {
   local(x, 0, z, 180, () => {
     box(M.door, 0, .89, .035, width, 1.42, .07);
     for (const s of [-1, 1]) box(M.trim, s * (width / 2 + .03), .92, .03, .06, 1.48, .06);
     box(M.trim, 0, 1.69, .03, width + .12, .06, .06);
     box(M.gold, width * .3, .9, .087, .025, .16, .035);
-    box(M.stone, 0, .04, .09, width + .18, .08, .18);
-    box(M.trim, 0, .12, .075, width + .1, .08, .15);
+    box(M.stone, 0, .04, projection / 2, width + .18, .08, projection);
+    const upper = Math.min(.15, projection);
+    box(M.trim, 0, .12, upper / 2, width + .1, .08, upper);
     atlas(M.labels, 0, 1.82, .007, .55, .115, '+z', [0, 106, 256, 32]);
   });
 }
@@ -177,7 +178,7 @@ function drain(M, x, back, top) {
   const z = back - .07;
   cylinder(M.pipe, x, (top + .12) / 2, z, .031, top - .12, { seg: 8, res: 8 });
   for (const yy of [.36, 1.5, top - .18]) box(M.metal, x, yy, back - .035, .08, .035, .07);
-  box(M.pipe, x, .12, back - .095, .062, .065, .11);
+  box(M.pipe, x, .12, back - .085, .062, .065, .09);
 }
 
 // The reviewed bld202 form(row, B) method, with the actual T06 office offsets measured from both originals.
@@ -406,9 +407,9 @@ export async function makeStorage(row) {
     box(M.trim, x + .13, sy + .068, z, .04, .17, .015);
   }
   storageEquipment(M, f, B);
-  rearDoor(M, f.cx + .3, f.back, .67);
+  rearDoor(M, f.cx + .3, f.back, .67, B ? .13 : .18);
   for (const x of [f.left + .17, f.right - .17]) drain(M, x, f.back, f.top - .06);
-  box(M.slate, f.cx, f.top - .04, f.back - .12, f.bw + .15, .07, .075);
+  box(M.slate, f.cx, f.top - .04, f.back - .095, f.bw + .15, .07, .075);
   exactBounds(row);
   return { materials, textures: await bundleTextures() };
 }
