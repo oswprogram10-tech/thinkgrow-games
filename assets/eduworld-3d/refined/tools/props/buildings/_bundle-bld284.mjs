@@ -7,15 +7,15 @@ let sharedTextures;
 
 async function textures() {
   sharedTextures ??= Promise.all([
-    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
-      <rect width="512" height="256" fill="#f1e6c9"/>
-      <rect x="5" y="5" width="502" height="118" rx="8" fill="#315849"/>
-      <rect x="13" y="13" width="486" height="102" rx="5" fill="none" stroke="#e6cf91" stroke-width="5"/>
-      <text x="256" y="83" text-anchor="middle" font-family="WenQuanYi Zen Hei,Noto Sans CJK KR,sans-serif" font-size="43" font-weight="bold" fill="#fff5dc">항만 여객출입국동</text>
-      <rect x="5" y="133" width="502" height="118" rx="8" fill="#24546a"/>
-      <rect x="13" y="141" width="486" height="102" rx="5" fill="none" stroke="#efd39b" stroke-width="5"/>
-      <text x="256" y="211" text-anchor="middle" font-family="WenQuanYi Zen Hei,Noto Sans CJK KR,sans-serif" font-size="40" font-weight="bold" fill="#fff4d9">항만 국제여객터미널</text>
-    </svg>`, 512, 256),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="128">
+      <rect width="512" height="128" fill="#f1e6c9"/>
+      <rect x="4" y="3" width="504" height="58" rx="5" fill="#315849"/>
+      <rect x="9" y="7" width="494" height="50" rx="3" fill="none" stroke="#e6cf91" stroke-width="3"/>
+      <text x="256" y="42" text-anchor="middle" font-family="WenQuanYi Zen Hei,Noto Sans CJK KR,sans-serif" font-size="31" font-weight="bold" fill="#fff5dc">항만 여객출입국동</text>
+      <rect x="4" y="67" width="504" height="58" rx="5" fill="#24546a"/>
+      <rect x="9" y="71" width="494" height="50" rx="3" fill="none" stroke="#efd39b" stroke-width="3"/>
+      <text x="256" y="106" text-anchor="middle" font-family="WenQuanYi Zen Hei,Noto Sans CJK KR,sans-serif" font-size="29" font-weight="bold" fill="#fff4d9">항만 국제여객터미널</text>
+    </svg>`, 512, 128),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="192">
       <rect width="256" height="192" fill="#f1e7cf"/>
       <g font-family="WenQuanYi Zen Hei,Noto Sans CJK KR,sans-serif" text-anchor="middle" font-weight="bold">
@@ -100,8 +100,8 @@ function mainRoof(M, f, row, B, eave) {
     // B's altered roof is a full-width low gable, with intact triangular end walls.
     polygon(M.roof, [[cx - x, eave, front], [cx + x, eave, front], [cx + x, y, cz], [cx - x, y, cz]]);
     polygon(M.roof, [[cx + x, eave, back], [cx - x, eave, back], [cx - x, y, cz], [cx + x, y, cz]]);
-    polygon(M.wall, [[cx - x, eave, back], [cx - x, eave, front], [cx - x, y, cz]]);
-    polygon(M.wall, [[cx + x, eave, front], [cx + x, eave, back], [cx + x, y, cz]]);
+    polygon(M.roof, [[cx - x, eave, back], [cx - x, eave, front], [cx - x, y, cz]]);
+    polygon(M.roof, [[cx + x, eave, front], [cx + x, eave, back], [cx + x, y, cz]]);
     for (const side of [-1, 1]) box(M.roofEdge, cx, eave - 0.025, cz + side * z, roofW, 0.085, 0.10);
     for (const side of [-1, 1]) box(M.roofEdge, cx + side * (x - 0.035), eave - 0.025, cz, 0.07, 0.085, roofD);
     box(M.roofEdge, cx, y - 0.025, cz, roofW, 0.05, 0.075);
@@ -124,16 +124,13 @@ function mainRoof(M, f, row, B, eave) {
 }
 
 function mainSign(M, f, row, B, canopyY, edge) {
-  const y = B ? canopyY + 0.40 : canopyY + 0.37, z = edge - 0.08;
-  const w = B ? 2.68 : 2.48, h = B ? 0.40 : 0.36;
-  box(M.signBack, row.entrance.x, y, z, w, h, 0.105);
-  for (const s of [-1, 1]) box(M.signFrame, row.entrance.x + s * (w / 2 - 0.035), y, z + 0.061, 0.07, h, 0.025);
-  for (const s of [-1, 1]) box(M.signFrame, row.entrance.x, y + s * (h / 2 - 0.035), z + 0.061, w, 0.07, 0.025);
-  atlasLabel(M.sign, row.entrance.x, y, z + 0.064, w - 0.13, h - 0.12,
-    B ? [0, 128, 512, 128] : [0, 0, 512, 128], 512, 256);
-  // Two short brackets rise from the canopy edge and meet the standing name panel.
-  for (const s of [-1, 1]) box(M.metal, row.entrance.x + s * 0.84, canopyY + 0.18, z - 0.025, 0.055, 0.22, 0.07);
-  void f;
+  const y = B ? canopyY + 0.25 : canopyY + 0.23, z = f.front + 0.045;
+  const w = B ? 2.15 : 1.98, h = B ? 0.30 : 0.25;
+  box(M.signBack, row.entrance.x, y, z, w, h, 0.09);
+  // A small front-wall board sits in the original fascia position, 6 mm proud of its casing.
+  atlasLabel(M.sign, row.entrance.x, y, z + 0.051, w - 0.10, h - 0.055,
+    B ? [0, 64, 512, 64] : [0, 0, 512, 64], 512, 128);
+  void edge;
 }
 
 function entrance(M, row, f, B, edge, wallTop) {

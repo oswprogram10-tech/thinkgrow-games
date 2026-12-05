@@ -184,11 +184,11 @@ function innerDoor(M, p, f) {
 
 function mainSign(M, f) {
   const r = f.kind === 'dock' ? (f.B ? MAIN_LABELS.dockB : MAIN_LABELS.dockA) : (f.B ? MAIN_LABELS.islandB : MAIN_LABELS.islandA);
-  // The raised canopy fascia marks the same central sign position as the source.
-  const z = f.row.d / 2 - .035, y = 2.43;
-  box(M.canopyEdge, 0, y, z - .018, 2.72, .45, .08);
-  for (const sx of [-1, 1]) box(M.post, sx * 1.34, 2.66, z - .02, .07, .48, .11);
-  atlas(M.sign, r, 0, y, z + .029, 2.58, .37);
+  // A standing panel sits on the original central fascia position and clears the solid slab.
+  const z = f.row.d / 2 - .18, y = 2.76;
+  box(M.canopyEdge, 0, y, z, 3.08, .50, .12);
+  for (const sx of [-1, 1]) box(M.post, sx * 1.52, 2.59, z - .012, .07, .16, .10);
+  atlas(M.sign, r, 0, y, z + .061, 2.94, .45);
   atlas(M.labels, SMALL_LABELS.number, f.x + 1.12, 1.79, f.bodyFront + .18, .45, .22);
   atlas(M.labels, SMALL_LABELS.open, f.x - 1.1, 1.76, f.bodyFront + .18, .43, .20);
   atlas(M.labels, f.kind === 'dock' ? SMALL_LABELS.sailing : SMALL_LABELS.island,

@@ -35,7 +35,7 @@ export function bundleTextures() {
         <g><rect x="4" y="176" width="244" height="76" rx="7" fill="#e7ddd0" stroke="#6a5e55" stroke-width="4"/><text x="126" y="208" font-size="20" font-weight="bold" fill="#4f4944">직원 출입구 · SERVICE</text><text x="126" y="235" font-size="15" fill="#4f4944">승객은 정문을 이용하세요</text></g>
         <g><rect x="256" y="176" width="252" height="76" rx="7" fill="#dcebe8" stroke="#36736d" stroke-width="4"/><text x="382" y="208" font-size="20" font-weight="bold" fill="#28605b">섬마을 선착장</text><text x="382" y="235" font-size="15" fill="#28605b">안전하고 즐거운 여행</text></g>
       </g></svg>`, 512, 256),
-    roofTexture([57, 75, 82], { size: 256, rows: 5, seed: 281 }),
+    roofTexture([95, 118, 127], { size: 256, rows: 8, seed: 281 }),
   ]);
 }
 
