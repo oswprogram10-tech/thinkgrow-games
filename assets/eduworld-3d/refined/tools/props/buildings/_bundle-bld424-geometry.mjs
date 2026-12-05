@@ -76,12 +76,16 @@ export function windowFrame(material, w, h) {
   const indices = [];
   for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; indices.push(i, j, j + 4, i, j + 4, i + 4); }
   mesh(material, vertices.flat(), vertices.flatMap(() => [0, 0, 1]), vertices.flatMap(p => [p[0], p[1]]), indices);
-  for (let i = 0; i < 4; i++) {
-    const j = (i + 1) % 4;
-    for (const [points, sign] of [[outer, 1], [inner, -1]]) {
-      const a = points[i], b = points[j], n = unit([sign * (b[1] - a[1]), sign * (a[0] - b[0]), 0]);
-      face(material, [[...a, -.0075], [...b, -.0075], [...b, .0675], [...a, .0675]], n);
+  for (const [points, sign] of [[outer, 1], [inner, -1]]) {
+    const positions = [], normals = [], uvs = [], indices = [];
+    for (const z of [-.0075, .0675]) for (const p of points) {
+      positions.push(...p, z); normals.push(...unit([Math.sign(p[0]) * sign, Math.sign(p[1]) * sign, 0])); uvs.push(p[0], p[1]);
     }
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      indices.push(...(sign > 0 ? [i, j, j + 4, i, j + 4, i + 4] : [i, j + 4, j, i, i + 4, j + 4]));
+    }
+    mesh(material, positions, normals, uvs, indices);
   }
 }
 
@@ -89,9 +93,11 @@ export function windowFrame(material, w, h) {
 // terminate in the foundation/eaves. The 2.5 x 3 cm original section is retained.
 export function batten(material, x, z) {
   const a = x - .0125, b = x + .0125, back = z + .015, front = z - .015;
-  face(material, [[a, .15, front], [b, .15, front], [b, 2.25, front], [a, 2.25, front]], [0, 0, -1]);
-  for (const [xx, n] of [[a, -1], [b, 1]]) face(material,
-    [[xx, .15, back], [xx, .15, front], [xx, 2.25, front], [xx, 2.25, back]], [n, 0, 0]);
+  const positions = [], normals = [], uvs = [];
+  for (const y of [.15, 2.25]) for (const [xx, zz, n] of [[a, back, [-1, 0, 0]], [a, front, [-1, 0, -1]], [b, front, [1, 0, -1]], [b, back, [1, 0, 0]]]) {
+    positions.push(xx, y, zz); normals.push(...unit(n)); uvs.push(xx, y);
+  }
+  mesh(material, positions, normals, uvs, [1, 6, 2, 1, 5, 6, 0, 5, 1, 0, 4, 5, 2, 7, 3, 2, 6, 7]);
 }
 
 // These cross-sections are sampled directly from the original, including the
@@ -113,51 +119,81 @@ export function roofY(f, x, z) {
   return f.e + f.profile[i] + (f.profile[i + 1] - f.profile[i]) * (t - i) + .12 * Math.abs(along) ** 7;
 }
 
-function ridge(material, f, height) {
+function ridge(material, crestMaterial, f, height) {
   const positions = [], normals = [], uvs = [], indices = [], radius = (height - 3.565) / Math.sin(Math.PI / 3);
-  for (let i = 0; i <= 8; i++) for (let s = 0; s <= 6; s++) {
-    const x = f.x + (i / 8 - .5) * f.w, a = s / 6 * 2 * Math.PI, y = roofY(f, x, f.z) + .025;
+  const y = f.e + f.profile[4] + .145;
+  for (let i = 0; i <= 1; i++) for (let s = 0; s <= 6; s++) {
+    const x = f.x + (i - .5) * f.w, a = s / 6 * 2 * Math.PI;
     positions.push(x, y + Math.sin(a) * radius, f.z + Math.cos(a) * radius);
-    normals.push(0, Math.sin(a), Math.cos(a)); uvs.push(i / 8, s / 6);
+    normals.push(0, Math.sin(a), Math.cos(a)); uvs.push(i, s / 6);
   }
-  for (let i = 0; i < 8; i++) for (let s = 0; s < 6; s++) {
-    const a = i * 7 + s, b = a + 7, c = b + 1, d = a + 1;
+  for (let s = 0; s < 6; s++) {
+    if (s === 1) continue; // This face is the pale mortar crest below, not two coplanar surfaces.
+    const a = s, b = a + 7, c = b + 1, d = a + 1;
     indices.push(a, b, c, a, c, d);
   }
   mesh(material, positions, normals, uvs, indices);
+  face(crestMaterial, [[f.x - f.w / 2, y + Math.sin(Math.PI / 3) * radius, f.z - radius / 2],
+    [f.x + f.w / 2, y + Math.sin(Math.PI / 3) * radius, f.z - radius / 2],
+    [f.x + f.w / 2, y + Math.sin(Math.PI / 3) * radius, f.z + radius / 2],
+    [f.x - f.w / 2, y + Math.sin(Math.PI / 3) * radius, f.z + radius / 2]], [0, 1, 0]);
   for (const end of [-1, 1]) {
-    const x = f.x + end * f.w / 2, y = roofY(f, x, f.z) + .025;
+    const x = f.x + end * f.w / 2;
     face(material, Array.from({ length: 6 }, (_, s) => [x, y + Math.sin(s / 6 * 2 * Math.PI) * radius, f.z + Math.cos(s / 6 * 2 * Math.PI) * radius]), [end, 0, 0]);
+  }
+  // The straight original crest has solid ceramic bedding beneath it. This
+  // closes the original's small centre gap without altering the roof silhouette.
+  for (const side of [-1, 1]) {
+    const positions = [], normals = [], uvs = [], indices = [], z = f.z + side * .033;
+    for (let i = 0; i <= 8; i++) {
+      const x = f.x + (i / 8 - .5) * f.w;
+      positions.push(x, roofY(f, x, z) - .003, z, x, y - .01, z);
+      normals.push(0, 0, side, 0, 0, side); uvs.push(i / 8, 0, i / 8, 1);
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = i * 2, b = a + 2, c = b + 1, d = a + 1;
+      indices.push(...(side > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]));
+    }
+    mesh(material, positions, normals, uvs, indices);
   }
 }
 
-export function roof(material, ribMaterial, f) {
+export function roof(material, ribMaterial, crestMaterial, f) {
   patch(material, 8, 8, (u, v) => { const x = f.x + (u - .5) * f.w, z = f.z + (v - .5) * f.d; return [x, roofY(f, x, z), z]; });
+  const skirt = (at, normal) => {
+    const positions = [], normals = [], uvs = [], indices = [];
+    for (let i = 0; i <= 8; i++) {
+      const p = at(i / 8);
+      positions.push(p[0], f.base, p[2], ...p); normals.push(...normal, ...normal); uvs.push(i / 8, 0, i / 8, 1);
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = 2 * i, b = a + 2, c = b + 1, d = a + 1;
+      const p = positions.slice(a * 3, a * 3 + 3), q = positions.slice(b * 3, b * 3 + 3), r = positions.slice(c * 3, c * 3 + 3);
+      const n = cross(q.map((v, k) => v - p[k]), r.map((v, k) => v - p[k]));
+      indices.push(...(n.reduce((s, v, k) => s + v * normal[k], 0) > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]));
+    }
+    mesh(material, positions, normals, uvs, indices);
+  };
   for (const end of [-1, 1]) {
     const x = f.x + end * f.w / 2;
-    for (let j = 0; j < 8; j++) {
-      const a = f.z + (j / 8 - .5) * f.d, b = a + f.d / 8;
-      face(material, [[x, f.base, a], [x, f.base, b], [x, roofY(f, x, b), b], [x, roofY(f, x, a), a]], [end, 0, 0]);
-    }
+    skirt(t => { const z = f.z + (t - .5) * f.d; return [x, roofY(f, x, z), z]; }, [end, 0, 0]);
   }
   for (const end of [-1, 1]) {
     const z = f.z + end * f.d / 2;
     // The full-depth eave fascias retain the source's 12 x 9 cm section.
     box(material, f.x, f.e - .05, z, f.w, .12, .09);
-    for (let i = 0; i < 8; i++) {
-      const a = f.x + (i / 8 - .5) * f.w, b = a + f.w / 8;
-      face(material, [[a, f.base, z], [b, f.base, z], [b, roofY(f, b, z), z], [a, roofY(f, a, z), z]], [0, 0, end]);
-    }
+    skirt(t => { const x = f.x + (t - .5) * f.w; return [x, roofY(f, x, z), z]; }, [0, 0, end]);
   }
   // Narrow, geometrically raised tile rolls, as on the source. The large roof
   // faces themselves remain an uninterrupted slate colour, without tile noise.
   for (let x = f.x - f.w / 2 + .10; x < f.x + f.w / 2 - .025; x += .22) {
-    patch(ribMaterial, 2, 8, (u, v) => {
+    patch(ribMaterial, 1, 8, (u, v) => {
       const xx = x + (u - .5) * .036, z = f.z + (v - .5) * f.d;
-      return [xx, roofY(f, xx, z) + .001 + .016 * Math.sin(Math.PI * u), z];
+      // A lapped ceramic edge touches the slope on one side and rises 1.6 cm.
+      return [xx, roofY(f, xx, z) + .001 + .015 * u, z];
     });
   }
-  ridge(material, f, 3.6083);
+  ridge(material, crestMaterial, f, 3.6083);
 }
 
 export function ellipsoid(material, x, y, z, rx, ry, rz) {
@@ -204,5 +240,21 @@ export function omitBuriedFaces() {
       indices.push(...p.indices.slice(f * 6, f * 6 + 6).map(i => i - start + base));
     }
     p.positions = positions; p.normals = normals; p.uvs = uvs; p.indices = indices;
+  }
+}
+
+export function weldSolidColors(materials) {
+  for (const p of allParts()) {
+    if (materials[p.material].texture !== undefined) continue;
+    const positions = [], normals = [], uvs = [], remap = [], seen = new Map();
+    for (let i = 0; i < p.positions.length / 3; i++) {
+      const v = p.positions.slice(i * 3, i * 3 + 3), n = p.normals.slice(i * 3, i * 3 + 3);
+      const key = [...v, ...n].map(x => Math.round(x * 1e6)).join(',');
+      if (!seen.has(key)) {
+        seen.set(key, positions.length / 3); positions.push(...v); normals.push(...n); uvs.push(0, 0);
+      }
+      remap.push(seen.get(key));
+    }
+    p.positions = positions; p.normals = normals; p.uvs = uvs; p.indices = p.indices.map(i => remap[i]);
   }
 }

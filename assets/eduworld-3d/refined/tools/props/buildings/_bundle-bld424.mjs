@@ -1,9 +1,9 @@
 // 여러 채가 연결된 고택: the original closed courtyard plan and seven swept
 // giwa roof sections, including the high, separate front gateway roof.
 import { allParts, cylinder, roundedBox, decal, transform } from '../../kit.mjs';
-import { PALETTE as P, WOODS } from '../../style.mjs';
+import { PALETTE as P } from '../../style.mjs';
 import { textures as makeTextures } from './_bundle-bld424-art.mjs';
-import { box, local, atlas, windowFrame, batten, ROOFS, roof, roofY, ellipsoid, omitBuriedFaces } from './_bundle-bld424-geometry.mjs';
+import { box, local, atlas, windowFrame, batten, ROOFS, roof, roofY, ellipsoid, omitBuriedFaces, weldSolidColors } from './_bundle-bld424-geometry.mjs';
 
 const rgb = c => [...c.map(v => v / 255), 1];
 const M = { plaster: 0, timber: 1, oak: 2, roof: 3, rib: 4, stone: 5, floor: 6, trim: 7,
@@ -82,13 +82,14 @@ export default async function make(row) {
       box(M.trim, 0, -h / 2 - .07, .09, w + .22, .07, .19);
       if (life) {
         // Small curtains and ceramics are recessed behind the outer wood lattice.
-        for (const sx of [-1, 1]) box(M.paper, sx * (w / 2 - .043), .02, .052, .055, h - .05, .014);
-        box(M.clay, w * .23, -h / 2 + .07, .057, .10, .13, .016);
+        for (const sx of [-1, 1]) decal(M.paper, sx * (w / 2 - .043), .02, .054, .055, h - .05, '+z');
+        decal(M.clay, w * .23, -h / 2 + .07, .057, .10, .13, '+z');
         ellipsoid(M.leaf, w * .23, -h / 2 + .18, .058, .085, .075, .009);
       }
     });
   }
-  // All thirty-six original openings and their original clear widths/heights.
+  // Original clear widths/heights. Two coplanar duplicate panes where the side
+  // and front rooms overlap are represented by the wider visible source window.
   for (const x of [-1.96, 1.96]) window(x, 1.155, -1.7125, .64, .78, '+z', true);
   for (const side of [-1, 1]) {
     for (const z of [-2.7905, -2.0345]) window(side * 3.5, 1.115, z, .28, .70, side > 0 ? '+x' : '-x');
@@ -103,14 +104,13 @@ export default async function make(row) {
     for (const dx of [-.8288, .8288]) window(side * 2.02 + dx, 1.155, 2.8875, .5624, .78, '+z', dx > 0);
     for (const z of [1.8095, 2.5655]) {
       window(side * .54, 1.115, z, .28, .70, side > 0 ? '-x' : '+x');
-      // Separate source windows on the overlapping outer rooms remain separate.
-      window(side * 3.5, 1.115, z, .28, .70, side > 0 ? '+x' : '-x');
+      if (z > 2) window(side * 3.5, 1.115, z, .28, .70, side > 0 ? '+x' : '-x');
     }
     for (const dx of [-.74, .74]) window(side * 2.02 + dx, 1.19, 1.4875, .5624, .65, '-z');
   }
 
   // Retain every original roof section, its gable ends and 22 cm tile-roll rhythm.
-  for (const f of ROOFS) roof(M.roof, M.rib, f);
+  for (const f of ROOFS) roof(M.roof, M.rib, M.trim, f);
 
   function roomDoor() {
     local(0, .91, -1.7125, '+z', () => {
@@ -216,6 +216,7 @@ export default async function make(row) {
   atlas(M.art, 2.15, .27, 3.259, .15, .12, '+z', [160, 190, 96, 66]);
 
   omitBuriedFaces();
+  weldSolidColors(materials);
   // Measurements above are in original metres. Preserve the same centred
   // footprint for any catalog remeasurement without changing its proportions.
   const scale = [row.w / 7.4, row.h / 3.6083, row.d / 6.715];
@@ -227,5 +228,5 @@ export default async function make(row) {
       for (let k = 0; k < 3; k++) part.normals[i + k] = n[k] / length;
     }
   }
-  return { materials, textures };
+  return { materials, textures, bake: { strength: .15 } };
 }

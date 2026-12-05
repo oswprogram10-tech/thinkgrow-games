@@ -41,10 +41,11 @@ console.log(JSON.stringify({ file, KB: +(bytes.length / 1024).toFixed(2), points
   ...(process.argv.includes('--source') ? { records } : {}),
   ...(process.argv.includes('--boxes') ? { parts: gltf.meshes.flatMap(mesh => mesh.primitives.flatMap(p => {
     const positions = values(p.attributes.POSITION), colors = p.attributes.COLOR_0 === undefined ? [] : values(p.attributes.COLOR_0);
-    return Array.from({ length: Math.ceil(positions.length / 24) }, (_, i) => {
-      const points = positions.slice(i * 24, i * 24 + 24);
-      return { material: p.material, index: i, min: [0, 1, 2].map(k => +Math.min(...points.map(p => p[k])).toFixed(4)),
-        max: [0, 1, 2].map(k => +Math.max(...points.map(p => p[k])).toFixed(4)), color: colors[i * 24]?.map(c => +c.toFixed(4)) };
+    return Array.from({ length: Math.ceil(positions.length / 36) }, (_, i) => {
+      const points = positions.slice(i * 36, i * 36 + 36);
+      const lo = [0, 1, 2].map(k => +Math.min(...points.map(p => p[k])).toFixed(4));
+      const hi = [0, 1, 2].map(k => +Math.max(...points.map(p => p[k])).toFixed(4));
+      return `material ${p.material} part ${i}: ${lo.join(', ')} -> ${hi.join(', ')}; color ${colors[i * 36]?.map(c => +c.toFixed(4)).join(', ')}`;
     });
   })) } : {}),
   budget: { points: points <= 10000, bytes: bytes.length <= 450 * 1024, textures: (gltf.textures?.length || 0) <= 6 },
