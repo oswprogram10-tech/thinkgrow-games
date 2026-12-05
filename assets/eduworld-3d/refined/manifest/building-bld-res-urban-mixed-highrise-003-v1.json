@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-mixed-highrise-003-v1": {
+  "file": "ew3d-bld-res-urban-mixed-highrise-003-v1.glb",
+  "refines": "b0e366f6d243d4bf30e71f906f57e073551dc0f9af9e00cd63422ddbbb28e8d9",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/25-mixed-highrise/ew3d-bld-res-urban-mixed-highrise-003-v1.glb"
+ }
+}

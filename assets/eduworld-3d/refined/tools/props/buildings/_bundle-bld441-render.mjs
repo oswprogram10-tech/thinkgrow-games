@@ -18,7 +18,9 @@ chromium.launch = async options => {
     const page = await newPage(options);
     await page.route('**/ev.html', route => route.fulfill({
       contentType: 'text/html',
-      body: readFileSync(`${refine}/ev.html`, 'utf8').replace('4/3,.05,50', '4/3,.05,160'),
+      body: readFileSync(`${refine}/ev.html`, 'utf8')
+        .replace('4/3,.05,50', '4/3,.05,160')
+        .replace('PerspectiveCamera(32', `PerspectiveCamera(${street ? 32 : 40}`),
     }));
     const screenshot = page.screenshot.bind(page);
     page.screenshot = async options => {
