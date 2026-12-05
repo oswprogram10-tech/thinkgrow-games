@@ -41,7 +41,7 @@ function form(row) {
   const roofBack = B ? -edge + 0.25 : -edge;
   const roofFront = edge - 2.0;
   return { B, edge, cx, bodyW, bodyBack, bodyFront, bodyTop, bodyD, roofW: row.w, roofBack, roofFront,
-    roofCenterZ: B ? -0.775 : -0.875, roofEave: B ? 3.02 : 2.72, roofPeak: B ? row.h : 3.23,
+    roofCenterZ: B ? -0.775 : -0.875, roofEave: B ? 3.14 : 2.84, roofPeak: B ? row.h : 3.23,
     left: cx - bodyW / 2, right: cx + bodyW / 2,
     wx: [-0.38, -0.21, 0.21, 0.38].map((t) => cx + t * bodyW),
     ww: Math.min(1.42, bodyW * 0.125),
@@ -50,10 +50,10 @@ function form(row) {
 }
 
 function hipRoof(M, f, row) {
-  const x = 0, back = f.roofBack, front = f.roofFront, hx = f.roofW / 2, ridge = f.B ? (f.roofW - 0.65) / 2 : f.roofW * 0.25;
+  const x = 0, ridgeX = f.B ? 0.075 : 0, back = f.roofBack, front = f.roofFront, hx = f.roofW / 2, ridge = f.B ? (f.roofW - 0.65) / 2 : f.roofW * 0.24;
   const fl = [x - hx, f.roofEave, front], fr = [x + hx, f.roofEave, front];
   const bl = [x - hx, f.roofEave, back], br = [x + hx, f.roofEave, back];
-  const rl = [x - ridge, f.roofPeak, f.roofCenterZ], rr = [x + ridge, f.roofPeak, f.roofCenterZ];
+  const rl = [ridgeX - ridge, f.roofPeak, f.roofCenterZ], rr = [ridgeX + ridge, f.roofPeak, f.roofCenterZ];
   face(M.roof, [fl, fr, rr, rl], 1.5);
   face(M.roof, [br, bl, rl, rr], 1.5);
   face(M.roof, [bl, fl, rl], 1.5);
@@ -61,7 +61,7 @@ function hipRoof(M, f, row) {
   // Slim slate edge boards sit just inside the measured eaves.
   for (const z of [back + 0.045, front - 0.045]) box(M.roofEdge, x, f.roofEave - 0.045, z, f.roofW - 0.08, 0.09, 0.09);
   for (const side of [-1, 1]) box(M.roofEdge, x + side * (hx - 0.045), f.roofEave - 0.045, f.roofCenterZ, 0.09, 0.09, front - back - 0.08);
-  box(M.roofEdge, x, f.roofPeak - 0.035, f.roofCenterZ, ridge * 2, 0.07, 0.08);
+  box(M.roofEdge, ridgeX, f.roofPeak - 0.035, f.roofCenterZ, ridge * 2, 0.07, 0.08);
 }
 
 function gableRoof(M, f, row) {

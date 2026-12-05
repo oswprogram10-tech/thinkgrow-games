@@ -130,6 +130,8 @@ function canopy(M, f, kind) {
     const brace = box(M.metal, s * f.bw * .24, 2.035, f.front + .29, .035, .035, .43);
     transform(brace, { rotX: -22, about: [s * f.bw * .24, 2.035, f.front + .29] });
     box(M.metal, s * .62, 2.43, f.front + .04, .07, .2, .11);
+    box(M.metal, s * .65, 2.0875, f.front + .41, .26, .025, .15);
+    box(M.lamp, s * .65, 2.072, f.front + .41, .2, .012, .11);
   }
   roundedBox(M.door, 0, 2.225, f.front + .1, 1.8, .75, .09, .015, soft);
   // Lettering lives on the exposed upper sign, in its original position above the slab.
@@ -163,6 +165,13 @@ function entrance(M, f, row, kind) {
   if (kind === 0) {
     box(M.door, x + .59, 1.36, f.front + .024, .16, .18, .048);
     label(M.labels, [0, 224, 32, 32], x + .59, 1.36, f.front + .054, .14, .15);
+    box(M.metal, x + .59, 1.12, f.front + .026, .13, .15, .052);
+    cylinder(M.brass, x + .59, 1.12, f.front + .062, .028, .02, { axis: 'z', seg: 8, res: 8 });
+  }
+  // A small tactile strip sits on the retained upper step, with raised dots.
+  box(M.tactile, x, .146, f.front + .383, .61, .012, .085);
+  for (let i = 0; i < 7; i++) for (const dz of [-.021, .021]) {
+    box(M.brass, x - .24 + i * .08, .155, f.front + .383 + dz, .024, .006, .024);
   }
 }
 
@@ -280,6 +289,7 @@ export default async function make(row) {
   add('pot', rgba(f.B ? P.teal : P.clay, .7)); add('soil', rgba(WOODS.walnut.base, .27));
   add('leaf', rgba(P.sage, .4)); add('leafLight', rgba(P.mint, .58));
   add('lamp', rgba(P.butter)); add('lilac', rgba(P.lilac, .8));
+  add('tactile', rgba(P.brass, .83));
 
   box(M.stone, 0, .1, f.cz, f.bw + .15, .16, f.bd + .15);
   box(M.wall, 0, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd);
@@ -301,5 +311,7 @@ export default async function make(row) {
   plant(M, f.left + .25, f.front + .56, f.B ? 1.02 : .88);
   plant(M, f.right - .25, f.front + .54, .75);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // The first rendered comparison showed the default bake greying the cream
+  // facade and darkening the smooth slate roof. Keep the original lightness.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

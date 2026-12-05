@@ -46,25 +46,27 @@ function label(material, rect, x, y, z, w, h, facing = '+z', tw = 256, th = 256)
 
 function envelope(M, f) {
   const bottom = .18, t = .20;
+  // Sparse wall vertices localise the soft edge shade without a surface texture.
+  const wall = (...args) => box(M.wall, ...args, { res: 1 });
   // Only the original building plinth; each loading platform remains separate.
   box(M.stone, 0, .10, f.cz, f.bw + .15, .16, f.bd + .15);
-  box(M.wall, 0, (bottom + f.eave) / 2, f.front - t / 2, f.bw, f.eave - bottom, t);
+  wall(0, (bottom + f.eave) / 2, f.front - t / 2, f.bw, f.eave - bottom, t);
   const rearDoor = -.34 * f.bw, rw = .84, doorTop = 1.98;
   for (const [a, b] of [[f.left, rearDoor - rw / 2], [rearDoor + rw / 2, f.right]])
-    box(M.wall, (a + b) / 2, (bottom + f.eave) / 2, f.back + t / 2, b - a, f.eave - bottom, t);
-  box(M.wall, rearDoor, (doorTop + f.eave) / 2, f.back + t / 2, rw, f.eave - doorTop, t);
+    wall((a + b) / 2, (bottom + f.eave) / 2, f.back + t / 2, b - a, f.eave - bottom, t);
+  wall(rearDoor, (doorTop + f.eave) / 2, f.back + t / 2, rw, f.eave - doorTop, t);
   // Real side window openings, with shallow furnished rooms behind clean glass.
   for (const s of [-1, 1]) {
     const x = s * (f.bw / 2 - t / 2), low = 1.70, high = 2.60;
-    box(M.wall, x, (bottom + low) / 2, f.cz, t, low - bottom, f.bd - .40);
-    box(M.wall, x, (high + f.eave) / 2, f.cz, t, f.eave - high, f.bd - .40);
+    wall(x, (bottom + low) / 2, f.cz, t, low - bottom, f.bd - .40);
+    wall(x, (high + f.eave) / 2, f.cz, t, f.eave - high, f.bd - .40);
     let start = f.back + .20;
     for (const z of [f.cz - 1.75, f.cz + 1.75]) {
       const a = z - .82, b = z + .82;
-      box(M.wall, x, (low + high) / 2, (start + a) / 2, t, high - low, a - start);
+      wall(x, (low + high) / 2, (start + a) / 2, t, high - low, a - start);
       start = b;
     }
-    box(M.wall, x, (low + high) / 2, (start + f.front - .20) / 2, t, high - low, f.front - .20 - start);
+    wall(x, (low + high) / 2, (start + f.front - .20) / 2, t, high - low, f.front - .20 - start);
     box(M.trim, s * (f.bw / 2 + .012), .33, f.cz, .024, .12, f.bd);
   }
   box(M.trim, 0, .33, f.back - .012, f.bw, .12, .024);
@@ -230,12 +232,12 @@ function loadingBays(M, f) {
 }
 
 function signage(M, f) {
-  const y = f.B ? 3.48 : 3.21;
+  const y = f.B ? 3.48 : 3.19;
   box(M.accent, 0, y, f.front + .047, 5.12, .64, .094);
   label(M.names, [0, f.B ? 64 : 0, 512, 64], 0, y, f.front + .101, 5.02, .60, '+z', 512, 128);
   for (const s of [-1, 1]) {
-    box(M.dark, s * 1.80, y + .38, f.front + .085, .035, .13, .16);
-    box(M.lamp, s * 1.80, y + .33, f.front + .155, .20, .035, .10);
+    box(M.dark, s * 1.80, y + .36, f.front + .055, .035, .08, .11);
+    box(M.lamp, s * 1.80, y + .34, f.front + .118, .20, .025, .05);
   }
 }
 
@@ -267,10 +269,10 @@ function services(M, f) {
 
 function rearServices(M, f) {
   local(f.bw * .22, 0, f.back, 180, () => {
-    box(M.trim, 0, 1.06, .09, .62, .78, .18);
-    box(M.steel, 0, 1.06, .187, .51, .65, .014);
-    box(M.gold, .18, 1.06, .214, .025, .15, .027);
-    for (const s of [-1, 1]) box(M.dark, -.25, 1.06 + s * .22, .199, .035, .06, .015);
+    box(M.trim, 0, 1.06, .05, .62, .78, .10);
+    box(M.steel, 0, 1.06, .107, .51, .65, .014);
+    box(M.gold, .18, 1.06, .127, .025, .15, .020);
+    for (const s of [-1, 1]) box(M.dark, -.25, 1.06 + s * .22, .120, .035, .06, .015);
     cylinder(M.pipe, -.24, 1.86, .052, .025, .84, { seg: 8, res: 20 });
     box(M.pipe, -.10, 2.28, .052, .33, .05, .05);
     box(M.dark, .02, 2.28, .026, .15, .12, .052);
@@ -286,7 +288,7 @@ function rearServices(M, f) {
 
 function bench(M, x, z) {
   for (const s of [-1, 1]) {
-    box(M.dark, x + s * .43, .195, z, .055, .39, .29);
+    box(M.dark, x + s * .43, .1975, z, .055, .395, .29);
     box(M.dark, x + s * .43, .57, z - .14, .045, .40, .045);
   }
   for (let i = 0; i < 3; i++) box(M.wood, x, .42, z - .105 + i * .10, 1.17, .055, .085, { uv: .8 });
@@ -313,6 +315,7 @@ function cart(M, f) {
   box(M.steel, x, .245, z, length, .065, .49);
   for (const s of [-1, 1]) {
     box(M.accent, x + s * (length / 2 - .04), .47, z - .21, .04, .41, .04);
+    box(M.accent, x + s * (length / 2 - .04), .47, z + .21, .04, .41, .04);
     box(M.accent, x, .65, z + s * .21, length, .04, .04);
   }
   box(M.accent, x, .68, z - .21, length, .045, .045);
