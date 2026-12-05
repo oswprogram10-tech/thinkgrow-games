@@ -32,6 +32,30 @@ if (process.argv[1]?.endsWith('_bundle-bld375-inspect.mjs')) {
     const final = process.argv.includes('--final');
     const path = final ? `${refinedDir}/${basename(row.path)}` : `${originalDir}/${row.short}.glb`;
     const { json: j, bin } = glb(path);
+    if (final) {
+      const primitives = j.meshes.flatMap(m => m.primitives);
+      const points = primitives.reduce((sum, p) => sum + j.accessors[p.attributes.POSITION].count, 0);
+      const min = [0, 1, 2].map(k => Math.min(...primitives.map(p => j.accessors[p.attributes.POSITION].min[k])));
+      const max = [0, 1, 2].map(k => Math.max(...primitives.map(p => j.accessors[p.attributes.POSITION].max[k])));
+      const size = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
+      const dimensionsMatch = size.every((v, k) => Math.abs(v - [row.w, row.d, row.h][k]) < .00001);
+      const centered = Math.abs(min[0] + max[0]) < .00001 && Math.abs(min[2] + max[2]) < .00001;
+      const grounded = Math.abs(min[1]) < .000001;
+      const KB = statSync(path).size / 1024;
+      const { default: sharp } = await import('sharp');
+      const textures = [];
+      for (const image of j.images ?? []) {
+        const view = j.bufferViews[image.bufferView];
+        const meta = await sharp(bin.subarray(view.byteOffset, view.byteOffset + view.byteLength)).metadata();
+        textures.push([meta.width, meta.height]);
+      }
+      const textureBudget = textures.length <= 6 && textures.every(([w, h], i) => Math.max(w, h) <= (i === 0 ? 512 : 256));
+      const ok = points <= 10000 && KB <= 450 && dimensionsMatch && centered && grounded && textureBudget;
+      console.log(JSON.stringify({ short: row.short, KB: +KB.toFixed(2), points, size: rounded(size),
+        min: rounded(min), max: rounded(max), dimensionsMatch, centered, grounded, textures, ok }));
+      if (!ok) process.exitCode = 1;
+      continue;
+    }
     if (process.argv.includes('--components')) {
       console.log(row.short);
       for (const p of j.meshes[0].primitives) {

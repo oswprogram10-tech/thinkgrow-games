@@ -89,6 +89,10 @@ form), with clearly different colours and details. Read every row first.
   benches): no projecting entrance block, doors stay under the canopy; where the door is brought out to the
   entrance marker, its short passage has dark door-coloured side jambs, never glass sides (no glass vestibule). Reviewed example:
   {{T}}/props/buildings/_bundle-bld365.mjs (terminal(row) and shelter(row); form(row, B) derives the plan).
+- Small rail, cable-car and lift stations (A hipped, B a straight gable with the canopy returning along the right;
+  a cream rooftop unit, a clock cupola, or a solid barrel-roofed machinery room standing on the main roof): keep the
+  main roof form under the rooftop room (never a flat slab) and the room's solid walls (never on legs). Reviewed
+  examples: {{T}}/props/buildings/_bundle-bld371.mjs (form(row) derives the plan) and _bundle-bld372.mjs.
 - Podiums, end walls and gable ends keep a colour as clear as the original cream or clearer, never off-white or grey.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 

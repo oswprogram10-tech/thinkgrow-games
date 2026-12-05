@@ -1,33 +1,51 @@
-import { drawing } from '../../style.mjs';
+import { drawing, woodTexture } from '../../style.mjs';
 
+export const NAME_ROWS = { liftA: 0, liftB: 64, railA: 128, railB: 192 };
+export const PLATES = {
+  liftNumber: [0, 0, 128, 48], railNumber: [128, 0, 128, 48],
+  tickets: [0, 48, 128, 48], boarding: [128, 48, 128, 48],
+  timetable: [0, 96, 128, 64], safety: [128, 96, 128, 64],
+  service: [0, 160, 128, 48], recycle: [128, 160, 128, 48],
+  lift: [0, 208, 128, 48], rail: [128, 208, 128, 48],
+};
 let shared;
-
 export function bundleTextures() {
   return shared ??= Promise.all([
-    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
       ${[
-        ['케이블카 상부역', '산 정상 · 승차장 안내', '#245b4b', '#f1d48b'],
-        ['케이블카 상부역', '전망 노선 · 매표소', '#244f67', '#f2d18b'],
-        ['곤돌라 환승역', '환승 승강장 · 노선 안내', '#38614d', '#f2d58d'],
-        ['곤돌라 환승역', '산악 순환 · 출발 안내', '#31566d', '#f2d28c'],
-      ].map(([title, sub, bg, gold], i) => `<g transform="translate(0 ${i * 128})">
-        <rect width="512" height="128" fill="${bg}"/>
-        <rect x="7" y="7" width="498" height="114" rx="8" fill="none" stroke="${gold}" stroke-width="4"/>
-        <path d="M34 33h46v30H34zM39 27v12m36-12v12M44 63l-9 13m44-13 9 13" fill="none" stroke="#fff3d9" stroke-width="5" stroke-linecap="round"/>
-        <circle cx="57" cy="46" r="6" fill="${gold}"/>
-        <text x="307" y="61" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${i === 3 ? 37 : 40}" fill="#fff6e0">${title}</text>
-        <text x="307" y="96" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="${gold}">${sub}</text>
-      </g>`).join('')}
-    </svg>`, 512, 512),
-    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128">
-      <rect width="256" height="128" fill="#fff7e6"/>
-      ${[
-        ['12-3', '#245b4b'], ['02', '#31566d'], ['승차 안내', '#315e4c'], ['환승', '#31566d'],
-        ['영업중', '#28634f'], ['출구 →', '#31566a'], ['승강장 1', '#76503c'], ['매표소', '#315e68'],
-      ].map(([text, color], i) => {
-        const x = i % 2 * 128, y = Math.floor(i / 2) * 32;
-        return `<g transform="translate(${x} ${y})"><rect x="2" y="2" width="124" height="28" rx="3" fill="${color}"/><text x="64" y="23" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${text.length > 4 ? 17 : 21}" font-weight="bold" fill="#fff6df">${text}</text></g>`;
-      }).join('')}
-    </svg>`, 256, 128),
+        ['케이블카 상부역사', 'CABLE CAR · UPPER STATION', '#215b4c'],
+        ['케이블카 상부역사', 'CABLE CAR · SUMMIT HALL', '#294a64'],
+        ['곤돌라 환승역사', 'GONDOLA · TRANSFER STATION', '#275e4b'],
+        ['곤돌라 환승역사', 'GONDOLA · TRANSFER HALL', '#79442f'],
+      ].map(([name, sub, color], i) => `<g transform="translate(0 ${i * 64})">
+        <rect width="512" height="64" fill="${color}"/>
+        <rect x="3" y="3" width="506" height="58" rx="3" fill="none" stroke="#e6cf88" stroke-width="2"/>
+        <text x="256" y="33" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="29" fill="#fff1c6">${name}</text>
+        <text x="256" y="51" text-anchor="middle" font-family="sans-serif" font-size="10" letter-spacing="2" fill="#f6d98c">${sub}</text>
+      </g>`).join('')}</svg>`, 512, 256),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+      <rect width="256" height="256" fill="#f7ebc7"/>
+      <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="#254d48">
+        <rect x="2" y="2" width="124" height="44" rx="4" fill="#284e49"/>
+        <rect x="130" y="2" width="124" height="44" rx="4" fill="#684433"/>
+        <text x="64" y="33" font-size="26" fill="#fff1c7">15-02</text>
+        <text x="192" y="33" font-size="26" fill="#fff1c7">15-03</text>
+        <text x="64" y="78" font-size="19">매표 · 안내</text>
+        <text x="192" y="78" font-size="19">탑승장 →</text>
+        <rect x="5" y="99" width="118" height="57" rx="3" fill="#e2dcc0"/>
+        <text x="64" y="117" font-size="15">운행 안내</text>
+        <text x="64" y="135" font-size="13">09:00 — 18:00</text>
+        <path d="M17 143H108M17 149H95" stroke="#697e60" stroke-width="2"/>
+        <rect x="133" y="99" width="118" height="57" rx="3" fill="#e9ce94"/>
+        <text x="192" y="121" font-size="18">안전 승차</text>
+        <text x="192" y="143" font-size="12">천천히 탑승해요</text>
+        <text x="64" y="180" font-size="15">직원 출입문</text>
+        <text x="64" y="198" font-size="10">STAFF ONLY</text>
+        <text x="192" y="181" font-size="18">분리수거</text>
+        <text x="192" y="198" font-size="10">RECYCLE</text>
+        <text x="64" y="238" font-size="21">케이블카 ↗</text>
+        <text x="192" y="238" font-size="21">곤돌라 ↗</text>
+      </g></svg>`, 256, 256),
+    woodTexture('oak', { size: 128, marks: false, seed: 369 }),
   ]);
 }
