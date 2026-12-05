@@ -211,6 +211,29 @@ function streetDetails(M, f, kind) {
   if (kind) box(M.trim, f.w * .24, 1.05, f.front + .02, .34, .58, .04);
 }
 
+function fitCatalogBounds(row) {
+  const parts = allParts();
+  const positions = parts.flatMap(p => p.positions);
+  const min = [0, 1, 2].map(k => Math.min(...positions.filter((_, i) => i % 3 === k)));
+  const max = [0, 1, 2].map(k => Math.max(...positions.filter((_, i) => i % 3 === k)));
+  const target = [row.w, row.h, row.d], mid = [0, 1, 2].map(k => (min[k] + max[k]) / 2);
+  const scale = [0, 1, 2].map(k => target[k] / (max[k] - min[k]));
+  for (const p of parts) {
+    for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+      p.positions[i + k] = (p.positions[i + k] - mid[k]) * scale[k] + (k === 1 ? target[k] / 2 : 0);
+    }
+    for (let i = 0; i < p.normals.length; i += 3) {
+      const n = [p.normals[i] / scale[0], p.normals[i + 1] / scale[1], p.normals[i + 2] / scale[2]], len = Math.hypot(...n) || 1;
+      for (let k = 0; k < 3; k++) p.normals[i + k] = n[k] / len;
+    }
+    if (p.box) {
+      const a = p.positions;
+      p.box = { min: [0, 1, 2].map(k => Math.min(...a.filter((_, i) => i % 3 === k))),
+        max: [0, 1, 2].map(k => Math.max(...a.filter((_, i) => i % 3 === k))) };
+    }
+  }
+}
+
 export async function makeCentre(row, kind = 0) {
   const B = row.h > 4, f = plan(row, B), materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
@@ -227,7 +250,6 @@ export async function makeCentre(row, kind = 0) {
   add('mint', rgba(P.mint, .72)); add('butter', rgba(P.butter, .78)); add('curtain', rgba(kind ? P.lilac : P.peach, .8));
   add('binBlue', rgba(P.navy, .8)); add('binGreen', rgba(P.sage, .82)); add('signForest', kind ? [.25, .34, .3, 1] : [.12, .3, .25, 1]);
   add('signCamp', kind ? [.46, .24, .15, 1] : [.4, .24, .14, 1]); add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
-  add('pot', rgba(P.clay, .78));
 
   box(M.step, 0, .08, 0, f.w - .12, .16, f.d - .12);
   box(M.wall, 0, (0.16 + f.eave - .06) / 2, (f.front + f.back) / 2, f.w - .4, f.eave - .22, f.d - .84);
@@ -243,5 +265,6 @@ export async function makeCentre(row, kind = 0) {
     window(M, f.left - .012, 1.34, z, .78, .94, '-x', kind + 2);
   }
   entrance(M, f, row, kind); rearDoor(M, f); utilities(M, f); streetDetails(M, f, kind);
+  fitCatalogBounds(row);
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

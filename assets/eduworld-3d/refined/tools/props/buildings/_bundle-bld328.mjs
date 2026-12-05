@@ -148,7 +148,7 @@ function windows(M, f) {
 function door(M, f, row, rear = false) {
   const x = rear ? f.cx - f.bw * .31 : row.entrance.x, z = rear ? f.back : f.front;
   local(x, 0, z, rear ? 180 : 0, () => {
-    const bottom = .18, h = rear ? 1.53 : 1.4, w = rear ? .68 : .72;
+    const bottom = rear ? .18 : .25, h = rear ? 1.53 : 1.4, w = rear ? .68 : .72;
     box(M.door, 0, bottom + h / 2, .125, w, h, .06);
     for (const s of [-1, 1]) box(M.trim, s * (w / 2 + .0325), bottom + h / 2, .0925, .065, h + .06, .075);
     box(M.trim, 0, bottom + h + .0275, .0925, w + .13, .065, .075);
@@ -165,9 +165,10 @@ function door(M, f, row, rear = false) {
     }
     box(M.gold, w * .29, .89, .204, .028, .22, .028);
     for (const yy of [.80, .98]) box(M.gold, w * .29, yy, .177, .025, .025, .06);
-    box(M.stone, 0, .035, rear ? .12 : .22, .90, .07, rear ? .24 : .28);
-    box(M.trim, 0, .105, rear ? .09 : .17, .88, .07, rear ? .20 : .22);
-    box(M.dark, 0, .145, rear ? .10 : .21, .63, .01, .13);
+    box(M.stone, 0, rear ? .035 : .1975, rear ? .12 : .22, .90, rear ? .07 : .035, rear ? .24 : .28);
+    box(M.trim, 0, rear ? .105 : .2325, rear ? .09 : .17, .88, rear ? .07 : .035, rear ? .20 : .22);
+    box(M.dark, 0, rear ? .145 : .2525, rear ? .10 : .21, .63, rear ? .01 : .005, .13);
+    if (rear) box(M.trim, 0, .16, .125, .75, .04, .12);
     const lx = w / 2 + .22;
     box(M.dark, lx, 1.52, .06, .12, .18, .12);
     box(M.lamp, lx, 1.52, .132, .085, .12, .024);
@@ -190,11 +191,11 @@ function canopy(M, f) {
   // Standing sign retained at the source wall position, with a readable repeat on the canopy fascia.
   box(M.accent, f.cx, 2.075, f.front + .10, 1.8, .75, .09);
   for (const s of [-1, 1]) box(M.gold, f.cx + s * .72, 2.16, f.front + .045, .045, .52, .11);
-  label(M.names, [0, f.card * 64, 512, 64], f.cx, 2.075, f.front + .152, 1.69, .63, '+z', 512, 256);
+  label(M.names, [68, f.card * 64 + 7, 425, 27], f.cx, 2.32, f.front + .152, 1.64, .13, '+z', 512, 256);
   const sz = f.porchEdge - .05;
   for (const s of [-1, 1]) box(M.dark, f.cx + s * .95, 1.97, sz - .04, .025, .13, .04);
-  roundedBox(M.accent, f.cx, 1.855, sz, 2.72, .29, .065, .018, soft);
-  label(M.names, [0, f.card * 64, 512, 64], f.cx, 1.855, sz + .04, 2.63, .245, '+z', 512, 256);
+  roundedBox(M.accent, f.cx, 1.825, sz, 3.10, .35, .065, .018, soft);
+  label(M.names, [0, f.card * 64, 512, 64], f.cx, 1.825, sz + .04, 3.00, .30, '+z', 512, 256);
   // A fine cream leading edge reads as the original dark canopy with a little fabric valance.
   for (let i = 0; i < 12; i++) if (i % 2 === 0) box(M.trim,
     f.cx - f.porchW / 2 + (i + .5) * f.porchW / 12, 2.018, f.porchEdge - .004, f.porchW / 12 * .65, .055, .008);
@@ -245,6 +246,18 @@ function ring(M, x, y, z, radius = .205) {
   }
 }
 
+function surfboard(material, x, y, z) {
+  const outline = [[-.085, -.68], [.085, -.68], [.135, -.51], [.145, -.10], [.13, .36],
+    [.075, .58], [0, .68], [-.075, .58], [-.13, .36], [-.145, -.10], [-.135, -.51]];
+  const point = (i, depth) => [x + outline[i][0], y + outline[i][1], z + depth];
+  face(material, outline.map((_, i) => point(i, .0325)));
+  face(material, outline.map((_, i) => point(i, -.0325)).reverse());
+  for (let i = 0; i < outline.length; i++) {
+    const j = (i + 1) % outline.length;
+    face(material, [point(i, -.0325), point(j, -.0325), point(j, .0325), point(i, .0325)]);
+  }
+}
+
 function equipment(M, f) {
   if (f.water) {
     // Original right-hand three-level timber rack and three separate paddles, at original thickness.
@@ -262,6 +275,12 @@ function equipment(M, f) {
       box(i ? M.coral : M.accent, x + .012, .87, z + (i ? .42 : -.42), .22, .28, .38);
       box(M.gold, x + .128, .89, z + (i ? .42 : -.42), .015, .22, .045);
     }
+    // A two-panel life jacket rests on the middle shelf; straps join the buoyancy panels.
+    local(f.right + .24, 1.49, f.cz + .44, 90, () => {
+      for (const s of [-1, 1]) box(M.coral, s * .085, 0, 0, .13, .32, .10);
+      box(M.coral, 0, .125, 0, .30, .07, .10);
+      box(M.gold, 0, -.035, .056, .28, .035, .012);
+    });
     const rx = f.cx + f.bw / 2 + .025, rz = f.front + .88;
     box(M.dark, rx, 1.24, rz - .018, .06, .12, .10);
     ring(M, rx, 1.11, rz + .055);
@@ -272,17 +291,17 @@ function equipment(M, f) {
       box(M.post, 0, .36, .105, .85, .065, .23);
       for (let i = 0; i < 2; i++) {
         const xx = (i - .5) * .34;
-        roundedBox(i ? M.coral : M.accent, xx, 1.04, .145, .29, 1.36, .065, .12, soft);
-        box(M.paper, xx, 1.04, .185, .035, 1.04, .012);
-        box(M.gold, xx, .67, .189, .25, .07, .013);
+        surfboard(i ? M.coral : M.accent, xx, 1.0725, .145);
+        box(M.paper, xx, 1.0725, .185, .035, 1.04, .012);
+        box(M.gold, xx, .7025, .189, .25, .07, .013);
       }
       box(M.gold, 0, 1.05, .199, .83, .045, .045);
     });
   }
   // The original wall sign's wave/round crest remains legible as a small marine emblem.
-  cylinder(M.gold, f.cx, 2.075, f.front + .172, .13, .018, { axis: 'z', seg: 12, res: 10 });
-  cylinder(M.accent, f.cx, 2.075, f.front + .185, .103, .012, { axis: 'z', seg: 12, res: 10 });
-  for (let i = 0; i < 3; i++) box(M.paper, f.cx, 2.025 + i * .045, f.front + .195, .13, .012, .008);
+  cylinder(M.gold, f.cx, 2.075, f.front + .155, .13, .018, { axis: 'z', seg: 12, res: 10 });
+  cylinder(M.accent, f.cx, 2.075, f.front + .168, .103, .012, { axis: 'z', seg: 12, res: 10 });
+  for (let i = 0; i < 3; i++) box(M.paper, f.cx, 2.025 + i * .045, f.front + .178, .13, .012, .008);
 }
 
 function utilities(M, f) {
