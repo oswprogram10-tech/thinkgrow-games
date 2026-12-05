@@ -1,7 +1,13 @@
-import { PALETTE as P, drawing, woodTexture, roofTexture, tileTexture } from '../../style.mjs';
+import sharp from 'sharp';
+import { PALETTE as P, drawing, woodTexture, roofTexture, tileTexture, labelTexture } from '../../style.mjs';
 
-// These five images are identical across A and B. Windows use untextured original-colour glass.
+// All six images are identical across A and B. Windows use untextured original-colour glass.
 let shared;
+async function subtleRoof() {
+  const t = await roofTexture(P.white, { size: 128, rows: 5, seed: 233 });
+  // Retain the recipe's tile joints without turning the original slate roof into a dark checkerboard.
+  return { ...t, data: await sharp(t.data).linear(.26, 255 * .74).jpeg({ quality: 88 }).toBuffer() };
+}
 export function bundleTextures() {
   return shared ??= Promise.all([
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
@@ -22,8 +28,11 @@ export function bundleTextures() {
       <rect x="3" y="145" width="122" height="107" rx="5" fill="#285c49"/><rect x="131" y="145" width="122" height="107" rx="5" fill="#385d59"/>
       ${[0, 128].map((x, i) => `<g transform="translate(${x} 0)" fill="#fff1cb" text-anchor="middle" font-family="WenQuanYi Zen Hei"><text x="64" y="171" font-size="21">오늘의 음료</text><text x="64" y="198" font-size="19">${i ? '유자 에이드' : '아메리카노'}</text><text x="64" y="224" font-size="23">${i ? '3,500' : '2,500'}</text><text x="64" y="243" font-size="14">주문 · 포장</text></g>`).join('')}
     </svg>`, 256, 256),
-    roofTexture(P.white, { size: 128, rows: 5, seed: 233 }),
+    subtleRoof(),
     woodTexture('oak', { size: 128, marks: false, seed: 233 }),
     tileTexture(P.sand, { size: 128, count: 6, grout: P.cream, seed: 233 }),
+    labelTexture([{ text: '주문 · 픽업', size: 42, color: '#fff1cb' }], {
+      width: 320, height: 80, paper: '#285c49', border: '#d3c98f', radius: 5, out: [256, 64],
+    }),
   ]);
 }

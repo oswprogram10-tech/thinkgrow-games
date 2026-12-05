@@ -2,13 +2,15 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import make from './_bundle-bld233.mjs';
+import { reset, allParts } from '../../kit.mjs';
 
 const run = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const originals = `${run}/refine/orig-bld`;
 const refined = fileURLToPath(new URL('../../../', import.meta.url));
 const variants = [
-  { short: 'bld-cct-c06-12-a-v1', size: [6.12, 3.53, 4.4] },
-  { short: 'bld-cct-c06-12-b-v1', size: [6.935, 5.7183, 4.6161] },
+  { short: 'bld-cct-c06-12-a-v1', size: [6.12, 3.53, 4.4], entrance: { x: -.06, z: 1.97, nx: 0, nz: 1 } },
+  { short: 'bld-cct-c06-12-b-v1', size: [6.935, 5.7183, 4.6161], entrance: { x: -.1375, z: 1.88305, nx: 0, nz: 1 } },
 ];
 const identity = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const multiply = (a, b) => Array.from({ length: 16 }, (_, i) => {
@@ -66,6 +68,7 @@ function components(g, bin, p, points) {
   });
 }
 
+let sharedHashes;
 for (const v of variants) {
   const original = process.argv.includes('--original');
   const file = original ? `${originals}/${v.short}.glb` : `${refined}/ew3d-${v.short}.glb`;
@@ -94,6 +97,25 @@ for (const v of variants) {
   if (!original) {
     if (points > 10000 || b.length > 450 * 1024 || textures.length > 6) throw Error('Budget exceeded');
     if (size.some((n, k) => Math.abs(n - v.size[k]) > 1e-5) || Math.abs(a.min[1]) > 1e-6 || Math.abs(a.max[0] + a.min[0]) > 1e-5 || Math.abs(a.max[2] + a.min[2]) > 1e-5) throw Error('Exact bounds failed');
-    if (textures.some(t => t.width > 512 || t.height > 512)) throw Error('Texture size exceeded');
+    if (textures.some((t, i) => i === 0 ? t.width > 512 || t.height > 256 : t.width > 256 || t.height > 256)) throw Error('Texture size exceeded');
+    const hashes = textures.map(t => t.hash).join(',');
+    if (sharedHashes && sharedHashes !== hashes) throw Error('Bundle textures are not shared');
+    sharedHashes = hashes;
+    reset();
+    const row = { ...v, w: v.size[0], h: v.size[1], d: v.size[2] };
+    const made = await make(row), doorMat = made.materials.findIndex(m => m.name === 'door');
+    const leaf = allParts().find(p => p.material === doorMat && Math.abs(p.box.max[0] - p.box.min[0] - .72) < 1e-6 && Math.abs(p.box.max[1] - p.box.min[1] - 1.4) < 1e-6);
+    if (!leaf || Math.abs((leaf.box.min[0] + leaf.box.max[0]) / 2 - v.entrance.x) > 1e-7 || Math.abs(leaf.box.max[2] - v.entrance.z) > 1e-7) throw Error('Catalog door location failed');
+    const glass = g.materials.find(m => m.name === 'glass');
+    if (!glass || glass.alphaMode || glass.pbrMetallicRoughness.baseColorTexture) throw Error('Original flat opaque glass was changed');
+    console.log(JSON.stringify({ short: v.short, verified: { exactCatalogBounds: true, centeredXZ: true, floorY: 0, entrance: v.entrance, facing: '+z', flatOriginalGlass: true, sharedTextures: true, bakeStrength: made.bake.strength } }));
+  }
+}
+
+if (!process.argv.includes('--original')) {
+  const image = sharp(`${run}/oc/runs/bld233/cmp.png`);
+  const patch = async (left, top) => (await image.clone().extract({ left, top, width: 16, height: 10 }).stats()).channels.slice(0, 3).map(c => +c.mean.toFixed(2));
+  for (const [name, x, y] of [['A back wall', 635, 245], ['A slate roof', 240, 145], ['B back wall', 635, 985]]) {
+    console.log(JSON.stringify({ patch: name, originalRGB: await patch(x, y), refinedRGB: await patch(x, y + 380) }));
   }
 }

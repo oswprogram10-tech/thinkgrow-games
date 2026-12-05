@@ -216,6 +216,23 @@ function bench(M, x, z, width) {
   for (const yy of [.55, .65]) box(M.wood, x, yy, z - .12, width, .07, .035);
 }
 
+function herbBox(M, f, x, alternate) {
+  const z = f.front + .19, w = .68;
+  for (const s of [-1, 1]) {
+    box(M.dark, x + s * .24, 3.04, f.front + .095, .04, .19, .19);
+    box(M.terracotta, x + s * (w / 2 - .015), 3.15, z, .03, .17, .22);
+  }
+  box(M.terracotta, x, 3.075, z, w, .045, .22);
+  box(M.terracotta, x, 3.15, z + .095, w, .17, .03);
+  box(M.dark, x, 3.195, z, w - .06, .018, .16);
+  for (let i = 0; i < 3; i++) {
+    const xx = x + (i - 1) * .20;
+    box(M.leaf, xx, 3.26, z, .018, .12, .018);
+    blob(i % 2 ? M.leaf : M.leafLight, xx, 3.30 + i % 2 * .035, z, .105, .09, .07);
+    if (i !== 1) blob(alternate ? M.butter : M.peach, xx, 3.395, z, .04, .035, .035);
+  }
+}
+
 function utilities(M, f, B) {
   const x = f.left - .105, z = f.cz + .12, y = B ? 2.89 : 1.43;
   for (const s of [-1, 1]) box(M.dark, f.left - .09, y - .24, z + s * .22, .18, .045, .05);
@@ -277,6 +294,7 @@ export default async function make(row) {
   add('curtain', rgb(B ? P.peach : P.butter)); add('lamp', rgb(P.butter));
   for (const c of ['mint', 'peach', 'butter', 'sage']) add(c, rgb(P[c]));
   add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
+  add('pickup', [1, 1, 1, 1], { texture: 5 });
 
   box(M.plinth, f.cx, .10, f.cz, f.bw + .15, .16, f.bd + .15);
   box(M.wall, f.cx, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd);
@@ -285,6 +303,7 @@ export default async function make(row) {
   canopy(M, f, B);
   for (let i = 0; i < 2; i++) pane(M, f.wx[i], 1.155, f.front + .012, f.ww, 1.21, '+z', width => drinks(M, width, i === 1, B));
   if (B) for (const x of [f.wx[0], f.cx, f.wx[1]]) pane(M, x, 3.555, f.front + .012, .2 * f.bw + .13, .75);
+  if (B) for (let i = 0; i < 2; i++) herbBox(M, f, f.wx[i], i === 1);
   for (const z of f.sideZ) pane(M, f.right + .012, 1.14, z, .78, .98, '+x');
   // Keep the smaller central serving window and its projecting cream shelf distinct.
   pane(M, f.right + .027, 1.14, f.cz, 1.23, .68, '+x', width => {
@@ -292,6 +311,12 @@ export default async function make(row) {
     for (const s of [-1, 1]) cup(M, s * .23, -.16, .081, s < 0 ? M.butter : M.peach, .72);
   });
   box(M.trim, f.right + .18, .755, f.cz, .38, .07, 1.30);
+  for (const s of [-1, 1]) {
+    box(M.dark, f.right + .07, .65, f.cz + s * .43, .14, .14, .035);
+    box(M.dark, f.right + .12, .7025, f.cz + s * .43, .24, .035, .035);
+  }
+  box(M.door, f.right + .025, 1.81, f.cz, .05, .17, .91);
+  decal(M.pickup, f.right + .054, 1.81, f.cz, .87, .145, '+x');
   door(M, f, row, B); rearDoor(M, f); utilities(M, f, B);
   bench(M, f.wx[1], f.front + .42, B ? 1.10 : .98);
   plant(M, f.left + .22, f.front + .56, B ? 1.03 : .88);

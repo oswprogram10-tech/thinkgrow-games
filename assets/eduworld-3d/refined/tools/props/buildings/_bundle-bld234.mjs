@@ -284,7 +284,7 @@ function roof(m, f, row) {
   const start = allParts().length;
   box(m.roof, vx, vy + .052, vz, .98, .055, .66);
   box(m.trim, vx, vy + .13, vz, .9, .1, .585);
-  box(m.steel, vx, vy + .193, vz, .94, .026, .62);
+  box(m.trim, vx, vy + .193, vz, .94, .026, .62);
   for (let i = 0; i < 5; i++) box(m.dark, vx - .3 + i * .15, vy + .17, vz + .298, .045, .05, .018);
   for (const p of allParts().slice(start)) transform(p, { rotX: -angle, about: [vx, vy, vz] });
 }
@@ -324,5 +324,5 @@ export async function makeHall(row, kind) {
   planter(m, f.B ? f.right - .28 : f.left + .4, f.B ? row.entrance.z + .03 : row.entrance.z - .1, .9);
   planter(m, f.ax + f.aw * .43, row.entrance.z + .12, .72);
   board(m, f, row, bowling);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
