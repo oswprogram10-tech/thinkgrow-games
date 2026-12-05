@@ -108,8 +108,8 @@ function door(M, x, floor, faceZ, width, height, signId, boardY) {
     width * .34, height * .68, .018);
   for (const y of [floor + .30, floor + height - .32]) box(M.brass, x + width * .34, y, faceZ + .082, .035, .035, .025);
   box(M.brass, x + width * .36, floor + height * .52, faceZ + .095, .035, .21, .026);
-  box(M.stone, x, floor + .055, faceZ + .11, width + .32, .11, .22);
-  box(M.dark, x, floor + .119, faceZ + .11, width + .12, .012, .16);
+  box(M.stone, x, floor + .055, faceZ + .04, width + .32, .11, .22);
+  box(M.dark, x, floor + .119, faceZ + .04, width + .12, .012, .16);
   // Wall-mounted hood with visible brackets, no separate porch or over-sized roof.
   const hoodY = Math.min(boardY - .17, floor + height + .18);
   box(M.awning, x, hoodY, faceZ + .055, width + .34, .085, .20);
