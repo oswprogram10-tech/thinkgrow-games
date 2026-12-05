@@ -20,9 +20,22 @@ function form(row, kind) {
     depth: front - back, roofFront: kind === 'net' ? -0.223 : -0.233 };
 }
 
+function insideFace(part, material, normal) {
+  const start = part.normals.findIndex((_, i) => i % 3 === 0 && normal.every((v, k) => part.normals[i + k] === v)) / 3;
+  if (start < 0) throw Error('Interior wall face not found');
+  const indices = part.indices.filter(i => i >= start && i < start + 4).map(i => i - start);
+  part.indices = part.indices.filter(i => i < start || i >= start + 4);
+  const positions = part.positions.slice(start * 3, (start + 4) * 3);
+  const min = [0, 1, 2].map(k => Math.min(...positions.filter((_, i) => i % 3 === k)));
+  const max = [0, 1, 2].map(k => Math.max(...positions.filter((_, i) => i % 3 === k)));
+  allParts().push({ material, positions, normals: part.normals.slice(start * 3, (start + 4) * 3),
+    uvs: part.uvs.slice(start * 2, (start + 4) * 2), indices, box: { min, max } });
+}
+
 function sideWalls(M, f, kind) {
   const wall = (x, start, end, low = 0.12, high = 2.92) => {
-    if (end > start) box(M.wall, x, (low + high) / 2, (start + end) / 2, 0.18, high - low, end - start);
+    if (end > start) insideFace(box(M.wall, x, (low + high) / 2, (start + end) / 2, 0.18, high - low, end - start),
+      M.insidePlaster, [x < f.x ? 1 : -1, 0, 0]);
   };
   wall(f.right - 0.09, f.back, f.front);
   const x = f.left + 0.09;
@@ -356,10 +369,8 @@ export async function makeMarine(row, kind) {
   const f = form(row, kind), { front, back } = f, bodyHalf = f.right;
   // The facade and reviewed side cut-aways remain open; the original 18 cm masonry thickness is retained.
   box(M.floor, f.x, 0.06, f.z, f.w, 0.12, f.depth);
-  box(M.wall, f.x, 1.52, back + 0.09, f.w, 2.80, 0.18);
-  const rearWall = allParts().at(-1);
-  // Warm interior face is on the same wall mesh, rather than a coplanar plaster overlay.
-  rearWall.colors = rearWall.positions.map(() => 1);
+  // Assign the existing wall's inner face a warmer plaster material, without adding an overlay.
+  insideFace(box(M.wall, f.x, 1.52, back + 0.09, f.w, 2.80, 0.18), M.insidePlaster, [0, 0, 1]);
   sideWalls(M, f, kind);
   // The distinctive teal flat roof remains a narrow rear strip, not a new full-depth roof.
   const roofFront = f.roofFront, roofBack = back, roofW = f.w + 0.18;
