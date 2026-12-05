@@ -226,7 +226,7 @@ function entry(m, f, row) {
     box(m.brass, x + s * .085, 1.02, doorZ + .027, .024, .30, .026);
     for (const y of [.89, 1.15]) box(m.brass, x + s * .085, y, doorZ + .015, .024, .022, .05);
   }
-  box(m.stone, x, .09, (f.front + z) / 2, 1.12, .18, z - f.front - .2);
+  box(m.stone, x, .09, (f.front + z - .025) / 2, 1.12, .18, z - f.front - .175);
   box(m.trim, x, .055, z - .05, 1.18, .11, .10);
   box(m.dark, x, .176, z - .27, .78, .012, .19);
   atlas(m.labels, LABELS.welcome, x, 2.17, doorZ + .034, .79, .085);
