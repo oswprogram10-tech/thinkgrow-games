@@ -164,11 +164,11 @@ async function shelter(row) {
   cylinder(M.pipe, px, 1.245, back - .067, .025, 2.25, { seg: 8, res: 10 });
   for (const y of [.35, 1.35, 2.20]) box(M.metal, px, y, back - .04, .07, .025, .06);
   box(M.pipe, px, 2.37, (back - .067 - row.d / 2) / 2, .05, .06, row.d / 2 + back - .067);
-  const lightY = B ? 2.62 : 2.365;
+  const lightY = B ? 2.62 : 2.38;
   box(M.metal, 0, lightY, 0, .56, .04, .12);
   box(M.lamp, 0, lightY - .027, 0, .48, .014, .08);
   if (B) box(M.metal, 0, 2.74, 0, .035, .22, .035);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
 
 function form(row, B) {
@@ -401,11 +401,10 @@ async function station(row) {
   door(M, f.cx - .27 * f.bw, f.back, true);
   // The supplied station entrance is the road-side approach marker, 15 cm
   // beyond the actual catalog footprint. Preserve the source facade door.
-  box(M.trim, row.entrance.x, .035, f.edge - .14, 1.02, .07, .28);
   canopies(M, f, B ? 3 : 2);
   if (B) clockTower(M, f, row.h); else rooftopUnit(M, f);
   stationLife(M, f); utilities(M, f);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
 
 export default async function make(row) {
