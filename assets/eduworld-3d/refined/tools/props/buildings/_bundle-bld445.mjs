@@ -70,6 +70,7 @@ function palette(kind) {
   add('accent', [[.055, .23, .135, 1], [.055, .135, .26, 1], [.31, .08, .045, 1]][kind - 1]);
   add('cloth', rgba([P.mint, P.sky, P.peach][kind - 1]));
   add('glass', [.31399, .13563, .06301, 1]);
+  add('pane', [.31399, .13563, .06301, .16], { alpha: 'blend' });
   add('linen', rgba(P.cream));
   add('iron', rgba(P.charcoal, .35));
   add('steel', rgba(P.steel, .62));
@@ -173,10 +174,10 @@ function door(M, row, f) {
   for (const yy of [y - .29, y + .29]) box(M.iron, x - .34, yy, z + .009, .06, .025, .014);
   box(M.wood, x, f.floor + .023, z - .025, .75, .03, .12);
 
-  const signY = f.floor + 1.1975;
+  const signY = f.floor + 1.15;
   for (const sx of [-.61, .61]) box(M.timber, sx, signY, f.front + .073, .045, .12, .17);
-  roundedBox(M.accent, x, signY, f.front + .167, 1.55, .175, .046, .008, soft);
-  atlas(M.names, NAME_RECTS[f.kind - 1], x, signY, f.front + .193, 1.51, .153);
+  roundedBox(M.accent, x, signY, f.front + .167, 1.55, .26, .046, .008, soft);
+  atlas(M.names, NAME_RECTS[f.kind - 1], x, signY, f.front + .193, 1.51, .238);
   for (const sx of [-.728, .728]) tube(M.brass, sx, signY, f.front + .195, .012, .012, 'z', 6);
   const lampX = .59;
   box(M.iron, lampX, f.floor + .94, f.front + .035, .065, .18, .07);
@@ -203,6 +204,9 @@ function window(M, f, x, z, angle, side = false) {
     }
     box(M.wood, 0, -h / 2 + .07, .076, w - .07, .025, .012);
     for (let j = 0; j < 2; j++) box(j ? M.cloth : M.accent, -.08 + j * .075, -h / 2 + .13, .078, .04, .10, .015);
+    // A single clean amber protective pane in front of the objects, with a
+    // 3.5 mm separation from their fronts and no coplanar frame or decal.
+    decal(M.pane, 0, 0, .089, w, h, '+z');
     const count = side ? 5 : 4;
     for (let j = 0; j < count; j++) box(M.bamboo, -.15 + j * (side ? .075 : .10), -.005, .095, .025, h - .05, .03);
     box(M.accent, 0, -h / 2 - .055, .075, w + .13, .06, .17);
@@ -216,6 +220,7 @@ function window(M, f, x, z, angle, side = false) {
     if (side) {
       for (const s of [-1, 1]) box(M.iron, s * .20, -h / 2 - .13, .04, .025, .17, .08);
       box(M.accent, 0, -h / 2 - .13, .11, w + .08, .11, .16);
+      atlas(M.names, [0, 196, 256, 56], 0, -h / 2 - .13, .194, w + .045, .075);
       box(M.soil, 0, -h / 2 - .071, .11, w + .03, .008, .12);
       for (const s of [-1, 0, 1]) {
         foliage(s ? M.leaf : M.leafLight, s * .18, -h / 2 - .025, .12, .10, .075, .065);
@@ -260,6 +265,13 @@ function veranda(M, f) {
     for (let j = 0; j < 3; j++) box(M.timber, s * hw, f.floor + .3, f.front + .18 + j * .26, .035, .60, .035);
   }
   bench(M, -1.02, f.floor + .012, f.front + .51, .72);
+  roundedBox(M.cloth, -.98, f.floor + .43, f.front + .52, .27, .08, .23, .025, soft);
+  for (const x of [.79, 1.04]) box(M.timber, x, f.floor + .177, f.front + .60, .035, .33, .24);
+  roundedBox(M.wood, .915, f.floor + .36, f.front + .60, .38, .036, .32, .012, soft);
+  for (const x of [.83, 1.0]) {
+    tube(M.trim, x, f.floor + .412, f.front + .60, .033, .066);
+    tube(M.timber, x, f.floor + .448, f.front + .60, .026, .004);
+  }
   planter(M, 1.51, f.floor + .012, f.front + .54, .86);
 }
 
@@ -284,13 +296,35 @@ function utilities(M, f) {
   box(M.pipe, px, f.eave - .035, f.back - .135, .052, .052, .18);
   for (const y of [.29, f.floor + .25, f.eave - .25]) box(M.iron, px, y, f.back - .035, .075, .025, .075);
   box(M.pipe, px, .12, f.back - .11, .052, .052, .13);
+  // A small learning plaque bridges, and touches, the original rear battens.
+  box(M.accent, -.31, f.floor + .72, f.back - .045, .95, .25, .05);
+  atlas(M.labels, LABEL_RECTS.bamboo, -.31, f.floor + .72, f.back - .073, .88, .20, '-z');
 }
 
 function street(M, f) {
   if (f.kind !== 2) bench(M, -.99, 0, f.front + .66, .78);
   const pz = f.kind === 2 ? f.deckFront + .30 : f.front + .62;
   planter(M, 1.02, 0, pz, f.kind === 3 ? 1.15 : 1);
-  planter(M, -1.38, 0, f.limit - .38, .72);
+  planter(M, f.kind === 1 ? -1.46 : -1.38, 0, f.limit - (f.kind === 1 ? .20 : .38), .72);
+  if (f.kind === 1) {
+    const x = -.99, z = f.limit - .14;
+    box(M.wood, x, .025, z, .29, .05, .18);
+    for (const s of [-1, 1]) {
+      box(M.bamboo, x + s * .14, .10, z, .025, .16, .18);
+      box(M.bamboo, x, .10, z + s * .085, .255, .16, .025);
+    }
+    box(M.soil, x, .13, z, .245, .04, .135);
+    for (const s of [-1, 0, 1]) foliage(M.leafLight, x + s * .075, .205, z, .045, .075, .045);
+  }
+  if (f.kind === 3) {
+    for (let i = 0; i < 2; i++) {
+      const x = f.left + .40 + i * .30, z = f.front - .18;
+      tube(M.bamboo, x, .12, z, .115, .24);
+      tube(M.trim, x, .24, z, .125, .025);
+      tube(M.soil, x, .255, z, .095, .005);
+      for (const y of [.055, .15]) tube(M.timber, x, y, z, .118, .014);
+    }
+  }
   for (let i = 0; i < 2; i++) {
     const x = f.right - .24 - i * .32, z = f.back - .10;
     roundedBox(i ? M.cloth : M.accent, x, .19, z, .24, .38, .18, .012, soft);

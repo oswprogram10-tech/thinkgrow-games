@@ -19,7 +19,7 @@ export function bundleTextures() {
         const y = i * 64;
         return `<rect x="1" y="${y + 1}" width="254" height="62" rx="4" fill="${inks[i]}"/>` +
           `<rect x="5" y="${y + 5}" width="246" height="54" rx="2" fill="none" stroke="#e9c37a" stroke-width="2"/>` +
-          text(128, y + 31, title, i === 2 ? 19 : 21) +
+          text(128, y + 32, title, [24, 22, 20][i]) +
           text(128, y + 49, 'BAHAY KUBO · 필리핀의 집', 10);
       }).join('') +
       `<path d="M0 213h256M0 237h256" stroke="#866034" stroke-width="3"/>` +
