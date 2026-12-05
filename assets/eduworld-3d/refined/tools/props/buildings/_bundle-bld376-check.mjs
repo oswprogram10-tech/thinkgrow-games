@@ -1,6 +1,8 @@
 // Bundle-local geometry inspection and final budget audit; never changes model files.
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const ROOT = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const OUT = '/home/user/thinkgrow-games/assets/eduworld-3d/refined';
@@ -60,6 +62,7 @@ function instances(g) {
 }
 
 const original = process.argv.includes('--original');
+let sharedImages;
 for (const [short, w, d, h] of rows) {
   const file = original ? `${ROOT}/refine/orig-bld/${short}.glb` : `${OUT}/ew3d-${short}.glb`;
   const g = parse(file), objects = instances(g);
@@ -68,7 +71,21 @@ for (const [short, w, d, h] of rows) {
   const size = [b.max[0] - b.min[0], b.max[2] - b.min[2], b.max[1] - b.min[1]];
   const centered = Math.abs(b.min[0] + b.max[0]) < 0.0001 && Math.abs(b.min[2] + b.max[2]) < 0.0001;
   const exact = size.every((v, i) => Math.abs(v - [w, d, h][i]) < 0.0001) && Math.abs(b.min[1]) < 0.0001 && centered;
-  console.log(JSON.stringify(tidy({ file: basename(file), bytes: g.bytes.length, KB: g.bytes.length / 1024, points, textures: g.json.textures?.length || 0, size, catalog: [w, d, h], bounds: b, exact }), null, 2));
+  const images = [];
+  for (const image of g.json.images || []) {
+    const v = g.json.bufferViews[image.bufferView], imageBytes = g.bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength);
+    const meta = await sharp(imageBytes).metadata();
+    images.push({ width: meta.width, height: meta.height, hash: createHash('sha256').update(imageBytes).digest('hex') });
+  }
+  if (!original) {
+    const signatures = images.map(i => i.hash).join(',');
+    if (sharedImages && sharedImages !== signatures) throw Error('Bundle texture reuse failed');
+    sharedImages = signatures;
+    if (images.some((i, n) => i.width > (n === 0 ? 512 : 256) || i.height > 256)) throw Error('Texture dimensions exceed budget');
+    const manifest = JSON.parse(readFileSync(`${OUT}/manifest/building-${short}.json`, 'utf8'));
+    if (manifest[`model:ew3d-${short}`]?.file !== basename(file)) throw Error('Incorrect build manifest');
+  }
+  console.log(JSON.stringify(tidy({ file: basename(file), bytes: g.bytes.length, KB: g.bytes.length / 1024, points, textures: g.json.textures?.length || 0, imageSizes: images.map(i => [i.width, i.height]), size, catalog: [w, d, h], bounds: b, exact }), null, 2));
   if (original) {
     console.log('MATERIALS', JSON.stringify(g.json.materials.map((m, i) => ({ i, name: m.name, ...m.pbrMetallicRoughness, alpha: m.alphaMode })), null, 2));
     console.log('PARTS', JSON.stringify(tidy(objects.map((o) => ({ name: o.name, mat: o.p.material, points: o.ps.length, min: o.min, max: o.max }))), null, 2));
@@ -88,3 +105,4 @@ for (const [short, w, d, h] of rows) {
     throw new Error(`Final geometry or budget check failed: ${short}`);
   }
 }
+if (!original) console.log('PASS: exact centered bounds, floor y=0, all point/file/texture budgets, shared texture bytes and all three manifests.');

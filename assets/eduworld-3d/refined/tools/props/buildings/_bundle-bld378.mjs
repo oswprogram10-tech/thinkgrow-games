@@ -125,7 +125,7 @@ function canopy(M, f, charging) {
   box(M.canopy, f.cx, y - .1, z + d / 2 - .02, w, .07, .032);
   const stripes = Math.floor(w / .4);
   for (let i = 0; i < stripes; i += 2) box(M.trim, f.cx - w / 2 + (i + .5) * w / stripes,
-    y - .1, z + d / 2 - .001, w / stripes * .53, .06, .006);
+    y - .1, z + d / 2 - .006, w / stripes * .53, .06, .008);
   if (f.B) {
     for (const s of [-1, 1]) box(M.post, f.cx + s * (w / 2 - .1), 1.075, z + d / 2 - .1, .1, 2.15, .1);
     box(M.canopy, f.right + .2, y, f.cz, .65, .13, f.bd + .25);
@@ -285,6 +285,44 @@ function bicycle(M, f, charging) {
   });
 }
 
+function finishing(M, f, charging) {
+  // A framed information board touches the formerly blank left wall.
+  const z = f.cz + .15;
+  box(M.post, f.left - .026, 1.34, z, .052, .97, .65);
+  label(M.notices, [charging ? 128 : 0, 0, 128, 256], f.left - .059, 1.34, z, .58, .89, '-x');
+  if (!charging) {
+    const px = f.left + .16, pz = f.front + .7;
+    box(M.dark, px, .025, pz, .21, .05, .17);
+    cylinder(M.clay, px, .36, pz, .045, .64, { seg: 8, res: 8 });
+    cylinder(M.steel, px, .755, pz, .016, .19, { seg: 8, res: 8 });
+    box(M.dark, px, .86, pz, .24, .035, .045);
+    // A hose runs down the pump, folds back up, and ends in its brass nozzle.
+    box(M.dark, px + .065, .28, pz, .018, .45, .018);
+    box(M.dark, px + .04, .505, pz, .07, .018, .018);
+    box(M.dark, px + .105, .066, pz, .095, .018, .018);
+    box(M.dark, px + .145, .185, pz, .018, .24, .018);
+    box(M.brass, px + .145, .325, pz, .032, .065, .032);
+  }
+  if (!f.B) return;
+  // Planters have visible brackets and sit below, rather than over, the original sills.
+  for (let side = 0; side < 2; side++) {
+    const x = f.wx[side], w = .67, y = 3.03, zz = f.front + .16;
+    for (const s of [-1, 1]) {
+      box(M.dark, x + s * .23, y - .035, f.front + .105, .03, .035, .21);
+      box(M.dark, x + s * .23, y + .015, f.front + .025, .03, .13, .05);
+    }
+    box(charging ? M.signBack : M.pot, x, y + .055, zz, w, .15, .23);
+    box(M.dark, x, y + .139, zz, w - .04, .018, .18);
+    for (let i = -1; i <= 1; i++) {
+      const xx = x + i * w * .28;
+      box(M.leaf, xx, y + .21, zz, .018, .15, .018);
+      const leaf = box(M.leafLight, xx, y + .21, zz, .13, .055, .1);
+      transform(leaf, { rotZ: i * 22, about: [xx, y + .21, zz] });
+      box(charging ? M.sky : M.clay, xx, y + .30, zz, .075, .055, .075);
+    }
+  }
+}
+
 function utilities(M, f) {
   const top = f.B ? 4.13 : 2.63, y = f.B ? 2.75 : 1.9, x = f.cx + .16 * f.bw, back = f.back;
   for (const s of [-1, 1]) {
@@ -328,6 +366,7 @@ async function make(row, charging) {
   add('pot', rgba(P.clay, .72)); add('leaf', rgba(P.sage, .38)); add('leafLight', rgba(P.mint, .52));
   for (const c of ['sage', 'mint', 'sky', 'clay']) add(c, rgba(P[c], .85));
   add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
+  add('notices', [1, 1, 1, 1], { texture: 3 });
 
   const top = B ? 4.13 : 2.63;
   box(M.stone, f.cx, .1, f.cz, f.bw + .15, .16, f.bd + .15);
@@ -339,7 +378,8 @@ async function make(row, charging) {
   if (B) for (const x of [f.wx[0], f.cx, f.wx[1]]) window(M, x, 3.555, f.front, .2 * f.bw + .13, .75, 0);
   entrance(M, f, row, charging); rearDoor(M, f); cabinet(M, f, charging); rack(M, f, charging); utilities(M, f);
   bicycle(M, f, charging);
-  plant(M, f.left + .2, f.front + .59, .85);
+  finishing(M, f, charging);
+  plant(M, f.left + .2, f.front + .2, .85);
   plant(M, f.right - .18, f.front + .59, .72);
 
   // No fit-by-scaling: each original architectural part determines the exact bounds.

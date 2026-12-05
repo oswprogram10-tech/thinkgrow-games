@@ -16,7 +16,7 @@ if (result.status !== 0) throw Error(`Render failed: ${result.status}`);
 const source = await readFile(`${run}/cmp.png`), layers = [];
 for (let model = 0; model < 4; model++) for (let view = 0; view < 2; view++) for (let variant = 0; variant < 2; variant++) {
   const cell = model * 4 + variant * 2 + view;
-  layers.push({ input: await sharp(source).extract({ left: cell % 2 * 480, top: Math.floor(cell / 2) * 376, width: 480, height: 376 }).toBuffer(), left: variant * 480, top: (model * 2 + view) * 380 });
+  layers.push({ input: await sharp(source).extract({ left: cell % 2 * 480, top: Math.floor(cell / 2) * 378, width: 480, height: 378 }).toBuffer(), left: variant * 480, top: (model * 2 + view) * 380 });
 }
 await writeFile(`${run}/cmp.png`, await sharp({ create: { width: 960, height: 3040, channels: 3, background: '#e6e5d9' } }).composite(layers).png().toBuffer());
 console.log(`Final comparison: ${run}/cmp.png`);
