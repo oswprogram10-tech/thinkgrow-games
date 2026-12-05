@@ -297,7 +297,8 @@ export default async function make(row) {
   add('pickup', [1, 1, 1, 1], { texture: 5 });
 
   box(M.plinth, f.cx, .10, f.cz, f.bw + .15, .16, f.bd + .15);
-  box(M.wall, f.cx, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd);
+  // Sparse wall vertices keep occluded sill/eave corners from darkening each entire flat facade.
+  box(M.wall, f.cx, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd, { res: .8 });
   box(M.skirt, f.cx, .295, f.cz, f.bw + .012, .23, f.bd + .012, { uv: 1.4 });
   if (B) terrace(M, f, row); else hipRoof(M, f, row);
   canopy(M, f, B);

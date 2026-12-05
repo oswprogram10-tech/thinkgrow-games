@@ -114,7 +114,10 @@ for (const v of variants) {
 
 if (!process.argv.includes('--original')) {
   const image = sharp(`${run}/oc/runs/bld233/cmp.png`);
-  const patch = async (left, top) => (await image.clone().extract({ left, top, width: 16, height: 10 }).stats()).channels.slice(0, 3).map(c => +c.mean.toFixed(2));
+  const patch = async (left, top) => {
+    const crop = await image.clone().extract({ left, top, width: 16, height: 10 }).toBuffer();
+    return (await sharp(crop).stats()).channels.slice(0, 3).map(c => +c.mean.toFixed(2));
+  };
   for (const [name, x, y] of [['A back wall', 635, 245], ['A slate roof', 240, 145], ['B back wall', 635, 985]]) {
     console.log(JSON.stringify({ patch: name, originalRGB: await patch(x, y), refinedRGB: await patch(x, y + 380) }));
   }

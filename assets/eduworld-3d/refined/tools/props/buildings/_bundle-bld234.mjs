@@ -220,6 +220,25 @@ function board(m, f, row, bowling) {
   transform(p, { rotX: -10, about: [x, cy, z + .06] });
 }
 
+function sportPlaque(m, f, bowling) {
+  const x = f.B ? f.right - .98 : f.cx - f.bw * .35, y = f.B ? 2.85 : 2.45;
+  local(x, y, f.front, '+z', () => {
+    roundedBox(m.trim, 0, 0, .03, 1.04, .72, .06, .025, soft);
+    box(m.door, 0, 0, .067, .95, .63, .014);
+    atlas(m.labels, 0, .15, .082, .85, .25, [bowling ? 0 : 128, 153, 128, 70]);
+    if (bowling) {
+      oval(m.trim, -.14, -.18, .084, .045, .085, .01);
+      oval(m.trim, -.14, -.055, .084, .027, .035, .01);
+      box(m.clay, -.14, -.1, .098, .044, .022, .008);
+      ball(m, .115, -.17, .083, .095, m.blue, true);
+    } else {
+      for (const [dx, dy, color] of [[-.14, -.19, m.trim], [.14, -.19, m.clay], [0, -.075, m.brass]]) {
+        ball(m, dx, dy, .083, .073, color);
+      }
+    }
+  });
+}
+
 function rear(m, f) {
   local(f.cx - f.bw * .21, 0, f.back, '-z', () => {
     box(m.door, 0, 1.05, .055, .78, 1.78, .07);
@@ -262,7 +281,7 @@ function roof(m, f, row) {
     for (const x of [f.cx - 1.1, f.cx + 1.1]) {
       box(m.dark, x, 3.6825, f.cz - .3, .86, .045, .55);
       box(m.steel, x, 3.735, f.cz - .3, .73, .06, .45);
-      for (let i = 0; i < 4; i++) box(m.dark, x, 3.735, f.cz - .465 + i * .11, .65, .012, .028);
+      for (let i = 0; i < 4; i++) box(m.dark, x, 3.769, f.cz - .465 + i * .11, .65, .008, .028);
     }
     return;
   }
@@ -316,12 +335,12 @@ export async function makeHall(row, kind) {
   roof(m, f, row); entranceRoof(m, f, row, bowling);
   for (let i = 0; i < 2; i++) pane(m, f.wx[i], 1.165, f.af, f.windowW, 1.23, '+z', { bowling, alternate: i === 1 });
   for (const z of f.sideZ) pane(m, f.right, 2.39, z, f.sideW, .78, '+x');
-  entry(m, f, row, bowling); rear(m, f);
+  entry(m, f, row, bowling); rear(m, f); sportPlaque(m, f, bowling);
 
   bench(m, f.right - .85, row.entrance.z + .015, f.B ? 1.45 : 1.25);
   bin(m, f.cx + f.bw * .35, f.front + .3);
   bin(m, f.B ? f.left + .2 : f.cx - f.bw * .35, f.B ? row.entrance.z + .1 : f.front + .3);
-  planter(m, f.B ? f.right - .28 : f.left + .4, f.B ? row.entrance.z + .03 : row.entrance.z - .1, .9);
+  planter(m, f.B ? f.right - .28 : f.left + .4, f.B ? row.entrance.z - .5 : row.entrance.z - .1, .9);
   planter(m, f.ax + f.aw * .43, row.entrance.z + .12, .72);
   board(m, f, row, bowling);
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
