@@ -94,7 +94,7 @@ function hipRoof(M, f) {
 function veranda(M, f, row, kind) {
   // The original full-width, full-depth gabled canopy, including both original 90 mm posts.
   const w = f.bw + .45, z = f.front + .45;
-  box(M.post, 0, .115, z, f.bw + .25, .13, .9);
+  box(M.pergola, 0, .115, z, f.bw + .25, .13, .9);
   for (const s of [-1, 1]) box(M.post, s * (f.bw / 2 + .025), 1.13, f.front + .82, .09, 1.9, .09);
   gable(M, z, w, 1.06, 2.08, 2.43, 2.4983);
 
@@ -109,9 +109,10 @@ function veranda(M, f, row, kind) {
 
   // A readable name on the attached front fascia; the slate canopy keeps its original profile.
   const signZ = f.front + 1.003;
-  roundedBox(M.door, 0, 1.9, signZ, 2.6, .34, .04, .012, soft);
+  roundedBox(M.door, 0, 1.805, signZ, 2.6, .3, .04, .012, soft);
+  for (const x of [-1, 1]) box(M.brass, x, 1.965, signZ - .01, .025, .04, .025);
   atlas(M.sign, [0, (kind * 2 + (f.B ? 1 : 0)) * 64, 512, 64],
-    0, 1.9, signZ + .022, 2.52, .29, '+z', 512, 256);
+    0, 1.805, signZ + .022, 2.52, .252, '+z', 512, 256);
 
   if (f.B) {
     const left = f.left, right = -.1 * f.bw;
@@ -340,5 +341,6 @@ export default async function make(row) {
   entrance(M, f, row, kind); rearDoor(M, f);
   streetDetails(M, f, kind); utilities(M, f, kind);
   checkBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // The first comparison showed the .55 default darkening intersecting roof bounds and window details.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
