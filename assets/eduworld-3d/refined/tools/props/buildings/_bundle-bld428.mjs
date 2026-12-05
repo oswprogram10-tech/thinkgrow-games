@@ -232,12 +232,6 @@ function utilities(M, f, kind) {
     cylinder(M.pipe, x, f.top / 2, z, .027, f.top - .12, { seg: 6, res: 20 });
     for (let y = .45; y < f.top; y += 1.65) box(M.dark, x, y, f.back - .035, .075, .035, .075);
   }
-  // Vents remain lower than the original parapets, preserving catalog height.
-  for (const x of [-f.w * .26, f.w * .26]) {
-    box(M.dark, x, f.top + .165, f.back + .62, .7, .07, .55);
-    box(M.steel, x, f.top + .215, f.back + .62, .77, .03, .62);
-    for (let i = 0; i < 3; i++) box(M.pipe, x + (i - 1) * .17, f.top + .235, f.back + .62, .055, .012, .4);
-  }
   const bz = f.innerBack + .22;
   for (let i = 0; i < 2; i++) {
     const x = 1.16 + i * .37;

@@ -108,7 +108,8 @@ function entry(M, f, row) {
   tube(M.brass, x, 1.15, doorFront + .024, .033, .015, 'z', 10);
   box(M.stone, x, .04, edge - .20, .90, .08, .40);
   box(M.trim, x, .11, edge - .12, .84, .06, .24);
-  box(M.iron, x, .144, edge - .14, .56, .008, .13);
+  box(M.trim, x, .16, edge - .09, .84, .04, .18);
+  box(M.iron, x, .184, edge - .12, .56, .008, .10);
 
   const signZ = f.ornate ? f.cz + 2.567 : doorFront - .01;
   const signY = f.ornate ? 1.72 : 1.845;
@@ -125,6 +126,8 @@ function entry(M, f, row) {
   roundedBox(M.door, plateX, .74, front + .07, .24, .27, .14, .018, { seg: 1, res: 10 });
   atlas(M.art, plateX, .75, front + .144, .20, .135, [172, 196, 84, 56]);
   box(M.brass, plateX, .86, front + .146, .18, .013, .012);
+  box(M.brass, x - frameW / 2 - .045, 1.16, front + .015, .048, .11, .03);
+  tube(M.iron, x - frameW / 2 - .045, 1.18, front + .036, .013, .012, 'z');
 
   const lx = x + (f.kind === 3 ? -1 : 1) * (frameW / 2 + .14);
   box(M.iron, lx, 1.83, front + .033, .10, .23, .066);
@@ -216,6 +219,9 @@ export default async function make(row) {
   const bands = f.ornate ? 6 : 5;
   for (let i = 0; i < bands; i++) box(M.trim, f.cx, .24 + i * .95, front + .075, f.bw + .08, .08, .12);
   if (f.ornate) for (const s of [-1, 1]) box(M.trim, s * 1.9, 2.95, front + .08, .13, 5.5, .17);
+  if (f.ornate) for (let i = 0; i < 13; i++) {
+    box(M.trim, -1.86 + i * .31, f.wallTop - .045, front + .085, .085, .09, .12);
+  }
 
   const wx = f.bw * .28;
   for (let floor = 0; floor < 3; floor++) {
@@ -244,6 +250,7 @@ export default async function make(row) {
     solids.push(box(M.parapet, .7, 1.525, 1.765, 1.15, 2.65, .65));
     window(M, .7, .765, 2.095, .75, .90, '+z', 2);
     window(M, .7, 2.165, 2.095, .75, .70, '+z', 3);
+    for (const bottom of [.765, 2.165]) window(M, 1.275, bottom, 1.76, .27, .61, '+x', 1);
     gable(M, .7, 1.765, 1.3, .90, 2.90, .70, 3.6683);
   }
   if (f.corner) {
