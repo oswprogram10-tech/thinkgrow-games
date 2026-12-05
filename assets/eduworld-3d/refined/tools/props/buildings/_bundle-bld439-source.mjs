@@ -85,18 +85,21 @@ export function components(part) {
 export function emit(source, material, smooth = false) {
   const part = { ...source, material };
   if (smooth) {
-    const vertices = new Map(), map = [], positions = [], normals = [], uvs = [];
+    const vertices = new Map(), map = [], positions = [], normals = [], fallback = [], uvs = [];
     for (let i = 0; i < source.positions.length / 3; i++) {
       const xyz = source.positions.slice(i * 3, i * 3 + 3), key = xyz.map(v => v.toFixed(5)).join(',');
       if (!vertices.has(key)) {
         vertices.set(key, positions.length / 3); positions.push(...xyz); normals.push(0, 0, 0); uvs.push(0, 0);
+        fallback.push(...source.normals.slice(i * 3, i * 3 + 3));
       }
       const v = vertices.get(key); map.push(v);
       for (let k = 0; k < 3; k++) normals[v * 3 + k] += source.normals[i * 3 + k];
     }
     for (let i = 0; i < normals.length; i += 3) {
-      const length = Math.hypot(...normals.slice(i, i + 3)) || 1;
-      for (let k = 0; k < 3; k++) normals[i + k] /= length;
+      const length = Math.hypot(...normals.slice(i, i + 3));
+      // Opposite coincident end caps at a rib joint can cancel exactly.
+      // Retain a valid source normal for those internal seam vertices.
+      for (let k = 0; k < 3; k++) normals[i + k] = length < 1e-5 ? fallback[i + k] : normals[i + k] / length;
     }
     Object.assign(part, { positions, normals, uvs, indices: source.indices.map(i => map[i]) });
   }

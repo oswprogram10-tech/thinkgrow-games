@@ -66,6 +66,8 @@ function shell(row, f, materials, M) {
       color, ...(g.alpha === 'BLEND' ? { alpha: 'blend' } : {}) }) - 1;
     for (const source of components(g)) {
       const p = { ...source, positions: [...source.positions] }, d = span(p);
+      p.entranceLeaf = g.sourceMaterial === 2 && d[1] < 2.1 &&
+        near(g.color[0], f.kind === 6 ? .23074 : .18447);
       const entry = d[0] < 2.5 && p.box.min[2] > f.doorFront - 1.1;
       if (entry && g.sourceMaterial === 2) {
         if (d[1] < .07 && p.box.max[1] < .23) {
@@ -314,6 +316,11 @@ function exactBounds(row) {
       p.positions[i] = lo[k] + (p.positions[i] - old.min[k]) * (hi[k] - lo[k]) / (old.max[k] - old.min[k]);
     }
     p.box = bounds(p.positions);
+    if (p.entranceLeaf) {
+      const dz = row.entrance.z - p.box.max[2];
+      for (let i = 2; i < p.positions.length; i += 3) p.positions[i] += dz;
+      p.box = bounds(p.positions);
+    }
   }
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 15000) throw Error(`${row.short}: ${points} points exceeds 15000`);

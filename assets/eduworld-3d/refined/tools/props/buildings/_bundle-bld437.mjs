@@ -144,12 +144,13 @@ function entrance(M, row, f, kind, doors) {
   }
 
   const signZ = f.porch ? row.d / 2 - .025 : f.front + .044;
-  const signY = f.porch ? 1.59 : 1.94;
-  roundedBox(M.door, f.cx, signY, signZ, f.porch ? 1.48 : 1.40, f.porch ? .20 : .27, .034, .008, soft);
-  atlas(M.names, [0, (kind - 1) * 64, 256, 64], f.cx, signY, signZ + .019,
-    f.porch ? 1.43 : 1.35, f.porch ? .168 : .228);
+  const signY = f.porch ? 1.59 : 2.07, signX = f.cx - (kind === 4 ? .15 : 0);
+  const signW = f.porch ? 1.48 : kind === 4 ? 1.30 : 1.40;
+  roundedBox(M.door, signX, signY, signZ, signW, f.porch ? .20 : .27, .034, .008, soft);
+  atlas(M.names, [0, (kind - 1) * 64, 256, 64], signX, signY, signZ + .019,
+    signW - .05, f.porch ? .168 : .228);
   if (!f.porch) {
-    for (const x of [-.54, .54]) box(M.brass, f.cx + x, signY, signZ + .021, .016, .016, .008);
+    for (const x of [-.54, .54]) box(M.brass, signX + x, signY, signZ + .021, .016, .016, .008);
   }
 
   const plateX = f.cx - .57, plateZ = f.front + .058;
@@ -198,6 +199,20 @@ function flowerBox(M, x, y, z, angle = 0) {
     for (const s of [-1, 0, 1]) {
       foliage(M.leaf, s * .17, .18, .155, .15, .16, .13);
       foliage(M.flower, s * .17, .26, .155, .055, .05, .06);
+    }
+  });
+}
+
+function slimHerbBox(M, x, y, z, angle = 0) {
+  // Compact side-wall boxes stay inside the original 200 mm roof overhang.
+  local(x, y, z, angle, () => {
+    for (const s of [-1, 1]) box(M.iron, s * .17, -.025, .045, .025, .13, .09);
+    box(M.door, 0, .025, .085, .48, .13, .10);
+    box(M.brass, 0, .09, .085, .50, .02, .12);
+    box(M.soil, 0, .103, .085, .44, .008, .075);
+    for (const s of [-1, 0, 1]) {
+      foliage(s ? M.leaf : M.leafLight, s * .14, .16, .085, .13, .15, .09);
+      if (s !== 0) foliage(M.flower, s * .14, .23, .085, .047, .05, .04);
     }
   });
 }
@@ -252,8 +267,8 @@ function services(M, f, row, kind) {
 
 function household(M, f, row, kind) {
   const floor = f.deck ? .20 : 0;
-  bench(M, f.cx + 1.18, f.front + .34, f.deck ? 1.02 : .78, floor);
-  pot(M, f.left + .27, f.front + .46, kind === 2 ? .98 : .82, floor, true);
+  bench(M, f.cx + (kind === 4 ? -1 : 1.18), f.front + .49, f.deck ? 1.02 : .78, floor);
+  pot(M, f.left + (kind === 4 ? .10 : .27), f.front + (kind === 4 ? .67 : .46), kind === 2 ? .98 : .82, floor, true);
   if (kind === 3) {
     pot(M, 1.79, f.front + .68, .72, .20);
     awning(M, f.frontWindows[0], 1.88, f.front + .025);
@@ -263,6 +278,21 @@ function household(M, f, row, kind) {
     pot(M, .62, 2.13, .71);
   } else {
     flowerBox(M, f.frontWindows[1], .55, f.front + .015);
+  }
+  if (kind <= 2) slimHerbBox(M, f.right, kind === 2 ? 2.05 : .50, f.cz + .864, 90);
+  if (kind === 4) slimHerbBox(M, 2.2, .50, 1.2125, 90);
+  if (f.deck) {
+    for (let j = 0; j < 7; j++) {
+      decal(M.post, 0, .203, f.front + .12 + j * .145, 4.20, .008, 'up');
+    }
+    // The existing centre railing panel reads as a small hinged garden gate;
+    // its original 40 mm balusters and 50 mm top rail remain intact.
+    for (const y of [.43, .82]) tube(M.iron, -.35, y, row.d / 2 - .035, .016, .065, 'y', 8);
+    box(M.brass, .25, .966, row.d / 2 - .035, .12, .022, .04);
+    for (const x of [-2.05, 2.05]) for (const y of [1.14, 1.76]) {
+      tube(M.brass, x, y, 2.255, .012, .01, 'z', 8);
+    }
+    slimHerbBox(M, f.right, .50, f.cz + .864, 90);
   }
 }
 
@@ -278,8 +308,8 @@ function exactBounds(row) {
   for (const p of allParts()) {
     for (let i = 0; i < p.positions.length; i++) {
       const k = i % 3, min = k === 1 ? 0 : -wanted[k] / 2, max = k === 1 ? wanted[k] : wanted[k] / 2;
-      if (Math.abs(p.positions[i] - min) < .000001) p.positions[i] = min;
-      if (Math.abs(p.positions[i] - max) < .000001) p.positions[i] = max;
+      if (Math.abs(p.positions[i] - min) < .00001) p.positions[i] = min;
+      if (Math.abs(p.positions[i] - max) < .00001) p.positions[i] = max;
     }
     p.box = bounds(p.positions);
   }
@@ -297,5 +327,6 @@ export default async function make(row) {
   household(M, f, row, kind);
   services(M, f, row, kind);
   exactBounds(row);
-  return { materials, textures: await nordicTextures() };
+  // First comparison: .55 noticeably darkened the smooth roof and full walls.
+  return { materials, textures: await nordicTextures(), bake: { strength: .15 } };
 }
