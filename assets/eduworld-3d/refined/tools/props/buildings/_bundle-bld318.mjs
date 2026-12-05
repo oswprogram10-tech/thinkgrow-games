@@ -354,5 +354,7 @@ export async function makeShop(row, kind = 0) {
   if (Math.abs(min[1]) > 1e-8 || Math.abs(max[0] + min[0]) > 1e-6 || Math.abs(max[2] + min[2]) > 1e-6) {
     throw Error('C12 must stand at y=0 and be centred on x/z');
   }
-  return { materials, textures: await bundleTextures() };
+  // The first comparison showed the default .55 bake darkening the nested
+  // cream walls and slate roofs. Keep their measured colours and reduce shade.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
