@@ -224,8 +224,8 @@ export default async function make(row) {
   add('wall', 'clear warm plaster', rgba(wall));
   add('trim', 'cream painted frames', rgba([250, 241, 215]));
   add('roof', 'dark slate tiles', [1, 1, 1, 1], { texture: 2 });
-  add('roofEdge', 'slate roof edges', rgba([77, 91, 95]));
-   add('canopy', g.B ? 'terracotta corner canopy' : 'olive sage solid canopy', rgba(g.B ? [196, 98, 64] : [86, 108, 55]));
+  add('roofEdge', 'dark slate roof edges and deck', rgba([58, 70, 74]));
+  add('canopy', g.B ? 'deep terracotta corner canopy' : 'olive sage solid canopy', rgba(g.B ? [170, 72, 48] : [86, 108, 55]));
   add('post', g.B ? 'canopy timber posts' : 'canopy supports', rgba(g.B ? [146, 92, 49] : [143, 107, 53]));
   add('door', 'saturated teal doors', rgba(g.six ? [25, 82, 70] : [31, 91, 86]));
   add('brass', 'warm brass fittings', rgba(P.brass, .78));
@@ -255,10 +255,11 @@ export default async function make(row) {
   box(M.plinth, g.cx, g.B ? 2.18 : .29, g.front - .015, g.bw + .04, .1, .05);
   if (g.B) {
     box(M.trim, g.cx, 2.16, g.cz, g.bw + .03, .08, g.bd + .02);
-  box(M.roofEdge, 0, 4.195, (g.back + g.front) / 2 - .025, g.W, .13, g.front - g.back + .45);
+    const deckZ = (g.back + g.front) / 2 - .025, deckD = g.front - g.back + .45;
+    box(M.roofEdge, 0, 4.195, deckZ, g.W, .13, deckD);
     for (const s of [-1, 1]) {
-      box(M.trim, s * (g.W / 2 - .035), 4.29, (g.back + g.front) / 2, .07, .25, g.front - g.back + .42);
-      box(M.trim, 0, 4.29, g.back - .02 + s * .0, g.W - .07, .25, .07);
+      box(M.trim, s * (g.W / 2 - .035), 4.30, deckZ, .07, .08, deckD - .07);
+      box(M.trim, 0, 4.30, deckZ + s * (deckD / 2 - .035), g.W - .07, .08, .07);
     }
   } else hipRoof(M, g);
 
