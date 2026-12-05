@@ -52,7 +52,7 @@ for (const [i, short] of shorts.entries()) {
   } else {
     if (bytes.length > 450 * 1024 || points > 10000 || (json.textures?.length || 0) > 6) throw Error('Budget exceeded');
     if (got.some((n, k) => Math.abs(n - sizes[i][k]) > .00002) || Math.abs(min[1]) > .00001 || Math.abs(min[0] + max[0]) > .00002 || Math.abs(min[2] + max[2]) > .00002) throw Error('Catalog bounds do not match');
-    const door = primitives.find(p => json.materials[p.material].name === 'door');
+    const door = primitives.find(p => json.materials[p.material].name === 'deep teal door leaf');
     const ps = accessor(door.attributes.POSITION);
     const [x, z] = entrances[i];
     if (!ps.some(p => Math.abs(p[0] - (x - .39)) < .00001 && Math.abs(p[2] - z) < .00001)) throw Error('Door does not reach the catalog entrance');

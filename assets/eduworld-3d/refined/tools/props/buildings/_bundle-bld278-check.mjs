@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 
 const run = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/bld278';
 const original = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -31,6 +32,26 @@ function values(json, data, index) {
   return result;
 }
 const mode = process.argv[2] ?? 'verify';
+if (mode === 'pixels') {
+  const image = sharp(join(run, 'cmp.png'));
+  const samples = [
+    ['design-A-side', 367, 255], ['design-B-front', 140, 545],
+    ['design-B-side', 387, 534], ['architecture-A-side', 365, 1010],
+    ['architecture-B-front', 140, 1305], ['architecture-B-side', 377, 1295],
+  ];
+  const mean = async (left, top) => {
+    const { data, info } = await image.clone().extract({ left, top, width: 8, height: 8 }).raw().toBuffer({ resolveWithObject: true });
+    return [0, 1, 2].map(c => {
+      let total = 0;
+      for (let i = c; i < data.length; i += info.channels) total += data[i];
+      return +(total / (info.width * info.height)).toFixed(1);
+    });
+  };
+  for (const [name, left, top] of samples) {
+    console.log(JSON.stringify({ name, original: await mean(left, top), refined: await mean(left + 480, top) }));
+  }
+  process.exit(0);
+}
 for (const row of rows) {
   const file = mode === 'originals' || mode === 'details' ? join(original, row.short + '.glb') : join(refined, basename(row.path));
   const { json, data } = glb(file);

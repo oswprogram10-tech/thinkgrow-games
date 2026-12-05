@@ -155,8 +155,8 @@ function hipRoof(M, g) {
   const rl = [-r, ridge, centerZ], rr = [r, ridge, centerZ];
   face(M.roof, [fl, fr, rr, rl]); face(M.roof, [br, bl, rl, rr]);
   face(M.roof, [bl, fl, rl]); face(M.roof, [fr, br, rr]);
-  for (const x of [left, right]) box(M.slate, x, eave, centerZ, .085, .11, front - back);
-  for (const z of [back, front]) box(M.slate, 0, eave, z, g.W, .11, .09);
+  for (const x of [left + .0425, right - .0425]) box(M.slate, x, eave, centerZ, .085, .11, front - back);
+  for (const z of [back + .045, front - .045]) box(M.slate, 0, eave, z, g.W, .11, .09);
   cylinder(M.slate, 0, ridge, centerZ, .06, r * 2, { axis: 'x', seg: 8, res: 1 });
   // A compact ridge vent sits low on the rear roof pitch.
   const vz = centerZ - .93, vy = eave + (ridge - eave) * (1 - Math.abs(vz - centerZ) / ((front - back) / 2));
@@ -166,10 +166,10 @@ function hipRoof(M, g) {
 
 function flatTerrace(M, g) {
   // Original B's broad, dark terrace, with a restrained, thin cream parapet.
-  box(M.roof, 0, 4.195, 0, g.W, .13, g.D);
+  box(M.slate, 0, 4.195, 0, g.W, .13, g.D);
   for (const s of [-1, 1]) {
-    box(M.trim, s * (g.W / 2 - .05), 4.27, 0, .1, .28, g.D - .1);
-    box(M.trim, 0, 4.27, s * (g.D / 2 - .05), g.W, .28, .1);
+    box(M.trim, s * (g.W / 2 - .05), 4.26, 0, .1, .14, g.D - .1);
+    box(M.trim, 0, 4.26, s * (g.D / 2 - .05), g.W, .14, .1);
   }
 }
 
@@ -219,7 +219,7 @@ function canopy(M, g) {
   const stripes = Math.ceil(width / .45);
   for (let i = 0; i < stripes; i += 2) {
     const x = g.cx - width / 2 + (i + .5) * width / stripes;
-    box(M.trim, x, y - .09, z + depth / 2 + .001, width / stripes, .055, .012);
+    box(M.trim, x, y - .09, z + depth / 2 - .01, width / stripes, .055, .012);
   }
 }
 
@@ -267,13 +267,13 @@ function utilities(M, g) {
     cylinder(M.slate, x, (top + .15) / 2, z, .033, top - .15, { seg: 8, res: .5 });
     for (const y of [.42, 1.46, top - .18]) box(M.dark, x, y, z + .018, .08, .035, .055);
   }
-  // Wall-mounted outdoor condenser, brackets touch the right wall.
-  const acy = g.B ? 3.08 : 1.74, acz = g.back + .43, acx = g.right + .17;
-  for (const dz of [-.2, .2]) box(M.steel, g.right + .04, acy - .23, acz + dz, .14, .04, .055);
-  roundedBox(M.steel, acx, acy, acz, .27, .43, .58, .025, { seg: 1, res: 1 });
-  cylinder(M.dark, acx + .145, acy, acz - .07, .145, .018, { axis: 'x', seg: 10, res: .5 });
-  cylinder(M.steel, acx + .156, acy, acz - .07, .055, .018, { axis: 'x', seg: 8, res: .5 });
-  for (let i = 0; i < 5; i++) box(M.trim, acx + .145, acy - .13 + i * .065, acz + .2, .018, .024, .14);
+  // Rear wall condenser, mounted on touching brackets and clear of the service door.
+  const acy = g.B ? 3.08 : 1.74, acx = g.cx + .92, acz = g.back - .11;
+  for (const dx of [-.2, .2]) box(M.steel, acx + dx, acy - .23, g.back - .025, .04, .04, .05);
+  roundedBox(M.steel, acx, acy, acz, .58, .43, .22, .025, { seg: 1, res: 1 });
+  cylinder(M.dark, acx, acy, g.back - .235, .145, .018, { axis: 'z', seg: 10, res: .5 });
+  cylinder(M.steel, acx, acy, g.back - .23, .055, .018, { axis: 'z', seg: 8, res: .5 });
+  for (let i = 0; i < 5; i++) box(M.trim, acx - .2 + i * .1, acy - .13, g.back - .225, .024, .14, .018);
   if (g.B) {
     // Rooftop water tank, seated on a low plinth away from the gabled room.
     const x = 2.18, z = -1.85;
@@ -301,7 +301,7 @@ export async function make(row, B) {
   add('cream window frames', [.94731, .87137, .70838, 1]);
   add('warm stone plinths and sills', [.65, .57, .43, 1]);
   add('dark slate tiled roof', [1, 1, 1, 1], { texture: 2 });
-  add('slate metal edges and gutters', [.18, .23, .26, 1]);
+  add('slate metal edges and gutters', [.16, .22, .24, 1]);
   add(B ? 'terracotta corner awning' : 'olive green awning', B ? [.57, .25, .17, 1] : [.37, .46, .22, 1]);
   add('painted timber posts', [.52, .34, .17, 1]);
   add('deep teal door leaf', [.12, .24, .20, 1]);

@@ -20,7 +20,7 @@ export function bundleTextures() {
       <text x="128" y="196" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="20" fill="#6b6252">이용시간 09–18시</text>
       <path d="M18 217H238M18 231H238M18 245H238" stroke="#c7b98f" stroke-width="4"/>
     </svg>`, 256, 256),
-    roofTexture([64, 80, 88], { size: 192, rows: 6, seed: 274 }),
+    roofTexture([106, 127, 134], { size: 192, rows: 4, seed: 274 }),
     woodTexture('oak', { size: 128, marks: false, seed: 274 }),
   ]);
 }
