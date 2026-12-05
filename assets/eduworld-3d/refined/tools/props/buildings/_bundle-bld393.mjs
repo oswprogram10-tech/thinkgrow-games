@@ -1,5 +1,5 @@
 import { box, cylinder, decal, prism, transform, allParts } from '../../kit.mjs';
-import { labelTexture } from '../../style.mjs';
+import { NAME_RECTS, nameTexture } from './_bundle-bld393-art.mjs';
 
 const rgba = (rgb) => [...rgb.map((v) => v / 255), 1];
 const SOFT = { seg: 1, res: 8 };
@@ -92,15 +92,21 @@ function ovalBand(G, mat, rx, rz, thick, y0, y1, segments = 36) {
   }
 }
 
-function namePlaque(m, mat, text, x, y, z, w, h, facing = '+z') {
+function nameDecal(mat, kind, x, y, z, w, h) {
+  const p = decal(mat, x, y, z, w, h, '+z'), [u, v, rw, rh] = NAME_RECTS[kind], tw = 256, th = 160;
+  p.uvs = [u / tw, (v + rh) / th, (u + rw) / tw, (v + rh) / th,
+    (u + rw) / tw, v / th, u / tw, v / th];
+  return p;
+}
+
+function namePlaque(m, mat, kind, x, y, z, w, h, facing = '+z') {
   if (facing === '+z') {
     box(m.stone, x, y, z - 0.035, w + 0.10, h + 0.09, 0.10);
-    decal(mat, x, y, z + 0.022, w, h, '+z');
+    nameDecal(mat, kind, x, y, z + 0.022, w, h);
   } else {
     box(m.stone, x + 0.035, y, z, 0.10, h + 0.09, w + 0.10);
-    decal(mat, x - 0.022, y, z, w, h, facing);
+    nameDecal(mat, kind, x - 0.022, y, z, w, h);
   }
-  void text;
 }
 
 function entranceDoor(m, row, options = {}) {
@@ -209,7 +215,7 @@ async function taj(row) {
   entranceDoor(M, row, { w: 1.48, h: 2.35, wallZ: front, color: M.door });
   archBand(G, M.trim, 0, 2.56, front + 0.03, 0.78, 0.58, 0.22);
   box(M.accent, 0, 3.30, front + 0.09, 2.10, 0.36, 0.12);
-  decal(16, 0, 3.30, front + 0.16, 1.95, 0.29, '+z');
+  nameDecal(16, 'taj', 0, 3.30, front + 0.16, 1.95, 0.29);
   for (const s of [-1, 1]) for (const y of [1.55, 3.74]) {
     box(M.trim, s * 1.58, y, front + 0.06, 0.15, 0.62, 0.18);
     box(M.brass, s * 1.58, y, front + 0.16, 0.09, 0.42, 0.018);
@@ -218,7 +224,7 @@ async function taj(row) {
   bench(M, -3.65, front - 1.18);
   serviceDetails(M, row, 4.64, cz + 0.12, -bw / 2 - 0.42);
   G.flush();
-  return { materials, textures: [await labelTexture([{ text: '타지마할', size: 62, color: '#285b53' }], { paper: '#f4e9c7', border: '#b99345', width: 360, height: 100, out: [256, 80] })], bake: { strength: 0.15 } };
+  return { materials, textures: [await nameTexture()], bake: { strength: 0.15 } };
 }
 
 async function colosseum(row) {
@@ -271,7 +277,7 @@ async function colosseum(row) {
   archBand(G, M.trim, 0, 2.05, row.entrance.z - 0.01, 0.54, 0.42, 0.20);
   box(M.brass, 0.28, 1.17, row.entrance.z + 0.01, 0.035, 0.22, 0.025);
   box(M.trim, 0, 0.11, 0.48, 1.42, 0.18, 0.24);
-  namePlaque(M, 16, '콜로세움', 0, 3.08, row.entrance.z + 0.10, 2.30, 0.32);
+  namePlaque(M, 16, 'colosseum', 0, 3.08, row.entrance.z + 0.10, 2.30, 0.32);
   // Visitor seating and paired planters stay on the outer apron, clear of the open arena.
   bench(M, -7.50, rz - 0.70);
   plant(M, 7.10, rz - 0.72, 0.90);
@@ -281,7 +287,7 @@ async function colosseum(row) {
   cylinder(M.dark, backX - 0.17, 1.06, backZ - 0.30, 0.13, 0.025, { axis: 'z', seg: 8, res: 0.2 });
   box(M.pipe, -rx + 0.16, 2.80, -rz + 0.18, 0.055, 5.60, 0.07);
   G.flush();
-  return { materials, textures: [await labelTexture([{ text: '콜로세움', size: 60, color: '#735529' }], { paper: '#f2e1b7', border: '#a98951', width: 400, height: 100, out: [256, 80] })], bake: { strength: 0.15 } };
+  return { materials, textures: [await nameTexture()], bake: { strength: 0.15 } };
 }
 
 async function pantheon(row) {
@@ -331,7 +337,7 @@ async function pantheon(row) {
   box(M.trim, 0, 0.16, front - 0.48, 2.04, 0.08, 0.33);
   // Modest Korean visitor plaque sits on the front of the pediment, proud of the stone face.
   box(M.accent, 0, 5.30, row.d / 2 - 0.15, 2.52, 0.38, 0.12);
-  decal(16, 0, 5.30, row.d / 2 - 0.075, 2.36, 0.29, '+z');
+  nameDecal(16, 'pantheon', 0, 5.30, row.d / 2 - 0.075, 2.36, 0.29);
   // Stone rosettes around the upper drum suggest the oculus and the old square coffer rhythm.
   for (let i = 0; i < 12; i++) {
     const a = 2 * Math.PI * i / 12, x = 4.76 * Math.cos(a), z = centerZ + 4.76 * Math.sin(a);
@@ -348,7 +354,7 @@ async function pantheon(row) {
   for (const y of [0.55, 1.92, 3.45]) box(M.trim, 5.28, y, centerZ + 0.55, 0.04, 0.035, 0.11);
   // Rear wall utilities remain low and tucked behind the circular body.
   G.flush();
-  return { materials, textures: [await labelTexture([{ text: '판테온', size: 64, color: '#f4ead2' }], { paper: '#40695e', border: '#bd9a55', width: 340, height: 100, out: [256, 80] })], bake: { strength: 0.15 } };
+  return { materials, textures: [await nameTexture()], bake: { strength: 0.15 } };
 }
 
 async function hagia(row) {
@@ -397,7 +403,7 @@ async function hagia(row) {
   entranceDoor(M, row, { w: 1.55, h: 2.20, wallZ: front, color: M.door });
   archBand(G, M.trim, 0, 2.46, front + 0.035, 0.82, 0.63, 0.24);
   box(M.accent, 0, 3.30, front + 0.11, 1.95, 0.33, 0.14);
-  decal(16, 0, 3.30, front + 0.185, 1.80, 0.26, '+z');
+  nameDecal(16, 'hagia', 0, 3.30, front + 0.185, 1.80, 0.26);
   // Warm stone buttresses step down the side walls; small roundels recall the Byzantine exterior.
   for (const s of [-1, 1]) for (const z of [-3.45, -1.00, 1.45]) {
     box(M.wall, s * 4.42, 2.65, z, 0.86, 4.80, 1.06);
@@ -417,7 +423,7 @@ async function hagia(row) {
   bench(M, -3.55, front - 1.20);
   serviceDetails(M, row, 5.82, -3.65, 4.78);
   G.flush();
-  return { materials, textures: [await labelTexture([{ text: '아야 소피아', size: 52, color: '#f8ead5' }], { paper: '#406c60', border: '#c69b58', width: 420, height: 100, out: [256, 80] })], bake: { strength: 0.15 } };
+  return { materials, textures: [await nameTexture()], bake: { strength: 0.15 } };
 }
 
 export default async function makeLandmark(row, kind) {

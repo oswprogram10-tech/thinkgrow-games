@@ -100,6 +100,9 @@ form), with clearly different colours and details. Read every row first.
   a cream rooftop unit, a clock cupola, or a solid barrel-roofed machinery room standing on the main roof): keep the
   main roof form under the rooftop room (never a flat slab) and the room's solid walls (never on legs). Reviewed
   examples: {{T}}/props/buildings/_bundle-bld371.mjs (form(row) derives the plan) and _bundle-bld372.mjs.
+- World landmarks: keep the original's massing first (the number, size and height of domes, towers, spires and
+  minarets; solid walls stay solid, an arcade is cut into a solid wall, never a thin lattice), its ground plate (size and
+  taupe colour) and its stair flights; refine the surface after. Never paler than the original.
 - Podiums, end walls and gable ends keep a colour as clear as the original cream or clearer, never off-white or grey.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 

@@ -107,22 +107,29 @@ function windowFront(M, x, y, z, w, h, scene = 0) {
 function entrance(M, row, { floor = 0.08, width = 1.2, height = 2.0, door = M.door } = {}) {
   const { x, z } = row.entrance;
   const faceZ = z - .055, cy = floor + height / 2;
+  const frontRoom = Math.max(0, row.d / 2 - z);
   box(M.wood, x, cy + .09, faceZ, width + .20, height + .18, .16);
   box(M.ivory, x, cy + .02, faceZ + .087, width + .05, height + .04, .04);
   box(door, x, cy, z - .018, width - .08, height - .08, .055);
   box(M.red, x - width * .20, cy, z + .014, .025, height - .28, .018);
   box(M.red, x + width * .20, cy, z + .014, .025, height - .28, .018);
   box(M.gold, x + width * .27, cy - .04, z + .052, .045, .20, .025);
-  box(M.stone, x, floor + .065, z + .20, width + .48, .13, .52);
-  box(M.ivory, x, floor + .12, z + .17, width + .26, .06, .43);
+  const sillDepth = Math.min(.52, Math.max(.03, frontRoom));
+  box(M.stone, x, floor + .065, z + sillDepth / 2, width + .48, .13, sillDepth);
+  box(M.ivory, x, floor + .12, z + sillDepth / 2, width + .26, .06, sillDepth * .82);
   for (const side of [-1, 1]) {
     box(M.wood, x + side * (width / 2 + .14), floor + height + .15, z - .01, .10, .30, .12);
     box(M.gold, x + side * (width / 2 + .14), floor + height + .14, z + .061, .16, .20, .04);
   }
-  // Two compact, bounded steps lead to the catalog door plane.
-  for (let i = 0; i < 2; i++) {
-    const depth = .38 + i * .19;
-    box(i ? M.stone : M.ivory, x, floor + .02 + i * .08, z + .40 + i * .18, width + .44 + i * .22, .12, depth);
+  // Two compact steps fit the remaining frontage; near-edge doors get a single shallow sill.
+  if (frontRoom > .68) {
+    for (let i = 0; i < 2; i++) {
+      const depth = .38 + i * .19;
+      box(i ? M.stone : M.ivory, x, floor + .02 + i * .08, z + .40 + i * .18, width + .44 + i * .22, .12, depth);
+    }
+  } else if (frontRoom > .02) {
+    box(M.stone, x, floor + .02, z + frontRoom / 2, width + .44, .12, frontRoom);
+    box(M.ivory, x, floor + .085, z + frontRoom / 2, width + .22, .025, frontRoom * .78);
   }
   box(M.red, x + width / 2 + .34, floor + .58, z + .018, .42, .23, .035);
   box(M.gold, x + width / 2 + .34, floor + .58, z + .041, .31, .14, .012);
@@ -312,7 +319,7 @@ function abbey(M, row) {
   box(M.ivory, 0, 3.25, -.28, row.w - 3.3, .16, row.d - 3.3);
   // Recessed arcade panels across the visible terrace face: open teal bays remain visible.
   for (let i = -4; i <= 4; i++) {
-    const x = i * 1.13, z = front + .10;
+    const x = i * 1.13, z = front - .10;
     if (Math.abs(x - row.entrance.x) < 1.8) continue;
     box(M.ivory, x, 2.38, z, .82, 1.12, .12);
     box(M.teal, x, 2.42, z + .07, .53, .74, .055);
@@ -477,7 +484,7 @@ function verifyBounds(row) {
     if (Math.abs(min[k] - expectedMin[k]) > .003 || Math.abs(max[k] - expectedMax[k]) > .003) {
       const lowPart = parts.reduce((best, p, i) => p.box.min[k] < parts[best].box.min[k] ? i : best, 0);
       const highPart = parts.reduce((best, p, i) => p.box.max[k] > parts[best].box.max[k] ? i : best, 0);
-      throw new Error(`${row.short} bounds axis ${k}: ${min[k]}..${max[k]}, expected ${expectedMin[k]}..${expectedMax[k]} (parts ${lowPart}/${parts[lowPart].material}/${JSON.stringify(parts[lowPart].box)}, ${highPart}/${parts[highPart].material})`);
+      throw new Error(`${row.short} bounds axis ${k}: ${min[k]}..${max[k]}, expected ${expectedMin[k]}..${expectedMax[k]} (parts ${lowPart}/${parts[lowPart].material}/${JSON.stringify(parts[lowPart].box)}, ${highPart}/${parts[highPart].material}/${JSON.stringify(parts[highPart].box)})`);
     }
   }
 }

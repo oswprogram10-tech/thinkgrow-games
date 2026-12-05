@@ -110,13 +110,11 @@ function oriented(makeParts, x, y, z, facing) {
 function window(M, x, y, z, w = 0.76, h = 0.83, facing = '+z', room = 0) {
   oriented(() => {
     // Inset glass, a coloured room vignette, stout cream rails and a deep sill.
-    box(M.dark, 0, 0, 0.015, w + 0.10, h + 0.10, 0.05);
     box(M.glass, 0, 0, 0.045, w - 0.09, h - 0.09, 0.025);
     box(room % 2 ? M.wood : M.plinth, 0, -h * 0.26, 0.067, w - 0.20, 0.035, 0.035);
-    for (let i = 0; i < 3; i++) {
-      const bx = (i - 1) * (w - 0.26) / 3;
-      box([M.leaf, M.flower, M.woodLight][(i + room) % 3], bx, -h * 0.07 + (i % 2) * 0.10, 0.079, 0.14, 0.18, 0.045);
-      box(M.creamTrim, bx, -h * 0.17, 0.087, 0.12, 0.026, 0.018);
+    for (let i = 0; i < 2; i++) {
+      const bx = (i - 0.5) * (w - 0.30) / 2;
+      box([M.leaf, M.flower][(i + room) % 2], bx, -h * 0.07 + i * 0.10, 0.079, 0.15, 0.19, 0.045);
     }
     for (const s of [-1, 1]) {
       box(M.creamTrim, s * (w / 2 + 0.008), 0, 0.085, 0.065, h + 0.10, 0.085);
@@ -125,8 +123,6 @@ function window(M, x, y, z, w = 0.76, h = 0.83, facing = '+z', room = 0) {
     box(M.creamTrim, 0, 0, 0.101, 0.035, h - 0.07, 0.025);
     box(M.creamTrim, 0, -0.045, 0.103, w - 0.07, 0.035, 0.026);
     box(M.creamTrim, 0, -h / 2 - 0.065, 0.075, w + 0.17, 0.08, 0.12);
-    // A narrow top rail and two small hinge tabs finish the old rural sash.
-    for (const s of [-1, 1]) box(M.woodLight, s * 0.16, h / 2 + 0.04, 0.075, 0.08, 0.025, 0.05);
   }, x, y, z, facing);
 }
 
@@ -140,11 +136,11 @@ function entry(M, row, wallFront, signX, signName = true) {
   }
   box(M.creamTrim, x, 1.72, wallFront + run / 2, 0.91, 0.075, run + 0.05);
   box(M.dark, x, 0.91, doorZ - 0.008, 0.72, 1.53, 0.05);
-  box(M.door, x, 0.91, doorZ + 0.012, 0.63, 1.43, 0.045);
-  for (const s of [-1, 1]) box(M.brass, x + s * 0.195, 0.91, doorZ + 0.039, 0.018, 1.25, 0.012);
-  box(M.creamTrim, x, 0.91, doorZ + 0.043, 0.035, 1.43, 0.018);
-  box(M.brass, x + 0.22, 0.88, doorZ + 0.054, 0.034, 0.15, 0.03);
-  for (const yy of [0.82, 0.94]) box(M.brass, x + 0.22, yy, doorZ + 0.04, 0.034, 0.025, 0.04);
+  box(M.door, x, 0.91, doorZ, 0.63, 1.43, 0.035);
+  for (const s of [-1, 1]) box(M.brass, x + s * 0.195, 0.91, doorZ + 0.010, 0.018, 1.25, 0.012);
+  box(M.creamTrim, x, 0.91, doorZ + 0.010, 0.035, 1.43, 0.018);
+  box(M.brass, x + 0.22, 0.88, doorZ + 0.008, 0.034, 0.15, 0.022);
+  for (const yy of [0.82, 0.94]) box(M.brass, x + 0.22, yy, doorZ + 0.008, 0.034, 0.025, 0.022);
   // Small peaked door hood and two substantial brackets.
   const hoodDepth = Math.max(0.30, edge - wallFront - 0.02);
   box(M.roofEdge, x, 1.79, (wallFront + edge - 0.02) / 2, 1.12, 0.075, hoodDepth);
@@ -154,7 +150,7 @@ function entry(M, row, wallFront, signX, signName = true) {
   box(M.plinth, x, 0.035, edge - 0.065, 1.14, 0.07, 0.13);
   box(M.dark, x + 0.60, 1.43, wallFront + 0.07, 0.14, 0.20, 0.11);
   box(M.lamp, x + 0.60, 1.43, wallFront + 0.134, 0.085, 0.13, 0.018);
-  atlas(M.label, x - 0.52, 1.45, doorZ + 0.03, 0.30, 0.21, [0, 128, 160, 128]);
+  atlas(M.label, x - 0.52, 1.45, doorZ + 0.008, 0.30, 0.21, [0, 128, 160, 128]);
   if (signName) {
     box(M.dark, signX, 2.00, wallFront + 0.045, 1.52, 0.49, 0.10);
     box(M.wood, signX, 2.00, wallFront + 0.11, 1.44, 0.42, 0.035);
@@ -313,7 +309,7 @@ function vineyardPergola(M, row) {
 }
 
 function greenhouse(M, row) {
-  const x0 = 0.12, x1 = row.w / 2 - 0.0325, z0 = -1.82, z1 = 1.68, low = 1.72, high = 2.22;
+  const x0 = 0.12, x1 = row.w / 2 - 0.035, z0 = -1.82, z1 = 1.68, low = 1.72, high = 2.22;
   box(M.plinth, (x0 + x1) / 2, 0.105, (z0 + z1) / 2, x1 - x0, 0.16, z1 - z0);
   // Broad, opaque jade panes stay between slender rails, just like the original translucent-looking glasshouse.
   for (const x of [x0, x1]) {
@@ -370,7 +366,7 @@ export async function makeRural(row, kind) {
     // Two-storey farmhouse remains the dominant tall mass; the warm low barn joins its sunny right-front corner.
     cx = -0.58; cz = -0.10; bw = 4.36; bd = 3.18; front = cz + bd / 2; back = cz - bd / 2;
     roofCx = 0; roofCz = 0; roofW = row.w; roofD = row.d; ridgeHalf = 0.78;
-    box(M.plinth, cx, 0.09, cz, bw + 0.12, 0.18, bd + 0.06);
+    box(M.plinth, cx, 0.09, cz, bw + 0.04, 0.18, bd + 0.06);
     box(M.wall, cx, (0.18 + eave) / 2, cz, bw, eave - 0.18, bd);
     hipRoof(M, roofCx, roofCz, roofW, roofD, eave, row.h, ridgeHalf);
     window(M, -2.08, 1.05, front + 0.01, 0.73, 0.81, '+z', 0);
@@ -387,7 +383,7 @@ export async function makeRural(row, kind) {
     finishing(M, row, front, back, cx - bw / 2 + 0.135, [], -1.68);
   } else if (kind === 'vineyard') {
     cz = -0.64; bd = 3.56; bw = row.w - 0.30; front = cz + bd / 2; back = cz - bd / 2;
-    roofCz = -0.64; roofD = 3.85; roofW = row.w; ridgeHalf = 0.78;
+    roofCz = -0.64; roofD = 3.855; roofW = row.w; ridgeHalf = 0.78;
     box(M.plinth, 0, 0.09, cz, bw + 0.12, 0.18, bd + 0.06);
     box(M.wall, 0, (0.18 + eave) / 2, cz, bw, eave - 0.18, bd);
     hipRoof(M, 0, roofCz, roofW, roofD, eave, row.h, ridgeHalf);
@@ -401,7 +397,7 @@ export async function makeRural(row, kind) {
   } else {
     // The pale jade glasshouse remains a right-hand lean-to, subordinate to the slate-roofed home.
     cx = -0.72; cz = -0.15; bw = 3.48; bd = 3.55; front = cz + bd / 2; back = cz - bd / 2;
-    roofCx = -0.72; roofCz = -0.02; roofW = 3.71; roofD = row.d; ridgeHalf = 0.62;
+    roofCx = -0.72; roofCz = 0; roofW = 3.71; roofD = row.d; ridgeHalf = 0.62;
     box(M.plinth, cx, 0.09, cz, bw + 0.12, 0.18, bd + 0.06);
     box(M.wall, cx, (0.18 + eave) / 2, cz, bw, eave - 0.18, bd);
     hipRoof(M, roofCx, roofCz, roofW, roofD, eave, row.h, ridgeHalf);
@@ -409,7 +405,7 @@ export async function makeRural(row, kind) {
     window(M, 0.22, 1.28, front + 0.01, 0.72, 0.84, '+z', 1);
     for (const x of [-1.75, -0.45]) window(M, x, 1.22, back - 0.01, 0.70, 0.78, '-z', 2);
     for (const z of [-1.15, 0.25]) window(M, cx - bw / 2 + 0.135, 1.23, z, 0.70, 0.78, '-x', 3);
-    entry(M, row, front, -1.83);
+    entry(M, row, front, -1.65);
     greenhouse(M, row);
     finishing(M, row, front, back, cx - bw / 2 + 0.135, [], -1.55);
   }

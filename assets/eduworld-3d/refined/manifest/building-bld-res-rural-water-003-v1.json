@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-rural-water-003-v1": {
+  "file": "ew3d-bld-res-rural-water-003-v1.glb",
+  "refines": "afde0612a8865e2c720d2a859871309d628aaa3fe223299c38c7862e5749ce6d",
+  "role": "building",
+  "path": "assets/library/buildings/rural-climate-terrain-60/05-water/ew3d-bld-res-rural-water-003-v1.glb"
+ }
+}
