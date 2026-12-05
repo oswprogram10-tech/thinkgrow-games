@@ -127,9 +127,12 @@ function portico(M, f) {
     box(M.trim, x, 1.55, z, .15, 2.8, .16);
     box(M.trim, x, 2.905, z, .23, .09, .24);
   }
-  box(M.wall, 0, 3.05, f.front + .35, width, .2, 1.05);
-  box(M.trim, 0, 3.125, f.front + .35, width + .018, .05, 1.05);
-  box(M.trim, 0, 2.975, f.front + .85, width, .05, .05);
+  box(M.wall, 0, 3.05, f.front + .346, width, .2, 1.042);
+  box(M.trim, 0, 3.14, f.front + .35, width + .018, .02, 1.05);
+  box(M.trim, 0, 2.96, f.front + .85, width, .02, .05);
+  // A second small name strip is readable outside the columns; the original wall sign stays in place.
+  box(M.signBack, 0, 3.05, f.front + .87, 1.8, .15, .006);
+  atlas(M.signs, 0, 3.05, f.front + .874, 1.73, .13, '+z', [120, f.signIndex * 128 + 22, 365, 62], 512, 512);
   for (const x of [-f.bw * .2, f.bw * .2]) {
     box(M.dark, x, 2.933, f.front + .47, .27, .034, .15);
     box(M.lamp, x, 2.908, f.front + .47, .22, .016, .11);
@@ -239,6 +242,10 @@ function signs(M, f, science) {
   roundedBox(M.signBack, 0, y, z, w, .75, .09, .02, { seg: 1, res: 20 });
   atlas(M.signs, 0, y, z + .05, w - .07, .66, '+z', [0, f.signIndex * 128, 512, 128], 512, 512);
   for (const s of [-1, 1]) {
+    const mx = s * w * .36;
+    const wallZ = f.round ? f.front + .2 + Math.sqrt((.23 * f.bw) ** 2 - mx ** 2) : f.front;
+    const mountDepth = z - .045 - wallZ;
+    box(M.brass, mx, y, wallZ + mountDepth / 2, .05, .13, mountDepth + .004);
     box(M.brass, s * w * .36, y + .43, z - .025, .04, .12, .09);
     box(M.dark, s * w * .36, y + .47, z + .035, .19, .04, .16);
     box(M.lamp, s * w * .36, y + .443, z + .055, .14, .014, .08);
@@ -294,16 +301,16 @@ function bench(M, x, z, width = 1.1) {
 
 function street(M, f, science) {
   const z = f.front + .43;
-  bench(M, f.bw * .33, z, 1.02);
+  bench(M, f.bw * .33, f.front + (f.round ? .43 : .23), 1.02);
   plant(M, -f.bw * .33, z, f.B ? 1.1 : .94);
   plant(M, f.bw * .43, z + .01, .71);
   if (f.round) {
     for (const s of [-1, 1]) {
-      const x = s * 1.02, dz = f.front + .2 + Math.sqrt((.23 * f.bw) ** 2 - x ** 2) + .09;
+      const radius = .23 * f.bw + .025, x = s * radius * .5, dz = f.front + .2 + radius * Math.cos(Math.PI / 6);
       const start = allParts().length;
       box(M.brass, 0, 1.85, 0, .49, .73, .055);
       atlas(M.art, 0, 1.85, .032, .43, .65, '+z', [s < 0 ? 0 : 176, 0, 80, 160]);
-      for (const p of allParts().slice(start)) transform(p, { rotY: s * 28, move: [x, 0, dz] });
+      for (const p of allParts().slice(start)) transform(p, { rotY: s * 30, move: [x, 0, dz] });
     }
   }
   // Compact freestanding information stand, with real feet; no paved pad is added.
@@ -344,9 +351,15 @@ function utilities(M, f) {
     box(M.pipe, x + .31, 4.01, z, .13, .04, .04);
     box(M.pipe, x + .36, 3.92, z, .04, .2, .04);
   } else {
-    const x = f.bw * .35, z = f.cz - .9, y = 3.7;
-    box(M.roofEdge, x, y, z, .3, .28, .3);
-    box(M.steel, x, y + .16, z, .39, .04, .38);
+    const x = f.bw * .35, z = f.cz - .9, w = .38, d = .34, top = 4.055;
+    const roofY = (xx, zz) => 3.38 + .7 * Math.min(1, ((f.bw + .4) / 2 - Math.abs(xx)) / ((f.bw + .4) / 4), ((f.bd + .4) / 2 - Math.abs(zz - f.cz)) / ((f.bd + .4) / 2));
+    const corners = [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]];
+    for (let i = 0; i < 4; i++) {
+      const [ax, az] = corners[i], [bx, bz] = corners[(i + 1) % 4];
+      face(M.roofEdge, [[ax, roofY(ax, az) - .002, az], [ax, top, az], [bx, top, bz], [bx, roofY(bx, bz) - .002, bz]]);
+    }
+    box(M.steel, x, top + .02, z, .44, .04, .4);
+    for (let i = 0; i < 3; i++) box(M.dark, x, top + .043, z - .11 + i * .11, .3, .006, .028);
   }
 }
 
