@@ -1,6 +1,6 @@
-import { drawing, woodTexture, tileTexture, PALETTE } from '../../style.mjs';
+import { drawing, woodTexture, tileTexture, roofTexture, PALETTE } from '../../style.mjs';
 
-// Every variant embeds these same four images. The only 512 px image is the nameboard.
+// Every variant embeds these same five images. The only 512 px image is the nameboard.
 export const LABELS = {
   map: [0, 0, 160, 160], fossil: [160, 0, 96, 112],
   hours: [160, 112, 96, 48], addressA: [0, 160, 80, 32],
@@ -36,6 +36,10 @@ export async function bundleTextures() {
     <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="#f8f4e8"><text x="40" y="184" font-size="23">17-12</text><text x="120" y="184" font-size="23">17-14</text><text x="208" y="183" font-size="19">관람중</text></g>
     <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="#385e52"><text x="80" y="214" font-size="18">탐방로 → 250m</text><text x="208" y="214" font-size="17">분리수거</text><text x="80" y="247" font-size="18">동굴을 지켜요</text><text x="208" y="247" font-size="17">직원 전용</text></g>
   </svg>`, 256, 256);
+  const slate = await roofTexture([110, 128, 136], { size: 128, rows: 6, seed: 209 });
+  // Retain the original slate colour, with quiet joints instead of strong relief.
+  const roof = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#62757c"/><image width="128" height="128" opacity=".28" href="data:${slate.mime};base64,${slate.data.toString('base64')}"/></svg>`, 128, 128);
   return [signs, labels, await woodTexture('oak', { size: 128, marks: false }),
-    await tileTexture(PALETTE.sand, { size: 128, count: 4, grout: PALETTE.butter })];
+    await tileTexture(PALETTE.sand, { size: 128, count: 4, grout: PALETTE.butter }),
+    roof];
 }

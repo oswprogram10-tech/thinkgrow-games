@@ -72,8 +72,12 @@ function face(mat, points) {
   const u = points[1].map((v, i) => v - points[0][i]), v = points[2].map((q, i) => q - points[0][i]);
   const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
   const len = Math.hypot(...n), normal = n.map(q => q / len);
+  const horizontal = Math.hypot(normal[0], normal[2]);
+  const across = [normal[2] / horizontal, 0, -normal[0] / horizontal];
+  const slope = [normal[1] * across[2], normal[2] * across[0] - normal[0] * across[2], -normal[1] * across[0]];
+  const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
   const p = { material: mat, positions: points.flat(), normals: points.flatMap(() => normal),
-    uvs: points.flatMap(q => [q[0] / 1.6, (q[2] + q[1]) / 1.6]),
+    uvs: points.flatMap(q => [dot(q, across) / 1.6, dot(q, slope) / 1.6]),
     indices: points.length === 3 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3],
     box: { min: [0, 1, 2].map(k => Math.min(...points.map(q => q[k]))),
       max: [0, 1, 2].map(k => Math.max(...points.map(q => q[k]))) } };
@@ -81,7 +85,7 @@ function face(mat, points) {
 }
 
 function gable(m, x, z, w, d, eave, rise, capRadius) {
-  prism(m.roof, m.roof, x, eave, z, w, d, rise, { ridge: 'x', slab: .08, res: 0 });
+  prism(m.roof, m.roof, x, eave, z, w, d, rise, { ridge: 'x', slab: .08, res: 0, uv: 1.6 });
   const run = d / 2, slope = Math.atan2(rise, run) * 180 / Math.PI, len = Math.hypot(run, rise);
   for (const end of [-1, 1]) for (const side of [-1, 1]) {
     const p = box(m.roofEdge, 0, 0, 0, .08, .11, len);
@@ -124,7 +128,7 @@ function roofs(m, g) {
 function portal(m, g, x, targetZ) {
   // A's supplied entrance is 0.175 m beyond its centred catalog bounding box.
   // The nearest feasible leaf plane retains the exact dimensions; B is exact.
-  const z = Math.min(targetZ, g.D / 2 - .05), y0 = .18, top = 1.78, w = .78;
+  const z = Math.min(targetZ, g.D / 2 - .05), y0 = .18, top = 1.7, w = .72;
   const depth = z - g.front;
   for (const s of [-1, 1]) {
     // Open rails connect the outer door to the old doorway without a new boxy vestibule.
@@ -133,13 +137,19 @@ function portal(m, g, x, targetZ) {
     box(m.trim, x + s * .425, (y0 + top) / 2, z - .025, .07, top - y0, .09);
   }
   box(m.timber, x, top - .04, (g.front + z) / 2, .92, .08, depth + .04);
-  box(m.door, x, .925, z - .035, w, 1.49, .07);
-  for (const s of [-1, 0, 1]) box(m.brass, x + s * .23, .925, z + .009, .014, 1.26, .014);
+  box(m.door, x, .88, z - .035, w, 1.4, .07);
+  for (const s of [-1, 0, 1]) box(m.brass, x + s * .23, .88, z + .009, .014, 1.2, .014);
   box(m.brass, x + .23, .96, z + .025, .04, .17, .035);
   box(m.stone, x, .055, Math.min(z - .075, g.D / 2 - .14), 1.04, .11, .28);
   box(m.trim, x, .145, z - .13, .94, .07, .22);
   box(m.mat, x, .185, z - .14, .67, .012, .19);
-  label(m, 'open', x, 1.39, z + .019, .35, .117);
+  label(m, 'open', x, 1.31, z + .019, .35, .117);
+  // Visible from the street, with enough clearance for A's exact front bound.
+  box(m.door, x + .54, 1.49, z + .022, .26, .12, .025);
+  label(m, g.B ? 'addressB' : 'addressA', x + .54, 1.49, z + .04, .23, .092);
+  box(m.metal, x - .49, 1.45, z + .008, .14, .17, .025);
+  box(m.metal, x - .53, 1.45, z + .026, .14, .18, .03);
+  box(m.light, x - .53, 1.45, z + .045, .09, .12, .008);
   // Original door frame remains visible at the back of the sheltered entrance.
   for (const s of [-1, 1]) box(m.trim, x + s * .4, .94, g.front + .06, .08, 1.52, .08);
   box(m.door, x, .88, g.front + .11, .72, 1.4, .06);
@@ -196,8 +206,45 @@ function street(m, g) {
   box(m.door, 0, 2.075, g.front + .1, 1.8, .75, .09);
   label(m, 'fossil', 0, 2.075, g.front + .152, .58, .63);
   // A second, readable name strip hangs on the front porch fascia.
-  nameboard(m, g.B, 0, 1.99, g.front + 1.01, 2.48, .31);
+  nameboard(m, g.B, 0, 1.815, g.front + 1.01, 2.48, .25);
   label(m, 'trail', g.bw / 2 - .69, 1.72, g.front + .014, .86, .172);
+}
+
+function exhibits(m, g) {
+  if (!g.B) {
+    // A's compact geology display hangs in the gap between the two side windows.
+    local(g.bw / 2, g.cz, 90, () => {
+      box(m.timber, 0, 1.48, .04, .64, .72, .08);
+      label(m, 'fossil', 0, 1.48, .087, .54, .63);
+      box(m.roofEdge, 0, 1.87, .055, .73, .06, .18);
+      box(m.brass, 0, 1.08, .055, .60, .055, .14);
+    });
+    return;
+  }
+  // B's pergola shelters a little field-guide cabinet and a pair of flower boxes.
+  const x = -g.bw * .28, z = g.front + .65;
+  box(m.wood, x, .45, z - .105, .82, .54, .06);
+  for (const s of [-1, 1]) box(m.wood, x + s * .38, .45, z, .06, .54, .27);
+  for (const yy of [.22, .46, .73]) box(m.wood, x, yy, z, .82, .045, .3);
+  for (let i = 0; i < 3; i++) {
+    const xx = x - .25 + i * .25;
+    box([m.accent, m.door, m.pot][i], xx, .81, z, .19, .12, .23);
+    box(m.paper, xx, .878, z, .15, .012, .19);
+  }
+  label(m, 'care', x, .43, z + .157, .66, .132);
+  for (const s of [-1, 1]) {
+    // Side windows leave room for boxes; the front sills meet the porch roof.
+    local(g.bw / 2, g.cz + s * .27 * g.bd, 90, () => {
+      const yy = 2.095, zz = .12;
+      box(m.pot, 0, yy, zz, .58, .14, .20);
+      box(m.soil, 0, yy + .075, zz, .51, .014, .15);
+      for (const dx of [-.20, .20]) box(m.metal, dx, yy - .075, .06, .035, .05, .16);
+      for (let i = -1; i <= 1; i++) {
+        box(m.leaf, i * .17, yy + .145 + (i % 2) * .018, zz, .17, .12, .15);
+        box(i ? m.accent : m.paper, i * .17, yy + .21, zz, .075, .045, .075);
+      }
+    });
+  }
 }
 
 function utilities(m, g) {
@@ -237,12 +284,12 @@ export default async function make(row) {
   g.front = g.cz + g.bd / 2; g.back = g.cz - g.bd / 2; g.top = B ? 3.13 : 2.53;
   const materials = [], m = {};
   const mat = (key, name, color, extra = {}) => { m[key] = materials.length; materials.push({ name, color, ...extra }); };
-  mat('wall', B ? 'Warm terracotta render' : 'Golden sandstone render', srgb(B ? mix(PALETTE.clay, PALETTE.peach, .35) : mix(PALETTE.butter, PALETTE.clay, .16)));
+  mat('wall', B ? 'Warm terracotta render' : 'Golden sandstone render', srgb(B ? mix(PALETTE.clay, PALETTE.peach, .35) : [214, 175, 96])); // original ochre; the renderer pales colours
   mat('trim', 'Original cream joinery', [.9473, .8714, .7084, 1]);
   mat('stone', 'Warm limestone plinth and steps', [.5776, .521, .4125, 1]);
-  mat('roof', 'Original dark slate roof', [.1221, .1779, .2016, 1]);
+  mat('roof', 'Dark slate with fine shingle courses', [1, 1, 1, 1], { texture: 4 });
   mat('roofEdge', 'Folded dark slate roof edges and pipes', [.1221, .1779, .2016, 1]);
-  mat('door', B ? 'Deep terracotta entrance and signs' : 'Original deep forest entrance', B ? srgb(mix(PALETTE.clay, WOODS.walnut.base, .72)) : [.1384, .2623, .2270, 1]);
+  mat('door', B ? 'Deep terracotta entrance and signs' : 'Original deep forest entrance', B ? srgb(mix(PALETTE.clay, WOODS.walnut.base, .72).map(v => v * .72)) : [.1384, .2623, .2270, 1]);
   mat('timber', 'Original dark timber posts and rafters', [.314, .1356, .063, 1]);
   mat('brass', 'Original warm brass details', [.6584, .4397, .147, 1]);
   mat('glass', 'Original clean opaque mint panes', [.3467, .624, .5583, 1]);
@@ -287,7 +334,7 @@ export default async function make(row) {
   roofs(m, g);
   if (row.entrance?.nx !== 0 || row.entrance?.nz !== 1) throw Error('L17 visitor centre entrance must face +z');
   portal(m, g, row.entrance.x, row.entrance.z);
-  street(m, g); utilities(m, g);
+  street(m, g); utilities(m, g); exhibits(m, g);
   // kit.prism pads the bounding box of its flat end triangles by 1 mm. Use the
   // actual positions here so the printed check agrees with the exported bounds.
   for (const p of allParts()) if (!p.decal) {
