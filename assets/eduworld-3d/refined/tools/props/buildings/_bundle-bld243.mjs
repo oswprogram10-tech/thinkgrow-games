@@ -295,9 +295,9 @@ function stationUtilities(m, row, B, back, left, right, wallTop, cx) {
   } else {
     // Low wide roof vent stays below the retained clock-tower landmark.
     const x = cx - 3.1, z = -0.45;
-    box(m.dark, x, 4.22, z, 0.66, 0.20, 0.52);
-    box(m.stone, x, 4.33, z, 0.72, 0.035, 0.57);
-    for (let i = 0; i < 4; i++) box(m.dark, x, 4.18 + i * 0.045, z + 0.269, 0.48, 0.018, 0.014);
+    box(m.dark, x, 3.86, z, 0.66, 0.16, 0.52);
+    box(m.stone, x, 3.95, z, 0.72, 0.035, 0.57);
+    for (let i = 0; i < 4; i++) box(m.dark, x, 3.83 + i * 0.035, z + 0.269, 0.48, 0.018, 0.014);
   }
 }
 
@@ -324,13 +324,13 @@ export async function makeHeritage(row) {
   const textures = await artwork(), W = row.w, D = row.d, H = row.h, cx = row.entrance.x, cz = B ? -0.50 : -0.70;
   const front = row.entrance.z - (B ? 1.81 : 1.90), back = -D / 2 + 0.225;
   const bodyW = W - (B ? 0.70 : 0.8), bodyD = front - back, left = cx - bodyW / 2, right = cx + bodyW / 2;
-  const wallTop = B ? 3.88 : 2.59, eave = B ? 3.94 : 2.65, canopyY = B ? 2.54 : 2.12;
+  const wallTop = B ? 3.73 : 2.72, eave = B ? 3.73 : 2.78, canopyY = B ? 2.22 : 2.12;
   box(m.stone, cx, 0.09, cz, bodyW + 0.18, 0.16, bodyD + 0.16);
   // Flat exterior planes retain the original station's broad, quiet cream wall surfaces.
   box(m.wall, cx, (0.17 + wallTop) / 2, (front + back) / 2, bodyW, wallTop - 0.17, bodyD);
   box(m.trim, cx, 0.27, (front + back) / 2, bodyW + 0.035, 0.16, bodyD + 0.035);
   // The preserved hipped slate roof covers the same broad station mass on both variants.
-  hipRoof(m, 0, 0, W, D, eave, B ? 5.12 : H);
+  hipRoof(m, 0, 0, W, D, eave, B ? 4.03 : H);
 
   const outerZ = Math.min(row.entrance.z - 0.04, D / 2 - 0.035), canopyFront = D / 2 - 0.07;
   const entrance = stationEntrance(m, row, cx, front, outerZ, wallTop, canopyFront, B);
@@ -354,7 +354,7 @@ export async function makeHeritage(row) {
     const x = cx - (W - 0.18) / 2 + (i + 0.5) * (W - 0.18) / 13;
     box(m.trim, x, canopyY - 0.095, canopyFront - 0.009, 0.08, 0.065, 0.012);
   }
-  const boardY = B ? 3.02 : 2.65, boardW = B ? 2.6 : 2.32, boardH = B ? 0.60 : 0.56, boardZ = canopyFront - 0.22;
+  const boardY = B ? 2.76 : 2.65, boardW = B ? 2.6 : 2.32, boardH = B ? 0.60 : 0.56, boardZ = canopyFront - 0.22;
   box(m.signBase, cx, boardY, boardZ, boardW, boardH, 0.08);
   atlas(m.sign, B ? 'heritageB' : 'heritageA', cx, boardY, boardZ + 0.046, boardW - 0.05, boardH - 0.05);
   for (const s of [-1, 1]) box(m.dark, cx + s * (boardW / 2 - 0.17), (canopyY + 0.15 + boardY - boardH / 2) / 2, boardZ - 0.02, 0.045, boardY - boardH / 2 - canopyY - 0.15, 0.05);

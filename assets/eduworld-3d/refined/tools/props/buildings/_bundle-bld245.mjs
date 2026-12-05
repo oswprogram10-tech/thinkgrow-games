@@ -1,4 +1,4 @@
-import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { box, roundedBox, cylinder, decal, transform, allParts } from '../../kit.mjs';
 import { PALETTE as P } from '../../style.mjs';
 import { bundleTextures } from './_bundle-bld245-art.mjs';
 
@@ -79,7 +79,7 @@ function makeDoor(M, row, front) {
   const plateZ = doorZ + 0.12;
   box(M.signBoard, x, 1.98, plateZ, 0.62, 0.27, 0.055);
   atlasLabel(M.plateInk, x, 1.98, plateZ + 0.032, 0.56, 0.23, '+z', styles[row.short.endsWith('141-v1') ? 'ice' : row.short.endsWith('142-v1') ? 'water' : row.short.endsWith('143-v1') ? 'net' : 'shell'].sign,
-    { columns: 1, rows: 4, width: 256, height: 128 });
+    { columns: 2, rows: 2, width: 256, height: 128 });
   // Warm wall lamp beside the frame.
   box(M.dark, x + 0.63, 1.59, doorZ + 0.01, 0.17, 0.22, 0.10);
   roundedBox(M.lamp, x + 0.63, 1.57, doorZ + 0.075, 0.11, 0.15, 0.045, 0.018, { seg: 1, res: 5 });
@@ -151,9 +151,7 @@ function cone(M, x, y, z, radius, height, material, segments = 12) {
   }
   const part = { material, positions, normals, uvs, indices,
     box: { min: [x - radius, y, z - radius], max: [x + radius, y + height, z + radius] } };
-  const { allParts } = globalThis.__marineKit ?? {};
-  if (allParts) allParts().push(part);
-  else throw new Error('marine shape registration unavailable');
+  allParts().push(part);
 }
 
 function icePlant(M, row, front) {
@@ -305,16 +303,15 @@ export async function makeMarine(row, kind) {
   const front = row.entrance.z - 0.59;
   const back = -row.d / 2 + 0.225;
   const bodyW = row.w - 0.18, bodyHalf = bodyW / 2, bodyDepth = front - back, bodyZ = (front + back) / 2;
-  const roofTop = row.h - 0.06;
   // Shallow industrial room: floor, continuous rear wall, two side returns, and no wall across the open front.
   box(M.floor, 0, 0.06, bodyZ, bodyW, 0.12, bodyDepth);
   box(M.wall, 0, 1.52, back + 0.09, bodyW, 2.80, 0.18);
   for (const side of [-1, 1]) box(M.wall, side * (bodyHalf - 0.09), 1.52, bodyZ, 0.18, 2.80, bodyDepth);
   // The distinctive teal flat roof remains a narrow rear strip, not a new full-depth roof.
   const roofFront = -0.233, roofBack = -row.d / 2;
-  box(M.roof, 0, (row.h + roofTop - 0.16) / 2, (roofBack + roofFront) / 2, row.w, 0.16, roofFront - roofBack);
-  for (const side of [-1, 1]) box(M.roofEdge, side * (row.w / 2 - 0.07), roofTop - 0.055, (roofBack + roofFront) / 2, 0.14, 0.13, roofFront - roofBack);
-  box(M.roofEdge, 0, roofTop - 0.055, roofFront - 0.025, row.w, 0.13, 0.10);
+  box(M.roof, 0, row.h - 0.08, (roofBack + roofFront) / 2, row.w, 0.16, roofFront - roofBack);
+  for (const side of [-1, 1]) box(M.roofEdge, side * (row.w / 2 - 0.07), row.h - 0.07, (roofBack + roofFront) / 2, 0.14, 0.14, roofFront - roofBack);
+  box(M.roofEdge, 0, row.h - 0.07, roofFront - 0.025, row.w, 0.14, 0.10);
 
   const winXs = [-Math.min(1.45, bodyHalf * 0.48), 0, Math.min(1.45, bodyHalf * 0.48)];
   for (const x of winXs) {
