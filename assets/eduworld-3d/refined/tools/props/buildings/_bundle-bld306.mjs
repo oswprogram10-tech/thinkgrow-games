@@ -38,10 +38,10 @@ function form(row) {
   const bodyTop = B ? 3.13 : 2.78;
   const bodyD = bodyFront - bodyBack;
   const roofW = B ? row.w - 0.65 : row.w - 0.5;
-  const roofBack = B ? -edge + 0.205 : -edge;
-  const roofFront = edge - 1.75;
-  return { B, edge, cx, bodyW, bodyBack, bodyFront, bodyTop, bodyD, roofW, roofBack, roofFront,
-    roofCenterZ: B ? -0.775 : -0.875, roofEave: B ? 3.08 : 2.72,
+  const roofBack = B ? -edge + 0.25 : -edge;
+  const roofFront = edge - 2.0;
+  return { B, edge, cx, bodyW, bodyBack, bodyFront, bodyTop, bodyD, roofW: row.w, roofBack, roofFront,
+    roofCenterZ: B ? -0.775 : -0.875, roofEave: B ? 3.02 : 2.72, roofPeak: B ? row.h : 3.23,
     left: cx - bodyW / 2, right: cx + bodyW / 2,
     wx: [-0.38, -0.21, 0.21, 0.38].map((t) => cx + t * bodyW),
     ww: Math.min(1.42, bodyW * 0.125),
@@ -50,10 +50,10 @@ function form(row) {
 }
 
 function hipRoof(M, f, row) {
-  const x = f.cx, back = f.roofBack, front = f.roofFront, hx = f.roofW / 2, ridge = f.roofW * 0.25;
+  const x = 0, back = f.roofBack, front = f.roofFront, hx = f.roofW / 2, ridge = f.B ? (f.roofW - 0.65) / 2 : f.roofW * 0.25;
   const fl = [x - hx, f.roofEave, front], fr = [x + hx, f.roofEave, front];
   const bl = [x - hx, f.roofEave, back], br = [x + hx, f.roofEave, back];
-  const rl = [x - ridge, row.h, f.roofCenterZ], rr = [x + ridge, row.h, f.roofCenterZ];
+  const rl = [x - ridge, f.roofPeak, f.roofCenterZ], rr = [x + ridge, f.roofPeak, f.roofCenterZ];
   face(M.roof, [fl, fr, rr, rl], 1.5);
   face(M.roof, [br, bl, rl, rr], 1.5);
   face(M.roof, [bl, fl, rl], 1.5);
@@ -61,7 +61,7 @@ function hipRoof(M, f, row) {
   // Slim slate edge boards sit just inside the measured eaves.
   for (const z of [back + 0.045, front - 0.045]) box(M.roofEdge, x, f.roofEave - 0.045, z, f.roofW - 0.08, 0.09, 0.09);
   for (const side of [-1, 1]) box(M.roofEdge, x + side * (hx - 0.045), f.roofEave - 0.045, f.roofCenterZ, 0.09, 0.09, front - back - 0.08);
-  box(M.roofEdge, x, row.h - 0.035, f.roofCenterZ, ridge * 2, 0.07, 0.08);
+  box(M.roofEdge, x, f.roofPeak - 0.035, f.roofCenterZ, ridge * 2, 0.07, 0.08);
 }
 
 function gableRoof(M, f, row) {
@@ -133,7 +133,7 @@ function entry(M, f, row) {
   box(M.brass, x + 0.31, 1.13, doorZ + 0.10, 0.025, 0.27, 0.028);
   for (const yy of [1.03, 1.23]) box(M.brass, x + 0.31, yy, doorZ + 0.10, 0.025, 0.026, 0.06);
   // The catalogue marker is the outer approach point; the real leaf remains at the terminal wall under its deep canopy.
-  const approachDepth = Math.max(0.12, f.entranceZ - doorZ);
+  const approachDepth = Math.max(0.12, Math.min(row.d / 2, f.entranceZ) - doorZ);
   box(M.stone, x, 0.045, doorZ + approachDepth / 2, 1.08, 0.09, approachDepth);
   box(M.trim, x, 0.105, doorZ + approachDepth - 0.12, 0.94, 0.05, 0.22);
   box(M.dark, x, 0.14, doorZ + approachDepth - 0.12, 0.68, 0.014, 0.14);
@@ -190,8 +190,8 @@ function utilities(M, f, row) {
 }
 
 function roofFin(M, f, row) {
-  const x = f.cx + f.bodyW * 0.66, start = f.bodyBack + (f.B ? 0.24 : 0.17), end = f.bodyFront - (f.B ? 2.80 : 2.90);
-  const top = Math.min(3.6, row.h - 0.02), h = top - 1.1;
+  const x = f.cx + f.bodyW * 0.33, start = f.bodyBack + (f.B ? 0.24 : 0.17), end = f.bodyFront - (f.B ? 2.80 : 2.90);
+  const top = Math.min(3.6, row.h), h = top - 1.1;
   box(M.fin, x, 1.1 + h / 2, (start + end) / 2, 0.30, h, end - start);
   box(M.fin, x, top - 0.06, f.bodyFront + 0.08, 0.34, 0.12, 0.10);
   cylinder(M.brass, x, 2.15, f.bodyFront + 0.14, 0.18, 0.025, { axis: 'z', seg: 12, res: 8 });
@@ -249,7 +249,7 @@ export default async function make(row) {
   // The narrow foundation follows the original envelope; the roof and canopies provide the exact footprint limits.
   box(M.plinth, f.cx, 0.10, (f.bodyBack + f.bodyFront) / 2, f.bodyW + 0.15, 0.16, f.bodyD + 0.15);
   box(M.wall, f.cx, (0.18 + f.bodyTop) / 2, (f.bodyBack + f.bodyFront) / 2, f.bodyW, f.bodyTop - 0.18, f.bodyD);
-  if (f.B) gableRoof(M, f, row); else hipRoof(M, f, row);
+  hipRoof(M, f, row);
   canopy(M, f, row);
   for (let i = 0; i < f.wx.length; i++) window(M, f, f.wx[i], i);
   for (const z of [f.bodyBack + f.bodyD * 0.35, f.bodyBack + f.bodyD * 0.62]) sideWindow(M, f, 1, z);
@@ -262,5 +262,5 @@ export default async function make(row) {
   // A/B use different information colours and a second side marker, while the terminal remains legible as one family.
   label(M.detailArt, f.cx + f.bodyW * 0.38, 2.15, f.bodyFront + 0.08, 0.46, 0.22);
   if (business) label(M.detailArt, f.cx - f.bodyW * 0.38, 2.15, f.bodyFront + 0.08, 0.46, 0.22);
-  return { materials, textures: await bundleTextures(row), bake: { strength: 0.15 } };
+  return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };
 }
