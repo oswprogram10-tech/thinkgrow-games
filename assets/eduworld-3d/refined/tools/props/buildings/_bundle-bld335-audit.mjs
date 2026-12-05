@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import sharp from 'sharp';
+import { createHash } from 'node:crypto';
 
 const scratch = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const refined = '/home/user/thinkgrow-games/assets/eduworld-3d/refined';
@@ -52,7 +53,11 @@ function load(file) {
     return Array.from({ length: a.count }, (_, i) => Array.from({ length: count }, (_, k) =>
       bytes[get](binary + (v.byteOffset || 0) + (a.byteOffset || 0) + i * (v.byteStride || size * count) + k * size)));
   }
-  return { bytes, doc, accessor };
+  const imageBytes = image => {
+    const v = doc.bufferViews[image.bufferView];
+    return bytes.subarray(binary + (v.byteOffset || 0), binary + (v.byteOffset || 0) + v.byteLength);
+  };
+  return { bytes, doc, accessor, imageBytes };
 }
 
 function components(positions, indices) {
@@ -76,9 +81,10 @@ function components(positions, indices) {
 }
 
 const original = process.argv.includes('--original');
+let sharedTextures;
 for (const row of rows.filter(r => !process.argv.includes('--short') || r.short === process.argv[process.argv.indexOf('--short') + 1])) {
   const file = original ? `${scratch}/refine/orig-bld/${row.short}.glb` : `${refined}/${basename(row.path)}`;
-  const { bytes, doc, accessor } = load(file), primitives = doc.meshes.flatMap(m => m.primitives);
+  const { bytes, doc, accessor, imageBytes } = load(file), primitives = doc.meshes.flatMap(m => m.primitives);
   const accessors = primitives.map(p => doc.accessors[p.attributes.POSITION]);
   const min = [0, 1, 2].map(k => Math.min(...accessors.map(a => a.min[k]))), max = [0, 1, 2].map(k => Math.max(...accessors.map(a => a.max[k])));
   const points = accessors.reduce((s, a) => s + a.count, 0);
@@ -87,6 +93,17 @@ for (const row of rows.filter(r => !process.argv.includes('--short') || r.short 
     catalog: [row.w, row.d, row.h], entrance: row.entrance }));
   if (process.argv.includes('--materials')) console.log(JSON.stringify(doc.materials.map((m, i) => ({ i, ...m }))));
   if (process.argv.includes('--nodes')) console.log(JSON.stringify(doc.nodes));
+  if (process.argv.includes('--textures')) {
+    const textures = await Promise.all((doc.images || []).map(async image => {
+      const imageData = imageBytes(image), meta = await sharp(imageData).metadata();
+      return { width: meta.width, height: meta.height, sha256: createHash('sha256').update(imageData).digest('hex') };
+    }));
+    console.log(JSON.stringify({ short: row.short, textures }));
+    if (textures.some((t, i) => t.width > (i === 0 ? 512 : 256) || t.height > 256)) throw Error('Texture dimensions exceed budget');
+    const signature = JSON.stringify(textures);
+    if (sharedTextures !== undefined && sharedTextures !== signature) throw Error('Bundle textures are not shared');
+    sharedTextures = signature;
+  }
   if (process.argv.includes('--colors')) for (const primitive of primitives) {
     const colors = accessor(primitive.attributes.COLOR_0), positions = accessor(primitive.attributes.POSITION), groups = new Map();
     colors.forEach((color, i) => {
