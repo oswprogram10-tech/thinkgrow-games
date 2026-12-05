@@ -96,29 +96,34 @@ function shell(M, f) {
     box(M.wall, 0, (bottom + top) / 2, f.bodyZ, f.bodyW, top - bottom, f.bodyD);
   }
   // A full-width warm platform remains visible around every dwelling, as in the originals.
+  const deckBack = -f.d / 2, deckFront = f.bodyZ + f.bodyD / 2 + .15;
   if (f.kind === 5) {
-    box(M.deck, 0, f.deckY, 0, f.w, .16, f.d);
-    for (const x of [-1.42, 1.42]) box(M.float, x, .28, -.20, .82, .40, 3.72);
+    box(M.deck, 0, f.deckY, (deckBack + deckFront) / 2, f.w, .16, deckFront - deckBack);
+    for (const x of [-1.42, 1.42]) box(M.float, x, .28, (deckBack + deckFront) / 2, .82, .40, deckFront - deckBack - .30);
   } else if (f.kind === 6) {
     polygonDeck(M, f);
   } else if (f.kind === 7) {
-    box(M.deck, 0, f.deckY, 0, f.w, .16, f.d);
-    for (const x of [-1.48, 1.48]) box(M.float, x, .28, -.20, .82, .40, 3.72);
+    box(M.deck, 0, f.deckY, (deckBack + deckFront) / 2, f.w, .16, deckFront - deckBack);
+    for (const x of [-1.48, 1.48]) box(M.float, x, .28, (deckBack + deckFront) / 2, .82, .40, deckFront - deckBack - .30);
   } else {
     const deckFront = f.bodyZ + f.bodyD / 2 + .15, deckBack = -f.d / 2;
     box(M.deck, 0, f.deckY, (deckFront + deckBack) / 2, f.w, .16, deckFront - deckBack);
     // Four structural piers and the original diagonal bracing under the elevated house.
-    for (const x of [-1.84, 1.84]) for (const z of [-2.80, 2.10]) cylinder(M.pier, x, 1.12, z, .075, 2.24, { seg: 8, res: 8 });
+    const back = f.bodyZ - f.bodyD / 2 + .12, front = deckFront - .12;
+    for (const x of [-1.84, 1.84]) for (const z of [back, front]) {
+      box(M.pier, x, f.deckY / 2, z, .18, f.deckY, .18);
+      box(M.brass, x, .10, z, .19, .06, .19);
+    }
     for (const x of [-1.78, 1.78]) {
-      brace(M, x, .12, -2.66, 2.08, 2.00);
-      brace(M, x, .12, 2.00, 2.08, -2.66);
+      brace(M, x, .12, back + .08, f.deckY - .12, front - .08, .085);
+      brace(M, x, .12, front - .08, f.deckY - .12, back + .08, .085);
     }
   }
 }
 
-function brace(M, x, y, z, targetY, targetZ) {
+function brace(M, x, y, z, targetY, targetZ, width = .055) {
   const dz = targetZ - z, dy = targetY - y, len = Math.hypot(dy, dz);
-  const p = box(M.pier, x, y + dy / 2, z + dz / 2, .055, len, .055);
+  const p = box(M.pier, x, y + dy / 2, z + dz / 2, width, len, width);
   transform(p, { rotX: Math.atan2(dz, dy) * 180 / Math.PI, about: [x, y + dy / 2, z + dz / 2] });
 }
 
@@ -145,7 +150,7 @@ function window(M, x, y, z, w, h, angle = 0, scene = 0) {
 }
 
 function door(M, f) {
-  const x = f.kind === 6 ? 0 : 0, front = f.kind === 8 ? f.bodyZ + f.bodyD / 2 : f.edge - .09;
+  const x = 0, front = f.bodyZ + f.bodyD / 2 + .035;
   const y0 = f.kind === 8 ? f.deckY + .08 : f.deckY + .08, h = f.kind === 8 ? 1.82 : 1.62;
   local(x, y0 + h / 2, front, 0, () => {
     box(M.door, 0, 0, .025, f.kind === 8 ? .82 : .78, h, .07);
@@ -166,7 +171,7 @@ function door(M, f) {
 
 function frontWindows(M, f) {
   const y = f.kind === 8 ? 3.16 : 1.44, h = f.kind === 8 ? 1.22 : 1.20;
-  const z = f.kind === 8 ? f.bodyZ + f.bodyD / 2 : f.edge - .095;
+  const z = f.bodyZ + f.bodyD / 2 + .035;
   const xs = f.kind === 6 ? [-.78, .78] : [-1.02, 1.02];
   for (let i = 0; i < xs.length; i++) window(M, xs[i], y, z, f.kind === 6 ? .76 : .82, h, 0, i);
   // Side windows are kept on both long sides like the originals.
@@ -181,19 +186,31 @@ function frontWindows(M, f) {
 }
 
 function railing(M, f) {
-  const z = f.kind === 8 ? f.bodyZ + f.bodyD / 2 + .23 : f.edge - .12;
-  const y = f.kind === 8 ? f.deckY + .18 : f.deckY + .11;
-  const width = f.kind === 8 ? 1.05 : f.w - .44;
-  box(M.rail, 0, y + .48, z, width, .055, .055);
-  for (let i = 0; i < 6; i++) box(M.rail, -width / 2 + i * width / 5, y + .24, z, .045, .52, .045);
-  if (f.kind !== 8) {
-    box(M.rail, -f.w / 2 + .12, y + .48, 0, .055, .055, f.d - .52);
-    box(M.rail, f.w / 2 - .12, y + .48, 0, .055, .055, f.d - .52);
+  const raised = f.kind === 8;
+  const frontZ = raised ? f.bodyZ + f.bodyD / 2 + .12 : f.edge - .12;
+  const backZ = raised ? -f.d / 2 + .13 : -f.d / 2 + .12;
+  const top = f.deckY + .64, bottom = f.deckY + .10, gap = raised ? 1.18 : 1.08;
+  const post = (x, z) => box(M.rail, x, (bottom + top) / 2, z, .055, top - bottom, .055);
+  const rail = (x, z, w, d) => box(M.rail, x, top, z, w, .055, d);
+  // Split the front guard at the stair landing and keep both long side rails continuous.
+  for (const s of [-1, 1]) {
+    const span = f.w / 2 - gap / 2, cx = s * (gap / 2 + span / 2);
+    rail(cx, frontZ, span, .055);
+    post(s * (gap / 2 + .04), frontZ); post(s * (f.w / 2 - .12), frontZ);
+    const length = Math.max(.25, frontZ - backZ), center = (frontZ + backZ) / 2;
+    rail(s * (f.w / 2 - .12), center, .055, length);
+    post(s * (f.w / 2 - .12), center);
+    const count = Math.max(2, Math.floor(length / .38));
+    for (let i = 1; i <= count; i++) post(s * (f.w / 2 - .12), backZ + i * length / (count + 1));
   }
+  rail(0, backZ, f.w - .24, .055);
+  post(-f.w / 2 + .12, backZ); post(f.w / 2 - .12, backZ);
+  const count = Math.floor((f.w - .24) / .4);
+  for (let i = 1; i <= count; i++) post(-f.w / 2 + .12 + i * (f.w - .24) / (count + 1), backZ);
 }
 
 function canopy(M, f) {
-  const front = f.kind === 8 ? f.bodyZ + f.bodyD / 2 : f.edge - .10;
+  const front = f.bodyZ + f.bodyD / 2;
   const y = f.kind === 8 ? f.deckY + .92 : f.deckY + 1.84;
   const p = box(M.slate, 0, y, front - .13, f.kind === 8 ? 1.34 : 1.16, .09, .42);
   transform(p, { rotX: -10, about: [0, y, front - .13] });
@@ -202,23 +219,37 @@ function canopy(M, f) {
 
 function railingSteps(M, f) {
   if (f.kind === 8) {
-    const front = f.bodyZ + f.bodyD / 2;
-    for (let i = 0; i < 12; i++) {
-      const t = i / 11, z = front + .05 + t * (f.edge - front - .11), y = f.deckY + .03 - t * (f.deckY - .02);
-      box(M.step, 0, y, z, 1.00 - t * .14, .10, Math.max(.10, (f.edge - front - .11) / 11 + .025));
+    const front = f.bodyZ + f.bodyD / 2 + .12, n = 12;
+    const run = f.edge - front - .07, rise = f.deckY / n, tread = run / n + .025;
+    for (let i = 0; i < n; i++) {
+      const z = f.edge - .035 - (i + .5) * run / n;
+      box(M.step, 0, (i + .5) * rise, z, 1.00, rise, tread);
+      box(M.trim, 0, (i + 1) * rise + .006, z + tread * .20, .94, .012, tread * .54);
     }
-    const rise = f.deckY - .05, run = f.edge - front - .10;
-    const length = Math.hypot(rise, run);
-    const angle = Math.atan2(run, rise) * 180 / Math.PI;
     for (const s of [-1, 1]) {
-      const cy = (f.deckY + .05) / 2, cz = front + .05 + run / 2;
-      const p = box(M.handrail, s * .64, cy, cz, .045, length, .045);
-      transform(p, { rotX: -angle, about: [s * .64, cy, cz] });
+      stairBeam(M.guide, [s * .63, .72, f.edge - .07], [s * .63, f.deckY + .62, front + .04], .07);
+      for (const t of [.22, .5, .78]) {
+        const z = f.edge - .07 - run * t, y = .72 + (f.deckY + .62 - .72) * t;
+        box(M.guide, s * .63, y - .12, z, .045, .24, .045);
+      }
     }
   } else {
-    const front = f.edge - .09;
-    for (let i = 0; i < 2; i++) box(M.step, 0, f.deckY - .08 - i * .10, front - .10 - i * .12, .92 - i * .08, .10, .18);
+    const n = 3, rise = (f.deckY - .08) / n, run = .48, tread = run / n + .025;
+    for (let i = 0; i < n; i++) {
+      const z = f.edge - .05 - (i + .5) * run / n;
+      box(M.step, 0, (i + .5) * rise, z, .90, rise, tread);
+      box(M.trim, 0, (i + 1) * rise + .005, z + tread * .20, .84, .01, tread * .54);
+    }
+    for (const s of [-1, 1]) stairBeam(M.guide,
+      [s * .54, .66, f.edge - .03], [s * .54, f.deckY + .66, f.edge - run - .02], .065);
   }
+}
+
+function stairBeam(M, a, b, width) {
+  const v = b.map((n, k) => n - a[k]), length = Math.hypot(...v);
+  const part = box(M.handrail, 0, 0, 0, width, length, width);
+  transform(part, { rotX: Math.atan2(v[2], Math.hypot(v[0], v[1])) * 180 / Math.PI,
+    rotZ: -Math.atan2(v[0], v[1]) * 180 / Math.PI, move: a.map((n, k) => (n + b[k]) / 2) });
 }
 
 function utilities(M, f) {

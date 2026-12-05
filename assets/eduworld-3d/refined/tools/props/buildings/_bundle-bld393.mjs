@@ -259,6 +259,7 @@ async function taj(row) {
   }
   for (const x of [-6.6, 6.6]) for (const z of [-6.35, 6.35]) minaret(M, x, z, row.h);
   entranceDoor(M, row, { w: 1.50, h: 2.35, wallZ: wallFront, color: M.door });
+  for (const s of [-1, 1]) box(M.wall, s * 0.82, 1.42, (wallFront + front) / 2, 0.16, 2.84, front - wallFront);
   box(M.accent, 0, 4.43, wallFront + 0.12, 2.20, 0.40, 0.13);
   nameDecal(nameMat, 'taj', 0, 4.43, wallFront + 0.19, 2.04, 0.31);
   for (const s of [-1, 1]) for (const y of [1.55, 3.85]) {
@@ -426,67 +427,80 @@ async function pantheon(row) {
 
 async function hagia(row) {
   const materials = materialsFor('Hagia Sophia', {
-    wall: [216, 198, 164], trim: [232, 216, 187], stone: [170, 105, 81], roof: [107, 91, 78],
-    dome: [216, 198, 165], door: [64, 47, 43], brass: [183, 135, 57], dark: [53, 49, 43],
+    wall: [226, 206, 158], trim: [242, 234, 214], stone: [174, 94, 67], roof: [107, 91, 78],
+    dome: [184, 164, 134], door: [64, 47, 43], brass: [183, 135, 57], dark: [53, 49, 43],
     lamp: [249, 218, 137], steel: [141, 149, 137], pipe: [107, 127, 104], accent: [46, 100, 89],
     paper: [241, 223, 190], clay: [164, 94, 65], leaf: [84, 131, 70], wood: [129, 86, 55], ground: [149, 136, 111],
   });
   const M = {}; ['wall', 'trim', 'stone', 'roof', 'dome', 'door', 'brass', 'dark', 'lamp', 'steel', 'pipe', 'accent', 'paper', 'clay', 'leaf', 'wood', 'ground'].forEach((k, i) => M[k] = i);
-  const nameMat = materials.length - 1, G = geometry(), front = row.entrance.z, coreZ = -0.30, coreW = 9.55, coreD = 8.95, coreFront = coreZ + coreD / 2, coreBack = coreZ - coreD / 2;
+  const nameMat = materials.length - 1, G = geometry(), front = row.entrance.z, coreZ = 0, coreW = 7.6, coreD = 8.06, coreFront = 4.03, coreBack = -4.03;
   groundPlate(M.ground, row);
   // The low cream nave carries a large central dome close to the roof, with its projecting front half-dome.
-  box(M.wall, 0, 2.83, coreZ, coreW, 5.00, coreD);
-  box(M.trim, 0, 5.38, coreZ, coreW - 0.18, 0.20, coreD - 0.18);
-  cylinder(M.trim, 0, 5.58, coreZ - 0.08, 3.38, 0.48, { seg: 24, res: 0.35 });
+  box(M.wall, 0, 2.075, coreZ, coreW, 3.85, coreD);
+  box(M.wall, 0, 4.04, coreZ, coreW - 0.18, 0.12, coreD - 0.18);
+  cylinder(M.trim, 0, 4.29, coreZ - 0.08, 3.30, 0.46, { seg: 24, res: 0.35 });
   for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4, nx = Math.cos(a), nz = Math.sin(a), yaw = Math.atan2(nx, nz) * 180 / Math.PI;
-    for (const [mat, r, depth] of [[M.stone, 3.035, 0.065], [M.accent, 3.075, 0.024]]) {
+    for (const [mat, r, depth] of [[M.stone, 3.00, 0.065], [M.accent, 3.045, 0.024]]) {
       const x = r * nx, z = coreZ - 0.08 + r * nz;
-      const w = box(mat, x, 6.40, z, 0.54, 0.39, depth);
-      transform(w, { rotY: yaw, about: [x, 6.40, z] });
+      const w = box(mat, x, 4.38, z, 0.54, 0.34, depth);
+      transform(w, { rotY: yaw, about: [x, 4.38, z] });
     }
   }
-  dome(G, M.dome, 0, coreZ - 0.08, [[5.78, 3.34], [6.02, 3.32], [6.42, 3.10], [6.90, 2.73], [7.38, 2.23], [7.83, 1.65], [8.22, 1.04], [8.56, 0.50], [8.82, 0.10]], 28);
-  cylinder(M.trim, 0, 5.82, coreZ - 0.08, 0.11, 0.08, { seg: 10, res: 0.2 });
-  // A lower semi-dome-like front bay and its own solid drum preserve the original projecting entrance mass.
-  const drumZ = front - 2.0;
-  cylinder(M.wall, 0, 1.75, drumZ, 1.98, 3.00, { seg: 24, res: 0.55 });
-  cylinder(M.stone, 0, 3.28, drumZ, 2.02, 0.16, { seg: 24, res: 0.3 });
-  dome(G, M.dome, 0, drumZ, [[3.34, 2.02], [3.58, 1.98], [3.94, 1.72], [4.30, 1.31], [4.62, 0.74], [4.82, 0.08]], 22);
-  // A smaller rear half dome balances the great dome without competing with the entrance projection.
-  dome(G, M.dome, 0, coreBack + 0.74, [[3.80, 1.35], [4.08, 1.28], [4.40, 0.98], [4.72, 0.62], [4.94, 0.08]], 18);
-  cylinder(M.wall, 0, 3.30, coreBack + 0.74, 1.35, 1.08, { seg: 18, res: 0.6 });
+  dome(G, M.dome, 0, coreZ - 0.08, [[4.48, 3.22], [4.72, 3.24], [5.08, 3.10], [5.48, 2.82], [5.92, 2.40], [6.34, 1.88], [6.74, 1.30], [7.10, 0.70], [7.50, 0.08]], 32);
+  cylinder(M.trim, 0, 4.50, coreZ - 0.08, 0.11, 0.08, { seg: 10, res: 0.2 });
+  // The projecting front block stays low and broad, capped by its own smaller dome.
+  // Main review: the original's front dome is large (about 4 m wide, top near 4.8) on a low, deep front block.
+  const drumZ = 4.25, entryFront = 5.875;
+  box(M.wall, 0, 1.55, 4.59, 5.40, 2.80, 2.57);
+  cylinder(M.wall, 0, 3.05, drumZ, 2.40, 0.20, { seg: 24, res: 0.4 });
+  cylinder(M.stone, 0, 3.17, drumZ, 2.43, 0.06, { seg: 24, res: 0.3 });
+  dome(G, M.dome, 0, drumZ, [[3.20, 2.40], [3.48, 2.34], [3.86, 2.06], [4.25, 1.60], [4.62, 0.98], [4.95, 0.06]], 28);
+  // The matching rear block and dome seen in the original's back view.
+  box(M.wall, 0, 1.55, -4.59, 5.40, 2.80, 2.57);
+  cylinder(M.wall, 0, 3.05, -drumZ, 2.40, 0.20, { seg: 24, res: 0.4 });
+  cylinder(M.stone, 0, 3.17, -drumZ, 2.43, 0.06, { seg: 24, res: 0.3 });
+  dome(G, M.dome, 0, -drumZ, [[3.20, 2.40], [3.48, 2.34], [3.86, 2.06], [4.25, 1.60], [4.62, 0.98], [4.95, 0.06]], 28);
   // Four corner minarets retain the original height and slender silhouette.
-  for (const x of [-6.00, 6.00]) for (const z of [-5.65, 5.65]) minaret(M, x, z, row.h, 'trim');
+  for (const x of [-6.3, 6.3]) for (const z of [-6.1, 6.1]) minaret(M, x, z, row.h, 'wall');
   // Cream-framed, dark inset windows punctuate the nave and keep the wall colour pale.
-  for (const side of [-1, 1]) for (const z of [-2.75, -0.45, 1.80]) {
+  for (const side of [-1, 1]) for (const z of [-1.6, 1.0, 3.5]) {
     box(M.accent, side * (coreW / 2 + 0.04), 3.22, z, 0.03, 1.02, 0.72);
     box(M.trim, side * (coreW / 2 + 0.08), 3.22, z, 0.06, 1.20, 0.90);
     box(M.dark, side * (coreW / 2 + 0.115), 3.22, z, 0.025, 0.83, 0.58);
     box(M.brass, side * (coreW / 2 + 0.14), 3.22, z, 0.018, 0.05, 0.58);
   }
-  entranceDoor(M, row, { w: 1.55, h: 2.20, wallZ: front, color: M.door });
-  archBand(G, M.trim, 0, 2.46, front + 0.035, 0.82, 0.63, 0.24);
-  box(M.accent, 0, 3.30, front + 0.11, 1.95, 0.33, 0.14);
-  nameDecal(nameMat, 'hagia', 0, 3.30, front + 0.185, 1.80, 0.26);
+  entranceDoor(M, row, { w: 1.55, h: 2.20, wallZ: entryFront, color: M.door });
+  archBand(G, M.trim, 0, 2.20, entryFront + 0.035, 0.82, 0.42, 0.24);
+  box(M.accent, 0, 2.80, entryFront + 0.11, 2.45, 0.24, 0.14);
+  nameDecal(nameMat, 'hagia', 0, 2.80, entryFront + 0.185, 2.28, 0.19);
+  // Tall arched windows light the two front flanks beside the projecting entrance block.
+  for (const x of [-3.25, 3.25]) {
+    archPanel(G, M.accent, x, 0.88, coreFront + 0.055, 0.40, 2.46, 0.48, 0, 0.025, 10);
+    archBand(G, M.trim, x, 2.46, coreFront + 0.045, 0.40, 0.48, 0.16, 0, 5);
+    box(M.trim, x, 1.65, coreFront + 0.145, 0.055, 1.45, 0.035);
+    box(M.trim, x, 1.70, coreFront + 0.150, 0.72, 0.055, 0.035);
+  }
   // Warm terracotta buttresses step down both long sides; small roundels recall the Byzantine exterior.
-  for (const s of [-1, 1]) for (const z of [-3.45, -1.00, 1.45]) {
-    box(M.stone, s * 4.42, 2.65, z, 0.86, 4.80, 1.06);
-    box(M.stone, s * 4.42, 0.52, z, 0.96, 0.28, 1.16);
-    cylinder(M.trim, s * 4.43, 4.95, z, 0.18, 0.06, { axis: 'x', seg: 12, res: 0.2 });
+  // As in the original (main review): big terracotta buttress masses along both sides of a narrower cream body, each a
+  // tall block with a lower outer step, clearly terracotta and as tall as the body.
+  for (const s of [-1, 1]) for (const z of [-2.9, -0.3, 2.3]) {
+    box(M.stone, s * (coreW / 2 + 0.55), 1.95, z, 1.10, 3.90, 1.40);
+    box(M.stone, s * (coreW / 2 + 1.35), 1.35, z, 0.50, 2.70, 1.25);
+    box(M.stone, s * (coreW / 2 + 0.55), 3.93, z, 1.16, 0.06, 1.46);
   }
   for (const x of [-1.7, 1.7]) {
-    box(M.trim, x, 4.78, coreFront + 0.035, 0.92, 0.19, 0.10);
-    box(M.accent, x, 4.78, coreFront + 0.09, 0.56, 0.10, 0.025);
+    box(M.trim, x, 3.55, coreFront + 0.035, 0.92, 0.19, 0.10);
+    box(M.accent, x, 3.55, coreFront + 0.09, 0.56, 0.10, 0.025);
   }
   // Small wall-hugging downpipes, a rear condenser and a visitor bench/plants finish the public landmark.
-  for (const x of [-4.55, 4.55]) {
+  for (const x of [-3.45, 3.45]) {
     cylinder(M.pipe, x, 2.20, coreBack - 0.08, 0.04, 4.30, { seg: 8, res: 0.6 });
     for (const y of [0.48, 2.05, 3.75]) box(M.trim, x, y, coreBack - 0.015, 0.10, 0.04, 0.06);
   }
   plant(M, -3.25, front - 0.62, 0.82); plant(M, 3.25, front - 0.62, 0.82);
   bench(M, -3.55, front - 1.20);
-  serviceDetails(M, row, 5.82, -3.65, 4.78);
+  serviceDetails(M, row, 4.35, coreBack, 3.20);
   G.flush();
   return { materials, textures: [await nameTexture()], bake: { strength: 0.15 } };
 }
