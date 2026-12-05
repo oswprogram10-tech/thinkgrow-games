@@ -51,7 +51,7 @@ async function makeTextures() {
     ${cell('addressB', '#6d553c', '28-2', 35)}
     ${cell('hours', '#f0dea0', '09–20', 30, '#28594f')}
     ${cell('rentalService', '#f2ead6', '예약 · 상담 · 차량 인수', 23, '#28594f')}
-    ${cell('batteryService', '#f0dea0', '24H  배터리 교환', 28, '#36543b')}
+    ${cell('batteryService', '#f0dea0', '배터리 교환소 · 24H', 24, '#36543b')}
     ${cell('return', '#355971', '열쇠 반납', 23)}
     ${cell('recycle', '#456037', '분리수거', 23)}
     ${cell('screen', '#1d4841', '100%  준비', 21, '#b2decd')}
@@ -62,13 +62,13 @@ async function makeTextures() {
     ${cell('slotB', '#355971', '02  충전', 24)}
   </svg>`;
 
-  // Quiet, flat colour illustrations sit inside actual window recesses, behind single glass panes.
+  // Flat, opaque jade window illustrations, with maps, key racks and battery equipment behind the glass.
   const displays = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
     <defs><clipPath id="a"><rect width="128" height="128"/></clipPath>
     <clipPath id="b"><rect x="128" width="128" height="128"/></clipPath>
     <clipPath id="c"><rect y="128" width="128" height="128"/></clipPath>
     <clipPath id="d"><rect x="128" y="128" width="128" height="128"/></clipPath></defs>
-    <g clip-path="url(#a)"><rect width="128" height="128" fill="#e9dfbf"/>
+    <g clip-path="url(#a)"><rect width="128" height="128" fill="#9fcfc5"/>
       <rect x="12" y="12" width="105" height="60" rx="2" fill="#a8ccb5" stroke="#b79768" stroke-width="4"/>
       <path d="M19 48L42 28L57 53L85 28L112 40M35 17L45 66M82 15L74 67" fill="none" stroke="#f8f4e8" stroke-width="5"/>
       <path d="M25 35L94 57" stroke="#c58b63" stroke-width="3"/>
@@ -79,7 +79,7 @@ async function makeTextures() {
       <path d="M64 98V103M51 104H79" stroke="#355971" stroke-width="4"/>
       <rect x="98" y="80" width="12" height="16" fill="#f0dea0"/>
     </g>
-    <g clip-path="url(#b)"><rect x="128" width="128" height="128" fill="#e8e1c9"/>
+    <g clip-path="url(#b)"><rect x="128" width="128" height="128" fill="#9fcfc5"/>
       <rect x="141" y="12" width="101" height="74" rx="3" fill="#355971"/>
       <path d="M154 29H230M154 59H230" stroke="#ceb070" stroke-width="3"/>
       <g fill="none" stroke="#f0dea0" stroke-width="3">
@@ -91,7 +91,7 @@ async function makeTextures() {
       <rect x="137" y="103" width="111" height="25" fill="#b79768"/>
       <path d="M145 102V89H166V102M173 102V91H194V102M202 102V87H226V102" fill="#c68c68" stroke="#f8f4e8" stroke-width="3"/>
     </g>
-    <g clip-path="url(#c)"><rect y="128" width="128" height="128" fill="#e9dfbf"/>
+    <g clip-path="url(#c)"><rect y="128" width="128" height="128" fill="#9fcfc5"/>
       <rect x="9" y="137" width="110" height="106" fill="#456037"/>
       <path d="M12 185H116M12 235H116" stroke="#ceb070" stroke-width="5"/>
       <g fill="#a8ccb5" stroke="#f0dea0" stroke-width="2">
@@ -101,7 +101,7 @@ async function makeTextures() {
       <path d="M28 148H35M60 148H67M92 148H99M28 198H35M60 198H67M92 198H99" stroke="#355971" stroke-width="4"/>
       <rect y="246" width="128" height="10" fill="#b79768"/>
     </g>
-    <g clip-path="url(#d)"><rect x="128" y="128" width="128" height="128" fill="#e9dfbf"/>
+    <g clip-path="url(#d)"><rect x="128" y="128" width="128" height="128" fill="#9fcfc5"/>
       <rect x="144" y="141" width="95" height="45" rx="2" fill="#a8ccb5" stroke="#b79768" stroke-width="3"/>
       ${text(191, 170, '안전 충전', 17, '#355971')}
       <rect x="137" y="226" width="111" height="30" fill="#b79768"/>

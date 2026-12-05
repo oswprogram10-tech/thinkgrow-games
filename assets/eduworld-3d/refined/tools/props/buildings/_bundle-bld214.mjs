@@ -55,19 +55,16 @@ function window(m, { x, z, y, w, h, angle = 0, display = 0, clerestory = false }
   local(x, z, angle, () => {
     const t = .065, iw = w - 2 * t, ih = h - 2 * t;
     box(m.inside, 0, y, -.19, iw + .02, ih + .02, .025);
-    if (!clerestory) {
-      const art = decal(m.display, 0, y, -.171, iw, ih, '+z');
-      art.uvs = art.uvs.map((v, i) => (v + (i % 2 ? Math.floor(display / 2) : display % 2)) / 2);
-      box(m.wood, 0, y - ih / 2 + .02, -.03, iw, .04, .28);
-      // Small actual brochures or battery cartons are behind the pane.
-      for (let i = 0; i < 2; i++) {
-        box(i ? m.sky : m.butter, (i - .5) * iw * .39, y - ih / 2 + .12, -.015, iw * .15, .16, .035);
-      }
-    } else {
-      for (const s of [-1, 1]) box(m.curtain, s * (iw / 2 - .045), y, -.055, .065, ih, .025);
-    }
-    // One uninterrupted, clean flat jade pane, with foreground joinery offset from it.
+    // The originals use opaque jade glass. Interior illustrations are printed on the pane,
+    // 4 mm forward of its base surface, so opaque glazing still reads as a furnished window.
     decal(m.glass, 0, y, .055, iw, ih, '+z');
+    if (!clerestory) {
+      const art = decal(m.display, 0, y, .059, iw, ih, '+z');
+      art.uvs = art.uvs.map((v, i) => (v + (i % 2 ? Math.floor(display / 2) : display % 2)) / 2);
+    } else {
+      for (const s of [-1, 1]) box(m.curtain, s * (iw / 2 - .045), y, .064, .065, ih, .006);
+    }
+    // Foreground joinery is separated from the flat pane rather than sharing its plane.
     for (const s of [-1, 1]) {
       box(m.trim, s * (w / 2 - t / 2), y, .07, t, h, .075);
       box(m.trim, 0, y + s * (h / 2 - t / 2), .07, iw, t, .075);
@@ -86,15 +83,19 @@ function door(m, x, z, { rear = false, original = false } = {}) {
     box(m.trim, 0, top + .04, .06, width + .16, .08, .08);
     for (const s of [-1, 0, 1]) box(m.brass, s * width * .29, .88, .164, .013, height - .2, .012);
     box(m.brass, width * .29, .91, .195, .035, .16, .04);
+    for (const y of [.845, .975]) box(m.brass, width * .29, y, .172, .032, .025, .034);
     box(m.stone, 0, .045, .115, width + .18, .09, .23);
     box(m.trim, 0, .12, .09, width + .1, .06, .18);
     if (!rear) {
       box(m.mat, 0, .156, .1, width * .76, .012, .16);
       label(m, 'open', 0, 1.33, .164, .3, .13);
-      label(m, 'hours', -.57, 1.38, .025, .24, .12);
-      label(m, original ? 'addressA' : 'addressB', .58, 1.64, .025, .3, .13);
+      box(m.trim, -.57, 1.38, .006, .25, .13, .012);
+      label(m, 'hours', -.57, 1.38, .015, .24, .12);
+      box(m.door, .58, 1.64, .009, .32, .15, .018);
+      label(m, original ? 'addressA' : 'addressB', .58, 1.64, .021, .3, .13);
     } else {
-      label(m, 'rear', .63, 1.29, .013, .29, .15);
+      box(m.trim, .63, 1.29, .006, .31, .17, .012);
+      label(m, 'rear', .63, 1.29, .015, .29, .15);
     }
     box(m.metal, rear ? .43 : .57, 1.87, .055, .19, .22, .11);
     box(m.light, rear ? .43 : .57, 1.86, .118, .13, .13, .018);
@@ -225,7 +226,8 @@ function rental(m, g) {
   bench(m, g.bw / 2 - .78, g.front + .39);
   plant(m, -g.bw / 2 + .34, g.front + .42, 1.05);
   bin(m, -g.bw / 2 + .93, g.front + .3);
-  label(m, 'rentalService', 0, 2.36, g.D / 2 - .009, 2.35, .16);
+  box(m.canopy, 0, 2.36, g.D / 2 - .028, 2.45, .18, .04);
+  label(m, 'rentalService', 0, 2.36, g.D / 2 - .004, 2.35, .16);
 }
 
 function terminal(m, g, side) {
@@ -236,7 +238,7 @@ function terminal(m, g, side) {
   label(m, 'screen', x, .77, z + .173, .245, .205);
   for (let i = 0; i < 2; i++) {
     box(m.metal, x, .35 + i * .145, z + .155, .25, .092, .018);
-    box(m.canopy, x, .35 + i * .145, z + .168, .18, .058, .012);
+    box(g.B ? m.sky : m.canopy, x, .35 + i * .145, z + .168, .18, .058, .012);
     box(m.brass, x + .085, .35 + i * .145, z + .179, .018, .03, .012);
   }
   label(m, side < 0 ? 'slotA' : 'slotB', x, 1.005, z + .156, .28, .09);
@@ -247,12 +249,20 @@ function battery(m, g) {
   // Width, depth, slab thickness, post thickness and variant-specific canopy height match the originals.
   box(m.canopy, 0, g.H - .065, g.D / 2 - 1.35, g.W, .13, 2.7);
   for (const s of [-1, 1]) box(m.post, s * (g.W / 2 - .1), (g.H - .13) / 2, g.D / 2 - .1, .1, g.H - .13, .1);
+  const deck = g.wallTop + .13, underside = g.H - .13;
+  for (const s of [-1, 1]) {
+    const x = s * (g.bw / 2 - .15), z = g.front - .1;
+    box(m.post, x, (deck + underside) / 2, z, .06, underside - deck, .06);
+    box(m.metal, x, deck + .012, z, .12, .024, .13);
+  }
   signboard(m, 'battery', 1.975, g.front + .12);
   terminal(m, g, -1); terminal(m, g, 1);
   bench(m, g.bw / 2 + .61, g.front + .7, .87);
   plant(m, -g.bw / 2 - .48, g.front + .61, .95);
   bin(m, -g.bw / 2 - .48, g.front + 1.25);
-  label(m, 'batteryService', 0, g.H - .19, g.D / 2 - .012, 2.4, .19);
+  if (g.B) bin(m, -g.bw / 2 - .48, g.front + 1.63, true);
+  box(m.canopy, 0, g.H - .265, g.D / 2 - .035, 2.52, .31, .05);
+  label(m, 'batteryService', 0, g.H - .265, g.D / 2 - .004, 2.4, .25);
 }
 
 export default async function make(row) {
@@ -269,16 +279,16 @@ export default async function make(row) {
   // Preserve the measured doorway and open canopy instead of stretching the footprint or enclosing a forecourt.
   const materials = [], m = {};
   const mat = (key, name, color, extra = {}) => { m[key] = materials.length; materials.push({ name, color, ...extra }); };
-  mat('wall', 'Original clear jade / warm cream render', batteryType ? (B ? [.86, .748, .515, 1] : [.8632, .7758, .6038, 1]) : (B ? [.286, .592, .478, 1] : [.3467, .624, .5583, 1]));
+  mat('wall', 'Original clear jade / warm cream render', batteryType ? (B ? [.84, .73, .535, 1] : [.8632, .7758, .6038, 1]) : (B ? [.286, .592, .478, 1] : [.3467, .624, .5583, 1]));
   mat('trim', 'Original cream painted joinery', [.9473, .8714, .7084, 1]);
   mat('parapet', 'Original cream parapet', [.8632, .7758, .6038, 1]);
   mat('stone', 'Golden stone plinth and steps', [.5776, .521, .4125, 1]);
   mat('roof', 'Original dark slate roof', [.1221, .1779, .2016, 1]);
   mat('canopy', 'Solid olive green canopy', B ? [.244, .352, .141, 1] : [.2831, .3663, .1812, 1]);
-  mat('door', 'Dark saturated entrance and sign casing', B && !batteryType ? [.09, .193, .252, 1] : [.1384, .2623, .227, 1]);
+  mat('door', 'Dark saturated entrance and sign casing', B ? [.09, .193, .252, 1] : [.1384, .2623, .227, 1]);
   mat('post', 'Original slender timber canopy posts', [.6172, .402, .1651, 1]);
   mat('brass', 'Original warm brass fittings', [.6584, .4397, .147, 1]);
-  mat('glass', 'Single clean flat original jade glass pane', [.3467, .624, .5583, .48], { alpha: 'blend' });
+  mat('glass', 'Single clean flat original opaque jade glass pane', [.3467, .624, .5583, 1]);
   mat('inside', 'Warm interior recesses', srgb(PALETTE.cream));
   mat('curtain', 'Pale linen behind upper glazing', srgb(PALETTE.butter));
   mat('metal', 'Dark painted brackets, drainpipes and grilles', srgb(PALETTE.charcoal));
@@ -300,6 +310,9 @@ export default async function make(row) {
   if (!batteryType && B) for (const v of [-.29, 0, .29]) {
     windows.push({ x: v * g.bw, z: g.front, y: 3.52, w: 1.2, h: .46, clerestory: true });
   }
+  const sideWindows = batteryType ? [] : [-.23, .23].map((v, i) => ({
+    x: g.bw / 2, z: g.cz + v * g.bd, y: 1.5, w: .98, h: 1.1, angle: 90, display: i,
+  }));
   const holes = windows.map(v => ({ lo: v.x - v.w / 2 + .065, hi: v.x + v.w / 2 - .065,
     y0: v.y - v.h / 2 + .065, y1: v.y + v.h / 2 - .065 }));
   holes.push({ lo: -.36, hi: .36, y0: .18, y1: 1.58 });
@@ -308,13 +321,15 @@ export default async function make(row) {
   wall(m, 'z', g.front - .07, -g.bw / 2, g.bw / 2, g.wallTop, holes);
   wall(m, 'z', g.back + .07, -g.bw / 2, g.bw / 2, g.wallTop,
     [{ lo: rearX - .325, hi: rearX + .325, y0: .18, y1: 1.63 }]);
-  for (const s of [-1, 1]) wall(m, 'x', s * (g.bw / 2 - .07), g.back + .14, g.front - .14, g.wallTop);
+  for (const s of [-1, 1]) wall(m, 'x', s * (g.bw / 2 - .07), g.back + .14, g.front - .14, g.wallTop,
+    s < 0 ? [] : sideWindows.map(v => ({ lo: v.z - v.w / 2 + .065, hi: v.z + v.w / 2 - .065,
+      y0: v.y - v.h / 2 + .065, y1: v.y + v.h / 2 - .065 })));
   box(m.inside, 0, g.wallTop - .04, g.cz, g.bw - .28, .08, g.bd - .28);
-  for (const win of windows) window(m, win);
+  for (const win of [...windows, ...sideWindows]) window(m, win);
   door(m, 0, g.front, { original: !B });
   door(m, rearX, g.back, { rear: true });
   if (batteryType || B) flatRoof(m, g); else hipRoof(m, g);
   if (batteryType) battery(m, g); else rental(m, g);
   acUnit(m, g); drainpipes(m, g); roofServices(m, g);
-  return { materials, textures: await bundleTextures(), bake: { strength: .55 } };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

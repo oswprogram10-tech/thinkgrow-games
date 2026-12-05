@@ -21,7 +21,7 @@ async function bundleTextures() {
   ];
   const panels = names.map(([title, sub, fill, accent], i) => {
     const y = i * 128;
-    return `<g transform="translate(0 ${y})"><rect x="5" y="5" width="502" height="118" rx="14" fill="${fill}" stroke="${accent}" stroke-width="5"/><circle cx="55" cy="64" r="33" fill="none" stroke="${accent}" stroke-width="6"/><path d="M38 76L54 42L72 76M45 66H66" fill="none" stroke="${accent}" stroke-width="6" stroke-linecap="round"/><text x="302" y="57" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="34" fill="#fff8e7">${title}</text><text x="302" y="98" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="25" fill="${accent}">${sub}</text></g>`;
+    return `<g transform="translate(0 ${y})"><rect x="5" y="5" width="502" height="118" rx="14" fill="${fill}" stroke="${accent}" stroke-width="5"/><circle cx="55" cy="64" r="33" fill="none" stroke="${accent}" stroke-width="6"/><path d="M38 76L54 42L72 76M45 66H66" fill="none" stroke="${accent}" stroke-width="6" stroke-linecap="round"/><text x="302" y="57" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="42" fill="#fff8e7">${title}</text><text x="302" y="98" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="25" fill="${accent}">${sub}</text></g>`;
   }).join('');
   const sign = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${panels}</svg>`, 512, 512);
   const labels = await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#f5efdc"/><rect x="3" y="3" width="122" height="122" rx="9" fill="#37654c"/><text x="64" y="78" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="35" fill="#fff8e7">영업중</text><rect x="131" y="3" width="122" height="122" rx="9" fill="#315b70"/><text x="192" y="77" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="34" fill="#fff8e7">12-3</text><rect x="3" y="131" width="122" height="122" rx="9" fill="#a04d37"/><text x="64" y="207" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="31" fill="#fff8e7">가스안전</text><rect x="131" y="131" width="122" height="122" rx="9" fill="#27748b"/><text x="192" y="207" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="31" fill="#fff8e7">수소안전</text></svg>', 256, 256);
@@ -115,6 +115,8 @@ function bench(m, x, back) {
   for (const s of [-1, 1]) {
     box(m.metal, x + s * 0.36, 0.19, z, 0.045, 0.38, 0.22);
     box(m.metal, x + s * 0.36, 0.48, back - 0.035, 0.04, 0.36, 0.07);
+    box(m.metal, x + s * 0.36, 0.46, back - 0.20, 0.035, 0.12, 0.035);
+    box(m.furniture, x + s * 0.36, 0.535, back - 0.12, 0.055, 0.03, 0.20);
   }
   for (let i = -1; i <= 1; i++) box(m.furniture, x, 0.39, z + i * 0.075, 0.94, 0.045, 0.065);
   for (const y of [0.56, 0.66]) box(m.furniture, x, y, back - 0.0275, 0.94, 0.07, 0.055);
@@ -150,6 +152,8 @@ function services(m, g, hydrogen) {
   const bx = g.bw * 0.24, by = 1.12, bz = back - 0.07;
   box(m.steel, bx, by, bz, 0.66, 0.72, 0.14);
   box(hydrogen ? m.h2 : m.gas, bx, by + 0.12, bz - 0.079, 0.38, 0.25, 0.018);
+  panel(m.labels, bx, by + 0.12, bz - 0.095, 0.35, 0.19, '-z', 1,
+    hydrogen ? [128, 128, 128, 128] : [0, 128, 128, 128]);
   box(m.metal, bx, by - 0.17, bz - 0.079, 0.44, 0.04, 0.014);
   for (let i = 0; i < 3; i++) cylinder(m.brass, bx - 0.13 + i * 0.13, by - 0.27, bz - 0.08,
      0.025, 0.025, { axis: 'z', seg: 8, res: 8 });
@@ -276,7 +280,10 @@ export default async function make(row) {
     box(m.trim, entrance.x + s * 0.405, 0.94, f + 0.065, 0.07, 1.52, 0.13);
     box(m.brass, entrance.x + s * 0.215, 0.88, f + 0.10, 0.018, 1.20, 0.014);
     box(m.brass, entrance.x + s * 0.075, 0.90, f + 0.122, 0.025, 0.15, 0.04);
+    box(m.metal, entrance.x + s * 0.183, 0.245, f + 0.099, 0.28, 0.08, 0.012);
   }
+  // The original centre stile makes the two shut leaves legible at street scale.
+  box(m.brass, entrance.x, 0.88, f + 0.10, 0.018, 1.20, 0.014);
   box(m.trim, entrance.x, 1.64, f + 0.065, 0.74, 0.12, 0.13);
   box(m.stone, entrance.x, 0.12, f + 0.30, 0.90, 0.04, 0.20);
   box(m.stone, entrance.x, 0.16, f + 0.13, 0.90, 0.04, 0.20);

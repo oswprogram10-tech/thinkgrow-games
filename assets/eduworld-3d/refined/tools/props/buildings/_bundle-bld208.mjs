@@ -67,7 +67,7 @@ function wall(axis, fixed, lo, hi, top, holes) {
 }
 
 function roofGable(g, veranda = false) {
-  const w = veranda ? g.W : g.W - .05;
+  const w = veranda && !g.B ? g.W : g.W - .05;
   const zb = veranda ? g.front - .08 : -g.D / 2 + .045;
   const zf = veranda ? g.front + .98 : g.front + .2;
   const zc = (zb + zf) / 2, eave = veranda ? 2.08 : 2.53;
@@ -167,6 +167,7 @@ function veranda(g) {
   roofGable(g, true);
   // Keep the original dark standing panel and its flower emblem behind the canopy.
   box(M.door, 0, 2.075, g.front + .1, 1.8, .75, .09);
+  box(M.leaf, 0, 1.84, g.front + .165, .028, .24, .04);
   for (let i = 0; i < 5; i++) {
     const a = Math.PI * 2 * i / 5;
     cylinder(M.trim, Math.sin(a) * .13, 2.08 + Math.cos(a) * .13, g.front + .193,
@@ -219,12 +220,13 @@ function bench(g) {
 }
 
 function information(g) {
-  // A bolted field guide / trail map occupies the left veranda bay.
-  const x = -.28 * g.bw, z = g.front + .22, y = 1.02;
-  for (const s of [-1, 1]) box(M.post, x + s * .34, .57, z, .06, .78, .06);
-  box(M.wood, x, y, z, .87, .78, .09, { uv: .7 });
-  panel(M.board, x, y, z + .051, .77, .67, '+z', [0, g.forest ? 0 : .5, 1, .5]);
-  box(M.edge, x, 1.44, z + .015, .96, .07, .23);
+  // The field guide sits in the end bay, clear of the original mint window.
+  const w = Math.min(.87, .22 * g.bw - .565), x = -g.bw / 2 + .07 + (w + .09) / 2;
+  const z = g.front + .22, y = 1.02;
+  for (const s of [-1, 1]) box(M.post, x + s * (w / 2 - .095), .57, z, .06, .78, .06);
+  box(M.wood, x, y, z, w, .78, .09, { uv: .7 });
+  panel(M.board, x, y, z + .051, w - .1, .67, '+z', [0, g.forest ? 0 : .5, 1, .5]);
+  box(M.edge, x, 1.44, z + .015, w + .09, .07, .23);
   // Number, mail slot and the role-specific small direction plate touch the wall.
   const f = local('+z', .72, g.front);
   f.b(M.door, 0, 1.64, .04, .35, .21, .08);
@@ -247,7 +249,7 @@ function utilities(g) {
     for (const yy of [.4, 1.43, top - .18]) box(M.brass, x, yy, z + .015, .075, .035, .11);
   }
   const ac = local('-x', (g.front + g.back) / 2, -g.bw / 2);
-  for (const u of [-.23, .23]) ac.b(M.steel, u, .99, .08, .06, .055, .16);
+  for (const u of [-.23, .23]) ac.b(M.steel, u, 1, .08, .06, .06, .16);
   ac.b(M.trim, 0, 1.24, .075, .68, .43, .18);
   const fan = ac.point(-.12, 1.24, .175);
   cylinder(M.steel, ...fan, .15, .018, { axis: 'x', seg: 10, res: 10 });
@@ -321,8 +323,9 @@ export default async function make(row) {
   doorway(g, Math.min(entrance.z, g.D / 2 - .065));
   doorway(g, g.back - .02, true);
   information(g); utilities(g);
-  const warm = forest ? mix(PALETTE.butter, PALETTE.clay, B ? .72 : .34)
-    : mix(PALETTE.butter, PALETTE.clay, B ? .56 : .18);
+  // The originals' ochre render; the renderer pales colours, so these are saturated on purpose.
+  const warm = forest ? (B ? [212, 160, 115] : [211, 171, 86])
+    : (B ? [219, 185, 108] : [214, 175, 96]);
   return {
     materials: [
       { name: B ? 'Warm ochre upper-storey render' : 'Clear golden classroom render', color: linear(warm) },
