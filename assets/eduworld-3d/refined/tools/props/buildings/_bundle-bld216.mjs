@@ -157,7 +157,7 @@ function signboard(m, g, title, subtitle) {
     const depth = z - g.front + 0.08;
     box(m.brass, x + side * w * 0.34, y, (z - 0.06 + g.front) / 2, 0.035, 0.06, depth);
   }
-  decal(m.brand, x, y, front, w - 0.07, h - 0.06, '+z');
+  decal(m.brand, x, y, front + 0.006, w - 0.07, h - 0.06, '+z');
   // Small warm bulbs on the lower sign rail, not overlapping its lettering.
   for (const side of [-1, 1]) cylinder(m.lamp, x + side * (w / 2 - 0.10), y - h / 2 + 0.065, front + 0.006, 0.025, 0.035, { seg: 8, res: 10 });
 }
@@ -217,7 +217,7 @@ function streetFurniture(m, g, cuisine) {
 function services(m, g) {
   const pipeTop = g.B ? 4.08 : 2.63;
   for (const side of [-1, 1]) {
-    const x = g.cx + side * (g.bodyW / 2 - 0.12), z = g.bodyBack + 0.08;
+    const x = g.cx + side * (g.bodyW / 2 - 0.12), z = g.bodyBack - 0.10;
     cylinder(m.dark, x, pipeTop / 2, z, 0.032, pipeTop, { seg: 8, res: 10 });
     for (const y of [0.38, pipeTop - 0.22]) box(m.steel, x, y, z + 0.035, 0.075, 0.035, 0.06);
     box(m.dark, x + side * 0.03, pipeTop - 0.04, z + 0.015, 0.07, 0.045, 0.12);
@@ -230,7 +230,7 @@ function services(m, g) {
   for (let i = -2; i <= 2; i++) box(m.trim, right + 0.159, acY + i * 0.045, acZ + 0.07, 0.018, 0.014, 0.22);
   // Shallow gutter below the eave and a drain shoe at the foot of each pipe.
   if (!g.B) {
-    for (const x of [g.cx - g.W * 0.38, g.cx + g.W * 0.38]) box(m.roofEdge, x, 2.64, g.bodyBack + 0.08, 0.06, 0.08, 0.12);
+    for (const x of [g.cx - g.W * 0.38, g.cx + g.W * 0.38]) box(m.roofEdge, x, 2.64, g.bodyBack - 0.08, 0.06, 0.08, 0.12);
   }
 }
 
@@ -258,8 +258,9 @@ function rooftop(m, g) {
   const eave = 5.01 + shift;
   for (const side of [-1, 1]) box(m.roofEdge, rx, eave - 0.035, rz + side * (rd / 2 + 0.12), rw + 0.24, 0.085, 0.075);
   // A small circular vent in the front gable and simple louvre bars.
-  cylinder(m.dark, rx, 5.30 + shift, front + 0.035, 0.12, 0.04, { axis: 'z', seg: 10, res: 10 });
-  for (let i = -1; i <= 1; i++) box(m.trim, rx, 5.30 + shift + i * 0.045, front + 0.06, 0.16, 0.014, 0.012);
+  const gableFront = rz + (rd + 0.28) / 2;
+  cylinder(m.dark, rx, 5.30 + shift, gableFront + 0.025, 0.12, 0.04, { axis: 'z', seg: 10, res: 10 });
+  for (let i = -1; i <= 1; i++) box(m.trim, rx, 5.30 + shift + i * 0.045, gableFront + 0.05, 0.16, 0.014, 0.012);
   // Low wide condenser and squat water tank remain below the roof ridge.
   box(m.dark, rx - 1.78, deckY + 0.13, rz - 0.97, 0.68, 0.25, 0.47);
   box(m.steel, rx - 1.78, deckY + 0.265, rz - 0.97, 0.73, 0.035, 0.51);
@@ -373,9 +374,6 @@ export default async function makeShop(row, cuisine) {
     box(m.roofEdge, cx - 1.48, 2.965, -1.48, 0.40, 0.10, 0.40);
     box(m.pot, cx - 1.48, 3.20, -1.48, 0.29, 0.42, 0.29);
     box(m.trim, cx - 1.48, 3.47, -1.48, 0.39, 0.12, 0.39);
-    box(m.roofEdge, cx + 0.95, 2.98, -1.42, 0.25, 0.08, 0.25);
-    box(m.dark, cx + 0.95, 3.09, -1.42, 0.12, 0.17, 0.12);
-    box(m.roofEdge, cx + 0.95, 3.19, -1.42, 0.20, 0.045, 0.20);
   } else {
     // Flat accessible terrace/parapet and the rooftop room's own gable roof.
     rooftop(m, g);

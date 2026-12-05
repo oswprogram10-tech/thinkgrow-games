@@ -69,6 +69,10 @@ function windowUnit(m, axis, plane, normal, center, y, w, h) {
   // Clean original opaque jade panes; no reflection stripes or noisy texture.
   part(m.glass, 0, y, normal * 0.096, w - 0.13, h - 0.13, 0.018);
   for (const s of [-1, 1]) {
+    // Rear returns join the projecting original frame to the masonry opening.
+    part(m.trim, s * (w / 2 - edge / 2), y, normal * 0.0025, edge, h, 0.09);
+    part(m.trim, 0, y + s * (h / 2 - edge / 2), normal * 0.0025,
+      w - 2 * edge, edge, 0.09);
     part(m.trim, s * (w / 2 - edge / 2), y, projection, edge, h, 0.075);
     part(m.trim, 0, y + s * (h / 2 - edge / 2), projection, w - 2 * edge, edge, 0.075);
   }
@@ -176,7 +180,7 @@ function services(m, g, hydrogen) {
        { seg: 10, res: 8 });
     for (const yy of [y - height * 0.33, y + height * 0.33])
       cylinder(m.brass, tx, yy, tz, radius + 0.008, 0.018,
-         { seg: 10, res: 8, caps: false });
+         { seg: 10, res: 8 });
     cylinder(m.metal, tx, deckY + height + 0.014, tz, radius + 0.025, 0.028,
        { seg: 10, res: 8 });
   }
@@ -278,12 +282,14 @@ export default async function make(row) {
   for (const s of [-1, 1]) {
     box(m.door, entrance.x + s * 0.183, 0.88, f + 0.065, 0.36, 1.40, 0.05);
     box(m.trim, entrance.x + s * 0.405, 0.94, f + 0.065, 0.07, 1.52, 0.13);
-    box(m.brass, entrance.x + s * 0.215, 0.88, f + 0.10, 0.018, 1.20, 0.014);
+    box(m.brass, entrance.x + s * 0.215, 0.88, f + 0.10, 0.018, 1.20, 0.020);
     box(m.brass, entrance.x + s * 0.075, 0.90, f + 0.122, 0.025, 0.15, 0.04);
-    box(m.metal, entrance.x + s * 0.183, 0.245, f + 0.099, 0.28, 0.08, 0.012);
+    for (const yy of [0.845, 0.955]) box(m.brass, entrance.x + s * 0.075,
+      yy, f + 0.106, 0.025, 0.018, 0.032);
+    box(m.metal, entrance.x + s * 0.183, 0.245, f + 0.096, 0.28, 0.08, 0.012);
   }
   // The original centre stile makes the two shut leaves legible at street scale.
-  box(m.brass, entrance.x, 0.88, f + 0.10, 0.018, 1.20, 0.014);
+  box(m.brass, entrance.x, 0.88, f + 0.10, 0.018, 1.20, 0.020);
   box(m.trim, entrance.x, 1.64, f + 0.065, 0.74, 0.12, 0.13);
   box(m.stone, entrance.x, 0.12, f + 0.30, 0.90, 0.04, 0.20);
   box(m.stone, entrance.x, 0.16, f + 0.13, 0.90, 0.04, 0.20);
@@ -293,7 +299,8 @@ export default async function make(row) {
   }
   box(m.signEdge, 0.89, 1.90, f + 0.025, 0.31, 0.19, 0.05);
   panel(m.labels, 0.89, 1.90, f + 0.058, 0.27, 0.145, '+z', 1, [128, 0, 128, 128]);
-  panel(m.labels, -0.18, 1.23, f + 0.099, 0.22, 0.13, '+z', 1, [0, 0, 128, 128]);
+  box(m.signEdge, -0.18, 1.23, f + 0.1025, 0.24, 0.15, 0.025);
+  panel(m.labels, -0.18, 1.23, f + 0.122, 0.22, 0.13, '+z', 1, [0, 0, 128, 128]);
 
   // A small green name band, fixed to the wall above the door, below the roof.
   const signY = 1.92, signH = 0.36, signW = 1.80;
