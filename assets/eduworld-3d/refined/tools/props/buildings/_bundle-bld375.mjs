@@ -144,7 +144,7 @@ async function shelter(row) {
   for (const s of [-1, 1]) box(M.trim, 0, 2.39, s * (bd / 2 - .08), bw - .07, .06, .09);
   shelterRoof(M, row, B, bw, bd);
   for (const s of [-1, 1]) bench(M, s * bw * .32, -.18 * bd, bw * .22, .12, .47);
-  nameBoard(M, index, 0, 1.975, back + .09, 1.5, .75);
+  nameBoard(M, index, 0, 1.975, back + .085, 1.5, .75);
   timetable(M, -bw * .32, 1.55, back + .04, B ? 1 : 0, .68, .85);
   timetable(M, bw * .32, 1.55, back + .04, B ? 0 : 1, .68, .85);
   const signZ = front - .08;
@@ -154,6 +154,7 @@ async function shelter(row) {
   // Entrance is an open access threshold, never an invented door or facade.
   box(M.trim, row.entrance.x, .045, row.entrance.z - .075, .96, .09, .15);
   box(M.gold, 0, .125, front - .12, .88, .01, .12);
+  for (let i = 0; i < 8; i++) box(M.trim, -.385 + i * .11, .132, front - .12, .045, .004, .045);
   lamp(M, B ? -.95 : .95, 2.13, back + .04);
   box(M.accent, bw / 2 - .30, 2.16, back + .065, .38, .17, .05);
   label(M, B ? 'numberB' : 'numberA', bw / 2 - .30, 2.16, back + .097, .34, .13);
@@ -164,6 +165,13 @@ async function shelter(row) {
   cylinder(M.pipe, px, 1.245, back - .067, .025, 2.25, { seg: 8, res: 10 });
   for (const y of [.35, 1.35, 2.20]) box(M.metal, px, y, back - .04, .07, .025, .06);
   box(M.pipe, px, 2.37, (back - .067 - row.d / 2) / 2, .05, .06, row.d / 2 + back - .067);
+  // Thin backed plaques and the lighting service box meet the rear pane.
+  box(M.accent, 0, 1.94, back - .06, 1.16, .20, .04);
+  label(M, 'stop', 0, 1.94, back - .086, 1.08, .15, '-z');
+  const serviceX = bw / 2 - .30;
+  box(M.steel, serviceX, .94, back - .075, .22, .30, .07);
+  box(M.metal, serviceX + .065, .94, back - .116, .018, .065, .012);
+  box(M.pipe, serviceX, 1.72, back - .054, .025, 1.26, .028);
   const lightY = B ? 2.62 : 2.38;
   box(M.metal, 0, lightY, 0, .56, .04, .12);
   box(M.lamp, 0, lightY - .027, 0, .48, .014, .08);
@@ -389,6 +397,16 @@ function stationLife(M, f) {
   label(M, f.B ? 'stationB' : 'stationA', f.right - .25, f.B ? 2.80 : 2.20,
     f.front + .056, .34, .13);
   local(f.right, 1.66, f.cz + .72, 90, () => timetable(M, 0, 0, 0, 0, 1.02, .80));
+  // A slim side-wall bicycle rack, with feet, remains inside the roof envelope.
+  const rackX = f.right + .26, rackZ = f.cz - .42;
+  for (const dz of [-.39, .39]) {
+    box(M.metal, rackX, .025, rackZ + dz, .22, .05, .18);
+    for (const s of [-1, 1]) box(M.steel, rackX + s * .065, .29, rackZ + dz, .035, .53, .035);
+    box(M.steel, rackX, .565, rackZ + dz, .165, .035, .035);
+  }
+  box(M.steel, rackX, .15, rackZ, .035, .035, .82);
+  // Tactile strips lie on the existing front door landing, not on a new apron.
+  for (let i = 0; i < 6; i++) box(M.gold, f.cx - .25 + i * .10, .182, f.front + .14, .035, .004, .08);
 }
 
 async function station(row) {
