@@ -67,7 +67,7 @@ function hipRoof(m, cx, cz, w, d, eave, ridge) {
 function materialsFor(kind, B) {
   const materials = [], add = (name, color, extra = {}) => materials.push({ name, color, ...extra }) - 1;
   const wallColor = kind === 'metro'
-    ? (B ? [94, 163, 151] : [128, 184, 168])
+    ? (B ? [150, 206, 190] : [170, 216, 200])
     : (B ? [226, 202, 161] : [244, 234, 210]);
   const trimColor = kind === 'metro' ? [235, 218, 171] : [239, 226, 191];
   const m = {};
@@ -196,8 +196,8 @@ export async function makeMetro(row) {
       box(m.trim, s * (W / 2 - 0.075), 3.88, 0, 0.12, 0.14, D - 0.18);
     }
     // Two taller, separate parapet fins retain the distinctive raised ends of the original.
-    box(m.trim, left + 0.10, (3.95 + H) / 2, front - 0.08, 0.2, H - 3.95, 0.18);
-    box(m.trim, right - 0.10, (3.95 + H) / 2, back + 0.08, 0.2, H - 3.95, 0.18);
+    // The original's raised cream fin runs the full depth along the left parapet.
+    box(m.trim, -W / 2 + 0.38, (3.9 + H) / 2, -0.095, 0.2, H - 3.9, D - 0.7);
     box(m.roofEdge, ex + 0.75, 3.86, -0.35, 0.72, 0.12, 0.58);
     for (let i = 0; i < 4; i++) box(m.dark, ex + 0.75, 3.94 + i * 0.055, -0.35 + 0.2, 0.42, 0.018, 0.02);
   }
