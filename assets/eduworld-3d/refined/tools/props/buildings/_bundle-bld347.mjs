@@ -36,6 +36,10 @@ function triangle(material, points, normal) {
   face(material, points, normal, [[0, 0], [1, 0], [.5, 1]].flat());
 }
 
+function meshPart(material, positions, normals, uvs, indices) {
+  allParts().push({ material, positions, normals, uvs, indices, box: bounds(positions) });
+}
+
 function printDecal(tile, x, y, z, w, h, facing = '+z') {
   const p = decal(M.print, x, y, z, w, h, facing);
   const [tx, ty, tw, th] = tile;
@@ -137,8 +141,8 @@ function garageA(row, repair, colors) {
   // Two smooth dark-slate roof planes, with a real thin underside and flush edge trim.
   for (const s of [-1, 1]) {
     const z = s * halfD;
-    face(M.roof, [[-halfW, H, 0], [-halfW, e, z], [halfW, e, z], [halfW, H, 0]], [0, .92, -s * .39]);
-    face(M.roof, [[-halfW, H - slab, 0], [halfW, H - slab, 0], [halfW, e - slab, z], [-halfW, e - slab, z]], [0, -.92, s * .39]);
+    face(M.roof, [[-halfW, H, 0], [-halfW, e, z], [halfW, e, z], [halfW, H, 0]], [0, .92, s * .39]);
+    face(M.roof, [[-halfW, H - slab, 0], [halfW, H - slab, 0], [halfW, e - slab, z], [-halfW, e - slab, z]], [0, -.92, -s * .39]);
     box(M.trim, 0, e - .025, z * .985, W, .13, .07);
   }
   // A subtle ridge flashing stays the same height as the source roof.
@@ -239,18 +243,26 @@ function garageA(row, repair, colors) {
 }
 
 function curvedRoof(row, left, right, eave) {
-  const H = row.h, D = row.d, halfD = D / 2, n = 24, thickness = .14;
+  const H = row.h, D = row.d, halfD = D / 2, n = 48, thickness = .14;
   const center = (left + right) / 2, radius = (right - left) / 2, rise = H - eave;
   const yAt = x => eave + rise * (1 - ((x - center) / radius) ** 2);
-  for (let i = 0; i < n; i++) {
-    const x1 = left + (right - left) * i / n, x2 = left + (right - left) * (i + 1) / n;
-    const y1 = yAt(x1), y2 = yAt(x2), slope = (y2 - y1) / (x2 - x1);
-    const normal = [-slope, 1, 0], l = Math.hypot(...normal);
-    const top = [[x1, y1, -halfD], [x1, y1, halfD], [x2, y2, halfD], [x2, y2, -halfD]];
-    const bottom = top.map(([x, y, z]) => [x, y - thickness, z]);
-    face(M.roof, top, normal.map(v => v / l));
-    face(M.roof, [bottom[0], bottom[3], bottom[2], bottom[1]], [-normal[0] / l, -normal[1] / l, 0]);
+  const topP = [], topN = [], bottomP = [], bottomN = [], uvs = [], indicesTop = [], indicesBottom = [];
+  for (let i = 0; i <= n; i++) {
+    const x = left + (right - left) * i / n, y = yAt(x), slope = -2 * rise * (x - center) / (radius * radius);
+    const l = Math.hypot(slope, 1), normal = [-slope / l, 1 / l, 0];
+    topP.push(x, y, -halfD, x, y, halfD);
+    bottomP.push(x, y - thickness, -halfD, x, y - thickness, halfD);
+    topN.push(...normal, ...normal);
+    bottomN.push(-normal[0], -normal[1], 0, -normal[0], -normal[1], 0);
+    uvs.push(i / n, 0, i / n, 1);
+    if (i < n) {
+      const a = i * 2, b = a + 1, c = a + 3, d = a + 2;
+      indicesTop.push(a, b, c, a, c, d);
+      indicesBottom.push(a, d, c, a, c, b);
+    }
   }
+  meshPart(M.roof, topP, topN, uvs.slice(), indicesTop);
+  meshPart(M.roof, bottomP, bottomN, uvs.slice(), indicesBottom);
   return { yAt, eave, left, right, center, radius };
 }
 
@@ -270,6 +282,7 @@ function garageB(row, repair, colors) {
     const x1 = left + mainW * i / strips, x2 = left + mainW * (i + 1) / strips;
     const y1 = arch.yAt(x1), y2 = arch.yAt(x2), bottom = e + .09;
     face(M.wall, [[x1, bottom, frontZ], [x2, bottom, frontZ], [x2, y2 - .11, frontZ], [x1, y1 - .11, frontZ]], [0, 0, 1]);
+    face(M.wall, [[x1, bottom, -halfD + .08], [x1, y1 - .11, -halfD + .08], [x2, y2 - .11, -halfD + .08], [x2, bottom, -halfD + .08]], [0, 0, -1]);
   }
   // The original's three front bays are separated only by slender support piers.
   const bayStart = left + .12, bayEnd = right - .12, bayW = (bayEnd - bayStart) / 3;

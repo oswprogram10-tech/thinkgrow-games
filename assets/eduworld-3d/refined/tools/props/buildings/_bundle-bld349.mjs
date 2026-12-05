@@ -166,6 +166,10 @@ function bench(M, x, z) {
   }
   for (let i = 0; i < 3; i++) box(M.wood, x, .385, z - .10 + i * .09, .96, .05, .073, { uv: 1 });
   for (let i = 0; i < 2; i++) box(M.wood, x, .51 + i * .09, z - .12, .96, .068, .032, { uv: 1 });
+  for (const s of [-1, 1]) {
+    box(M.dark, x + s * .44, .47, z, .035, .17, .035);
+    box(M.wood, x + s * .44, .56, z, .055, .035, .24, { uv: 1 });
+  }
 }
 
 function utilities(M, f, B) {
@@ -177,11 +181,18 @@ function utilities(M, f, B) {
   roundedBox(M.trim, left - .115, acy, f.cz, .21, .42, .66, .025, { seg: 1, res: 10 });
   cylinder(M.dark, left - .226, acy, f.cz - .11, .145, .014, { axis: 'x', seg: 12, res: 10 });
   cylinder(M.steel, left - .236, acy, f.cz - .11, .056, .008, { axis: 'x', seg: 8, res: 10 });
+  for (const angle of [0, 60, 120]) {
+    const grille = box(M.steel, left - .242, acy, f.cz - .11, .008, .265, .012);
+    transform(grille, { rotX: angle, about: [left - .242, acy, f.cz - .11] });
+  }
   for (let i = 0; i < 4; i++) box(M.steel, left - .227, acy - .12 + i * .08, f.cz + .20, .014, .022, .14);
   box(M.pipe, left - .027, acy - .44, f.cz + .22, .054, .39, .035);
   for (const s of [-1, 1]) {
     const x = s * (f.bw / 2 - .12), top = f.top - .04;
     cylinder(M.pipe, x, (top + .15) / 2, f.back - .065, .028, top - .15, { seg: 8, res: 10 });
+    const fromY = top - .02, toY = f.top + (B ? .065 : 0), dy = toY - fromY, dz = .135;
+    const neck = cylinder(M.pipe, x, (fromY + toY) / 2, f.back - .1325, .028, Math.hypot(dy, dz), { axis: 'z', seg: 8, res: 10 });
+    transform(neck, { rotX: Math.atan2(dy, dz) * 180 / Math.PI, about: [x, (fromY + toY) / 2, f.back - .1325] });
     for (let y = .44; y < top; y += 1.18) box(M.steel, x, y, f.back - .038, .08, .034, .076);
     cylinder(M.pipe, x, .15, f.back - .09, .028, .10, { axis: 'z', seg: 8, res: 10 });
   }
@@ -222,7 +233,7 @@ export default async function make(row) {
   add('signs', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
 
   box(M.plinth, 0, .10, f.cz, f.bw + .15, .16, f.bd + .15);
-  box(M.wall, 0, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd);
+  box(M.wall, 0, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd, { res: .7 });
   box(M.brick, 0, .285, f.cz, f.bw + .014, .21, f.bd + .014, { uv: 1.6 });
   for (let level = 1; level < f.floors; level++) {
     const y = .18 + level * f.floor;
@@ -252,6 +263,21 @@ export default async function make(row) {
   if (B) {
     box(M.signBacking, 0, 3.23, f.front + .025, .76, .21, .05);
     atlas(M.labels, 0, 3.23, f.front + .056, .70, .18, '+z', [128, 80, 128, 40]);
+    local(f.bw / 2, 2.56, f.cz, '+x', () => {
+      box(M.signBacking, 0, 0, .026, .66, .22, .052);
+      atlas(M.labels, 0, 0, .058, .60, .18, '+z', [0, 80, 128, 40]);
+    });
+  } else {
+    const x = f.windowX, y = .73 + f.floor - .11;
+    for (const s of [-1, 1]) box(M.steel, x + s * .20, y - .035, f.front + .07, .035, .07, .14);
+    box(M.pot, x, y, f.front + .11, .57, .12, .14);
+    box(M.dark, x, y + .063, f.front + .11, .51, .008, .10);
+    for (let i = 0; i < 3; i++) {
+      const xx = x + (i - 1) * .16;
+      box(M.leaf, xx, y + .10, f.front + .11, .013, .08, .013);
+      foliage(M.leafLight, xx, y + .12, f.front + .11, .085, .065, .065);
+      foliage(M.flower, xx, y + .18, f.front + .12, .045, .04, .04);
+    }
   }
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

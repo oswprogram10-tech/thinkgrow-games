@@ -143,6 +143,8 @@ function canopyAndSign(M, f, kind) {
     transform(p, { rotX: -32, about: [s * (f.canopyW / 2 - .20), 2.02, f.front + .14] });
   }
   box(M.canopyEdge, 0, 2.126, f.front + .998, f.canopyW, .045, .004);
+  box(M.metal, 0, 2.08, f.front + .53, .48, .04, .07);
+  box(M.lamp, 0, 2.065, f.front + .53, .42, .012, .05);
   roundedBox(M.door, 0, 2.225, f.front + .1, 1.8, .75, .09, .018, soft);
   // The name and original bus emblem occupy the exposed area above the canopy.
   label(M.sign, [0, (kind * 2 + Number(f.B)) * 64, 512, 64], 0, 2.418, f.front + .151,
@@ -180,18 +182,20 @@ function bench(M, x, z, width = 1.05) {
   for (const s of [-1, 1]) {
     box(M.metal, x + s * width * .35, .20, z, .06, .4, .32);
     box(M.metal, x + s * width * .35, .56, z - .12, .04, .44, .04);
+    box(M.metal, x + s * width * .43, .50, z + .10, .035, .16, .035);
+    box(M.wood, x + s * width * .43, .5925, z - .015, .055, .035, .29);
   }
   for (let i = 0; i < 3; i++) box(M.wood, x, .425, z - .11 + i * .105, width, .05, .085);
   for (const y of [.59, .73]) box(M.wood, x, y, z - .12, width, .09, .035);
 }
 
-function plant(M, x, z, size = 1) {
-  cylinder(M.pot, x, .12 * size, z, .13 * size, .24 * size, { seg: 8, res: 8 });
-  cylinder(M.trim, x, .24 * size, z, .14 * size, .04 * size, { seg: 8, res: 8 });
-  box(M.wood, x, .36 * size, z, .023, .23 * size, .023);
+function plant(M, x, z, size = 1, floor = 0) {
+  cylinder(M.pot, x, floor + .12 * size, z, .13 * size, .24 * size, { seg: 8, res: 8 });
+  cylinder(M.trim, x, floor + .24 * size, z, .14 * size, .04 * size, { seg: 8, res: 8 });
+  box(M.wood, x, floor + .36 * size, z, .023, .23 * size, .023);
   for (let i = 0; i < 3; i++) {
     const a = i * 2.4;
-    foliage(i % 2 ? M.leafLight : M.leaf, x + Math.cos(a) * .065 * size, (.39 + i * .07) * size,
+    foliage(i % 2 ? M.leafLight : M.leaf, x + Math.cos(a) * .065 * size, floor + (.39 + i * .07) * size,
       z + Math.sin(a) * .06 * size, .13 * size, .13 * size, .11 * size);
   }
 }
@@ -217,14 +221,41 @@ function streetDetails(M, f, kind) {
     box(M.slate, x, 1.49, f.front + .105, .73, .04, .21);
     box(M.stone, x, .20, z, .48, .4, .32);
     box(M.trim, x, .42, z, .54, .04, .36);
-    plant(M, x, z, .60);
-    // Raise the small planter to its stone seat without changing its scale.
-    const last = allParts().slice(-6);
-    for (const p of last) transform(p, { move: [0, .44, 0] });
+    plant(M, x, z, .60, .44);
   }
 }
 
-function utilities(M, f, kind) {
+function finishing(M, f, kind) {
+  if (kind) {
+    // A small working-day clock sits in an existing blank wall bay.
+    const y = f.B ? 3.26 : 2.79, r = f.B ? .205 : .145, z = f.front;
+    box(M.metal, 0, y, z + .02, r * 1.3, r * 1.3, .04);
+    cylinder(M.brass, 0, y, z + .044, r, .035, { axis: 'z', seg: 12, res: 8 });
+    face(M.trim, Array.from({ length: 12 }, (_, i) => {
+      const a = i / 12 * Math.PI * 2;
+      return [Math.cos(a) * r * .84, y + Math.sin(a) * r * .84, z + .067];
+    }));
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2, x = Math.sin(a) * r * .67, yy = y + Math.cos(a) * r * .67;
+      const tick = decal(M.door, x, yy, z + .070, .012, r * .16, '+z');
+      transform(tick, { rotZ: -i * 45, about: [x, yy, z + .070] });
+    }
+    box(M.door, 0, y + r * .23, z + .071, .014, r * .46, .008);
+    box(M.door, r * .20, y, z + .071, r * .40, .014, .008);
+    cylinder(M.brass, 0, y, z + .077, .018, .012, { axis: 'z', seg: 8, res: 8 });
+  } else if (f.B) {
+    const x = f.wx[0], z = f.front;
+    for (const s of [-1, 1]) {
+      box(M.metal, x + s * .21, 3.425, z + .03, .035, .16, .06);
+      box(M.metal, x + s * .21, 3.40, z + .11, .035, .035, .22);
+    }
+    box(M.accent, x, 3.47, z + .14, .62, .15, .20);
+    box(M.soil, x, 3.549, z + .14, .56, .008, .15);
+    for (const s of [-1, 1]) foliage(s < 0 ? M.leaf : M.leafLight, x + s * .16, 3.60, z + .14, .14, .10, .10);
+  }
+}
+
+function utilities(M, f) {
   // Everything stays in the old roof overhang, including the AC support brackets.
   const x = .03 * f.bw, y = f.B ? 2.81 : 2.15, z = f.back;
   for (const s of [-1, 1]) {
@@ -308,7 +339,7 @@ export default async function make(row) {
   }
   for (const x of [-.25 * f.bw, .25 * f.bw]) window(M, x, 1.22, f.back, .73, .78, 180, 'plain', B);
   canopyAndSign(M, f, kind); door(M, f, row, kind);
-  streetDetails(M, f, kind); utilities(M, f, kind);
+  streetDetails(M, f, kind); utilities(M, f); finishing(M, f, kind);
   exactBounds(row);
   // First comparison: the default .55 bake darkened the nested cream walls.
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };

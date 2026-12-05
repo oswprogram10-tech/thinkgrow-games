@@ -23,6 +23,21 @@ function matrix(n) {
 }
 const point = (m, p) => [0, 1, 2].map(k => m[k] * p[0] + m[4 + k] * p[1] + m[8 + k] * p[2] + m[12 + k]);
 const f = n => +n.toFixed(5);
+if (process.argv.includes('--pixels')) {
+  const { default: sharp } = await import('sharp');
+  const { data, info } = await sharp(`${run}/cmp.png`).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const sample = (x, y) => [0, 1, 2].map(c => {
+    let sum = 0;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) sum += data[((y + dy) * info.width + x + dx) * info.channels + c];
+    return +(sum / 25).toFixed(1);
+  });
+  console.log('Wall pixel comparison', JSON.stringify([
+    { face: 'A front', original: sample(220, 291), refined: sample(220, 671) },
+    { face: 'A back', original: sample(650, 230), refined: sample(650, 610) },
+    { face: 'B front', original: sample(210, 885), refined: sample(210, 1265) },
+    { face: 'B back', original: sample(650, 930), refined: sample(650, 1310) },
+  ]));
+}
 const readAccessor = (gltf, data, binStart, index) => {
   const a = gltf.accessors[index], view = gltf.bufferViews[a.bufferView];
   const width = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type];
@@ -87,5 +102,20 @@ for (const row of rows) {
     if (points > 10000 || statSync(file).size > 450 * 1024 || (gltf.textures?.length ?? 0) > 6) throw new Error('Model exceeds budget');
     const size = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
     if (size.some((v, i) => Math.abs(v - [row.w, row.d, row.h][i]) > .00002) || Math.abs(min[1]) > .00002 || Math.abs(min[0] + max[0]) > .00002 || Math.abs(min[2] + max[2]) > .00002) throw new Error('Dimensions or centering differ from catalog');
+    const { reset, allParts } = await import('../../kit.mjs');
+    const { default: make } = await import('./_bundle-bld349.mjs');
+    reset();
+    const made = await make(row);
+    const doorMaterial = made.materials.findIndex(m => m.name === 'door');
+    const leaf = allParts().find(p => p.material === doorMaterial && Math.abs(p.box.max[0] - p.box.min[0] - .72) < 1e-6 && Math.abs(p.box.max[1] - p.box.min[1] - 1.4) < 1e-6);
+    if (!leaf || Math.abs(leaf.box.max[2] - row.entrance.z) > 1e-6 || Math.abs((leaf.box.max[0] + leaf.box.min[0]) / 2 - row.entrance.x) > 1e-6 || row.entrance.nx !== 0 || row.entrance.nz !== 1) throw new Error('Entrance location/facing mismatch');
+    const { default: sharp } = await import('sharp');
+    const textureSizes = [];
+    for (const [i, texture] of made.textures.entries()) {
+      const meta = await sharp(texture.data).metadata();
+      textureSizes.push([meta.width, meta.height]);
+      if (meta.width > (i === 0 ? 512 : 256) || meta.height > 256) throw new Error('Texture exceeds resolution limit');
+    }
+    console.log('Verified', JSON.stringify({ doorFront: [row.entrance.x, row.entrance.z], facing: [0, 0, 1], bakeStrength: made.bake.strength, textureSizes }));
   }
 }
