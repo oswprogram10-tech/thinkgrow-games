@@ -244,7 +244,8 @@ export default async function make(row) {
   if (f.ornate) {
     box(M.wood, 0, .135, front + .35, 1.5, .13, .70, { uv: .7 });
     for (const s of [-1, 1]) box(M.woodDark, s * .65, .975, front + .62, .09, 1.55, .09);
-    gable(M, 0, front + .35, 1.7, .86, 1.75, .35, 2.1683);
+    // Keep a 5 mm clean offset between the fascia and its name plaque.
+    gable(M, 0, front + .35, 1.7, .86, 1.75, .35, 2.1683, .07);
   }
   if (kind === 3) {
     solids.push(box(M.parapet, .7, 1.525, 1.765, 1.15, 2.65, .65));

@@ -30,13 +30,13 @@ export function atlas(material, x, y, z, w, h, rect, facing = '+z') {
 
 // The source roofs have straight ridges along x, solid slate gable ends,
 // a 9 cm eave fascia and a slightly raised ridge cap. No tile texture.
-export function gable(M, x, z, w, d, eave, rise, peak) {
+export function gable(M, x, z, w, d, eave, rise, peak, fascia = .09) {
   const l = x - w / 2, r = x + w / 2, b = z - d / 2, f = z + d / 2, h = eave + rise;
   face(M.roof, [[l, eave, f], [r, eave, f], [r, h, z], [l, h, z]]);
   face(M.roof, [[r, eave, b], [l, eave, b], [l, h, z], [r, h, z]]);
   face(M.roof, [[l, eave - .11, b], [l, eave - .11, f], [l, eave, f], [l, h, z], [l, eave, b]]);
   face(M.roof, [[r, eave - .11, f], [r, eave - .11, b], [r, eave, b], [r, h, z], [r, eave, f]]);
-  for (const s of [-1, 1]) box(M.roof, x, eave - .035, z + s * d / 2, w, .13, .09);
+  for (const s of [-1, 1]) box(M.roof, x, eave - .035, z + s * d / 2, w, .13, fascia);
   box(M.roof, x, (peak + h - .018) / 2, z, w, peak - h + .018, .09);
 }
 
