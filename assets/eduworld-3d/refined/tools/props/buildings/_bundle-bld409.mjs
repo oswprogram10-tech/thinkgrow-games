@@ -64,9 +64,9 @@ function gable(M, x0, x1, z0, z1, eave, ridge) {
   addPolygon(M.roof, [[x0, eave, z1], [x1, eave, z1], [x1, ridge, zm], [x0, ridge, zm]], [0, 1, 0]);
   addPolygon(M.roof, [[x1, eave, z0], [x0, eave, z0], [x0, ridge, zm], [x1, ridge, zm]], [0, 1, 0]);
   // With the ridge running left-right, the triangular gable ends are on the
-  // two x ends; the front and back elevations stay rectangular below the eaves.
-  addPolygon(M.wall, [[x0, eave, z0], [x0, eave, z1], [x0, ridge, zm]], [-1, 0, 0]);
-  addPolygon(M.wall, [[x1, eave, z1], [x1, eave, z0], [x1, ridge, zm]], [1, 0, 0]);
+  // two x ends; the original keeps them in slate, so they use the roof material.
+  addPolygon(M.roof, [[x0, eave, z0], [x0, eave, z1], [x0, ridge, zm]], [-1, 0, 0]);
+  addPolygon(M.roof, [[x1, eave, z1], [x1, eave, z0], [x1, ridge, zm]], [1, 0, 0]);
   box(M.roof, (x0 + x1) / 2, eave - .045, z1 - .045, x1 - x0, .11, .07);
   box(M.roof, (x0 + x1) / 2, eave - .045, z0 + .045, x1 - x0, .11, .07);
 }
@@ -215,15 +215,21 @@ function streets(M, row, f) {
 
 function house001(M, row) {
   const w = row.w, d = row.d, front = 1.625, back = -1.625, eave = 2.16;
-  // Two linked side-by-side wings retain the original unequal double-gable silhouette.
+  // Two wings linked by an open breezeway (the original's wind path) under the two gables.
   box(M.foundation, 0, .09, 0, w - .20, .18, 3.34);
-  box(M.wall, -1.30, (eave + .18) / 2, 0, 2.50, eave - .18, 3.25, { res: 1.0 });
-  box(M.wall2, 1.30, (eave + .18) / 2, 0, 2.50, eave - .18, 3.25, { res: 1.0 });
+  box(M.wall, -1.425, (eave + .18) / 2, 0, 2.25, eave - .18, 3.25, { res: 1.0 });
+  box(M.wall2, 1.425, (eave + .18) / 2, 0, 2.25, eave - .18, 3.25, { res: 1.0 });
+  box(M.deck, 0, .20, 0, .60, .05, 3.30);
+  for (let i = 0; i < 6; i++) box(M.wood, 0, .228, -1.375 + i * .55, .58, .008, .03);
+  for (const s of [-1, 1]) win(M, s * .30, 1.14, 0, .62, .74, s < 0 ? '+x' : '-x', 1);
   gable(M, -w / 2, 0, -d / 2, d / 2, eave, row.h);
   gable(M, 0, w / 2, -d / 2, d / 2, eave, 3.05);
-  for (const x of [-1.62, 1.62]) win(M, x, 1.17, front, .72, .84, '+z', x < 0 ? 0 : 1);
-  for (const x of [-1.62, 1.62]) win(M, x, 1.16, back, .68, .80, '-z', 0);
+  win(M, -.58, 1.17, front, .50, .84, '+z', 0);
+  for (const x of [.92, 1.95]) win(M, x, 1.17, front, .64, .84, '+z', 1);
+  for (const x of [-2.00, -.90, .92, 1.95]) win(M, x, 1.16, back, .60, .80, '-z', 0);
   for (const x of [-1.30, 1.30]) for (const z of [-.82, .82]) win(M, x * 1.96, 1.12, z, .64, .77, x < 0 ? '-x' : '+x', Math.round(z));
+  // The original door sits on the left wing, clear of the breezeway.
+  row.entrance.x = -1.55;
   row.entrance.z = Math.min(row.entrance.z, front + .03);
   utilities(M, row, { eave, sideZ: -.10, bodySide: 2.55 });
 }

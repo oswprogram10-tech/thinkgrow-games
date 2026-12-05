@@ -43,8 +43,8 @@ function gableRoof(M, { w, d, eave, ridge, zc = 0, thickness = .075 }) {
   for (const z of [z0 + .025, z1 - .025]) box(M.roofEdge, 0, eave - .04, z, w, .08, .06);
 }
 
-function triangle(M, x, sign, zBack, zFront, eave, ridge, zc) {
-  surface(M.wall, [[x, eave, zBack], [x, eave, zFront], [x, ridge, zc]], [sign, 0, 0]);
+function triangle(M, x, sign, zBack, zFront, eaveBack, eaveFront, ridge, zc) {
+  surface(M.wall, [[x, eaveBack, zBack], [x, eaveFront, zFront], [x, ridge, zc]], [sign, 0, 0]);
 }
 
 function atlas(mat, x, y, z, w, h, rowIndex = 0) {
@@ -143,7 +143,7 @@ function frontDoor(M, row, z, { tunnelFrom = null } = {}) {
   box(M.doorInset, x + .17, y, z + .05, .25, 1.55, .018);
   box(M.glass, x - .18, y + .49, z + .065, .20, .40, .018);
   box(M.glass, x + .18, y + .49, z + .065, .18, .40, .018);
-  box(M.brass, x + .27, .98, z + .082, .025, .16, .025);
+  box(M.brass, x + .27, .98, z + .065, .025, .16, .025);
   box(M.step, x, .09, z - .16, 1.02, .18, .30);
   box(M.trim, x, .19, z - .12, .94, .04, .22);
   box(M.dark, x, .12, z - .30, .72, .03, .26);
@@ -151,8 +151,7 @@ function frontDoor(M, row, z, { tunnelFrom = null } = {}) {
 }
 
 function signAndEntryDetails(M, row, door, kind) {
-  const wallZ = kind === 0 ? door.z - .03 : door.z - .055;
-  const panelZ = Math.min(row.d / 2 - .13, Math.max(wallZ + .045, door.z + .015));
+  const panelZ = Math.min(row.d / 2 - .06, door.z + .015);
   const sy = kind === 0 ? 2.16 : 2.08;
   box(M.signBack, door.x, sy, panelZ, 1.85, .42, .075);
   atlas(M.sign, door.x, sy, panelZ + .039, 1.75, .35, kind);
@@ -236,7 +235,7 @@ function materialsFor(kind) {
   return { materials, M };
 }
 
-function wallShell(M, { w, zBack, zFront, eave, baseY = .12, bodyTop = 2.23, doorX = 0, doorWidth = 1.02, ridgeY, ridgeZ = 0 }) {
+function wallShell(M, { w, zBack, zFront, roofEave, roofHalfDepth, baseY = .12, bodyTop = 2.23, doorX = 0, doorWidth = 1.02, ridgeY, ridgeZ = 0 }) {
   const depth = zFront - zBack, zc = (zBack + zFront) / 2, wallW = w;
   box(M.base, 0, .09, zc, wallW + .08, .18, depth + .08);
   const wallY = (baseY + bodyTop) / 2, wallH = bodyTop - baseY, sideThickness = .12;
@@ -251,8 +250,9 @@ function wallShell(M, { w, zBack, zFront, eave, baseY = .12, bodyTop = 2.23, doo
   for (const x of [-wallW / 2 + .06, wallW / 2 - .06]) box(M.trim, x, wallY, zc, .10, wallH, depth + .025);
   box(M.trim, 0, .235, zc, wallW + .04, .11, depth + .04);
   // Gable wall panels at the two closed side ends sit above the eaves beneath the roof slopes.
-  triangle(M, -wallW / 2, -1, zBack, zFront, eave, ridgeY, ridgeZ);
-  triangle(M, wallW / 2, 1, zBack, zFront, eave, ridgeY, ridgeZ);
+  const roofY = z => roofEave + (ridgeY - roofEave) * (1 - Math.min(1, Math.abs(z - ridgeZ) / roofHalfDepth));
+  triangle(M, -wallW / 2, -1, zBack, zFront, roofY(zBack), roofY(zFront), ridgeY, ridgeZ);
+  triangle(M, wallW / 2, 1, zBack, zFront, roofY(zBack), roofY(zFront), ridgeY, ridgeZ);
   return { zc, wallW, depth, zBack, zFront };
 }
 
@@ -285,7 +285,7 @@ function addPorch(M, row, bodyFront, door, roofEave) {
     box(M.wood, x, roofEave / 2, bodyFront + .12, .13, roofEave, .13);
   }
   // A shallow porch beam joins the pair of front columns beneath the generous gable eave.
-  box(M.wood, 0, roofEave - .08, deckFront - .08, row.w - .37, .16, .13);
+  box(M.wood, 0, roofEave - .08, deckFront - .08, row.w - .37, .16, .21);
   box(M.trim, 0, .205, deckFront - .17, row.w - .30, .035, .06);
   bench(M, -1.48, deckZ + .10);
   plant(M, 1.62, deckZ + .12, .9);
@@ -298,7 +298,7 @@ function makeDeepGableHouse(M, row) {
   const bodyW = row.w - .53, zBack = -row.d / 2 + .41, zFront = 1.3375;
   const eave = 2.40, ridge = row.h, zc = (zBack + zFront) / 2;
   const entryZ = row.d / 2 - .045;
-  const form = wallShell(M, { w: bodyW, zBack, zFront, eave, ridgeY: ridge, ridgeZ: 0, bodyTop: 2.23 });
+  const form = wallShell(M, { w: bodyW, zBack, zFront, roofEave: eave, roofHalfDepth: row.d / 2, ridgeY: ridge, ridgeZ: 0, bodyTop: 2.23 });
   gableRoof(M, { w: row.w, d: row.d, eave, ridge, zc: 0, thickness: .08 });
   // The side gable tops follow the long ridge, while the main front remains a sheltered veranda opening.
   addFrontWindows(M, zFront, [-1.34, 1.34], 1.30);
@@ -315,12 +315,13 @@ function makeDeepGableHouse(M, row) {
 function makeDoubleVentHouse(M, row) {
   const bodyW = row.w - .63, zBack = -1.735, zFront = 1.645, zc = (zBack + zFront) / 2;
   const lowerEave = 2.30, lowerRidge = 3.00, upperEave = 3.25, upperRidge = row.h;
-  const form = wallShell(M, { w: bodyW, zBack, zFront, eave: lowerEave, ridgeY: lowerRidge, ridgeZ: zc, bodyTop: 2.23 });
-  gableRoof(M, { w: row.w - .50, d: row.d - .50, eave: lowerEave, ridge: lowerRidge, zc, thickness: .07 });
+  const lowerD = row.d - .50;
+  const form = wallShell(M, { w: bodyW, zBack, zFront, roofEave: lowerEave, roofHalfDepth: lowerD / 2, ridgeY: lowerRidge, ridgeZ: zc, bodyTop: 2.23 });
+  gableRoof(M, { w: row.w - .50, d: lowerD, eave: lowerEave, ridge: lowerRidge, zc, thickness: .07 });
   // The lifted second gable and its small timber supports keep the signature ventilated double roof open.
   const postX = row.w / 2 - .47, postZ = row.d / 2 - .49;
   for (const x of [-postX, postX]) for (const z of [zc - postZ, zc + postZ]) {
-    box(M.wood, x, 2.887, z, .09, 1.03, .09);
+    box(M.wood, x, 2.90, z, .09, 1.05, .09);
   }
   gableRoof(M, { w: row.w, d: row.d, eave: upperEave, ridge: upperRidge, zc: 0, thickness: .08 });
   addFrontWindows(M, zFront, [-1.22, 1.22], 1.30);
@@ -330,8 +331,8 @@ function makeDoubleVentHouse(M, row) {
   // Short louvred ridge vents live in the open air slot, below and behind the upper roof.
   vent(M, -.62, zc + 1.40, 2.48, .25);
   vent(M, .62, zc + 1.40, 2.48, .25);
-  plant(M, -1.48, 1.42, .68);
-  plant(M, 1.52, 1.40, .68);
+  plant(M, -1.48, 1.91, .68);
+  plant(M, 1.52, 1.91, .68);
   return { form, bodyW, zBack, zFront };
 }
 

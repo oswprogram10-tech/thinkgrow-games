@@ -119,7 +119,7 @@ function window(M, x, y, wall, w, h, side = '+z', display = 0) {
 
 function door(M, row, wallZ, yFloor, faceZ = row.entrance.z, decorate = true) {
   const { x } = row.entrance, doorH = yFloor > .5 ? 1.60 : 1.72, width = .68, y = yFloor + doorH / 2;
-  const z = Math.min(faceZ - .025, row.d / 2 - .045);
+  const z = Math.min(faceZ - .025, row.d / 2 - .125);
   box(M.doorFrame, x, y, z + .025, width + .17, doorH + .12, .10);
   box(M.door, x, y, z + .082, width, doorH, .05);
   box(M.doorInset, x - .16, y, z + .112, .25, doorH - .32, .018);
