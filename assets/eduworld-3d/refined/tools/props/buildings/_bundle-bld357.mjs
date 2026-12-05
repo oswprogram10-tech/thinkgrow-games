@@ -161,7 +161,7 @@ function entrance(M, f, s, row, kind, B) {
 }
 
 function canopyAndSign(M, f, row, kind, B) {
-  const width = Math.min(f.bw - .45, 4.15), depth = .48, y = 2.39, centerZ = f.front + depth / 2;
+  const width = Math.min(f.bw - .45, 4.15), depth = .70, y = 2.39, centerZ = f.front + depth / 2 - .19;
   // Original central green canopy, kept as a solid slab with the same wall attachment and full projection.
   box(M.canopy, 0, y, centerZ, width, .16, depth);
   box(M.roofEdge, 0, y - .093, centerZ + depth / 2 - .014, width, .025, .028);
@@ -198,16 +198,16 @@ function streetAndServices(M, f, row, kind, B) {
   }
   // Rear rain leaders, straps, elbow shoes and recycling pair.
   for (const side of [-1, 1]) {
-    const x = side * (f.bw / 2 - .09), z = f.back + .1;
+    const x = side * (f.bw / 2 - .09), z = f.back + .0325;
     box(M.pipe, x, (B ? 2.12 : 1.70), z, .065, B ? 4.0 : 3.20, .065);
     for (const yy of [.5, 1.25, 2.0, 2.75]) box(M.dark, x, yy, z + .025, .105, .04, .085);
     box(M.pipe, x - side * .055, .16, z + .11, .07, .08, .18);
   }
   for (let i = 0; i < 2; i++) {
-    const x = .72 + i * .38, z = f.back + .2;
-    roundedBox(i ? M.leaf : M.musicTeal, x, .25, z, .30, .48, .28, .025, solid);
-    box(M.dark, x, .50, z, .32, .035, .30);
-    box(M.trim, x, .30, z + .15, .12, .08, .016);
+    const x = f.bw / 2 - .56 + i * .34, z = f.front + .29;
+    roundedBox(i ? M.leaf : M.musicTeal, x, .25, z, .27, .48, .25, .025, solid);
+    box(M.dark, x, .50, z, .29, .035, .27);
+    box(M.trim, x, .30, z + .14, .12, .08, .016);
   }
   // Compact wall-mounted outdoor unit; louvers face out and the rear plate touches the wall.
   const side = 1, acX = side * (f.bw / 2 + .075), acY = B ? 2.95 : 2.0, acZ = f.cz + .5;
@@ -233,21 +233,21 @@ function shell(M, f, row, B, kind) {
   if (B) {
     // Dark flat roof and narrow cream parapet reproduce the larger, structurally altered variant.
     box(M.roof, 0, 4.16, 0, row.w, .12, row.d);
-    box(M.parapet, 0, 4.35, row.d / 2 - .055, row.w, .24, .11);
-    box(M.parapet, 0, 4.35, -row.d / 2 + .055, row.w, .24, .11);
-    box(M.parapet, -row.w / 2 + .05, 4.35, 0, .10, .24, row.d - .2);
-    box(M.parapet, row.w / 2 - .05, 4.35, 0, .10, .24, row.d - .2);
+    box(M.parapet, 0, 4.28, row.d / 2 - .055, row.w, .14, .11);
+    box(M.parapet, 0, 4.28, -row.d / 2 + .055, row.w, .14, .11);
+    box(M.parapet, -row.w / 2 + .05, 4.28, 0, .10, .14, row.d - .2);
+    box(M.parapet, row.w / 2 - .05, 4.28, 0, .10, .14, row.d - .2);
     // A full rooftop box stands above the flat roof and keeps its own hipped cap.
-    const rw = row.w * .44, rd = Math.min(2.2, row.d * .38), rz = f.cz - .27, eave = 4.84;
+    const rw = row.w * .44, rd = Math.min(2.2, row.d * .38), rz = f.cz - .27, eave = 4.65;
     box(M.roofRoom, 0, (4.22 + eave) / 2, rz, rw, eave - 4.22, rd);
     box(M.roofTrim, 0, 4.25, rz, rw + .08, .08, rd + .08);
     rooftopHip(M, 0, rz, rw + .12, rd + .12, eave, row.h);
     // Small high front lights distinguish the room without changing its familiar box-and-hip silhouette.
     for (const side of [-1, 1]) {
       const wx = side * rw * .27, wz = rz + rd / 2 + .02;
-      box(M.glass, wx, 4.58, wz, .44, .25, .025);
-      for (const dx of [-1, 1]) box(M.roofTrim, wx + dx * .23, 4.58, wz + .02, .035, .30, .03);
-      box(M.roofTrim, wx, 4.58, wz + .02, .44, .035, .03);
+      box(M.glass, wx, 4.43, wz, .44, .22, .025);
+      for (const dx of [-1, 1]) box(M.roofTrim, wx + dx * .23, 4.43, wz + .02, .035, .25, .03);
+      box(M.roofTrim, wx, 4.43, wz + .02, .44, .035, .03);
     }
   } else {
     hipRoof(M, row, 3.28, row.h, 0, row.d, row.w * .18);

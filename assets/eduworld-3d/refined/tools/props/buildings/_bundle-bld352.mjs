@@ -36,8 +36,8 @@ function hipRoof(M, row, front, back, eave) {
   // Narrow, flat eave boards emphasize the original hipped roof without changing its outline.
   box(M.roofEdge, 0, eave - .035, fz - .045, row.w, .11, .09);
   box(M.roofEdge, 0, eave - .035, bz + .045, row.w, .11, .09);
-  box(M.roofEdge, left + .045, eave - .035, ridgeZ, .09, .11, row.d - .09);
-  box(M.roofEdge, right - .045, eave - .035, ridgeZ, .09, .11, row.d - .09);
+  box(M.roofEdge, left + .045, eave - .035, 0, .09, .11, row.d - .09);
+  box(M.roofEdge, right - .045, eave - .035, 0, .09, .11, row.d - .09);
 }
 
 function flatRoof(M, row, bodyH, shortDepth) {
@@ -48,9 +48,9 @@ function flatRoof(M, row, bodyH, shortDepth) {
     box(M.parapet, 0, bodyH + .18, s * (row.d / 2 - wall / 2), row.w - .04, .23, wall);
   }
   // Low rooftop condenser, set on the roof clear of the thin parapet.
-  const x = row.w * .19, z = -shortDepth * .21, unitH = Math.min(.56, row.h - top - .06), unitY = top + unitH / 2;
+  const x = row.w * .19, z = -shortDepth * .21, unitH = Math.min(.58, row.h - top - .05), unitY = top + unitH / 2;
   box(M.ac, x, unitY, z, 1.02, unitH, .72);
-  box(M.acTop, x, top + unitH - .025, z, 1.06, .05, .76);
+  box(M.acTop, x, top + unitH + .025, z, 1.06, .05, .76);
   for (let i = 0; i < 5; i++) box(M.acVent, x - .36 + i * .18, unitY, z + .368, .035, unitH * .62, .018);
   box(M.acVent, x, top + unitH * .45, z + .38, .62, .035, .025);
   box(M.pipe, x + .54, top + .06, z - .19, .06, .12, .06);
@@ -70,14 +70,16 @@ function shell(M, row, f, bodyH, doorTop) {
   for (const s of [-1, 1]) box(M.trim, s * (f.doorW / 2 + .035), doorTop / 2, (front + entry) / 2,
     .07, doorTop, front - entry + .015);
   // A restrained raised plinth follows the walls, not a surrounding plaza.
-  box(M.plinth, 0, .12, (back + front) / 2, f.bodyW + .05, .24, front - back + .05);
+  box(M.plinth, 0, .12, (back + front) / 2, f.bodyW, .24, front - back);
   box(M.plinth, 0, .26, front + .014, f.bodyW, .045, .035);
 }
 
 function windowAt(M, x, y, z, w, h, facing, goods = false, variant = false) {
   const start = allParts().length;
+  const side = facing === '+x' || facing === '-x';
+  const paneZ = side ? .012 : .052, frameZ = side ? .03 : .09, railDepth = side ? .04 : .085;
   // The opaque jade pane is separate from its projecting cream frame and mullions.
-  box(M.glass, 0, 0, .052, w - .14, h - .14, .026);
+  box(M.glass, 0, 0, paneZ, w - .14, h - .14, side ? .018 : .026);
   if (goods) {
     if (M.realtor) {
       for (let i = 0; i < 3; i++) {
@@ -98,16 +100,15 @@ function windowAt(M, x, y, z, w, h, facing, goods = false, variant = false) {
       }
     }
   } else {
-    box(M.curtain, -w * .34, 0, .072, .09, h - .19, .018);
-    box(M.curtain, w * .34, 0, .072, .09, h - .19, .018);
-    box(M.sillFlower, w * .2, -h * .3, .078, .17, .09, .035);
+    box(M.curtain, -w * .34, 0, side ? .02 : .072, .09, h - .19, side ? .014 : .018);
+    box(M.curtain, w * .34, 0, side ? .02 : .072, .09, h - .19, side ? .014 : .018);
+    box(M.sillFlower, w * .2, -h * .3, side ? .02 : .078, .17, .09, side ? .025 : .035);
   }
-  const zFrame = .09;
-  for (const s of [-1, 1]) box(M.trim, s * (w / 2 - .035), 0, zFrame, .07, h, .085);
-  for (const s of [-1, 1]) box(M.trim, 0, s * (h / 2 - .035), zFrame, w - .12, .07, .085);
-  box(M.trim, 0, 0, zFrame + .014, .035, h - .13, .035);
-  box(M.trim, 0, -.05, zFrame + .02, w - .13, .035, .035);
-  box(M.trim, 0, -h / 2 - .035, .12, w + .1, .08, .18);
+  for (const s of [-1, 1]) box(M.trim, s * (w / 2 - .035), 0, frameZ, .07, h, railDepth);
+  for (const s of [-1, 1]) box(M.trim, 0, s * (h / 2 - .035), frameZ, w - .12, .07, railDepth);
+  box(M.trim, 0, 0, frameZ + (side ? .003 : .014), .035, h - .13, side ? .025 : .035);
+  box(M.trim, 0, -.05, frameZ + (side ? .003 : .02), w - .13, .035, side ? .025 : .035);
+  box(M.trim, 0, -h / 2 - .035, side ? .025 : .12, w + .1, .08, side ? .045 : .18);
   const angle = facing === '+x' ? 90 : facing === '-x' ? -90 : facing === '-z' ? 180 : 0;
   for (const p of allParts().slice(start)) transform(p, { rotY: angle, move: [x, y, z] });
 }
@@ -160,7 +161,7 @@ function canopyAndSign(M, row, f, B, exchange, signMat) {
   box(M.canopyEdge, 0, y - .105, z + depth / 2 - .018, width, .075, .035);
   const count = Math.floor(width / .42);
   for (let i = 0; i < count; i += 2) box(M.canopyStripe, -width / 2 + (i + .5) * width / count,
-    y - .105, z + depth / 2 + .006, width / count * .48, .062, .012);
+    y - .105, z + depth / 2 - .006, width / count * .48, .062, .008);
   for (const s of [-1, 1]) {
     const x = s * (width / 2 - .13);
     box(M.post, x, y / 2, z + depth / 2 - .13, .11, y, .11);
@@ -170,7 +171,7 @@ function canopyAndSign(M, row, f, B, exchange, signMat) {
   const signW = 1.9, signH = .55, sy = B ? 2.65 : 2.62, sz = f.front + .43;
   box(M.signBoard, 0, sy, sz, signW, signH, .09);
   box(M.signFrame, 0, sy, sz + .052, signW + .06, signH + .06, .025);
-  atlas(signMat, 0, sy, sz + .068, signW - .08, signH - .08, '+z', [exchange ? 0 : 0, (exchange ? 0 : 128) + (B ? 0 : 0), 256, 128], 512, 256);
+  atlas(signMat, 0, sy, sz + .068, signW - .08, signH - .08, '+z', [B ? 256 : 0, exchange ? 0 : 128, 256, 128], 512, 256);
   // Add the A/B sign distinction in a small colored enamel tab without replacing the main Korean shop name.
   box(M.signTab, signW * .39, sy - .34, sz + .04, .35, .14, .06);
   box(M.signGold, signW * .39, sy - .34, sz + .074, .25, .025, .01);
@@ -186,13 +187,15 @@ function roofUtilities(M, row, f, B) {
     cylinder(M.pipe, x, .12, z + .04, .038, .1, { axis: 'z', seg: 8, res: 5 });
   }
   // Wall AC on the less prominent side, on two small brackets with a drain line.
-  const x = f.bodyW / 2 + .045, y = B ? 2.93 : 1.76, z = f.back + (f.front - f.back) * .42;
-  box(M.metal, x + .035, y, z, .12, .48, .78);
-  box(M.ac, x + .105, y, z, .18, .4, .7);
-  cylinder(M.acVent, x + .205, y, z - .18, .14, .025, { axis: 'x', seg: 10, res: 5 });
-  cylinder(M.acVentDark, x + .221, y, z - .18, .09, .018, { axis: 'x', seg: 10, res: 5 });
-  for (let i = 0; i < 5; i++) box(M.acVentDark, x + .206, y - .14 + i * .07, z + .25, .018, .02, .31);
-  box(M.pipe, x + .12, y - .28, z + .31, .06, .28, .04);
+  const projection = row.w / 2 - f.bodyW / 2;
+  const x = f.bodyW / 2 + projection / 2, outer = row.w / 2;
+  const y = B ? 2.93 : 1.76, z = f.back + (f.front - f.back) * .42;
+  box(M.metal, f.bodyW / 2 + projection * .22, y - .22, z, projection * .44, .04, .52);
+  box(M.ac, x, y, z, projection, .4, .7);
+  cylinder(M.acVent, outer - .008, y, z - .18, .14, .012, { axis: 'x', seg: 10, res: 5 });
+  cylinder(M.acVentDark, outer - .008, y, z - .18, .09, .014, { axis: 'x', seg: 10, res: 5 });
+  for (let i = 0; i < 5; i++) box(M.acVentDark, outer - .008, y - .14 + i * .07, z + .25, .014, .02, .31);
+  box(M.pipe, outer - .028, y - .28, z + .31, .05, .28, .04);
   // A modest pair of roof vents stays below the A ridge; B already has its rooftop condenser.
   if (!B) {
     const vz = f.back + .82, vy = 2.98 + (row.h - 2.98) * .43;
@@ -218,9 +221,9 @@ function streetDetails(M, row, f, B, exchange) {
   }
   // One curbside pair of waste/recycling bins tucks under the rear eave.
   for (let i = 0; i < 2; i++) {
-    const x = f.bodyW * .27 + i * .34, z = f.back + .1;
-    box(i ? M.binBlue : M.binGreen, x, .27, z, .28, .52, .27);
-    box(M.metal, x, .545, z, .31, .045, .29);
+    const x = f.bodyW * .27 + i * .34, z = f.back + .19;
+    box(i ? M.binBlue : M.binGreen, x, .27, z, .28, .52, .25);
+    box(M.metal, x, .545, z, .31, .045, .27);
     box(M.trim, x, .31, z + .143, .16, .12, .018);
   }
 }
@@ -250,12 +253,30 @@ function makeMaterials(B, exchange) {
   add('roof vent', [.45, .48, .43, 1]); add('green recycling bin', [.25, .43, .3, 1]);
   add('blue recycling bin', [.22, .38, .51, 1]); add('warm lamp glow', [.98, .78, .36, 1]);
   M.realtor = !exchange;
+  M.roof = M['dark slate roof']; M.roofEdge = M['slate edge'];
+  M.trim = M['cream parapet and window trim']; M.plinth = M['warm foundation stone'];
+  M.canopy = M['olive shop canopy']; M.canopyEdge = M['canopy valance'];
+  M.canopyStripe = M['canopy accent stripe']; M.door = M['deep exchange teal door'];
+  M.doorFrame = M['dark door frame']; M.glass = M['flat jade glass']; M.gold = M['honey brass'];
+  M.displayA = M['window display green']; M.displayB = M['window display coral'];
+  M.displayC = M['window display blue']; M.paper = M['paper and product labels'];
+  M.sillFlower = M['flowerbox ochre']; M.metal = M['dark steel']; M.ac = M['aircon enamel'];
+  M.acTop = M['aircon top']; M.acVent = M['aircon vents']; M.acVentDark = M['aircon vents'];
+  M.pipe = M['rain pipe']; M.pipeClip = M['pipe brackets']; M.wood = M['warm timber']; M.post = M.wood;
+  M.leaf = M['leaf green']; M.leafLight = M['leaf highlights']; M.pot = M['flower pot terracotta'];
+  M.potRim = M['flower pot terracotta']; M.signBoard = M['exchange/realtor sign enamel'];
+  M.signFrame = M['sign frame']; M.signTab = M['sign tab']; M.signGold = M.gold;
+  M.vent = M['roof vent']; M.parapet = M.trim; M.stone = M.plinth; M.stoneLight = M['foundation highlight'];
+  M.dark = M.metal; M.binGreen = M['green recycling bin']; M.binBlue = M['blue recycling bin'];
+  M.lamp = M['warm lamp glow'];
   return { materials, M };
 }
 
 export async function makeC14(row, exchange) {
   const B = row.h > 4.5;
   const { materials, M } = makeMaterials(B, exchange);
+  M.signImage = materials.push({ name: 'Korean shop sign artwork', color: [1, 1, 1, 1], texture: 0 }) - 1;
+  M.labelImage = materials.push({ name: 'Korean number plates', color: [1, 1, 1, 1], texture: 1 }) - 1;
   const f = {
     bodyW: row.w - (B ? .1 : .13), back: -row.d / 2,
     entryZ: row.entrance.z, front: row.entrance.z + .3,
@@ -267,21 +288,10 @@ export async function makeC14(row, exchange) {
   if (B) flatRoof(M, row, bodyH, row.d);
   else hipRoof(M, row, f.front, f.back, bodyH);
   frontWindows(M, row, f, B, exchange);
-  canopyAndSign(M, row, f, B, exchange, M.signBoard);
-  entry(M, row, f, B, exchange, M.signBoard);
+  canopyAndSign(M, row, f, B, exchange, M.signImage);
+  entry(M, row, f, B, exchange, M.labelImage);
   roofUtilities(M, row, f, B);
   streetDetails(M, row, f, B, exchange);
   const [signTexture, labelTexture] = await bundleTextures();
-  // Signboard uses atlas 0; the compact door/number plates use atlas 1.
-  for (const p of allParts()) {
-    if (p.material === M.signBoard && p.decal) p.material = M.signImage;
-  }
-  // Register dedicated texture materials at the end so box materials remain unchanged.
-  const signImage = materials.push({ name: 'Korean shop sign artwork', color: [1, 1, 1, 1], texture: 0 }) - 1;
-  const labelImage = materials.push({ name: 'Korean number plates', color: [1, 1, 1, 1], texture: 1 }) - 1;
-  for (const p of allParts()) {
-    if (p.decal && p.material === M.signBoard) p.material = signImage;
-    else if (p.decal && p.material === M.trim) p.material = labelImage;
-  }
   return { materials, textures: [signTexture, labelTexture], bake: { strength: .15 } };
 }
