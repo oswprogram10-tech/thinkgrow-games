@@ -101,7 +101,7 @@ function window(M, x, y, z, w, h, angle = 0, scene = 0) {
   });
 }
 
-function door(M, x, floor, faceZ, width, height, signId, boardY) {
+function door(M, x, floor, faceZ, width, height, signId, boardY, signOffset = 0) {
   const frame = box(M.trim, x, floor + height / 2, faceZ - .012, width + .15, height + .12, .075);
   box(M.door, x, floor + height / 2, faceZ + .03, width, height, .055);
   for (const s of [-1, 1]) box(M.doorInset, x + s * width * .24, floor + height / 2, faceZ + .062,
@@ -118,15 +118,15 @@ function door(M, x, floor, faceZ, width, height, signId, boardY) {
     transform(brace, { rotX: -28, about: [x + s * (width * .42), hoodY - .095, faceZ + .03] });
   }
   // The nameboard has its own backing; the printed face is offset to avoid z-fighting.
-  const boardW = Math.min(2.05, Math.max(1.22, width + .7));
-  box(M.board, x, boardY, faceZ + .025, boardW, .34, .085);
-  coords({ mat: M.sign, rect: [0, signId * 96, 512, 96], x, y: boardY, z: faceZ + .071, w: boardW - .08, h: .285 });
+  const boardW = Math.min(2.10, Math.max(1.65, width + .75)), boardZ = faceZ + .025 + signOffset;
+  box(M.board, x, boardY, boardZ, boardW, .40, .085);
+  coords({ mat: M.sign, rect: [0, signId * 96, 512, 96], x, y: boardY, z: boardZ + .046, w: boardW - .08, h: .34 });
   const lightX = x + width * .72;
   box(M.dark, lightX, floor + height - .12, faceZ + .07, .13, .19, .10);
   box(M.lamp, lightX, floor + height - .15, faceZ + .128, .075, .12, .016);
   const plateX = x - width * .72;
-  box(M.board, plateX, floor + height - .16, faceZ + .054, .31, .20, .04);
-  coords({ mat: M.sign, rect: [signId * 128, 416, 128, 96], x: plateX, y: floor + height - .16, z: faceZ + .078, w: .285, h: .175 });
+  box(M.board, plateX, floor + height - .16, faceZ + .054 + signOffset, .31, .20, .04);
+  coords({ mat: M.sign, rect: [signId * 128, 416, 128, 96], x: plateX, y: floor + height - .16, z: faceZ + .078 + signOffset, w: .285, h: .175 });
   return frame;
 }
 
@@ -275,7 +275,9 @@ function houseDetails(M, row, kind, signId, data) {
   const faceZ = Math.min(module.front, edge - .12);
   const y = frameY + .13;
   const boardY = Math.min(frameY + 1.88, (module.eave || 2.2) - .11);
-  door(M, e.x, y, faceZ + .04, .68, Math.min(1.46, (module.top || module.wallTop) - y - .14), signId, boardY);
+  const entryFace = faceZ + .04;
+  const signOffset = Math.max(0, edge - .005 - (entryFace + .025 + .0425));
+  door(M, e.x, y, entryFace, .68, Math.min(1.46, (module.top || module.wallTop) - y - .14), signId, boardY, signOffset);
   // Address plaque, flowerpots, a compact bench, and labelled recycling bins.
   const side = e.x < 0 ? 1 : -1;
   const fx = Math.max(-row.w / 2 + .22, Math.min(row.w / 2 - .22, e.x + side * .75));
@@ -356,7 +358,7 @@ function raisedStiltHouse(M, row) {
     for (const s of [-1, 1]) window(M, s * (bw / 2 + .006), 3.08, z, .76, .83, s * 90, z > -1 ? 1 : 2);
   }
   for (const x of [-1.30, 1.30]) window(M, x, 3.02, back - .006, .68, .76, 180, 1);
-  door(M, 0, floor + .07, front + .04, .82, 1.58, 2, 3.79);
+  door(M, 0, floor + .07, front + .04, .82, 1.58, 2, 3.79, .18);
   // Timber veranda bench and planters sit clear of the stairs.
   bench(M, 1.24, .54, 2.13, .88);
   plant(M, -1.48, .62, 2.12, .72);
