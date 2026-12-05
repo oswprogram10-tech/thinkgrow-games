@@ -58,12 +58,12 @@ function window(M, x, y, z, w, h, facing = '+z', plant = false) {
   local(x, y, z, facing, () => {
     box(M.glass, 0, 0, .028, w - .13, h - .13, .024);
     for (const s of [-1, 1]) {
-      box(M.trim, s * (w / 2 - .035), 0, .055, .07, h, .08);
-      box(M.trim, 0, s * (h / 2 - .035), .055, w - .14, .07, .08);
+      box(M.trim, s * (w / 2 - .035), 0, .032, .07, h, .08);
+      box(M.trim, 0, s * (h / 2 - .035), .032, w - .14, .07, .08);
       box(M.curtain, s * (w / 2 - .115), .025, .048, .065, h - .18, .012);
     }
     box(M.trim, 0, 0, .066, .035, h - .14, .06);
-    box(M.trim, 0, -h / 2 - .02, .065, w + .09, .06, .14);
+    box(M.trim, 0, -h / 2 - .02, .062, w + .09, .06, .14);
     if (plant) {
       box(M.clay, w * .23, -h / 2 + .14, .061, .14, .15, .025);
       ellipsoid(M.leaf, w * .23, -h / 2 + .3, .062, .12, .13, .018, 6);
@@ -146,11 +146,11 @@ function storefront(M, f, row, B, mart) {
       box(M.brass, x, 1.67, z + .137, width, .025, .025);
       for (let i = 0; i < 3; i++) {
         const gx = x + (i - 1) * width * .28;
-        box(M.brass, gx, 1.57, z + .135, .014, .2, .015);
+        box(M.brass, gx, 1.53, z + .135, .014, .28, .015);
         garment(M, gx, 1.23, z + .139, [M.blush, M.navy, M.butter][(i + (B ? 1 : 0)) % 3], .9);
       }
       for (let i = 0; i < 3; i++) {
-        roundedBox(i % 2 ? M.clay : M.navy, x + (i - 1) * width * .27, .66, z + .15, width * .2, .12, .035, .015, { seg: 1, res: 5 });
+        roundedBox(i % 2 ? M.clay : M.navy, x + (i - 1) * width * .27, .6475, z + .15, width * .2, .12, .035, .015, { seg: 1, res: 5 });
       }
     } else {
       for (const yy of [.93, 1.39]) {
@@ -242,7 +242,7 @@ function cart(M, x, z) {
     box(M.steel, x + sx * .19, .53, z - .2, .026, .48, .026);
     for (const sz of [-1, 1]) cylinder(M.dark, x + sx * .2, .065, z + sz * .18, .065, .036, { axis: 'x', seg: 8, res: 10 });
   }
-  box(M.steel, x, .19, z, .4, .027, .43);
+  box(M.steel, x, .13, z, .4, .027, .43);
   box(M.steel, x, .44, z, .43, .027, .44);
   box(M.clay, x, .775, z - .2, .46, .04, .04);
   for (const y of [.48, .7]) {
@@ -256,7 +256,7 @@ function cart(M, x, z) {
 
 function airConditioner(M, f, B) {
   const x = f.bw / 2, z = f.cz + .2, y = B ? 3.02 : 2.05;
-  for (const s of [-1, 1]) box(M.dark, x + .1, y - .27, z + s * .27, .2, .04, .04);
+  for (const s of [-1, 1]) box(M.dark, x + .1, y - .265, z + s * .27, .2, .05, .04);
   roundedBox(M.trim, x + .11, y, z, .2, .49, .78, .024, { seg: 1, res: 5 });
   cylinder(M.dark, x + .217, y, z + .12, .17, .014, { axis: 'x', seg: 12, res: 10 });
   cylinder(M.steel, x + .228, y, z + .12, .061, .012, { axis: 'x', seg: 8, res: 10 });
