@@ -335,7 +335,8 @@ function makeMaterials(row, f) {
 let commonTextures;
 function texturesFor(row, f) {
   if (!commonTextures) {
-    const roof = roofTexture([255, 255, 255], { size: 256, rows: 7, seed: 292 });
+    // Slate stays a dark blue-grey under the tile joints; white-texture output would wash the original roof out.
+    const roof = roofTexture([66, 84, 90], { size: 256, rows: 6, seed: 292 });
     const wood = woodTexture('oak', { size: 128, seed: 292, marks: false });
     commonTextures = Promise.all([roof, wood]);
   }

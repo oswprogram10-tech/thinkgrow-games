@@ -1,5 +1,3 @@
-import { makeOptician } from './_bundle-bld289.mjs';
+import { makeShop } from './_bundle-bld289.mjs';
 
-export default async function make(row) {
-  return makeOptician(row, true);
-}
+export default async function make(row) { return makeShop(row, 0); }
