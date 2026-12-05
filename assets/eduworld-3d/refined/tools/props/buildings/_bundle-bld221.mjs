@@ -133,7 +133,9 @@ function seafoodDisplay(M, w, h, upper, side, B) {
   box(B ? M.sky : M.mint, x, .10, .079, .075, .20, .025);
   box(M.brass, x, .22, .079, .04, .04, .025);
   box(M.trim, w * .18, .10, .081, .16, .21, .018);
-  box(M.door, w * .18, .10, .094, .10, .012, .008);
+  const cx = w * .18;
+  face(M.door, [[cx - .045, .10, .099], [cx - .01, .075, .099], [cx + .045, .10, .099], [cx - .01, .125, .099]]);
+  face(M.door, [[cx - .04, .10, .100], [cx - .072, .124, .100], [cx - .072, .076, .100]]);
 }
 
 function window(M, x, y, z, w, h, angle = 0, upper = false, side = false, B = false) {
@@ -156,7 +158,7 @@ function canopy(M, f, row, B) {
   const w = f.bw + (B ? .45 : .2), z0 = f.front - (B ? .025 : .02);
   if (B) {
     // Partition the L at the corner: no coplanar overlapping top faces.
-    box(M.canopy, f.cx, y, z0 + .075 + .6, w, .13, 1.20);
+    box(M.canopy, f.cx, y, z0 + .15 + .6, w, .13, 1.20);
     box(M.canopy, f.cx - .175, y, z0 + .075, f.bw + .10, .13, .15);
     box(M.canopy, f.right + .20, y, f.cz, .65, .13, f.bd + .25);
     for (const s of [-1, 1]) box(M.post, f.cx + s * (w / 2 - .1), 1.075, row.d / 2 - .1, .10, 2.15, .10);
@@ -165,13 +167,17 @@ function canopy(M, f, row, B) {
   // A tiny cloth valance adds rhythm without replacing the solid canopy slab.
   box(M.canopy, f.cx, y - .088, front - .018, w, .046, .028);
   const n = Math.round(w / .36);
-  for (let i = 0; i < n; i += 2) box(M.trim, f.cx - w / 2 + (i + .5) * w / n, y - .088, front - .001, w / n * .53, .046, .008);
+  for (let i = 0; i < n; i += 2) box(M.trim, f.cx - w / 2 + (i + .5) * w / n, y - .088, front - .006, w / n * .53, .046, .008);
   const sy = B ? 2.705 : 2.545, sz = f.front + .395, bottom = sy - .375, top = y + .065;
   for (const s of [-1, 1]) box(M.dark, f.cx + s * .57, (bottom + top) / 2, sz, .04, bottom - top, .045);
   roundedBox(M.signEdge, f.cx, sy, sz, 1.65, .75, .09, .02, soft);
   label(M, B ? 'signB' : 'signA', f.cx, sy, sz + .051, 1.57, .65);
   // Short back braces tie the standing board to the wall.
   for (const s of [-1, 1]) box(M.dark, f.cx + s * .57, sy - .24, (f.front + sz) / 2, .04, .045, sz - f.front);
+  for (const x of f.wx) {
+    box(M.dark, x, y - .078, f.front + .25, .23, .026, .16);
+    box(M.lamp, x, y - .097, f.front + .25, .17, .012, .115);
+  }
 }
 
 function entrance(M, f, row, B) {
@@ -217,8 +223,8 @@ function rearDoor(M, f) {
 function barrelTable(M, f, B) {
   const x = f.cx - .32 * f.bw, z = f.front + .58;
   cylinder(M.dark, x, .06, z, .20, .12, { seg: 10, res: 8 });
-  cylinder(M.post, x, .41, z, .32, .58, { seg: 12, res: 8 });
-  for (const y of [.22, .60]) cylinder(M.brass, x, y, z, .322, .025, { seg: 12, res: 8 });
+  cylinder(M.post, x, .41, z, .313, .58, { seg: 12, res: 8 });
+  for (const y of [.22, .60]) cylinder(M.brass, x, y, z, .32, .025, { seg: 12, res: 8 });
   cylinder(M.wood, x, .705, z, .32, .035, { seg: 12, res: 8 });
   cylinder(M.trim, x - .10, .735, z, .10, .025, { seg: 10, res: 8 });
   cylinder(M.sky, x - .10, .752, z, .075, .012, { seg: 10, res: 8 });
@@ -271,7 +277,7 @@ function utilities(M, f, B) {
   const x = f.cx + .12 * f.bw, y = B ? 2.85 : 1.96;
   local(x, 0, f.back, 180, () => {
     for (const s of [-1, 1]) {
-      box(M.dark, s * .27, y - .27, .105, .045, .045, .21);
+      box(M.dark, s * .27, y - .2525, .105, .045, .045, .21);
       box(M.dark, s * .27, y - .17, .02, .045, .23, .04);
     }
     roundedBox(M.trim, 0, y, .115, .78, .46, .19, .025, soft);
@@ -301,7 +307,7 @@ function utilities(M, f, B) {
     box(M.dark, xx, 4.30, zz, .58, .08, .53);
     cylinder(M.steel, xx, 4.55, zz, .23, .42, { seg: 10, res: 8 });
     for (const yy of [4.39, 4.70]) cylinder(M.pipe, xx, yy, zz, .237, .025, { seg: 10, res: 8 });
-    cylinder(M.slate, xx, 4.79, zz, .25, .05, { seg: 10, res: 8 });
+    cylinder(M.slate, xx, 4.78, zz, .25, .05, { seg: 10, res: 8 });
     box(M.pipe, xx + .255, 4.42, zz, .06, .18, .045);
     box(M.steel, f.cx + .25, 4.35, f.cz + .7, .60, .18, .42);
     box(M.slate, f.cx + .25, 4.46, f.cz + .7, .66, .04, .48);
@@ -366,6 +372,10 @@ export default async function make(row) {
   menuBoard(M, row.entrance.x + .88, f.front + .51, B);
   plant(M, f.right - .14, f.front + .66, B ? 1.07 : .93);
   if (B) herbBox(M, f, f.wx[1]);
-  else plant(M, f.right + .10, f.sideZ[1], .58, .46);
-  return { materials, textures: await bundleTextures(), bake: { strength: .55 } };
+  else {
+    box(M.wood, f.right + .09, .44, f.sideZ[1], .18, .04, .30);
+    for (const dz of [-.10, .10]) box(M.dark, f.right + .065, .385, f.sideZ[1] + dz, .13, .07, .035);
+    plant(M, f.right + .10, f.sideZ[1], .58, .46);
+  }
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

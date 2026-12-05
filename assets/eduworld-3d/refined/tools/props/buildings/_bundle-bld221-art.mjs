@@ -17,9 +17,12 @@ function mainSign(y, B) {
     <rect x="5" y="5" width="502" height="118" rx="8" fill="none" stroke="${gold}" stroke-width="3"/>
     <path d="M26 56H78V89Q52 103 26 89ZM78 61H85Q99 75 78 82" fill="${ink}"/>
     <path d="M35 44V30M50 44V24M65 44V30" stroke="${ink}" stroke-width="5" stroke-linecap="round"/>
-    <text x="292" y="57" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="42" fill="${ink}">해산물 레스토랑</text>
-    <path d="M111 73H480" stroke="${gold}" stroke-width="2"/>
-    <text x="292" y="104" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="${hex(P.butter)}">${B ? '바다의 식탁 · 2층 식사 공간' : '오늘의 생선 · 따뜻한 한 끼'}</text>
+    <g transform="translate(296 0) scale(1.58 1)">
+      <text x="0" y="46" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="42" fill="${ink}">해산물</text>
+      <text x="0" y="93" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="42" fill="${ink}">레스토랑</text>
+    </g>
+    <path d="M111 101H480" stroke="${gold}" stroke-width="1.5"/>
+    <text x="292" y="119" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="${hex(P.butter)}">${B ? '바다의 식탁 · 2층 식사 공간' : '오늘의 생선 · 따뜻한 한 끼'}</text>
     <path d="M33 112Q48 99 64 112Q48 124 33 112L24 105V119Z" fill="${gold}"/>
   </g>`;
 }
