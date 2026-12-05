@@ -27,7 +27,7 @@ for (const [id, short, library, name, width, depth, height] of rows) {
   const bytes = readFileSync(source ? `${scratch}/refine/orig-bld/${short}.glb` : resolve(refined, basename(library)));
   const length = bytes.readUInt32LE(12), gltf = JSON.parse(bytes.subarray(20, 20 + length).toString()), bin = bytes.subarray(length + 28);
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-  let points = 0;
+  let points = 0, finite = true;
   if (source) {
     console.log(`\n${short} ${name}`);
     console.log(gltf.materials.map((m, i) => `${i}: ${m.name} ${JSON.stringify(m.pbrMetallicRoughness)} ${m.alphaMode || ''}`).join('\n'));
@@ -36,6 +36,14 @@ for (const [id, short, library, name, width, depth, height] of rows) {
     const node = gltf.nodes[index], world = multiply(parent, matrix(node));
     if (node.mesh !== undefined) for (const primitive of gltf.meshes[node.mesh].primitives) {
       const a = gltf.accessors[primitive.attributes.POSITION], view = gltf.bufferViews[a.bufferView];
+      if (!source) for (const attribute of ['POSITION', 'NORMAL', 'TEXCOORD_0']) {
+        const accessor = gltf.accessors[primitive.attributes[attribute]], v = gltf.bufferViews[accessor.bufferView];
+        const components = accessor.type === 'VEC2' ? 2 : 3;
+        for (let i = 0; i < accessor.count; i++) for (let k = 0; k < components; k++) {
+          if (!Number.isFinite(bin.readFloatLE((v.byteOffset || 0) + (accessor.byteOffset || 0) +
+            i * (v.byteStride || components * 4) + k * 4))) finite = false;
+        }
+      }
       const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
       points += a.count;
       for (let i = 0; i < a.count; i++) {
@@ -90,7 +98,7 @@ for (const [id, short, library, name, width, depth, height] of rows) {
     return createHash('sha256').update(bin.subarray(v.byteOffset, v.byteOffset + v.byteLength)).digest('hex');
   });
   const target = [+width, +height, +depth];
-  const ok = bytes.length <= 700 * 1024 && points <= 15000 && hashes.length <= 6 &&
+  const ok = finite && bytes.length <= 700 * 1024 && points <= 15000 && hashes.length <= 6 &&
     size.every((v, k) => Math.abs(v - target[k]) < 1e-5) && Math.abs(min[1]) < 1e-5 &&
     Math.abs(min[0] + max[0]) < 1e-5 && Math.abs(min[2] + max[2]) < 1e-5 &&
     (!textureHashes || hashes.every((hash, i) => hash === textureHashes[i]));

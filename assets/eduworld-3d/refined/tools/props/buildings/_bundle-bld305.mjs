@@ -17,6 +17,10 @@ function form(row) {
 }
 
 function face(material, vertices) {
+  // At the roof intersection a four-corner blade face becomes a triangle.
+  // Remove coincident corners before calculating its normal or triangulating it.
+  vertices = vertices.filter((p, i) => !vertices.slice(0, i).some(q => Math.hypot(...p.map((v, k) => v - q[k])) < 1e-7));
+  if (vertices.length < 3) return;
   const u = vertices[1].map((v, k) => v - vertices[0][k]), v = vertices[2].map((n, k) => n - vertices[0][k]);
   const cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
   const len = Math.hypot(...cross), normal = cross.map(v => v / len), indices = [];
@@ -104,8 +108,11 @@ function shell(M, f) {
   const front = f.wx.map(x => ({ x, w: f.ww, low: .73, high: 2.21 }));
   front.push({ x: f.cx, w: Math.max(f.ww, 1.11), low: .18, high: 2.21 });
   wallWithOpenings(M, f, false, front);
-  wallWithOpenings(M, f, true, [{ x: f.cx - .29 * f.bw, w: .86, low: .18, high: 2.04 },
+  wallWithOpenings(M, f, true, [{ x: f.cx - .29 * f.bw, w: .86, low: .18, high: 1.96 },
     { x: f.cx, w: 1.15, low: 1.18, high: 2.24 }]);
+  for (const s of [-1, 1]) box(M.wall, f.cx + s * (f.ww / 2 + .555) / 2, 1.195,
+    f.front - .10, f.ww / 2 - .555, 2.03, .20);
+  box(M.wall, f.cx, 1.975, f.front - .10, 1.11, .05, .20);
   box(M.floor, f.cx, .193, f.cz, f.bw - .4, .025, f.bd - .4);
   for (const s of [-1, 1]) box(M.trim, f.cx + s * (f.bw / 2 + .008), .29, f.cz, .016, .13, f.bd);
   box(M.trim, f.cx, .29, f.back - .008, f.bw, .13, .016);
@@ -159,7 +166,7 @@ function entrance(M, f, row) {
   if (row.entrance.nx !== 0 || row.entrance.nz !== 1 || Math.abs(row.entrance.z - f.edge - .15) > .0001) {
     throw Error('Unexpected terminal entrance axis or catalog approach offset');
   }
-  const x = row.entrance.x, front = f.edge - .052, back = f.front + .12, depth = front - back;
+  const x = row.entrance.x, front = f.edge - .052, back = f.front - .02, depth = front - back;
   // The marker includes a 15 cm approach outside the centered footprint. The
   // doorway meets that same x axis at the front edge, below the existing canopy.
   // Slim returned jambs keep the hall door connected without adding a new roof.
@@ -210,7 +217,11 @@ function canopies(M, f, kind) {
     box(M.post, x, 2.345, z - .09, .10, .07, .28);
   }
   if (f.B) {
-    box(M.canopy, f.left - .10, 2.445, f.cz, 1.10, .13, f.bd + 1);
+    // Split the original L-shaped overlap into adjoining slabs so the two
+    // canopy tops retain their exact outline without coplanar surfaces.
+    const sideBack = f.cz - (f.bd + 1) / 2, sideFront = f.front + .05;
+    box(M.canopy, f.left - .10, 2.445, (sideBack + sideFront) / 2, 1.10, .13, sideFront - sideBack);
+    box(M.canopy, f.left - .575, 2.445, f.front + .275, .15, .13, .45);
     for (const x of [f.left - .55, f.left + .35]) box(M.post, x, 1.19, f.front + .40, .10, 2.38, .10);
   }
   // Original standing wall sign, kept in its 1.8 x .75 m position.
