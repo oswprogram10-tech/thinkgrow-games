@@ -163,8 +163,8 @@ function entrance(M, f, row) {
   box(M.trim, ex, 2.205, faceZ - .08, 1.14, .075, .12);
   box(M.door, ex, 1.10, faceZ - .07, .96, 1.84, .10);
   for (const s of [-1, 1]) box(M.glass, ex + s * .20, 1.49, faceZ - .013, .25, .52, .014);
-  box(M.brass, ex + .30, 1.10, faceZ - .005, .022, 1.38, .016);
-  box(M.gold, ex + .30, 1.02, faceZ - .002, .028, .20, .024);
+  box(M.brass, ex + .30, 1.10, faceZ - .015, .022, 1.38, .016);
+  box(M.gold, ex + .30, 1.02, faceZ - .017, .028, .20, .024);
   box(M.stone, ex, .06, faceZ - .18, 1.18, .12, .36);
   box(M.trim, ex, .125, faceZ - .22, 1.06, .07, .28);
   // The wall lamp and house number are fixed to the front wall beside the opening.
@@ -182,7 +182,7 @@ function rearDoor(M, f) {
   for (const dx of [-.23, -.08, .08, .23]) box(M.brass, x + dx, 1.0, z - .018, .018, 1.38, .012);
   box(M.gold, x + .25, 1.02, z - .021, .024, .20, .024);
   box(M.stone, x, .055, z - .15, .97, .11, .30);
-  box(M.trim, x, .12, z - .20, .88, .07, .25);
+  box(M.trim, x, .12, z - .19, .88, .07, .25);
   box(M.signBase, x, 2.17, z - .035, .80, .20, .07);
   atlas(M.labels, [0, 64, 128, 32], x, 2.17, z - .075, .70, .13, '-z', 256, 128);
   box(M.dark, x + .62, 1.72, z + .045, .14, .18, .10);
