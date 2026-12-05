@@ -3,7 +3,7 @@
 import { allParts, cylinder, roundedBox, decal, transform } from '../../kit.mjs';
 import { PALETTE as P } from '../../style.mjs';
 import { textures as makeTextures } from './_bundle-bld424-art.mjs';
-import { box, local, atlas, windowFrame, batten, ROOFS, roof, roofY, ellipsoid, omitBuriedFaces, weldSolidColors } from './_bundle-bld424-geometry.mjs';
+import { box, face, local, atlas, windowFrame, batten, ROOFS, roof, roofY, ellipsoid, omitBuriedFaces, omitBuriedRoofFaces, weldSolidColors } from './_bundle-bld424-geometry.mjs';
 
 const rgb = c => [...c.map(v => v / 255), 1];
 const M = { plaster: 0, timber: 1, oak: 2, roof: 3, rib: 4, stone: 5, floor: 6, trim: 7,
@@ -37,7 +37,20 @@ export default async function make(row) {
     { name: 'Glazed brown onggi jars', color: [.22, .095, .045, 1] },
   ];
   const textures = await makeTextures();
-  const tube = (m, x, y, z, r, h, axis = 'y', seg = 8) => cylinder(m, x, y, z, r, h, { axis, seg, res: 10 });
+  const tube = (m, x, y, z, r, h, axis = 'y', seg = 8, buriedBottom = false) => {
+    const p = cylinder(m, x, y, z, r, h, { axis, seg, res: 10 });
+    // The kit's z-axis placement mirrors its triangle winding; fix locally.
+    if (axis === 'z') for (let i = 0; i < p.indices.length; i += 3) [p.indices[i + 1], p.indices[i + 2]] = [p.indices[i + 2], p.indices[i + 1]];
+    if (buriedBottom) {
+      const indices = [];
+      for (let i = 0; i < p.indices.length; i += 3) {
+        const tri = p.indices.slice(i, i + 3);
+        if (!tri.every(j => p.normals[j * 3 + 1] < -.9)) indices.push(...tri);
+      }
+      p.indices = indices;
+    }
+    return p;
+  };
   const soft = (m, x, y, z, w, h, d, r = .015) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 10 });
 
   // The source's existing ground slab only: no surrounding plaza or new base.
@@ -50,6 +63,9 @@ export default async function make(row) {
     box(M.plaster, x, 1.20, z, w, 2.10, d);
   }
   box(M.plaster, 0, 2.135, 2.1875, 1.1, .23, 1.4);
+  for (let j = 0; j < 4; j++) for (const side of [-1, 1]) {
+    decal(M.stone, side * .24, .074, -.98 + j * .53, .43, .46, 'up');
+  }
   // Original back-room door and its two shallow stone steps.
   box(M.stone, 0, .04, -1.5325, .9, .08, .28);
   box(M.stone, 0, .10, -1.4125, .9, .08, .28);
@@ -84,13 +100,17 @@ export default async function make(row) {
         // Small curtains and ceramics are recessed behind the outer wood lattice.
         for (const sx of [-1, 1]) decal(M.paper, sx * (w / 2 - .043), .02, .054, .055, h - .05, '+z');
         decal(M.clay, w * .23, -h / 2 + .07, .057, .10, .13, '+z');
-        ellipsoid(M.leaf, w * .23, -h / 2 + .18, .058, .085, .075, .009);
+        const px = w * .23, py = -h / 2 + .18;
+        face(M.leaf, [[px - .08, py - .025, .058], [px - .045, py + .065, .058],
+          [px + .015, py + .075, .058], [px + .085, py + .015, .058],
+          [px + .05, py - .055, .058], [px - .03, py - .06, .058]], [0, 0, 1]);
       }
     });
   }
   // Original clear widths/heights. Two coplanar duplicate panes where the side
   // and front rooms overlap are represented by the wider visible source window.
-  for (const x of [-1.96, 1.96]) window(x, 1.155, -1.7125, .64, .78, '+z', true);
+  // Bring the two courtyard windows clear of the intersecting side-wing blocks.
+  for (const x of [-1.65, 1.65]) window(x, 1.155, -1.7125, .64, .78, '+z', true);
   for (const side of [-1, 1]) {
     for (const z of [-2.7905, -2.0345]) window(side * 3.5, 1.115, z, .28, .70, side > 0 ? '+x' : '-x');
   }
@@ -134,7 +154,7 @@ export default async function make(row) {
   const ex = row.entrance.x, ez = row.entrance.z;
   for (const side of [-1, 1]) {
     const hinge = ex + side * .50, start = allParts().length;
-    box(M.door, hinge - side * .225, 1.05, ez - .0225, .45, 1.76, .045);
+    box(M.door, hinge - side * .225, 1.05, ez - .0225, .45, 1.72, .045);
     for (const y of [.32, 1.57]) box(M.oak, hinge - side * .225, y, ez + .007, .42, .035, .015);
     box(M.brass, hinge - side * .36, 1.06, ez + .025, .025, .13, .03);
     for (const part of allParts().slice(start)) {
@@ -149,21 +169,21 @@ export default async function make(row) {
   // The name is on the existing gateway fascia, not on a newly invented canopy.
   box(M.door, 0, 2.40, 3.0675, 1.23, .23, .10);
   atlas(M.art, 0, 2.40, 3.1205, 1.18, .20, '+z', [0, 0, 256, 64]);
-  box(M.door, -.83, 1.85, 2.9175, .49, .27, .06);
-  atlas(M.art, -.83, 1.85, 2.9505, .46, .235, '+z', [0, 68, 156, 80]);
-  atlas(M.art, .78, 1.73, 2.896, .29, .13, '+z', [160, 68, 96, 44]);
-  atlas(M.art, -.83, 1.50, 2.896, .36, .25, '+z', [160, 116, 96, 68]);
+  box(M.door, -1.21, 1.86, 2.9175, .61, .31, .06);
+  atlas(M.art, -1.21, 1.86, 2.9505, .58, .28, '+z', [0, 68, 156, 80]);
+  atlas(M.art, .98, 1.87, 2.896, .29, .13, '+z', [160, 68, 96, 44]);
+  atlas(M.art, -.73, 1.40, 2.896, .17, .21, '+z', [160, 116, 96, 68]);
 
   // Compact wall-hung paper lanterns have visible brackets back to the facade.
   for (const x of [-.74, .74]) {
     box(M.iron, x, 1.99, 2.956, .045, .045, .14);
     box(M.lamp, x, 1.84, 3.006, .115, .24, .10);
     box(M.iron, x, 1.975, 3.006, .15, .03, .14);
-    box(M.iron, x, 1.705, 3.006, .14, .025, .13);
+    box(M.iron, x, 1.7075, 3.006, .14, .025, .13);
   }
 
   function plant(x, z, scale = 1, floor = .07, bloom = false) {
-    tube(M.clay, x, floor + .12 * scale, z, .145 * scale, .24 * scale);
+    tube(M.clay, x, floor + .12 * scale, z, .145 * scale, .24 * scale, 'y', 8, true);
     tube(M.clay, x, floor + .25 * scale, z, .16 * scale, .04 * scale);
     box(M.oak, x, floor + .38 * scale, z, .025, .26 * scale, .025);
     ellipsoid(M.leaf, x, floor + .46 * scale, z, .23 * scale, .20 * scale, .22 * scale);
@@ -183,12 +203,12 @@ export default async function make(row) {
   for (const x of [-1.48, -.66]) box(M.timber, x, .58, -1.13, .055, .36, .045);
   box(M.oak, -1.07, .71, -1.13, 1.16, .13, .045);
   box(M.door, .58, .335, .16, .66, .065, .43);
-  for (const x of [.34, .82]) box(M.timber, x, .19, .16, .065, .23, .32);
-  tube(M.mint, .50, .405, .17, .07, .07);
-  tube(M.paper, .74, .39, .17, .04, .04);
-  tube(M.paper, .33, .39, .16, .04, .04);
+  for (const x of [.34, .82]) box(M.timber, x, .185, .16, .065, .23, .32);
+  tube(M.mint, .50, .4025, .17, .07, .07, 'y', 8, true);
+  tube(M.paper, .74, .3875, .17, .04, .04, 'y', 8, true);
+  tube(M.paper, .33, .3875, .16, .04, .04, 'y', 8, true);
   for (const [x, z, r, h] of [[1.66, -.12, .14, .32], [1.67, .30, .11, .26]]) {
-    tube(M.jar, x, .07 + h / 2, z, r, h);
+    tube(M.jar, x, .07 + h / 2, z, r, h, 'y', 8, true);
     tube(M.jar, x, .07 + h, z, r * 1.04, .035);
   }
   box(M.door, -1.68, 1.48, -1.682, .39, .36, .06);
@@ -200,7 +220,7 @@ export default async function make(row) {
   tube(M.iron, ax - .08, .98, az - .108, .14, .012, 'z', 12);
   tube(M.steel, ax - .08, .98, az - .117, .045, .012, 'z');
   for (let i = 0; i < 5; i++) box(M.steel, ax - .08, .865 + .057 * i, az - .12, .27, .013, .013);
-  for (const x of [ax - .22, ax + .22]) box(M.iron, x, .74, -3.2025, .04, .04, .18);
+  for (const x of [ax - .22, ax + .22]) box(M.iron, x, .745, -3.2025, .04, .04, .18);
   box(M.trim, ax + .21, .71, -3.145, .035, .50, .055);
   for (const x of [-3.35, 3.35]) {
     tube(M.iron, x, 1.27, -3.175, .025, 2.26);
@@ -216,6 +236,7 @@ export default async function make(row) {
   atlas(M.art, 2.15, .27, 3.259, .15, .12, '+z', [160, 190, 96, 66]);
 
   omitBuriedFaces();
+  omitBuriedRoofFaces();
   weldSolidColors(materials);
   // Measurements above are in original metres. Preserve the same centred
   // footprint for any catalog remeasurement without changing its proportions.

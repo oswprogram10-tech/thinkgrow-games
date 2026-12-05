@@ -159,6 +159,7 @@ function ridge(material, crestMaterial, f, height) {
 }
 
 export function roof(material, ribMaterial, crestMaterial, f) {
+  const start = allParts().length;
   patch(material, 8, 8, (u, v) => { const x = f.x + (u - .5) * f.w, z = f.z + (v - .5) * f.d; return [x, roofY(f, x, z), z]; });
   const skirt = (at, normal) => {
     const positions = [], normals = [], uvs = [], indices = [];
@@ -187,13 +188,14 @@ export function roof(material, ribMaterial, crestMaterial, f) {
   // Narrow, geometrically raised tile rolls, as on the source. The large roof
   // faces themselves remain an uninterrupted slate colour, without tile noise.
   for (let x = f.x - f.w / 2 + .10; x < f.x + f.w / 2 - .025; x += .22) {
-    patch(ribMaterial, 1, 8, (u, v) => {
+    patch(ribMaterial, 2, 8, (u, v) => {
       const xx = x + (u - .5) * .036, z = f.z + (v - .5) * f.d;
-      // A lapped ceramic edge touches the slope on one side and rises 1.6 cm.
-      return [xx, roofY(f, xx, z) + .001 + .015 * u, z];
+      // Both edges touch the roof; the centre retains the original raised roll.
+      return [xx, roofY(f, xx, z) + .001 + .016 * Math.sin(Math.PI * u), z];
     });
   }
   ridge(material, crestMaterial, f, 3.6083);
+  for (const p of allParts().slice(start)) p.roofSection = f;
 }
 
 export function ellipsoid(material, x, y, z, rx, ry, rz) {
@@ -214,6 +216,7 @@ export function ellipsoid(material, x, y, z, rx, ry, rz) {
     }
     indices.push(1 + 2 * seg + i, 1 + 2 * seg + j, top);
   }
+  for (let i = 0; i < indices.length; i += 3) [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]];
   return mesh(material, positions, normals, uvs, indices);
 }
 
@@ -247,14 +250,49 @@ export function weldSolidColors(materials) {
   for (const p of allParts()) {
     if (materials[p.material].texture !== undefined) continue;
     const positions = [], normals = [], uvs = [], remap = [], seen = new Map();
-    for (let i = 0; i < p.positions.length / 3; i++) {
+    const indices = [];
+    for (let i = 0; i < p.indices.length; i += 3) {
+      const tri = p.indices.slice(i, i + 3), [a, b, c] = tri.map(i => p.positions.slice(i * 3, i * 3 + 3));
+      const area = cross(b.map((v, k) => v - a[k]), c.map((v, k) => v - a[k]));
+      if (Math.hypot(...area) > 1e-10) indices.push(...tri);
+    }
+    for (const i of new Set(indices)) {
       const v = p.positions.slice(i * 3, i * 3 + 3), n = p.normals.slice(i * 3, i * 3 + 3);
       const key = [...v, ...n].map(x => Math.round(x * 1e6)).join(',');
       if (!seen.has(key)) {
         seen.set(key, positions.length / 3); positions.push(...v); normals.push(...n); uvs.push(0, 0);
       }
-      remap.push(seen.get(key));
+      remap[i] = seen.get(key);
     }
-    p.positions = positions; p.normals = normals; p.uvs = uvs; p.indices = p.indices.map(i => remap[i]);
+    p.positions = positions; p.normals = normals; p.uvs = uvs; p.indices = indices.map(i => remap[i]);
+  }
+}
+
+// Joined roofs are retained at their original sizes. Only triangles completely
+// enclosed by a different original roof volume are removed, including coincident
+// end faces at wing joins. This leaves the visible union and every ridge intact.
+export function omitBuriedRoofFaces() {
+  const parts = allParts();
+  for (let pi = parts.length - 1; pi >= 0; pi--) {
+    const p = parts[pi];
+    if (!p.roofSection) continue;
+    const indices = [];
+    for (let i = 0; i < p.indices.length; i += 3) {
+      const tri = p.indices.slice(i, i + 3), points = tri.map(i => p.positions.slice(i * 3, i * 3 + 3));
+      const hidden = ROOFS.some(f => f !== p.roofSection && points.every(([x, y, z]) =>
+        Math.abs(x - f.x) <= f.w / 2 + .00001 && Math.abs(z - f.z) <= f.d / 2 + .00001 &&
+        y >= f.base - .00001 && y < roofY(f, x, z) - .002));
+      if (!hidden) indices.push(...tri);
+    }
+    if (!indices.length) { parts.splice(pi, 1); continue; }
+    const positions = [], normals = [], uvs = [], remap = new Map();
+    for (const i of indices) if (!remap.has(i)) {
+      remap.set(i, positions.length / 3);
+      positions.push(...p.positions.slice(i * 3, i * 3 + 3));
+      normals.push(...p.normals.slice(i * 3, i * 3 + 3)); uvs.push(...p.uvs.slice(i * 2, i * 2 + 2));
+    }
+    p.positions = positions; p.normals = normals; p.uvs = uvs; p.indices = indices.map(i => remap.get(i));
+    p.box = { min: [0, 1, 2].map(k => Math.min(...positions.filter((_, i) => i % 3 === k))),
+      max: [0, 1, 2].map(k => Math.max(...positions.filter((_, i) => i % 3 === k))) };
   }
 }

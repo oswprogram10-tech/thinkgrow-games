@@ -56,7 +56,9 @@ function window(M, x, y, z, w, h, angle, scene = 0) {
       box(M.trim, 0, s * (h - k) / 2, .035, iw, k, .075);
     }
     // Original opaque jade. The pane and frame/muntins have distinct depths.
-    decal(M.glass, 0, 0, .095, iw, ih, '+z');
+    // Keep the source pane's 36 mm depth: its back meets the frame while its
+    // clean front stays 5 mm behind the curtain/detail silhouettes.
+    box(M.glass, 0, 0, .077, iw, ih, .036);
     if (scene) {
       for (const s of [-1, 1]) decal(M.curtain, s * (iw / 2 - .02), .012, .1, .035, ih - .025, '+z');
       const base = -ih / 2;

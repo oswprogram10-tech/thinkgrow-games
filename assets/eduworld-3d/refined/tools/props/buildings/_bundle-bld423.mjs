@@ -84,16 +84,6 @@ function patch(material, nu, nv, at) {
   allParts().push(part); return part;
 }
 
-function beam(material, a, b, width, depth = width) {
-  const v = b.map((x, k) => x - a[k]), length = Math.hypot(...v), mid = a.map((x, k) => (x + b[k]) / 2);
-  const p = box(material, 0, 0, 0, width, length, depth);
-  const horizontal = Math.hypot(v[0], v[2]);
-  transform(p, { rotX: Math.atan2(horizontal, v[1]) * 180 / Math.PI,
-    rotY: Math.atan2(v[0], v[2]) * 180 / Math.PI, move: mid });
-  p.solidBox = false;
-  return p;
-}
-
 function atlas(mat, x, y, z, w, h, facing, rect) {
   const p = decal(mat, x, y, z, w, h, facing), [u, v, a, b] = rect;
   p.uvs = [u / 256, (v + b) / 256, (u + a) / 256, (v + b) / 256, (u + a) / 256, v / 256, u / 256, v / 256];
@@ -183,7 +173,13 @@ function roof(M, f, { tiled, kind, height }) {
     const ys = [0, .1574 / .77, .367 / .77, .5747 / .77, 1], a = Math.min(3, Math.floor(t * 4)), u = t * 4 - a;
     return ys[a] * (1 - u) + ys[a + 1] * u;
   };
-  const uplift = x => tiled ? .12 * Math.abs((x - f.x) / (rw / 2)) ** 7 : 0;
+  const uplift = x => {
+    if (!tiled) return 0;
+    // Match the actual eight-segment roof mesh. Analytic rolls otherwise sink between its samples.
+    const u = Math.max(0, Math.min(8, (x - f.x + rw / 2) / rw * 8));
+    const i = Math.min(7, Math.floor(u)), t = u - i;
+    return .12 * ((1 - t) * Math.abs(i / 4 - 1) ** 7 + t * Math.abs((i + 1) / 4 - 1) ** 7);
+  };
   const topAt = (x, t) => eave + rise * curve(t) + uplift(x);
   const xl = f.x - rw / 2, xr = f.x + rw / 2;
   for (const side of [-1, 1]) {
@@ -198,7 +194,7 @@ function roof(M, f, { tiled, kind, height }) {
         const x = xl + (i + .5) * rw / n;
         patch(M.roof, 2, 4, (a, t) => {
           const xx = x + (a - .5) * .046;
-          return [xx, topAt(xx, t) + .002 + Math.sin(a * Math.PI) * .025, f.z + side * half * (1 - t)];
+          return [xx, topAt(xx, t) + .002 + Math.sin(a * Math.PI) * .032, f.z + side * half * (1 - t)];
         });
       }
       const nr = Math.floor(rw / .43);
@@ -206,8 +202,11 @@ function roof(M, f, { tiled, kind, height }) {
     } else {
       // Original straw lashings / wooden shingle battens run left-right over both straight slopes.
       for (let i = 0; i < 4; i++) {
-        const t = .08 + i * .235, z = f.z + side * half * (1 - t), y = topAt(f.x, t) + .016;
-        box(kind === 'wood' ? M.timber : M.lattice, f.x, y, z, rw, .025, .035);
+        const t = .08 + i * .235, z = f.z + side * half * (1 - t), angle = Math.atan2(rise, half);
+        const y = topAt(f.x, t) + .0125 / Math.cos(angle);
+        const p = box(kind === 'wood' ? M.timber : M.lattice, f.x, y, z, rw, .025, .035);
+        transform(p, { rotX: side * angle * 180 / Math.PI, about: [f.x, y, z] });
+        p.solidBox = false;
       }
     }
   }
@@ -265,6 +264,20 @@ function bench(M, x, z, floor = 0, w = .82) {
   box(M.deck, x, floor + .7, z - .12, w, .1, .04);
 }
 
+function windowBox(M, x, y, z, facing) {
+  const start = allParts().length;
+  box(M.pot, 0, 0, .09, .6, .13, .18);
+  box(M.soil, 0, .07, .09, .54, .012, .14);
+  box(M.oak, 0, -.027, .184, .61, .03, .015);
+  for (const dx of [-.18, 0, .18]) {
+    box(M.timber, dx, .11, .09, .02, .08, .02);
+    foliage(M.leaf, dx, .18, .09, .12, .105, .09);
+    foliage(M.flower, dx + .025, .275, .105, .045, .04, .045);
+  }
+  const rotY = facing === '-x' ? -90 : facing === '+x' ? 90 : facing === '-z' ? 180 : 0;
+  for (const p of allParts().slice(start)) transform(p, { rotY, move: [x, y, z] });
+}
+
 function gate(M, row, signIndex, floor = 0) {
   // Catalog interaction markers sit 10 cm outside every original asset, along the approach normal.
   // Keep the real threshold inside that existing boundary instead of changing the centered footprint.
@@ -297,7 +310,7 @@ function utility(M, f, row, kind, L = false) {
     box(M.dark, cx, 2.255, cz + .199, .25, .045, .01);
   }
   const acx = f.x + f.w * .03, acy = .73;
-  for (const s of [-1, 1]) box(M.dark, acx + s * .24, acy - .24, back - .07, .035, .05, .2);
+  for (const s of [-1, 1]) box(M.dark, acx + s * .24, acy - .235, back - .07, .035, .05, .2);
   soft(M.trim, acx, acy, back - .115, .65, .42, .22);
   tube(M.dark, acx - .13, acy, back - .232, .145, .012, 'z', 12);
   tube(M.steel, acx - .13, acy, back - .235, .045, .012, 'z');
@@ -311,9 +324,10 @@ function utility(M, f, row, kind, L = false) {
   }
   box(M.pipe, f.x, 1.96, back - .11, f.w + .08, .065, .075);
   const bx = left + .39;
-  box(M.teal, bx, .25, back - .1, .26, .5, .2);
-  box(M.dark, bx, .515, back - .1, .29, .04, .22);
-  atlas(M.art, bx, .3, back - .205, .23, .075, '-z', [82, 228, 110, 28]);
+  const floor = L ? .07 : 0;
+  box(M.teal, bx, floor + .25, back - .1, .26, .5, .2);
+  box(M.dark, bx, floor + .515, back - .1, .29, .04, .22);
+  atlas(M.art, bx, floor + .3, back - .205, .23, .075, '-z', [82, 228, 110, 28]);
   // A modest wall vent under the back eave avoids adding a new rooftop silhouette.
   box(M.dark, f.x + f.w * .26, 1.79, back - .035, .28, .13, .07);
   for (let i = 0; i < 3; i++) box(M.steel, f.x + f.w * .26, 1.75 + i * .035, back - .076, .23, .014, .014);
@@ -328,6 +342,9 @@ function smallHouse(M, row, kind, index) {
   utility(M, f, row, kind);
   for (const s of [-1, 1]) plant(M, row.entrance.x + s * 1.3, 1.635, { bloom: s > 0 && kind !== 'tile', bound: true });
   bench(M, f.x + .99, 1.035, .2, .68);
+  box(M.teal, f.x + .82, .625, 1.06, .2, .035, .14);
+  box(M.curtain, f.x + .82, .648, 1.06, .19, .012, .13);
+  tube(M.trim, f.x + 1.16, .633, 1.06, .036, .05);
   // An old enamel mailbox is fixed to the left veranda post.
   box(M.teal, f.x - 1.8, .87, 1.265, .24, .28, .1);
   box(M.dark, f.x - 1.8, .95, 1.32, .17, .022, .012);
@@ -347,6 +364,13 @@ function courtyard(M, row, index) {
   for (const z of [-.551, 1.501]) for (const sx of [-1, 1]) window(M, wing.x + sx * wing.w / 2, 1.145, z, .73, .83, sx > 0 ? '+x' : '-x', sx < 0);
   roof(M, back, { tiled: true, height: row.h });
   roof(M, wing, { tiled: true, height: row.h });
+  // The courtyard wing's original blank front remains a wall; a small plaque makes its name readable.
+  box(M.timber, wing.x, 1.73, 2.3975, 1.3, .24, .045);
+  atlas(M.art, wing.x, 1.73, 2.424, 1.25, .215, '+z', [0, index * 48, 256, 44]);
+  windowBox(M, .95, .6, 1.501, '-x');
+  // A low ondol vent on the rear slope stays well below the original ridge height.
+  tube(M.slate, -.82, 2.4, -2.21, .075, .22);
+  box(M.slate, -.82, 2.525, -2.21, .22, .04, .22);
   veranda(M, 0, -.575, 2.4, 1.7);
   door(M, 0, -.675, 'tile', index);
   utility(M, back, row, 'tile', true);
