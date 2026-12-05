@@ -1,0 +1,8 @@
+{
+ "model:glb-regional-canal-001": {
+  "file": "ew3d-bld-res-canal-001-v1.glb",
+  "refines": "62243dbb5bff94b2d38c2698f0e6de52cb385a056ee26b2e907d369f04917dd1",
+  "role": "building",
+  "path": "assets/library/buildings/regional-housing-62/10-canal/ew3d-bld-res-canal-001-v1.glb"
+ }
+}

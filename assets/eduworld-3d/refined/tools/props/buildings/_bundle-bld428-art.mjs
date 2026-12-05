@@ -28,5 +28,11 @@ export function bundleTextures() {
       ${Array.from({ length: 8 }, (_, i) => `<path d="M110 ${179 + i * 8}h125" stroke="#607b73" stroke-width="3"/>`).join('')}
     </svg>`, 256, 256),
     woodTexture('oak', { size: 128, marks: false }),
+    // Flat original green glass and the original 3.5 cm cream crossbars.
+    // A shared, noise-free image saves eight points on every repeated window.
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="132" height="154">
+      <rect width="132" height="154" fill="#9fcfc5"/>
+      <path d="M66 0v154M0 86.5h132" stroke="#fcf5e3" stroke-width="7"/>
+    </svg>`, 132, 154),
   ]);
 }

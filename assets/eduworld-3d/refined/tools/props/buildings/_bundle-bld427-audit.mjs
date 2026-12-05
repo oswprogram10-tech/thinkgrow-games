@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const ROOT = '/home/user/thinkgrow-games/assets/eduworld-3d/refined';
 const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
@@ -7,7 +9,7 @@ export const rows = readFileSync(`${RUN}/oc/runs/bld427/list.tsv`, 'utf8').trim(
   return { id, short, path, name, w: +w, d: +d, h: +h, entrance: JSON.parse(entrance) };
 });
 
-function inspect(file, detailed) {
+async function inspect(file, detailed) {
   const bytes = readFileSync(file), jsonLength = bytes.readUInt32LE(12);
   const gltf = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString());
   const binaryStart = 28 + jsonLength;
@@ -56,6 +58,11 @@ function inspect(file, detailed) {
     }
   }
   const points = gltf.meshes.reduce((sum, mesh) => sum + mesh.primitives.reduce((n, p) => n + gltf.accessors[p.attributes.POSITION].count, 0), 0);
+  const imageInfo = await Promise.all((gltf.images || []).map(async image => {
+    const view = gltf.bufferViews[image.bufferView], data = bytes.subarray(binaryStart + (view.byteOffset || 0), binaryStart + (view.byteOffset || 0) + view.byteLength);
+    const { width, height } = await sharp(data).metadata();
+    return { width, height, hash: createHash('sha256').update(data).digest('hex') };
+  }));
   if (process.argv.includes('--plan')) {
     console.log(file.split('/').pop());
     for (const mesh of gltf.meshes) for (const p of mesh.primitives) {
@@ -72,14 +79,48 @@ function inspect(file, detailed) {
     return undefined;
   }
   return { file, KB: +(bytes.length / 1024).toFixed(2), points, textures: gltf.textures?.length || 0,
+    ...(detailed ? {} : { imageInfo }),
     bounds: { min, max }, size: `${(max[0] - min[0]).toFixed(4)} x ${(max[2] - min[2]).toFixed(4)} x ${(max[1] - min[1]).toFixed(4)}`,
     ...(detailed ? { materials: gltf.materials.map(m => ({ name: m.name, ...m.pbrMetallicRoughness, alpha: m.alphaMode })), records } : {}),
-    budget: { points: points <= 10000, KB: bytes.length <= 450 * 1024, textures: (gltf.textures?.length || 0) <= 6 } };
+    budget: { points: points <= 10000, KB: bytes.length <= 450 * 1024, textures: (gltf.textures?.length || 0) <= 6,
+      textureSize: imageInfo.every(image => image.width <= 256 && image.height <= 256) } };
 }
 
 const source = process.argv.includes('--source'), number = process.argv.find(a => /^00[1-5]$/.test(a));
-for (const row of rows.filter(r => !number || r.short.includes(`-${number}-`))) {
+let textureHashes;
+if (process.argv.includes('--pixels')) {
+  const { data, info } = await sharp(`${RUN}/oc/runs/bld427/cmp.png`).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const wall = (x0, y0) => {
+    const histogram = new Map();
+    for (let y = 55; y < 325; y++) for (let x = 35; x < 445; x++) {
+      const offset = ((y0 + y) * info.width + x0 + x) * info.channels;
+      const [r, g, b] = data.subarray(offset, offset + 3);
+      // Isolate the warm plaster; reject background, jade glass, slate and the
+      // much brighter cream frames. Compare the dominant flat wall pixels.
+      if (r < 155 || r > 235 || g < 145 || b < 110 || b > 215 || r - g < 2 || r - g > 24 || g - b < 14 || g - b > 46) continue;
+      const key = [r, g, b].map(v => Math.floor(v / 8)).join(',');
+      const entry = histogram.get(key) || { count: 0, rgb: [0, 0, 0] };
+      entry.count++;
+      [r, g, b].forEach((v, k) => entry.rgb[k] += v);
+      histogram.set(key, entry);
+    }
+    const largest = [...histogram.values()].sort((a, b) => b.count - a.count)[0];
+    return { pixels: largest.count, rgb: largest.rgb.map(v => +(v / largest.count).toFixed(1)) };
+  };
+  for (let i = 0; i < rows.length; i++) console.log(JSON.stringify({ short: rows[i].short,
+    front: { original: wall(0, i * 760), refined: wall(0, i * 760 + 380) },
+    back: { original: wall(480, i * 760), refined: wall(480, i * 760 + 380) } }));
+} else for (const row of rows.filter(r => !number || r.short.includes(`-${number}-`))) {
   const file = source ? `${RUN}/refine/orig-bld/${row.short}.glb` : `${ROOT}/${row.path.split('/').pop()}`;
-  const result = inspect(file, source);
+  const result = await inspect(file, source);
+  if (!source && result) {
+    const expectedMin = [-row.w / 2, 0, -row.d / 2], expectedMax = [row.w / 2, row.h, row.d / 2];
+    result.exactDimensions = expectedMin.every((v, k) => Math.abs(v - result.bounds.min[k]) < 1e-6)
+      && expectedMax.every((v, k) => Math.abs(v - result.bounds.max[k]) < 1e-6);
+    const hashes = result.imageInfo.map(image => image.hash).join(',');
+    textureHashes ??= hashes;
+    result.sharedTextures = textureHashes === hashes;
+    if (!result.exactDimensions || !result.sharedTextures || !Object.values(result.budget).every(Boolean)) throw Error(`Validation failed: ${row.short}`);
+  }
   if (result) console.log(JSON.stringify(result, null, 2));
 }

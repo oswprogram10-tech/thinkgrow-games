@@ -53,17 +53,13 @@ function local(x, y, z, facing, make) {
   for (const part of allParts().slice(start)) transform(part, { rotY, move: [x, y, z] });
 }
 
-// Eight shared points form a real open frame, with the original 6.5 cm border.
-// Glass, curtain edges, frame, crossbars and sill each have a distinct depth.
+// The original 6.5 cm frame, flat glass and curtain edges have distinct depths.
+// Repeated crossbars share one flat-colour image; sills remain projecting geometry.
 function window(M, x, y, z, width, facing, variation) {
   local(x, y, z, facing, () => {
     const w = width / 2, h = .45, a = w - .065, b = h - .065;
-    const corners = [[-w, -h], [w, -h], [w, h], [-w, h], [-a, -b], [a, -b], [a, b], [-a, b]];
-    face(M.trim, corners.map(([u, v]) => [u, v, .103]),
-      [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]);
-    decal(M.glass, 0, 0, .079, a * 2, b * 2, '+z');
-    decal(M.trim, 0, 0, .113, .035, b * 2, '+z');
-    decal(M.trim, 0, -.0475, .115, a * 2, .035, '+z');
+    decal(M.trim, 0, 0, .06, width, .9, '+z');
+    decal(M.windowGlass, 0, 0, .079, a * 2, b * 2, '+z');
     // Projecting sill: solid top and fascia, with no hidden back or bottom faces.
     face(M.trim, [[-w - .045, -.42, .19], [w + .045, -.42, .19], [w + .045, -.42, -.005], [-w - .045, -.42, -.005]]);
     face(M.trim, [[-w - .045, -.49, .19], [w + .045, -.49, .19], [w + .045, -.42, .19], [-w - .045, -.42, .19]]);
@@ -151,15 +147,15 @@ function sign(M, kind, x, y, z, w = 1.65) {
   atlas(M.signs, x, y, z + .035, w, .235, '+z', [0, (kind - 1) * 48, 512, 48], 512, 256);
 }
 
-function houseDoor(M, kind, x, z, width = .86) {
+function houseDoor(M, kind, x, z, width = .86, exterior = false) {
   for (const s of [-1, 1]) box(M.trim, x + s * (width / 2 + .03), .87, z + .045, .065, 1.45, .09);
   box(M.trim, x, 1.585, z + .045, width + .12, .07, .09);
   box(M.door, x, .86, z + .049, width, 1.38, .065);
   for (const s of [-1, 1]) box(M.glass, x + s * width * .23, 1.08, z + .087, width * .33, .54, .012);
   box(M.brass, x + width * .34, .83, z + .106, .025, .22, .03);
-  box(M.path, x, .105, z + .115, width + .2, .09, .33);
-  box(M.dark, x, .154, z + .16, width * .72, .008, .16);
-  box(M.accent, x, 1.68, z + .19, width + .29, .09, .4);
+  box(M.path, x, .105, z + (exterior ? .085 : .115), width + .2, .09, exterior ? .18 : .33);
+  box(M.dark, x, .154, z + (exterior ? .115 : .16), width * .72, .008, exterior ? .1 : .16);
+  box(M.accent, x, 1.68, z + (exterior ? .085 : .19), width + .29, .09, exterior ? .18 : .4);
   for (const s of [-1, 1]) box(M.dark, x + s * width * .4, 1.58, z + .085, .035, .14, .17);
   sign(M, kind, x, 1.98, z + .055);
   box(M.dark, x + width / 2 + .24, 1.39, z + .065, .12, .2, .13);
@@ -170,13 +166,14 @@ function houseDoor(M, kind, x, z, width = .86) {
 }
 
 function gate(M, f, row, kind) {
-  const z = Math.min(row.entrance.z, row.d / 2 - .035), x = row.entrance.x;
+  const margin = kind === 1 || kind === 5 ? .075 : .035;
+  const z = Math.min(row.entrance.z, row.d / 2 - margin), x = row.entrance.x;
   // A low garden door leaves the U-shaped courtyard open above it. The two
   // closed blocks keep their original full-height arched pedestrian passage.
   const height = kind === 2 || kind === 4 ? 1.12 : .88;
   for (const s of [-1, 1]) {
     box(M.door, x + s * .53, height / 2 + .09, z - .015, .055, height + .06, .055);
-    box(M.door, x + s * .25, .29, z - .02, .47, .34, .035);
+    box(M.door, x + s * .25, .29, z - .0175, .47, .34, .035);
     box(M.door, x + s * .25, height + .06, z - .02, .47, .045, .04);
     for (let i = 0; i < 4; i++) box(M.door, x + s * (.07 + .12 * i), (height + .47) / 2, z - .02, .022, height - .41, .025);
     box(M.brass, x + s * .06, .66, z + .006, .025, .13, .025);
@@ -224,7 +221,7 @@ function utilities(M, f, kind) {
   // Courtyard AC units and their brackets meet the original solid wing wall.
   const wall = f.innerSide, z = .3;
   for (const floor of [0, Math.min(2, f.floors - 1)]) {
-    const y = 1.23 + floor * 1.65;
+    const y = 1.84 + floor * 1.65;
     for (const s of [-1, 1]) box(M.dark, wall - .115, y - .205, z + s * .23, .23, .035, .045);
     roundedBox(M.trim, wall - .13, y, z, .26, .36, .66, .018, { seg: 1, res: 10 });
     atlas(M.labels, wall - .266, y, z, .6, .29, '-x', [8, 168, 240, 80]);
@@ -250,7 +247,9 @@ function utilities(M, f, kind) {
   }
   // A small side-wall number stays out of the repeating apartment windows.
   const first = f.blocks[2];
-  atlas(M.labels, f.w / 2 + .006, 1.72, first.z + first.d / 2 - .35, .28, .2, '+x', [(kind - 1) * 48, 0, 48, 40]);
+  const numberZ = first.z + first.d / 2 - .35;
+  box(M.door, f.w / 2 + .04, 1.7, numberZ, .08, .24, .32);
+  atlas(M.labels, f.w / 2 + .084, 1.7, numberZ, .28, .2, '+x', [(kind - 1) * 48, 0, 48, 40]);
 }
 
 function gallery(M, f) {
@@ -288,12 +287,52 @@ function shops(M, f) {
   }
 }
 
+function windowGarden(M, f, kind) {
+  const y = 2.69 - .52;
+  const xs = kind === 2 || kind === 4 ? f.blocks.filter(b => b.role === 'front').map(b =>
+    b.x + (kind === 2 ? Math.sign(b.x) * b.w / 6 : 0)) : kind === 3 ? [-2.236, -.172] : [f.blocks[1].x, f.blocks[2].x];
+  for (const [i, x] of xs.entries()) {
+    const z = f.front + .15;
+    box(i % 2 ? M.accent : M.pot, x, y, z, .46, .135, .09);
+    for (const s of [-1, 1]) foliage(M, x + s * .12, y + .14, z, .11, .1, .05, i % 2);
+  }
+}
+
+function bicycleRack(M, f, kind) {
+  const x = -f.innerSide + .33;
+  const z = f.front - (kind === 2 || kind === 4 ? 2.1 : 1.05);
+  for (const dz of [-.19, .19]) {
+    for (const s of [-1, 1]) box(M.rail, x + s * .16, .38, z + dz, .035, .64, .035);
+    box(M.rail, x, .7, z + dz, .35, .035, .035);
+  }
+}
+
+function removeHiddenBoxFaces() {
+  const parts = allParts(), solids = parts.filter(p => p.positions.length === 72 && !p.decal);
+  for (const part of solids) {
+    const positions = [], normals = [], uvs = [], indices = [];
+    for (let i = 0; i < 6; i++) {
+      const points = Array.from({ length: 4 }, (_, j) => part.positions.slice((i * 4 + j) * 3, (i * 4 + j + 1) * 3));
+      const n = part.normals.slice(i * 12, i * 12 + 3);
+      const hidden = points.every(p => p[1] < .001) || solids.some(other => other !== part && points.every(p =>
+        p.every((v, k) => v + n[k] * .002 > other.box.min[k] + eps && v + n[k] * .002 < other.box.max[k] - eps)));
+      if (hidden) continue;
+      const start = positions.length / 3;
+      positions.push(...points.flat()); normals.push(...part.normals.slice(i * 12, i * 12 + 12));
+      uvs.push(...part.uvs.slice(i * 8, i * 8 + 8));
+      indices.push(...part.indices.slice(i * 6, i * 6 + 6).map(k => k - i * 4 + start));
+    }
+    part.positions = positions; part.normals = normals; part.uvs = uvs; part.indices = indices;
+  }
+}
+
 export async function makeCourt(row, kind) {
   const materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
   const walls = [[.94, .86, .68, 1], [.96, .885, .70, 1], [.93, .84, .655, 1], [.95, .865, .69, 1], [.955, .88, .705, 1]];
   add('wall', walls[kind - 1]); add('trim', [.97, .91, .77, 1]);
   add('roof', [.122, .178, .202, 1]); add('glass', [.347, .624, .558, 1]);
+  add('windowGlass', [1, 1, 1, 1], { texture: 3 });
   add('plinth', [.73, .65, .49, 1]); add('court', [.708, .571, .366, 1]);
   add('path', [.947, .871, .708, 1]);
   add('door', [[.09, .235, .20, 1], [.12, .19, .28, 1], [.24, .12, .075, 1], [.09, .24, .245, 1], [.105, .24, .16, 1]][kind - 1]);
@@ -309,17 +348,20 @@ export async function makeCourt(row, kind) {
   const f = form(row, kind);
   masonry(M, f, kind);
   houseDoor(M, kind, 0, f.innerBack + .005);
-  if (kind === 3) houseDoor(M, kind, 0, f.front + .006);
+  if (kind === 3) houseDoor(M, kind, 0, f.front + .006, .86, true);
   else gate(M, f, row, kind);
   plant(M, -.6, f.cz - .4, 1);
   plant(M, .6, f.cz - .4, .9);
   bench(M, -f.innerSide + .85, f.innerBack + .7, 1.25);
-  plant(M, f.innerSide - .35, f.front - .48, .88);
+  plant(M, f.innerSide - .35, f.front - (kind === 2 || kind === 4 ? 1.88 : .48), .88);
   utilities(M, f, kind);
   if (kind === 5) gallery(M, f);
   if (kind === 4) shops(M, f);
+  windowGarden(M, f, kind);
+  bicycleRack(M, f, kind);
   // Street-facing wing fascias identify the open courtyard from its approach.
   if (kind === 1 || kind === 5) sign(M, kind, f.blocks[1].x, 1.72, f.front + .055, 1.28);
   if (kind === 2 || kind === 4) sign(M, kind, 0, 2.02, f.front + .055, 1.46);
-  return { materials, textures: await bundleTextures() };
+  removeHiddenBoxFaces();
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

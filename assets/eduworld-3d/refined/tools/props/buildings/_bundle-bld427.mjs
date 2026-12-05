@@ -347,17 +347,6 @@ function details(M, row, f, kind) {
   aircon(M, last.x - .35, 2.0, last.back);
   if (ms.length === 4) aircon(M, ms[1].x, 2.0, ms[1].back);
   laundry(M, first.x, first.back);
-  // Compact vents are seated on a roof slope, below the original ridge height.
-  for (const m of [ms[1], last]) {
-    const z = m.back + .60, top = f.flat ? 3.59 : m.top + .65 * (1 - Math.abs(z - m.z) / ((m.d + .30) / 2));
-    const h = f.flat ? .075 : .14;
-    tube(M.steel, m.x - .37, top + h / 2 - .01, z, .055, h + .02);
-    tube(M.iron, m.x - .37, top + h, z, .095, .025);
-  }
-  if (f.flat) {
-    box(M.steel, ms[2].x, 3.635, ms[2].z - .35, .62, .09, .43);
-    box(M.trim, ms[2].x, 3.690, ms[2].z - .35, .66, .02, .47);
-  }
   // The small neighbour-notice board is attached to the end return, clear of
   // window sills and doors, with its own narrow rain cap.
   local(last.x + .94, 1.78, last.z, 90, () => {
@@ -376,5 +365,5 @@ export default async function make(row) {
   entry(M, row, f, kind);
   details(M, row, f, kind);
   exactBounds(row);
-  return { materials, textures: await textures(), bake: { strength: .15 } };
+  return { materials, textures: await textures(), bake: { strength: .15, far: .30 } };
 }

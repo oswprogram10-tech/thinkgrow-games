@@ -45,7 +45,7 @@ export function relief(material, x, y, z, w, h, d) {
   return p;
 }
 
-export function face(material, vertices, normal) {
+export function face(material, vertices, normal, soften = false) {
   const a = vertices[1].map((v, k) => v - vertices[0][k]), b = vertices[2].map((v, k) => v - vertices[0][k]);
   let n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   if (normal && n.reduce((sum, v, k) => sum + v * normal[k], 0) < 0) { vertices = [...vertices].reverse(); n = n.map(v => -v); }
@@ -53,7 +53,18 @@ export function face(material, vertices, normal) {
   const indices = [];
   for (let i = 1; i < vertices.length - 1; i++) indices.push(0, i, i + 1);
   const min = [0, 1, 2].map(k => Math.min(...vertices.map(v => v[k]))), max = [0, 1, 2].map(k => Math.max(...vertices.map(v => v[k])));
-  allParts().push({ material, positions: vertices.flat(), normals: vertices.flatMap(() => n),
+  const center = [0, 1, 2].map(k => vertices.reduce((sum, v) => sum + v[k], 0) / vertices.length);
+  const normals = vertices.flatMap(v => {
+    if (!soften) return n;
+    // A very small inward edge normal softens the render and keeps the AO ray
+    // origin off the exact shared floor/roof edge. Otherwise the box ray test
+    // counts an instantaneous, zero-length contact as a fully blocked ray.
+    const tangent = center.map((c, k) => c - v[k]), dot = tangent.reduce((sum, v, k) => sum + v * n[k], 0);
+    const edge = tangent.map((v, k) => v - dot * n[k]), length = Math.hypot(...edge) || 1;
+    const out = n.map((v, k) => v + .015 * edge[k] / length), magnitude = Math.hypot(...out);
+    return out.map(v => v / magnitude);
+  });
+  allParts().push({ material, positions: vertices.flat(), normals,
     uvs: vertices.flatMap(v => [v[0] + v[2], v[1]]), indices, box: { min, max } });
 }
 
@@ -78,7 +89,7 @@ export function union(material, blocks, bottom, top) {
     ]) {
       const low = height(i + di, j + dj); if (y <= low + 1e-8) continue;
       face(material, [[edge[0][0], low, edge[0][1]], [edge[1][0], low, edge[1][1]],
-        [edge[1][0], y, edge[1][1]], [edge[0][0], y, edge[0][1]]], normal);
+        [edge[1][0], y, edge[1][1]], [edge[0][0], y, edge[0][1]]], normal, true);
     }
   }
 }
