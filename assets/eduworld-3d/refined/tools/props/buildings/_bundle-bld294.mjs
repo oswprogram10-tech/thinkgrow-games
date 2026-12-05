@@ -80,7 +80,7 @@ function sideWallWithWindows(M, f, B) {
   for (const z of centers) {
     const a = z - winW / 2, b = z + winW / 2;
     if (a > cursor) box(M.wall, wallX, (sill + head) / 2, (a + cursor) / 2, .15, head - sill, a - cursor);
-    sideWindow(M, x + .003, (sill + head) / 2, z, winW, head - sill, B);
+    sideWindow(M, x - .08, (sill + head) / 2, z, winW, head - sill, B);
     cursor = b;
   }
   if (cursor < front) box(M.wall, wallX, (sill + head) / 2, (cursor + front) / 2, .15, head - sill, front - cursor);
@@ -113,21 +113,22 @@ function barrelRoof(M, f, row) {
     const y0 = profile(x0), y1 = profile(x1);
     face(M.roof, [[x0, y0, -row.d / 2], [x0, y0, row.d / 2], [x1, y1, row.d / 2], [x1, y1, -row.d / 2]], 1, 1);
   }
-  // A curved cream front end preserves B's distinctive round-ended roof profile.
-  const arch = [[-f.bw / 2, eave, f.front + .012]];
-  for (let i = 1; i <= 18; i++) {
-    const x = -f.bw / 2 + f.bw * i / 18;
-    const rel = x / (f.bw / 2);
-    arch.push([x, eave + rise * Math.sqrt(Math.max(0, 1 - rel * rel)), f.front + .012]);
+  // Curved cream end walls preserve B's distinctive round-ended roof profile at both ends.
+  for (const [endZ, direction] of [[f.front + .012, 1], [f.back - .012, -1]]) {
+    const arch = [[-f.bw / 2, eave, endZ]];
+    for (let i = 1; i <= 18; i++) {
+      const x = -f.bw / 2 + f.bw * i / 18;
+      const rel = x / (f.bw / 2);
+      arch.push([x, eave + rise * Math.sqrt(Math.max(0, 1 - rel * rel)), endZ]);
+    }
+    const center = [0, eave + .36, endZ];
+    for (let i = 0; i < arch.length - 1; i++) face(M.wall, [center, arch[i], arch[i + 1]], 2, direction);
   }
-  // Fan the curved gable cap from a point just above its eaves; the lower facade stays open for doors/windows.
-  const center = [0, eave + .36, f.front + .012];
-  for (let i = 0; i < arch.length - 1; i++) face(M.wall, [center, arch[i], arch[i + 1]], 2, 1);
 }
 
 function entrance(M, f, row, B, titleMat, plateMat) {
   const { x, z } = row.entrance, canopyW = B ? 3.85 : 3.7;
-  const canopyD = B ? .82 : .78, canopyY = B ? 2.22 : 2.04;
+  const canopyD = B ? .80 : .78, canopyY = B ? 2.22 : 2.04;
   const canopyZ = z + canopyD * .05;
   // Solid entrance hood and a slim contrasting fascia; the hood ends exactly inside the footprint.
   box(M.canopy, x, canopyY, canopyZ, canopyW, .15, canopyD);
@@ -189,14 +190,14 @@ function details(M, f, row, B) {
     cylinder(M.pipe, px, f.wallTop / 2, back + .05, .035, f.wallTop - .12, { seg: 8, res: 30 });
     for (const yy of [.48, f.wallTop - .24]) box(M.metal, px, yy, back + .06, .09, .035, .06);
   }
-  const meterX = f.sideX - .01, meterZ = back + .72, meterY = B ? 1.45 : 1.32;
+  const meterX = f.sideX - .10, meterZ = back + .72, meterY = B ? 1.45 : 1.32;
   roundedBox(M.metal, meterX, meterY, meterZ, .10, .37, .29, .018, { seg: 1, res: 10 });
   box(M.dark, meterX + .06, meterY + .04, meterZ, .025, .10, .12);
   for (let i = 0; i < 3; i++) box(M.brass, meterX + .078, meterY - .06 + i * .055, meterZ - .07, .012, .018, .035);
 
   // Compact fan-coil unit and grille on the side wall, with two real support brackets.
   const acX = f.sideX - .16, acY = B ? 2.84 : 1.98, acZ = -.82;
-  for (const s of [-1, 1]) box(M.metal, f.sideX + .07, acY - .27, acZ + s * .23, .12, .04, .045);
+  for (const s of [-1, 1]) box(M.metal, f.sideX - .12, acY - .27, acZ + s * .23, .12, .04, .045);
   roundedBox(M.wallLight, acX, acY, acZ, .22, .50, .68, .035, { seg: 1, res: 10 });
   cylinder(M.dark, acX + .116, acY, acZ - .10, .165, .025, { axis: 'x', seg: 12, res: 8 });
   cylinder(M.metal, acX + .132, acY, acZ - .10, .052, .018, { axis: 'x', seg: 8, res: 8 });
@@ -272,7 +273,7 @@ export async function makeStudio(row, B = false) {
   const numberTexture = await labelTexture([{ text: B ? '08-10B' : '08-10A', size: 46, color: '#f7eac6' }],
     { width: 220, height: 100, paper: B ? '#263e54' : '#36544a', border: '#d5bd7a', out: [128, 64] });
 
-  const floor = box(M.stone, 0, .07, f.cz, f.bw + .12, .14, f.front - f.back + .12);
+  const floor = box(M.stone, 0, .07, f.cz, f.bw + .08, .14, f.front - f.back + .10);
   const wallDepth = f.front - f.back;
   // Side walls are split around real window openings so the interior workstation sits behind the panes.
   box(M.wall, -f.sideX + .075, f.wallTop / 2, f.cz, .15, f.wallTop, wallDepth);

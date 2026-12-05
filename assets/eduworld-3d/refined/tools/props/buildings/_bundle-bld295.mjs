@@ -141,14 +141,14 @@ function window(M, x, y, z, angle, w = .94, h = .66, alternate = false) {
 function acUnit(M, x, y, z) {
   local(x, y, z, 180, () => {
     for (const s of [-1, 1]) {
-      box(M.steel, s * .25, -.22, .08, .035, .035, .17);
+      box(M.steel, s * .25, -.22, .075, .035, .035, .15);
       box(M.steel, s * .25, -.15, .018, .035, .17, .035);
     }
-    roundedBox(M.paper, 0, 0, .068, .70, .40, .13, .018, soft);
-    cylinder(M.dark, -.14, 0, .142, .13, .016, { ...tube, axis: 'z', seg: 12 });
-    cylinder(M.steel, -.14, 0, .156, .045, .012, { ...tube, axis: 'z' });
-    for (let i = -2; i <= 2; i++) box(M.steel, -.14, i * .042, .162, .22, .01, .012);
-    for (let i = 0; i < 4; i++) box(M.pipe, .21, -.10 + i * .06, .141, .15, .016, .012);
+    roundedBox(M.paper, 0, 0, .063, .70, .40, .12, .018, soft);
+    cylinder(M.dark, -.14, 0, .132, .13, .016, { ...tube, axis: 'z', seg: 12 });
+    cylinder(M.steel, -.14, 0, .146, .045, .012, { ...tube, axis: 'z' });
+    for (let i = -2; i <= 2; i++) box(M.steel, -.14, i * .042, .150, .22, .01, .012);
+    for (let i = 0; i < 4; i++) box(M.pipe, .21, -.10 + i * .06, .131, .15, .016, .012);
     box(M.paper, .39, -.12, .016, .026, .47, .032);
   });
 }
@@ -182,12 +182,12 @@ function tower(M, row, f) {
   // Closed original tower envelope; the front wall has a real door recess.
   for (const s of [-1, 1]) {
     const l = s < 0 ? f.left : .44, r = s < 0 ? -.44 : f.right;
-    box(M.wall, (l + r) / 2, (low + f.top) / 2, f.front - t / 2, r - l, f.top - low, t);
+    box(M.wall, (l + r) / 2, (low + f.top) / 2, f.front - t / 2, r - l, f.top - low, t, { res: .9 });
   }
-  box(M.wall, 0, (low + dh + f.top) / 2, f.front - t / 2, .88, f.top - low - dh, t);
-  box(M.wall, 0, (low + f.top) / 2, f.back + t / 2, f.bw, f.top - low, t);
+  box(M.wall, 0, (low + dh + f.top) / 2, f.front - t / 2, .88, f.top - low - dh, t, { res: .9 });
+  box(M.wall, 0, (low + f.top) / 2, f.back + t / 2, f.bw, f.top - low, t, { res: .9 });
   for (const s of [-1, 1]) box(M.wall, s * (f.bw / 2 - t / 2),
-    (low + f.top) / 2, f.cz, t, f.top - low, f.bd - t * 2);
+    (low + f.top) / 2, f.cz, t, f.top - low, f.bd - t * 2, { res: .9 });
   box(M.roof, 0, f.top + .065, f.cz, row.w - .1, .13, row.d - .29);
   // Original flat dark slate roof and the same 10 cm cream parapet, 28 cm tall.
   for (const s of [-1, 1]) {
@@ -231,12 +231,17 @@ function tower(M, row, f) {
   box(M.lamp, .58, 1.63, f.front + .118, .09, .13, .018);
   box(M.accent, -.69, 1.48, f.front + .02, .43, .18, .04);
   label(M.labels, [f.B ? 128 : 0, 64, 128, 24], -.69, 1.48, f.front + .047, .40, .145);
-  kiosk(M, f, -.99, f.front + .11, .18);
+  kiosk(M, f, -.99, f.front + .22, 0);
   plant(M, f.right - .25, f.front + .02, .18, .83);
   serviceDoor(M, -.55, f.back, .18, 1.60, 180, .68);
   acUnit(M, f.bw * .25, 2.15, f.back);
-  bins(M, f.right - .36, f.back + .35, .18, 90);
-  local(f.left, 0, .45, -90, () => bench(M, 0, .08, .18, 1.10, true));
+  bins(M, f.right + .11, f.back + .62, 0, 90);
+  local(f.left, 0, .45, -90, () => {
+    for (const z of [.075, .18]) {
+      for (const x of [-.34, .34]) cylinder(M.steel, x, .34, z, .025, .68, tube);
+      box(M.steel, 0, .68, z, .73, .05, .05);
+    }
+  });
   // Low wide rooftop exhaust boxes fit entirely below the retained parapet height.
   for (const x of [-.85, .75]) {
     box(M.steel, x, f.top + .18, f.cz - .6, .64, .10, .48);
@@ -271,7 +276,7 @@ function shelterRoof(M, row, f) {
     face(M.roof, [[xl, e - .1, -run], [xr, e - .1, -run], [xr, ridge - .1, 0], [xl, ridge - .1, 0]].reverse());
     face(M.roof, [[xr, e - .1, run], [xl, e - .1, run], [xl, ridge - .1, 0], [xr, ridge - .1, 0]].reverse());
     for (const s of [-1, 1]) box(M.roof, 0, 2.76, s * (row.d / 2 - .045), row.w, .12, .09);
-    cylinder(M.roof, 0, row.h - Math.sqrt(3) * .025, 0, .05, row.w, { ...tube, axis: 'x', seg: 6 });
+    cylinder(M.roof, 0, row.h - .05, 0, .05, row.w, { ...tube, axis: 'x', seg: 6 });
   }
   const px = f.bw / 2 - .08, pz = f.bd / 2 - .08;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -287,13 +292,18 @@ function shelter(M, row, f) {
   box(M.stone, 0, .06, 0, f.bw, .12, f.bd);
   box(M.floor, 0, .125, 0, f.bw - .06, .01, f.bd - .06, { uv: 2 });
   // The source's only wall is the mint rear screen: the front and both sides stay open.
-  box(M.glass, 0, 1.445, -f.bd / 2, f.bw, 2.65, .08);
+  box(M.glass, 0, 1.445, -f.bd / 2, f.bw, 2.65, .08, { res: .9 });
   shelterRoof(M, row, f);
   const r0 = f.front, r1 = -f.bd * .30, half = .85;
   face(M.ramp, [[-half, .14, r0], [half, .14, r0], [half, .95, r1], [-half, .95, r1]]);
   for (const s of [-1, 1]) face(M.stone, s < 0
     ? [[-half, .13, r1], [-half, .13, r0], [-half, .14, r0], [-half, .95, r1]]
     : [[half, .13, r0], [half, .13, r1], [half, .95, r1], [half, .14, r0]]);
+  for (const s of [-1, 1]) {
+    const x = s * (half - .045);
+    face(M.gold, [[x - .018, .145, r0], [x + .018, .145, r0],
+      [x + .018, .955, r1], [x - .018, .955, r1]]);
+  }
   for (const s of [-1, 1]) {
     const x = s * f.bw * .32, width = f.bw * .22;
     bench(M, x, -f.bd * .18, .13, width, f.B);
@@ -307,6 +317,8 @@ function shelter(M, row, f) {
   box(M.accent, 0, 2.48, sz, 2.92, .38, .065);
   label(M.names, [0, f.B ? 192 : 128, 512, 64], 0, 2.48, sz + .04, 2.82, .33, '+z', 512, 256);
   for (const x of [-1.82, 1.82]) {
+    const ceiling = f.B ? 3.21 - .5 * .37 / (row.d / 2 - .045) : 2.8;
+    box(M.steel, x, (2.76 + ceiling) / 2, .37, .026, ceiling - 2.76, .026);
     box(M.dark, x, 2.754, .37, .64, .035, .12);
     box(M.lamp, x, 2.73, .37, .55, .016, .085);
   }
@@ -314,13 +326,13 @@ function shelter(M, row, f) {
   // A working boom gate is the entrance leaf, centred on the catalog interaction point.
   const ex = row.entrance.x, ez = row.entrance.z;
   box(M.stone, ex, .045, (f.front + ez + .035) / 2, 1.98, .09, ez + .035 - f.front);
-  box(M.accent, ex - 1.01, .63, ez - .02, .24, 1.08, .24);
-  box(M.gold, ex - 1.01, 1.19, ez - .02, .25, .05, .25);
+  box(M.accent, ex - 1.01, .63, ez - .075, .24, 1.08, .15);
+  box(M.gold, ex - 1.01, 1.19, ez - .075, .25, .05, .15);
   box(M.door, ex, 1.03, ez - .0225, 1.76, .075, .045);
   for (let i = 0; i < 5; i++) box(M.gold, ex - .68 + i * .34, 1.03, ez + .005, .14, .068, .012);
   box(M.dark, ex + .96, .52, ez - .02, .055, .80, .055);
   box(M.gold, ex + .96, .95, ez - .02, .085, .06, .085);
-  label(M.labels, [128, 32, 128, 32], ex - 1.01, .72, ez + .108, .20, .12);
+  label(M.labels, [128, 32, 128, 32], ex - 1.01, .72, ez + .008, .20, .12);
   for (const s of [-1, 1]) {
     plant(M, s * (f.bw / 2 - .42), f.front - .48, .13, f.B ? .92 : .80);
     box(M.accent, s * (f.bw / 2 - .08), 2.25, f.front - .025, .32, .15, .042);
@@ -339,7 +351,7 @@ function shelter(M, row, f) {
   box(M.dark, f.bw * .34, 1.04, -f.bd / 2 + .249, .015, .63, .012);
   for (let i = 0; i < 3; i++) box(M.steel, f.bw * .34 - .13, .89 + i * .08,
     -f.bd / 2 + .249, .15, .018, .012);
-  box(M.steel, f.bw / 2 - .13, 2.56, -f.bd / 2 + .12, .20, .05, .15);
+  box(M.steel, f.bw / 2 - .13, 2.56, -f.bd / 2 + .10, .20, .05, .15);
   box(M.paper, f.bw / 2 - .23, 2.53, -f.bd / 2 + .22, .16, .10, .27);
   box(M.dark, f.bw / 2 - .23, 2.53, -f.bd / 2 + .361, .09, .065, .012);
 }
@@ -367,5 +379,5 @@ export default async function make(row) {
   add('names', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
   add('wood', [1, 1, 1, 1], { texture: 2 }); add('floor', [1, 1, 1, 1], { texture: 3 });
   if (f.tower) tower(M, row, f); else shelter(M, row, f);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

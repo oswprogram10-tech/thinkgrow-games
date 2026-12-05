@@ -34,7 +34,17 @@ function envelope(row, source, materials, B) {
           near(part.color[0], .863) ? 'Clear pale cream masonry' : 'Retained source finish', color, alpha: part.alpha });
     }
     part.material = cache.get(key);
-    allParts().push(part);
+    // A single six-face source box spreads the floor/eave bake over an entire wall.
+    // Retessellate only large closed masonry boxes so shade remains local to the edges.
+    // All measured corners, surface positions, material hues and dimensions stay exact.
+    if (part.positions.length === 108 && part.box.max[1] - part.box.min[1] > 2 &&
+      ((near(part.color[0], .863) && part.box.max[1] > 3.4) ||
+        (near(part.color[0], .947) && near(part.box.max[1], 2.28)))) {
+      const lo = part.box.min, hi = part.box.max;
+      const surface = box(part.material, (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2,
+        hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2], { res: 1.15 });
+      Object.assign(part, surface);
+    } else allParts().push(part);
   }
   const main = source.find(p => near(p.color[0], .863) && p.box.max[1] > 3.4);
   const porch = source.find(p => near(p.color[0], .947) && near(p.box.max[1], 2.28));
@@ -186,6 +196,22 @@ function services(M, f, media, index) {
     box(M.dark, .65, 1.81, .045, .13, .21, .09);
     box(M.lamp, .65, 1.81, .097, .085, .14, .014);
   });
+  local((f.left + f.right) / 2, f.back, 180, () => {
+    const half = (f.right - f.left) / 2, meterX = -half + 1.03, ventX = -.70;
+    box(M.steel, meterX, 1.37, .055, .44, .55, .10);
+    box(M.dark, meterX, 1.48, .111, .28, .18, .012);
+    box(M.screen, meterX, 1.48, .120, .21, .11, .006);
+    box(M.gold, meterX + .13, 1.19, .112, .045, .065, .015);
+    box(M.steel, meterX, 2.28, .03, .034, 1.27, .045);
+    box(M.steel, -.10, 2.93, .03, 2 * (half - .60), .035, .045);
+    for (const y of [1.89, 2.40, 2.87]) box(M.dark, meterX, y, .017, .075, .027, .034);
+    box(M.trim, ventX, 2.58, .038, .89, .47, .076);
+    box(M.dark, ventX, 2.58, .082, .76, .34, .012);
+    for (let i = 0; i < 6; i++) box(M.steel, ventX, 2.445 + i * .053, .096, .74, .025, .018);
+    cylinder(M.steel, -half + .14, (f.top + .20) / 2, .052, .028, f.top - .20, { seg: 8, res: 8 });
+    box(M.steel, -half + .14, .19, .087, .056, .065, .12);
+    for (const y of [.47, 1.75, 3.08]) box(M.dark, -half + .14, y, .023, .085, .026, .055);
+  });
   const bx = f.B ? f.right - 1.10 : f.right - 1.25, bz = f.front + .63;
   bench(M, bx, bz, f.B);
   const binX = f.B ? f.ex + 3.22 : f.left + .43, binZ = f.front + .56;
@@ -204,9 +230,10 @@ function services(M, f, media, index) {
 
 function roofVent(M, source, f) {
   const x = f.right - 1.7, z = f.back + 1.1;
-  let height = 0;
-  // Vertical intersection with the retained roof, including B's curved profile.
-  for (const part of source) if ((near(part.color[0], .122) || near(part.color[0], .118)) && part.box.max[1] > 3.4 && part.box.max[1] < 5.6) {
+  // Intersect each curb corner with the retained roof, including B's curved profile.
+  const roofAt = (x, z) => {
+    let height = 0;
+    for (const part of source) if ((near(part.color[0], .122) || near(part.color[0], .118)) && part.box.max[1] > 3.4 && part.box.max[1] < 5.6) {
     for (let i = 0; i < part.indices.length; i += 3) {
       const tri = part.indices.slice(i, i + 3).map(k => part.positions.slice(k * 3, k * 3 + 3));
       const [a, b, c] = tri, det = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
@@ -214,13 +241,27 @@ function roofVent(M, source, f) {
       const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / det;
       const v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / det;
       if (u >= 0 && v >= 0 && u + v <= 1) height = Math.max(height, u * a[1] + v * b[1] + (1 - u - v) * c[1]);
+      }
     }
+    if (height < 3.4) throw Error('Could not locate original roof for vent');
+    return height;
+  };
+  const corners = [[-.37, .24], [.37, .24], [.37, -.24], [-.37, -.24]].map(([dx, dz]) =>
+    [x + dx, roofAt(x + dx, z + dz) + .002, z + dz]);
+  const top = Math.max(...corners.map(p => p[1])) + .035;
+  for (let i = 0; i < 4; i++) {
+    const a = corners[i], b = corners[(i + 1) % 4], points = [a, b, [b[0], top, b[2]], [a[0], top, a[2]]];
+    const dx = b[0] - a[0], dz = b[2] - a[2], length = Math.hypot(dx, dz);
+    const normal = [-dz / length, 0, dx / length];
+    allParts().push({ material: M.slate, positions: points.flat(), normals: points.flatMap(() => normal),
+      uvs: [0, 1, 1, 1, 1, 0, 0, 0], indices: [0, 1, 2, 0, 2, 3],
+      box: { min: [0, 1, 2].map(k => Math.min(...points.map(p => p[k]))),
+        max: [0, 1, 2].map(k => Math.max(...points.map(p => p[k]))) } });
   }
-  if (height < 3.4) throw Error('Could not locate original roof for vent');
-  box(M.slate, x, height + .005, z, .74, .16, .48);
-  box(M.steel, x, height + .145, z, .65, .19, .40);
-  box(M.slate, x, height + .255, z, .74, .04, .48);
-  for (let i = 0; i < 5; i++) box(M.dark, x - .23 + i * .115, height + .145, z + .207, .045, .105, .014);
+  box(M.slate, x, top - .006, z, .74, .012, .48);
+  box(M.steel, x, top + .095, z, .65, .19, .40);
+  box(M.slate, x, top + .21, z, .74, .04, .48);
+  for (let i = 0; i < 5; i++) box(M.dark, x - .23 + i * .115, top + .095, z + .207, .045, .105, .014);
 }
 
 export default async function make(row) {
