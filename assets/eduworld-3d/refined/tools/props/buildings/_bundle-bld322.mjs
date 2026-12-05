@@ -91,13 +91,13 @@ function window(M, x, y, z, w, h, angle = 0, scene = 0) {
       box(M.trim, 0, s * (h / 2 - .0325), .03, w - .13, .065, .075);
     }
     box(M.trim, 0, 0, .111, .035, h - .13, .024);
-    box(M.trim, 0, -.0475, .111, w - .13, .035, .024);
+    box(M.trim, 0, -.0475, .108, w - .13, .035, .024);
     box(M.trim, 0, -h / 2 - .005, .09, w + .09, .07, .19);
     // Small opaque interior silhouettes read behind the projecting glazing bars.
-    box(M.curtain, -w / 2 + .108, .01, .101, .04, h - .18, .008);
+    decal(M.curtain, -w / 2 + .108, .01, .106, .04, h - .18, '+z');
     if (scene % 3 === 0) {
       box(M.metal, .10, -.07, .102, w * .31, h * .22, .010);
-      box(M.screen, .10, -.06, .109, w * .25, h * .15, .006);
+      decal(M.screen, .10, -.06, .112, w * .25, h * .15, '+z');
       box(M.wood, .07, -h * .26, .104, w * .60, .025, .022);
     } else if (scene % 3 === 1) {
       for (let i = 0; i < 3; i++) box(i % 2 ? M.book : M.paper,
@@ -234,13 +234,15 @@ function serviceDetails(M, f, row) {
 
 function ventilation(M, f, row) {
   box(M.stone, f.cx, .10, f.cz, f.bw + .15, .16, f.bd + .15);
-  box(M.wall, f.cx, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd);
+  // Sparse wall subdivisions keep shade local to the eaves and attachments,
+  // rather than darkening an entire flat wall from its four corner samples.
+  box(M.wall, f.cx, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd, { res: .9 });
   const rx0 = f.left - .25, rx1 = f.right + .25;
   const rb = f.back - .20, rf = f.front + .20;
-  box(M.slate, f.cx, f.top + .065, (rb + rf) / 2, f.bw + .40, .13, f.bd + .40);
+  box(M.slate, f.cx, f.top + .065, (rb + rf) / 2, f.bw + .40, .13, f.bd + .40, { res: 1 });
   for (const x of [rx0 + .05, rx1 - .05]) box(M.wall, x, row.h - .14,
-    (rb + rf) / 2, .10, .28, rf - rb);
-  for (const z of [rb, rf]) box(M.wall, f.cx, row.h - .14, z, f.bw + .40, .28, .10);
+    (rb + rf) / 2, .10, .28, rf - rb - .10);
+  for (const z of [rb, rf]) box(M.wall, f.cx, row.h - .14, z, f.bw + .50, .28, .10);
   const count = f.B ? 19 : 13;
   for (let i = 0; i < count; i++) {
     const y = .76 + i * .30;
@@ -257,7 +259,7 @@ function ventilation(M, f, row) {
   lamp(M, row.entrance.x + .65, 1.62, f.front);
   // The original 24 cm approach terminates at the exact catalog depth.
   box(M.stone, f.cx, .04, f.edge - .14, .90, .08, .28);
-  sign(M, f, f.top - .29, f.front + .045, f.bw * .87, .36);
+  sign(M, f, f.top - .29, f.front + .035, f.bw * .87, .36);
   window(M, f.right, f.B ? 3.17 : 1.61, f.cz + .13, .68, .63, 90, 0);
   notice(M, f.left, 1.30, f.cz + .18, 'vent', -90, .70, .66);
   // A narrow weather cap is attached directly over the unchanged door axis.
@@ -269,8 +271,8 @@ function ventilation(M, f, row) {
     const outer = row.w / 2, left = f.cx + f.bw * .26155, back = -row.d / 2;
     const front = f.front - .365, height = 2.30;
     // The annex is split at the tower walls so no hidden nested boxes blacken it.
-    box(M.annex, (f.right + outer - .04) / 2, height / 2, (front + back) / 2,
-      outer - .04 - f.right, height, front - back);
+    box(M.annex, (f.right + outer - .04) / 2, (height - .05) / 2, (front + back) / 2,
+      outer - .04 - f.right, height - .05, front - back);
     box(M.annex, (left + f.right) / 2, height / 2, (f.back + back) / 2,
       f.right - left, height, f.back - back);
     box(M.stone, (f.right + outer) / 2, height - .025, (front + back) / 2,
@@ -294,10 +296,10 @@ function ventilation(M, f, row) {
 
 function officeRoof(M, f, row) {
   if (f.B) {
-    box(M.slate, 0, f.top + .065, f.cz, f.bw + .40, .13, f.bd + .40);
+    box(M.slate, 0, f.top + .065, f.cz, f.bw + .40, .13, f.bd + .40, { res: 1 });
     for (const s of [-1, 1]) {
-      box(M.wall, s * (f.bw / 2 + .20), f.top + .14, f.cz, .10, .28, f.bd + .40);
-      box(M.wall, 0, f.top + .14, f.cz + s * (f.bd / 2 + .20), f.bw + .40, .28, .10);
+      box(M.wall, s * (f.bw / 2 + .20), f.top + .14, f.cz, .10, .28, f.bd + .30);
+      box(M.wall, 0, f.top + .14, f.cz + s * (f.bd / 2 + .20), f.bw + .50, .28, .10);
     }
     const x = f.bw * .30, z = f.cz - f.bd * .20;
     for (const s of [-1, 1]) box(M.metal, x + s * .31, f.top + .175, z, .07, .09, .45);
@@ -312,19 +314,24 @@ function officeRoof(M, f, row) {
   face(M.slate, [fl, fr, rr, rl]); face(M.slate, [br, bl, rl, rr]);
   face(M.slate, [bl, fl, rl]); face(M.slate, [fr, br, rr]);
   for (const s of [-1, 1]) {
-    box(M.slate, 0, e, f.cz + s * hd, 2 * hw, .12, .10);
-    box(M.slate, s * hw, e, f.cz, .10, .12, 2 * hd);
+    box(M.slate, 0, e, f.cz + s * hd, 2 * hw + .10, .12, .10);
+    box(M.slate, s * hw, e, f.cz, .10, .12, 2 * hd - .10);
   }
   const vx = -.65, vz = f.back + .43;
   const roofY = e + (row.h - e) * (1 - Math.abs(vz - f.cz) / hd);
-  box(M.steel, vx, roofY + .09, vz, .50, .18, .31);
-  box(M.slate, vx, roofY + .20, vz, .56, .04, .37);
-  for (let i = 0; i < 4; i++) box(M.dark, vx - .18 + i * .12, roofY + .11, vz - .163, .045, .075, .016);
+  const seat = roofY + .065;
+  for (const s of [-1, 1]) {
+    const z = vz + s * .11, slope = e + (row.h - e) * (1 - Math.abs(z - f.cz) / hd);
+    box(M.metal, vx, (seat + slope) / 2, z, .37, seat - slope, .055);
+  }
+  box(M.steel, vx, seat + .065, vz, .50, .13, .31);
+  box(M.slate, vx, seat + .15, vz, .56, .04, .37);
+  for (let i = 0; i < 4; i++) box(M.dark, vx - .18 + i * .12, seat + .075, vz - .163, .045, .065, .016);
 }
 
 function office(M, f, row) {
   box(M.stone, 0, .10, f.cz, f.bw + .15, .16, f.bd + .15);
-  box(M.wall, 0, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd);
+  box(M.wall, 0, (.18 + f.top) / 2, f.cz, f.bw, f.top - .18, f.bd, { res: .9 });
   officeRoof(M, f, row);
   const floors = f.B ? 3 : 2, story = (f.top - .18) / floors;
   for (let floor = 0; floor < floors; floor++) {
@@ -342,7 +349,8 @@ function office(M, f, row) {
   // Keep the large standing sign in its original position above the canopy.
   box(M.accent, 0, 2.225, f.front + .10, 1.80, .75, .09);
   const index = 2 + Number(f.B);
-  atlas(M.names, [0, index * 64, 512, 64], 0, 2.435, f.front + .152, 1.72, .28, '+z', 512, 256);
+  // Crop the atlas icon here: the original raised monitor fills that place.
+  atlas(M.names, [68, index * 64 + 6, 438, 52], .12, 2.435, f.front + .152, 1.42, .26, '+z', 512, 256);
   // The original monitor emblem remains on the sign, outlined as a real object.
   box(M.trim, -.63, 2.34, f.front + .16, .20, .14, .025);
   box(M.glass, -.63, 2.34, f.front + .178, .15, .09, .010);
@@ -367,5 +375,5 @@ export async function makeBuilding(row, kind) {
   const f = form(row, kind), { materials, M } = palette(f);
   if (kind === 'vent') ventilation(M, f, row);
   else office(M, f, row);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
