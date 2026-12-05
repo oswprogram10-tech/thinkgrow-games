@@ -249,21 +249,6 @@ function services(M, row, f, visible) {
       for (const floor of [0, 2, 4]) aircon(M, 0, 2.02 + floor * 1.65, 0, 0);
     });
   }
-  // A shallow roof hatch and two low ventilation boxes fit below the existing
-  // parapet height. No new tower, tank silhouette or roof form is introduced.
-  const roof = f.blocks[0], hatch = point(roof, 0, -.55);
-  local(hatch[0], f.top + .13, hatch[1], roof.angle, () => {
-    box(M.steel, 0, .0225, 0, .68, .045, .48);
-    box(M.iron, 0, .049, 0, .46, .008, .28);
-  });
-  for (const s of [-1, 1]) {
-    const q = point(roof, 0, s * (roof.d / 2 - .65));
-    local(q[0], f.top + .13, q[1], roof.angle, () => {
-      box(M.steel, 0, .045, 0, .58, .09, .34);
-      box(M.roof, 0, .098, 0, .65, .016, .40);
-      for (let i = -1; i <= 1; i++) decal(M.iron, i * .12, .046, .174, .055, .04, '+z');
-    });
-  }
   const gardens = visible.filter(w => w.floor === 1 && w.nz > .25 && Math.abs(w.x) > .9).sort((a, b) => b.z - a.z);
   for (const w of gardens.slice(0, 3)) local(w.x, w.y - .49, w.z, w.angle, () => flowerBox(M, Math.min(.60, w.width + .04)));
   const fronts = visible.filter(w => w.floor === 0 && w.nz > .25).sort((a, b) => b.z - a.z);

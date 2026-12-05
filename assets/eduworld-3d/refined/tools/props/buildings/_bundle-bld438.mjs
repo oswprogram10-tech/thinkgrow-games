@@ -186,7 +186,7 @@ function entrance(M, row, f) {
   roundedBox(M.accent, mailX, .88, mailZ, .25, .25, .075, .012, soft);
   box(M.iron, mailX, .95, mailZ + .046, .19, .018, .012);
   atlas(M.labels, [0, 96, 64, 32], mailX, .84, mailZ + .051, .22, .10);
-  local(x + .385, 1.12, front + .006, 0, () => {
+  local(x + .385, 1.12, front, 0, () => {
     wallBox(M.iron, 0, 0, .012, .040, .10, .024);
     decal(M.brass, 0, -.020, .027, .022, .025, '+z');
   });
@@ -274,7 +274,7 @@ function street(M, f, row, windows) {
   for (const win of flowerWindows) windowBox(M, win);
   ac(M, f.w / 2 - .82, 3.65, f.front, 0);
   ac(M, -f.w * .22, 5.30, f.back, 180);
-  ac(M, f.w / 2, 2.00, -.26, 90);
+  ac(M, f.w / 2, 2.15, -.26, 90);
   for (const side of [-1, 1]) {
     const x = side * (f.w / 2 + .026), z = f.back + .13, bottom = .10, top = f.mainTop - .15;
     tube(M.pipe, x, (bottom + top) / 2, z, .026, top - bottom);

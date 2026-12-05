@@ -28,7 +28,7 @@ export function readModel(file) {
       uvs: p.attributes.TEXCOORD_0 === undefined ? Array(positions.length / 3 * 2).fill(0) : accessor(p.attributes.TEXCOORD_0),
       indices: p.indices === undefined ? Array.from({ length: positions.length / 3 }, (_, i) => i) : accessor(p.indices), box: bounds(positions) };
   }));
-  return { json, parts, bytes: bytes.length, box: bounds(parts.flatMap(p => p.positions)) };
+  return { json, parts, bytes: bytes.length, binary, box: bounds(parts.flatMap(p => p.positions)) };
 }
 
 export const original = short => readModel(`${ROOT}/${short}.glb`);
