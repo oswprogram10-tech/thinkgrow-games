@@ -203,19 +203,19 @@ function serviceBoard(M, x, z, kind) {
 
 function flowerBoxes(M, f, kind) {
   // Only B has the third storey: its pair of planters makes that variant distinct.
-  const y = .725 + 2 * f.storey - .1;
+  const y = .725 + 2 * f.storey - .13;
   for (const x of f.wx) {
     for (const s of [-1, 1]) {
-      box(M.metal, x + s * .19, y - .09, f.front + .105, .035, .04, .21);
+      box(M.metal, x + s * .19, y - .09, f.front + .14, .035, .04, .28);
       box(M.metal, x + s * .19, y - .045, f.front + .018, .035, .09, .036);
     }
-    box(kind ? M.pot : M.door, x, y, f.front + .11, .62, .14, .22);
-    box(M.soil, x, y + .075, f.front + .11, .57, .008, .17);
+    box(kind ? M.pot : M.door, x, y, f.front + .25, .62, .14, .22);
+    box(M.soil, x, y + .075, f.front + .25, .57, .008, .17);
     for (const s of [-1, 1]) {
       const xx = x + s * .16;
-      box(M.leaf, xx, y + .16, f.front + .11, .016, .17, .016);
-      foliage(M.leafLight, xx, y + .17, f.front + .11, .11, .08, .08);
-      foliage(kind ? M.butter : M.accent, xx, y + .27, f.front + .11, .055, .045, .048);
+      box(M.leaf, xx, y + .16, f.front + .28, .016, .17, .016);
+      foliage(M.leafLight, xx, y + .17, f.front + .28, .11, .08, .08);
+      foliage(kind ? M.butter : M.accent, xx, y + .27, f.front + .28, .055, .045, .048);
     }
   }
 }

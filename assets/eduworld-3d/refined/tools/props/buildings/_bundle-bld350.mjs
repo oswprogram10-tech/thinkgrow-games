@@ -184,7 +184,7 @@ function rearDoor(M, f) {
     box(M.trim, 0, 1.715, .045, .64, .05, .09);
     box(M.door, 0, .91, .073, .64, 1.46, .06);
     for (const y of [.62, 1.22]) box(M.olive, 0, y, .109, .48, .4, .012);
-    for (const s of [-1, 1]) box(M.brass, s * .26, .91, .113, .015, 1.24, .012);
+    for (const s of [-1, 1]) box(M.brass, s * .26, .91, .109, .015, 1.24, .012);
     box(M.brass, .235, .97, .145, .024, .16, .024);
     for (const y of [.91, 1.03]) box(M.brass, .235, y, .126, .024, .022, .05);
     box(M.stone, 0, .045, .125, .85, .09, .25);
