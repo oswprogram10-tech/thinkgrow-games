@@ -100,6 +100,9 @@ function structure(M, row, f) {
   const legH = f.floor + .10, legX = .4 * f.w;
   for (const x of [-legX, legX]) for (const z of [f.cz - 1.04, f.cz + 1.04]) {
     box(M.timber, x, legH / 2, z, .13, legH, .13);
+    for (const y of [.12, f.floor - .23]) for (const offset of [-.018, .018]) {
+      box(M.bamboo, x, y + offset, z, .14, .013, .14);
+    }
   }
   for (const z of [f.cz - 1.04, f.cz + 1.04]) {
     beam(M.timber, [-legX, .10, z], [legX, f.floor - .15, z], .06, .07);
@@ -142,7 +145,7 @@ function stairway(M, row, f) {
     box(M.wood, 0, top + .006, z + .01, .75, .012, .18);
   }
   const lowZ = f.limit - .105, highZ = lowZ - .18 * (n - 1) - .18;
-  const lowY = f.kind === 3 ? .75 : (f.kind === 2 ? .75 : .75);
+  const lowY = .75;
   const highY = f.floor + .55;
   for (const x of [-.375, .375]) {
     beam(M.timber, [x, lowY, lowZ], [x, highY, highZ], .07);
@@ -170,9 +173,11 @@ function door(M, row, f) {
   for (const yy of [y - .29, y + .29]) box(M.iron, x - .34, yy, z + .009, .06, .025, .014);
   box(M.wood, x, f.floor + .023, z - .025, .75, .03, .12);
 
-  const signY = f.floor + 1.215;
-  roundedBox(M.accent, x, signY, f.front + .055, 1.55, .19, .075, .008, soft);
-  atlas(M.names, NAME_RECTS[f.kind - 1], x, signY, f.front + .095, 1.51, .168);
+  const signY = f.floor + 1.1975;
+  for (const sx of [-.61, .61]) box(M.timber, sx, signY, f.front + .073, .045, .12, .17);
+  roundedBox(M.accent, x, signY, f.front + .167, 1.55, .175, .046, .008, soft);
+  atlas(M.names, NAME_RECTS[f.kind - 1], x, signY, f.front + .193, 1.51, .153);
+  for (const sx of [-.728, .728]) tube(M.brass, sx, signY, f.front + .195, .012, .012, 'z', 6);
   const lampX = .59;
   box(M.iron, lampX, f.floor + .94, f.front + .035, .065, .18, .07);
   box(M.iron, lampX, f.floor + .98, f.front + .095, .035, .025, .13);
@@ -208,6 +213,15 @@ function window(M, f, x, z, angle, side = false) {
       { rotX: 12, about: [0, ay, -.035] });
     box(M.accent, 0, ay - .045, .161, w + .15, .05, .025);
     for (const s of [-1, 1]) box(M.iron, s * w * .42, ay - .035, .025, .025, .10, .07);
+    if (side) {
+      for (const s of [-1, 1]) box(M.iron, s * .20, -h / 2 - .13, .04, .025, .17, .08);
+      box(M.accent, 0, -h / 2 - .13, .11, w + .08, .11, .16);
+      box(M.soil, 0, -h / 2 - .071, .11, w + .03, .008, .12);
+      for (const s of [-1, 0, 1]) {
+        foliage(s ? M.leaf : M.leafLight, s * .18, -h / 2 - .025, .12, .10, .075, .065);
+        box(M.flower, s * .18, -h / 2 + .055, .12, .043, .035, .04);
+      }
+    }
   });
 }
 
@@ -303,5 +317,7 @@ export default async function make(row) {
   for (const s of [-1, 1]) window(M, f, s * f.w / 2, f.cz - .18, s * 90, true);
   veranda(M, f); utilities(M, f); street(M, f);
   check(row);
-  return { materials, textures: await bundleTextures() };
+  // First comparison: the default .55 bake dulled the original honey roof,
+  // especially where the hip faces' bounding boxes overlap at the ridge.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
