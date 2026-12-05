@@ -293,7 +293,7 @@ function utilities(M, f, B) {
     for (const s of [-1, 1]) box(M.dark, tx + s * .18, floor + .065, tz, .06, .13, .37);
     cylinder(M.steel, tx, floor + .39, tz, .27, .55, { seg: 10, res: 5 });
     for (const y of [floor + .18, floor + .61]) cylinder(M.pipe, tx, y, tz, .282, .027, { seg: 10, res: 5, caps: false });
-    cylinder(M.steel, tx, floor + .695, tz, .29, .05, { seg: 10, res: 5 });
+    cylinder(M.steel, tx, floor + .69, tz, .29, .05, { seg: 10, res: 5 });
     box(M.pipe, tx - .3, floor + .2, tz, .12, .045, .045);
     box(M.pipe, tx - .35, floor + .12, tz, .045, .24, .045);
   }
