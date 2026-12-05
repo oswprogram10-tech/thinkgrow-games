@@ -28,7 +28,9 @@ export function bundleTextures() {
       <text x="64" y="216" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#dfc38c">접수 → 안내창구</text>
       <rect x="130" y="130" width="124" height="92" rx="4" fill="#265865"/>
       <text x="192" y="155" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="#fff2d5">교육 안내</text>
-      <path d="M145 170H238M145 177H216" stroke="#dfc38c" stroke-width="3"/>
+      <path d="M145 170H210M145 177H195" stroke="#dfc38c" stroke-width="3"/>
+      <path d="M229 162L241 182H217Z" fill="#ce9678" stroke="#fff2d5" stroke-width="2"/>
+      <path d="M229 168V175M229 178V179" stroke="#315f55" stroke-width="2"/>
       <text x="192" y="199" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="#fff2d5">학과 · 기능 · 도로</text>
       <text x="192" y="216" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#dfc38c">안전띠 먼저!</text>
       <rect x="2" y="226" width="124" height="28" rx="3" fill="#315f55"/>

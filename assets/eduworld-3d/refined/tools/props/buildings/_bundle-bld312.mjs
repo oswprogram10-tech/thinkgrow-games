@@ -91,8 +91,12 @@ function flatRoof(M, f, row) {
   const { x, z } = f.roofUnit;
   for (const s of [-1, 1]) box(M.dark, x + s * .31, 4.655, z, .07, .09, .43);
   // This is a low wide original HVAC box, not a chimney or rooftop room.
-  box(M.trim, x, row.h - .25, z, .9, .5, .585);
+  box(M.trim, x, 4.935, z, .9, .47, .585);
+  box(M.trim, x, row.h - .015, z, .9, .03, .585);
   for (let i = 0; i < 4; i++) box(M.slate, x, 4.795 + i * .107, z + .3, .72, .04, .03);
+  cylinder(M.dark, x - .456, 4.95, z, .15, .012, { axis: 'x', seg: 12, res: 8 });
+  cylinder(M.steel, x - .47, 4.95, z, .05, .016, { axis: 'x', seg: 8, res: 8 });
+  for (let i = -1; i <= 1; i++) box(M.steel, x - .474, 4.95 + i * .075, z, .012, .012, .26);
 }
 
 function officeScene(M, w, h, training, alternate) {
@@ -179,6 +183,23 @@ function entrance(M, f, row, training) {
   label(M.labels, [f.B ? 128 : 0, training ? 32 : 0, 128, 32], x - .57, 1.72, f.front + .046, .29, .115);
   box(M.wood, x - .62, 1.34, f.front + .022, .35, .5, .044);
   label(M.labels, [training ? 128 : 0, 128, 128, 96], x - .62, 1.34, f.front + .051, .31, .45);
+}
+
+function rearDoor(M, f) {
+  local(-.12, 0, f.back, 180, () => {
+    // A separate leaf and jambs, with two genuine steps inside the roof overhang.
+    box(M.door, 0, .87, .05, .64, 1.46, .06);
+    for (const s of [-1, 1]) box(M.trim, s * .35, .91, .04, .06, 1.54, .08);
+    box(M.trim, 0, 1.64, .04, .76, .08, .08);
+    for (const s of [-1, 0, 1]) box(M.post, s * .19, .85, .086, .016, 1.24, .012);
+    box(M.brass, .23, .9, .115, .023, .16, .025);
+    for (const y of [.835, .965]) box(M.brass, .23, y, .095, .023, .018, .06);
+    box(M.stone, 0, .04, .12, .86, .08, .24);
+    box(M.trim, 0, .11, .07, .76, .06, .14);
+    label(M.labels, [0, 96, 256, 32], 0, 1.41, .098, .52, .085);
+    box(M.dark, -.53, 1.64, .045, .13, .2, .09);
+    box(M.lamp, -.53, 1.64, .098, .09, .13, .016);
+  });
 }
 
 function bench(M, x, z, w = .94) {
@@ -279,7 +300,8 @@ export default async function make(row) {
     }
   }
   for (const x of [-f.bw * .25, f.bw * .25]) window(M, x, 1.22, f.back, .73, .78, 180);
-  canopyAndSign(M, f, training); entrance(M, f, row, training); utilities(M, f, training);
+  canopyAndSign(M, f, training); entrance(M, f, row, training);
+  rearDoor(M, f); utilities(M, f, training);
   bench(M, f.wx[1], f.front + .43, f.B ? 1.03 : .94);
   plant(M, f.left + .25, f.front + .36, f.B ? 1.02 : .88);
   plant(M, f.right - .25, f.front + .4, training ? .83 : .72);
