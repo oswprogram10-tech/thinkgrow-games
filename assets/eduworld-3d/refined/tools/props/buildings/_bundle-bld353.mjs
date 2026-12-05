@@ -171,6 +171,25 @@ function bench(M, x, z, width) {
   for (const y of [.55, .68]) box(M.wood, x, y, z-.11, width, .09, .035, { uv: .8 });
 }
 
+function windowPlanter(M, f, z, windowY, B) {
+  local(f.right, windowY-.66, z, 90, () => {
+    const width = B ? .69 : .61;
+    box(B ? M.door : M.pot, 0, .08, .09, width, .16, .18);
+    box(M.soil, 0, .164, .09, width-.04, .012, .14);
+    box(M.trim, 0, .151, .183, width+.02, .026, .02);
+    for (const s of [-1, 1]) {
+      box(M.metal, s*width*.34, -.055, .065, .035, .11, .13);
+      box(M.metal, s*width*.34, -.008, .1, .035, .028, .2);
+    }
+    for (const i of [-1, 0, 1]) {
+      const x = i*width*.28;
+      box(M.leaf, x, .27, .09, .016, .22, .016);
+      leaf(i === 0 ? M.leafLight : M.leaf, x, .24, .1, .11, .09, .075);
+      cylinder(M.flower, x, .36, .09, .039, .044, { seg: 6, res: 8 });
+    }
+  });
+}
+
 function utilities(M, f, B) {
   const x = f.right, y = B ? 2.48 : 1.48, z = f.cz;
   for (const s of [-1, 1]) {
@@ -226,6 +245,7 @@ export default async function make(row) {
   add('labels', [1, 1, 1, 1], { texture: 1 }); add('rooms', [1, 1, 1, 1], { texture: 2 });
   add('curtain', rgba(kind ? P.lilac : P.cream)); add('pot', rgba(P.clay, .76));
   add('soil', rgba(WOODS.walnut.base, .27)); add('leaf', rgba(P.sage, .42)); add('leafLight', rgba(P.mint, .58));
+  add('flower', rgba(kind ? P.lilac : P.butter));
 
   box(M.stone, 0, .1, f.cz, f.bw+.15, .16, f.bd+.15);
   box(M.wall, 0, (f.top+.18)/2, f.cz, f.bw, f.top-.18, f.bd, { res: .9 });
@@ -243,7 +263,11 @@ export default async function make(row) {
   bench(M, f.wx[1], f.front+.4, B ? .9 : .8);
   plant(M, f.left+.25, f.front+.38, B ? 1.05 : .92);
   plant(M, f.right-.25, f.front+.38, .8);
+  // Comparison pass 2: add supported planters and give B a second, upper-storey garden.
+  windowPlanter(M, f, f.sideZ[1], 1.145, B);
+  if (B) windowPlanter(M, f, f.sideZ[0], 1.145+2*f.step, B);
   utilities(M, f, B);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // Comparison pass 1: nested frames and roof bounds were too dark at the default .55.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

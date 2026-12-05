@@ -40,6 +40,12 @@ export function inspect(file, detail = false) {
       const colorRuns = [];
       if (detail && primitive.attributes.COLOR_0 !== undefined) {
         const position = attribute(primitive.attributes.POSITION, 3), colors = attribute(primitive.attributes.COLOR_0, json.accessors[primitive.attributes.COLOR_0].type === 'VEC4' ? 4 : 3);
+        if (process.argv.includes('--pieces') && primitive.material === 0) {
+          for (let start = 0; start < position.length; start += 36) {
+            const points = position.slice(start, start+36), min = [0, 1, 2].map(k => Math.min(...points.map(p => p[k]))), max = [0, 1, 2].map(k => Math.max(...points.map(p => p[k])));
+            if (max[1]-min[1] > 1.2 || max[0]-min[0] > 2) console.log('masonry', { start, min: min.map(v => +v.toFixed(4)), max: max.map(v => +v.toFixed(4)) });
+          }
+        }
         for (let i = 0; i < position.length; i++) {
           const color = colors[i].map(v => +v.toFixed(5));
           let run = colorRuns.at(-1);
@@ -64,6 +70,7 @@ export function inspect(file, detail = false) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const final = process.argv.includes('--final');
   for (const row of rows) {
+    if (process.argv.includes('--first') && row !== rows[0]) continue;
     const file = final ? `/home/user/thinkgrow-games/assets/eduworld-3d/refined/${row.path.split('/').pop()}` : `${ROOT}/refine/orig-bld/${row.short}.glb`;
     const result = inspect(file, process.argv.includes('--detail'));
     if (final) {

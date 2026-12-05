@@ -14,7 +14,7 @@ export function bundleTextures() {
         <rect width="256" height="128" rx="3" fill="${bg}"/>
         <rect x="4" y="4" width="248" height="120" rx="3" fill="none" stroke="#ceb070" stroke-width="2"/>
         ${law ? '<path d="M31 13V48M16 48H46M12 23H50M18 23L11 37H25ZM44 23L37 37H51Z" fill="none" stroke="#f4dfac" stroke-width="3"/>' : '<rect x="13" y="12" width="33" height="37" rx="3" fill="none" stroke="#f4dfac" stroke-width="3"/><path d="M19 20H40M19 28H24M30 28H35M19 36H24M30 36H35M19 43H39" stroke="#f4dfac" stroke-width="3"/>'}
-        <text x="150" y="34" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="26" font-weight="bold" fill="#fff6de">${name}</text>
+        <text x="150" y="36" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="30" font-weight="bold" fill="#fff6de">${name}</text>
         <text x="150" y="54" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="12" fill="#eddaad">${sub}</text>
         <path d="M21 79H235" stroke="#ceb070" stroke-width="2"/>
         <text x="128" y="104" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="#fff1ce">예약 상담 · 09:00–18:00</text>

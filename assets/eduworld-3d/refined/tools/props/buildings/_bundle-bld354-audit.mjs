@@ -1,9 +1,11 @@
 import { readFileSync, statSync } from 'node:fs';
 import { buildingRow } from '../../build.mjs';
+import { createHash } from 'node:crypto';
 
 const originalRoot = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
 const refinedRoot = new URL('../../../', import.meta.url);
 const shorts = ['bld-cct-c14-10-a-v1', 'bld-cct-c14-10-b-v1'];
+let textureHashes;
 function glb(file) {
   const bytes = readFileSync(file);
   const jsonLength = bytes.readUInt32LE(12);
@@ -80,13 +82,25 @@ for (const short of shorts) {
     const size = max.map((v,k) => v-min[k]);
     for (const [k, expected] of [[0,row.w], [1,row.h], [2,row.d]]) if (Math.abs(size[k]-expected)>0.00001) throw Error(`Catalog size mismatch ${short}: axis ${k}`);
     if (Math.abs(min[1])>0.00001 || Math.abs(min[0]+max[0])>0.00001 || Math.abs(min[2]+max[2])>0.00001) throw Error('Uncentered or ungrounded model');
+    const doorMaterial=g.materials.findIndex(m=>m.name==='door');
+    const doorPrimitive=g.meshes.flatMap(m=>m.primitives).find(p=>p.material===doorMaterial);
+    const leaf=values(g,binary,doorPrimitive.attributes.POSITION).slice(0,24);
+    const doorFront=Math.max(...leaf.map(p=>p[2]));
+    const doorCenter=(Math.min(...leaf.map(p=>p[0]))+Math.max(...leaf.map(p=>p[0])))/2;
+    if(Math.abs(doorFront-row.entrance.z)>.00001||Math.abs(doorCenter-row.entrance.x)>.00001) throw Error('Door not on catalog entrance');
+    console.log('door verified',JSON.stringify({x:doorCenter,z:doorFront,nx:0,nz:1}));
+    const hashes=[];
     for (const image of g.images || []) {
       const view = g.bufferViews[image.bufferView];
       const sharp = (await import('sharp')).default;
-      const metadata = await sharp(binary.subarray(view.byteOffset || 0, (view.byteOffset || 0)+view.byteLength)).metadata();
+      const imageBytes=binary.subarray(view.byteOffset || 0, (view.byteOffset || 0)+view.byteLength);
+      const metadata = await sharp(imageBytes).metadata();
+      hashes.push(createHash('sha256').update(imageBytes).digest('hex'));
       console.log('texture', metadata.width, metadata.height);
       if (metadata.width>512 || metadata.height>256) throw Error('Texture dimensions exceeded');
     }
+    if(textureHashes&&JSON.stringify(hashes)!==JSON.stringify(textureHashes)) throw Error('Bundle textures differ');
+    textureHashes=hashes;
     const manifest = new URL(`manifest/building-${short}.json`, refinedRoot);
     if (!statSync(manifest).size || !JSON.parse(readFileSync(manifest))[row.id]) throw Error('Missing manifest row');
   }
