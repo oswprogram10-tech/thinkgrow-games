@@ -162,7 +162,8 @@ function plant(M, x, z, scale = 1, floor = 0, herb = false) {
   for (let i = 0; i < 5; i++) {
     const a = i * 2.4, xx = x + Math.cos(a) * .075 * scale, zz = z + Math.sin(a) * .065 * scale;
     const yy = floor + (.36 + (i % 2) * .08) * scale;
-    box(M.leaf, xx, floor + .3 * scale, zz, .018, .12 * scale, .018);
+    const stem = yy - floor - .24 * scale;
+    box(M.leaf, xx, floor + .24 * scale + stem / 2, zz, .018 * scale, stem, .018 * scale);
     const p = roundedBox(i % 2 ? M.leaf : M.leafLight, xx, yy, zz, .15 * scale,
       (herb ? .12 : .085) * scale, .07 * scale, .02, { seg: 1, res: 10 });
     transform(p, { rotY: i * 42, rotZ: i % 2 ? 18 : -18, about: [xx, yy, zz] });
@@ -211,6 +212,62 @@ function menu(M, f, salad) {
   cylinder(M.brass, x, cy + .35 * Math.cos(angle), z, .015, .49, { axis: 'x', seg: 8, res: 10 });
   const p = atlas(M.labels, x, cy + .035, z + .0955, .39, .26, '+z', [salad ? 128 : 0, 192, 128, 64]);
   transform(p, { rotX: -12, about: [x, cy, z + .075] });
+}
+
+function windowBox(M, f, x, salad) {
+  const y = 3.17, z = f.cz + f.bd / 2 + .16, w = f.uw * .63;
+  box(M.wood, x, y, z, w, .05, .2);
+  box(M.pot, x, y + .07, z + .085, w, .12, .03);
+  for (const s of [-1, 1]) {
+    box(M.pot, x + s * (w / 2 - .015), y + .07, z, .03, .12, .17);
+    box(M.dark, x + s * w * .32, y - .055, z - .08, .04, .11, .2);
+  }
+  box(M.dark, x, y + .115, z, w - .06, .015, .14);
+  for (let i = -1; i <= 1; i++) {
+    const xx = x + i * w * .28;
+    box(M.leaf, xx, y + .18, z, .018, .14, .018);
+    const p = box(i ? M.leaf : M.leafLight, xx, y + .2, z, .13, .065, .085);
+    transform(p, { rotY: i * 27, rotZ: i * 15, about: [xx, y + .2, z] });
+    if (!salad) box(i ? M.lamp : M.pot, xx, y + .267, z, .065, .055, .065);
+  }
+}
+
+function provisions(M, f, salad) {
+  const x = f.cx - f.bw / 2 - .03, z = f.cz + f.bd / 2 + .56;
+  if (salad) {
+    // A compact herb crate and slatted delivery box, tucked behind the barrel table.
+    box(M.wood, x, .14, z, .34, .28, .29);
+    for (let i = 0; i < 3; i++) box(M.post, x, .06 + i * .09, z + .151, .35, .045, .016);
+    for (const dx of [-.09, .09]) plant(M, x + dx, z, .5, .28, true);
+  } else {
+    const yy = .06;
+    box(M.wood, x, yy, z, .34, .12, .29);
+    for (const s of [-1, 1]) {
+      box(M.wood, x + s * .16, .19, z, .025, .24, .29);
+      box(M.wood, x, .19, z + s * .132, .3, .24, .025);
+    }
+    for (let i = 0; i < 3; i++) {
+      const xx = x - .09 + i * .09;
+      const loaf = roundedBox(M.bread, xx, .33, z, .075, .42, .1, .025, { seg: 1, res: 10 });
+      transform(loaf, { rotZ: (i - 1) * 9, about: [xx, .33, z] });
+      for (let j = 0; j < 3; j++) box(M.cream, xx, .34 + j * .065, z + .053, .055, .014, .009);
+    }
+  }
+}
+
+function serviceDetails(M, f, row, salad) {
+  const front = f.cz + f.bd / 2, back = f.cz - f.bd / 2, x = row.entrance.x + .61;
+  roundedBox(M.door, x, 1.065, front + .055, .24, .3, .11, .018, { seg: 1, res: 10 });
+  box(M.brass, x, 1.22, front + .07, .27, .035, .14);
+  box(M.dark, x, 1.14, front + .116, .16, .025, .012);
+  atlas(M.labels, x, 1.01, front + .117, .2, .085, '+z', [salad ? 128 : 0, 192, 128, 64]);
+  // The meter and its conduit meet the rear wall; the glass face sits forward of the metal case.
+  const mx = f.cx + .05;
+  box(M.steel, mx, 1.38, back - .045, .23, .3, .09);
+  box(M.door, mx, 1.41, back - .096, .16, .13, .012);
+  box(M.trim, mx, 1.41, back - .105, .11, .085, .006);
+  cylinder(M.pipe, mx, .78, back - .025, .018, .9, { seg: 6, res: 10 });
+  for (const yy of [.4, .94]) box(M.dark, mx, yy, back - .029, .055, .025, .058);
 }
 
 function utilities(M, f, B) {
@@ -275,11 +332,14 @@ export async function makeShop(row, kind) {
   if (B) terrace(M, f, row.h); else hipRoof(M, f, row.h);
   canopy(M, f, B, salad);
   for (let i = 0; i < 2; i++) pane(M, f.wx[i], 1.155, front + .012, f.ww, 1.21, '+z', (salad ? 2 : 0) + i);
-  if (B) for (const x of [f.wx[0], f.cx, f.wx[1]]) pane(M, x, 3.555, front + .012, f.uw, .75);
+  if (B) {
+    for (const x of [f.wx[0], f.cx, f.wx[1]]) pane(M, x, 3.555, front + .012, f.uw, .75);
+    for (const x of [f.wx[0], f.wx[1]]) windowBox(M, f, x, salad);
+  }
   for (const z of f.sideZ) pane(M, f.cx + f.bw / 2 + .012, 1.14, z, .78, .98, '+x');
   frontDoor(M, f, row, B, salad); rearDoor(M, f); utilities(M, f, B);
   cafeTable(M, f, salad); bench(M, f.wx[1], front + .3, B ? 1.12 : 1);
   plant(M, f.cx + f.bw / 2 - .19, front + .64, .85, 0, salad);
-  menu(M, f, salad);
-  return { materials, textures: await bundleTextures() };
+  menu(M, f, salad); provisions(M, f, salad); serviceDetails(M, f, row, salad);
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

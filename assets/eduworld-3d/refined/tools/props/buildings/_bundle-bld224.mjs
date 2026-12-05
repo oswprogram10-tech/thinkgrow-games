@@ -127,8 +127,9 @@ function hipRoof(M, cx, cz, w, d, eave, peak) {
   box(M.roofEdge, cx, peak - .018, cz, x * .96, .036, .07);
 }
 
-function roundDome(M, x, z, baseY) {
-  const ring = [[1.08, baseY], [1.02, baseY + .18], [.87, baseY + .36], [.60, baseY + .53], [.31, baseY + .65], [0, baseY + .70]];
+function roundDome(M, x, z, baseY, radius = 1.08) {
+  const scale = radius / 1.08;
+  const ring = [[1.08, baseY], [1.02, baseY + .18], [.87, baseY + .36], [.60, baseY + .53], [.31, baseY + .65], [0, baseY + .70]].map(([r, y]) => [r * scale, y]);
   const seg = 12;
   for (let r = 0; r < ring.length - 1; r++) {
     for (let i = 0; i < seg; i++) {
@@ -163,15 +164,40 @@ function rooftopBlock(M, row, cx, cz) {
 }
 
 function parapetRoof(M, row, g) {
-  box(M.roof, 0, 4.15, 0, row.w, .14, row.d);
-  const left = g.cx - g.w / 2, right = g.cx + g.w / 2, back = g.cz - g.d / 2, front = g.cz + g.d / 2;
+  const rowBack = -row.d / 2, rowFront = row.d / 2;
+  if (g.roofNotch) {
+    // The broad slate roof keeps its catalog bounds but steps back over the projecting round entrance.
+    const cutW = g.roofNotchWidth, sideW = (row.w - cutW) / 2, wingD = rowFront - g.front;
+    const rearD = g.front - rowBack;
+    box(M.roof, 0, 4.15, (rowBack + g.front) / 2, row.w, .14, rearD);
+    for (const s of [-1, 1]) box(M.roof, s * (cutW / 2 + sideW / 2), 4.15, (rowFront + g.front) / 2, sideW, .14, wingD);
+    for (const s of [-1, 1]) box(M.roofEdge, s * cutW / 2, 4.15, (rowFront + g.front) / 2, .09, .14, wingD);
+  } else box(M.roof, 0, 4.15, 0, row.w, .14, row.d);
+  const left = g.cx - g.w / 2, right = g.cx + g.w / 2;
+  const back = g.roofParapetFull ? -row.d / 2 : g.cz - g.d / 2;
+  const front = g.roofParapetFull ? row.d / 2 : g.cz + g.d / 2;
+  const railCz = g.roofParapetFull || g.roofNotch ? 0 : g.cz;
+  const railDepth = g.roofParapetFull || g.roofNotch ? row.d : g.d;
   // Thin cream parapet follows the original main roof's footprint, leaving the slate deck visible.
-  box(M.parapet, g.cx, 4.28, back + .045, g.w, .12, .09);
-  box(M.parapet, g.cx, 4.28, front - .045, g.w, .12, .09);
-  box(M.parapet, left + .045, 4.28, g.cz, .09, .12, g.d - .18);
-  box(M.parapet, right - .045, 4.28, g.cz, .09, .12, g.d - .18);
-  box(M.trim, g.cx, 4.35, back + .045, g.w, .02, .09);
-  box(M.trim, g.cx, 4.35, front - .045, g.w, .02, .09);
+  if (g.roofNotch) {
+    const cutW = g.roofNotchWidth, sideW = (row.w - cutW) / 2;
+    box(M.parapet, 0, 4.28, back + .045, row.w, .12, .09);
+    for (const s of [-1, 1]) box(M.parapet, s * (cutW / 2 + sideW / 2), 4.28, rowFront - .045, sideW, .12, .09);
+    box(M.parapet, 0, 4.28, g.front - .045, cutW, .12, .09);
+  } else {
+    box(M.parapet, g.cx, 4.28, back + .045, g.w, .12, .09);
+    box(M.parapet, g.cx, 4.28, front - .045, g.w, .12, .09);
+  }
+  box(M.parapet, left + .045, 4.28, railCz, .09, .12, railDepth - .18);
+  box(M.parapet, right - .045, 4.28, railCz, .09, .12, railDepth - .18);
+  if (g.roofNotch) {
+    const cutW = g.roofNotchWidth, sideW = (row.w - cutW) / 2;
+    box(M.trim, 0, 4.35, back + .045, row.w, .02, .09);
+    for (const s of [-1, 1]) box(M.trim, s * (cutW / 2 + sideW / 2), 4.35, rowFront - .045, sideW, .02, .09);
+  } else {
+    box(M.trim, g.cx, 4.35, back + .045, g.w, .02, .09);
+    box(M.trim, g.cx, 4.35, front - .045, g.w, .02, .09);
+  }
   rooftopBlock(M, row, g.roofUnitX, g.roofUnitZ);
 }
 
@@ -240,13 +266,22 @@ function frontCanopyA(M, row, front) {
 }
 
 function roundEntrance(M, row, isGeo, front) {
-  const z = row.entrance.z - 1.06, x = row.entrance.x;
+  const z = row.entrance.z - 1.60, x = row.entrance.x;
   // Hollow cylindrical entry drum and its own low domed roof are the B05 landmark.
-  cylinder(M.wall, x, 1.20, z, 1.11, 2.40, { seg: 12, caps: false, res: 10 });
-  cylinder(M.sill, x, .13, z, 1.12, .20, { seg: 12, res: 10 });
-  roundDome(M, x, z, 2.31);
-  box(M.sill, x, .055, row.entrance.z - .12, 1.35, .11, .38);
-  box(M.sill, x, .13, row.entrance.z - .22, 1.22, .055, .26);
+  cylinder(M.wall, x, 1.20, z, 1.60, 2.40, { seg: 12, caps: false, res: 10 });
+  cylinder(M.sill, x, .13, z, 1.61, .20, { seg: 12, res: 10 });
+  cylinder(M.trim, x, 2.31, z, 1.61, .07, { seg: 12, res: 5 });
+  roundDome(M, x, z, 2.31, 1.55);
+  // Slim curved-wall pilasters make the drum's cylindrical plan legible from the street.
+  const ribZ = z + Math.sqrt(1.60 * 1.60 - .88 * .88);
+  for (const s of [-1, 1]) {
+    box(M.trim, x + s * .88, 1.20, ribZ, .065, 2.08, .065);
+    box(M.brass, x + s * .88, .31, ribZ + .02, .09, .045, .08);
+    // The curved shell meets the recessed main facade without leaving an open side gap.
+    box(M.wall, x + s * 1.65, 1.20, (z + front) / 2, .23, 2.40, front - z);
+  }
+  box(M.sill, x, .055, row.entrance.z - .12, 2.75, .11, .38);
+  box(M.sill, x, .13, row.entrance.z - .22, 2.55, .055, .26);
   // An upper wall sign remains visible above the rounded drum's independent dome.
   signboard(M, isGeo, 0, 3.60, Math.min(front + .075, row.d / 2 - .060), 2.95, .56);
   label(M, '+z', x - .17, 2.13, row.entrance.z + .009, .42, .16, [0, 0, 120, 56]);
@@ -299,7 +334,7 @@ function exteriorDetails(M, g, B, row) {
   cylinder(M.steel, ax + .157, 1.88, az - .08, .052, .018, { axis: 'x', seg: 8, res: 3 });
   for (let i = 0; i < 5; i++) box(M.dark, ax + .14, 1.74 + i * .07, az + .22, .02, .022, .30);
   // Two pottery planters and a small bench bring the front street edge to life.
-  const streetZ = Math.min(row.d / 2 - .46, (g.front ?? row.d / 2 - .18) + .16);
+  const streetZ = g.entryDrum ? Math.min(row.d / 2 - .46, row.entrance.z - .17) : Math.min(row.d / 2 - .46, (g.front ?? row.d / 2 - .18) + .16);
   for (const s of [-1, 1]) {
     const x = s * Math.min(row.w * .36, row.w / 2 - .42);
     cylinder(M.pot, x, .18, streetZ, .17, .32, { seg: 8, res: 5 });
@@ -389,14 +424,21 @@ export async function make(row) {
   } else {
     // B's main room preserves the original asymmetric footprint on the mineral museum.
     const w = row.w - .10;
-    const cx = 0, front = row.entrance.z - (isGeo ? .04 : .175);
+    const cx = 0, front = row.entrance.z - (isGeo ? 1.14 : .175);
     const back = -row.d / 2 + (isGeo ? .16 : .10), d = front - back, cz = (front + back) / 2, top = 4.15;
     g = { cx, cz, w, d, front, back, left: -w / 2, right: w / 2,
-      roofUnitX: isGeo ? -.70 : .35, roofUnitZ: isGeo ? -.55 : -.85 };
+      roofUnitX: isGeo ? -.70 : .35, roofUnitZ: isGeo ? -.55 : -.85, roofParapetFull: !isGeo,
+      roofNotch: isGeo, roofNotchWidth: isGeo ? 3.45 : 0, entryDrum: isGeo };
     const drumEntry = isGeo;
-    const entryHole = { x: row.entrance.x, y: drumEntry ? 1.56 : 1.20, w: drumEntry ? 2.35 : .94, h: drumEntry ? 3.00 : 2.30 };
+    const entryHoles = drumEntry ? [
+      { x: row.entrance.x, y: 1.29, w: 3.45, h: 2.22 },
+      { x: row.entrance.x, y: 2.47, w: 3.10, h: .22 },
+      { x: row.entrance.x, y: 2.63, w: 2.70, h: .16 },
+      { x: row.entrance.x, y: 2.78, w: 2.20, h: .16 },
+      { x: row.entrance.x, y: 2.94, w: 1.70, h: .16 },
+    ] : [{ x: row.entrance.x, y: 1.20, w: .94, h: 2.30 }];
     for (const x of [-w * .31, w * .31]) holesFront.push({ x, y: 1.48, w: 1.10, h: 1.02 });
-    wallZ(M.wall, cx, front, w, bottom, top, .20, [...holesFront, entryHole]);
+    wallZ(M.wall, cx, front, w, bottom, top, .20, [...holesFront, ...entryHoles]);
     for (const z of [-d * .28, d * .24]) holesBack.push({ x: z, y: 1.52, w: 1.35, h: 1.08 });
     wallZ(M.wall, cx, back, w, bottom, top, .20, holesBack, -1);
     for (const z of [-d * .28, d * .24]) {
