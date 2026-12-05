@@ -16,6 +16,33 @@ function face(material, vertices, repeat = 1) {
   allParts().push(part); return part;
 }
 
+function polygonDeck(M, f) {
+  const front = f.d / 2, back = -f.d / 2, hw = f.w / 2, clip = .42, yTop = f.deckY + .075, yBottom = f.deckY - .075;
+  const outline = [
+    [-hw + clip, yTop, front], [hw - clip, yTop, front],
+    [hw, yTop, front - .55], [hw, yTop, back], [-hw, yTop, back], [-hw, yTop, front - .55],
+  ];
+  face(M.deck, outline, .8);
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i], b = outline[(i + 1) % outline.length];
+    face(M.deck, [a, b, [b[0], yBottom, b[2]], [a[0], yBottom, a[2]]], .8);
+  }
+  // A faceted, clipped bow and tapering lower hull remain visible below the timber deck.
+  const top = [
+    [-1.20, yBottom, -1.96], [1.20, yBottom, -1.96], [1.20, yBottom, 1.60],
+    [.65, yBottom, 2.24], [-.65, yBottom, 2.24], [-1.20, yBottom, 1.60],
+  ];
+  const bottom = [
+    [-.91, .07, -1.79], [.91, .07, -1.79], [.91, .07, 1.48],
+    [.39, .07, 1.97], [-.39, .07, 1.97], [-.91, .07, 1.48],
+  ];
+  for (let i = 0; i < top.length; i++) {
+    const j = (i + 1) % top.length;
+    face(M.hull, [top[i], top[j], bottom[j], bottom[i]], 1.2);
+  }
+  face(M.hull, [...bottom].reverse(), 1.2);
+}
+
 function local(x, y, z, angle, make) {
   const first = allParts().length; make();
   for (const part of allParts().slice(first)) transform(part, { rotY: angle, move: [x, y, z] });
@@ -69,23 +96,24 @@ function shell(M, f) {
     box(M.deck, 0, f.deckY, 0, f.w, .16, f.d);
     for (const x of [-1.42, 1.42]) box(M.float, x, .28, -.20, .82, .40, 3.72);
   } else if (f.kind === 6) {
-    box(M.deck, 0, f.deckY, 0, f.w, .15, f.d);
-    box(M.hull, 0, .27, -.05, 2.70, .47, 4.35);
-    // A narrow raised bow keeps the original vessel reading without leaving the catalogue box.
-    face(M.hull, [[-1.35, .18, 2.12], [1.35, .18, 2.12], [.82, .55, 2.42], [-.82, .55, 2.42]]);
+    polygonDeck(M, f);
   } else if (f.kind === 7) {
     box(M.deck, 0, f.deckY, 0, f.w, .16, f.d);
     for (const x of [-1.48, 1.48]) box(M.float, x, .28, -.20, .82, .40, 3.72);
   } else {
-    box(M.deck, 0, f.deckY, f.bodyZ, f.w, .16, 5.75);
+    const deckFront = f.bodyZ + f.bodyD / 2 + .15, deckBack = -f.d / 2;
+    box(M.deck, 0, f.deckY, (deckFront + deckBack) / 2, f.w, .16, deckFront - deckBack);
     // Four structural piers and the original diagonal bracing under the elevated house.
     for (const x of [-1.84, 1.84]) for (const z of [-2.80, 2.10]) cylinder(M.pier, x, 1.12, z, .075, 2.24, { seg: 8, res: 8 });
-    for (const x of [-1.84, 1.84]) brace(M, x, .16, x > 0 ? 2.08 : 2.08, 2.18, 2.08);
+    for (const x of [-1.78, 1.78]) {
+      brace(M, x, .12, -2.66, 2.08, 2.00);
+      brace(M, x, .12, 2.00, 2.08, -2.66);
+    }
   }
 }
 
 function brace(M, x, y, z, targetY, targetZ) {
-  const dx = 0, dz = targetZ - z, dy = targetY - y, len = Math.hypot(dy, dz);
+  const dz = targetZ - z, dy = targetY - y, len = Math.hypot(dy, dz);
   const p = box(M.pier, x, y + dy / 2, z + dz / 2, .055, len, .055);
   transform(p, { rotX: Math.atan2(dz, dy) * 180 / Math.PI, about: [x, y + dy / 2, z + dz / 2] });
 }
@@ -172,14 +200,16 @@ function railingSteps(M, f) {
   if (f.kind === 8) {
     const front = f.bodyZ + f.bodyD / 2;
     for (let i = 0; i < 12; i++) {
-      const t = i / 11, z = front + .10 + t * (f.edge - front - .10), y = f.deckY - t * (f.deckY - .05);
-      box(M.step, 0, y, z, 1.00 - t * .14, .10, Math.max(.16, (f.edge - front - .10) / 11));
+      const t = i / 11, z = front + .05 + t * (f.edge - front - .11), y = f.deckY + .03 - t * (f.deckY - .02);
+      box(M.step, 0, y, z, 1.00 - t * .14, .10, Math.max(.10, (f.edge - front - .11) / 11 + .025));
     }
-    const length = Math.hypot(f.deckY - .06, f.edge - front - .06);
-    const angle = Math.atan2(f.deckY - .06, f.edge - front - .06) * 180 / Math.PI;
+    const rise = f.deckY - .05, run = f.edge - front - .10;
+    const length = Math.hypot(rise, run);
+    const angle = Math.atan2(run, rise) * 180 / Math.PI;
     for (const s of [-1, 1]) {
-      const p = box(M.handrail, s * .64, f.deckY / 2, front + (f.edge - front) * .47, .045, length, .045);
-      transform(p, { rotX: angle, about: [s * .64, f.deckY / 2, front + (f.edge - front) * .47] });
+      const cy = (f.deckY + .05) / 2, cz = front + .05 + run / 2;
+      const p = box(M.handrail, s * .64, cy, cz, .045, length, .045);
+      transform(p, { rotX: -angle, about: [s * .64, cy, cz] });
     }
   } else {
     const front = f.edge - .09;

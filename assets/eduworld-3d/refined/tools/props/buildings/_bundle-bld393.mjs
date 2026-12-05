@@ -150,7 +150,7 @@ function octagonalMass(G, mat, cx, bottom, cz, w, d, cut, top) {
     [x - cut, z], [-x + cut, z], [-x, z - cut], [-x, -z + cut]];
   for (let i = 0; i < p.length; i++) {
     const a = p[i], b = p[(i + 1) % p.length];
-    const nx = (a[1] + b[1]) / 2, nz = (a[0] + b[0]) / 2, l = Math.hypot(nx, nz) || 1;
+    const nx = b[1] - a[1], nz = a[0] - b[0], l = Math.hypot(nx, nz) || 1;
     G.face(mat, [[cx + a[0], bottom, cz + a[1]], [cx + b[0], bottom, cz + b[1]],
       [cx + b[0], top, cz + b[1]], [cx + a[0], top, cz + a[1]]], [nx / l, 0, nz / l]);
   }
@@ -221,129 +221,151 @@ function serviceDetails(m, row, core, backZ, sideX) {
 
 async function taj(row) {
   const materials = materialsFor('Taj Mahal', {
-    wall: [230, 216, 180], trim: [244, 232, 198], stone: [188, 155, 103], roof: [220, 216, 195],
-    dome: [240, 226, 185], door: [40, 83, 76], brass: [185, 133, 48], dark: [49, 55, 48],
+    wall: [231, 220, 190], trim: [245, 232, 198], stone: [183, 150, 103], roof: [91, 87, 78],
+    dome: [239, 221, 178], door: [40, 83, 76], brass: [185, 133, 48], dark: [49, 55, 48],
     lamp: [250, 220, 132], steel: [158, 178, 177], pipe: [105, 137, 121], accent: [45, 109, 96],
-    paper: [240, 224, 184], clay: [167, 96, 68], leaf: [83, 132, 71], wood: [127, 87, 51],
+    paper: [240, 224, 184], clay: [167, 96, 68], leaf: [83, 132, 71], wood: [127, 87, 51], ground: [166, 151, 122],
   });
-  // Stable named indexes keep material use explicit and easy to inspect.
-  const M = {}; Object.keys({ wall: 1, trim: 1, stone: 1, roof: 1, dome: 1, door: 1, brass: 1, dark: 1, lamp: 1, steel: 1, pipe: 1, accent: 1, paper: 1, clay: 1, leaf: 1, wood: 1 }).forEach((k, i) => { M[k] = i; });
-  const G = geometry(), front = row.entrance.z, cz = 1.18, bw = 5.55, bd = 5.37, back = front - bd;
-  // The original shallow square marble platform stays as a thin plinth, not a new plaza.
-  box(M.stone, 0, 0.09, 0, row.w, 0.18, row.d);
-  box(M.trim, 0, 0.205, 0, row.w - 0.22, 0.05, row.d - 0.22);
-  box(M.wall, 0, 2.53, cz, bw, 4.64, bd);
-  box(M.stone, 0, 0.43, cz, bw + 0.18, 0.24, bd + 0.18);
-  // Broad central onion dome and four smaller corner chhatris keep the original skyline.
-  dome(G, M.dome, 0, cz - 0.10, [[4.82, 0.46], [5.12, 1.52], [5.75, 2.60], [6.73, 3.15], [7.45, 3.28], [8.16, 3.05], [8.82, 2.45], [9.38, 1.62], [9.83, 0.72], [10.00, 0.12]], 28);
-  cylinder(M.trim, 0, 4.81, cz - 0.10, 0.58, 0.16, { seg: 16, res: 0.3 });
-  cylinder(M.brass, 0, 10.07, cz - 0.10, 0.11, 0.12, { seg: 8, res: 0.2 });
-  cylinder(M.brass, 0, 10.15, cz - 0.10, 0.04, 0.10, { seg: 6, res: 0.2 });
-  for (const x of [-2.12, 2.12]) for (const z of [back + 0.48, front - 0.45]) {
-    cylinder(M.wall, x, 5.48, z, 0.48, 1.18, { seg: 12, res: 0.4 });
-    dome(G, M.dome, x, z, [[6.06, 0.42], [6.32, 0.36], [6.56, 0.27], [6.78, 0.15], [6.94, 0.025]], 16);
-    cylinder(M.brass, x, 6.99, z, 0.055, 0.14, { seg: 8, res: 0.2 });
-  }
-  // Four tall, finely banded minarets remain outside the central mass.
-  for (const x of [-5.82, 5.82]) for (const z of [-5.72, 5.72]) minaret(M, x, z, 9.35);
-  // Framed side windows with inset jade panels, plus restrained marble pilasters.
-  for (const s of [-1, 1]) {
-    for (const yy of [1.35, 2.75, 4.02]) {
-      box(M.accent, s * (bw / 2 + 0.045), yy, cz - 0.42, 0.035, 0.72, 0.64);
-      box(M.trim, s * (bw / 2 + 0.08), yy, cz - 0.42, 0.045, 0.82, 0.76);
-      box(M.dark, s * (bw / 2 + 0.11), yy, cz - 0.42, 0.025, 0.52, 0.43);
-      box(M.brass, s * (bw / 2 + 0.135), yy, cz - 0.42, 0.012, 0.04, 0.43);
+  const M = {}; ['wall', 'trim', 'stone', 'roof', 'dome', 'door', 'brass', 'dark', 'lamp', 'steel', 'pipe', 'accent', 'paper', 'clay', 'leaf', 'wood', 'ground'].forEach((k, i) => M[k] = i);
+  const nameMat = materials.length - 1, G = geometry(), front = row.entrance.z, bd = 6.5, cz = front - bd / 2, back = front - bd;
+  groundPlate(M.ground, row);
+  // The Taj's low, chamfered square hall remains broad, with carved-looking iwans on each face.
+  octagonalMass(G, M.wall, 0, 0.37, cz, 6.35, bd, 0.82, 4.92);
+  box(M.stone, 0, 0.46, cz, 6.56, 0.22, 6.70);
+  box(M.trim, 0, 4.93, cz, 5.84, 0.16, 5.98);
+  const facade = [
+    { x: 0, z: front, yaw: 0, width: 0.94, spring: 2.65, rise: 1.10, door: true },
+    { x: 0, z: back, yaw: 180, width: 0.82, spring: 2.76, rise: 1.05 },
+    { x: 3.175, z: cz, yaw: 90, width: 0.80, spring: 2.75, rise: 1.03 },
+    { x: -3.175, z: cz, yaw: -90, width: 0.80, spring: 2.75, rise: 1.03 },
+  ];
+  for (const f of facade) {
+    archPanel(G, M.dark, f.x, 0.58, f.z, f.width, f.spring, f.rise, f.yaw, 0.035);
+    archBand(G, M.trim, f.x, f.spring, f.z + (f.yaw === 0 ? 0.045 : 0), f.width, f.rise, 0.24, f.yaw, 8);
+    if (!f.door) {
+      const y = 1.55, r = f.yaw * Math.PI / 180;
+      const panel = box(M.accent, f.x + 0.06 * Math.sin(r), y, f.z + 0.06 * Math.cos(r), f.width * 1.30, 1.75, 0.035);
+      transform(panel, { rotY: f.yaw, about: [f.x + 0.06 * Math.sin(r), y, f.z + 0.06 * Math.cos(r)] });
     }
-    box(M.trim, s * (bw / 2 + 0.06), 2.64, cz, 0.12, 0.10, bd - 0.2);
   }
-  entranceDoor(M, row, { w: 1.48, h: 2.35, wallZ: front, color: M.door });
-  archBand(G, M.trim, 0, 2.56, front + 0.03, 0.78, 0.58, 0.22);
-  box(M.accent, 0, 3.30, front + 0.09, 2.10, 0.36, 0.12);
-  nameDecal(16, 'taj', 0, 3.30, front + 0.16, 1.95, 0.29);
-  for (const s of [-1, 1]) for (const y of [1.55, 3.74]) {
-    box(M.trim, s * 1.58, y, front + 0.06, 0.15, 0.62, 0.18);
-    box(M.brass, s * 1.58, y, front + 0.16, 0.09, 0.42, 0.018);
+  // The bulbous onion dome sits directly on the roof; four smaller chhatris and four plinth-corner minarets retain the landmark silhouette.
+  dome(G, M.dome, 0, cz, [[4.96, 0.56], [5.20, 1.34], [5.72, 2.05], [6.30, 2.56], [6.78, 2.70], [7.24, 2.48], [7.70, 1.93], [8.10, 1.23], [8.48, 0.48], [8.62, 0.08]], 28);
+  cylinder(M.trim, 0, 4.98, cz, 0.67, 0.16, { seg: 16, res: 0.3 });
+  for (const x of [-2.28, 2.28]) for (const z of [cz - 2.30, cz + 2.30]) {
+    cylinder(M.wall, x, 5.45, z, 0.42, 0.96, { seg: 12, res: 0.4 });
+    dome(G, M.dome, x, z, [[5.88, 0.40], [6.08, 0.48], [6.35, 0.38], [6.58, 0.23], [6.74, 0.035]], 16);
+    cylinder(M.brass, x, 6.78, z, 0.045, 0.08, { seg: 8, res: 0.2 });
   }
-  plant(M, -3.55, front - 0.62, 0.85); plant(M, 3.55, front - 0.62, 0.85);
-  bench(M, -3.65, front - 1.18);
-  serviceDetails(M, row, 4.64, cz + 0.12, -bw / 2 - 0.42);
+  for (const x of [-5.88, 5.88]) for (const z of [-5.82, 5.82]) minaret(M, x, z, row.h);
+  entranceDoor(M, row, { w: 1.50, h: 2.35, wallZ: front, color: M.door });
+  box(M.accent, 0, 4.43, front + 0.12, 2.20, 0.40, 0.13);
+  nameDecal(nameMat, 'taj', 0, 4.43, front + 0.19, 2.04, 0.31);
+  for (const s of [-1, 1]) for (const y of [1.55, 3.85]) {
+    box(M.trim, s * 1.64, y, front + 0.07, 0.15, 0.64, 0.18);
+    box(M.brass, s * 1.64, y, front + 0.17, 0.09, 0.43, 0.018);
+  }
+  plant(M, -4.15, 2.55, 0.82); plant(M, 4.15, 2.55, 0.82);
+  bench(M, -4.40, 1.55);
+  // Small condenser and drain on the side wall; the visitor number plate and bin sit on the original plinth.
+  box(M.steel, 3.40, 1.70, -1.50, 0.48, 0.52, 0.82);
+  cylinder(M.dark, 3.66, 1.70, -1.50, 0.15, 0.025, { axis: 'x', seg: 10, res: 0.2 });
+  cylinder(M.pipe, 3.24, 2.65, -2.10, 0.035, 4.10, { seg: 8, res: 0.6 });
+  box(M.accent, -4.90, 1.12, 3.40, 0.42, 0.70, 0.12);
+  box(M.paper, -4.90, 1.12, 3.47, 0.34, 0.58, 0.012);
+  box(M.clay, 4.72, 0.39, 2.65, 0.42, 0.74, 0.42);
+  box(M.dark, 4.72, 0.78, 2.65, 0.46, 0.08, 0.45);
   G.flush();
   return { materials, textures: [await nameTexture()], bake: { strength: 0.15 } };
 }
 
 async function colosseum(row) {
   const materials = materialsFor('Colosseum', {
-    wall: [210, 178, 123], trim: [222, 202, 162], stone: [166, 132, 91], roof: [186, 154, 107],
+    wall: [203, 181, 145], trim: [229, 207, 169], stone: [171, 146, 111], roof: [186, 154, 107],
     dome: [236, 216, 175], door: [45, 76, 67], brass: [178, 132, 56], dark: [70, 64, 51],
     lamp: [250, 222, 143], steel: [142, 150, 136], pipe: [115, 125, 101], accent: [48, 105, 83],
-    paper: [241, 228, 193], clay: [167, 92, 60], leaf: [91, 126, 66], wood: [137, 98, 57],
+    paper: [241, 228, 193], clay: [167, 92, 60], leaf: [91, 126, 66], wood: [137, 98, 57], ground: [166, 151, 122],
   });
-  const M = {}; ['wall', 'trim', 'stone', 'roof', 'dome', 'door', 'brass', 'dark', 'lamp', 'steel', 'pipe', 'accent', 'paper', 'clay', 'leaf', 'wood'].forEach((k, i) => M[k] = i);
-  const G = geometry(), rx = row.w / 2, rz = row.d / 2, n = 28, levels = [[0.12, 1.83], [2.02, 3.64], [3.83, 5.40]], springOffset = 0.54, openingW = 0.69;
-  // Continuous curved arcade tiers: each bay is open all the way through to the arena.
-  ovalBand(G, M.stone, rx, rz, 0.58, 0.00, 0.20, 32);
-  for (const [lo, hi] of [[1.89, 2.08], [3.70, 3.89]]) ovalBand(G, M.trim, rx, rz, 0.46, lo, hi, 32);
-  ovalBand(G, M.trim, rx, rz, 0.56, 5.80, row.h, 32);
+  const M = {}; ['wall', 'trim', 'stone', 'roof', 'dome', 'door', 'brass', 'dark', 'lamp', 'steel', 'pipe', 'accent', 'paper', 'clay', 'leaf', 'wood', 'ground'].forEach((k, i) => M[k] = i);
+  const nameMat = materials.length - 1, G = geometry(), rx = row.w / 2, rz = row.d / 2, n = 26, pierDepth = 0.64, opening = 0.53;
+  groundPlate(M.ground, row);
+  // One broad, uninterrupted arena floor in the original warm taupe, with the inner seating ring kept inside it.
+  ovalDisk(G, M.ground, rx - 1.05, rz - 1.05, 0.15, 0.24, 32);
+  ovalBand(G, M.stone, rx - 1.02, rz - 1.02, 0.30, 0.24, 0.42, 32);
+  ovalBand(G, M.trim, rx - 1.36, rz - 1.36, 0.30, 0.44, 0.62, 32);
+  ovalBand(G, M.stone, rx - 1.70, rz - 1.70, 0.30, 0.64, 0.84, 32);
+  ovalBand(G, M.stone, rx - 0.05, rz - 0.05, 0.58, 0.15, 0.34, n);
+  const levels = [
+    { base: 0.28, spring: 0.83, rise: 0.48, top: 1.88 },
+    { base: 2.02, spring: 2.57, rise: 0.48, top: 3.61 },
+    { base: 3.75, spring: 4.30, rise: 0.48, top: 5.33 },
+  ];
+  const circumference = 2 * Math.PI * Math.sqrt((rx * rx + rz * rz) / 2), bay = circumference / n;
   for (let level = 0; level < levels.length; level++) {
-    const [base, top] = levels[level], spring = base + springOffset, rise = Math.min(0.63, top - spring - 0.14);
+    const { base, spring, rise, top } = levels[level];
     for (let i = 0; i < n; i++) {
-      const a = (i + 0.5) * 2 * Math.PI / n, archRx = rx - 0.48, archRz = rz - 0.48, px = archRx * Math.cos(a), pz = archRz * Math.sin(a);
+      const a = (i + 0.5) * 2 * Math.PI / n, px = (rx - 0.36) * Math.cos(a), pz = (rz - 0.36) * Math.sin(a);
       const nx = Math.cos(a) / rx, nz = Math.sin(a) / rz, nl = Math.hypot(nx, nz), outX = nx / nl, outZ = nz / nl;
       const yaw = Math.atan2(outX, outZ) * 180 / Math.PI;
-      const pierColor = (i + level) % 5 === 0 ? M.stone : M.wall;
-      const pierW = 0.32, pierDepth = 0.56;
+      const pierW = Math.max(0.28, (bay - 2 * opening - 0.10) / 2);
+      const midY = (base + spring) / 2;
       for (const side of [-1, 1]) {
-        const dx = side * (openingW + 0.20) * Math.cos(yaw * Math.PI / 180);
-        const dz = -side * (openingW + 0.20) * Math.sin(yaw * Math.PI / 180);
-        const col = box(pierColor, px + dx, (base + spring) / 2, pz + dz, pierW, spring - base, pierDepth);
-        transform(col, { rotY: yaw, about: [px + dx, (base + spring) / 2, pz + dz] });
+        const tangent = side * (opening + 0.05 + pierW / 2), r = yaw * Math.PI / 180;
+        const x = px + tangent * Math.cos(r), z = pz - tangent * Math.sin(r);
+        const pier = box((i + level) % 7 === 0 ? M.stone : M.wall, x, midY, z, pierW, spring - base, pierDepth);
+        transform(pier, { rotY: yaw, about: [x, midY, z] });
       }
-      archBand(G, (i + level) % 4 === 0 ? M.trim : M.wall, px, spring, pz, openingW, rise, pierDepth, yaw, 4);
-      // Occasional projecting keystones mark the rhythm without filling any bay.
-      if (i % 3 === 0) {
-        const kx = px + outX * 0.18, kz = pz + outZ * 0.18;
-        const keystone = box(M.trim, kx, spring + rise + 0.055, kz, 0.18, 0.22, 0.20);
-        transform(keystone, { rotY: yaw, about: [kx, spring + rise + 0.055, kz] });
+      const panelH = top - spring - rise;
+      if (panelH > 0.04) {
+        const y = spring + rise + panelH / 2;
+        const spandrel = box(i % 5 === 0 ? M.stone : M.wall, px, y, pz, bay + 0.02, panelH, pierDepth);
+        transform(spandrel, { rotY: yaw, about: [px, y, pz] });
+      }
+      archBand(G, (i + level) % 5 === 0 ? M.trim : M.wall, px, spring, pz, opening, rise, pierDepth, yaw, 3);
+      if (i % 4 === 0) {
+        const kx = px + outX * 0.12, kz = pz + outZ * 0.12;
+        const key = box(M.trim, kx, spring + rise + 0.035, kz, 0.16, 0.18, 0.16);
+        transform(key, { rotY: yaw, about: [kx, spring + rise + 0.035, kz] });
       }
     }
   }
-  // Upper attic band with spaced pilasters and little recessed plaques above the third arcade.
-  for (let i = 0; i < n; i += 2) {
-    const a = i * 2 * Math.PI / n, x = (rx - 0.38) * Math.cos(a), z = (rz - 0.38) * Math.sin(a), nx = Math.cos(a), nz = Math.sin(a);
-    const p = box(M.stone, x + nx * 0.12, 5.50, z + nz * 0.12, 0.18, 0.24, 0.52);
-    transform(p, { rotY: Math.atan2(nx, nz) * 180 / Math.PI, about: [x + nx * 0.12, 5.50, z + nz * 0.12] });
-  }
-  // Central arena remains an open void; a free-standing entry portal occupies only the catalog marker.
-  box(M.stone, 0, 0.12, 0, 2.12, 0.24, 0.38);
-  box(M.door, 0, 1.20, row.entrance.z - 0.05, 1.02, 1.86, 0.09);
-  for (const s of [-1, 1]) box(M.trim, s * 0.62, 1.25, row.entrance.z - 0.01, 0.14, 2.14, 0.17);
-  box(M.trim, 0, 2.34, row.entrance.z - 0.01, 1.38, 0.16, 0.17);
-  archBand(G, M.trim, 0, 2.05, row.entrance.z - 0.01, 0.54, 0.42, 0.20);
-  box(M.brass, 0.28, 1.17, row.entrance.z + 0.01, 0.035, 0.22, 0.025);
-  box(M.trim, 0, 0.11, 0.48, 1.42, 0.18, 0.24);
-  namePlaque(M, 16, 'colosseum', 0, 3.08, row.entrance.z + 0.10, 2.30, 0.32);
-  // Visitor seating and paired planters stay on the outer apron, clear of the open arena.
-  bench(M, -7.50, rz - 0.70);
-  plant(M, 7.10, rz - 0.72, 0.90);
-  // Discreet museum service equipment is attached to the outer rear ring.
-  const backX = 3.0, backZ = -rz + 0.60;
-  box(M.steel, backX, 1.06, backZ - 0.15, 0.76, 0.46, 0.28);
-  cylinder(M.dark, backX - 0.17, 1.06, backZ - 0.30, 0.13, 0.025, { axis: 'z', seg: 8, res: 0.2 });
-  box(M.pipe, -rx + 0.16, 2.80, -rz + 0.18, 0.055, 5.60, 0.07);
+  // Heavy continuous story bands tie the cut-through arcades into a single thick elliptical amphitheatre.
+  ovalBand(G, M.trim, rx - 0.04, rz - 0.04, 0.56, 1.87, 2.04, n);
+  ovalBand(G, M.trim, rx - 0.04, rz - 0.04, 0.56, 3.60, 3.77, n);
+  ovalBand(G, M.stone, rx - 0.04, rz - 0.04, 0.56, 5.30, 5.51, n);
+  // The recognisable broken, raised section of the rear parapet, separated by a central gap.
+  box(M.wall, -5.20, 5.775, -rz + 0.48, 4.70, 0.53, 0.62);
+  box(M.wall, 4.85, 5.775, -rz + 0.48, 4.10, 0.53, 0.62);
+  box(M.trim, -5.20, 6.02, -rz + 0.48, 4.78, 0.04, 0.68);
+  box(M.trim, 4.85, 6.02, -rz + 0.48, 4.18, 0.04, 0.68);
+  // A real dark double-leaf entry, jambs, threshold, lamp and Korean visitor plaque at the catalog marker.
+  entranceDoor(M, row, { w: 1.45, h: 2.18, wallZ: row.entrance.z, color: M.door });
+  archPanel(G, M.dark, 0, 0.32, row.entrance.z + 0.01, 0.79, 2.42, 0.48, 0, 0.04);
+  archBand(G, M.trim, 0, 2.42, row.entrance.z + 0.03, 0.79, 0.48, 0.22, 0, 5);
+  namePlaque(M, nameMat, 'colosseum', 0, 3.12, row.entrance.z + 0.14, 2.30, 0.32);
+  // A low stone arena dais stays behind the entrance; the seating remains visible through the arcades.
+  box(M.stone, 0, 0.29, 0.95, 2.60, 0.16, 0.32);
+  bench(M, -7.55, rz - 0.72);
+  plant(M, 7.35, rz - 0.76, 0.90);
+  const backX = 3.2, backZ = -rz + 0.52;
+  box(M.steel, backX, 1.05, backZ + 0.18, 0.78, 0.46, 0.28);
+  cylinder(M.dark, backX - 0.18, 1.05, backZ + 0.02, 0.13, 0.025, { axis: 'z', seg: 8, res: 0.2 });
+  box(M.pipe, -rx + 0.16, 2.70, -rz + 0.18, 0.055, 5.20, 0.07);
   G.flush();
   return { materials, textures: [await nameTexture()], bake: { strength: 0.15 } };
 }
 
 async function pantheon(row) {
   const materials = materialsFor('Pantheon', {
-    wall: [230, 220, 191], trim: [250, 240, 216], stone: [176, 148, 102], roof: [221, 204, 166],
-    dome: [201, 185, 151], door: [62, 49, 34], brass: [178, 132, 53], dark: [57, 59, 53],
+    wall: [177, 168, 146], trim: [244, 233, 209], stone: [155, 139, 111], roof: [220, 205, 173],
+    dome: [174, 164, 140], door: [62, 49, 34], brass: [178, 132, 53], dark: [57, 59, 53],
     lamp: [250, 219, 135], steel: [138, 150, 142], pipe: [105, 132, 116], accent: [60, 105, 93],
-    paper: [241, 227, 189], clay: [169, 102, 71], leaf: [87, 132, 72], wood: [133, 92, 52],
+    paper: [241, 227, 189], clay: [169, 102, 71], leaf: [87, 132, 72], wood: [133, 92, 52], ground: [166, 151, 122],
   });
-  const M = {}; ['wall', 'trim', 'stone', 'roof', 'dome', 'door', 'brass', 'dark', 'lamp', 'steel', 'pipe', 'accent', 'paper', 'clay', 'leaf', 'wood'].forEach((k, i) => M[k] = i);
+  const M = {}; ['wall', 'trim', 'stone', 'roof', 'dome', 'door', 'brass', 'dark', 'lamp', 'steel', 'pipe', 'accent', 'paper', 'clay', 'leaf', 'wood', 'ground'].forEach((k, i) => M[k] = i);
+  const nameMat = materials.length - 1;
   const G = geometry(), centerZ = -1.50, radius = row.w / 2, front = row.entrance.z, eave = 4.82, roofD = 4.70, roofCenter = row.d / 2 - roofD / 2 - 0.001;
-  // Rotunda walls and its low coffered drum, with the dome rising behind the original portico.
+  groundPlate(M.ground, row);
+  // Keep the original grey-taupe circular rotunda, its shallow dome, and deep pedimented portico.
   cylinder(M.wall, 0, 2.19, centerZ, radius, 4.38, { seg: 32, res: 0.65 });
   cylinder(M.stone, 0, 0.28, centerZ, radius - 0.05, 0.42, { seg: 32, res: 0.3 });
   cylinder(M.trim, 0, 4.43, centerZ, radius - 0.06, 0.16, { seg: 32, res: 0.3 });
@@ -381,7 +403,7 @@ async function pantheon(row) {
   box(M.trim, 0, 0.16, front - 0.48, 2.04, 0.08, 0.33);
   // Modest Korean visitor plaque sits on the front of the pediment, proud of the stone face.
   box(M.accent, 0, 5.30, row.d / 2 - 0.15, 2.52, 0.38, 0.12);
-  nameDecal(16, 'pantheon', 0, 5.30, row.d / 2 - 0.075, 2.36, 0.29);
+  nameDecal(nameMat, 'pantheon', 0, 5.30, row.d / 2 - 0.075, 2.36, 0.29);
   // Stone rosettes around the upper drum suggest the oculus and the old square coffer rhythm.
   for (let i = 0; i < 12; i++) {
     const a = 2 * Math.PI * i / 12, x = 4.76 * Math.cos(a), z = centerZ + 4.76 * Math.sin(a);
@@ -403,19 +425,18 @@ async function pantheon(row) {
 
 async function hagia(row) {
   const materials = materialsFor('Hagia Sophia', {
-    wall: [205, 141, 105], trim: [243, 218, 188], stone: [161, 111, 81], roof: [107, 91, 78],
+    wall: [238, 226, 199], trim: [247, 236, 214], stone: [170, 105, 81], roof: [107, 91, 78],
     dome: [216, 198, 165], door: [64, 47, 43], brass: [183, 135, 57], dark: [53, 49, 43],
     lamp: [249, 218, 137], steel: [141, 149, 137], pipe: [107, 127, 104], accent: [46, 100, 89],
-    paper: [241, 223, 190], clay: [164, 94, 65], leaf: [84, 131, 70], wood: [129, 86, 55],
+    paper: [241, 223, 190], clay: [164, 94, 65], leaf: [84, 131, 70], wood: [129, 86, 55], ground: [166, 151, 122],
   });
-  const M = {}; ['wall', 'trim', 'stone', 'roof', 'dome', 'door', 'brass', 'dark', 'lamp', 'steel', 'pipe', 'accent', 'paper', 'clay', 'leaf', 'wood'].forEach((k, i) => M[k] = i);
-  const G = geometry(), front = row.entrance.z, coreZ = -0.30, coreW = 9.55, coreD = 9.0, coreFront = coreZ + coreD / 2, coreBack = coreZ - coreD / 2;
-  // Low foundation courses keep the original full-width footprint without a raised plaza.
-  box(M.stone, 0, 0.12, 0, row.w, 0.24, row.d);
-  box(M.trim, 0, 0.275, 0, row.w - 0.20, 0.07, row.d - 0.20);
-  box(M.wall, 0, 3.16, coreZ, coreW, 5.82, coreD);
-  // Main dome, paired half-domes and the round projecting entrance drum preserve the layered massing.
-  cylinder(M.trim, 0, 6.40, coreZ - 0.08, 3.03, 0.66, { seg: 24, res: 0.35 });
+  const M = {}; ['wall', 'trim', 'stone', 'roof', 'dome', 'door', 'brass', 'dark', 'lamp', 'steel', 'pipe', 'accent', 'paper', 'clay', 'leaf', 'wood', 'ground'].forEach((k, i) => M[k] = i);
+  const nameMat = materials.length - 1, G = geometry(), front = row.entrance.z, coreZ = -0.30, coreW = 9.55, coreD = 8.95, coreFront = coreZ + coreD / 2, coreBack = coreZ - coreD / 2;
+  groundPlate(M.ground, row);
+  // The low cream nave carries a large central dome close to the roof, with its projecting front half-dome.
+  box(M.wall, 0, 2.83, coreZ, coreW, 5.00, coreD);
+  box(M.trim, 0, 5.38, coreZ, coreW - 0.18, 0.20, coreD - 0.18);
+  cylinder(M.trim, 0, 5.58, coreZ - 0.08, 3.03, 0.48, { seg: 24, res: 0.35 });
   for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4, nx = Math.cos(a), nz = Math.sin(a), yaw = Math.atan2(nx, nz) * 180 / Math.PI;
     for (const [mat, r, depth] of [[M.stone, 3.035, 0.065], [M.accent, 3.075, 0.024]]) {
@@ -424,20 +445,19 @@ async function hagia(row) {
       transform(w, { rotY: yaw, about: [x, 6.40, z] });
     }
   }
-  dome(G, M.dome, 0, coreZ - 0.08, [[6.70, 3.00], [6.96, 2.98], [7.35, 2.80], [7.75, 2.47], [8.15, 2.02], [8.52, 1.48], [8.80, 0.95], [9.02, 0.48], [9.10, 0.12]], 28);
-  cylinder(M.trim, 0, 9.16, coreZ - 0.08, 0.11, 0.12, { seg: 10, res: 0.2 });
-  for (const z of [coreFront - 0.82, coreBack + 0.82]) {
-    dome(G, M.dome, 0, z, [[4.12, 1.88], [4.42, 1.75], [4.86, 1.45], [5.26, 1.06], [5.62, 0.55], [5.78, 0.08]], 20);
-    cylinder(M.wall, 0, 3.03, z, 1.88, 2.05, { seg: 20, res: 0.6 });
-  }
-  // Entrance drum: cylindrical masonry with its own low dome and a real doorway at the catalog coordinate.
+  dome(G, M.dome, 0, coreZ - 0.08, [[5.78, 3.00], [6.02, 2.98], [6.42, 2.80], [6.90, 2.46], [7.38, 2.00], [7.83, 1.47], [8.22, 0.92], [8.56, 0.44], [8.72, 0.10]], 28);
+  cylinder(M.trim, 0, 5.82, coreZ - 0.08, 0.11, 0.08, { seg: 10, res: 0.2 });
+  // A lower semi-dome-like front bay and its own solid drum preserve the original projecting entrance mass.
   const drumZ = front - 2.0;
-  cylinder(M.wall, 0, 1.58, drumZ, 2.0, 2.76, { seg: 24, res: 0.55 });
-  cylinder(M.stone, 0, 2.98, drumZ, 2.04, 0.13, { seg: 24, res: 0.3 });
-  dome(G, M.roof, 0, drumZ, [[3.02, 1.90], [3.28, 1.84], [3.66, 1.55], [4.03, 1.15], [4.38, 0.62], [4.58, 0.08]], 22);
-  // Four slender corner minarets, restrained galleries and pointed caps.
-  for (const x of [-6.00, 6.00]) for (const z of [-5.65, 5.65]) minaret(M, x, z, row.h - 0.05, 'trim');
-  // Cream window surrounds and teal shadowed glazing punctuate the warm masonry drum and nave.
+  cylinder(M.wall, 0, 1.75, drumZ, 1.98, 3.00, { seg: 24, res: 0.55 });
+  cylinder(M.stone, 0, 3.28, drumZ, 2.02, 0.16, { seg: 24, res: 0.3 });
+  dome(G, M.dome, 0, drumZ, [[3.34, 1.88], [3.58, 1.84], [3.94, 1.58], [4.30, 1.20], [4.62, 0.68], [4.82, 0.08]], 22);
+  // A smaller rear half dome balances the great dome without competing with the entrance projection.
+  dome(G, M.dome, 0, coreBack + 0.74, [[3.80, 1.35], [4.08, 1.28], [4.40, 0.98], [4.72, 0.62], [4.94, 0.08]], 18);
+  cylinder(M.wall, 0, 3.30, coreBack + 0.74, 1.35, 1.08, { seg: 18, res: 0.6 });
+  // Four corner minarets retain the original height and slender silhouette.
+  for (const x of [-6.00, 6.00]) for (const z of [-5.65, 5.65]) minaret(M, x, z, row.h, 'trim');
+  // Cream-framed, dark inset windows punctuate the nave and keep the wall colour pale.
   for (const side of [-1, 1]) for (const z of [-2.75, -0.45, 1.80]) {
     box(M.accent, side * (coreW / 2 + 0.04), 3.22, z, 0.03, 1.02, 0.72);
     box(M.trim, side * (coreW / 2 + 0.08), 3.22, z, 0.06, 1.20, 0.90);
@@ -447,10 +467,10 @@ async function hagia(row) {
   entranceDoor(M, row, { w: 1.55, h: 2.20, wallZ: front, color: M.door });
   archBand(G, M.trim, 0, 2.46, front + 0.035, 0.82, 0.63, 0.24);
   box(M.accent, 0, 3.30, front + 0.11, 1.95, 0.33, 0.14);
-  nameDecal(16, 'hagia', 0, 3.30, front + 0.185, 1.80, 0.26);
-  // Warm stone buttresses step down the side walls; small roundels recall the Byzantine exterior.
+  nameDecal(nameMat, 'hagia', 0, 3.30, front + 0.185, 1.80, 0.26);
+  // Warm terracotta buttresses step down both long sides; small roundels recall the Byzantine exterior.
   for (const s of [-1, 1]) for (const z of [-3.45, -1.00, 1.45]) {
-    box(M.wall, s * 4.42, 2.65, z, 0.86, 4.80, 1.06);
+    box(M.stone, s * 4.42, 2.65, z, 0.86, 4.80, 1.06);
     box(M.stone, s * 4.42, 0.52, z, 0.96, 0.28, 1.16);
     cylinder(M.trim, s * 4.43, 4.95, z, 0.18, 0.06, { axis: 'x', seg: 12, res: 0.2 });
   }

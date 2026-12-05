@@ -240,29 +240,30 @@ export async function makeFarm(row) {
     cylinder(M.roof, -.72, 3.44, back + .66, .13, .045, { seg: 8, res: 8 });
   } else {
     const left = -row.w / 2, right = row.w / 2, back = -row.d / 2, front = 1.88;
-    const mainLeft = left, mainRight = .76, bodyBack = back + .06, mainW = mainRight - mainLeft;
+    const mainLeft = left + .18, mainRight = .76, bodyBack = back + .06, mainW = mainRight - mainLeft;
     const mainFront = front, mainZ = (mainFront + bodyBack) / 2, mainD = mainFront - bodyBack;
     const eave = 2.70, wingEave = 2.12, wingRidge = 2.98;
 
     // The altered farmhouse keeps its broad slate main roof and the perpendicular clay-roofed wing.
     box(M.stone, (mainLeft + mainRight) / 2, .11, mainZ, mainW - .04, .22, mainD + .12);
-    box(M.wall, (mainLeft + mainRight) / 2, (eave + .18) / 2, mainZ, mainW, eave - .18, mainD);
-    const wingLeft = mainRight - .16, wingRight = right, wingBack = -1.96, wingFront = front;
-    box(M.stone, (wingLeft + wingRight) / 2, .105, (wingBack + wingFront) / 2,
-      wingRight - wingLeft - .04, .21, wingFront - wingBack + .10);
-    box(M.wall, (wingLeft + wingRight) / 2, (wingEave + .18) / 2, (wingBack + wingFront) / 2,
-      wingRight - wingLeft, wingEave - .18, wingFront - wingBack);
+    const wingLeft = mainRight - .16, wingRight = right, wingWallRight = right - .18, wingBack = -1.96, wingFront = front;
+    box(M.stone, (wingLeft + wingWallRight) / 2, .105, (wingBack + wingFront) / 2,
+      wingWallRight - wingLeft - .04, .21, wingFront - wingBack + .10);
+    box(M.wall, (wingLeft + wingWallRight) / 2, (wingEave + .18) / 2, (wingBack + wingFront) / 2,
+      wingWallRight - wingLeft, wingEave - .18, wingFront - wingBack);
 
     // Front entry is recessed from the footprint marker with solid plaster-and-timber jambs.
     const doorW = .96, dx = row.entrance.x;
-    const wallL = mainLeft + .14, wallR = mainRight - .05;
-    const low = .18, high = eave;
-    box(M.wall, wallL + (dx - doorW / 2 - wallL) / 2, (high + low) / 2,
-      front + .012, dx - doorW / 2 - wallL, high - low, .05);
-    box(M.wall, dx + doorW / 2 + (wallR - dx - doorW / 2) / 2, (high + low) / 2,
-      front + .012, wallR - dx - doorW / 2, high - low, .05);
-    box(M.wall, dx, 2.36, front + .012, doorW, .68, .05);
-    gableX(M, mainLeft, mainRight, back, row.d / 2, eave, row.h);
+    const doorLeft = dx - doorW / 2, doorRight = dx + doorW / 2, passageDepth = .48;
+    const innerZ = front - passageDepth, coreDepth = innerZ - bodyBack, passageZ = (innerZ + front) / 2;
+    box(M.wall, (mainLeft + mainRight) / 2, (eave + .18) / 2, (bodyBack + innerZ) / 2,
+      mainW, eave - .18, coreDepth);
+    box(M.wall, (mainLeft + doorLeft) / 2, (eave + .18) / 2, passageZ,
+      doorLeft - mainLeft, eave - .18, passageDepth);
+    box(M.wall, (doorRight + mainRight) / 2, (eave + .18) / 2, passageZ,
+      mainRight - doorRight, eave - .18, passageDepth);
+    box(M.wall, dx, (2.10 + eave) / 2, passageZ, doorW, eave - 2.10, passageDepth);
+    gableX(M, left, mainRight, back, row.d / 2, eave, row.h);
     gableZ(M, wingLeft, wingRight, wingBack, wingFront, wingEave, wingRidge);
 
     // Front porch remains a distinct turquoise lean-to canopy on its original narrow posts.
@@ -278,9 +279,9 @@ export async function makeFarm(row) {
     // Tall front clerestory band and two-storey windows retain the larger home's bright character.
     for (const x of [-2.05, -.92, .23]) windowUnit(M, x, 2.48, front + .025, .66, .35, 0, false);
     for (const x of [-2.05, .12]) windowUnit(M, x, 1.13, front + .025, .72, .82, 0, true);
-    for (const z of [-1.64, -.30, 1.02]) windowUnit(M, mainLeft + .12, 1.12, z, .76, .82, -90, false);
-    for (const z of [-1.48, .40]) windowUnit(M, mainLeft + .12, 2.05, z, .68, .52, -90, false);
-    for (const z of [-1.28, .82]) windowUnit(M, wingRight - .12, 1.14, z, .68, .78, 90, false);
+    for (const z of [-1.64, -.30, 1.02]) windowUnit(M, mainLeft - .055, 1.12, z, .76, .82, -90, false);
+    for (const z of [-1.48, .40]) windowUnit(M, mainLeft - .055, 2.05, z, .68, .52, -90, false);
+    for (const z of [-1.28, .82]) windowUnit(M, wingWallRight + .055, 1.14, z, .68, .78, 90, false);
     for (const x of [-2.05, -.45]) windowUnit(M, x, 1.10, bodyBack + .09, .75, .78, 180, false);
     for (const x of [1.26, 2.12]) windowUnit(M, x, 1.14, front + .025, .62, .74, 0, false);
 
