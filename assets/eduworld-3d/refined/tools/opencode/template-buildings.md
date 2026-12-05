@@ -49,8 +49,9 @@ form), with clearly different colours and details. Read every row first.
   triangular gable ends; never flatten it into one slab. Low wide rooftop units stay low wide boxes, not chimneys.
 - Roofs keep the original's colour (dark slate stays dark slate, never pale green or pale blue). A sign panel that
   stands above a canopy stays a standing panel there; a rooftop block stands on the roof at full size, never sunk.
-- Walls keep the original's hue (ochre stays ochre, not cream, mint or salmon). The renderer pales and greys input
-  colours a lot: an ochre wall that renders like the original needs a saturated input such as [166, 104, 30]. Compare
+- Walls keep the original's hue (ochre stays ochre, not cream, mint or salmon; pale cream or beige stays pale cream,
+  never yellow-ochre or khaki). The renderer pales and greys input colours a lot: an ochre wall that renders like the
+  original needs a saturated input such as [166, 104, 30], while a cream wall needs a pale input such as [238, 228, 200]. Compare
   the wall pixels of original and refined in cmp.png; A and B may differ in shade within the same hue family.
 - Railway stations (a long low hipped roof with a full-width green canopy on posts): B's clock tower is a full square
   masonry tower rising from the main ridge to the catalog height with its own hipped cap and a big clock face, never a
