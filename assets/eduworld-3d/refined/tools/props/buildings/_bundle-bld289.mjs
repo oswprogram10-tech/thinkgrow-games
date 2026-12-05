@@ -42,8 +42,8 @@ function windowFrame(M, x, y, z, w, h, facing = '+z', product = true) {
     box(M.sill, 0, -h / 2 - .047, .075, w + .11, .075, .18);
     if (product) {
       box(M.wood, 0, -h * .28, .006, w - .2, .035, .11);
-      for (let i = 0; i < 3; i++) {
-        const px = (i - 1) * (w - .35) * .28, py = -h * .13 + (i % 2) * .15;
+      for (let i = 0; i < 2; i++) {
+        const px = (i - .5) * (w - .35) * .34, py = -h * .13 + i * .15;
         // A little display card and paired frames for the optician's window.
         box(i === 1 ? M.mint : i === 0 ? M.lilac : M.clay, px, py, .012, .22, .18, .035);
         box(M.cream, px, py + .06, .034, .15, .018, .008);
@@ -77,8 +77,8 @@ function door(M, x, y0, z, facing = '+z', h = 1.82) {
     box(M.doorInset, 0, y0 + h - .42, .144, .64, .58, .018);
     box(M.doorGlass, 0, y0 + h - .40, .158, .25, .43, .014);
     for (const s of [-1, 1]) box(M.brass, s * .17, y0 + h - .40, .169, .018, .43, .015);
-    box(M.brass, .29, y0 + .99, .169, .025, .26, .025);
-    cylinder(M.brass, .30, y0 + .9, .18, .036, .026, { axis: 'z', seg: 8, res: .08 });
+    box(M.brass, .29, y0 + .99, .16, .025, .26, .025);
+    cylinder(M.brass, .30, y0 + .9, .125, .036, .026, { axis: 'z', seg: 8, res: .08 });
     box(M.dark, 0, y0 + .11, .146, .54, .035, .016);
   });
 }
@@ -281,7 +281,7 @@ function streetLife(M, f, row, B) {
   bicycle(M, -f.bw / 2 + (B ? .38 : .43), .03, row.entrance.z - .03, B ? .78 : .7);
   const bx = f.bw / 2 + .14, bz = f.front - 1.9;
   box(M.bin, bx, .34, bz, .32, .68, .38);
-  box(M.dark, bx, .70, bz, .35, .055, .41);
+  box(M.dark, bx, .70, bz, .32, .055, .41);
   box(M.trim, bx, .38, bz + .197, .19, .22, .012);
   box(M.lens, bx, .38, bz + .205, .13, .16, .009);
   for (let i = 0; i < 3; i++) box(M.trim, bx, .32 + i * .055, bz + .212, .11, .012, .008);
@@ -295,14 +295,14 @@ function utilities(M, f, row, B) {
     box(M.steel, right + .1, ay - .27, az + s * .24, .22, .045, .05);
     box(M.steel, right + .12, ay - .32, az + s * .24, .25, .04, .05);
   }
-  roundedBox(M.trim, right + .14, ay, az, .29, .48, .72, .035, soft);
-  cylinder(M.dark, right + .29, ay, az - .11, .16, .025, { axis: 'x', seg: 10, res: .07 });
-  cylinder(M.steel, right + .305, ay, az - .11, .105, .014, { axis: 'x', seg: 8, res: .06 });
-  for (let i = 0; i < 5; i++) box(M.steel, right + .303, ay - .15 + i * .075, az + .25, .018, .02, .14);
+  box(M.trim, right + .14, ay, az, .29, .48, .72);
+  cylinder(M.dark, right + .291, ay, az - .11, .16, .012, { axis: 'x', seg: 10, res: .07 });
+  cylinder(M.steel, right + .296, ay, az - .11, .105, .008, { axis: 'x', seg: 8, res: .06 });
+  for (let i = 0; i < 5; i++) box(M.steel, right + .294, ay - .15 + i * .075, az + .25, .01, .02, .14);
   box(M.pipe, right + .055, ay - .37, az + .31, .07, .27, .045);
   for (const x of [left + .08, right - .08]) {
-    cylinder(M.pipe, x, (top + .15) / 2, back - .035, .032, top - .15, { seg: 8, res: .08 });
-    box(M.pipe, x, top - .045, back - .075, .07, .055, .15);
+    box(M.pipe, x, (top + .15) / 2, back - .035, .06, top - .15, .06);
+    box(M.pipe, x, .19, back - .095, .06, .08, .16);
     for (let i = 0; i < 3; i++) box(M.steel, x, .55 + i * .82, back + .008, .075, .025, .05);
   }
   box(M.roofEdge, 0, top - .035, back - .08, f.bw + .12, .07, .09);
@@ -393,10 +393,10 @@ export async function makeOptician(row, B) {
     for (const x of [-1.58, 1.58]) windowFrame(M, x, 1.28, zFace, 1.36, .96, '+z', true);
   } else {
     for (const x of [-2.05, 2.05]) windowFrame(M, x, 1.28, zFace, 1.28, .96, '+z', true);
-    for (const x of [-2.12, 0, 2.12]) windowFrame(M, x, 3.52, zFace, 1.08, .83, '+z', true);
+    for (const x of [-2.12, 0, 2.12]) windowFrame(M, x, 3.52, zFace, 1.08, .83, '+z', false);
   }
   for (const z of [f.front - 1.12, f.front - 3.02]) {
-    windowFrame(M, f.right + .008, 1.34, z, .82, .92, '+x', true);
+    windowFrame(M, f.right + .008, 1.34, z, .82, .92, '+x', !B);
     if (B) windowFrame(M, f.right + .008, 3.27, z, .82, .82, '+x', false);
   }
 
