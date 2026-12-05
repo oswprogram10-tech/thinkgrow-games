@@ -126,7 +126,7 @@ function window(M, x, y, z, w, h, rotY = 0, contents) {
 function entry(M, f, row, pharmacy) {
   const x = row.entrance.x;
   // The catalog interaction marker is 10 cm beyond the footprint. The leaf faces it at the outer building edge.
-  const z = row.entrance.z - .1, leafZ = z - .066, depth = leafZ - f.front, y0 = .18, top = 1.84;
+  const z = row.entrance.z - .1, leafZ = z - .085, depth = leafZ - f.front, y0 = .18, top = 1.84;
   for (const s of [-1, 1]) {
     box(M.wall, x + s * .425, (y0 + top) / 2, f.front + depth / 2, .07, top - y0, depth);
     box(M.trim, x + s * .425, (y0 + top) / 2, leafZ, .07, top - y0, .08);
@@ -229,8 +229,8 @@ function standingSign(M, f, B, pharmacy) {
   const rect = pharmacy ? [0, 128, 256, 128] : [B ? 256 : 0, 0, 256, 128];
   atlas(M.sign, rect, f.cx, y, z + .051, 1.59, .69, '+z', 512, 256);
   // The original cream medical cross above the right display remains in its own place.
-  const x = f.windows[1], sy = B ? 2.05 : 2.05, sz = f.front + .18;
-  box(M.signEdge, x, sy, f.front + .085, .54, .54, .17);
+  const x = f.windows[1], sy = 2.05, sz = f.front + .18;
+  box(M.trim, x, sy, f.front + .09, .06, .12, .18);
   box(M.trim, x, sy, sz + .009, .154, .495, .018);
   box(M.trim, x, sy, sz + .021, .495, .154, .018);
 }
@@ -313,5 +313,5 @@ export default async function make(row) {
   rearDoor(M, f, row);
   utilities(M, f, B);
   frontDetails(M, f, pharmacy, B);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
