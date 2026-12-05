@@ -5,7 +5,7 @@ export const TEXTS = [
   ['고층 주상복합', '주거 타워', '아침 빵집', '마을 문구', '우리 가게', '주거 타워', '꽃과 나무'],
   ['고층 주상복합', '입체 공용층', '동네 공방', '마을 책방', '이웃 쉼터', '주거 입구', '공용 라운지'],
 ];
-const svg = body => `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><g font-family="WenQuanYi Zen Hei, sans-serif">${body}</g></svg>`;
+const svg = (body, width = 512, height = 512) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><g font-family="WenQuanYi Zen Hei, sans-serif">${body}</g></svg>`;
 const text = (value, x, y, size, color = '#fff5db') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" fill="${color}">${value}</text>`;
 let cached;
 
@@ -13,11 +13,11 @@ let cached;
 export async function bundleTextures() {
   if (!cached) cached = Promise.all([
     drawing(svg(TEXTS.map((a, i) => {
-      const y = i * 160, bg = ['#214b58', '#7c3925', '#245947'][i];
-      return `<rect x="0" y="${y}" width="512" height="152" rx="8" fill="${bg}"/>
-        <rect x="6" y="${y + 6}" width="500" height="140" rx="5" fill="none" stroke="#d5b879" stroke-width="3"/>
-        ${text(a[0], 256, y + 67, 55)}${text(a[1], 256, y + 124, 39)}`;
-    }).join('')), 512, 512),
+      const y = i * 40, bg = ['#214b58', '#7c3925', '#245947'][i];
+      return `<rect x="0" y="${y}" width="512" height="32" rx="3" fill="${bg}"/>
+        <rect x="3" y="${y + 2}" width="506" height="28" rx="2" fill="none" stroke="#d5b879" stroke-width="1"/>
+        ${text(`${a[0]} · ${a[1]}`, 256, y + 24, 24)}`;
+    }).join(''), 512, 128), 512, 128),
     drawing(svg(TEXTS.map((a, i) => a.slice(2).map((value, j) => {
       const x = j % 2 * 256, y = (i * 3 + Math.floor(j / 2)) * 56;
       return `<rect x="${x}" y="${y}" width="256" height="54" fill="#234958"/>

@@ -20,7 +20,7 @@ chromium.launch = async options => {
       contentType: 'text/html',
       body: readFileSync(`${refine}/ev.html`, 'utf8')
         .replace('4/3,.05,50', '4/3,.05,160')
-        .replace('PerspectiveCamera(32', `PerspectiveCamera(${street ? 32 : 40}`),
+        .replace('PerspectiveCamera(32', `PerspectiveCamera(${street ? 32 : 44}`),
     }));
     const screenshot = page.screenshot.bind(page);
     page.screenshot = async options => {
@@ -40,7 +40,7 @@ const labels = ['고층 주상복합 · 상업 포디움', '고층 주상복합 
 const items = [];
 for (let i = 0; i < labels.length; i++) {
   const short = `bld-res-urban-mixed-highrise-00${i + 1}-v1`;
-  const camera = street ? '@12.5@1.8' : '@48.4@11.4';
+  const camera = street ? '@17.5@2.1' : '@48.4@11.4';
   items.push(`${labels[i]} 원본${camera}=${refine}/orig-bld/${short}.glb`);
   if (!originalsOnly) items.push(`${labels[i]} 개선${camera}=/home/user/thinkgrow-games/assets/eduworld-3d/refined/ew3d-${short}.glb`);
 }

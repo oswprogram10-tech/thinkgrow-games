@@ -20,10 +20,10 @@ function local(x, y, z, angle, fn) {
   for (const part of allParts().slice(start)) transform(part, { rotY: angle, move: [x, y, z] });
 }
 
-function atlas(m, rect, x, y, z, w, h, facing = '+z') {
+function atlas(m, rect, x, y, z, w, h, facing = '+z', tw = 512, th = 512) {
   const part = decal(m, x, y, z, w, h, facing), [u, v, rw, rh] = rect;
-  part.uvs = [u / 512, (v + rh) / 512, (u + rw) / 512, (v + rh) / 512,
-    (u + rw) / 512, v / 512, u / 512, v / 512];
+  part.uvs = [u / tw, (v + rh) / th, (u + rw) / tw, (v + rh) / th,
+    (u + rw) / tw, v / th, u / tw, v / th];
   return part;
 }
 
@@ -119,17 +119,14 @@ function windowLife(M, panes, f) {
   for (let i = 0; i < panes.length; i++) {
     const p = panes[i], w = p.d[p.horizontal], h = p.d[1];
     const shop = p.c[1] < 1.5 && p.facing === '+z' && p.c[2] > f.front;
+    const column = Math.round(p.c[0] / 1.7) + 2;
+    if (shop && column === 3) continue;
     if (!shop && i % 3 !== f.index) continue;
     const angle = p.facing === '+x' ? 90 : p.facing === '-x' ? -90 : p.facing === '-z' ? 180 : 0;
     local(...p.center, angle, () => {
       if (shop) {
         decal(M.wood, 0, -h * .22, .004, w * .85, .045, '+z');
-        for (let j = 0; j < 4; j++) {
-          const x = (j - 1.5) * w * .17, height = .13 + (i + j) % 3 * .035;
-          decal([M.blush, M.butter, M.sky, M.lilac][(j + f.index) % 4], x, -h * .22 + height / 2 + .025,
-            .007, w * .12, height, '+z');
-          decal(M.trim, x, -h * .22 + height * .8, .010, w * .085, .018, '+z');
-        }
+        shopDisplay(M, f, column, w, h);
         atlas(M.labels, [0, 96, 256, 78], w * .23, h * .30, .006, w * .36, .12);
       } else {
         decal(M.curtain, -w * .405, .01, .003, w * .13, h * .94, '+z');
@@ -140,6 +137,48 @@ function windowLife(M, panes, f) {
         }
       }
     });
+  }
+}
+
+function shopDisplay(M, f, column, w, h) {
+  const shelf = -h * .22 + .025;
+  if (column === 4 && f.kind !== 3) {
+    for (const s of [-1, 0, 1]) {
+      decal(s ? M.pot : M.blush, s * w * .23, shelf + .055, .007, .14, .11, '+z');
+      foliage(s ? M.leaf : M.leafLight, s * w * .23, shelf + .23, .008, .22, .29, .016);
+      if (s) decal(M.butter, s * w * .23, shelf + .36, .012, .075, .075, '+z');
+    }
+  } else if (column === 0 && f.kind === 1) {
+    decal(M.iron, -w * .13, shelf + .15, .007, .36, .30, '+z');
+    decal(M.steel, -w * .13, shelf + .225, .010, .28, .09, '+z');
+    decal(M.brass, -w * .13, shelf + .10, .013, .023, .11, '+z');
+    for (const s of [-1, 0, 1]) {
+      const x = w * (.12 + (s + 1) * .12);
+      decal(M.trim, x, shelf + .05, .008, .08, .10, '+z');
+      decal(M.brass, x + .050, shelf + .056, .011, .025, .04, '+z');
+    }
+  } else if (column === 0 && f.kind === 2) {
+    decal(M.pot, 0, shelf + .035, .006, w * .76, .07, '+z');
+    for (const s of [-1, 0, 1]) {
+      foliage(M.butter, s * w * .23, shelf + .11, .008, .21, .16, .014);
+      for (const dx of [-.04, .025]) decal(M.brass, s * w * .23 + dx, shelf + .13, .017, .015, .07, '+z');
+    }
+  } else if (f.kind === 3 && column >= 2) {
+    for (const s of [-1, 1]) {
+      const x = s * w * .26;
+      decal(M.sky, x, shelf + .15, .007, .24, .20, '+z');
+      decal(M.accent, x, shelf + .055, .010, .25, .055, '+z');
+      for (const dx of [-.075, .075]) decal(M.iron, x + dx, shelf - .015, .012, .022, .10, '+z');
+    }
+    decal(M.wood, 0, shelf + .19, .013, .24, .035, '+z');
+    decal(M.iron, 0, shelf + .08, .015, .025, .20, '+z');
+  } else {
+    for (let j = 0; j < 4; j++) {
+      const x = (j - 1.5) * w * .17, height = .13 + (j + f.index) % 3 * .035;
+      decal([M.blush, M.butter, M.sky, M.lilac][(j + f.index) % 4], x, shelf + height / 2,
+        .007, w * .12, height, '+z');
+      decal(M.trim, x, shelf + height * .8, .010, w * .085, .018, '+z');
+    }
   }
 }
 
@@ -171,7 +210,7 @@ function entrance(M, row, f) {
 function signs(M, f) {
   const z = f.front + .018;
   box(M.accent, -.64, 3.305, z, 4.30, .255, .036);
-  atlas(M.names, [0, f.index * 160, 512, 152], -.64, 3.305, z + .022, 4.22, .235);
+  atlas(M.names, [0, f.index * 40, 512, 32], -.64, 3.305, z + .022, 4.22, .235, '+z', 512, 128);
   for (let i = 0; i < 5; i++) {
     const x = (i - 2) * 1.7, zz = 3.045 + f.shift;
     atlas(M.shops, [i % 2 * 256, (f.index * 3 + Math.floor(i / 2)) * 56, 256, 54],
@@ -243,6 +282,7 @@ function streetDetails(M, f) {
     atlas(M.labels, [0, 180, 256, 78], x, .275, z + .144, .27, .083);
   }
   ac(M, -4.25, 1.27, -2.75 + f.shift, -90);
+  ac(M, f.towerX - 2.25, 5.20, f.towerZ - .18, -90);
   for (const x of [-4.10, 4.10]) drain(M, x, f.back - .075, 3.40);
   // Service door leaf, three-dimensional jambs, pull and threshold on the
   // solid rear wall, entirely inside the original footprint/parapet envelope.
@@ -256,6 +296,8 @@ function streetDetails(M, f) {
     atlas(M.labels, [256, 180, 256, 78], 0, 1.37, .055, .48, .145);
     box(M.iron, -.54, 1.37, .035, .11, .16, .07);
     box(M.lamp, -.54, 1.37, .083, .085, .11, .035);
+    box(M.iron, 1.18, .98, .027, .70, .44, .054);
+    for (let i = 0; i < 5; i++) box(M.steel, 1.18, .81 + i * .083, .064, .62, .035, .028);
   });
 }
 
