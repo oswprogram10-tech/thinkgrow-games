@@ -1,7 +1,7 @@
 // Paired C23 event-rental and second-hand furniture shops. The body, entry and
 // signature roof/canopy arrangement follow the original A and B footprints.
 import { allParts, box, cylinder, decal } from '../../kit.mjs';
-import { WOODS, drawing, roofTexture } from '../../style.mjs';
+import { WOODS, drawing } from '../../style.mjs';
 
 const rgba = (c, k = 1) => [...c.map(v => (v / 255) * k), 1];
 
@@ -50,10 +50,10 @@ function atlas(material, x, y, z, w, h, facing, rect, size) {
 }
 
 function signArt() {
-  const panel = (y, bg, name, sub, icon) => `<g transform="translate(0 ${y})"><rect x="4" y="4" width="504" height="120" rx="10" fill="${bg}"/><rect x="10" y="10" width="492" height="108" rx="7" fill="none" stroke="#f4e8c7" stroke-width="4"/>${icon}<text x="315" y="68" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="53" fill="#fff4da">${name}</text><text x="315" y="101" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="21" fill="#f2dfa0">${sub}</text></g>`;
+  const panel = (x, y, bg, name, sub, icon, titleSize) => `<g transform="translate(${x} ${y})"><rect x="4" y="4" width="248" height="120" rx="10" fill="${bg}"/><rect x="9" y="9" width="238" height="110" rx="7" fill="none" stroke="#f4e8c7" stroke-width="4"/><g transform="translate(8 11) scale(.52)">${icon}</g><text x="159" y="64" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${titleSize}" fill="#fff4da">${name}</text><text x="159" y="94" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="13" fill="#f2dfa0">${sub}</text></g>`;
   const eventIcon = '<path d="M38 79V52l31-23 31 23v27H84V61H54v18zM32 81h74" fill="none" stroke="#f2dfa0" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 84h51v15H44zM51 98v11m36-11v11" stroke="#fff4da" stroke-width="6" fill="none"/>';
   const furnitureIcon = '<path d="M39 48q0-13 13-13h28q13 0 13 13v13h9v29H31V61h8zM40 89v17m52-17v17M45 60h42" fill="none" stroke="#f2dfa0" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M99 42v39m-9-29h18m-9 0 12 27H88" fill="none" stroke="#fff4da" stroke-width="5"/>';
-  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${panel(0, '#356b58', '행사용품 대여점', '의자 · 천막 · 음향기기', eventIcon)}${panel(128, '#3f6374', '중고가구점', '좋은 가구, 다시 쓰는 기쁨', furnitureIcon)}${panel(256, '#a94f36', '행사용품 대여점', '행사 준비를 편하게', eventIcon)}${panel(384, '#425b73', '중고가구점', '튼튼한 가구를 알뜰하게', furnitureIcon)}</svg>`, 512, 512);
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">${panel(0, 0, '#356b58', '행사용품 대여점', '의자 · 천막 · 음향기기', eventIcon, 25)}${panel(256, 0, '#3f6374', '중고가구점', '좋은 가구, 다시 쓰는 기쁨', furnitureIcon, 30)}${panel(0, 128, '#a94f36', '행사용품 대여점', '행사 준비를 편하게', eventIcon, 25)}${panel(256, 128, '#425b73', '중고가구점', '튼튼한 가구를 알뜰하게', furnitureIcon, 30)}</svg>`, 512, 256);
 }
 
 function labelArt() {
@@ -117,7 +117,7 @@ function windowSide(m, x, y, z, w, h, kind, index) {
   }
 }
 
-function frontDoor(m, row, front, canopyY, isB) {
+function frontDoor(m, row, front, isB) {
   const { x, z } = row.entrance, h = isB ? 1.88 : 1.82, bottom = .17, top = bottom + h;
   const depth = z - front;
   for (const s of [-1, 1]) {
@@ -145,8 +145,6 @@ function frontDoor(m, row, front, canopyY, isB) {
   atlas(m.labels, tagX, 1.69, front + .132, .30, .15, '+z', [128, 0, 128, 128], 256);
   box(m.labelBase, x + .66, 1.40, front + .105, .30, .17, .045);
   atlas(m.labels, x + .66, 1.40, front + .132, .26, .13, '+z', [0, 128, 128, 128], 256);
-  // A short sign support meets the full-width canopy from below.
-  box(m.steel, x - .62, canopyY - .05, front + .11, .035, .12, .07);
 }
 
 function rearDoor(m, x, back, depthMargin) {
@@ -226,17 +224,13 @@ function awning(m, row, B, body, canopyY) {
   return { frontEdge, z, width, depth };
 }
 
-function shopSign(m, row, kind, B, front, can) {
-  const y = B ? 2.59 : 2.58, h = B ? .50 : .54, w = B ? 2.12 : 2.06;
-  const z = front + .13;
+function shopSign(m, kind, B, can) {
+  const y = B ? 2.66 : 2.61, h = .72, w = 1.55;
+  const z = can.frontEdge + .025;
   const baseMat = B ? m.signBaseB : m.signBaseA;
   box(baseMat, 0, y, z, w, h, .10);
-  const rowY = B ? (kind === 'event' ? 256 : 384) : (kind === 'event' ? 0 : 128);
-  atlas(m.sign, 0, y, z + .052, w - .07, h - .06, '+z', [0, rowY, 512, 128], 512);
-  for (const x of [-.72, .72]) box(m.steel, x, y - h / 2 - .035, front + .10, .035, .10, .06);
-  const supportBottom = can ? (B ? 2.30 : 2.25) : 2.20;
-  const gap = Math.max(.02, y - h / 2 - supportBottom);
-  if (gap > .02) for (const x of [-.72, .72]) box(m.steel, x, supportBottom + gap / 2, front + .10, .035, gap, .06);
+  const u = kind === 'event' ? 0 : 256, v = B ? 128 : 0;
+  atlas(m.sign, 0, y, z + .052, w - .06, h - .06, '+z', [u, v, 256, 128], 512);
 }
 
 function plant(m, x, z, scale = 1) {
@@ -323,16 +317,16 @@ export async function makeTownShop(row, kind) {
   const body = { cx: 0, cz: bodyZ, w: bodyW, d: bodyD, front, back, left: -bodyW / 2, right: bodyW / 2 };
   const materials = [], textures = [], m = {};
   const add = (key, name, color, extra = {}) => { m[key] = materials.length; materials.push({ name, color: rgba(color), ...extra }); };
-  textures.push(await signArt(), await labelArt(), await roofTexture([67, 85, 91], { rows: 8, seed: 271, size: 256 }));
+  textures.push(await signArt(), await labelArt());
   const wallColor = kind === 'event'
-    ? (B ? [234, 222, 193] : [241, 230, 202])
-    : (B ? [231, 222, 203] : [243, 231, 207]);
+    ? (B ? [230, 217, 184] : [238, 228, 200])
+    : (B ? [230, 220, 193] : [238, 228, 200]);
   const awningA = kind === 'event' ? [142, 166, 96] : [132, 158, 103];
-  const awningB = kind === 'event' ? [194, 109, 78] : [188, 112, 83];
+  const awningB = kind === 'event' ? [170, 91, 66] : [166, 96, 70];
   add('wall', 'Warm pale shop plaster', wallColor);
   add('trim', 'Cream painted window frames', [246, 239, 219]);
   add('sill', 'Warm stone sills and thresholds', [205, 192, 160]);
-  m.roof = materials.length; materials.push({ name: 'Original dark slate roof', texture: 2 });
+  m.roof = materials.length; materials.push({ name: 'Original dark slate roof', color: [.14, .19, .21, 1] });
   add('roofEdge', 'Slate fascia and cap', [62, 78, 84]);
   add('awningA', 'Original olive green canopy', awningA);
   add('awningB', 'Original terracotta canopy', awningB);
@@ -366,14 +360,14 @@ export async function makeTownShop(row, kind) {
   const openings = frontWindows.map(v => ({ lo: v.x - v.w / 2, hi: v.x + v.w / 2, y0: v.y - v.h / 2, y1: v.y + v.h / 2 }));
   const doorTop = B ? 2.12 : 2.06;
   openings.push({ lo: entrance.x - .54, hi: entrance.x + .54, y0: .17, y1: doorTop + .10 });
-  const upperWindows = B ? [-.30, 0, .30].map((v, i) => ({ x: body.cx + body.w * v, w: body.w * .17, y: 3.36, h: .78, index: i })) : [];
+  const upperWindows = B ? [-.30, 0, .30].map((v, i) => ({ x: body.cx + body.w * v, w: body.w * .17, y: 3.48, h: .75, index: i })) : [];
   for (const v of upperWindows) openings.push({ lo: v.x - v.w / 2, hi: v.x + v.w / 2, y0: v.y - v.h / 2, y1: v.y + v.h / 2 });
   wallWithOpenings(m, 'z', body.front, body.left, body.right, .18, shellTop, openings);
   const sideCenters = [body.cz - body.d * .24, body.cz + body.d * .20], sideW = .78, sideH = .94, sideY = 1.23;
   const sideHoles = sideCenters.map(z => ({ lo: z - sideW / 2, hi: z + sideW / 2, y0: sideY - sideH / 2, y1: sideY + sideH / 2 }));
   wallWithOpenings(m, 'x', body.right, body.back, body.front, .18, shellTop, sideHoles);
   wallWithOpenings(m, 'x', body.left, body.back, body.front, .18, shellTop, []);
-  const rearX = body.cx + body.w * .25;
+  const rearX = 0;
   wallWithOpenings(m, 'z', body.back, body.left, body.right, .18, shellTop,
     [{ lo: rearX - .46, hi: rearX + .46, y0: .17, y1: 2.08 }]);
 
@@ -396,9 +390,9 @@ export async function makeTownShop(row, kind) {
 
   const canopyY = B ? 2.22 : 2.17;
   const can = awning(m, row, B, body, canopyY);
-  frontDoor(m, row, body.front, canopyY, B);
+  frontDoor(m, row, body.front, B);
   rearDoor(m, rearX, body.back, D / 2 - Math.abs(body.back));
-  shopSign(m, row, kind, B, body.front, can);
+  shopSign(m, kind, B, can);
   utilities(m, row, body, B);
   streetFurniture(m, row, body);
 

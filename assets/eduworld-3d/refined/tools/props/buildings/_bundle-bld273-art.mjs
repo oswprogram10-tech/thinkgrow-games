@@ -1,4 +1,4 @@
-import { PALETTE as P, drawing, woodTexture, roofTexture, tileTexture } from '../../style.mjs';
+import { PALETTE as P, drawing, woodTexture, tileTexture } from '../../style.mjs';
 
 // All four buildings embed the same five images; only the sign-atlas crop changes.
 let shared;
@@ -29,7 +29,6 @@ export function bundleTextures() {
       <text x="64" y="250" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="#315f55">카드 결제</text>
       <text x="192" y="250" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="#35586b">분리수거</text>
     </svg>`, 256, 256),
-    roofTexture(P.white, { size: 256, rows: 5, seed: 273 }),
     woodTexture('oak', { size: 128, marks: false, seed: 273 }),
     tileTexture(P.cream, { size: 128, count: 4, grout: P.sand, seed: 273 }),
   ]);

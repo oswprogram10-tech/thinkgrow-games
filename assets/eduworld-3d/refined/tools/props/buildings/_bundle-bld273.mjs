@@ -174,10 +174,9 @@ function canopy(M, f, row, B, grocery) {
   const edge = z + d / 2;
   // Full solid original slab, never a narrow awning strip.
   box(M.canopy, f.cx, y, z, w, .13, d);
-  box(M.canopy, f.cx, y - .045, edge, w, .08, B ? .025 : .03);
   const stripes = Math.floor(w / .36);
   for (let i = 0; i < stripes; i += 2) {
-    atlas(M.trim, f.cx - w / 2 + (i + .5) * w / stripes, y - .045, edge + (B ? .014 : .016),
+    atlas(M.trim, f.cx - w / 2 + (i + .5) * w / stripes, y - .045, edge + .001,
       w / stripes * .56, .06, '+z', [0, 0, 256, 256]);
   }
   if (B) {
@@ -303,7 +302,7 @@ function utilities(M, f, B) {
   }
   // Wall-mounted AC is visible from the rear and has actual touching brackets.
   const x = f.cx + f.bw * .22, y = B ? 2.7 : 1.9;
-  local(x, 0, f.back, 180, () => {
+  local(x, 0, f.back + .005, 180, () => {
     for (const s of [-1, 1]) {
       box(M.steel, s * .27, y - .27, .11, .04, .04, .22);
       box(M.steel, s * .27, y - .15, .022, .04, .25, .044);
@@ -355,14 +354,14 @@ export default async function make(row) {
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
   add('wall', grocery ? (B ? [.89, .805, .64, 1] : [.87, .785, .62, 1]) : (B ? [.865, .78, .62, 1] : [.90, .825, .68, 1]));
   add('trim', [.94731, .87137, .70838, 1]); add('stone', [.57758, .521, .41254, 1]);
-  add('roof', [.12214, .17789, .20156, 1], { texture: 2 });
+  add('roof', [.12214, .17789, .20156, 1]);
   add('slate', [.12214, .17789, .20156, 1]);
   add('canopy', B ? [.48515, .15896, .08866, 1] : [.28315, .36625, .18116, 1]);
   add('post', [.61721, .40198, .16513, 1]);
   add('door', B ? (grocery ? [.105, .225, .24, 1] : [.12, .185, .29, 1]) : [.13843, .26225, .22697, 1]);
   add('glass', [.3467, .62396, .55834, 1]);
   add('brass', [.65837, .43966, .14703, 1]);
-  add('wood', [1, 1, 1, 1], { texture: 3 }); add('tile', [1, 1, 1, 1], { texture: 4 });
+  add('wood', [1, 1, 1, 1], { texture: 2 }); add('tile', [1, 1, 1, 1], { texture: 3 });
   add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
   add('steel', rgb(P.steel, .48)); add('dark', rgb(P.charcoal, .38));
   add('pipe', rgb(P.teal, .5)); add('lamp', rgb(P.butter));
@@ -374,8 +373,8 @@ export default async function make(row) {
   const top = B ? 4.13 : 2.63;
   box(M.stone, f.cx, .1, f.cz, f.bw + .15, .16, f.bd + .15);
   box(M.wall, f.cx, (top + .18) / 2, f.cz, f.bw, top - .18, f.bd);
-  // Smooth, flat walls; the limited tiled skirt adds material detail at street level.
-  box(M.tile, f.cx, .27, f.cz, f.bw + .012, .18, f.bd + .012, { uv: 1.6 });
+  // Keep each broad wall a clear flat colour; a solid stone course protects its base.
+  box(M.stone, f.cx, .27, f.cz, f.bw + .012, .18, f.bd + .012);
   for (const x of [f.left + .045, f.right - .045]) box(M.trim, x, 1.15, f.front + .015, .09, 1.94, .035);
   if (B) terrace(M, f, row); else hipRoof(M, f, row);
   canopy(M, f, row, B, grocery);

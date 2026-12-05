@@ -59,7 +59,7 @@ function pane(M, x, y, z, w, h, facing, kind, upper = false) {
     for (const s of [-1, 1]) box(M.curtain, s * (w / 2 - .14), .02, .025, .1, h - .18, .016);
     box(M.wood, .18 * w, -h / 2 + .14, .03, .2, .14, .04); cylinder(M.leaf, .18 * w, -.1, .03, .06, .13, { seg: 8, res: 5 });
   } else {
-    for (let level = 0; level < 2; level++) { const base = -h / 2 + .16 + level * h * .4; box(M.wood, 0, base, .025, w - .23, .035, .05); for (let i = 0; i < 3; i++) { const xx = (i - 1) * (w - .23) / 3; box([M.blush, M.lilac, M.mint][(i + level + (kind === 'child' ? 1 : 0)) % 3], xx, base + .11, .025, .11, .19, .04); box(M.cream, xx, base + .18, .047, .08, .03, .008); } }
+    for (let level = 0; level < 2; level++) { const base = -h / 2 + .16 + level * h * .4; box(M.wood, 0, base, .12, w - .23, .035, .075); for (let i = 0; i < 3; i++) { const xx = (i - 1) * (w - .23) / 3; box([M.blush, M.lilac, M.mint][(i + level + (kind === 'child' ? 1 : 0)) % 3], xx, base + .11, .12, .11, .19, .06); box(M.cream, xx, base + .18, .153, .08, .03, .01); } }
   }
   const rotY = facing === '+x' ? 90 : facing === '-x' ? -90 : 0; for (const p of allParts().slice(start)) transform(p, { rotY, move: [x, y, z] });
 }
@@ -68,11 +68,8 @@ function entry(M, f, row) {
   const x = row.entrance.x, edge = Math.min(row.d / 2, row.entrance.z), leaf = edge - .075;
   if (row.entrance.nx !== 0 || row.entrance.nz !== 1) throw Error('C16 entrance must face +z');
   // The original has a deep covered approach; short returned walls lead to the door at its catalog entrance.
-  for (const s of [-1, 1]) {
-    box(M.wall, x + s * .405, .99, (f.front + edge - .1) / 2, .07, 1.62, edge - .1 - f.front);
-    box(M.trim, x + s * .405, .99, edge - .06, .07, 1.7, .12);
-  }
-  box(M.trim, x, 1.8, (f.front + edge) / 2, .88, .08, edge - f.front);
+  for (const s of [-1, 1]) box(M.trim, x + s * .405, .99, edge - .06, .07, 1.7, .12);
+  box(M.trim, x, 1.8, edge - .06, .88, .08, .12);
   box(M.door, x, .955, leaf - .03, .74, 1.59, .06);
   for (const s of [-1, 0, 1]) box(M.brass, x + s * .23, .965, leaf + .008, .018, 1.34, .016);
   box(M.brass, x + .255, .95, leaf + .034, .027, .19, .04);
@@ -84,7 +81,7 @@ function entry(M, f, row) {
   box(M.metal, x + .47, 1.64, edge - .09, .13, .2, .14);
   box(M.lamp, x + .47, 1.64, edge - .014, .087, .135, .012);
   box(M.signEdge, x + .58, 1.7, f.front + .024, .3, .16, .048);
-  atlas(M.labels, x + .58, 1.7, f.front + .054, .28, .12, '+z', [0, 0, 256, 112]);
+  atlas(M.address, x + .58, 1.7, f.front + .054, .28, .12, '+z', [0, 0, 256, 128]);
   box(M.wood, f.cx - .58, 1.48, f.front + .035, .27, .34, .07);
   atlas(M.labels, f.cx - .58, 1.48, f.front + .076, .235, .28, '+z', [0, 0, 256, 112]);
 }
@@ -135,11 +132,11 @@ function assertCatalogBounds(row) {
 export async function make(row, kind = row.name.includes('아동') ? 'child' : 'family') {
   const B = row.h > 4, f = form(row, B), materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
-  add('wall', [.86316, .77582, .60383, 1]); add('upper', [.86316, .77582, .60383, 1]); add('trim', [.9473, .8714, .7084, 1]); add('cream', rgb(P.cream)); add('plinth', [.5776, .521, .4125, 1]);
+  add('wall', B ? [.96, .885, .7, 1] : [.94, .86, .68, 1]); add('upper', B ? [.96, .885, .7, 1] : [.94, .86, .68, 1]); add('trim', [.9473, .8714, .7084, 1]); add('cream', rgb(P.cream)); add('plinth', [.5776, .521, .4125, 1]);
   add('roof', [1, 1, 1, 1], { texture: 2 }); add('roofEdge', [.12214, .17789, .20156, 1]);
-  add('canopy', B ? rgb([196, 98, 64]) : [.28315, .36625, .18116, 1]); add('green', [.28315, .36625, .18116, 1]);
+  add('canopy', B ? [.68, .159, .08, 1] : [.28315, .36625, .18116, 1]); add('green', [.28315, .36625, .18116, 1]);
   add('post', rgb(B ? [166, 104, 55] : [124, 94, 57])); add('door', kind === 'child' ? [.08, .24, .23, 1] : [.10, .20, .27, 1]); add('glass', [.346704, .62396, .55834, 1]);
-  add('signEdge', rgb([49, 95, 85])); add('metal', rgb(P.charcoal, .43)); add('brass', rgb(P.brass, .8)); add('steel', rgb(P.steel, .6)); add('dark', rgb(P.charcoal, .42)); add('pipe', rgb(P.teal, .56)); add('wood', [1, 1, 1, 1], { texture: 3 }); add('pot', rgb(kind === 'child' ? P.blush : P.clay, .85)); add('leaf', rgb(P.sage, .5)); add('curtain', rgb(kind === 'child' ? P.sky : P.lilac)); add('blush', rgb(P.blush)); add('lilac', rgb(P.lilac)); add('mint', rgb(P.mint)); add('lamp', rgb(P.butter)); add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
+  add('signEdge', rgb([49, 95, 85])); add('metal', rgb(P.charcoal, .43)); add('brass', rgb(P.brass, .8)); add('steel', rgb(P.steel, .6)); add('dark', rgb(P.charcoal, .42)); add('pipe', rgb(P.teal, .56)); add('wood', [1, 1, 1, 1], { texture: 3 }); add('pot', rgb(kind === 'child' ? P.blush : P.clay, .85)); add('leaf', rgb(P.sage, .5)); add('curtain', rgb(kind === 'child' ? P.sky : P.lilac)); add('blush', rgb(P.blush)); add('lilac', rgb(P.lilac)); add('mint', rgb(P.mint)); add('lamp', rgb(P.butter)); add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 }); add('address', [1, 1, 1, 1], { texture: 4 });
   box(M.plinth, f.cx, .1, f.cz, f.bw + .15, .16, f.bd + .15);
   if (B) {
     box(M.wall, f.cx, 2.155, f.cz, f.bw, 3.95, f.bd);

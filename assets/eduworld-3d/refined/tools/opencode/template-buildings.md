@@ -51,7 +51,8 @@ form), with clearly different colours and details. Read every row first.
   stands above a canopy stays a standing panel there; a rooftop block stands on the roof at full size, never sunk.
 - Walls keep the original's hue (ochre stays ochre, not cream, mint or salmon; pale cream or beige stays pale cream,
   never yellow-ochre or khaki). The renderer pales and greys input colours a lot: an ochre wall that renders like the
-  original needs a saturated input such as [166, 104, 30], while a cream wall needs a pale input such as [238, 228, 200]. Compare
+  original needs a saturated input such as [166, 104, 30], while a cream wall needs a pale input such as [238, 228, 200]
+  (as linear colour [.94, .86, .68], B [.96, .885, .7]; the measured original [.863, .776, .604] renders too grey). Compare
   the wall pixels of original and refined in cmp.png; A and B may differ in shade within the same hue family.
 - Railway stations (a long low hipped roof with a full-width green canopy on posts): B's clock tower is a full square
   masonry tower rising from the main ridge to the catalog height with its own hipped cap and a big clock face, never a

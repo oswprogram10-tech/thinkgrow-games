@@ -16,7 +16,8 @@ export function bundleTextures() {
       <text x="310" y="232" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="19" fill="#fff0ca">함께 배우고 함께 놀아요</text>
     </svg>`, 512, 256),
     labelTexture([{ text: '영업중', size: 34 }, { text: '안내 · 02-1234', size: 22 }], { width: 320, height: 140, paper: '#fff5d8', border: '#4b756d', out: [256, 112] }),
-    roofTexture([82, 104, 112], { size: 256, rows: 7, seed: 267 }),
+    roofTexture([111, 132, 140], { size: 128, rows: 6, seed: 266 }),
     woodTexture('oak', { size: 128, marks: false, seed: 267 }),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128"><rect width="256" height="128" rx="10" fill="#315f55"/><rect x="6" y="6" width="244" height="116" rx="7" fill="none" stroke="#e2c58a" stroke-width="5"/><text x="128" y="88" text-anchor="middle" font-family="sans-serif" font-size="72" font-weight="bold" fill="#fff3d2">12-3</text></svg>`, 256, 128),
   ]);
 }
