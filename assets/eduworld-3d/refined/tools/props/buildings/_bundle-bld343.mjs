@@ -107,6 +107,7 @@ function gableRoof(M, row, eave, front, back) {
 
 function wallWindow(M, x, y, z, w, h, facing = '+z', detail = 0) {
   const start = allParts().length;
+  const sideFacing = facing === '+x' || facing === '-x';
   // A clean, single flat pane sits behind the substantial cream sash and sill.
   box(M.glass, 0, 0, .034, w - .18, h - .18, .022);
   for (const s of [-1, 1]) {
@@ -115,7 +116,7 @@ function wallWindow(M, x, y, z, w, h, facing = '+z', detail = 0) {
   }
   box(M.trim, 0, 0, .084, .035, h - .14, .025);
   box(M.trim, 0, -.035, .084, w - .14, .03, .025);
-  box(M.stone, 0, -h / 2 - .045, .09, w + .13, .09, .22);
+  box(M.stone, 0, -h / 2 - .045, sideFacing ? .06 : .09, w + .13, .09, sideFacing ? .12 : .22);
   // Small display silhouettes sit a few millimetres proud of the flat glazing.
   const colors = [M.accent, M.leaf, M.trim];
   for (let i = 0; i < 3; i++) {
@@ -204,19 +205,19 @@ function rearServiceDoor(M, row, f, labelMat) {
 }
 
 function utilities(M, row, f, B) {
-  const sideX = f.cx + f.bodyW / 2 - .18, acZ = f.back + (f.front - f.back) * .35, acY = 1.72;
+  const sideX = f.cx + f.bodyW / 2, acZ = f.back + (f.front - f.back) * .35, acY = 1.72;
   for (const s of [-1, 1]) {
-    const x = s * (row.w / 2 - .055), z = f.back + .18;
-    box(M.metal, x, f.eave / 2, z, .07, f.eave - .28, .07);
-    box(M.accent, x, .20, z + .06, .12, .11, .15);
+    const x = s * (row.w / 2 - .09), z = f.back + .18;
+    box(M.metal, x, f.eave / 2, z, .06, f.eave - .28, .06);
+    box(M.accent, x, .20, z + .06, .09, .11, .15);
   }
   // The condenser hugs the sunlit side wall on two short brackets, clear of the hall windows.
-  for (const dz of [-.3, .3]) box(M.dark, sideX + .025, acY - .22, acZ + dz, .15, .045, .055);
-  box(M.trim, sideX + .08, acY, acZ, .16, .47, .82);
-  box(M.dark, sideX + .16, acY, acZ, .02, .31, .70);
-  cylinder(M.dark, sideX + .16, acY, acZ - .15, .135, .02, { axis: 'x', seg: 12, res: .12 });
-  cylinder(M.metal, sideX + .171, acY, acZ - .15, .052, .012, { axis: 'x', seg: 8, res: .12 });
-  for (let i = 0; i < 5; i++) box(M.metal, sideX + .15, acY - .14 + i * .07, acZ + .24, .012, .018, .38);
+  for (const dz of [-.3, .3]) box(M.dark, sideX + .015, acY - .22, acZ + dz, .03, .045, .055);
+  box(M.trim, sideX + .06, acY, acZ, .12, .47, .82);
+  box(M.dark, sideX + .108, acY, acZ, .012, .31, .70);
+  cylinder(M.dark, sideX + .108, acY, acZ - .15, .135, .018, { axis: 'x', seg: 12, res: .12 });
+  cylinder(M.metal, sideX + .108, acY, acZ - .15, .052, .008, { axis: 'x', seg: 8, res: .12 });
+  for (let i = 0; i < 5; i++) box(M.metal, sideX + .102, acY - .14 + i * .07, acZ + .24, .012, .018, .38);
   for (let s of [-1, 1]) {
     const x = s * (row.w / 2 - .08), z = f.back + .17;
     box(M.metal, x, f.eave - .14, z + .035, .13, .07, .12);
@@ -285,29 +286,29 @@ export default async function make(row) {
   const cfg = COLORS[kind][B ? 'B' : 'A'];
   const materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
-  add('warm painted sports-hall walls', rgb(cfg.wall));
-  add('deep matte slate roof', rgb(cfg.roof));
-  add('cream window and corner trim', rgb(cfg.trim));
-  add('olive / variant entrance canopy', rgb(cfg.canopy));
-  add('painted canopy fascia', rgb(cfg.canopy));
-  add('wood-toned structural posts', rgb(cfg.post));
-  add('flat clean jade glazing', rgb(cfg.glass));
-  add('dark saturated entry doors', rgb(cfg.door));
-  add('sport and hardware accent', rgb(cfg.accent));
-  add('charcoal details', rgb(cfg.dark));
-  add('muted metal fixtures', rgb(cfg.metal));
-  add('low pale rooftop exhaust', kind === 'futsal' ? [.70, .76, .68, 1] : [.73, .75, .68, 1]);
-  add('warm stone thresholds', rgb(cfg.stone));
-  add('door and canopy lamps', rgb(cfg.lamp));
-  add('leaf green', rgb(cfg.leaf));
-  add('warm bench wood', [0.43, 0.29, 0.18, 1]);
-  add('sport badge rim', rgb(cfg.canopy));
-  add('Korean sport-sign atlas', [1, 1, 1, 1], { texture: 0 });
-  add('Korean number and notice plate', [1, 1, 1, 1], { texture: 0 });
+  add('wall', rgb(cfg.wall));
+  add('roof', rgb(cfg.roof));
+  add('trim', rgb(cfg.trim));
+  add('canopy', rgb(cfg.canopy));
+  add('post', rgb(cfg.post));
+  add('glass', rgb(cfg.glass));
+  add('door', rgb(cfg.door));
+  add('accent', rgb(cfg.accent));
+  add('dark', rgb(cfg.dark));
+  add('metal', rgb(cfg.metal));
+  add('vent', kind === 'futsal' ? [.70, .76, .68, 1] : [.73, .75, .68, 1]);
+  add('stone', rgb(cfg.stone));
+  add('lamp', rgb(cfg.lamp));
+  add('leaf', rgb(cfg.leaf));
+  add('wood', [0.43, 0.29, 0.18, 1]);
+  add('sign', [1, 1, 1, 1], { texture: 0 });
+  add('labels', [1, 1, 1, 1], { texture: 0 });
+  M.canopyEdge = M.canopy;
+  M.signEdge = M.dark;
 
   const signTexture = await makeSignArt(kind, B, cfg);
   const halfW = row.w / 2, halfD = row.d / 2;
-  const f = { kind, cfg, cx: B ? -.12 : 0, back: -halfD + .12, front: Math.min(row.entrance.z - .42, halfD - .28), entryX: row.entrance.x, eave: B ? 4.42 : 3.16 };
+  const f = { kind, cfg, cx: 0, back: -halfD + .12, front: Math.min(row.entrance.z - .42, halfD - .28), entryX: row.entrance.x, eave: B ? 4.42 : 3.16 };
   f.bodyW = row.w - .24;
   f.bodyD = f.front - f.back;
 
@@ -326,7 +327,7 @@ export default async function make(row) {
   for (const s of [-1, 1]) wallWindow(M, f.entryX + s * 1.68, 1.86, f.front + .018, 1.38, 1.38, '+z', s > 0 ? 1 : 0);
   const sideWindowZ = [f.back + f.bodyD * .25, f.back + f.bodyD * .51, f.back + f.bodyD * .77];
   for (const side of [-1, 1]) for (let i = 0; i < sideWindowZ.length; i++) {
-    wallWindow(M, f.cx + side * (f.bodyW / 2), 1.99, sideWindowZ[i], 1.08, 1.22, side > 0 ? '+x' : '-x', i);
+    wallWindow(M, f.cx + side * (f.bodyW / 2 - .015), 1.99, sideWindowZ[i], 1.08, 1.22, side > 0 ? '+x' : '-x', i);
   }
 
   entry(M, row, f, M.sign, M.labels, B);

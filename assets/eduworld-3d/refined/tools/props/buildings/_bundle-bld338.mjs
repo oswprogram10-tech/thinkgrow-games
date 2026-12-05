@@ -90,7 +90,7 @@ function archY(f, x) {
 
 function curvedRoof(M, f) {
   const x0 = -f.row.w / 2, x1 = f.row.w / 2, z0 = -f.row.d / 2, z1 = f.front + .07;
-  const cuts = 16;
+  const cuts = 32;
   for (let i = 0; i < cuts; i++) {
     const xa = x0 + (x1 - x0) * i / cuts, xb = x0 + (x1 - x0) * (i + 1) / cuts;
     const ya = archY(f, xa), yb = archY(f, xb);
@@ -102,11 +102,6 @@ function curvedRoof(M, f) {
     const bottom = f.eave, z = z1 + .004;
     polygon(M.wall, [[xa, bottom, z], [xb, bottom, z], [xb, yb, z], [xa, ya, z]], 2, 1);
     polygon(M.wall, [[xb, bottom, z0], [xa, bottom, z0], [xa, ya, z0], [xb, yb, z0]], 2, -1);
-  }
-  // Low ridge cap follows the curved crown without changing the silhouette.
-  for (let i = 0; i < 8; i++) {
-    const z = z0 + (z1 - z0) * (i + .5) / 8;
-    box(M.roofEdge, 0, f.row.h - .028, z, .11, .056, (z1 - z0) / 8);
   }
 }
 
@@ -129,12 +124,13 @@ function local(x, y, z, angle, make) {
   for (const p of allParts().slice(first)) transform(p, { rotY: angle, move: [x, y, z] });
 }
 
-function shopWindow(M, f, x, y, width, height, facing, displayIndex) {
+function shopWindow(M, f, x, y, width, height, facing, displayIndex, sideAt = 0) {
   const side = facing === '+x';
   const faceZ = side ? .0 : f.front + .77;
-  const z = side ? 0 : faceZ;
+  const z = side ? sideAt : faceZ;
   local(x, y, z, side ? 90 : 0, () => {
-    box(M.glass, 0, 0, .027, width - .13, height - .13, .018);
+    const paneZ = side ? .107 : .027;
+    box(M.glass, 0, 0, paneZ, width - .13, height - .13, .018);
     for (const s of [-1, 1]) {
       box(M.trim, s * (width / 2 - .0325), 0, .066, .065, height, .075);
       box(M.trim, 0, s * (height / 2 - .0325), .066, width - .13, .065, .075);
@@ -142,10 +138,10 @@ function shopWindow(M, f, x, y, width, height, facing, displayIndex) {
     box(M.trim, 0, 0, .078, .035, height - .13, .026);
     box(M.trim, 0, -.035, .078, width - .13, .035, .026);
     box(M.sill, 0, -height / 2 - .018, .083, width + .10, .075, .18);
-    // Flat glass remains clean; shallow goods sit just in front of its plane as a clear shop display.
+    // Flat glass remains clean; the shop display stays behind the front-facing panes.
     const shelfY = -height * .23;
-    box(M.wood, 0, shelfY, .050, width - .16, .035, .13);
-    if (f.kind === 0) {
+    if (!side) box(M.wood, 0, shelfY, .050, width - .16, .035, .13);
+    if (!side && f.kind === 0) {
       const shades = [M.peach, M.sage, M.butter, M.clay, M.mint];
       for (let i = 0; i < 5; i++) {
         const gx = (i - 2) * (width - .25) / 5;
@@ -154,7 +150,7 @@ function shopWindow(M, f, x, y, width, height, facing, displayIndex) {
         box(M.cream, gx, shelfY + .27 + (i % 2) * .04, .104, .10, .025, .012);
       }
       for (let i = 0; i < 3; i++) box(i % 2 ? M.wood : M.clay, (i - 1) * width * .25, .31, .07, .23, .22, .12);
-    } else {
+    } else if (!side) {
       for (let i = 0; i < 4; i++) {
         const gx = (i - 1.5) * (width - .22) / 4;
         box([M.sky, M.blush, M.lilac, M.butter][(i + displayIndex) % 4], gx, shelfY + .15, .074, .18, .25, .07);
@@ -196,15 +192,25 @@ function entry(M, f, row) {
 }
 
 function frontSigns(M, f, kind, B) {
-  const centers = B ? [-2.38, -.66] : [-.80, .82];
-  const signZ = f.front + .91;
   const cells = kind * 4 + (B ? 2 : 0);
-  for (let i = 0; i < 2; i++) {
-    const x = centers[i], w = B ? 1.48 : 1.38, h = .56, y = 2.76;
-    box(M.signBase, x, y, signZ, w, h, .095);
-    atlas(M.sign, x, y, signZ + .052, w - .08, h - .08, '+z', cells + i, true);
-    // Short braces connect the standing fascia to the projected storefront, with a visible air gap under it.
-    for (const s of [-1, 1]) box(M.post, x + s * (w / 2 - .16), 2.48, f.front + .48, .055, .05, .87);
+  if (B) {
+    // B retains the original split landmark: a small upper wall plaque and a larger lower entry sign.
+    const upperX = -3.34, upperY = 4.26, upperZ = f.front + .055;
+    box(M.signBase, upperX, upperY, upperZ, .82, .40, .065);
+    atlas(M.sign, upperX, upperY, upperZ + .039, .74, .32, '+z', cells, true);
+    const x = -.18, y = 2.83, z = f.front + .91, w = 1.90, h = .64;
+    box(M.signBase, x, y, z, w, h, .095);
+    atlas(M.sign, x, y, z + .052, w - .08, h - .08, '+z', cells + 1, true);
+    for (const s of [-1, 1]) box(M.post, x + s * .78, 2.49, f.front + .48, .055, .05, .87);
+  } else {
+    // Two compact original-style boards sit together above the doorway rather than over the display windows.
+    const centers = [-.62, .20], heights = [2.77, 3.02], z = f.front + .91;
+    for (let i = 0; i < 2; i++) {
+      const x = centers[i], y = heights[i], w = 1.30, h = .48;
+      box(M.signBase, x, y, z, w, h, .095);
+      atlas(M.sign, x, y, z + .052, w - .08, h - .08, '+z', cells + i, true);
+      for (const s of [-1, 1]) box(M.post, x + s * .54, 2.48, f.front + .48, .045, .045, .87);
+    }
   }
 }
 
@@ -343,8 +349,9 @@ export async function makeTown(row, kind = 0) {
   // Recessed entrance and the two projecting, framed storefront windows retain the front's layered porch depth.
   entry(M, f, row);
   f.windowXs.forEach((x, i) => shopWindow(M, f, x, 1.16, f.windowW, 1.23, '+z', i));
-  const sideX = f.right - .15;
-  for (const z of [f.cz - 1.35, f.cz + 1.45]) shopWindow(M, f, sideX, 1.30, 1.02, 1.02, '+x', 0);
+  const sideX = f.right - .065;
+  const sideWindows = B ? [f.cz - 2.35, f.cz - .25, f.cz + 1.85] : [f.cz - 2.05, f.cz + .05, f.cz + 2.15];
+  for (const z of sideWindows) shopWindow(M, f, sideX, 1.30, 1.02, 1.02, '+x', 0, z);
   frontSigns(M, f, kind, B);
   canopy(M, f);
   streetDetails(M, f, kind);
