@@ -136,8 +136,52 @@ function minaret(m, x, z, top, palette = 'stone') {
   cylinder(m[palette], x, (balcony1 + balcony2) / 2, z, 0.18, balcony2 - balcony1, { seg: 10, res: 0.7 });
   cylinder(m.trim, x, balcony2, z, 0.29, 0.10, { seg: 10, res: 0.2 });
   cylinder(m[palette], x, (balcony2 + top * 0.92) / 2, z, 0.12, top * 0.92 - balcony2, { seg: 8, res: 0.5 });
-  cylinder(m.brass, x, top * 0.96, z, 0.10, top * 0.08, { seg: 8, res: 0.2 });
-  cylinder(m.brass, x, top, z, 0.025, 0.10, { seg: 6, res: 0.2 });
+  cylinder(m.brass, x, top - 0.04, z, 0.10, 0.08, { seg: 8, res: 0.2 });
+  cylinder(m.brass, x, top - 0.025, z, 0.025, 0.05, { seg: 6, res: 0.2 });
+}
+
+function groundPlate(mat, row) {
+  box(mat, 0, 0.075, 0, row.w, 0.15, row.d);
+}
+
+function octagonalMass(G, mat, cx, bottom, cz, w, d, cut, top) {
+  const x = w / 2, z = d / 2;
+  const p = [[-x + cut, -z], [x - cut, -z], [x, -z + cut], [x, z - cut],
+    [x - cut, z], [-x + cut, z], [-x, z - cut], [-x, -z + cut]];
+  for (let i = 0; i < p.length; i++) {
+    const a = p[i], b = p[(i + 1) % p.length];
+    const nx = (a[1] + b[1]) / 2, nz = (a[0] + b[0]) / 2, l = Math.hypot(nx, nz) || 1;
+    G.face(mat, [[cx + a[0], bottom, cz + a[1]], [cx + b[0], bottom, cz + b[1]],
+      [cx + b[0], top, cz + b[1]], [cx + a[0], top, cz + a[1]]], [nx / l, 0, nz / l]);
+  }
+  G.face(mat, p.map(([a, b]) => [cx + a, top, cz + b]), [0, 1, 0]);
+  G.face(mat, [...p].reverse().map(([a, b]) => [cx + a, bottom, cz + b]), [0, -1, 0]);
+}
+
+function archPanel(G, mat, x, bottom, z, halfW, spring, rise, yaw = 0, offset = 0.025, cuts = 10) {
+  const r = yaw * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+  const place = (lx, y) => [x + lx * c + offset * s, y, z - lx * s + offset * c];
+  const pts = [place(-halfW, bottom), place(halfW, bottom), place(halfW, spring)];
+  for (let i = 0; i <= cuts; i++) {
+    const a = Math.PI * i / cuts;
+    pts.push(place(halfW * Math.cos(a), spring + rise * Math.sin(a)));
+  }
+  pts.push(place(-halfW, spring));
+  polyPanel(G, mat, pts, [s, 0, c]);
+}
+
+function ovalDisk(G, mat, rx, rz, y0, y1, segments = 32) {
+  const ring = (y) => Array.from({ length: segments }, (_, i) => {
+    const a = 2 * Math.PI * i / segments;
+    return [rx * Math.cos(a), y, rz * Math.sin(a)];
+  });
+  const top = ring(y1), bottom = ring(y0);
+  G.face(mat, top, [0, 1, 0]);
+  G.face(mat, [...bottom].reverse(), [0, -1, 0]);
+  for (let i = 0; i < segments; i++) {
+    const j = (i + 1) % segments;
+    G.face(mat, [bottom[i], bottom[j], top[j], top[i]], [Math.cos((i + 0.5) * 2 * Math.PI / segments), 0, Math.sin((i + 0.5) * 2 * Math.PI / segments)]);
+  }
 }
 
 function plant(m, x, z, scale = 1) {

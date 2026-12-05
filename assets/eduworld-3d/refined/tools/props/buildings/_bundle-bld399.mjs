@@ -47,13 +47,24 @@ function barnRoofX(M, x0, x1, z0, z1, eave, ridge) {
   quad(M.wall, endShape(x0)); quad(M.wall, endShape(x1).reverse());
 }
 
+function barnRoofZ(M, x0, x1, z0, z1, eave, ridge) {
+  const xm = (x0 + x1) / 2, run = (x1 - x0) / 2, breakRun = Math.min(.92, run * .43);
+  const xl = xm - breakRun, xr = xm + breakRun, by = eave + (ridge - eave) * .70;
+  roofSlab(M, [[x0, eave, z0], [x0, eave, z1], [xl, by, z1], [xl, by, z0]]);
+  roofSlab(M, [[xl, by, z0], [xl, by, z1], [xm, ridge, z1], [xm, ridge, z0]]);
+  roofSlab(M, [[xr, by, z0], [xr, by, z1], [x1, eave, z1], [x1, eave, z0]]);
+  roofSlab(M, [[xm, ridge, z0], [xm, ridge, z1], [xr, by, z1], [xr, by, z0]]);
+  const endShape = (z) => [[x0, eave, z], [x1, eave, z], [xr, by, z], [xm, ridge, z], [xl, by, z]];
+  quad(M.wall, endShape(z0).reverse()); quad(M.wall, endShape(z1));
+}
+
 // Cross-gable wing, with ridge running front-to-back.
 function gableZ(M, x0, x1, z0, z1, eave, ridge) {
   const xm = (x0 + x1) / 2;
-  roofSlab(M, [[x0, eave, z0], [xm, ridge, z0], [xm, ridge, z1], [x0, eave, z1]], .055, M.clay);
-  roofSlab(M, [[xm, ridge, z1], [xm, ridge, z0], [x1, eave, z0], [x1, eave, z1]], .055, M.clay);
-  quad(M.wall, [[x0, eave, z0], [x1, eave, z0], [xm, ridge, z0]]);
-  quad(M.wall, [[x1, eave, z1], [x0, eave, z1], [xm, ridge, z1]]);
+  roofSlab(M, [[x0, eave, z0], [x0, eave, z1], [xm, ridge, z1], [xm, ridge, z0]], .055, M.clay);
+  roofSlab(M, [[xm, ridge, z0], [xm, ridge, z1], [x1, eave, z1], [x1, eave, z0]], .055, M.clay);
+  quad(M.wall, [[x1, eave, z0], [x0, eave, z0], [xm, ridge, z0]]);
+  quad(M.wall, [[x0, eave, z1], [x1, eave, z1], [xm, ridge, z1]]);
 }
 
 function local(x, y, z, turn, make) {
@@ -157,6 +168,7 @@ function commonMaterials(B) {
   add('leaf', 'leaf green', B ? [.27, .42, .20, 1] : [.32, .48, .22, 1]);
   add('soil', 'garden soil', [.23, .15, .09, 1]);
   add('flower', 'flower color', B ? [.84, .30, .18, 1] : [.91, .67, .18, 1]);
+  add('board', 'ochre signboard', [.69, .43, .19, 1]);
   add('clay', 'terracotta roof', [.59, .25, .17, 1]);
   add('porch', 'porch teal', [.25, .45, .45, 1]);
   add('lamp', 'warm lantern glass', [1, .72, .26, 1]);
@@ -171,15 +183,15 @@ function commonMaterials(B) {
 export async function makeFarm(row) {
   const B = row.short.includes('-010-'), { materials, M } = commonMaterials(B);
   const tex = await labelTexture([
-    { text: B ? '현대 채광 농가' : '저장 다락 농가', size: 48, color: '#fff1cb' },
-    { text: B ? '햇살과 바람이 드는 집' : '농촌 생활 · 12-3', size: 22, color: '#e4c986' },
-  ], { width: 520, height: 140, paper: B ? '#28574d' : '#35594a', border: '#d7b76d', radius: 12, out: [512, 160] });
+    { text: B ? '현대 채광 농가' : '저장 다락 농가', size: 48, color: B ? '#fff1cb' : '#365244' },
+    { text: B ? '햇살과 바람이 드는 집' : '농촌 생활 · 12-3', size: 22, color: B ? '#e4c986' : '#fff0c8' },
+  ], { width: 520, height: 140, paper: B ? '#28574d' : '#c19656', border: B ? '#d7b76d' : '#865f31', radius: 12, out: [512, 160] });
   const numberTex = await labelTexture([{ text: '12-3', size: 36, color: '#28463b' }],
     { width: 180, height: 96, paper: '#fff4d7', border: '#c69d53', out: [128, 64] });
   const textures = [tex, numberTex];
 
   if (!B) {
-    const left = -row.w / 2, right = row.w / 2, back = -row.d / 2, front = 1.40, eave = 2.64, ridge = row.h;
+    const left = -row.w / 2, right = row.w / 2, back = -row.d / 2, front = 1.40, roofFront = 1.68, eave = 2.64, ridge = row.h;
     const bodyLeft = left + .18, bodyRight = right - .18, bodyBack = back + .03;
     const bodyWidth = bodyRight - bodyLeft, bodyDepth = front - bodyBack, bodyZ = (front + bodyBack) / 2;
 
@@ -192,32 +204,30 @@ export async function makeFarm(row) {
     box(M.wall, bodyLeft + segL / 2, (eave + .18) / 2, front + .012, segL, eave - .18, .045);
     box(M.wall, doorX + doorW / 2 + segR / 2, (eave + .18) / 2, front + .012, segR, eave - .18, .045);
     box(M.wall, doorX, 2.35, front + .012, doorW, .58, .045);
-    barnRoofX(M, left, right, back, row.d / 2, eave, ridge);
+    barnRoofZ(M, left, right, back, roofFront, eave, ridge);
 
     // Original full-width slate veranda canopy, kept low and on its slim timber posts.
-    const porchZ = (front + row.d / 2 - .07) / 2, porchD = row.d / 2 - .07 - front;
+    const porchZ = (front + row.d / 2) / 2, porchD = row.d / 2 - front;
     box(M.wood, 0, .14, porchZ, row.w - .28, .22, porchD);
-    box(M.roof, 0, 2.32, porchZ, row.w - .12, .15, porchD + .04);
+    box(M.roof, 0, 2.32, porchZ, row.w - .12, .15, porchD);
     for (const x of [left + .22, right - .22]) box(M.post, x, 1.20, row.d / 2 - .18, .10, 2.22, .10);
     box(M.post, 0, 2.37, row.d / 2 - .14, row.w - .16, .12, .11);
-    // Fascia plaque stays attached to the veranda edge instead of floating in front of the roof.
-    box(M.door, 0, 2.76, row.d / 2 - .12, 2.72, .42, .07);
-    decal(M.sign, 0, 2.76, row.d / 2 - .075, 2.58, .34, '+z');
+    // Ochre farmhouse nameboard sits on the front gable fascia, as in the original.
+    box(M.board, 0, 2.90, roofFront + .04, 2.78, .46, .08);
+    decal(M.sign, 0, 2.90, roofFront + .084, 2.64, .36, '+z');
 
     // Deep green entrance leaf, stepped stone threshold and warm wall lantern.
     door(M, row, front, row.d / 2, .86);
     for (const x of [-1.45, 1.45]) windowUnit(M, x, 1.18, front + .025, .82, .86, 0, true);
-    for (const x of [-1.22, 1.22]) windowUnit(M, x, 2.19, front + .025, .58, .52, 0, false);
+    for (const x of [-.92, .92]) windowUnit(M, x, 3.52, roofFront + .025, .50, .48, 0, false);
     for (const side of [-1, 1]) {
       const x = side * (bodyWidth / 2 - .01);
       for (const z of [-1.42, .58]) windowUnit(M, x, 1.10, z, .82, .86, side * 90, false);
       for (const z of [-1.38, .48]) windowUnit(M, x, 2.07, z, .72, .69, side * 90, false);
-      // Small attic windows sit in the triangular side gables, clear of the eave lines.
-      windowUnit(M, x, 3.30, -.20, .48, .53, side * 90, false);
     }
     for (const x of [-1.48, 1.48]) windowUnit(M, x, 1.20, bodyBack + .09, .72, .78, 180, false);
     // Lived-in porch planters, a short bench and a drain run on both rear corners.
-    planter(M, -1.74, porchZ + .12, true); planter(M, 1.72, porchZ + .12, false);
+    planter(M, -1.74, porchZ - .05, true); planter(M, 1.72, porchZ - .05, false);
     box(M.wood, 1.16, .49, porchZ, .92, .08, .28);
     for (const x of [0.82, 1.50]) box(M.post, x, .27, porchZ, .06, .42, .24);
     for (const side of [-1, 1]) {
