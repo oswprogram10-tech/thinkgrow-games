@@ -56,9 +56,9 @@ async function signAtlas() {
 
 function gableX(M, cx, cz, w, d, eave, peak, capTop, wall = M.wall) {
   const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
-  // Full triangular masonry gable ends and two smooth, thin slate slopes.
-  face(wall, [[x0, eave, z0], [x0, eave, z1], [x0, peak, cz]]);
-  face(wall, [[x1, eave, z1], [x1, eave, z0], [x1, peak, cz]]);
+  // Slate gable-end triangles, as in the original (its gable ends are roof material; main review), and two slopes.
+  face(M.roof, [[x0, eave, z0], [x0, eave, z1], [x0, peak, cz]]);
+  face(M.roof, [[x1, eave, z1], [x1, eave, z0], [x1, peak, cz]]);
   const slope = (top) => {
     const under = top.map(([x, y, z]) => [x, y - .075, z]);
     face(M.roof, top); face(M.roof, [...under].reverse());

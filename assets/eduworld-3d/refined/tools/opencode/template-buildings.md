@@ -103,6 +103,8 @@ form), with clearly different colours and details. Read every row first.
 - World landmarks: keep the original's massing first (the number, size and height of domes, towers, spires and
   minarets; solid walls stay solid, an arcade is cut into a solid wall, never a thin lattice), its ground plate (size and
   taupe colour) and its stair flights; refine the surface after. Never paler than the original.
+- Gable-end triangles: on most houses here the triangle above the eave line is part of the ROOF (dark slate in the
+  original), not a cream wall; keep it slate unless the original shows it in the wall colour. Check both ends in orig.png.
 - Podiums, end walls and gable ends keep a colour as clear as the original cream or clearer, never off-white or grey.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 

@@ -135,7 +135,7 @@ function minaret(m, x, z, top, palette = 'stone') {
   cylinder(m.trim, x, balcony1, z, 0.37, 0.12, { seg: 10, res: 0.2 });
   cylinder(m[palette], x, (balcony1 + balcony2) / 2, z, 0.18, balcony2 - balcony1, { seg: 10, res: 0.7 });
   cylinder(m.trim, x, balcony2, z, 0.29, 0.10, { seg: 10, res: 0.2 });
-  cylinder(m[palette], x, (balcony2 + top * 0.92) / 2, z, 0.12, top * 0.92 - balcony2, { seg: 8, res: 0.5 });
+  cylinder(m[palette], x, (balcony2 + top * 0.99) / 2, z, 0.12, top * 0.99 - balcony2, { seg: 8, res: 0.5 });
   cylinder(m.brass, x, top - 0.04, z, 0.10, 0.08, { seg: 8, res: 0.2 });
   cylinder(m.brass, x, top - 0.025, z, 0.025, 0.05, { seg: 6, res: 0.2 });
 }
@@ -333,13 +333,10 @@ async function colosseum(row) {
   ovalBand(G, M.trim, rx - 0.22, rz - 0.22, 0.56, 1.87, 2.04, n);
   ovalBand(G, M.trim, rx - 0.22, rz - 0.22, 0.56, 3.60, 3.77, n);
   ovalBand(G, M.stone, rx - 0.22, rz - 0.22, 0.56, 5.30, 5.51, n);
-  // The high rear wall breaks into raised masonry blocks instead of a pair of floating ledges.
-  const rear = -rz + 0.48;
-  for (const [x, w, h] of [[-6.75, 2.55, 0.53], [-4.10, 2.35, 0.36], [-2.00, 1.55, 0.26],
-    [3.05, 1.72, 0.30], [5.20, 2.24, 0.53], [7.35, 1.45, 0.26]]) {
-    const top = h > 0.5 ? row.h : (h > 0.28 ? 5.88 : 5.77);
-    box(M.wall, x, top - h / 2, rear, w, h, 0.62);
-  }
+  // The collapsed rear parapet steps down beside the wall, with every block kept inboard.
+  box(M.wall, 0, (5.30 + row.h) / 2, -7.18, 1.05, row.h - 5.30, 0.36);
+  box(M.wall, -1.02, 5.50, -7.13, 0.86, 0.40, 0.34);
+  box(M.wall, 1.02, 5.50, -7.13, 0.86, 0.40, 0.34);
   // A real dark double-leaf entry, jambs, threshold, lamp and Korean visitor plaque at the catalog marker.
   entranceDoor(M, row, { w: 1.45, h: 2.18, wallZ: row.entrance.z, color: M.door });
   archPanel(G, M.dark, 0, 0.32, row.entrance.z + 0.01, 0.79, 2.42, 0.48, 0, 0.04);
