@@ -92,12 +92,16 @@ function globe(M, width) {
 function window(M, x, y, z, w, h, angle = 0, display) {
   local(x, y, z, angle, () => {
     // Independent 6.5 cm rails, original 3.5 cm mullions, and a clean, opaque mint pane.
+    box(M.cream, 0, 0, .00625, w, h, .0125);
     box(M.glass, 0, 0, .097, w - .13, h - .13, .036);
     for (const s of [-1, 1]) {
       box(M.cream, s * (w / 2 - .0325), 0, .05, .065, h, .075);
       box(M.cream, 0, s * (h / 2 - .0325), .05, w - .13, .065, .075);
     }
-    if (display) display(w - .22);
+    if (display) {
+      for (const s of [-1, 1]) box(M.curtain, s * (w / 2 - .115), .015, .128, .06, h - .18, .016);
+      display(w - .22);
+    }
     else {
       for (const s of [-1, 1]) box(M.curtain, s * (w / 2 - .12), .025, .128, .065, h - .18, .016);
       box(M.pot, w * .22, -h / 2 + .14, .134, .14, .15, .025);
@@ -127,7 +131,24 @@ function roofs(M, f, row) {
   box(M.stone, x, 3.14, z, w + .15, .16, d + .15);
   box(M.upper, x, 3.845, z, w, 1.25, d);
   hipRoof(M, x, z, w + .4, d + .4, 4.47, row.h);
-  for (const s of [-1, 1]) window(M, x + s * w * .25, 3.87, z + d / 2, .83, .63);
+  for (const s of [-1, 1]) window(M, x + s * w * .25, 3.87, z + d / 2, .83, .63, 0,
+    f.kind === 'learning' ? width => {
+      box(M.wood, 0, -.2, .139, width * .92, .035, .05);
+      for (let i = 0; i < 4; i++) {
+        const xx = (i - 1.5) * width * .21, hh = .23 + i % 2 * .04;
+        box([M.clay, M.sky, M.butter, M.lilac][i], xx, -.18 + hh / 2, .139, width * .16, hh, .025);
+        box(M.cream, xx, -.11, .156, width * .11, .014, .008);
+      }
+    } : undefined);
+  if (f.kind === 'exchange') {
+    const zz = z + d / 2;
+    for (const s of [-1, 1]) box(M.brass, x + s * .59, 4.33, zz + .027, .025, .055, .054);
+    box(M.brass, x, 4.36, zz + .049, 1.25, .025, .025);
+    for (let i = 0; i < 5; i++) {
+      const xx = x + (i - 2) * .22, mat = [M.clay, M.sky, M.butter, M.lilac, M.mint][i];
+      face(mat, [[xx - .075, 4.3475, zz + .06], [xx - .075, 4.235, zz + .06], [xx, 4.195, zz + .06], [xx + .075, 4.235, zz + .06], [xx + .075, 4.3475, zz + .06]]);
+    }
+  }
   const tx = f.bw * .27, tz = f.cz - .55;
   for (const s of [-1, 1]) box(M.dark, tx + s * .16, 3.255, tz, .05, .09, .44);
   cylinder(M.steel, tx, 3.58, tz, .255, .57, { seg: 10, res: 10 });
@@ -156,8 +177,11 @@ function entrance(M, f, row, kind) {
   box(M.lamp, lx, 1.85, z + .169, .115, .16, .018);
   box(M.dark, lx, 1.99, z + .1, .23, .04, .21);
   const labelIndex = (kind === 'exchange' ? 2 : 0) + (f.B ? 1 : 0);
-  box(M.door, x - .69, 1.84, z + .04, .37, .16, .08);
-  label(M.signs, [labelIndex * 128, 192, 128, 33], x - .69, 1.84, z + .085, .35, .12);
+  box(M.door, x - .78, 1.84, z + .04, .37, .16, .08);
+  label(M.signs, [labelIndex * 128, 192, 128, 33], x - .78, 1.84, z + .085, .35, .12);
+  box(M.door, x - .80, 1.27, z + .06, .28, .26, .12);
+  box(M.brass, x - .80, 1.325, z + .126, .20, .025, .012);
+  box(M.cream, x - .80, 1.23, z + .126, .115, .055, .012);
 }
 
 function canopyAndSign(M, f, kind) {
@@ -173,11 +197,16 @@ function canopyAndSign(M, f, kind) {
   const stripes = Math.floor(cw / .36);
   for (let i = 0; i < stripes; i += 2) box(M.cream, -cw / 2 + (i + .5) * cw / stripes, 2.135, edge - .004, cw / stripes * .55, .045, .008);
   // Keep the sign above the canopy at the original central landmark location.
+  for (const s of [-1, 1]) box(M.door, s * .85, 2.795, f.front + .045, .08, .4, .09);
   roundedBox(M.door, 0, 2.795, f.front + .13, 2.32, .75, .09, .025, soft);
   label(M.signs, [f.B ? 256 : 0, kind === 'exchange' ? 96 : 0, 256, 96], .19, 2.795, f.front + .181, 1.84, .66);
   // Refined version of the original triangular emblem and round gold marker.
-  face(M.cream, [[-.99, 2.64, f.front + .19], [-.60, 2.64, f.front + .19], [-.795, 3.01, f.front + .19]]);
-  cylinder(M.brass, -.72, 2.94, f.front + .213, .06, .028, { axis: 'z', seg: 10, res: 10 });
+  face(M.cream, [[-.99, 2.64, f.front + .184], [-.60, 2.64, f.front + .184], [-.795, 3.01, f.front + .184]]);
+  cylinder(M.brass, -.72, 2.94, f.front + .193, .06, .028, { axis: 'z', seg: 10, res: 10 });
+  for (const s of [-1, 1]) {
+    box(M.dark, s * .68, 2.14, f.front + .43, .22, .02, .14);
+    box(M.lamp, s * .68, 2.123, f.front + .43, .17, .014, .1);
+  }
 }
 
 function bench(M, x, z, w = 1.16) {
@@ -196,7 +225,7 @@ function rearDoor(M, f) {
     box(M.cream, 0, 1.845, .055, .88, .07, .11);
     box(M.door, 0, .985, .085, .74, 1.65, .07);
     box(M.brass, .25, 1.0, .147, .025, .17, .04);
-    box(M.stone, 0, .04, .14, .95, .08, .25);
+    box(M.stone, 0, .04, .125, .95, .08, .25);
     box(M.cream, 0, .12, .09, .86, .08, .18);
     label(M.signs, [384, 225, 128, 31], 0, 2.02, .009, .62, .15);
     box(M.dark, -.58, 1.75, .07, .15, .22, .14);
@@ -219,6 +248,7 @@ function utilities(M, f) {
     cylinder(M.pipe, px, (top + .15) / 2, pz, .035, top - .15, { seg: 8, res: 10 });
     for (const yy of [.47, 1.6, 2.7]) box(M.dark, px, yy, f.back - .045, .095, .035, .09);
     cylinder(M.pipe, px, .15, f.back - .11, .035, .13, { axis: 'z', seg: 8, res: 10 });
+    cylinder(M.pipe, px, top - .035, f.back - .1625, .035, .175, { axis: 'z', seg: 8, res: 10 });
   }
   for (let i = 0; i < 2; i++) {
     const bx = f.bw * .2 + i * .38;
@@ -226,6 +256,9 @@ function utilities(M, f) {
     box(M.dark, bx, .505, f.back - .12, .33, .04, .23);
     label(M.signs, [256, 225, 128, 31], bx, .31, f.back - .226, .25, .075, '-z');
   }
+  box(M.cream, f.bw * .38, 1.12, f.back - .06, .24, .33, .12);
+  cylinder(M.dark, f.bw * .38, 1.17, f.back - .127, .064, .014, { axis: 'z', seg: 10, res: 10 });
+  box(M.pipe, f.bw * .38, .8, f.back - .045, .035, .31, .035);
 }
 
 function notice(M, f, kind) {
@@ -235,7 +268,7 @@ function notice(M, f, kind) {
 }
 
 export async function makeCommunity(row, kind) {
-  const B = row.short.includes('-b-'), f = form(row, B), materials = [], M = {};
+  const B = row.short.includes('-b-'), f = { ...form(row, B), kind }, materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
   add('wall', B ? [.96, .885, .70, 1] : [.94, .86, .68, 1]);
   add('upper', [.96, .885, .70, 1]); add('cream', [.9473, .8714, .7084, 1]);
@@ -265,8 +298,18 @@ export async function makeCommunity(row, kind) {
   bench(M, f.wx[1], f.front + .5);
   plant(M, f.left + .27, f.front + .49, .92);
   plant(M, f.right - .27, f.front + .49, .75);
-  // A small public notice below the left display, clear of the door approach.
-  box(M.wood, f.wx[0], .31, f.front + .16, .76, .4, .08);
-  label(M.notices, [kind === 'exchange' ? 128 : 0, 128, 128, 128], f.wx[0], .31, f.front + .206, .71, .36, '+z', 256, 256);
-  return { materials, textures: await bundleTextures() };
+  // B's learning hall gains a low, freestanding book-return cabinet below the sill.
+  if (B && kind === 'learning') {
+    for (const s of [-1, 1]) box(M.dark, f.wx[0] + s * .27, .055, f.front + .20, .05, .11, .24);
+    box(M.wood, f.wx[0], .29, f.front + .19, .76, .36, .28);
+    box(M.door, f.wx[0], .485, f.front + .20, .8, .03, .31);
+    box(M.dark, f.wx[0], .425, f.front + .338, .58, .035, .016);
+    box(M.brass, f.wx[0], .45, f.front + .345, .65, .016, .04);
+    label(M.notices, [0, 128, 128, 128], f.wx[0], .267, f.front + .336, .58, .25, '+z', 256, 256);
+  } else {
+    for (const s of [-1, 1]) box(M.brass, f.wx[0] + s * .27, .31, f.front + .06, .04, .25, .12);
+    box(M.wood, f.wx[0], .31, f.front + .16, .76, .4, .08);
+    label(M.notices, [kind === 'exchange' ? 128 : 0, 128, 128, 128], f.wx[0], .31, f.front + .206, .71, .36, '+z', 256, 256);
+  }
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
