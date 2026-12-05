@@ -18,7 +18,7 @@ export function bundleTextures() {
       const y = i * 64;
       return rect(0, y, 512, 64, color) + rect(3, y + 3, 506, 58, 'none', 'stroke="#e4d4a3" stroke-width="2"') +
         circle(37, y + 32, 20, '#f6e7bf') + text(37, y + 41, line, 26, color) +
-        text(277, y + 30, name, 26) + text(277, y + 51, english, 12, '#e3dbb4');
+        text(281, y + 33, name, 34) + text(281, y + 53, english, 10, '#e3dbb4');
     }).join('')), 512, 192),
     drawing(svg(256, 256, [
       [['지하철', 'SUBWAY'], ['도시철도', 'METRO']],

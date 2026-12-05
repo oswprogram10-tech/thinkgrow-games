@@ -86,9 +86,15 @@ function roof(m, f, row) {
     turret(m, f, row);
   }
   if (f.kind === 0) {
-    // Seat the original 0.90 x 0.585 rooftop ventilator on a continuous curb.
+    // Keep the original low 0.90 x 0.585 ventilator at its catalog height.
+    // Four slim legs bridge the source's gap instead of making a tall chimney.
     const z = f.cz - .4;
-    box(m.trim, 0, 3.35, z, .76, .42, .50);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const pz = z + sz * .20;
+      const low = f.ridge - (f.ridge - f.eave) * Math.abs(pz - f.cz) / (f.rd / 2) - .015;
+      box(m.steel, sx * .32, (3.51 + low) / 2, pz, .045, 3.51 - low, .045);
+    }
+    box(m.steel, 0, 3.51, z, .80, .04, .52);
     box(m.trim, 0, 3.725, z, .90, .45, .585);
     box(m.trim, 0, row.h - .025, z, .94, .05, .625);
     for (let i = 0; i < 4; i++) box(m.roof, 0, 3.60 + i * .10, z + .305, .72, .035, .025);
@@ -134,7 +140,8 @@ function frontWall(m, f) {
 }
 
 function shell(m, f) {
-  box(m.stone, f.cx, f.floor - .08, f.cz, f.bw + .15, .16, f.bd + .15);
+  const slab = f.raised ? .16 : f.floor;
+  box(m.stone, f.cx, f.floor - slab / 2, f.cz, f.bw + .15, slab, f.bd + .15);
   box(m.paper, f.cx, f.floor - .008, f.cz, f.bw - .40, .016, f.bd - .40);
   for (const s of [-1, 1]) {
     box(m.wall, f.cx + s * (f.bw / 2 - .10), (f.floor + f.eave) / 2, f.cz, .20, f.eave - f.floor, f.bd);
@@ -225,6 +232,7 @@ function elevatedAccess(m, f) {
   for (const s of [-1, 1]) for (const z of [back + .18, front - .25])
     box(m.stone, x + s * .65, (f.floor - .18) / 2, z, .13, f.floor - .18, .13);
   box(m.dark, x, f.floor + .007, f.front + .29, .76, .014, .24);
+  atlas(m.labels, [0, 224, 128, 32], x, f.floor - .067, front + .008, 1.12, .09);
   for (let i = 0; i < 7; i++) {
     const top = f.floor * (i + 1) / 7, zf = f.edge - .18 * i, depth = i === 0 ? .205 : .18;
     box(m.stone, x, top / 2, zf - depth / 2 - (i ? .025 : 0), 1.10, top, depth);
@@ -265,16 +273,22 @@ function canopy(m, f, row) {
     box(m.canopy, -row.w / 2 + .075, f.canopyY + .065, f.front + .25, .15, .13, .50);
     for (const x of [f.left - .55, f.left + .35]) box(m.post, x, f.canopyY / 2, f.front + .40, .10, f.canopyY, .10);
   }
-  box(m.accent, f.cx, f.floor + 2.245, f.front + .12, 1.8, .75, .09);
-  atlas(m.labels, [f.raised ? 128 : 0, 0, 128, 32], f.cx, f.floor + 2.38, f.front + .172, 1.60, .26);
-  atlas(m.labels, [0, 32, 128, 32], f.cx, f.floor + 2.10, f.front + .172, 1.18, .16);
-  for (const s of [-1, 1]) box(m.gold, f.cx + s * .70, f.canopyY + .20, f.front + .055, .045, .18, .11);
+  // Keep the original standing panel at its original height, fully in front of
+  // the roof edge. Its upper lettering clears the solid canopy slab.
+  box(m.accent, f.cx, f.floor + 2.245, f.front + .38, 1.8, .75, .09);
+  atlas(m.labels, [f.raised ? 128 : 0, 0, 128, 32], f.cx, f.floor + 2.49, f.front + .432, 1.60, .23);
+  atlas(m.labels, [0, 32, 128, 32], f.cx, f.floor + 2.10, f.front + .432, 1.18, .16);
+  for (const s of [-1, 1]) box(m.gold, f.cx + s * .70, f.canopyY + .20, f.front + .315, .045, .18, .11);
   // The Korean name follows the original canopy edge, with the sign touching it.
   box(m.accent, f.cx, f.canopyY + .005, f.front + 2.002, 4.20, .32, .07);
   atlas(m.names, [0, f.kind * 64, 512, 64], f.cx, f.canopyY + .005, f.front + 2.044, 4.08, .27, '+z', 512, 192);
   for (const s of [-1, 1]) {
     box(m.gold, f.cx, f.canopyY + .005 + s * .1475, f.front + 2.026, 4.20, .025, .048);
     box(m.gold, f.cx + s * 2.0875, f.canopyY + .005, f.front + 2.026, .025, .27, .048);
+    const x = f.cx + s * .36 * f.bw;
+    box(m.metal, x, f.canopyY - .0125, f.front + 1.94, .025, .025, .025);
+    box(m.accent, x, f.canopyY - .10, f.front + 1.94, .88, .15, .05);
+    atlas(m.labels, [s < 0 ? 0 : 128, 32, 128, 32], x, f.canopyY - .10, f.front + 1.972, .81, .115);
   }
   for (const x of [f.cx - .27 * f.bw, f.cx + .27 * f.bw]) {
     box(m.metal, x, f.canopyY - .025, f.front + 1.18, .42, .05, .12);

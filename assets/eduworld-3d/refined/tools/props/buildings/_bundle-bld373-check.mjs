@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const scratch = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const rows = fs.readFileSync(`${scratch}/oc/runs/bld373/list.tsv`, 'utf8').trim().split('\n').map(line => {
@@ -26,7 +28,8 @@ function matrix(n) {
     2 * (x * z + y * w) * s[2], 2 * (y * z - x * w) * s[2], (1 - 2 * (x * x + y * y)) * s[2], 0, ...t, 1];
 }
 const at = (m, p) => [0, 1, 2].map(k => m[k] * p[0] + m[k + 4] * p[1] + m[k + 8] * p[2] + m[k + 12]);
-const fix = values => values.map(x => +x.toFixed(4));
+const fix = values => values.map(x => +x.toFixed(6));
+let sharedImages;
 for (const row of rows.filter(r => !filter || r.short.includes(filter))) {
   const file = original ? `${scratch}/refine/orig-bld/${row.short}.glb` : path.resolve(import.meta.dirname, '../../..', path.basename(row.library));
   const buffer = fs.readFileSync(file), length = buffer.readUInt32LE(12);
@@ -91,9 +94,29 @@ for (const row of rows.filter(r => !filter || r.short.includes(filter))) {
   const size = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
   const report = { short: row.short, KB: +(buffer.length / 1024).toFixed(2), points: counts, textures: gltf.textures?.length || 0,
     size: fix(size), min, max, catalog: [row.w, row.d, row.h], entrance: row.entrance };
+  if (!original) {
+    const hashes = [];
+    for (const image of gltf.images || []) {
+      const view = gltf.bufferViews[image.bufferView], data = bin.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength);
+      const metadata = await sharp(data).metadata();
+      if (metadata.width > 512 || metadata.height > 256) throw Error('Texture exceeds resolution limit');
+      hashes.push(createHash('sha256').update(data).digest('hex'));
+    }
+    if (sharedImages && JSON.stringify(hashes) !== JSON.stringify(sharedImages)) throw Error('Bundle textures are not shared');
+    sharedImages ||= hashes;
+    const manifestFile = path.resolve(import.meta.dirname, '../../../manifest', `building-${row.short}.json`);
+    const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+    if (manifest[row.id]?.file !== path.basename(row.library)) throw Error('Manifest points to another output');
+    report.sizeLine = `${size.map(v => v.toFixed(3)).join(' x ')} (catalog ${row.w} x ${row.d} x ${row.h}), floor at ${min[1].toFixed(3)}`;
+  }
   console.log(JSON.stringify(report));
   if (original) for (const item of pieces) console.log(JSON.stringify(item));
   if (!original && (counts > 10000 || buffer.length > 450 * 1024 || report.textures > 6 ||
     size.some((v, i) => Math.abs(v - report.catalog[i]) > .0002) || Math.abs(min[1]) > .0001 ||
     Math.abs(min[0] + max[0]) > .0002 || Math.abs(min[2] + max[2]) > .0002)) throw Error('Bundle budget or exact size check failed');
+}
+if (!original) {
+  const image = await sharp(`${scratch}/oc/runs/bld373/cmp.png`).metadata();
+  console.log(JSON.stringify({ comparison: `${scratch}/oc/runs/bld373/cmp.png`, width: image.width, height: image.height,
+    sharedTextures: sharedImages?.length, manifestsVerified: true }));
 }

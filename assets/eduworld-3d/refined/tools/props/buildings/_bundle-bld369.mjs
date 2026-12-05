@@ -88,15 +88,21 @@ function frontDoor(M, f) {
   const x = f.row.entrance.x, facade = f.front, doorZ = f.row.entrance.z - .15;
   // A covered vestibule carries the entrance from the original front-wall opening to the catalog threshold.
   const run = doorZ - facade;
-  for (const s of [-1, 1]) box(M.wall, x + s * .55, 1.08,
-    (facade + doorZ) / 2, .12, 1.80, run);
+  for (const s of [-1, 1]) {
+    const sideX = x + s * .55, centerZ = (facade + doorZ) / 2;
+    box(M.glass, sideX, .98, centerZ, .025, 1.48, run - .12);
+    box(M.trim, sideX, .91, centerZ, .065, 1.82, .07);
+    for (const zz of [facade + .06, doorZ - .06]) box(M.trim, sideX, .98, zz, .07, 1.48, .07);
+    box(M.trim, sideX, .08, centerZ, .075, .12, run);
+    box(M.trim, sideX, 1.89, centerZ, .075, .12, run);
+  }
   for (const s of [-1, 1]) box(M.trim, x + s * .515, 1.08, doorZ - .06, .075, 1.86, .12);
   box(M.trim, x, 2.025, doorZ - .06, 1.10, .075, .12);
   box(M.door, x, 1.065, doorZ - .06, .90, 1.78, .10);
-  box(M.glass, x - .18, 1.48, doorZ - .003, .25, .48, .018);
-  box(M.doorLine, x + .10, 1.08, doorZ - .003, .026, 1.38, .018);
-  box(M.brass, x + .29, 1.08, doorZ + .008, .03, .17, .025);
-  for (const y of [1.00, 1.16]) cylinder(M.brass, x + .29, y, doorZ + .014, .022, .014, { axis: 'z', seg: 8, res: 8 });
+  box(M.glass, x - .18, 1.48, doorZ - .019, .25, .48, .018);
+  box(M.doorLine, x + .10, 1.08, doorZ - .019, .026, 1.38, .018);
+  box(M.brass, x + .29, 1.08, doorZ - .025, .03, .17, .025);
+  for (const y of [1.00, 1.16]) cylinder(M.brass, x + .29, y, doorZ - .022, .022, .014, { axis: 'z', seg: 8, res: 8 });
   // A shallow stone sill sits just inside the threshold to stay within the exact catalog outline.
   box(M.stone, x, .06, doorZ - .11, 1.18, .12, .22);
   box(M.stoneLight, x, .13, doorZ - .14, 1.05, .08, .16);
@@ -108,7 +114,7 @@ function frontDoor(M, f) {
 }
 
 function sign(M, f) {
-  const sw = f.B ? 2.75 : 2.55, sh = .48, y = 3.02, z = f.front + .09;
+  const sw = f.B ? 2.75 : 2.55, sh = .48, y = 2.42, z = f.front + .09;
   box(M.signBase, f.row.entrance.x, y, f.front + .035, sw, sh, .11);
   atlas(M.sign, [0, (f.kind * 2 + Number(f.B)) * 128, 512, 128],
     f.row.entrance.x, y, z + .004, sw - .11, sh - .08, '+z');
