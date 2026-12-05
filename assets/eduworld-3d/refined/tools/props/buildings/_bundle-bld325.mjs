@@ -259,6 +259,25 @@ function streetDetails(M, f, kind) {
   atlas(M.labels, [kind * 128, 128, 128, 80], -.65, 1.22, f.front + .055, .27, .41);
 }
 
+function sideDetails(M, f, kind) {
+  for (const s of [-1, 1]) local(s * f.bw / 2, 0, f.cz, s * 90, () => {
+    // The information panel is attached to the wall between the original windows.
+    roundedBox(M.door, 0, 1.32, .025, .62, .4, .05, .014, soft);
+    atlas(M.labels, [kind * 128, 128, 128, 80], 0, 1.32, .053, .57, .35);
+  });
+  if (!f.B) return;
+  // Front flower boxes would intersect the original veranda roof. These sit on its clear side walls.
+  for (const s of [-1, 1]) local(s * f.bw / 2, 0, f.sideZ[s > 0 ? 1 : 0], s * 90, () => {
+    for (const x of [-.19, .19]) box(M.dark, x, 2.035, .065, .033, .17, .13);
+    box(M.pot, 0, 2.06, .14, .56, .14, .18);
+    box(M.soil, 0, 2.134, .14, .51, .008, .135);
+    for (let i = -1; i <= 1; i++) {
+      foliage(M.leaf, i * .17, 2.205, .14, .09, .08, .065);
+      cylinder(M.flower, i * .17, 2.29, .14, .041, .045, { seg: 6, res: 8 });
+    }
+  });
+}
+
 function utilities(M, f, kind) {
   const z = f.cz, y = 1.9;
   local(f.left, y, z, -90, () => {
@@ -322,6 +341,7 @@ export default async function make(row) {
   add('pot', rgba(B ? P.clay : WOODS.walnut.base, .7)); add('soil', rgba(WOODS.walnut.base, .24));
   add('leaf', rgba(P.sage, .37)); add('leafLight', rgba(P.mint, .52));
   add('lilac', rgba(B ? P.blush : P.lilac, .85)); add('mint', rgba(B ? P.sky : P.mint, .85));
+  add('flower', rgba(kind ? P.butter : P.peach));
   add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
 
   box(M.stone, 0, .1, f.cz, f.bw + .15, .16, f.bd + .15);
@@ -339,7 +359,7 @@ export default async function make(row) {
   }
   for (const x of [-.25 * f.bw, .25 * f.bw]) window(M, x, 1.22, f.back, .73, .78, 180, kind);
   entrance(M, f, row, kind); rearDoor(M, f);
-  streetDetails(M, f, kind); utilities(M, f, kind);
+  streetDetails(M, f, kind); sideDetails(M, f, kind); utilities(M, f, kind);
   checkBounds(row);
   // The first comparison showed the .55 default darkening intersecting roof bounds and window details.
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
