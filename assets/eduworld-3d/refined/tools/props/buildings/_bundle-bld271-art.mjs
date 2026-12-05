@@ -7,12 +7,12 @@ export function bundleTextures() {
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
       <rect width="512" height="128" fill="#315f55"/>
       <rect x="6" y="6" width="500" height="116" rx="6" fill="none" stroke="#dec18b" stroke-width="3"/>
-      <path d="M24 66A25 25 0 0 1 66 44M66 44L65 27M66 44L49 42M72 68A25 25 0 0 1 30 90M30 90L31 107M30 90L47 92" fill="none" stroke="#f7eccf" stroke-width="8"/>
+      <path d="M20 38H76M22 38L32 60L42 38M44 38L54 60L64 38" fill="none" stroke="#f7eccf" stroke-width="6"/><path d="M30 76V104M66 76V104M24 76H72" stroke="#f7eccf" stroke-width="6"/>
       <text x="296" y="56" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="49" fill="#fff2d5">행사용품대여점</text>
       <text x="295" y="101" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="26" fill="#e4d3a6">천막 · 테이블 · 파티 장식</text>
       <rect y="128" width="512" height="128" fill="#344f69"/>
       <rect x="6" y="134" width="500" height="116" rx="6" fill="none" stroke="#dec18b" stroke-width="3"/>
-      <path d="M30 168V183M62 168V183M24 183H68V194Q68 210 46 210Q24 210 24 194ZM46 210V226" fill="none" stroke="#f7eccf" stroke-width="7"/>
+      <path d="M30 160V226M30 194H66V226M30 194V160" fill="none" stroke="#f7eccf" stroke-width="7"/>
       <text x="296" y="184" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="49" fill="#fff2d5">중고가구점</text>
       <text x="295" y="229" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="26" fill="#e4d3a6">식탁 · 의자 · 수납장</text>
     </svg>`, 512, 256),
