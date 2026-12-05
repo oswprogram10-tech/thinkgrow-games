@@ -40,7 +40,8 @@ form), with clearly different colours and details. Read every row first.
   sign panel STANDS above it in front of the roof edge, the terracotta canopy keeps its full depth on its posts and
   wraps the corner, and the rooftop block is a full box with its own GABLE roof. Reviewed examples you may read (do
   not edit): {{T}}/props/buildings/_bundle-bld202.mjs (form(row, B) derives the plan from the row size; start
-  from it), _bundle-bld193.mjs, _bundle-bld199.mjs, _bundle-bld185.mjs. On B the flat roof stays dark slate with a
+  from it), _bundle-bld272.mjs and _bundle-bld266.mjs (the latest reviewed ones: copy their canopy,
+  sign, rooftop-block and wall-colour code), _bundle-bld193.mjs, _bundle-bld199.mjs, _bundle-bld185.mjs. On B the flat roof stays dark slate with a
   THIN cream parapet, and the rooftop block's gable ridge runs left-right.
 - Entrance landmarks stay: a slanted slate canopy over a door stays slanted (same angle and length); a round
   entrance drum keeps its height and its own domed roof; a front entablature on columns stays a deep portico on its
