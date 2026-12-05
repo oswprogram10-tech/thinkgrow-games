@@ -81,7 +81,25 @@ function pane(M, x, y, z, w, h, facing = '+z', display = false, ocean = false) {
     box(M.trim, 0, -.05, .095, w - .13, .035, .024);
     box(M.trim, 0, -h / 2 - .025, .1, w + .1, .07, .2);
     for (const s of [-1, 1]) box(M.curtain, s * (w / 2 - .105), .025, .068, .055, h - .2, .018);
-    if (display) {
+    if (display === 'ship') {
+      // The original marine museum's ship relief retains its hull, separate cabin, and mast.
+      // Short hidden brackets connect the relief to the wall rather than leaving it floating.
+      for (const s of [-1, 1]) box(M.steel, s * .18, .07, .075, .04, .04, .15);
+      for (const s of [-1, 1]) box(M.steel, s * .23, -.27, .075, .04, .04, .15);
+      box(M.steel, -.045, .4, .075, .025, .04, .15);
+      const hull = [[-.54, -.12], [.54, -.12], [.315, -.435], [-.27, -.435]];
+      face(M.trim, hull.map(([xx, yy]) => [xx, yy, .175]).reverse());
+      face(M.trim, hull.map(([xx, yy]) => [xx, yy, .14]));
+      for (let i = 0; i < hull.length; i++) {
+        const a = hull[i], b = hull[(i + 1) % hull.length];
+        face(M.trim, [[...a, .14], [...b, .14], [...b, .175], [...a, .175]]);
+      }
+      box(M.trim, 0, .096, .14, .54, .342, .035);
+      box(M.trim, -.045, .411, .14, .072, .27, .035);
+      for (const xx of [-.16, 0, .16]) box(M.door, xx, .12, .163, .095, .12, .012);
+      box(M.brass, -.045, .49, .166, .15, .07, .018);
+      for (const xx of [-.2, .03, .26]) cylinder(M.brass, xx, -.245, .185, .035, .02, { axis: 'z', seg: 8, res: 10 });
+    } else if (display) {
       box(M.wood, 0, -h * .31, .082, w - .2, .035, .055);
       for (let i = 0; i < 3; i++) {
         const xx = (i - 1) * w * .24;
@@ -242,6 +260,24 @@ function weatherDetails(M, f) {
   box(M.cream, mx, 4.62, mz, .53, .025, .025);
   box(M.coral, mx + .2, 4.7, mz, .16, .16, .025);
   poster(M, -2.8, 2.78, f.front + .008, true);
+  // Readable wall thermometer beside the round entrance, with a bulb and real tick marks.
+  const tx = 2.01, tz = f.front + .02;
+  roundedBox(M.trim, tx, 1.78, tz, .23, 1.32, .04, .02, { seg: 1, res: 10 });
+  box(M.coral, tx - .035, 1.72, tz + .027, .034, .88, .014);
+  cylinder(M.coral, tx - .035, 1.24, tz + .028, .063, .018, { axis: 'z', seg: 10, res: 10 });
+  for (let i = 0; i < 8; i++) box(M.dark, tx + .055, 1.36 + i * .115, tz + .027, i % 2 ? .045 : .07, .014, .014);
+}
+
+function stripedAwning(M, x, z) {
+  const width = 1.5, y = 2.26, depth = .32;
+  // Every stripe is one solid adjoining section; the pitched slab touches the wall at its high edge.
+  for (let i = 0; i < 10; i++) {
+    const xx = x - width / 2 + (i + .5) * width / 10;
+    const p = box(i % 2 ? M.trim : M.navy, xx, y, z + depth / 2, width / 10, .045, depth);
+    transform(p, { rotX: 10, about: [xx, y, z + depth / 2] });
+    box(i % 2 ? M.trim : M.navy, xx, y - .058, z + depth - .005, width / 10, .075, .024);
+  }
+  for (const s of [-1, 1]) box(M.brass, x + s * .63, y - .08, z + .14, .025, .04, .28);
 }
 
 function portico(M, f, B) {
@@ -344,7 +380,9 @@ export async function makeMuseum(row, weather = false) {
     sign(M, 0, 2.61, Math.min(ez + .035, f.extentFront - .01), 1.7, .64, false);
     lamp(M, .69, 1.88, f.front + .012);
     atlas(M.labels, -.69, 1.88, f.front + .025, .32, .12, '+z', [128, 136, 128, 36]);
-    for (const s of [-1, 1]) pane(M, s * f.bw * .325, 1.43, f.front + .012, 1.35, 1.3, '+z', true, true);
+    pane(M, -f.bw * .33, 1.43, f.front + .012, 1.35, 1.3, '+z', 'ship', true);
+    pane(M, f.bw * .325, 1.43, f.front + .012, 1.35, 1.3, '+z', true, true);
+    if (B) stripedAwning(M, f.bw * .325, f.front);
     poster(M, -1.5, 1.56, f.front + .01, false);
     bench(M, f.bw / 2 - .86, f.front + .38, 1.35);
     plant(M, -f.bw / 2 + .35, f.front + .42, .95);
