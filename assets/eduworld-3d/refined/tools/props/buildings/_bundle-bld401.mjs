@@ -41,6 +41,10 @@ function polygonDeck(M, f) {
     face(M.hull, [top[i], top[j], bottom[j], bottom[i]], 1.2);
   }
   face(M.hull, [...bottom].reverse(), 1.2);
+  // Clear low waterline strakes at the long sides and clipped bow strengthen the source's boat silhouette.
+  for (const x of [-1.04, 1.04]) box(M.hull, x, .22, -.08, .16, .42, 3.08);
+  box(M.hull, 0, .22, 1.90, 1.36, .42, .18);
+  box(M.hull, 0, .22, -1.83, 1.90, .42, .16);
 }
 
 function local(x, y, z, angle, make) {
@@ -266,7 +270,7 @@ function materialsFor(kind) {
   add('wall', kind === 6 ? [.89, .80, .62, 1] : [.94, .86, .68, 1]);
   add('trim', [.96, .92, .79, 1]); add('slate', [.12, .18, .21, 1]);
   add('glass', [.3467, .624, .5583, 1]); add('deck', [1, 1, 1, 1], { texture: 2 });
-  add('wood', [1, 1, 1, 1], { texture: 2 }); add('hull', [.17, .35, .39, 1]);
+  add('wood', [1, 1, 1, 1], { texture: 2 }); add('hull', [.10, .29, .34, 1]);
   add('float', [.12, .30, .34, 1]); add('door', kind === 6 ? [.08, .18, .22, 1] : [.10, .25, .25, 1]);
   add('accent', kind === 7 ? [.22, .37, .28, 1] : kind === 8 ? [.28, .39, .27, 1] : [.73, .42, .19, 1]);
   add('rail', [.58, .38, .18, 1]); add('guide', [.35, .18, .08, 1]); add('brass', [.67, .45, .15, 1]);

@@ -148,8 +148,11 @@ function window(M, x, y, z, w, h, angle, contents = false, shutter = false) {
     if (shutter) {
       // These are the source's closed blue storm shutters, separate from the glazing behind them.
       box(M.shutter, 0, -.005, .16, .65, .8, .09);
-      for (const s of [-1, 1]) box(M.steel, s * .29, -.005, .212, .025, .5, .012);
-      box(M.brass, .12, -.005, .221, .065, .035, .018);
+      for (const s of [-1, 1]) {
+        box(M.shutterBrace, 0, s * .25, .208, .58, .045, .012);
+        for (const q of [-1, 1]) box(M.steel, s * .29, q * .25, .209, .07, .04, .014);
+      }
+      box(M.brass, .12, -.005, .211, .065, .035, .018);
     }
   });
 }
@@ -258,6 +261,21 @@ function bench(M, x, z, floor) {
   for (let i = 0; i < 2; i++) box(M.deck, x, floor + .49 + i * .09, z - .12, .88, .065, .03, { uv: .7 });
 }
 
+function rescueRing(M, f) {
+  const x = -1.725, y = f.floor + .4, z = f.deckFront + .052;
+  const outer = .2, inner = .12, depth = .05, seg = 12;
+  for (const dy of [-.13, .13]) box(M.dark, x, y + dy, f.deckFront + .03, .035, .045, .08);
+  for (let i = 0; i < seg; i++) {
+    const a = i / seg * Math.PI * 2, b = (i + 1) / seg * Math.PI * 2;
+    const mat = i % 3 === 0 ? M.paper : M.rescue;
+    const at = (r, angle, d) => [x + r * Math.cos(angle), y + r * Math.sin(angle), z + d];
+    face(mat, [at(inner, a, depth / 2), at(outer, a, depth / 2), at(outer, b, depth / 2), at(inner, b, depth / 2)]);
+    face(mat, [at(inner, b, -depth / 2), at(outer, b, -depth / 2), at(outer, a, -depth / 2), at(inner, a, -depth / 2)]);
+    face(mat, [at(outer, a, -depth / 2), at(outer, b, -depth / 2), at(outer, b, depth / 2), at(outer, a, depth / 2)]);
+    face(mat, [at(inner, b, -depth / 2), at(inner, a, -depth / 2), at(inner, a, depth / 2), at(inner, b, depth / 2)]);
+  }
+}
+
 function utilities(M, f) {
   // The condenser is on wall brackets between the two rear windows, within the roof overhang.
   local(0, f.floor + .9, f.back, 180, () => {
@@ -318,6 +336,7 @@ function domesticDetails(M, f) {
     label(M.labels, [0, 208, 40, 48], f.bw * .42, .94, f.cz + f.bd * .4 + .108, .10, 1.31);
     box(M.accent, -1.12, f.floor + .39, f.deckFront + .04, .83, .20, .04);
     label(M.labels, [0, 164, 256, 36], -1.12, f.floor + .39, f.deckFront + .067, .77, .13);
+    rescueRing(M, f);
   }
 }
 
@@ -342,6 +361,7 @@ export default async function make(row) {
   add('post', [.31399, .13563, .06301, 1]); add('upper', [.61721, .40198, .16513, 1]);
   add('rail', [.61721, .40198, .16513, 1]); add('deck', [...deckTint, 1], { texture: 2 });
   add('shutter', [.14413, .28744, .34191, 1]);
+  add('shutterBrace', [.175, .32, .37, 1]);
   add('door', f.flood ? [.09, .17, .27, 1] : [.13843, .26225, .22697, 1]);
   add('accent', f.flood ? [.09, .17, .27, 1] : [.10, .25, .21, 1]);
   add('brass', [.65837, .43966, .14703, 1]);
@@ -350,6 +370,7 @@ export default async function make(row) {
   add('clay', rgba(f.flood ? P.lilac : P.clay, .68)); add('lamp', rgba(P.butter));
   add('pot', rgba(f.flood ? P.clay : P.teal, .7)); add('soil', rgba(WOODS.walnut.base, .23));
   add('leaf', rgba(P.sage, .37)); add('leafLight', rgba(P.mint, .52)); add('bin', rgba(P.teal, .57));
+  add('rescue', [...P.clay.map((v, i) => v / 255 * [.95, .45, .2][i]), 1]);
   add('names', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
 
   structure(M, f, row); windows(M, f); door(M, f, row); deckAndStairs(M, f);
