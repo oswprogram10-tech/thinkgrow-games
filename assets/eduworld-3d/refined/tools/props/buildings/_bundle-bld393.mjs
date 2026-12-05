@@ -171,8 +171,8 @@ function serviceDetails(m, row, core, backZ, sideX) {
 
 async function taj(row) {
   const materials = materialsFor('Taj Mahal', {
-    wall: [242, 233, 204], trim: [252, 244, 220], stone: [188, 155, 103], roof: [220, 216, 195],
-    dome: [247, 238, 205], door: [40, 83, 76], brass: [185, 133, 48], dark: [49, 55, 48],
+    wall: [230, 216, 180], trim: [244, 232, 198], stone: [188, 155, 103], roof: [220, 216, 195],
+    dome: [240, 226, 185], door: [40, 83, 76], brass: [185, 133, 48], dark: [49, 55, 48],
     lamp: [250, 220, 132], steel: [158, 178, 177], pipe: [105, 137, 121], accent: [45, 109, 96],
     paper: [240, 224, 184], clay: [167, 96, 68], leaf: [83, 132, 71], wood: [127, 87, 51],
   });
@@ -216,14 +216,14 @@ async function taj(row) {
   }
   plant(M, -3.55, front - 0.62, 0.85); plant(M, 3.55, front - 0.62, 0.85);
   bench(M, -3.65, front - 1.18);
-  serviceDetails(M, row, 4.64, back - 0.14, -bw / 2 - 0.42);
+  serviceDetails(M, row, 4.64, cz + 0.12, -bw / 2 - 0.42);
   G.flush();
   return { materials, textures: [await labelTexture([{ text: '타지마할', size: 62, color: '#285b53' }], { paper: '#f4e9c7', border: '#b99345', width: 360, height: 100, out: [256, 80] })], bake: { strength: 0.15 } };
 }
 
 async function colosseum(row) {
   const materials = materialsFor('Colosseum', {
-    wall: [220, 195, 145], trim: [241, 222, 177], stone: [166, 132, 91], roof: [186, 154, 107],
+    wall: [210, 178, 123], trim: [222, 202, 162], stone: [166, 132, 91], roof: [186, 154, 107],
     dome: [236, 216, 175], door: [45, 76, 67], brass: [178, 132, 56], dark: [70, 64, 51],
     lamp: [250, 222, 143], steel: [142, 150, 136], pipe: [115, 125, 101], accent: [48, 105, 83],
     paper: [241, 228, 193], clay: [167, 92, 60], leaf: [91, 126, 66], wood: [137, 98, 57],
@@ -233,7 +233,7 @@ async function colosseum(row) {
   // Continuous curved arcade tiers: each bay is open all the way through to the arena.
   ovalBand(G, M.stone, rx, rz, 0.58, 0.00, 0.20, 32);
   for (const [lo, hi] of [[1.89, 2.08], [3.70, 3.89]]) ovalBand(G, M.trim, rx, rz, 0.46, lo, hi, 32);
-  ovalBand(G, M.trim, rx, rz, 0.56, 5.60, row.h, 32);
+  ovalBand(G, M.trim, rx, rz, 0.56, 5.80, row.h, 32);
   for (let level = 0; level < levels.length; level++) {
     const [base, top] = levels[level], spring = base + springOffset, rise = Math.min(0.63, top - spring - 0.14);
     for (let i = 0; i < n; i++) {
@@ -251,8 +251,9 @@ async function colosseum(row) {
       archBand(G, (i + level) % 4 === 0 ? M.trim : M.wall, px, spring, pz, openingW, rise, pierDepth, yaw, 4);
       // Occasional projecting keystones mark the rhythm without filling any bay.
       if (i % 3 === 0) {
-        const keystone = box(M.trim, px + outX * 0.30, spring + rise + 0.055, pz + outZ * 0.30, 0.20, 0.22, 0.66);
-        transform(keystone, { rotY: yaw, about: [px + outX * 0.30, spring + rise + 0.055, pz + outZ * 0.30] });
+        const kx = px + outX * 0.18, kz = pz + outZ * 0.18;
+        const keystone = box(M.trim, kx, spring + rise + 0.055, kz, 0.18, 0.22, 0.20);
+        transform(keystone, { rotY: yaw, about: [kx, spring + rise + 0.055, kz] });
       }
     }
   }
@@ -270,12 +271,12 @@ async function colosseum(row) {
   archBand(G, M.trim, 0, 2.05, row.entrance.z - 0.01, 0.54, 0.42, 0.20);
   box(M.brass, 0.28, 1.17, row.entrance.z + 0.01, 0.035, 0.22, 0.025);
   box(M.trim, 0, 0.11, 0.48, 1.42, 0.18, 0.24);
-  namePlaque(M, 16, '콜로세움', 0, 5.83, rz - 0.25, 2.30, 0.32);
+  namePlaque(M, 16, '콜로세움', 0, 3.08, row.entrance.z + 0.10, 2.30, 0.32);
   // Visitor seating and paired planters stay on the outer apron, clear of the open arena.
   bench(M, -7.50, rz - 0.70);
   plant(M, 7.10, rz - 0.72, 0.90);
   // Discreet museum service equipment is attached to the outer rear ring.
-  const backX = 3.0, backZ = -rz + 0.04;
+  const backX = 3.0, backZ = -rz + 0.60;
   box(M.steel, backX, 1.06, backZ - 0.15, 0.76, 0.46, 0.28);
   cylinder(M.dark, backX - 0.17, 1.06, backZ - 0.30, 0.13, 0.025, { axis: 'z', seg: 8, res: 0.2 });
   box(M.pipe, -rx + 0.16, 2.80, -rz + 0.18, 0.055, 5.60, 0.07);
@@ -285,21 +286,21 @@ async function colosseum(row) {
 
 async function pantheon(row) {
   const materials = materialsFor('Pantheon', {
-    wall: [230, 220, 191], trim: [250, 240, 216], stone: [176, 148, 102], roof: [93, 103, 95],
-    dome: [220, 207, 174], door: [62, 49, 34], brass: [178, 132, 53], dark: [57, 59, 53],
+    wall: [230, 220, 191], trim: [250, 240, 216], stone: [176, 148, 102], roof: [221, 204, 166],
+    dome: [201, 185, 151], door: [62, 49, 34], brass: [178, 132, 53], dark: [57, 59, 53],
     lamp: [250, 219, 135], steel: [138, 150, 142], pipe: [105, 132, 116], accent: [60, 105, 93],
     paper: [241, 227, 189], clay: [169, 102, 71], leaf: [87, 132, 72], wood: [133, 92, 52],
   });
   const M = {}; ['wall', 'trim', 'stone', 'roof', 'dome', 'door', 'brass', 'dark', 'lamp', 'steel', 'pipe', 'accent', 'paper', 'clay', 'leaf', 'wood'].forEach((k, i) => M[k] = i);
-  const G = geometry(), centerZ = -1.50, radius = row.w / 2, front = row.entrance.z, eave = 4.82, roofD = 4.70, roofCenter = row.d / 2 - roofD / 2;
+  const G = geometry(), centerZ = -1.50, radius = row.w / 2, front = row.entrance.z, eave = 4.82, roofD = 4.70, roofCenter = row.d / 2 - roofD / 2 - 0.001;
   // Rotunda walls and its low coffered drum, with the dome rising behind the original portico.
   cylinder(M.wall, 0, 2.19, centerZ, radius, 4.38, { seg: 32, res: 0.65 });
-  cylinder(M.stone, 0, 0.28, centerZ, radius + 0.12, 0.42, { seg: 32, res: 0.3 });
-  cylinder(M.trim, 0, 4.43, centerZ, radius + 0.08, 0.16, { seg: 32, res: 0.3 });
+  cylinder(M.stone, 0, 0.28, centerZ, radius - 0.05, 0.42, { seg: 32, res: 0.3 });
+  cylinder(M.trim, 0, 4.43, centerZ, radius - 0.06, 0.16, { seg: 32, res: 0.3 });
   dome(G, M.dome, 0, centerZ, [[4.50, 4.56], [4.78, 4.38], [5.20, 4.00], [5.72, 3.42], [6.12, 2.70], [6.40, 1.85], [6.56, 0.90], [6.60, 0.10]], 32);
   cylinder(M.trim, 0, row.h - 0.02, centerZ, 0.12, 0.04, { seg: 12, res: 0.2 });
   // Deep classical portico: full pedimented roof, two ranks of columns, and uninterrupted side colonnades.
-  prism(M.roof, M.wall, 0, eave, roofCenter, row.w, roofD, 1.20, { ridge: 'z', slab: 0.18, res: 0.9 });
+  prism(M.roof, M.wall, 0, eave, roofCenter, row.w - 0.10, roofD, 1.20, { ridge: 'z', slab: 0.18, res: 0.9 });
   const colH = eave - 0.34, xFront = [-4.55, -3.35, -2.15, 2.15, 3.35, 4.55];
   for (const x of xFront) {
     for (const z of [front - 0.46, front - 3.62]) {
@@ -310,13 +311,16 @@ async function pantheon(row) {
     }
   }
   for (const side of [-1, 1]) for (const z of [front - 1.45, front - 2.48, front - 3.45]) {
-    const x = side * 5.02;
+    const x = side * 4.92;
     cylinder(M.trim, x, colH / 2 + 0.16, z, 0.19, colH - 0.30, { seg: 12, res: 0.7 });
     cylinder(M.stone, x, 0.25, z, 0.31, 0.20, { seg: 12, res: 0.2 });
     cylinder(M.trim, x, eave - 0.32, z, 0.29, 0.20, { seg: 12, res: 0.2 });
   }
   box(M.stone, 0, eave - 0.13, roofCenter, row.w - 0.30, 0.26, 0.25);
   // The centered door is at the stated entrance point, under the columns and front gable.
+  // The door belongs to a narrow entry bay; the surrounding portico remains open between columns.
+  for (const s of [-1, 1]) box(M.wall, s * 0.99, 1.67, front - 0.16, 0.24, 2.86, 0.16);
+  box(M.wall, 0, 2.92, front - 0.16, 1.74, 0.36, 0.16);
   box(M.door, 0, 1.35, front - 0.07, 1.55, 2.20, 0.11);
   for (const s of [-1, 1]) box(M.trim, s * 0.88, 1.41, front - 0.01, 0.14, 2.42, 0.18);
   box(M.trim, 0, 2.66, front - 0.01, 1.92, 0.16, 0.18);
@@ -325,8 +329,8 @@ async function pantheon(row) {
   box(M.stone, 0, 0.075, front - 0.24, 1.94, 0.15, 0.44);
   box(M.trim, 0, 0.16, front - 0.48, 2.04, 0.08, 0.33);
   // Modest Korean visitor plaque sits on the front of the pediment, proud of the stone face.
-  box(M.accent, 0, 5.30, front + 0.04, 2.52, 0.38, 0.12);
-  decal(16, 0, 5.30, front + 0.105, 2.36, 0.29, '+z');
+  box(M.accent, 0, 5.30, row.d / 2 - 0.15, 2.52, 0.38, 0.12);
+  decal(16, 0, 5.30, row.d / 2 - 0.075, 2.36, 0.29, '+z');
   // Stone rosettes around the upper drum suggest the oculus and the old square coffer rhythm.
   for (let i = 0; i < 12; i++) {
     const a = 2 * Math.PI * i / 12, x = 4.76 * Math.cos(a), z = centerZ + 4.76 * Math.sin(a);
@@ -335,6 +339,12 @@ async function pantheon(row) {
   }
   plant(M, -4.45, front - 0.35, 0.86); plant(M, 4.45, front - 0.35, 0.86);
   bench(M, -4.35, front - 1.15);
+  // A compact condenser and rainwater leader sit flush to the circular east wall.
+  box(M.steel, 5.20, 1.72, centerZ, 0.20, 0.52, 0.88);
+  cylinder(M.dark, 5.265, 1.72, centerZ - 0.17, 0.17, 0.05, { axis: 'x', seg: 10, res: 0.2 });
+  for (let i = 0; i < 4; i++) box(M.dark, 5.294, 1.54 + i * 0.085, centerZ + 0.26, 0.012, 0.018, 0.34);
+  cylinder(M.pipe, 5.265, 2.05, centerZ + 0.55, 0.035, 3.70, { seg: 8, res: 0.6 });
+  for (const y of [0.55, 1.92, 3.45]) box(M.trim, 5.28, y, centerZ + 0.55, 0.04, 0.035, 0.11);
   // Rear wall utilities remain low and tucked behind the circular body.
   G.flush();
   return { materials, textures: [await labelTexture([{ text: '판테온', size: 64, color: '#f4ead2' }], { paper: '#40695e', border: '#bd9a55', width: 340, height: 100, out: [256, 80] })], bake: { strength: 0.15 } };
@@ -342,8 +352,8 @@ async function pantheon(row) {
 
 async function hagia(row) {
   const materials = materialsFor('Hagia Sophia', {
-    wall: [213, 149, 115], trim: [243, 218, 188], stone: [161, 111, 81], roof: [107, 91, 78],
-    dome: [222, 205, 174], door: [64, 47, 43], brass: [183, 135, 57], dark: [53, 49, 43],
+    wall: [205, 141, 105], trim: [243, 218, 188], stone: [161, 111, 81], roof: [107, 91, 78],
+    dome: [216, 198, 165], door: [64, 47, 43], brass: [183, 135, 57], dark: [53, 49, 43],
     lamp: [249, 218, 137], steel: [141, 149, 137], pipe: [107, 127, 104], accent: [46, 100, 89],
     paper: [241, 223, 190], clay: [164, 94, 65], leaf: [84, 131, 70], wood: [129, 86, 55],
   });
@@ -354,10 +364,19 @@ async function hagia(row) {
   box(M.trim, 0, 0.275, 0, row.w - 0.20, 0.07, row.d - 0.20);
   box(M.wall, 0, 3.16, coreZ, coreW, 5.82, coreD);
   // Main dome, paired half-domes and the round projecting entrance drum preserve the layered massing.
-  dome(G, M.dome, 0, coreZ - 0.08, [[5.96, 0.48], [6.26, 1.50], [6.76, 2.46], [7.48, 3.10], [8.18, 3.24], [8.86, 2.92], [9.48, 2.25], [10.02, 1.36], [10.46, 0.54], [10.70, 0.12]], 28);
-  cylinder(M.trim, 0, 5.96, coreZ - 0.08, 0.56, 0.14, { seg: 16, res: 0.3 });
-  for (const z of [coreZ - 2.35, coreZ + 2.35]) {
-    dome(G, M.roof, 0, z, [[4.12, 1.88], [4.42, 1.75], [4.86, 1.45], [5.26, 1.06], [5.62, 0.55], [5.78, 0.08]], 20);
+  cylinder(M.trim, 0, 6.40, coreZ - 0.08, 3.03, 0.66, { seg: 24, res: 0.35 });
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, nx = Math.cos(a), nz = Math.sin(a), yaw = Math.atan2(nx, nz) * 180 / Math.PI;
+    for (const [mat, r, depth] of [[M.stone, 3.035, 0.065], [M.accent, 3.075, 0.024]]) {
+      const x = r * nx, z = coreZ - 0.08 + r * nz;
+      const w = box(mat, x, 6.40, z, 0.54, 0.39, depth);
+      transform(w, { rotY: yaw, about: [x, 6.40, z] });
+    }
+  }
+  dome(G, M.dome, 0, coreZ - 0.08, [[6.70, 3.00], [6.96, 2.98], [7.35, 2.80], [7.75, 2.47], [8.15, 2.02], [8.52, 1.48], [8.80, 0.95], [9.02, 0.48], [9.10, 0.12]], 28);
+  cylinder(M.trim, 0, 9.16, coreZ - 0.08, 0.11, 0.12, { seg: 10, res: 0.2 });
+  for (const z of [coreFront - 0.82, coreBack + 0.82]) {
+    dome(G, M.dome, 0, z, [[4.12, 1.88], [4.42, 1.75], [4.86, 1.45], [5.26, 1.06], [5.62, 0.55], [5.78, 0.08]], 20);
     cylinder(M.wall, 0, 3.03, z, 1.88, 2.05, { seg: 20, res: 0.6 });
   }
   // Entrance drum: cylindrical masonry with its own low dome and a real doorway at the catalog coordinate.
@@ -395,7 +414,7 @@ async function hagia(row) {
   }
   plant(M, -3.25, front - 0.62, 0.82); plant(M, 3.25, front - 0.62, 0.82);
   bench(M, -3.55, front - 1.20);
-  serviceDetails(M, row, 5.82, coreBack - 0.18, 4.78);
+  serviceDetails(M, row, 5.82, -3.65, 4.78);
   G.flush();
   return { materials, textures: [await labelTexture([{ text: '아야 소피아', size: 52, color: '#f8ead5' }], { paper: '#406c60', border: '#c69b58', width: 420, height: 100, out: [256, 80] })], bake: { strength: 0.15 } };
 }

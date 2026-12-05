@@ -35,10 +35,10 @@ function pyramidCourses(material, cx, cz, w, d, baseY, peakY, count, ridgeMateri
       k0 = 1 - (low - baseY) / h, k1 = 1 - (y - baseY) / h;
     for (const s of [-1, 1]) {
       const z0 = cz + s * (d / 2) * k0 + s * 0.012, z1 = cz + s * (d / 2) * k1 + s * 0.012;
-      polygons(ridgeMaterial, [[
-        [cx - (w / 2) * k0, low, z0], [cx + (w / 2) * k0, low, z0],
-        [cx + (w / 2) * k1, y, z1], [cx - (w / 2) * k1, y, z1],
-      ]]);
+      const frontFace = s > 0
+        ? [[cx - (w / 2) * k0, low, z0], [cx + (w / 2) * k0, low, z0], [cx + (w / 2) * k1, y, z1], [cx - (w / 2) * k1, y, z1]]
+        : [[cx + (w / 2) * k0, low, z0], [cx - (w / 2) * k0, low, z0], [cx - (w / 2) * k1, y, z1], [cx + (w / 2) * k1, y, z1]];
+      polygons(ridgeMaterial, [frontFace]);
       const x0 = cx + s * (w / 2) * k0 + s * 0.012, x1 = cx + s * (w / 2) * k1 + s * 0.012;
       const side = s > 0
         ? [[x0, low, cz + (d / 2) * k0], [x0, low, cz - (d / 2) * k0], [x1, y, cz - (d / 2) * k1], [x1, y, cz + (d / 2) * k1]]
@@ -93,7 +93,7 @@ export async function makeGate(row) {
     archRing(WALLCAP, 0, 1.27, faceZ, 1.21, 1.52, 0.14, 12);
     // Pale corner quoins and a projecting cap course around the gateway.
     for (const s of [-1, 1]) {
-      for (let y = 0.5; y <= 3.15; y += 0.67) bx(WALLCAP, s * 5.72, y, faceZ + z * 0.37, 0.18, 0.28, 0.06);
+      for (let y = 0.5; y <= 3.15; y += 0.67) bx(WALLCAP, s * 5.72, y, faceZ + z * 0.29, 0.18, 0.28, 0.06);
       bx(WALLCAP, s * 3.75, 3.62, faceZ + z * 0.29, 4.5, 0.1, 0.1);
     }
     // crenellations retain the original fortified wall crown
@@ -102,16 +102,11 @@ export async function makeGate(row) {
       bx(WALLCAP, x, 4.38, faceZ + z * 0.1, 0.38, 0.42, 0.3);
     }
   }
-  bx(STONE, 0, 2.1, -wallZ, W - 0.64, 4.2, 0.68);
+  // The rear elevation repeats the open arched passage; do not turn the historic gate into a sealed block.
+  for (const s of [-1, 1]) bx(STONE, s * 3.72, 1.78, -wallZ, 4.56, 3.56, 0.68);
+  bx(STONE, 0, 3.68, -wallZ, 2.88, 1.8, 0.68);
   // Open stone passage and shallow paving; hinged leaves sit at the recorded entrance without closing the arch.
   bx(WALLCAP, 0, 0.06, 0, 2.35, 0.12, D - 0.68);
-  for (const s of [-1, 1]) {
-    const leaf = bx(DOOR, s * 0.73, 1.13, row.entrance.z, 0.6, 2.2, 0.09);
-    transform(leaf, { rotY: s * 58, about: [s * 0.73, 1.13, row.entrance.z] });
-    bx(GOLD, s * 0.73, 1.13, 0.067 + row.entrance.z, 0.045, 1.82, 0.012);
-    bx(GOLD, s * 0.73, 0.34, 0.075 + row.entrance.z, 0.46, 0.04, 0.012);
-  }
-
   // Lower and upper timber halls: vermilion pillars, deep ochre beams, and open lattice bays.
   bx(GOLD, 0, 4.69, 0, 10.6, 0.24, 5.35);
   const levels = [
@@ -138,7 +133,7 @@ export async function makeGate(row) {
       for (const z of [-halfD, 0, halfD]) bx(RED, x, (level.bottom + level.top) / 2, z, 0.18, level.top - level.bottom, 0.18);
       bx(GOLD, x + xsign * 0.08, level.top - 0.06, 0, 0.25, 0.18, level.d);
     }
-    roofHip(ROOF, 0, 0, level.w + 0.42, level.d + 0.5, level.roof, level.peak, GOLD);
+    roofHip(ROOF, 0, 0, level.w + 1.65, level.d + 1, level.roof, level.peak, GOLD);
   }
   // Brackets under the eaves and modest roof-ridge caps keep the silhouette Korean and layered.
   for (const z of [-2.25, 2.25]) for (let x = -4.6; x <= 4.61; x += 1.14) {
@@ -236,7 +231,7 @@ export async function makeCastillo(row) {
   const texture = await signTex('엘 카스티요', { paper: '#76552d', ink: '#ffe6a8', border: '#d8ab57' });
   return {
     materials: [
-      { name: 'Sun-warmed limestone', color: color(219, 177, 112) }, { name: 'Terrace coping', color: color(238, 203, 137) },
+      { name: 'Sun-warmed limestone', color: color(219, 177, 112) }, { name: 'Terrace coping', color: color(196, 144, 78) },
       { name: 'Pale carved stone', color: color(245, 220, 170) }, { name: 'Carved gold trim', color: color(192, 139, 58) },
       { name: 'Dark turquoise wooden door', color: color(39, 83, 77) }, { name: 'Door jewel', color: color(48, 119, 112) },
       { name: 'Temple title plaque', texture: 0 },
@@ -291,6 +286,10 @@ export async function makeSagrada(row) {
   // A warm rose window and a clean blue-green clerestory window are inset in the facade.
   cylinder(GLASS, 0, 4.38, fz + 0.115, 0.52, 0.035, { axis: 'z', seg: 12, res: 1 });
   cylinder(GOLD, 0, 4.38, fz + 0.15, 0.63, 0.08, { axis: 'z', seg: 12, res: 1 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4, spoke = bx(GOLD, Math.sin(a) * 0.27, 4.38 + Math.cos(a) * 0.27, fz + 0.19, 0.035, 0.54, 0.025);
+    transform(spoke, { rotZ: -a, about: [Math.sin(a) * 0.27, 4.38 + Math.cos(a) * 0.27, fz + 0.19] });
+  }
   bx(SIGN, 0, 3.36, fz + 0.18, 1.66, 0.35, 0.025);
   decal(SIGN, 0, 3.36, fz + 0.201, 1.56, 0.28, '+z');
   for (const s of [-1, 1]) for (const x of [s * 2.05, s * 3.43]) {
@@ -333,6 +332,10 @@ export async function makeSagrada(row) {
   // Stone ribs, small ceramic finials, and a discreet information plaque beside the entry.
   for (const s of [-1, 1]) for (const z of [-4.3, -2.1, 0.2, 2.5, 4.7]) {
     bx(EDGE, s * 4.78, 2.4, z, 0.32, 4.45, 0.36);
+  }
+  for (const x of [-2.48, 2.48]) {
+    bx(GOLD, x, 4.92, fz + 0.16, 0.24, 0.5, 0.16);
+    bx(EDGE, x, 5.23, fz + 0.16, 0.52, 0.14, 0.28);
   }
   const texture = await signTex('사그라다 파밀리아', { paper: '#79432e', ink: '#ffe6aa', border: '#d5a15c' });
   return {
