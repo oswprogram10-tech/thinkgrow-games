@@ -8,7 +8,7 @@ import { bundleTextures } from './_bundle-bld211-art.mjs';
 const M = { wall: 0, trim: 1, stone: 2, roof: 3, edge: 4, canopy: 5, door: 6,
   glass: 7, clear: 8, metal: 9, steel: 10, brass: 11, wood: 12, floor: 13,
   inside: 14, lamp: 15, leaf: 16, pot: 17, soil: 18, accent: 19, red: 20,
-  rubber: 21, names: 22, labels: 23, car: 24 };
+  rubber: 21, names: 22, labels: 23, car: 24, post: 25 };
 const rgba = (c, k = 1) => [...c.map((v) => v * k / 255), 1];
 const simpleCylinder = (mat, x, y, z, r, h, extra = {}) =>
   cylinder(mat, x, y, z, r, h, { seg: 8, res: 10, ...extra });
@@ -86,7 +86,8 @@ function windowUnit(axis, plane, normal, c, y, w, h, translucent = false, coffee
   part(M.lamp, 0, y + h / 2 - 0.07, -normal * 0.12, w * 0.50, 0.028, 0.06);
 }
 
-function door(x, z, { w = 0.72, h = 1.4, base = 0.18, back = false, edgeZ, smallCanopy = false } = {}) {
+function door(x, z, { w = 0.72, h = 1.4, base = 0.18, back = false, edgeZ, smallCanopy = false,
+  frontLimit = Infinity } = {}) {
   const n = back ? -1 : 1, facing = back ? '-z' : '+z';
   box(M.door, x, base + h / 2, z - n * 0.03, w, h, 0.06);
   for (const s of [-1, 1]) box(M.trim, x + s * (w / 2 + 0.04), base + h / 2 + 0.025,
@@ -101,7 +102,8 @@ function door(x, z, { w = 0.72, h = 1.4, base = 0.18, back = false, edgeZ, small
       (z + edgeZ) / 2, 0.07, h, Math.abs(z - edgeZ));
   }
   const stepDepth = back ? 0.145 : 0.25;
-  box(M.stone, x, 0.04, z + n * 0.005, w + 0.22, 0.08, stepDepth);
+  const stepCenter = back ? z - 0.005 : Math.min(z + 0.005, frontLimit - stepDepth / 2);
+  box(M.stone, x, 0.04, stepCenter, w + 0.22, 0.08, stepDepth);
   box(M.stone, x, 0.11, z - n * 0.065, w + 0.15, 0.06, 0.18);
   box(M.metal, x + w / 2 + 0.13, base + h + 0.055, z - n * 0.09, 0.12, 0.18, 0.13);
   box(M.lamp, x + w / 2 + 0.13, base + h + 0.055, z - n * 0.018, 0.08, 0.11, 0.025);
@@ -238,12 +240,16 @@ function lounge(row, B) {
   box(M.canopy, 0, cy, D / 2 - 1.35, W, 0.13, 2.70);
   for (const s of [-1, 1]) {
     const px = s * (W / 2 - 0.10), pz = D / 2 - 0.10;
-    box(M.wood, px, (H - 0.13) / 2, pz, 0.10, H - 0.13, 0.10);
+    box(M.post, px, (H - 0.13) / 2, pz, 0.10, H - 0.13, 0.10);
     box(M.metal, px, 0.055, pz, 0.115, 0.11, 0.115);
     box(M.metal, px, H - 0.23, pz - 0.13, 0.06, 0.18, 0.32);
+    // Small enamel status plates clip to the original posts, below the beam.
+    const plateX = px - s * 0.055;
+    box(M.door, plateX, H - 0.47, pz + 0.045, 0.29, 0.17, 0.035);
+    label(s < 0 ? 2 : B ? 8 : 11, plateX, H - 0.47, pz + 0.069, 0.25, 0.125);
     // Rear brackets physically connect the raised B canopy to the roof edge.
     const supportH = H - 0.13 - 2.61;
-    box(M.wood, s * (right - 0.08), 2.61 + supportH / 2, canopyBack + 0.14,
+    box(M.post, s * (right - 0.08), 2.61 + supportH / 2, canopyBack + 0.14,
       0.10, supportH, 0.10);
   }
   box(M.canopy, 0, H - 0.155, D / 2 - 0.025, W - 0.06, 0.05, 0.045);
@@ -281,6 +287,7 @@ function gableRoof(g) {
   for (const [outer, front] of [[zb, false], [zf, true]]) {
     const top = front ? [[xl, peak, ridge], [xr, peak, ridge], [xr, eave, outer], [xl, eave, outer]]
       : [[xl, eave, outer], [xr, eave, outer], [xr, peak, ridge], [xl, peak, ridge]];
+    top.reverse();
     face(M.roof, top);
     face(M.roof, top.map(([x, y, z]) => [x, y - slab, z]).reverse());
   }
@@ -290,8 +297,8 @@ function gableRoof(g) {
   }
   for (const z of [-3.571, 3.479]) box(M.edge, 0, 3.28, z, g.W, 0.12, 0.09);
   // The little folded ridge cap sets the original 4.1983 m maximum exactly.
-  face(M.edge, [[xl, peak, ridge - 0.05], [xr, peak, ridge - 0.05], [xr, g.H, ridge], [xl, g.H, ridge]]);
-  face(M.edge, [[xl, g.H, ridge], [xr, g.H, ridge], [xr, peak, ridge + 0.05], [xl, peak, ridge + 0.05]]);
+  face(M.edge, [[xl, g.H, ridge], [xr, g.H, ridge], [xr, peak, ridge - 0.05], [xl, peak, ridge - 0.05]]);
+  face(M.edge, [[xl, peak, ridge + 0.05], [xr, peak, ridge + 0.05], [xr, g.H, ridge], [xl, g.H, ridge]]);
   // Low roof box, supported at both ends of the sloping roof.
   const z = -2.40, roofY = (zz) => eave + (peak - eave) * (zz - zb) / (ridge - zb);
   const base = roofY(z + 0.23);
@@ -311,8 +318,16 @@ function barrelRoof(g) {
   });
   for (let i = 1; i < profile.length; i++) {
     const [xa, ya] = profile[i - 1], [xb, yb] = profile[i];
-    face(M.roof, [[xa, ya, zb], [xa, ya, zf], [xb, yb, zf], [xb, yb, zb]]);
-    face(M.roof, [[xa, ya - 0.055, zf], [xa, ya - 0.055, zb], [xb, yb - 0.055, zb], [xb, yb - 0.055, zf]]);
+    const top = face(M.roof, [[xa, ya, zb], [xa, ya, zf], [xb, yb, zf], [xb, yb, zb]]);
+    const bottom = face(M.roof, [[xa, ya - 0.055, zf], [xa, ya - 0.055, zb], [xb, yb - 0.055, zb], [xb, yb - 0.055, zf]]);
+    // Shared analytic ellipse normals retain the original smooth barrel roof.
+    const normalAt = (x, y) => {
+      const nx = (x - cx) / (half * half), ny = (y - g.top) / (0.90 * 0.90), len = Math.hypot(nx, ny);
+      return [nx / len, ny / len, 0];
+    };
+    const normals = [normalAt(xa, ya), normalAt(xa, ya), normalAt(xb, yb), normalAt(xb, yb)];
+    top.normals = normals.flat();
+    bottom.normals = normals.flatMap((v) => v.map((q) => -q));
     for (const [z, reverse] of [[zb, true], [zf, false]]) {
       const v = [[xa, g.top, z], [xb, g.top, z], [xb, yb, z], [xa, ya, z]];
       // The first/last face has one zero edge, so use a nondegenerate triangle.
@@ -482,7 +497,7 @@ function workshop(row, B) {
     const ex = row.entrance.x, p = g.front + 0.05;
     wall('z', p, 1, ex - 0.53, ex + 0.53, 0.18, 2.88,
       [opening(ex, 0.67, 0.98, 1.60)], M.wall, 0.18);
-    door(ex, row.entrance.z, { w: 0.65, h: 1.60, edgeZ: p });
+    door(ex, row.entrance.z, { w: 0.65, h: 1.60, edgeZ: p, frontLimit: row.d / 2 });
     label(1, ex, 2.30, p + 0.008, 0.45, 0.24);
     condenser(g.right, -0.65, 1.75, 0.09);
     plant(ex + 0.65, g.front + 0.04, 0.87);
@@ -490,8 +505,9 @@ function workshop(row, B) {
   }
   // Nameboard remains centered in its original position above the open bays.
   const sy = B ? 3.855 : 3.355, front = B ? g.D / 2 : 3.57;
-  box(M.door, g.cx, sy, front - 0.055, 2.74, 0.65, 0.11);
-  panel(M.names, g.cx, sy, front + (B ? -0.003 : 0.004), 2.62, 0.56, '+z', [0, B ? 0.75 : 0.50, 1, 0.25]);
+  box(M.door, g.cx, sy, front - (B ? 0.067 : 0.055), 2.74, 0.65, 0.11);
+  if (B) for (const s of [-1, 1]) box(M.brass, g.cx + s * 1.345, sy, front - 0.010, 0.05, 0.65, 0.020);
+  panel(M.names, g.cx, sy, front + (B ? -0.004 : 0.004), 2.62, 0.56, '+z', [0, B ? 0.75 : 0.50, 1, 0.25]);
   workshopEquipment(g, B);
   door(backDoorX, g.back - 0.005, { w: 0.65, h: 1.62, back: true });
   for (const s of [-1, 1]) drain(g.cx + s * (g.bw / 2 - 0.25), g.back, g.top - 0.12);
@@ -532,7 +548,8 @@ export default async function make(row) {
     { name: 'Shared Korean building name atlas', texture: 0 },
     { name: 'Shared Korean labels and charger display atlas', texture: 1 },
     { name: B ? 'Copper service vehicle B' : 'Blue service vehicle A', color: B ? [0.65, 0.25, 0.10, 1] : [0.13, 0.36, 0.53, 1] },
+    { name: 'Original warm golden timber canopy posts', color: [0.6172, 0.4020, 0.1651, 1] },
   ];
   if (garage) workshop(row, B); else lounge(row, B);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: 0.15 } };
 }

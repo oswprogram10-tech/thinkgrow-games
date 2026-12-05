@@ -75,7 +75,7 @@ function roofGable(g, veranda = false) {
   face(M.roof, [[-x, eave, zf], [x, eave, zf], [x, peak, zc], [-x, peak, zc]]);
   face(M.roof, [[x, eave, zb], [-x, eave, zb], [-x, peak, zc], [x, peak, zc]]);
   for (const s of [-1, 1]) {
-    const xx = s * x, tri = [[xx, eave - .1, zb], [xx, eave - .1, zf], [xx, peak, zc]];
+    const xx = s * x, tri = [[xx, eave, zb], [xx, eave, zf], [xx, peak, zc]];
     face(M.edge, s > 0 ? tri.reverse() : tri);
   }
   // An underside and the original deep eave strips, rather than paper-thin roof edges.
@@ -117,6 +117,14 @@ function window(g, win) {
   f.b(M.trim, 0, y, .115, .035, h, .024);
   f.b(M.trim, 0, y - .0475, .115, w, .035, .024);
   f.b(M.trim, 0, y - h / 2 - .07, .09, w + .22, .07, .19);
+  if ((facing === '+z' && c > 0 && y < 2) || (g.B && facing === '+x' && c > -.5 && y > 2)) {
+    const [x, yy, z] = f.point(w * .24, y - h / 2 - .035, .12);
+    const ph = .11, radius = .052;
+    cylinder(M.pot, x, yy + ph / 2, z, radius, ph, { seg: 8, res: 10 });
+    const [lx, ly, lz] = f.point(w * .24, yy + ph + .055, .12);
+    cylinder(M.leaf, lx, ly, lz, .06, .105, { seg: 6, res: 10 });
+    if (g.B) box(M.light, lx, ly + .07, lz, .065, .045, .065);
+  }
 }
 
 function doorway(g, z, back = false) {
@@ -130,7 +138,7 @@ function doorway(g, z, back = false) {
   if (!back) {
     const length = z - g.front;
     // Narrow door returns sit beneath the preserved veranda, leaving both bays open.
-    for (const s of [-1, 1]) box(M.post, s * .405, .94, g.front + length / 2, .07, 1.52, length);
+    for (const s of [-1, 1]) box(M.wall, s * .405, .94, g.front + length / 2, .07, 1.52, length);
     box(M.post, 0, 1.66, g.front + length / 2, .88, .08, length);
     box(M.floor, 0, .115, (g.front + z) / 2, .88, .13, length + .04);
     const reach = Math.min(.22, g.D / 2 - z);
@@ -147,7 +155,15 @@ function doorway(g, z, back = false) {
 
 function veranda(g) {
   box(M.wood, 0, .115, g.front + .45, g.W - .2, .13, .9, { uv: 1.1 });
-  for (const s of [-1, 1]) box(M.post, s * (g.bw / 2 + .025), 1.13, g.front + .82, .09, 1.9, .09);
+  const postX = g.bw / 2 + .025;
+  box(M.post, 0, 2.0525, g.front + .82, 2 * postX, .07, .07);
+  for (const s of [-1, 1]) {
+    box(M.post, s * postX, 1.13, g.front + .82, .09, 1.9, .09);
+    box(M.brass, s * postX, .225, g.front + .82, .11, .09, .11);
+    const braceX = s * (postX - .11), braceY = 1.94;
+    const brace = box(M.post, braceX, braceY, g.front + .82, .045, .32, .055);
+    transform(brace, { rotZ: s * 43, about: [braceX, braceY, g.front + .82] });
+  }
   roofGable(g, true);
   // Keep the original dark standing panel and its flower emblem behind the canopy.
   box(M.door, 0, 2.075, g.front + .1, 1.8, .75, .09);
@@ -245,9 +261,11 @@ function utilities(g) {
     panel(M.labels, x, .26, z - .116, .19, .11, '-z', [i ? .5 : 0, .5, .5, .25]);
   }
   const z = -g.D / 2 + .88, y = g.roofY(z);
+  const pitch = -Math.atan((g.roofY(z + .01) - g.roofY(z - .01)) / .02) * 180 / Math.PI;
   for (const x of [-.68, .68]) {
-    box(M.edge, x, y + .02, z, .25, .045, .28);
-    cylinder(M.steel, x, y + .105, z, .075, .19, { seg: 8, res: 10 });
+    const flashing = box(M.edge, x, y + .016, z, .25, .035, .28);
+    transform(flashing, { rotX: pitch, about: [x, y + .016, z] });
+    cylinder(M.steel, x, y + .09, z, .075, .21, { seg: 8, res: 10 });
     cylinder(M.edge, x, y + .21, z, .12, .04, { seg: 8, res: 10 });
   }
 }

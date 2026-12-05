@@ -277,7 +277,7 @@ export default async function make(row) {
     box(m.brass, entrance.x + s * 0.215, 0.88, f + 0.10, 0.018, 1.20, 0.014);
     box(m.brass, entrance.x + s * 0.075, 0.90, f + 0.122, 0.025, 0.15, 0.04);
   }
-  box(m.trim, entrance.x, 1.665, f + 0.065, 0.74, 0.07, 0.13);
+  box(m.trim, entrance.x, 1.64, f + 0.065, 0.74, 0.12, 0.13);
   box(m.stone, entrance.x, 0.12, f + 0.30, 0.90, 0.04, 0.20);
   box(m.stone, entrance.x, 0.16, f + 0.13, 0.90, 0.04, 0.20);
   for (const s of [-1, 1]) {
@@ -289,10 +289,10 @@ export default async function make(row) {
   panel(m.labels, -0.18, 1.23, f + 0.099, 0.22, 0.13, '+z', 1, [0, 0, 128, 128]);
 
   // A small green name band, fixed to the wall above the door, below the roof.
-  const signY = 2.20, signH = 0.43, signW = hydrogen ? 2.16 : 2.64;
+  const signY = 1.92, signH = 0.36, signW = 1.80;
   box(m.signEdge, 0, signY, f + 0.04, signW + 0.05, signH, 0.08);
   const rowIndex = (hydrogen ? 2 : 0) + (B ? 1 : 0);
-  panel(m.sign, 0, signY, f + 0.087, signW, 0.39, '+z', 0, [0, rowIndex * 128, 512, 128]);
+  panel(m.sign, 0, signY, f + 0.087, signW, 0.32, '+z', 0, [0, rowIndex * 128, 512, 128]);
   for (const win of frontWindows) {
     for (const s of [-1, 1]) box(m.metal, win.x + s * 0.24, 0.39, f + 0.105,
       0.035, 0.12, 0.21);
@@ -314,6 +314,15 @@ export default async function make(row) {
     box(m.metal, s * bodyW * 0.30, H - 0.145, f + 1.02, 0.28, 0.03, 0.15);
     box(m.inside, s * bodyW * 0.30, H - 0.164, f + 1.02, 0.22, 0.008, 0.11);
   }
+  // Readable from the street and the comparison camera, clear above the doors.
+  // The board hangs on two short brackets from the original slab's front edge.
+  const canopySignW = hydrogen ? 2.85 : 3.25;
+  for (const s of [-1, 1]) box(m.metal, s * canopySignW * 0.35, H - 0.155,
+    D / 2 - 0.06, 0.04, 0.09, 0.07);
+  roundedBox(m.signEdge, 0, H - 0.35, D / 2 - 0.06, canopySignW + 0.05,
+    0.36, 0.10, 0.014, { seg: 1, res: 4 });
+  panel(m.sign, 0, H - 0.35, D / 2 - 0.004, canopySignW, 0.32,
+    '+z', 0, [0, rowIndex * 128, 512, 128]);
 
   // The original front service bollards, beside a tidy lamp-lit entry.
   for (const s of [-1, 1]) meterPost(m, s * bodyW * (32 / 75), f + 1.05, hydrogen);
