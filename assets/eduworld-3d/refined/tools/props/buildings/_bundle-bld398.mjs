@@ -76,8 +76,8 @@ function addMaterials(wallColor, variant) {
   add('upperWall', variant ? [0.91, 0.79, 0.61] : [0.94, 0.84, 0.65]);
   add('plinth', [0.62, 0.55, 0.42]);
   add('creamTrim', [0.96, 0.89, 0.73]);
-  add('roof', [0.18, 0.25, 0.28]);
-  add('roofEdge', [0.14, 0.20, 0.23]);
+  add('roof', [0.12, 0.18, 0.20]);
+  add('roofEdge', [0.10, 0.15, 0.17]);
   add('clayRoof', [0.57, 0.28, 0.17]);
   add('clayEdge', [0.46, 0.20, 0.13]);
   add('glass', [0.35, 0.67, 0.61]);
@@ -92,6 +92,7 @@ function addMaterials(wallColor, variant) {
   add('brass', [0.73, 0.48, 0.16]);
   add('lamp', [0.96, 0.79, 0.39]);
   add('metal', [0.48, 0.53, 0.53]);
+  add('tank', [0.27, 0.47, 0.52]);
   add('leaf', [0.34, 0.52, 0.25]);
   add('leafLight', [0.57, 0.68, 0.32]);
   add('grape', [0.35, 0.31, 0.60]);
@@ -108,21 +109,28 @@ function oriented(makeParts, x, y, z, facing) {
 }
 
 function window(M, x, y, z, w = 0.76, h = 0.83, facing = '+z', room = 0) {
+  const side = facing === '+x' || facing === '-x';
+  if (facing === '+x') x += 0.095;
+  if (facing === '-x') x -= 0.095;
+  const glassZ = side ? 0.035 : 0.04, glassD = side ? 0.02 : 0.025;
+  const decorZ = side ? 0.03 : 0.05, frameZ = side ? 0.015 : 0.065, frameD = side ? 0.03 : 0.085;
+  const muntinZ = side ? 0.025 : 0.075, muntinD = side ? 0.018 : 0.025;
+  const sillZ = side ? 0.01 : 0.055, sillD = side ? 0.05 : 0.10;
   oriented(() => {
     // Inset glass, a coloured room vignette, stout cream rails and a deep sill.
-    box(M.glass, 0, 0, 0.045, w - 0.09, h - 0.09, 0.025);
-    box(room % 2 ? M.wood : M.plinth, 0, -h * 0.26, 0.067, w - 0.20, 0.035, 0.035);
+    box(M.glass, 0, 0, glassZ, w - 0.09, h - 0.09, glassD);
+    box(room % 2 ? M.wood : M.plinth, 0, -h * 0.26, decorZ, w - 0.20, 0.035, 0.025);
     for (let i = 0; i < 2; i++) {
       const bx = (i - 0.5) * (w - 0.30) / 2;
-      box([M.leaf, M.flower][(i + room) % 2], bx, -h * 0.07 + i * 0.10, 0.079, 0.15, 0.19, 0.045);
+      box([M.leaf, M.flower][(i + room) % 2], bx, -h * 0.07 + i * 0.10, decorZ + 0.005, 0.15, 0.19, 0.02);
     }
     for (const s of [-1, 1]) {
-      box(M.creamTrim, s * (w / 2 + 0.008), 0, 0.085, 0.065, h + 0.10, 0.085);
-      box(M.creamTrim, 0, s * (h / 2 + 0.008), 0.085, w + 0.08, 0.065, 0.085);
+      box(M.creamTrim, s * (w / 2 + 0.008), 0, frameZ, 0.065, h + 0.10, frameD);
+      box(M.creamTrim, 0, s * (h / 2 + 0.008), frameZ, w + 0.08, 0.065, frameD);
     }
-    box(M.creamTrim, 0, 0, 0.101, 0.035, h - 0.07, 0.025);
-    box(M.creamTrim, 0, -0.045, 0.103, w - 0.07, 0.035, 0.026);
-    box(M.creamTrim, 0, -h / 2 - 0.065, 0.075, w + 0.17, 0.08, 0.12);
+    box(M.creamTrim, 0, 0, muntinZ, 0.035, h - 0.07, muntinD);
+    box(M.creamTrim, 0, -0.045, muntinZ + 0.002, w - 0.07, 0.035, muntinD);
+    box(M.creamTrim, 0, -h / 2 - 0.065, sillZ, w + 0.17, 0.08, sillD);
   }, x, y, z, facing);
 }
 
@@ -156,15 +164,6 @@ function entry(M, row, wallFront, signX, signName = true) {
     box(M.wood, signX, 2.00, wallFront + 0.11, 1.44, 0.42, 0.035);
     atlas(M.label, signX, 2.00, wallFront + 0.134, 1.34, 0.32, [0, 0, 512, 128]);
   }
-}
-
-function rearDoor(M, x, wallBack) {
-  box(M.dark, x, 0.86, wallBack - 0.012, 0.82, 1.53, 0.045);
-  box(M.door, x, 0.86, wallBack - 0.038, 0.68, 1.40, 0.025);
-  for (const s of [-1, 1]) box(M.creamTrim, x + s * 0.38, 0.87, wallBack - 0.018, 0.06, 1.55, 0.045);
-  box(M.creamTrim, x, 1.65, wallBack - 0.018, 0.82, 0.07, 0.045);
-  box(M.plinth, x, 0.08, wallBack - 0.02, 0.90, 0.16, 0.04);
-  box(M.brass, x + 0.23, 0.84, wallBack - 0.054, 0.03, 0.15, 0.018);
 }
 
 function plant(M, x, z, scale = 1, flowers = false) {
@@ -214,12 +213,10 @@ function ac(M, x, y, z, facing = '-x') {
   }, x, y, z, facing);
 }
 
-function finishing(M, row, wallFront, wallBack, sideX, sideWindowZ, signX) {
+function finishing(M, row, wallFront, wallBack, sideX, sideWindowZ) {
   for (const z of sideWindowZ) {
     window(M, sideX, 1.23, z, 0.72, 0.82, sideX > 0 ? '+x' : '-x', Math.round(z * 10));
   }
-  window(M, 0, 1.20, wallBack + 0.04, 0.72, 0.78, '-z', 2);
-  rearDoor(M, signX * 0.35, wallBack);
   downpipe(M, -row.w / 2 + 0.16, wallBack + 0.03, 2.20);
   downpipe(M, row.w / 2 - 0.16, wallBack + 0.03, 2.20);
   ac(M, -row.w / 2 + 0.235, 1.78, -0.20, '-x');
@@ -228,8 +225,9 @@ function finishing(M, row, wallFront, wallBack, sideX, sideWindowZ, signX) {
   bins(M, row.w / 2 - 0.55, wallBack + 0.14);
   // A low water cistern and its tiny vent sit safely below the ridge.
   box(M.dark, row.w * 0.24, 2.30, wallBack + 0.36, 0.62, 0.08, 0.58);
-  cylinder(M.metal, row.w * 0.24, 2.54, wallBack + 0.36, 0.27, 0.40, { seg: 10, res: 0.25 });
-  cylinder(M.creamTrim, row.w * 0.24, 2.75, wallBack + 0.36, 0.29, 0.035, { seg: 10, res: 0.2 });
+  cylinder(M.tank, row.w * 0.24, 2.54, wallBack + 0.36, 0.27, 0.40, { seg: 10, res: 0.25 });
+  cylinder(M.tank, row.w * 0.24, 2.75, wallBack + 0.36, 0.29, 0.035, { seg: 10, res: 0.2 });
+  cylinder(M.tank, row.w * 0.24, 2.775, wallBack + 0.36, 0.24, 0.015, { seg: 10, res: 0.2 });
 }
 
 function exactBounds(row, description) {
@@ -268,20 +266,20 @@ function veranda(M, row) {
 }
 
 function barnWing(M) {
-  const cx = 1.42, cz = 0.26, w = 2.48, d = 2.60, front = cz + d / 2, back = cz - d / 2;
+  const cx = 1.48, cz = 0.30, w = 2.52, d = 2.95, front = cz + d / 2, back = cz - d / 2;
   box(M.plinth, cx, 0.09, cz, w, 0.18, d);
   box(M.upperWall, cx, 1.13, cz, w - 0.10, 2.02, d - 0.10);
-  hipRoof({ roof: M.clayRoof, roofEdge: M.clayEdge }, cx, cz, w + 0.12, d + 0.12, 2.18, 2.78, 0.52);
+  hipRoof({ roof: M.clayRoof, roofEdge: M.clayEdge }, cx, cz, w + 0.12, d + 0.24, 2.18, 2.78, 0.52);
   // Broad barn-door leaves and a small stable window retain the low attached mass.
-  box(M.dark, cx + 0.18, 0.87, front + 0.055, 1.16, 1.52, 0.07);
+  box(M.dark, cx + 0.18, 0.87, front + 0.03, 1.16, 1.52, 0.07);
   for (const s of [-1, 1]) {
-    box(M.wood, cx + 0.18 + s * 0.27, 0.87, front + 0.10, 0.50, 1.40, 0.05);
-    for (let i = 0; i < 4; i++) box(M.woodLight, cx + 0.18 + s * 0.27, 0.34 + i * 0.34, front + 0.13, 0.43, 0.035, 0.015);
-    box(M.darkWood, cx + 0.18 + s * 0.27, 0.88, front + 0.14, 0.035, 1.42, 0.022);
+    box(M.wood, cx + 0.18 + s * 0.27, 0.87, front + 0.065, 0.50, 1.40, 0.035);
+    for (let i = 0; i < 4; i++) box(M.woodLight, cx + 0.18 + s * 0.27, 0.34 + i * 0.34, front + 0.09, 0.43, 0.035, 0.015);
+    box(M.darkWood, cx + 0.18 + s * 0.27, 0.88, front + 0.09, 0.035, 1.42, 0.022);
   }
-  box(M.darkWood, cx + 0.18, 0.95, front + 0.16, 0.04, 1.16, 0.025);
-  for (const x of [cx - 0.82, cx + 1.00]) window(M, x, 1.43, front + 0.01, 0.48, 0.53, '+z', 3);
-  for (const z of [cz - 0.72, cz + 0.72]) window(M, cx + w / 2 - 0.03, 1.23, z, 0.57, 0.62, '+x', 2);
+  box(M.darkWood, cx + 0.18, 0.95, front + 0.09, 0.04, 1.16, 0.022);
+  for (const x of [cx - 0.82, cx + 0.88]) window(M, x, 1.43, front - 0.02, 0.42, 0.50, '+z', 3);
+  for (const z of [cz - 0.72, cz + 0.72]) window(M, cx + w / 2 - 0.105, 1.23, z, 0.57, 0.62, '+x', 2);
   // Original squat pale roof vent/cupola, with a dark louver opening and cap.
   box(M.metal, cx + 0.26, 2.90, cz - 0.30, 0.62, 0.40, 0.55);
   box(M.dark, cx + 0.26, 2.91, cz - 0.018, 0.40, 0.23, 0.018);
@@ -299,11 +297,12 @@ function vineyardPergola(M, row) {
   for (let i = 0; i < 8; i++) box(M.woodLight, x0 + 0.10 + i * (x1 - x0 - 0.20) / 7, 2.23, (z0 + z1) / 2, 0.075, 0.10, z1 - z0 + 0.06);
   // Sparse vine runners and leaf bunches share the original open pergola silhouette.
   for (const x of [-1.75, -0.60, 0.60, 1.75]) {
-    box(M.leaf, x, 2.29, (z0 + z1) / 2, 0.42, 0.085, z1 - z0 - 0.12);
+    box(M.leaf, x, 2.29, (z0 + z1) / 2, 0.22, 0.045, z1 - z0 - 0.12);
     for (let j = 0; j < 3; j++) {
       const z = z0 + 0.28 + j * 0.35;
-      box(j % 2 ? M.leafLight : M.leaf, x + (j % 2 ? 0.16 : -0.15), 2.36, z, 0.22, 0.12, 0.16);
-      for (let k = 0; k < 3; k++) cylinder(M.grape, x + 0.20, 2.17 - k * 0.07, z + (k - 1) * 0.065, 0.055, 0.09, { seg: 6, res: 0.16 });
+      const leaf = box(j % 2 ? M.leafLight : M.leaf, x + (j % 2 ? 0.13 : -0.12), 2.36, z, 0.15, 0.09, 0.11);
+      transform(leaf, { rotZ: (j % 2 ? 1 : -1) * 18, about: [x + (j % 2 ? 0.13 : -0.12), 2.36, z] });
+      for (let k = 0; k < 3; k++) cylinder(M.grape, x + 0.18, 2.17 - k * 0.065, z + (k - 1) * 0.055, 0.045, 0.07, { seg: 6, res: 0.16 });
     }
   }
 }
@@ -360,12 +359,12 @@ export async function makeRural(row, kind) {
     entry(M, row, front, 0.58);
     veranda(M, row);
     // Keep full-height solid side walls and add a pair of framed windows.
-    for (const s of [-1, 1]) for (const z of [cz - 0.65, cz + 0.65]) window(M, s * (bw / 2 - 0.135), 1.25, z, 0.69, 0.79, s > 0 ? '+x' : '-x', 3);
-    finishing(M, row, front, back, -bw / 2 + 0.135, [], -1.65);
+    for (const s of [-1, 1]) for (const z of [cz - 0.65, cz + 0.65]) window(M, s * (bw / 2 - 0.105), 1.25, z, 0.69, 0.79, s > 0 ? '+x' : '-x', 3);
+    finishing(M, row, front, back, -bw / 2 + 0.105, [], -1.65);
   } else if (kind === 'barn') {
     // Two-storey farmhouse remains the dominant tall mass; the warm low barn joins its sunny right-front corner.
     cx = -0.58; cz = -0.10; bw = 4.36; bd = 3.18; front = cz + bd / 2; back = cz - bd / 2;
-    roofCx = 0; roofCz = 0; roofW = row.w; roofD = row.d; ridgeHalf = 0.78;
+    roofCx = -0.55; roofCz = -0.12; roofW = 4.50; roofD = 3.55; ridgeHalf = 0.78;
     box(M.plinth, cx, 0.09, cz, bw + 0.04, 0.18, bd + 0.06);
     box(M.wall, cx, (0.18 + eave) / 2, cz, bw, eave - 0.18, bd);
     hipRoof(M, roofCx, roofCz, roofW, roofD, eave, row.h, ridgeHalf);
@@ -375,12 +374,12 @@ export async function makeRural(row, kind) {
     window(M, 0.18, 2.32, front + 0.01, 0.72, 0.80, '+z', 2);
     for (const x of [-1.92, 0.00]) window(M, x, 2.32, back - 0.01, 0.72, 0.78, '-z', 3);
     for (const s of [-1, 1]) for (const z of [-0.88, 0.78]) {
-      window(M, cx + s * (bw / 2 - 0.135), 1.20, z, 0.69, 0.78, s > 0 ? '+x' : '-x', 2);
-      window(M, cx + s * (bw / 2 - 0.135), 2.40, z, 0.66, 0.73, s > 0 ? '+x' : '-x', 1);
+      window(M, cx + s * (bw / 2 - 0.105), 1.20, z, 0.69, 0.78, s > 0 ? '+x' : '-x', 2);
+      window(M, cx + s * (bw / 2 - 0.105), 2.40, z, 0.66, 0.73, s > 0 ? '+x' : '-x', 1);
     }
     entry(M, row, front, -1.82);
     barnWing(M);
-    finishing(M, row, front, back, cx - bw / 2 + 0.135, [], -1.68);
+    finishing(M, row, front, back, cx - bw / 2 + 0.105, [], -1.68);
   } else if (kind === 'vineyard') {
     cz = -0.64; bd = 3.56; bw = row.w - 0.30; front = cz + bd / 2; back = cz - bd / 2;
     roofCz = -0.64; roofD = 3.855; roofW = row.w; ridgeHalf = 0.78;
@@ -390,10 +389,10 @@ export async function makeRural(row, kind) {
     window(M, -1.50, 1.31, front + 0.01, 0.74, 0.86, '+z', 0);
     window(M, 1.50, 1.31, front + 0.01, 0.74, 0.86, '+z', 1);
     for (const x of [-1.65, 0, 1.65]) window(M, x, 1.24, back - 0.005, 0.68, 0.78, '-z', 2);
-    for (const s of [-1, 1]) for (const z of [-1.38, -0.20]) window(M, s * (bw / 2 - 0.135), 1.24, z, 0.70, 0.80, s > 0 ? '+x' : '-x', 3);
+    for (const s of [-1, 1]) for (const z of [-1.38, -0.20]) window(M, s * (bw / 2 - 0.105), 1.24, z, 0.70, 0.80, s > 0 ? '+x' : '-x', 3);
     entry(M, row, front, 1.38);
     vineyardPergola(M, row);
-    finishing(M, row, front, back, -bw / 2 + 0.135, [], -1.60);
+    finishing(M, row, front, back, -bw / 2 + 0.105, [], -1.60);
   } else {
     // The pale jade glasshouse remains a right-hand lean-to, subordinate to the slate-roofed home.
     cx = -0.72; cz = -0.15; bw = 3.48; bd = 3.55; front = cz + bd / 2; back = cz - bd / 2;
@@ -404,10 +403,10 @@ export async function makeRural(row, kind) {
     window(M, -1.86, 1.28, front + 0.01, 0.72, 0.84, '+z', 0);
     window(M, 0.22, 1.28, front + 0.01, 0.72, 0.84, '+z', 1);
     for (const x of [-1.75, -0.45]) window(M, x, 1.22, back + 0.04, 0.70, 0.78, '-z', 2);
-    for (const z of [-1.15, 0.25]) window(M, cx - bw / 2 + 0.135, 1.23, z, 0.70, 0.78, '-x', 3);
+    for (const z of [-1.15, 0.25]) window(M, cx - bw / 2 + 0.105, 1.23, z, 0.70, 0.78, '-x', 3);
     entry(M, row, front, -1.65);
     greenhouse(M, row);
-    finishing(M, row, front, back, cx - bw / 2 + 0.135, [], -1.55);
+    finishing(M, row, front, back, cx - bw / 2 + 0.105, [], -1.55);
   }
 
   // A small metal vent and softened cap on the main roof echo the rooftop details in the originals.

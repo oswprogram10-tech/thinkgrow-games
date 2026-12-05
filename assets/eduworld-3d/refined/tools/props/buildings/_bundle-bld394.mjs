@@ -107,7 +107,6 @@ function windowFront(M, x, y, z, w, h, scene = 0) {
 function castleWindow(M, x, y, z, w, h) {
   box(M.wood, x, y, z + .018, w + .14, h + .16, .12);
   box(M.glass, x, y, z + .091, w, h, .022);
-  for (const side of [-1, 1]) box(M.ivory, x + side * (w / 2 - .025), y, z + .108, .045, h, .018);
   box(M.wood, x, y, z + .11, .035, h - .04, .022);
   box(M.gold, x, y, z + .11, w - .04, .035, .022);
   box(M.stone, x, y - h / 2 - .075, z + .025, w + .22, .12, .22);
@@ -208,20 +207,21 @@ function cathedral(M, row) {
   box(M.stone, 0, .28, 0, row.w, .56, row.d);
   box(M.brick, 0, .91, 0, row.w - 1.7, .72, row.d - 1.7);
   box(M.gold, 0, 1.31, 0, row.w - 1.76, .11, row.d - 1.76);
-  box(M.brick, 0, 2.22, -.18, row.w - 6.0, 1.9, row.d - 4.4);
+  const coreZ = -.18, coreD = row.d - 4.4, coreW = row.w - 5.2;
+  box(M.brick, 0, 2.22, coreZ, coreW, 1.9, coreD);
   for (const y of [1.55, 3.10]) box(M.stone, 0, y, -.18, row.w - 3.28, .16, row.d - 3.28);
   // Repeated blind arches and turquoise medallions enliven the broad masonry plinth.
   for (const side of [-1, 1]) for (let i = -3; i <= 3; i++) {
-    const x = i * 1.32, z = side * (row.d / 2 - .89);
+    const x = i * 1.32, z = side > 0 ? coreZ + coreD / 2 + .04 : coreZ - coreD / 2 - .04;
     box(M.ivory, x, 2.72, z, .66, 1.42, .075);
     box(M.teal, x, 2.72, z + side * .044, .35, .83, .035);
     box(M.gold, x, 3.56, z + side * .068, .70, .09, .035);
   }
   const towers = [
     [0, -.30, 1.28, 7.55, 3.50, 0],
-    [-3.78, -3.78, .78, 6.02, 1.92, 1], [0, -4.10, .76, 5.85, 2.0, 2], [3.78, -3.78, .78, 5.96, 1.94, 3],
-    [-4.10, 0, .74, 5.82, 2.0, 4], [4.10, 0, .74, 5.90, 2.03, 5],
-    [-3.78, 3.30, .79, 6.05, 1.96, 6], [0, 3.90, .78, 5.94, 1.98, 7], [3.78, 3.30, .79, 5.86, 1.96, 8],
+    [-3.78, -3.78, .78, 6.45, 1.62, 1], [0, -4.10, .76, 6.15, 1.70, 2], [3.78, -3.78, .78, 6.35, 1.62, 3],
+    [-4.10, 0, .74, 6.20, 1.66, 4], [4.10, 0, .74, 6.30, 1.63, 5],
+    [-3.78, 3.30, .79, 6.40, 1.62, 6], [0, 3.90, .78, 6.28, 1.64, 7], [3.78, 3.30, .79, 6.18, 1.64, 8],
   ];
   const colors = [M.rose, M.gold, M.teal, M.red, M.mint, M.blue, M.gold, M.teal, M.rose];
   towers.forEach(([x, z, r, bodyTop, requestedDomeH, i]) => {
@@ -285,16 +285,29 @@ function castle(M, row) {
     for (let floor = 0; floor < 3; floor++) for (let j = 0; j < 4; j++) {
       const wx = wing.x + (j - 1.5) * (wing.w - .8) / 3;
       if (Math.abs(wx - row.entrance.x) < .95) continue;
-      windowFront(M, wx, 1.38 + floor * 2.2, front - .08, .64, 1.12, floor + j);
+      castleWindow(M, wx, 1.38 + floor * 2.2, front - .14, .64, 1.12);
     }
   });
+  // Two low return wings physically join the forward corner towers to the keep.
+  for (const side of [-1, 1]) {
+    const x = side * 5.48, z = front + 2.23;
+    box(M.wall, x, 4.20, z, 1.56, 7.76, 4.48);
+    box(M.stone, x, .55, z, 1.70, .34, 4.62);
+    prism(M.roof, M.wall, x, 8.08, z, 1.72, 4.72, 1.12,
+      { ridge: 'x', slab: .13, res: 20, uv: 1.2 });
+  }
   // Central rear range joins the two wings and keeps the stepped castle plan recognizable.
   box(M.wall, 0, 5.25, back + 1.65, 4.65, 9.86, 3.2);
   prism(M.roof, M.wall, 0, 10.18, back + 1.65, 4.9, 3.5, 1.35,
     { ridge: 'x', slab: .14, res: 20, uv: 1.4 });
   for (const sx of [-1, 1]) for (const z of [back + .85, front - .25]) {
     box(M.ivory, sx * 2.34, 4.65, z, .24, 7.7, .24);
-    for (const y of [1.0, 3.3, 5.6, 7.9]) box(M.gold, sx * 2.34, y, z + (z > 0 ? .14 : -.14), .35, .11, .12);
+    for (const y of [1.0, 5.6]) box(M.gold, sx * 2.34, y, z + (z > 0 ? .14 : -.14), .35, .11, .12);
+  }
+  // The back elevation keeps its orderly windows rather than becoming a blank shell.
+  for (const wing of wings) for (const dx of [-2.0, 0, 2.0]) for (const y of [2.55, 5.0, 7.15]) {
+    const wx = wing.x + dx, wallBack = wing.z - wing.d / 2;
+    castleWindowBack(M, wx, y, wallBack + .07, .72, 1.20);
   }
   const rx = row.w / 2 - .90, rz = row.d / 2 - .90;
   const corners = [[-rx, -rz, 12.5], [rx, -rz, 13.3], [-rx, rz, 12.8], [rx, rz, row.h]];
@@ -356,6 +369,11 @@ function abbey(M, row) {
     windowFront(M, x, 6.18, facadeZ + .06, .78, 1.24, Math.round(x * 10));
     windowFront(M, x, 8.27, facadeZ + .06, .62, .72, 1);
   }
+  const naveBack = naveZ - naveD / 2;
+  for (const x of [naveX - 1.52, naveX + 1.52]) for (const y of [6.08, 8.16]) {
+    castleWindowBack(M, x, y, naveBack + .07, .76, 1.18);
+  }
+  for (const x of [naveX - 2.72, naveX + 2.72]) box(M.stone, x, 6.25, naveBack - .08, .24, 5.65, .22);
   cylinder(M.gold, naveX, 9.18, facadeZ + .20, .48, .10, { axis: 'z', seg: 12, res: 20 });
   cylinder(M.teal, naveX, 9.18, facadeZ + .26, .33, .025, { axis: 'z', seg: 12, res: 20 });
   box(M.ivory, naveX, 9.18, facadeZ + .28, .045, .52, .018);
@@ -376,19 +394,21 @@ function abbey(M, row) {
   for (const x of [1.45, 2.55, 3.65, 4.75]) windowFront(M, x, 4.76, cz + 2.69, .68, 1.25, x | 0);
   // The bell tower rises from the nave roof into the landmark's slender blue slate spire.
   const tx = naveX - .32, tz = naveZ - .20;
-  box(M.ivory, tx, 12.17, tz, 3.15, 5.48, 3.35);
+  box(M.ivory, tx, 12.17, tz, 2.40, 5.48, 2.50);
   for (const side of [-1, 1]) {
     windowFront(M, tx + side * .70, 12.10, tz + 1.70, .68, 1.25, side);
-    box(M.stone, tx + side * 1.50, 12.16, tz, .16, 5.45, .18);
+    box(M.stone, tx + side * 1.12, 12.16, tz, .16, 5.45, .18);
   }
-  box(M.gold, tx, 14.95, tz, 3.35, .22, 3.55);
-  cone(M.roof, tx, tz, 15.06, 1.52, row.h - 15.06, 12);
+  box(M.gold, tx, 14.95, tz, 2.62, .22, 2.72);
+  cone(M.roof, tx, tz, 15.06, .91, row.h - 15.06, 12);
   // The doorway is at the original front marker, integrated into the projecting base-level portal.
   const { x, z } = row.entrance;
-  box(M.wall, x, 1.77, z - .90, 2.8, 3.15, 1.75);
-  entrance(M, row, { floor: .04, width: 1.32, height: 2.28, door: M.door });
-  sign(M, 2, x, 3.35, z + .14, 3.50, .62);
-  address(M, x + 1.38, 1.65, z + .12, '09-1');
+  box(M.wall, x - 2.0, 2.70, z - .90, 1.0, 5.25, 1.75);
+  box(M.wall, x + 2.0, 2.70, z - .90, 1.0, 5.25, 1.75);
+  box(M.wall, x, 5.38, z - 1.55, 3.0, .18, 1.05);
+  entrance(M, row, { floor: 1.55, width: 1.32, height: 2.28, door: M.door });
+  sign(M, 2, x, 4.42, z + .14, 3.50, .62);
+  address(M, x + 1.38, 2.35, z + .12, '09-1');
   // Visitors' court furniture, planted urns, a discreet wall condenser and rainwater leader.
   plant(M, -5.85, 5.9, .95);
   plant(M, 5.85, 5.95, .95);
@@ -396,6 +416,12 @@ function abbey(M, row) {
   addUtilities(M, row, -6.12, -5.85, 2.40);
   box(M.stone, x, .07, (front + row.d / 2) / 2, 2.35, .14, row.d / 2 - front);
   box(M.ivory, x, .15, (front + row.d / 2) / 2, 2.12, .035, row.d / 2 - front);
+  for (let i = 0; i < 8; i++) {
+    const sx = -4.05 + i * .54, top = (i + 1) * .18;
+    box(i % 2 ? M.stone : M.ivory, sx, top - .09, front + .10, .56, .18, .19);
+    box(M.gold, sx, top - .012, front + .10, .56, .024, .19);
+  }
+  beam(M.gold, [-4.34, .34, front + .075], [.30, 1.82, front + .075], .045, .045);
   for (const x of [-6.70, 6.70]) {
     cylinder(M.teal, x, 1.55, -5.72, .036, 2.8, { seg: 8, res: .5 });
     for (const y of [.44, 1.40, 2.50]) box(M.gold, x, y, -5.72, .12, .05, .08);
@@ -404,10 +430,21 @@ function abbey(M, row) {
 
 function pavilion(M, row) {
   const floorY = 2.95, deckW = row.w * .80, deckD = row.d * .78;
+  const entryZ = row.entrance.z, gapHalf = 1.25, gapRight = .95;
   // Raised timber floor on a tightly spaced pale stone forest of columns; all sides remain open.
   box(M.stone, 0, .12, 0, deckW + .25, .24, deckD + .25);
-  box(M.wood, 0, floorY - .10, 0, deckW, .20, deckD);
-  box(M.gold, 0, floorY + .015, 0, deckW + .08, .07, deckD + .08);
+  for (const [cz, depth] of [[(entryZ + gapHalf + deckD / 2) / 2, deckD / 2 - entryZ - gapHalf],
+    [(-deckD / 2 + entryZ - gapHalf) / 2, entryZ - gapHalf + deckD / 2]]) {
+    if (depth <= 0) continue;
+    box(M.wood, 0, floorY - .10, cz, deckW, .20, depth);
+    box(M.gold, 0, floorY + .015, cz, deckW + .08, .07, depth + .08);
+  }
+  const midDepth = gapHalf * 2;
+  if (deckW / 2 > gapRight) {
+    const sideW = deckW / 2 - gapRight, sideX = gapRight + sideW / 2;
+    box(M.wood, sideX, floorY - .10, entryZ, sideW, .20, midDepth);
+    box(M.gold, sideX, floorY + .015, entryZ, sideW + .08, .07, midDepth + .08);
+  }
   for (let ix = -2; ix <= 2; ix++) for (let iz = -2; iz <= 2; iz++) {
     const x = ix * deckW / 4, z = iz * deckD / 4;
     cylinder(M.ivory, x, 1.46, z, .15, 2.72, { seg: 8, res: .8 });
@@ -465,19 +502,20 @@ function pavilion(M, row) {
   for (const dx of [-.36, -.12, .12, .36]) box(M.gold, x + dx, floorY + 1.03, z + .082, .026, 1.58, .022);
   for (const y of [floorY + .45, floorY + .82, floorY + 1.20, floorY + 1.58]) box(M.gold, x, y, z + .082, 1.28, .025, .022);
   box(M.stone, x, floorY + .04, z + .30, 1.86, .10, .45);
-  // Broad axial stair rises from the front approach to the raised floor beside the portal.
-  const steps = 10, rise = (floorY - .18) / steps, tread = .88, startZ = Math.min(row.d / 2 - .55, z + steps * tread + .15);
+  // The original broad stair enters from the left approach; the deck is open along this stair bay.
+  const steps = 10, rise = (floorY - .18) / steps, tread = .64, startX = -6.4;
   for (let i = 0; i < steps; i++) {
-    const top = .18 + (i + 1) * rise, cz = startZ - i * tread;
-    box(i % 2 ? M.stone : M.ivory, x, top - rise / 2, cz, 2.30, rise, tread + .04);
-    box(M.gold, x, top - .018, cz + .01, 2.34, .035, tread + .04);
+    const top = .18 + (i + 1) * rise, cx = startX + (i + .5) * tread;
+    box(i % 2 ? M.stone : M.ivory, cx, top - rise / 2, z, tread + .04, rise, 2.30);
+    box(M.gold, cx, top - .018, z, tread + .04, .035, 2.34);
   }
-  box(M.wood, x, floorY - .05, z - .78, 2.55, .14, 1.52);
+  box(M.wood, .40, floorY - .025, z, 1.75, .10, 2.52);
   for (const side of [-1, 1]) {
+    const railZ = z + side * 1.31;
     for (let i = 0; i <= steps; i++) {
-      const z = startZ - i * tread, y = .20 + i * rise;
-      cylinder(M.ivory, x + side * 1.31, y + .38, z, .045, .76, { seg: 8, res: 30 });
-      if (i < steps) beam(M.gold, [x + side * 1.31, y + .70, z], [x + side * 1.31, y + .70 + rise, z - tread], .055, .055);
+      const rx = startX + i * tread, y = .20 + i * rise;
+      cylinder(M.ivory, rx, y + .38, railZ, .045, .76, { seg: 8, res: 30 });
+      if (i < steps) beam(M.gold, [rx, y + .70, railZ], [rx + tread, y + .70 + rise, railZ], .055, .055);
     }
   }
   sign(M, 3, x, 5.15, z + .18, 3.05, .55);
@@ -514,7 +552,7 @@ export default async function make(row) {
   add('brick', 'Terracotta and sandstone masonry', [177, 112, 77]);
   add('wall', 'Warm limestone walls', [226, 210, 171]);
   add('ivory', 'Bright ivory trim and columns', [238, 228, 196]);
-  add('roof', 'Deep blue slate roof', [59, 78, 85]);
+  add('roof', 'Deep blue slate roof', [91, 114, 121]);
   add('roofEdge', 'Slate eaves and ridge cap', [76, 94, 97]);
   add('wood', 'Rich walnut framing', [117, 69, 42]);
   add('red', 'Vermilion timber and door accents', [164, 61, 43]);
