@@ -166,12 +166,12 @@ function parapetRoof(M, row, g) {
   box(M.roof, 0, 4.15, 0, row.w, .14, row.d);
   const left = g.cx - g.w / 2, right = g.cx + g.w / 2, back = g.cz - g.d / 2, front = g.cz + g.d / 2;
   // Thin cream parapet follows the original main roof's footprint, leaving the slate deck visible.
-  box(M.parapet, g.cx, 4.53, back + .045, g.w, .20, .09);
-  box(M.parapet, g.cx, 4.53, front - .045, g.w, .20, .09);
-  box(M.parapet, left + .045, 4.53, g.cz, .09, .20, g.d - .18);
-  box(M.parapet, right - .045, 4.53, g.cz, .09, .20, g.d - .18);
-  box(M.trim, g.cx, 4.64, back + .045, g.w, .025, .09);
-  box(M.trim, g.cx, 4.64, front - .045, g.w, .025, .09);
+  box(M.parapet, g.cx, 4.28, back + .045, g.w, .12, .09);
+  box(M.parapet, g.cx, 4.28, front - .045, g.w, .12, .09);
+  box(M.parapet, left + .045, 4.28, g.cz, .09, .12, g.d - .18);
+  box(M.parapet, right - .045, 4.28, g.cz, .09, .12, g.d - .18);
+  box(M.trim, g.cx, 4.35, back + .045, g.w, .02, .09);
+  box(M.trim, g.cx, 4.35, front - .045, g.w, .02, .09);
   rooftopBlock(M, row, g.roofUnitX, g.roofUnitZ);
 }
 
@@ -180,7 +180,7 @@ function signboard(M, isGeo, x, y, z, width, height, front = '+z') {
   const facing = front;
   surfaceBox(M, facing, x, y, z, width, height, .11, M.signBase);
   const normal = front === '+z' ? 1 : front === '-z' ? -1 : front === '+x' ? 1 : -1;
-  label(M, facing, x, y, z + forward + normal * .004, width - .12, height - .10, [0, 0, 320, 128]);
+  surfaceDecal(M.sign, facing, x, y, z + forward + normal * .004, width - .12, height - .10);
   // Side cleats connect the hanging board back to the wall/fascia.
   if (front === '+z' || front === '-z') for (const s of [-1, 1]) box(M.steel, x + s * (width * .36), y, z - forward, .045, height + .08, .10);
 }
@@ -236,7 +236,7 @@ function frontCanopyA(M, row, front) {
     box(M.trim, x, 2.62, z + .04, .18, .11, .18);
   }
   // Sign fascia sits under the eave and above the doors/windows.
-  signboard(M, geo(row.short), 0, 2.98, Math.min(row.d / 2 - .065, front + .20), 2.48, .53);
+  signboard(M, geo(row.short), 0, 2.98, Math.min(row.d / 2 - .065, front + .20), 2.85, .56);
 }
 
 function roundEntrance(M, row, isGeo, front) {
@@ -248,7 +248,7 @@ function roundEntrance(M, row, isGeo, front) {
   box(M.sill, x, .055, row.entrance.z - .12, 1.35, .11, .38);
   box(M.sill, x, .13, row.entrance.z - .22, 1.22, .055, .26);
   // An upper wall sign remains visible above the rounded drum's independent dome.
-  signboard(M, isGeo, 0, 3.60, Math.min(front + .075, row.d / 2 - .060), 2.65, .52);
+  signboard(M, isGeo, 0, 3.60, Math.min(front + .075, row.d / 2 - .060), 2.95, .56);
   label(M, '+z', x - .17, 2.13, row.entrance.z + .009, .42, .16, [0, 0, 120, 56]);
 }
 
@@ -261,7 +261,7 @@ function slantedEntrance(M, row, isGeo, front) {
     box(M.trim, x, 1.20, front + .27, .075, 2.22, .075);
     box(M.sill, x, .18, front + .27, .16, .16, .16);
   }
-  signboard(M, isGeo, 0, 3.18, front + .09, 2.62, .48);
+  signboard(M, isGeo, 0, 3.18, front + .09, 2.95, .54);
   // Low wide roof-strip detail at the rear keeps the source's small secondary roof element.
   const strip = box(M.doorRoof, 2.70, 4.52, -3.45, 1.45, .10, .72);
   transform(strip, { rotX: -7, about: [2.70, 4.52, -3.45] });
@@ -321,7 +321,7 @@ function exteriorDetails(M, g, B, row) {
 export async function make(row) {
   const isGeo = geo(row.short), B = variantB(row.short), textures = await bundleTextures(), materials = [], M = {};
   const add = (key, name, color, extra = {}) => M[key] = materials.push({ name, color, ...extra }) - 1;
-  const wallTone = isGeo ? (B ? [156, 91, 31] : [178, 120, 39]) : (B ? [159, 93, 43] : [190, 133, 49]);
+  const wallTone = isGeo ? (B ? [216, 183, 123] : [231, 202, 143]) : (B ? [219, 190, 137] : [237, 214, 164]);
   const trimTone = B ? [231, 213, 167] : [243, 228, 190];
   add('wall', 'Saturated warm ochre museum render', rgba(wallTone));
   add('trim', 'Cream painted window and entry frames', rgba(trimTone));
@@ -394,7 +394,7 @@ export async function make(row) {
     g = { cx, cz, w, d, front, back, left: -w / 2, right: w / 2,
       roofUnitX: isGeo ? -.70 : .35, roofUnitZ: isGeo ? -.55 : -.85 };
     const drumEntry = isGeo;
-    const entryHole = { x: row.entrance.x, y: 1.20, w: drumEntry ? 1.15 : .94, h: 2.30 };
+    const entryHole = { x: row.entrance.x, y: drumEntry ? 1.56 : 1.20, w: drumEntry ? 2.35 : .94, h: drumEntry ? 3.00 : 2.30 };
     for (const x of [-w * .31, w * .31]) holesFront.push({ x, y: 1.48, w: 1.10, h: 1.02 });
     wallZ(M.wall, cx, front, w, bottom, top, .20, [...holesFront, entryHole]);
     for (const z of [-d * .28, d * .24]) holesBack.push({ x: z, y: 1.52, w: 1.35, h: 1.08 });
