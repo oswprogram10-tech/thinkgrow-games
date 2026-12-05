@@ -1,50 +1,60 @@
-import { drawing, roofTexture } from '../../style.mjs';
+import { PALETTE as P, drawing, woodTexture, roofTexture } from '../../style.mjs';
 
+// Every building embeds the same five images; the model selects atlas cells only.
 let shared;
-
-// Two reused atlases carry all four Korean ferry hall names and their wayfinding.
 export function bundleTextures() {
   return shared ??= Promise.all([
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
-      <rect width="512" height="256" fill="#f5ecd6"/>
-      <g font-family="WenQuanYi Zen Hei, sans-serif" text-anchor="middle">
-        <g><rect x="5" y="5" width="246" height="118" rx="9" fill="#536a35" stroke="#e0bd70" stroke-width="6"/>
-          <circle cx="39" cy="64" r="22" fill="#f5ecd6"/><path d="M21 69h36l-7 8H29zm13-8 5-12 5 12m-11 0h20" fill="none" stroke="#536a35" stroke-width="4" stroke-linejoin="round"/>
-          <text x="151" y="55" font-size="30" font-weight="bold" fill="#fff6df">도선장 대합실</text><text x="151" y="91" font-size="19" fill="#ead39b">FERRY WAITING HALL · A</text></g>
-        <g><rect x="261" y="5" width="246" height="118" rx="9" fill="#245b57" stroke="#cf9868" stroke-width="6"/>
-          <circle cx="295" cy="64" r="22" fill="#f5ecd6"/><path d="M277 69h36l-7 8h-22zm13-8 5-12 5 12m-11 0h20" fill="none" stroke="#245b57" stroke-width="4" stroke-linejoin="round"/>
-          <text x="407" y="55" font-size="29" font-weight="bold" fill="#fff6df">도선장 대합실</text><text x="407" y="91" font-size="19" fill="#f0c997">FERRY WAITING HALL · B</text></g>
-        <g><rect x="5" y="133" width="246" height="118" rx="9" fill="#39785e" stroke="#e1bc74" stroke-width="6"/>
-          <path d="M23 204h43l-8 9H32zm13-9v-17h17v17m-20 12v12m24-12v12" fill="none" stroke="#f6f0dd" stroke-width="4" stroke-linejoin="round"/>
-          <text x="153" y="183" font-size="27" font-weight="bold" fill="#fff6df">섬마을 선착장</text><text x="153" y="216" font-size="19" fill="#f1d39a">선착장 대합동 · A</text></g>
-        <g><rect x="261" y="133" width="246" height="118" rx="9" fill="#285f69" stroke="#d69470" stroke-width="6"/>
-          <path d="M279 204h43l-8 9h-27zm13-9v-17h17v17m-20 12v12m24-12v12" fill="none" stroke="#f6f0dd" stroke-width="4" stroke-linejoin="round"/>
-          <text x="407" y="183" font-size="27" font-weight="bold" fill="#fff6df">섬마을 선착장</text><text x="407" y="216" font-size="19" fill="#f3c99b">선착장 대합동 · B</text></g>
-      </g></svg>`, 512, 256),
-    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
-      <rect width="512" height="256" fill="#f4ead4"/>
-      <g font-family="WenQuanYi Zen Hei, sans-serif" text-anchor="middle">
-        <g><rect x="4" y="4" width="124" height="76" rx="7" fill="#f1dfb0" stroke="#416e57" stroke-width="4"/><text x="66" y="37" font-size="21" font-weight="bold" fill="#315847">운항 안내</text><text x="66" y="64" font-size="15" fill="#315847">SAILINGS</text></g>
-        <g><rect x="132" y="4" width="124" height="76" rx="7" fill="#dcebe8" stroke="#36736d" stroke-width="4"/><text x="194" y="37" font-size="21" font-weight="bold" fill="#28605b">대합실</text><text x="194" y="64" font-size="15" fill="#28605b">WAITING</text></g>
-        <g><rect x="260" y="4" width="124" height="76" rx="7" fill="#e9d7c2" stroke="#985a47" stroke-width="4"/><text x="322" y="37" font-size="21" font-weight="bold" fill="#754137">직원 출입</text><text x="322" y="64" font-size="15" fill="#754137">STAFF</text></g>
-        <g><rect x="388" y="4" width="120" height="76" rx="7" fill="#e1eedf" stroke="#4b8060" stroke-width="4"/><text x="448" y="37" font-size="21" font-weight="bold" fill="#356447">영업중</text><text x="448" y="64" font-size="15" fill="#356447">OPEN</text></g>
-        <g><rect x="4" y="90" width="124" height="76" rx="7" fill="#f1e6c9" stroke="#a26e35" stroke-width="4"/><text x="66" y="123" font-size="21" font-weight="bold" fill="#744d2c">12-3</text><text x="66" y="150" font-size="15" fill="#744d2c">선착장</text></g>
-        <g><rect x="132" y="90" width="124" height="76" rx="7" fill="#e1ebef" stroke="#416d7a" stroke-width="4"/><text x="194" y="123" font-size="19" font-weight="bold" fill="#365e6b">승선 안내</text><text x="194" y="150" font-size="15" fill="#365e6b">BOARDING</text></g>
-        <g><rect x="260" y="90" width="124" height="76" rx="7" fill="#f2e1d5" stroke="#965040" stroke-width="4"/><text x="322" y="123" font-size="21" font-weight="bold" fill="#754137">매표소</text><text x="322" y="150" font-size="15" fill="#754137">TICKETS</text></g>
-        <g><rect x="388" y="90" width="120" height="76" rx="7" fill="#e4efdc" stroke="#4d7e59" stroke-width="4"/><text x="448" y="123" font-size="19" font-weight="bold" fill="#3b6848">안전 승선</text><text x="448" y="150" font-size="14" fill="#3b6848">LIFE JACKET</text></g>
-        <g><rect x="4" y="176" width="244" height="76" rx="7" fill="#e7ddd0" stroke="#6a5e55" stroke-width="4"/><text x="126" y="208" font-size="20" font-weight="bold" fill="#4f4944">직원 출입구 · SERVICE</text><text x="126" y="235" font-size="15" fill="#4f4944">승객은 정문을 이용하세요</text></g>
-        <g><rect x="256" y="176" width="252" height="76" rx="7" fill="#dcebe8" stroke="#36736d" stroke-width="4"/><text x="382" y="208" font-size="20" font-weight="bold" fill="#28605b">섬마을 선착장</text><text x="382" y="235" font-size="15" fill="#28605b">안전하고 즐거운 여행</text></g>
-      </g></svg>`, 512, 256),
-    roofTexture([95, 118, 127], { size: 256, rows: 8, seed: 281 }),
+      ${['도선장 대합실', '섬마을 선착장 대합동'].map((name, i) => `<g transform="translate(0 ${i * 128})">
+        <rect width="512" height="128" rx="5" fill="${i ? '#294c66' : '#285f50'}"/>
+        <rect x="5" y="5" width="502" height="118" rx="4" fill="none" stroke="#dfc38b" stroke-width="3"/>
+        <path d="M22 65H88L77 84H34ZM36 61V40H72V61M48 40V26M22 98Q33 88 44 98T66 98T88 98" fill="none" stroke="#fff0ce" stroke-width="6" stroke-linejoin="round"/>
+        <text x="294" y="61" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${i ? 37 : 47}" fill="#fff4d8">${name}</text>
+        <text x="293" y="101" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="25" fill="#e4c88f">${i ? '섬과 뭍을 잇는 배 · 대합동' : '나룻배 타는 곳 · 대합실'}</text>
+      </g>`).join('')}
+    </svg>`, 512, 256),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+      <rect width="256" height="256" fill="#f2ead6"/>
+      ${['12-4A', '12-4B', '12-5A', '12-5B'].map((s, i) => `<g transform="translate(${i % 2 * 128} ${Math.floor(i / 2) * 32})">
+        <rect x="3" y="2" width="122" height="28" rx="3" fill="${i < 2 ? '#285f50' : '#294c66'}"/>
+        <text x="64" y="24" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="23" fill="#fff2d5">${s}</text>
+      </g>`).join('')}
+      <rect x="3" y="66" width="122" height="60" rx="3" fill="#285f50"/>
+      <text x="64" y="88" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="19" fill="#fff2d5">운항 안내</text>
+      <text x="64" y="109" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#fff2d5">09:00 · 09:30</text>
+      <path d="M16 117H110" stroke="#e1c88c" stroke-width="2"/>
+      <rect x="131" y="66" width="122" height="60" rx="3" fill="#294c66"/>
+      <text x="192" y="88" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="19" fill="#fff2d5">승선권 · 안내</text>
+      <text x="192" y="112" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="18" fill="#e1c88c">교통카드 이용</text>
+      <text x="128" y="150" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="21" fill="#285f50">관계자 출입구</text>
+      <rect x="3" y="163" width="122" height="29" rx="3" fill="#285f50"/>
+      <text x="64" y="185" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="20" fill="#fff2d5">승선 입구 →</text>
+      <rect x="131" y="163" width="122" height="29" rx="3" fill="#294c66"/>
+      <text x="192" y="185" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="19" fill="#fff2d5">안전한 물길</text>
+      <text x="64" y="215" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="20" fill="#285f50">종이</text>
+      <text x="192" y="215" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="20" fill="#294c66">재활용</text>
+      <rect x="3" y="227" width="250" height="27" rx="3" fill="#b26b40"/>
+      <text x="128" y="247" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="19" fill="#fff2d5">구명환 · 비상시 사용</text>
+    </svg>`, 256, 256),
+    woodTexture('oak', { size: 128, seed: 281, marks: false }),
+    roofTexture(P.white, { size: 256, rows: 5, seed: 281 }),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+      <rect width="256" height="256" fill="#f2ead6"/>
+      <rect x="4" y="4" width="248" height="136" rx="4" fill="none" stroke="#325e55" stroke-width="4"/>
+      <text x="128" y="28" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="23" fill="#294c66">우리 동네 물길</text>
+      <path d="M12 94Q53 42 104 83T244 66" fill="none" stroke="#aecfce" stroke-width="22"/>
+      <path d="M22 94Q65 48 111 84T232 72" fill="none" stroke="#356f86" stroke-width="3" stroke-dasharray="5 4"/>
+      ${[[35, 84], [126, 88], [221, 79]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="#f6edce" stroke="#b77a3d" stroke-width="4"/>`).join('')}
+      <text x="42" y="126" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#294c66">마을나루</text>
+      <text x="128" y="126" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#294c66">강변공원</text>
+      <text x="215" y="126" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#294c66">건너마을</text>
+      <rect x="3" y="147" width="122" height="61" rx="3" fill="#294c66"/>
+      <text x="64" y="173" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="24" fill="#fff2d5">승선권</text>
+      <text x="64" y="197" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="#dfc38b">카드 결제</text>
+      <rect x="131" y="147" width="122" height="61" rx="3" fill="#285f50"/>
+      <text x="192" y="173" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="#fff2d5">물길 지도</text>
+      <text x="192" y="197" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="#dfc38b">무료 안내</text>
+      <text x="128" y="239" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="#285f50">나루에서 만나요</text>
+    </svg>`, 256, 256),
   ]);
 }
-
-export const MAIN_LABELS = {
-  dockA: [0, 0, 256, 128], dockB: [256, 0, 256, 128],
-  islandA: [0, 128, 256, 128], islandB: [256, 128, 256, 128],
-};
-export const SMALL_LABELS = {
-  sailing: [0, 0, 128, 80], waiting: [128, 0, 128, 80], staff: [256, 0, 128, 80], open: [384, 0, 128, 80],
-  number: [0, 86, 128, 80], boarding: [128, 86, 128, 80], tickets: [256, 86, 128, 80], safety: [384, 86, 128, 80],
-  service: [4, 176, 244, 76], island: [256, 176, 252, 76],
-};
