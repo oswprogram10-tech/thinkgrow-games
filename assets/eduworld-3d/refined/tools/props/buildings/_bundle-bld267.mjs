@@ -139,7 +139,7 @@ export async function make(row, kind = row.name.includes('아동') ? 'child' : '
   add('roof', [1, 1, 1, 1], { texture: 2 }); add('roofEdge', [.12214, .17789, .20156, 1]);
   add('canopy', B ? rgb([196, 98, 64]) : [.28315, .36625, .18116, 1]); add('green', [.28315, .36625, .18116, 1]);
   add('post', rgb(B ? [166, 104, 55] : [124, 94, 57])); add('door', kind === 'child' ? [.08, .24, .23, 1] : [.10, .20, .27, 1]); add('glass', [.346704, .62396, .55834, 1]);
-  add('signEdge', rgb([49, 95, 85])); add('brass', rgb(P.brass, .8)); add('steel', rgb(P.steel, .6)); add('dark', rgb(P.charcoal, .42)); add('pipe', rgb(P.teal, .56)); add('wood', [1, 1, 1, 1], { texture: 3 }); add('pot', rgb(kind === 'child' ? P.blush : P.clay, .85)); add('leaf', rgb(P.sage, .5)); add('curtain', rgb(kind === 'child' ? P.sky : P.lilac)); add('blush', rgb(P.blush)); add('lilac', rgb(P.lilac)); add('mint', rgb(P.mint)); add('lamp', rgb(P.butter)); add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
+  add('signEdge', rgb([49, 95, 85])); add('metal', rgb(P.charcoal, .43)); add('brass', rgb(P.brass, .8)); add('steel', rgb(P.steel, .6)); add('dark', rgb(P.charcoal, .42)); add('pipe', rgb(P.teal, .56)); add('wood', [1, 1, 1, 1], { texture: 3 }); add('pot', rgb(kind === 'child' ? P.blush : P.clay, .85)); add('leaf', rgb(P.sage, .5)); add('curtain', rgb(kind === 'child' ? P.sky : P.lilac)); add('blush', rgb(P.blush)); add('lilac', rgb(P.lilac)); add('mint', rgb(P.mint)); add('lamp', rgb(P.butter)); add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
   box(M.plinth, f.cx, .1, f.cz, f.bw + .15, .16, f.bd + .15);
   if (B) {
     box(M.wall, f.cx, 2.155, f.cz, f.bw, 3.95, f.bd);
