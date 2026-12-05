@@ -222,6 +222,23 @@ function luggage(M, x, z, large = false) {
   for (const s of [-1, 1]) box(M.gold, x + s * .07, .08 + h / 2, z + .117, .012, h * .80, .01);
 }
 
+function trolley(M, x, z, transfer) {
+  for (const s of [-1, 1]) for (const t of [-1, 1]) {
+    cylinder(M.dark, x + s * .19, .07, z + t * .22, .07, .045, { axis: 'x', seg: 8, res: 10 });
+    box(M.steel, x + s * .19, .13, z + t * .22, .035, .09, .04);
+  }
+  box(M.steel, x, .19, z, .45, .04, .62);
+  for (const s of [-1, 1]) {
+    cylinder(M.steel, x + s * .19, .55, z - .25, .022, .72, { seg: 8, res: 10 });
+    cylinder(M.steel, x + s * .19, .45, z, .018, .50, { axis: 'z', seg: 6, res: 10 });
+  }
+  cylinder(M.accent, x, .91, z - .25, .032, .43, { axis: 'x', seg: 8, res: 10 });
+  box(M.accent, x, .68, z - .25, .35, .17, .035);
+  label(M.labels, [transfer ? 0 : 128, 224, 128, 32], x, .68, z - .275, .31, .11, '-z');
+  roundedBox(M.clay, x, .39, z + .08, .31, .35, .25, .025, soft);
+  box(M.gold, x, .57, z + .08, .14, .03, .035);
+}
+
 function passengerDetails(M, f) {
   const bx = f.x - f.bw * .28, bz = f.front + .76;
   bench(M, bx, bz);
@@ -233,6 +250,18 @@ function passengerDetails(M, f) {
     box(M.accent, 0, 0, .04, 1.24, .78, .08);
     label(M.boards, [0, f.transfer ? 128 : 0, 256, 128], 0, 0, .087, 1.15, .68);
   });
+  local(f.right, f.B ? 2.57 : 2.39, f.z + .30, 90, () => {
+    cylinder(M.accent, 0, 0, .035, .23, .07, { axis: 'z', seg: 20, res: 10 });
+    cylinder(M.trim, 0, 0, .078, .193, .022, { axis: 'z', seg: 20, res: 10 });
+    for (let i = 0; i < 12; i++) {
+      const angle = i * Math.PI / 6;
+      transform(box(M.gold, Math.sin(angle) * .16, Math.cos(angle) * .16, .095, .012, .029, .01), { rotZ: -i * 30, about: [Math.sin(angle) * .16, Math.cos(angle) * .16, .095] });
+    }
+    box(M.dark, -.045, .01, .105, .10, .017, .012);
+    transform(box(M.dark, .025, .053, .108, .015, .13, .012), { rotZ: -25 });
+    cylinder(M.gold, 0, 0, .12, .021, .014, { axis: 'z', seg: 8, res: 10 });
+  });
+  if (f.B) trolley(M, f.left + .57, f.front + .83, f.transfer);
   const px = f.x + f.bw * .25, pz = f.front + .26;
   if (f.B) {
     box(M.steel, px, .035, pz, .50, .07, .42);
@@ -284,7 +313,7 @@ function utilities(M, f) {
     for (const s of [-1, 1]) cylinder(M.steel, xx + s * .16, .36, rz, .022, .72, { seg: 6, res: 10 });
     cylinder(M.steel, xx, .72, rz, .022, .32, { axis: 'x', seg: 6, res: 10 });
   }
-  if (f.transfer) plant(M, f.left + .33, f.back - .21);
+  if (f.transfer) plant(M, f.left - .27, f.back + .30);
 }
 
 export default async function make(row) {

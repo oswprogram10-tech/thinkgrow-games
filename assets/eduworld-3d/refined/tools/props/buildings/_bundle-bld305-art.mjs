@@ -55,5 +55,14 @@ export function bundleTextures() {
       <text x="128" y="246" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="20" fill="#284966">즐거운 여행 되세요</text>
     </svg>`, 256, 256),
     woodTexture('oak', { size: 128, seed: 305, marks: false }),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="192">
+      ${['국제선', '국제선', '소형 지역공항', '소형 지역공항'].map((name, i) => `<g transform="translate(${i % 2 * 256} ${Math.floor(i / 2) * 96})">
+        <rect width="256" height="96" rx="3" fill="${['#275d50', '#284966', '#85533f', '#30646a'][i]}"/>
+        <rect x="3" y="3" width="250" height="90" rx="2" fill="none" stroke="#e2c58e" stroke-width="2"/>
+        <text x="128" y="33" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="${i < 2 ? 30 : 26}" fill="#fff4db">${name}</text>
+        <text x="128" y="65" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="30" fill="#fff4db">${i < 2 ? '여객터미널' : '터미널'}</text>
+        <text x="128" y="85" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#e8cb94">${['INTERNATIONAL · T1', 'INTERNATIONAL · T2', 'REGIONAL AIRPORT · A', 'REGIONAL AIRPORT · B'][i]}</text>
+      </g>`).join('')}
+    </svg>`, 512, 192),
   ]);
 }

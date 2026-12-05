@@ -216,7 +216,8 @@ function canopies(M, f, kind) {
   // Original standing wall sign, kept in its 1.8 x .75 m position.
   const index = kind * 2 + Number(f.B);
   box(M.accent, f.cx, 2.425, f.front + .12, 1.8, .75, .09);
-  atlas(M.names, [0, index * 64, 512, 64], f.cx, 2.425, f.front + .171, 1.72, .66, '+z', 512, 256);
+  atlas(M.mainSign, [index % 2 * 256, Math.floor(index / 2) * 96, 256, 96],
+    f.cx, 2.425, f.front + .171, 1.72, .66, '+z', 512, 192);
   for (const s of [-1, 1]) box(M.brass, f.cx + s * .70, 2.61, f.front + .055, .045, .12, .11);
   // A readable repeat hangs from the leading fascia, below the deep green slab.
   for (const s of [-1, 1]) box(M.metal, f.cx + s * 1.39, 2.31, f.edge - .10, .025, .14, .025);
@@ -230,6 +231,16 @@ function canopies(M, f, kind) {
     box(M.metal, x, 2.36, f.front + 1.30, .39, .04, .11);
     box(M.lamp, x, 2.333, f.front + 1.30, .32, .014, .075);
   }
+}
+
+function airplaneEmblem(M, f) {
+  const x = f.cx + .31 * f.bw, y = 2.11, z = f.front + .214;
+  const at = (dx, dy) => [x + dx, y + dy, z];
+  // The original large cream airplane remains on the right-hand front wall.
+  face(M.trim, [at(-.06, -.61), at(.06, -.61), at(.12, -.19), at(.12, .11),
+    at(.08, .61), at(-.08, .61), at(-.12, .11), at(-.12, -.19)]);
+  face(M.trim, [at(.12, -.19), at(.55, -.36), at(.55, -.14), at(.12, .11)]);
+  face(M.trim, [at(-.55, -.36), at(-.12, -.19), at(-.12, .11), at(-.55, -.14)]);
 }
 
 function plant(M, x, z, s = 1) {
@@ -360,12 +371,12 @@ export async function makeTerminal(row, kind) {
   add('floor', rgb(P.sand)); add('screen', rgb(P.sky, .80)); add('clay', rgb(P.clay, .75));
   add('lamp', rgb(P.butter)); add('pot', rgb(f.B ? P.teal : P.clay, .72));
   add('leaf', rgb(P.sage, .43)); add('leafLight', rgb(P.mint, .57));
-  for (const [key, texture] of [['names', 0], ['labels', 1], ['travel', 2], ['wood', 3]]) add(key, [1, 1, 1, 1], { texture });
+  for (const [key, texture] of [['names', 0], ['labels', 1], ['travel', 2], ['wood', 3], ['mainSign', 4]]) add(key, [1, 1, 1, 1], { texture });
 
   shell(M, f); roof(M, f, row.h);
   for (let i = 0; i < f.wx.length; i++) window(M, f.wx[i], 1.47, f.front, f.ww, 1.48, 0, i + kind);
   window(M, f.cx, 1.71, f.back, 1.15, 1.06, 180);
   canopies(M, f, kind); entrance(M, f, row); rearDoor(M, f);
-  passengerDetails(M, f, kind); utilities(M, f);
-  return { materials, textures: await bundleTextures() };
+  passengerDetails(M, f, kind); utilities(M, f); airplaneEmblem(M, f);
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

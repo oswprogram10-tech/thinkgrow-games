@@ -1,5 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { basename } from 'node:path';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 export function readGlb(file) {
   const buffer = readFileSync(file), length = buffer.readUInt32LE(12);
@@ -13,12 +15,32 @@ export function readGlb(file) {
     const offset = (v.byteOffset || 0) + (a.byteOffset || 0), stride = v.byteStride || n * type[1];
     return Array.from({ length: a.count }, (_, i) => Array.from({ length: n }, (_, k) => binary[type[0]](offset + i * stride + k * type[1])));
   };
-  return { json, accessor, kb: statSync(file).size / 1024 };
+  return { json, binary, accessor, kb: statSync(file).size / 1024 };
 }
 
 if (process.argv[1]?.endsWith('_bundle-bld307-audit.mjs')) {
+  let sharedImages;
   for (const file of process.argv.slice(2)) {
-    const { json: j, accessor, kb } = readGlb(file);
+    const { json: j, binary, accessor, kb } = readGlb(file);
+    if (process.env.FINAL) {
+      const rows = readFileSync('/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/bld307/list.tsv', 'utf8').trim().split('\n').map(line => line.split('\t'));
+      const row = rows.find(r => basename(r[2]) === basename(file));
+      if (!row) throw Error('Model absent from bundle list');
+      const accessors = [...new Set(j.meshes.flatMap(m => m.primitives.map(p => p.attributes.POSITION)))].map(i => j.accessors[i]);
+      const points = accessors.reduce((sum, a) => sum + a.count, 0);
+      const min = [0, 1, 2].map(k => Math.min(...accessors.map(a => a.min[k]))), max = [0, 1, 2].map(k => Math.max(...accessors.map(a => a.max[k])));
+      const target = [+row[4], +row[6], +row[5]];
+      for (let k = 0; k < 3; k++) if (Math.abs(max[k] - min[k] - target[k]) > .00001 || Math.abs(k === 1 ? min[k] : min[k] + max[k]) > .00001) throw Error('Exact dimensions or centering failed');
+      const images = await Promise.all(j.images.map(async image => {
+        const view = j.bufferViews[image.bufferView], bytes = binary.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength), meta = await sharp(bytes).metadata();
+        return { size: [meta.width, meta.height], hash: createHash('sha256').update(bytes).digest('hex') };
+      }));
+      if (points > 15000 || kb > 700 || images.length > 6 || images.some((im, i) => Math.max(...im.size) > (i === 0 ? 512 : 256))) throw Error('Budget failed');
+      if (sharedImages && images.some((im, i) => im.hash !== sharedImages[i].hash)) throw Error('Bundle textures differ');
+      sharedImages = images;
+      console.log(JSON.stringify({ model: row[1], kb: +kb.toFixed(2), points, size: `${(max[0] - min[0]).toFixed(3)} x ${(max[2] - min[2]).toFixed(3)} x ${(max[1] - min[1]).toFixed(3)} (catalog ${row[4]} x ${row[5]} x ${row[6]}), floor at ${min[1].toFixed(3)}`, exactBounds: true, sharedTextures: images.map(im => im.size), budget: 'PASS' }));
+      continue;
+    }
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     let points = 0;
     const nodes = j.nodes.filter(n => n.mesh !== undefined).map(n => {
