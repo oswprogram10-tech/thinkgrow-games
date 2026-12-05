@@ -12,6 +12,15 @@ for (const line of readFileSync(join(RUN, 'list.tsv'), 'utf8').trim().split('\n'
   const file = originals ? join(ORIGINAL, short + '.glb') : join(HERE, '../../..', basename(path));
   const data = readFileSync(file), jsonLength = data.readUInt32LE(12);
   const gltf = JSON.parse(data.subarray(20, 20 + jsonLength).toString('utf8'));
+  const binStart = 20 + jsonLength + 8;
+  const accessor = index => {
+    const a = gltf.accessors[index], view = gltf.bufferViews[a.bufferView];
+    const count = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type];
+    const bytes = { 5121: 1, 5123: 2, 5125: 4, 5126: 4 }[a.componentType];
+    const read = { 5121: 'readUInt8', 5123: 'readUInt16LE', 5125: 'readUInt32LE', 5126: 'readFloatLE' }[a.componentType];
+    const base = binStart + (view.byteOffset || 0) + (a.byteOffset || 0), stride = view.byteStride || bytes * count;
+    return Array.from({ length: a.count }, (_, i) => Array.from({ length: count }, (_, k) => data[read](base + i * stride + k * bytes) / (a.normalized ? (2 ** (bytes * 8) - 1) : 1)));
+  };
   const primitives = gltf.meshes.flatMap(m => m.primitives);
   const points = primitives.reduce((n, p) => n + gltf.accessors[p.attributes.POSITION].count, 0);
   console.log(`\n${id} ${name}: ${(statSync(file).size / 1024).toFixed(2)} KB; ${points} points; ${gltf.textures?.length || 0} textures`);
@@ -26,6 +35,23 @@ for (const line of readFileSync(join(RUN, 'list.tsv'), 'utf8').trim().split('\n'
         return { material: gltf.materials[p.material]?.name, min: a.min, max: a.max };
       });
       console.log(JSON.stringify({ node: node.name, translation: node.translation, scale: node.scale, rotation: node.rotation, bounds }));
+      for (const primitive of mesh.primitives) {
+        const positions = accessor(primitive.attributes.POSITION), colors = accessor(primitive.attributes.COLOR_0), indices = accessor(primitive.indices).flat();
+        const parents = positions.map((_, i) => i), unique = new Map();
+        const root = i => parents[i] === i ? i : parents[i] = root(parents[i]);
+        const union = (a, b) => { parents[root(a)] = root(b); };
+        positions.forEach((v, i) => {
+          const key = v.map(n => n.toFixed(5)).join(',') + '/' + colors[i].map(n => n.toFixed(4)).join(',');
+          if (unique.has(key)) union(i, unique.get(key)); else unique.set(key, i);
+        });
+        for (let i = 0; i < indices.length; i += 3) { union(indices[i], indices[i + 1]); union(indices[i], indices[i + 2]); }
+        const components = new Map();
+        positions.forEach((v, i) => { const r = root(i); if (!components.has(r)) components.set(r, []); components.get(r).push(i); });
+        for (const component of components.values()) {
+          const min = [0, 1, 2].map(k => Math.min(...component.map(i => positions[i][k]))), max = [0, 1, 2].map(k => Math.max(...component.map(i => positions[i][k])));
+          console.log(JSON.stringify({ points: component.length, color: colors[component[0]].map(v => +v.toFixed(4)), center: min.map((v, k) => +((v + max[k]) / 2).toFixed(4)), size: min.map((v, k) => +(max[k] - v).toFixed(4)) }));
+        }
+      }
     }
   } else {
     const min = [0, 1, 2].map(k => Math.min(...primitives.map(p => gltf.accessors[p.attributes.POSITION].min[k])));
@@ -34,7 +60,6 @@ for (const line of readFileSync(join(RUN, 'list.tsv'), 'utf8').trim().split('\n'
     const expected = [+w, +d, +h];
     console.log(`${dimensions.map(v => v.toFixed(4)).join(' x ')} (catalog ${w} x ${d} x ${h}), floor at ${min[1].toFixed(4)}`);
     console.log('BOUNDS', JSON.stringify({ min, max, centerXZ: [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2] }));
-    const binStart = 20 + jsonLength + 8;
     const textures = (gltf.images || []).map(image => {
       const view = gltf.bufferViews[image.bufferView], offset = binStart + (view.byteOffset || 0);
       return image.mimeType === 'image/png' ? [data.readUInt32BE(offset + 16), data.readUInt32BE(offset + 20)] : image.mimeType;

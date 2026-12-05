@@ -21,8 +21,8 @@ function atlas(mat, x, y, z, w, h, facing, rect, tw = 256, th = 256) {
 }
 
 function form(row, B) {
-  const bw = row.w - (B ? .775 : .5), bd = row.d - (B ? 1.575 : 1.75);
-  const cx = B ? -.1375 : 0, cz = B ? -.5375 : (row.d > 5.55 ? -.695 : -.625);
+  const bw = row.w - (B ? .775 : .5), bd = row.d - (B ? 1.575 : 1.47);
+  const cx = B ? -.1375 : 0, cz = B ? -.7125 : -.565;
   return { B, cx, cz, bw, bd, left: cx - bw / 2, right: cx + bw / 2, front: cz + bd / 2, back: cz - bd / 2,
     windows: [cx - .31 * bw, cx + .30 * bw], ww: .24 * bw + .13, uw: .2 * bw + .13,
     sideZ: [cz - .27 * bd, cz + .22 * bd], backDoor: cx - .29 * bw };
@@ -44,8 +44,8 @@ function rooftopRoom(M, f, H) {
   box(M.plinth, x, 4.22, z, w + .15, .16, d + .15); box(M.upper, x, 4.625, z, w, .65, d);
   face(M.roof, [[xl, e, fr], [xr, e, fr], [xr, ridge, z], [xl, ridge, z]]);
   face(M.roof, [[xr, e, b], [xl, e, b], [xl, ridge, z], [xr, ridge, z]]);
-  face(M.roofEdge, [[xl, e, b], [xl, 4.84, b], [xl, 4.84, fr], [xl, e, fr], [xl, ridge, z]]);
-  face(M.roofEdge, [[xr, e, fr], [xr, 4.84, fr], [xr, 4.84, b], [xr, e, b], [xr, ridge, z]]);
+  face(M.upper, [[xl, e, b], [xl, 4.84, b], [xl, 4.84, fr], [xl, e, fr], [xl, ridge, z]]);
+  face(M.upper, [[xr, e, fr], [xr, 4.84, fr], [xr, 4.84, b], [xr, e, b], [xr, ridge, z]]);
   for (const s of [-1, 1]) box(M.roofEdge, x, 4.9, z + s * rd / 2, rw, .11, .08);
   box(M.door, x, 4.58, z + d / 2 + .015, .43, .43, .03);
   for (let i = 0; i < 4; i++) box(M.trim, x, 4.45 + i * .075, z + d / 2 + .034, .34, .024, .016);
@@ -65,15 +65,14 @@ function pane(M, x, y, z, w, h, facing, kind, upper = false) {
   const rotY = facing === '+x' ? 90 : facing === '-x' ? -90 : 0; for (const p of allParts().slice(start)) transform(p, { rotY, move: [x, y, z] });
 }
 
-function entry(M, f, row, labelRect) {
-  const x = row.entrance.x, doorZ = Math.min(row.d / 2 - .06, row.entrance.z - .12), h = f.B ? 1.78 : 1.65, bottom = .18;
-  // The interaction point is just beyond the threshold; the leaf remains inside the catalog footprint.
-  const depth = doorZ - f.front;
-  for (const s of [-1, 1]) box(M.wall, x + s * .405, bottom + h / 2, f.front + depth / 2, .07, h + .08, depth);
-  box(M.trim, x, bottom + h + .02, f.front + depth / 2, .88, .08, depth + .08); box(M.door, x, bottom + h / 2, doorZ, .72, h, .06);
-  for (const dx of [-.216, 0, .216]) box(M.post, x + dx, bottom + h / 2, doorZ + .036, .018, h - .2, .012);
-  box(M.brass, x + .235, 1.01, doorZ + .055, .027, .23, .024); const stepZ = Math.min(row.entrance.z - .03, row.d / 2 - .14); box(M.plinth, x, .04, stepZ, .98, .08, .28); box(M.trim, x, .11, doorZ - .02, .9, .06, .24);
-  box(M.lamp, x, bottom + h + .07, doorZ + .07, .14, .07, .02); atlas(M.labels, x, 1.38, doorZ + .045, .31, .1, '+z', [0, 0, 256, 112]);
+function entry(M, f, row) {
+  const x = row.entrance.x, doorZ = f.front + .055, h = f.B ? 1.78 : 1.65, bottom = .18;
+  // A shallow framed leaf sits on the original facade plane; the catalog entrance point remains the approach target.
+  for (const s of [-1, 1]) box(M.trim, x + s * .405, bottom + h / 2, doorZ + .005, .07, h + .08, .045);
+  box(M.trim, x, bottom + h + .02, doorZ + .005, .88, .08, .045); box(M.door, x, bottom + h / 2, doorZ + .025, .72, h, .06);
+  for (const dx of [-.216, 0, .216]) box(M.post, x + dx, bottom + h / 2, doorZ + .06, .018, h - .2, .012);
+  box(M.brass, x + .235, 1.01, doorZ + .075, .027, .23, .024); const stepZ = doorZ + .18; box(M.plinth, x, .04, stepZ, .98, .08, .3); box(M.trim, x, .11, stepZ - .04, .9, .06, .24);
+  box(M.lamp, x, bottom + h + .07, doorZ + .07, .14, .07, .02); atlas(M.labels, x, 1.38, doorZ + .075, .31, .1, '+z', [0, 0, 256, 112]);
   // A small blue number plate and a proper light over the door.
   box(M.signEdge, x + .59, 1.48, f.front + .03, .3, .14, .05); atlas(M.labels, x + .59, 1.48, f.front + .06, .26, .09, '+z', [0, 0, 256, 112]);
 }
@@ -122,21 +121,21 @@ export async function make(row, kind = row.name.includes('아동') ? 'child' : '
   const B = row.h > 4, f = form(row, B), materials = [], M = {};
   const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra }) - 1;
   add('wall', rgb(B ? [238, 222, 190] : [244, 226, 186])); add('upper', rgb(kind === 'child' ? [225, 235, 218] : [223, 231, 226])); add('trim', [.947, .871, .708, 1]); add('cream', rgb(P.cream)); add('plinth', rgb(P.sand, .78));
-  add('roof', [.32, .41, .44, 1], { texture: 2 }); add('roofEdge', [.22, .29, .31, 1]); add('canopy', rgb(B ? [194, 94, 66] : (kind === 'child' ? [91, 153, 110] : [76, 142, 132]))); add('post', rgb(B ? [166, 104, 55] : [124, 94, 57])); add('door', kind === 'child' ? [.08, .24, .23, 1] : [.10, .20, .27, 1]); add('glass', [.347, .624, .558, 1]);
+  add('roof', [.122, .178, .202, 1]); add('roofEdge', [.122, .178, .202, 1]); add('canopy', rgb(B ? [194, 94, 66] : (kind === 'child' ? [91, 153, 110] : [76, 142, 132]))); add('post', rgb(B ? [166, 104, 55] : [124, 94, 57])); add('door', kind === 'child' ? [.08, .24, .23, 1] : [.10, .20, .27, 1]); add('glass', [.347, .624, .558, 1]);
   add('signEdge', rgb(kind === 'child' ? [194, 94, 66] : [49, 95, 85], .9)); add('brass', rgb(P.brass, .8)); add('steel', rgb(P.steel, .6)); add('dark', rgb(P.charcoal, .42)); add('pipe', rgb(P.teal, .56)); add('wood', [1, 1, 1, 1], { texture: 3 }); add('pot', rgb(kind === 'child' ? P.blush : P.clay, .85)); add('leaf', rgb(P.sage, .5)); add('curtain', rgb(kind === 'child' ? P.sky : P.lilac)); add('blush', rgb(P.blush)); add('lilac', rgb(P.lilac)); add('mint', rgb(P.mint)); add('lamp', rgb(P.butter)); add('sign', [1, 1, 1, 1], { texture: 0 }); add('labels', [1, 1, 1, 1], { texture: 1 });
   const W = row.w, D = row.d;
   box(M.plinth, f.cx, .1, f.cz, f.bw + .15, .16, f.bd + .15);
   if (B) { box(M.wall, f.cx, 2.15, f.cz, f.bw, 3.93, f.bd); box(M.upper, f.cx, 3.14, f.cz, f.bw, 1.98, f.bd); box(M.roof, 0, 4.13, 0, W, .08, D); box(M.slateEdge, f.cx, 4.195, f.cz, f.bw + .4, .13, f.bd + .4); for (const s of [-1, 1]) { box(M.upper, f.cx + s * (f.bw / 2 + .2), 4.27, f.cz, .1, .28, f.bd + .4); box(M.upper, f.cx, 4.27, f.cz + s * (f.bd / 2 + .2), f.bw + .4, .28, .1); } rooftopRoom(M, f, row.h); }
   else { box(M.wall, f.cx, 1.405, f.cz, f.bw, 2.45, f.bd); hipRoof(M, f, row.h, W, D); }
-  const cy = B ? 2.215 : 2.015, cd = B ? 1.35 : .9, cw = f.bw + (B ? .45 : .2), cz = f.front - .02 + cd / 2;
+  const cy = B ? 2.215 : 2.015, cd = B ? 1.35 : .9, cw = f.bw + (B ? .45 : .2), cz = f.front + (B ? -.025 : -.22) + cd / 2;
   box(M.canopy, f.cx, cy, cz, cw, .13, cd); for (let i = 0; i < Math.ceil(cw / .45); i++) box(M.trim, f.cx - cw / 2 + (i + .5) * cw / Math.ceil(cw / .45), cy - .012, cz + cd / 2 + .006, .06, .09, .012);
   if (B) { for (const s of [-1, 1]) box(M.post, f.cx + s * (cw / 2 - .1), 1.075, cz + cd / 2 - .1, .1, 2.15, .1); box(M.canopy, f.right + .2, cy, f.cz, .65, .13, f.bd + .25); }
-  const sy = B ? 2.705 : 2.545, sz = f.front + .395; for (const s of [-1, 1]) box(M.post, f.cx + s * .59, (cy + .065 + sy) / 2, sz - .02, .035, sy - cy - .065, .035); roundedBox(M.signEdge, f.cx, sy, sz, 1.65, .75, .09, .02, { seg: 1, res: 8 }); atlas(M.sign, f.cx, sy, sz + .051, 1.57, .65, '+z', [0, kind === 'child' ? 128 : 0, 512, 128], 512, 256);
+  const sy = B ? 2.705 : 2.545, sz = f.front + (B ? .35 : .20); for (const s of [-1, 1]) box(M.post, f.cx + s * .59, (cy + .065 + sy) / 2, sz - .02, .035, sy - cy - .065, .035); roundedBox(M.signEdge, f.cx, sy, sz, 1.65, .75, .09, .02, { seg: 1, res: 8 }); atlas(M.sign, f.cx, sy, sz + .051, 1.57, .65, '+z', [0, kind === 'child' ? 128 : 0, 512, 128], 512, 256);
   for (let i = 0; i < 2; i++) pane(M, f.windows[i], 1.155, f.front + .012, f.ww, 1.21, '+z', kind); for (const z of f.sideZ) pane(M, f.right + .012, 1.14, z, .78, .98, '+x', kind);
   if (B) for (const x of [f.windows[0], f.cx, f.windows[1]]) pane(M, x, 3.555, f.front + .012, f.uw, .75, '+z', kind, true);
   entry(M, f, row); rearDoor(M, f); utilities(M, f); bench(M, f.windows[1], f.front + .42, B ? 1.12 : 1.02); plant(M, f.left + .23, f.front + .43, B ? .95 : .84, 0, kind === 'child'); plant(M, f.right - .18, f.front + .57, .7, 0, kind === 'child');
   // A small number plaque and a freestanding welcome board make the two centres read as occupied civic spaces.
-  atlas(M.labels, f.left + .55, .76, f.front + .035, .38, .12, '+z', [0, 0, 256, 112]); const bx = f.windows[0], bz = f.front + .52; box(M.wood, bx, .38, bz, .5, .06, .06); box(M.wood, bx, .7, bz, .04, .68, .04); box(M.signEdge, bx, .72, bz + .04, .48, .36, .03);
+  atlas(M.labels, f.left + .55, .76, f.front + .035, .38, .12, '+z', [0, 0, 256, 112]); const bx = f.windows[0], bz = f.front + .52; box(M.wood, bx, .38, bz, .5, .06, .06); box(M.wood, bx, .7, bz, .04, .68, .04); box(M.signEdge, bx, .72, bz + .04, .48, .36, .03); atlas(M.labels, bx, .72, bz + .06, .42, .28, '+z', [0, 0, 256, 112]);
   fitCatalogBounds(row);
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

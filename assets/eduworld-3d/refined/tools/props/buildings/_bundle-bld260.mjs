@@ -320,7 +320,7 @@ export async function makeShop(row, kind) {
   const B = row.h > 4, nail = kind === 'nail', f = form(row, B), materials = [], m = {};
   const add = (name, c, extra = {}) => m[name] = materials.push({ name, color: c, ...extra }) - 1;
   const cream = B ? mix(P.cream, P.sand, nail ? .17 : .24) : mix(P.cream, P.sand, nail ? .27 : .34);
-  add('wall', color(cream)); add('trim', [.9473, .8714, .7084, 1]);
+  add('wall', B ? [.96, .885, .7, 1] : [.97, .9, .72, 1]); add('trim', [.9473, .8714, .7084, 1]);
   add('stone', [.5776, .521, .4125, 1]);
   add('roof', [.1221, .1779, .2016, 1], { texture: 3 }); add('slate', [.1221, .1779, .2016, 1]);
   add('canopy', B ? [.4851, .1590, .0887, 1] : [.2831, .3663, .1812, 1]);
