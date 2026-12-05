@@ -156,6 +156,13 @@ function canopy(M, g, signCrop) {
   }
 }
 
+function rearShopSign(M, g) {
+  if (g.B) return;
+  // The small original sign is a single plain green panel; its rear face
+  // peeks above the far roof edge in the back view.
+  box(M.canopy, 0, 2.94, -g.D / 2 + .035, .9, .56, .07);
+}
+
 function utilities(M, g, room) {
   const left = g.cx - g.bw / 2, top = g.B ? 4.13 : 2.63;
   const acY = g.B ? 3.0 : 1.65, acX = left - .055, acZ = g.cz + .25;
@@ -221,7 +228,7 @@ export default async function make(row) {
   add('trim', 'cream painted frames', rgba([250, 241, 215]));
   add('roof', 'dark slate tiles', [1, 1, 1, 1], { texture: 2 });
   add('roofEdge', 'slate roof edges', rgba([48, 64, 70]));
-  add('canopy', g.B ? 'terracotta corner canopy' : 'green solid canopy', rgba(g.B ? [184, 91, 58] : [112, 153, 70]));
+  add('canopy', g.B ? 'terracotta corner canopy' : 'green solid canopy', rgba(g.B ? [196, 98, 64] : [90, 123, 67]));
   add('post', g.B ? 'canopy timber posts' : 'canopy supports', rgba(g.B ? [146, 92, 49] : [143, 107, 53]));
   add('door', 'saturated teal doors', rgba(g.six ? [25, 82, 70] : [31, 91, 86]));
   add('brass', 'warm brass fittings', rgba(P.brass, .78));
@@ -270,6 +277,7 @@ export default async function make(row) {
   door(M, g, g.cx - .29 * g.bw, g.back, true);
   const room = g.B ? rooftopRoom(M, g) : null;
   canopy(M, g, g.six ? (g.B ? [.5, 0, .5, .5] : [0, 0, .5, .5]) : (g.B ? [.5, .5, .5, .5] : [0, .5, .5, .5]));
+  rearShopSign(M, g);
   utilities(M, g, room);
   streetFurniture(M, g);
   panel(M.labels, entrance.x - .57, 1.62, entrance.z + .045, .28, .11, '+z', [.0195, .273, .46, .2]);
