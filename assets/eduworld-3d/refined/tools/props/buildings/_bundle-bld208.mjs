@@ -75,8 +75,8 @@ function roofGable(g, veranda = false) {
   face(M.roof, [[-x, eave, zf], [x, eave, zf], [x, peak, zc], [-x, peak, zc]]);
   face(M.roof, [[x, eave, zb], [-x, eave, zb], [-x, peak, zc], [x, peak, zc]]);
   for (const s of [-1, 1]) {
-    const xx = s * x, tri = [[xx, eave - .1, zb], [xx, eave - .1, zf], [xx, peak - .1, zc]];
-    face(M.edge, s > 0 ? tri : tri.reverse());
+    const xx = s * x, tri = [[xx, eave - .1, zb], [xx, eave - .1, zf], [xx, peak, zc]];
+    face(M.edge, s > 0 ? tri.reverse() : tri);
   }
   // An underside and the original deep eave strips, rather than paper-thin roof edges.
   face(M.edge, [[-x, eave - .1, zb], [x, eave - .1, zb], [x, eave - .1, zf], [-x, eave - .1, zf]]);
@@ -329,6 +329,7 @@ export default async function make(row) {
       { name: 'Trail blue accessories', color: linear(PALETTE.navy) },
       { name: 'Peach field books', color: linear(PALETTE.peach) }
     ],
-    textures: await textures()
+    textures: await textures(),
+    bake: { strength: .15 }
   };
 }
