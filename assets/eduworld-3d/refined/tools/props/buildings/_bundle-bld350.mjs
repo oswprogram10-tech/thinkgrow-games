@@ -122,7 +122,11 @@ function window(M, x, y, z, w, h, angle, scene = -1) {
 
 function canopy(M, f, row, B, kind) {
   const w = .6 * f.bw, z = f.front + .5;
-  box(M.olive, 0, 2.165, z, w, .13, 1);
+  // The full-depth solid slab is retained; 3 mm edge inlays never project beyond the footprint.
+  box(M.olive, 0, 2.165, z - .0015, w, .13, .997);
+  const stripes = Math.max(6, Math.floor(w / .3));
+  for (let i = 0; i < stripes; i++) box(M.trim, -w / 2 + (i + .5) * w / stripes,
+    2.12, f.front + .9985, .045, .04, .003);
   for (const x of [-w * .37, w * .37]) {
     box(M.metal, x, 2.005, f.front + .025, .035, .19, .05);
     const bracket = box(M.metal, x, 2.025, f.front + .21, .035, .035, .44);
@@ -168,9 +172,40 @@ function atm(M, f, B, kind) {
   box(M.dark, x, .35, z + .155, .24, .035, .018);
   // Top hood touches both the machine and the facade.
   box(M.olive, x, 1.475, f.front + .16, .45, .03, .32);
-  if (B && kind === 0) {
-    box(M.door, x - .43, 1.22, f.front + .02, .3, .34, .04);
-    atlas(M.labels, x - .43, 1.22, f.front + .045, .26, .29, '+z', [88, 140, 168, 68]);
+  // This notice occupies the clear pier beside the door, away from the window frames.
+  box(M.door, .63, 1.28, f.front + .02, .28, .32, .04);
+  atlas(M.labels, .63, 1.28, f.front + .045, .25, .28, '+z', [88, 140, 168, 68]);
+}
+
+function rearDoor(M, f) {
+  local(0, 0, f.back, 180, () => {
+    // Separate jambs, leaf, raised panels, pull handle and two grounded steps.
+    for (const s of [-1, 1]) box(M.trim, s * .355, .96, .045, .07, 1.56, .09);
+    box(M.trim, 0, 1.715, .045, .64, .05, .09);
+    box(M.door, 0, .91, .073, .64, 1.46, .06);
+    for (const y of [.62, 1.22]) box(M.olive, 0, y, .109, .48, .4, .012);
+    for (const s of [-1, 1]) box(M.brass, s * .26, .91, .113, .015, 1.24, .012);
+    box(M.brass, .235, .97, .145, .024, .16, .024);
+    for (const y of [.91, 1.03]) box(M.brass, .235, y, .126, .024, .022, .05);
+    box(M.stone, 0, .045, .125, .85, .09, .25);
+    box(M.trim, 0, .135, .075, .76, .09, .15);
+    box(M.door, 0, 1.93, .02, .67, .17, .04);
+    atlas(M.labels, 0, 1.93, .044, .62, .13, '+z', [0, 105, 256, 30]);
+    box(M.metal, -.53, 1.79, .04, .13, .18, .08);
+    box(M.lamp, -.53, 1.79, .088, .085, .12, .016);
+  });
+}
+
+function flowerBoxes(M, f, kind) {
+  const y = 3.47;
+  for (const x of f.wx) {
+    for (const s of [-1, 1]) box(M.metal, x + s * .19, y - .06, f.front + .075, .03, .17, .15);
+    box(M.pot, x, y, f.front + .12, .56, .16, .2);
+    box(M.soil, x, y + .084, f.front + .12, .51, .008, .15);
+    for (let i = -1; i <= 1; i++) leaf(i % 2 ? M.leaf : M.leafLight, x + i * .16, y + .15,
+      f.front + .12, .095, .1, .075);
+    for (const s of [-1, 1]) cylinder(kind ? M.flowerLilac : M.flowerButter, x + s * .16, y + .245,
+      f.front + .12, .038, .035, { seg: 6, res: 8 });
   }
 }
 
@@ -254,6 +289,7 @@ export async function makeBranch(row, kind = 0) {
   add('labels', [1, 1, 1, 1], { texture: 1 }); add('rooms', [1, 1, 1, 1], { texture: 2 });
   add('curtain', rgba(kind ? P.lilac : P.cream)); add('pot', rgba(P.clay, .76));
   add('soil', rgba(WOODS.walnut.base, .27)); add('leaf', rgba(P.sage, .42)); add('leafLight', rgba(P.mint, .58));
+  add('flowerLilac', rgba(P.lilac)); add('flowerButter', rgba(P.butter));
 
   box(M.stone, 0, .1, f.cz, f.bw + .15, .16, f.bd + .15);
   box(M.wall, 0, (f.top + .18) / 2, f.cz, f.bw, f.top - .18, f.bd, { res: .9 });
@@ -273,6 +309,8 @@ export async function makeBranch(row, kind = 0) {
   plant(M, f.left + .25, f.front + .38, B ? 1.05 : .92);
   plant(M, f.right - .25, f.front + .38, .8);
   utilities(M, f, row, B, kind);
+  rearDoor(M, f);
+  if (B) flowerBoxes(M, f, kind);
   exactBounds(row);
   // First comparison: the default .55 bake darkened overlapping window trims and hip faces.
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
