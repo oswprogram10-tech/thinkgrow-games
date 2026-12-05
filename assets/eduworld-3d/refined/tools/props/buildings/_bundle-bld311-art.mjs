@@ -1,6 +1,6 @@
 import { PALETTE as P, drawing, woodTexture, brickTexture } from '../../style.mjs';
 
-// All four buildings embed the same five small images, including both sign variants.
+// All four buildings embed the same six small images, including both sign variants.
 let shared;
 export function bundleTextures() {
   return shared ??= Promise.all([
@@ -46,5 +46,26 @@ export function bundleTextures() {
     </svg>`, 256, 256),
     woodTexture('oak', { size: 128, marks: false, seed: 311 }),
     brickTexture(P.sand, { size: 128, rows: 5, mortar: P.cream, seed: 311 }),
+    drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+      <rect width="256" height="256" fill="#fff4dd"/>
+      ${['#315965', '#554e69'].map((color, i) => `<g transform="translate(${i * 128},0)">
+        <rect x="3" y="3" width="122" height="122" rx="3" fill="#fff4dd" stroke="${color}" stroke-width="2"/>
+        <rect x="3" y="3" width="122" height="24" fill="${color}"/>
+        <text x="64" y="21" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#fff3d5">동네 교통 안내</text>
+        <path d="M25 105V42H66V82H106M25 66H96V105M46 42V105" stroke="#719d8e" stroke-width="5" fill="none"/>
+        <path d="M25 87H82V43H108" stroke="#b29cbe" stroke-width="5" fill="none"/>
+        ${[[25, 42], [25, 66], [25, 87], [46, 66], [46, 87], [66, 66], [82, 66], [82, 87], [96, 82], [106, 82]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#fff4dd" stroke="${color}" stroke-width="1.5"/>`).join('')}
+        <circle cx="46" cy="87" r="6" fill="#d5a36a"/>
+        <path d="M44 87H48M46 85V89" stroke="#fff4dd" stroke-width="1.5"/>
+        <text x="64" y="119" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="10" fill="${color}">여기에서 출발해요</text>
+      </g>`).join('')}
+      ${['버스 도착 안내', '실시간 교통 안내'].map((title, i) => `<g transform="translate(${i * 128},128)">
+        <rect x="3" y="3" width="122" height="124" rx="3" fill="${i ? '#344457' : '#fff4dd'}" stroke="#315965" stroke-width="2"/>
+        <rect x="3" y="3" width="122" height="26" fill="${i ? '#554e69' : '#315965'}"/>
+        <text x="64" y="22" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="#fff3d5">${title}</text>
+        ${[['101', '3분'], ['203', '7분'], ['마을', '12분']].map(([route, time], n) => `<text x="15" y="51" transform="translate(0,${n * 24})" font-family="WenQuanYi Zen Hei" font-size="15" fill="${i ? '#b2decd' : '#315965'}">${route}</text><text x="111" y="51" transform="translate(0,${n * 24})" text-anchor="end" font-family="WenQuanYi Zen Hei" font-size="15" fill="${i ? '#f0dea0' : '#554e69'}">${time}</text><path d="M12 ${57 + n * 24}H116" stroke="${i ? '#607c80' : '#deccb0'}" stroke-width="1"/>`).join('')}
+        <text x="64" y="120" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="10" fill="${i ? '#f0dea0' : '#315965'}">길찾기 · 환승 안내</text>
+      </g>`).join('')}
+    </svg>`, 256, 256),
   ]);
 }

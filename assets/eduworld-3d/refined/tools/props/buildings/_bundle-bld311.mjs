@@ -117,7 +117,8 @@ function window(M, x, y, z, w, h, angle, scene = -1, alternate = false) {
       }
     }
     box(M.trim, 0, 0, .109, .035, h - .13, .024);
-    box(M.trim, 0, -.0475, .109, w - .13, .035, .024);
+    const halfBar = (w - .13 - .035) / 2;
+    for (const s of [-1, 1]) box(M.trim, s * (.0175 + halfBar / 2), -.0475, .109, halfBar, .035, .024);
     box(M.trim, 0, -h / 2 - .005, .09, w + .09, .07, .19);
   });
 }
@@ -125,6 +126,12 @@ function window(M, x, y, z, w, h, angle, scene = -1, alternate = false) {
 function canopy(M, f, kind) {
   // Original 1 m deep olive slab, exactly 60 percent of the facade width.
   box(M.canopy, 0, 2.165, f.front + .5, f.bw * .6, .13, 1);
+  // The narrow valance sits just behind the original footprint edge. Its cream
+  // stripes are separate decals 4 mm forward of its face, below the solid slab.
+  box(M.canopy, 0, 2.0675, f.front + .984, f.bw * .6, .065, .02);
+  const stripeCount = f.B ? 9 : 8, cw = f.bw * .6;
+  for (let i = 0; i < stripeCount; i++) decal(M.trim,
+    -cw / 2 + (i + .5) * cw / stripeCount, 2.0675, f.front + .998, .055, .055, '+z');
   for (const s of [-1, 1]) {
     box(M.metal, s * f.bw * .24, 2.015, f.front + .12, .035, .17, .24);
     const brace = box(M.metal, s * f.bw * .24, 2.035, f.front + .29, .035, .035, .43);
@@ -198,6 +205,39 @@ function bench(M, x, z, width = 1.02) {
   for (const y of [.59, .71]) box(M.wood, x, y, z - .12, width, .08, .035);
 }
 
+function accessRamp(M, f) {
+  // A small lateral ramp joins the original upper step, leaving its two front
+  // risers and the exact entrance marker intact.
+  const a = .45, b = 1.45, za = f.front + .17, zb = f.front + .53, h = .14;
+  face(M.stone, [[a, h, zb], [b, 0, zb], [b, 0, za], [a, h, za]]);
+  face(M.stone, [[a, 0, zb], [b, 0, zb], [a, h, zb]]);
+  face(M.stone, [[b, 0, za], [a, 0, za], [a, h, za]]);
+  face(M.stone, [[a, 0, za], [a, 0, zb], [a, h, zb], [a, h, za]]);
+  const angle = -Math.atan2(h, b - a) * 180 / Math.PI;
+  for (const z of [za, zb]) {
+    const rail = cylinder(M.steel, (a + b) / 2, .585, z, .016, Math.hypot(b - a, h),
+      { axis: 'x', seg: 6, res: 8 });
+    transform(rail, { rotZ: angle, about: [(a + b) / 2, .585, z] });
+    for (const x of [a + .025, b - .025]) {
+      const floor = h * (b - x) / (b - a);
+      box(M.steel, x, floor + .2575, z, .027, .515, .027);
+    }
+  }
+}
+
+function flowerBox(M, f, kind) {
+  const x = f.wx[0], y = 3.51, z = f.front + .125;
+  for (const s of [-1, 1]) box(M.metal, x + s * .17, y - .055, f.front + .065, .03, .15, .13);
+  box(M.pot, x, y, z, .47, .14, .22);
+  decal(M.soil, x, y + .075, z, .42, .17, 'up');
+  for (let i = -1; i <= 1; i++) {
+    const xx = x + i * .14;
+    box(M.leaf, xx, y + .13, z, .017, .13, .017);
+    foliage(M.leafLight, xx, y + .12, z, .083, .06, .065);
+    cylinder(kind ? M.lilac : M.lamp, xx, y + .215, z, .035, .035, { seg: 6, res: 8 });
+  }
+}
+
 function plant(M, x, z, scale = 1) {
   cylinder(M.pot, x, .12 * scale, z, .13 * scale, .24 * scale, { seg: 8, res: 8 });
   cylinder(M.pot, x, .24 * scale, z, .145 * scale, .035 * scale, { seg: 8, res: 8 });
@@ -215,13 +255,21 @@ function notice(M, f, kind) {
   box(M.wood, x, 1.13, z + .025, .39, .47, .05);
   label(M.labels, [kind * 128, 128, 128, 64], x, 1.13, z + .056, .35, .36);
   // A compact, wall-fixed map makes the transport information centre readable from the side.
-  if (kind) local(f.right, 1.65, f.cz, 90, () => {
-    box(M.door, 0, 0, .025, .61, .79, .05);
-    box(M.cream, 0, 0, .057, .53, .7, .014);
-    for (let i = 0; i < 3; i++) box(i % 2 ? M.lilac : M.pipe, -.15 + i * .15, -.01, .072, .025, .47, .012);
-    box(M.brass, 0, .07, .084, .38, .023, .012);
-    for (let i = 0; i < 3; i++) cylinder(M.cream, -.15 + i * .15, .07, .096, .034, .012, { axis: 'z', seg: 8, res: 8 });
-  });
+  if (kind) {
+    local(f.right, 1.65, f.cz, 90, () => {
+      box(M.door, 0, 0, .025, .61, .79, .05);
+      label(M.service, [Number(f.B) * 128, 0, 128, 128], 0, .09, .056, .54, .54);
+      label(M.service, [Number(f.B) * 128, 128, 128, 128], 0, -.25, .056, .54, .13);
+    });
+    const bx = f.right - .38, bz = f.front;
+    box(M.door, bx, .95, bz + .025, .31, .62, .05);
+    label(M.service, [Number(f.B) * 128, 128, 128, 128], bx, 1.10, bz + .056, .26, .27);
+    for (let i = 0; i < 2; i++) {
+      box(M.wood, bx, .74 + i * .12, bz + .085, .28, .027, .12);
+      box(i ? M.lilac : M.cream, bx, .79 + i * .12, bz + .071, .22, .09, .018);
+      box(M.brass, bx, .75 + i * .12, bz + .15, .28, .025, .018);
+    }
+  }
 }
 
 function utilities(M, f, kind) {
@@ -283,6 +331,7 @@ export default async function make(row) {
   add('sign', [1, 1, 1, 1], { texture: 0 });
   add('labels', [1, 1, 1, 1], { texture: 1 });
   add('rooms', [1, 1, 1, 1], { texture: 2 });
+  add('service', [1, 1, 1, 1], { texture: 5 });
   add('metal', rgba(P.charcoal, .43)); add('steel', rgba(P.steel, .5));
   add('pipe', rgba(P.teal, .51)); add('dark', rgba(P.charcoal, .30));
   add('cream', rgba(P.cream)); add('curtain', rgba(f.B ? P.lilac : P.butter));
@@ -307,7 +356,9 @@ export default async function make(row) {
   }
   for (const s of [-1, 1]) window(M, s * f.bw * .25, 1.22, f.back, .73, .78, 180, -1, s === 1);
   entrance(M, f, row, kind); rearDoor(M, f); utilities(M, f, kind); notice(M, f, kind);
-  bench(M, f.wx[1] + .08, f.front + .47, f.B ? 1.13 : 1.02);
+  bench(M, kind ? f.wx[1] + .08 : f.wx[0] - .08, f.front + .47, f.B ? 1.13 : 1.02);
+  if (!kind) accessRamp(M, f);
+  if (f.B) flowerBox(M, f, kind);
   plant(M, f.left + .25, f.front + .56, f.B ? 1.02 : .88);
   plant(M, f.right - .25, f.front + .54, .75);
   exactBounds(row);
