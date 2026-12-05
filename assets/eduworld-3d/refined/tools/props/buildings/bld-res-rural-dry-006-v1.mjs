@@ -39,7 +39,8 @@ export default async function make(row) {
 
   // Closed, one-storey house with a shallow flat slate roof and a thin cream parapet.
   box(M.stone, 0, .08, wallCenterZ, row.w - .14, .16, wallDepth);
-  box(M.wall, 0, 1.105, wallCenterZ, row.w - .20, 1.85, wallDepth - .08);
+  box(M.wall, 0, 1.105, back + .10, row.w - .20, 1.85, .20);
+  for (const s of [-1, 1]) box(M.wall, s * (row.w / 2 - .10), 1.105, wallCenterZ, .20, 1.85, wallDepth);
   // Front wall panels flank a real recessed doorway; the short returns join it to the facade.
   const jambHalf = .52, facadeW = row.w - .20;
   box(M.wall, -(jambHalf + (facadeW / 2 - jambHalf) / 2), 1.105, frontWall - .04,
@@ -51,13 +52,13 @@ export default async function make(row) {
   box(M.inner, 0, .13, wallCenterZ, row.w - .38, .045, wallDepth - .26);
 
   // The slate slab and narrow coping preserve the original flat-roof silhouette.
-  box(M.slate, 0, 2.16, wallCenterZ, row.w - .06, .16, row.d - .06);
+  box(M.slate, 0, 2.16, wallCenterZ, row.w - .06, .16, wallDepth);
   for (const s of [-1, 1]) {
-    box(M.trim, s * (right - .05), 2.37, wallCenterZ, .10, .18, row.d);
-    box(M.trim, 0, 2.37, s * (row.d / 2 - .05) + wallCenterZ, row.w, .18, .10);
+    box(M.trim, s * (right - .05), 2.37, wallCenterZ, .10, .18, wallDepth - .10);
+    box(M.trim, 0, 2.37, s > 0 ? frontWall - .05 : back + .05, row.w, .18, .10);
   }
-  box(M.trim, 0, 2.37, frontWall + .04, row.w, .18, .10);
-  box(M.slate, 0, 2.28, wallCenterZ, row.w - .30, .035, row.d - .30);
+  box(M.trim, 0, 2.37, frontWall - .05, row.w, .18, .10);
+  box(M.slate, 0, 2.28, wallCenterZ, row.w - .30, .035, wallDepth - .30);
 
   // Full-depth slatted pergola, with its original warm timber posts and open lattice.
   for (let i = 0; i < 7; i++) {
@@ -68,16 +69,15 @@ export default async function make(row) {
     box(M.woodLight, 0, 2.205, z, 4.38, .075, .07);
   for (const x of [-2.255, 2.255]) for (const z of [-2.565, 2.565]) {
     box(M.wood, x, .98, z, .09, 1.96, .11);
-    box(M.woodLight, x, 1.98, z, .14, .07, .15);
+    box(M.woodLight, x, 1.98, z > 0 ? z - .02 : z + .02, .09, .07, .11);
   }
 
   // Broad front windows, narrow side windows, and an opaque clean pane behind each frame.
   for (const x of [-1.32, 1.32]) windowFrame(M, x, 1.17, frontWall + .015, .60, .82, '+z');
-  for (const z of [-1.72, -.22]) windowFrame(M, right - .10, 1.13, z, .55, .74, '+x', { mullion: false });
-  for (const z of [-1.55, -.10]) windowFrame(M, left + .10, 1.13, z, .52, .72, '-x', { mullion: false });
+  for (const z of [-1.72, -.22]) windowFrame(M, right - .17, 1.13, z, .55, .74, '+x', { mullion: false });
+  for (const z of [-1.55, -.10]) windowFrame(M, left + .17, 1.13, z, .52, .72, '-x', { mullion: false });
 
   // The catalog point is inside the porch; the door is reached through a short, open-sided passage.
-  doorFrame(M, doorX, doorZ, { width: .88, height: 1.86, bottom: .12 });
   entryDetails(M, row, { width: 1.08, labelY: 0, maxZ: row.d / 2 });
   box(M.wood, -1.88, 1.80, frontWall + .105, .44, .29, .07);
   atlas(M.labels, -1.88, 1.80, frontWall + .145, .38, .22);
@@ -89,7 +89,7 @@ export default async function make(row) {
     cylinder(M.trim, x, 2.447, -.75, .09, .025, { seg: 8, res: .2 });
   }
 
-  acUnit(M, 2.06, 1.20, -.18, '+x');
+  acUnit(M, 1.99, 1.20, -.18, '+x');
   drainpipe(M, 2.19, -2.43, 2.05);
   for (const z of [1.88, -1.75]) plant(M, z > 0 ? -1.82 : 1.82, z, .78);
   bench(M, 1.54, 1.95, .86);

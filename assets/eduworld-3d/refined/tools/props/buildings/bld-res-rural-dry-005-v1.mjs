@@ -36,7 +36,7 @@ export default async function make(row) {
   const radius = row.w / 2, cz = -0.4325, wallTop = 2.17;
   // A round, solid house and its broad low dome; the doorway wedge remains open to the projecting vestibule.
   cylinderWall(M.wall, 0, .11, cz, radius, wallTop - .11, { segments: 32, gapHalf: .37 });
-  cylinder(M.trim, 0, .105, cz, radius, .15, { seg: 32, res: .2 });
+  cylinder(M.trim, 0, .075, cz, radius, .15, { seg: 32, res: .2 });
   dome(M.dome, 0, wallTop, cz, radius, row.h - wallTop, 32, 8);
 
   // Deep front entry box with open side walls and a full-width flat cap, echoing the source's little portico.
@@ -62,8 +62,8 @@ export default async function make(row) {
   box(M.stone, ex, .075, ez + .1575, 1.14, .15, .315);
   box(M.trim, ex, .16, ez + .1575, 1.06, .035, .29);
   windowFrame(M, -1.12, 1.20, cz + radius * .87, .42, .62, '+z', { mullion: false });
-  cylinder(M.pipe, 1.52, 1.15, cz - radius, .035, 2.05, { seg: 8, res: .3 });
-  box(M.pipe, 1.52, .24, cz - radius + .06, .035, .14, .12);
+  cylinder(M.pipe, 1.52, 1.15, cz - radius + .035, .035, 2.05, { seg: 8, res: .3 });
+  box(M.pipe, 1.52, .24, cz - radius + .095, .035, .14, .12);
   box(M.ac, 1.63, 1.02, cz - .30, .25, .43, .52);
   box(M.dark, 1.63, 1.02, cz - .565, .19, .27, .02);
   for (let i = 0; i < 4; i++) box(M.trim, 1.63, .92 + i * .065, cz - .58, .16, .018, .015);

@@ -2,5 +2,5 @@ import { materialsFor, sharedTexture, addLotus, fitToRow } from './_bundle-bld41
 export default async function make(row) {
   const { materials, M } = materialsFor(3); addLotus(M, row, 3);
   fitToRow(row);
-  return { materials, textures: [await sharedTexture()], bake: { strength: .15 } };
+  return { materials, textures: [await sharedTexture()], bake: { strength: .08 } };
 }
