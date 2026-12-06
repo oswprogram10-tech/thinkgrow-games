@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-coliving-002-v1": {
+  "file": "ew3d-bld-res-urban-coliving-002-v1.glb",
+  "refines": "2df71b02d185e400f594a6cc44b77e17785b4da0a9f64d7569e36b0dafcd1b1a",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/32-coliving/ew3d-bld-res-urban-coliving-002-v1.glb"
+ }
+}

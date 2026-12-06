@@ -34,7 +34,7 @@ function label(M, rect, x, y, z, w, h, facing = '+z') {
 
 // A mullion retains its 35 mm section and 24 mm projection. Its back is buried
 // against the pane and its ends meet the frame, so only its three exposed faces
-// need vertices. This keeps the five-storey block comfortably below 10k points.
+// need vertices. This keeps the five-storey block within its 10k-point budget.
 function mullion(material, x, y, z, w, h) {
   const part = box(material, x, y, z, w, h, .024);
   const faces = w < h ? [2, 4, 5] : [2, 0, 1];
@@ -163,10 +163,15 @@ function porch(M, row, front, kind) {
   box(M.metal, x, 1.6225, front + .32, .29, .035, .17);
   box(M.lamp, x, 1.599, front + .32, .22, .012, .11);
   const signWidth = kind === 1 ? 1.03 : 1.27;
-  roundedBox(M.door, x, 1.947, front + .035, signWidth + .04, .29, .07, .01, soft);
-  label(M, [0, kind * 40, 256, 40], x, 1.947, front + .074, signWidth, .255);
+  // Hang from the canopy's underside, clear of the family block's balcony
+  // slab. The sides and approach stay open and the door remains on the wall.
+  roundedBox(M.door, x, 1.495, front + .672, signWidth + .04, .29, .07, .01, soft);
+  label(M, [0, kind * 40, 256, 40], x, 1.495, front + .711, signWidth, .255);
   box(M.brass, x, 1.515, front + .111, .27, .105, .025);
   label(M, [kind * 80, 120, 80, 28], x, 1.515, front + .127, .25, .085);
+  box(M.metal, x + .52, 1.25, front + .016, .05, .17, .032);
+  box(M.brass, x + .52, 1.22, front + .035, .025, .025, .009);
+  decal(M.dark, x + .52, 1.285, front + .037, .028, .03, '+z');
 }
 
 function bench(M, x, z, floor = 0, width = 1.1) {
@@ -176,6 +181,13 @@ function bench(M, x, z, floor = 0, width = 1.1) {
   }
   for (let i = 0; i < 3; i++) box(M.wood, x, floor + .34, z - .09 + i * .09, width, .05, .07);
   for (const y of [.45, .56]) box(M.wood, x, floor + y, z - .11, width, .065, .035);
+}
+
+function cycleRack(M, x, z) {
+  for (const offset of [-.2, .2]) {
+    for (const s of [-1, 1]) box(M.metal, x + offset, .16, z + s * .14, .035, .32, .035);
+    box(M.metal, x + offset, .3025, z, .035, .035, .28);
+  }
 }
 
 function plant(M, x, z, floor = 0, scale = 1) {
@@ -339,6 +351,7 @@ export async function makeStaff(row, kind) {
     mailbox(M, .97, 1.79, kind, 2); notice(M, -.83, 1.79);
     awning(M, -1.815, 1.79);
     bench(M, -.63, 2.2, 0, 1.15); plant(M, -2.47, 2.2, 0, .95);
+    cycleRack(M, .76, 2.3);
     services(M, x, z, w, d, top, kind);
   } else {
     const w = (row.w - .8) / 2, d = row.d - 1.92, z = -.76;

@@ -57,15 +57,23 @@ function frame(material, w, h) {
   const inner = outer.map(([x, y]) => [x - Math.sign(x) * .065, y - Math.sign(y) * .065]);
   const positions = [...outer, ...inner].flatMap(([x, y]) => [x, y, .1]);
   const normals = Array.from({ length: 8 }, () => [0, 0, 1]).flat(), indices = [];
+  for (const z of [.025, .1]) for (const [x, y] of outer) {
+    positions.push(x, y, z);
+    normals.push(Math.sign(x) * Math.SQRT1_2, Math.sign(y) * Math.SQRT1_2, 0);
+  }
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4;
     indices.push(i, j, j + 4, i, j + 4, i + 4);
-    const n = [[0, -1, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0]][i], base = positions.length / 3;
-    positions.push(...outer[i], .025, ...outer[j], .025, ...outer[j], .1, ...outer[i], .1);
-    normals.push(...n, ...n, ...n, ...n);
-    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    indices.push(8 + i, 8 + j, 12 + j, 8 + i, 12 + j, 12 + i);
   }
   surface(material, positions, indices, normals);
+}
+
+function sill(material, w, h) {
+  const p = box(material, 0, -h / 2 - .005, .085, w + .09, .07, .19);
+  // The rear face is buried in the wall. Keep the top, underside, front and both ends.
+  p.positions.splice(36, 12); p.normals.splice(36, 12); p.uvs.splice(24, 8);
+  p.indices = p.indices.filter((_, i) => i < 18 || i >= 24).map(v => v >= 16 ? v - 4 : v);
 }
 
 function leaf(material, x, y, z, rx, ry, rz) {
@@ -92,7 +100,9 @@ function room(M, w, h, style) {
     decal(M.book, -w * .22, bottom + .23, .097, .07, .16, '+z');
     decal(M.fabric, -w * .07, bottom + .21, .097, .07, .12, '+z');
     decal(M.pot, w * .26, bottom + .18, .097, .075, .075, '+z');
-    leaf(M.leaf, w * .26, bottom + .285, .097, .067, .08, .002);
+    const x = w * .26, y = bottom + .285;
+    surface(M.leaf, [x, y - .08, .098, x + .067, y, .098, x, y + .08, .098, x - .067, y, .098],
+      [0, 1, 2, 0, 2, 3], [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]);
   } else if (style % 4 === 1) {
     decal(M.wood, -.025, bottom + .13, .097, w - .08, .035, '+z');
     decal(M.dark, -.07, bottom + .23, .097, .2, .14, '+z');
@@ -108,7 +118,7 @@ function window(M, x, y, z, w = .79, h = .9, angle = 0, style = 2) {
     room(M, w - .13, h - .13, style);
     decal(M.trim, 0, 0, .116, .035, h - .13, '+z');
     decal(M.trim, 0, -.0475, .118, w - .13, .035, '+z');
-    box(M.trim, 0, -h / 2 - .005, .085, w + .09, .07, .19);
+    sill(M.trim, w, h);
   });
 }
 
@@ -290,8 +300,8 @@ function airConditioner(M, x, y, z, angle) {
     roundedBox(M.trim, 0, 0, .095, .76, .4, .13, .014, soft);
     cylinder(M.dark, -.15, 0, .169, .14, .016, { axis: 'z', seg: 10, res: 20 });
     cylinder(M.steel, -.15, 0, .182, .032, .009, { axis: 'z', seg: 8, res: 20 });
-    for (let i = -2; i <= 2; i++) box(M.steel, -.15, i * .044, .183, .24, .011, .012);
-    for (let i = 0; i < 4; i++) box(M.pipe, .205, -.105 + i * .07, .169, .17, .017, .014);
+    for (let i = -2; i <= 2; i++) decal(M.steel, -.15, i * .044, .189, .24, .011, '+z');
+    for (let i = 0; i < 4; i++) decal(M.pipe, .205, -.105 + i * .07, .164, .17, .017, '+z');
     box(M.pipe, .41, -.15, .043, .035, .52, .06);
     box(M.pipe, .36, .08, .043, .1, .035, .06);
   });

@@ -14,7 +14,7 @@ export function bundleTextures() {
         <rect x="1" y="1" width="254" height="38" rx="3" fill="${ink}"/>
         <rect x="3" y="3" width="250" height="34" rx="2" fill="none" stroke="#dbbf7c"/>
         <path d="M10 19 L22 9 L34 19 M14 17 V32 H30 V17 M20 32 V23 H24 V32" fill="none" stroke="#fff0ca" stroke-width="2"/>
-        <text x="144" y="21" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="19" fill="#fff3d6">직원·가족 사택</text>
+        <text x="144" y="22" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="#fff3d6">직원·가족 사택</text>
         <text x="144" y="34" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="10" fill="#efdfb9">${subtitle}</text>
       </g>`).join('')}
       ${['31-1', '31-2', '31-3'].map((number, i) => `<g transform="translate(${i * 80} 120)">
