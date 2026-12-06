@@ -55,9 +55,9 @@ function surface(material, positions, indices, normals) {
 function frame(material, w, h) {
   const outer = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
   const inner = outer.map(([x, y]) => [x - Math.sign(x) * .065, y - Math.sign(y) * .065]);
-  const positions = [...outer, ...inner].flatMap(([x, y]) => [x, y, .1]);
+  const positions = [...outer, ...inner].flatMap(([x, y]) => [x, y, .075]);
   const normals = Array.from({ length: 8 }, () => [0, 0, 1]).flat(), indices = [];
-  for (const z of [.025, .1]) for (const [x, y] of outer) {
+  for (const z of [0, .075]) for (const [x, y] of outer) {
     positions.push(x, y, z);
     normals.push(Math.sign(x) * Math.SQRT1_2, Math.sign(y) * Math.SQRT1_2, 0);
   }
@@ -77,44 +77,47 @@ function sill(material, w, h) {
 }
 
 function leaf(material, x, y, z, rx, ry, rz) {
-  // Eight triangular faces give a small, soft faceted shrub, with no texture noise.
-  const v = [[x, y - ry, z], [x - rx, y, z], [x, y, z + rz], [x + rx, y, z], [x, y, z - rz], [x, y + ry, z]];
-  const positions = [], normals = [], indices = [];
-  for (const [a, b, c] of [[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 1, 4], [5, 1, 2], [5, 2, 3], [5, 3, 4], [5, 4, 1]]) {
-    const u = v[b].map((n, k) => n - v[a][k]), q = v[c].map((n, k) => n - v[a][k]);
-    const n = [u[1] * q[2] - u[2] * q[1], u[2] * q[0] - u[0] * q[2], u[0] * q[1] - u[1] * q[0]];
-    const length = Math.hypot(...n), at = positions.length / 3;
-    positions.push(...v[a], ...v[b], ...v[c]);
-    normals.push(...n.map(c => c / length), ...n.map(c => c / length), ...n.map(c => c / length));
-    indices.push(at, at + 1, at + 2);
+  // Smooth-normal icosahedra read as rounded shrubs rather than pointed crystals.
+  // Shared vertices also recover budget for the original partially hidden windows.
+  const t = (1 + Math.sqrt(5)) / 2;
+  const vertices = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t],
+    [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]];
+  const positions = [], normals = [];
+  for (const v of vertices) {
+    positions.push(x + v[0] / t * rx, y + v[1] / t * ry, z + v[2] / t * rz);
+    const n = [v[0] / rx, v[1] / ry, v[2] / rz], length = Math.hypot(...n);
+    normals.push(...n.map(c => c / length));
   }
+  const indices = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4,
+    11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9,
+    4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1];
   surface(material, positions, indices, normals);
 }
 
 function room(M, w, h, style) {
   const bottom = -h / 2;
   // Opaque jade source glass stays flat jade; shallow, muted silhouettes suggest rooms.
-  decal(style % 3 ? M.curtain : M.fabric, (style % 2 ? -1 : 1) * (w / 2 - .034), 0, .096, .055, h - .025, '+z');
+  decal(style % 3 ? M.curtain : M.fabric, (style % 2 ? -1 : 1) * (w / 2 - .034), 0, .071, .055, h - .025, '+z');
   if (style % 4 === 0) {
-    decal(M.wood, 0, bottom + .12, .097, w - .09, .035, '+z');
-    decal(M.book, -w * .22, bottom + .23, .097, .07, .16, '+z');
-    decal(M.fabric, -w * .07, bottom + .21, .097, .07, .12, '+z');
-    decal(M.pot, w * .26, bottom + .18, .097, .075, .075, '+z');
+    decal(M.wood, 0, bottom + .12, .072, w - .09, .035, '+z');
+    decal(M.book, -w * .22, bottom + .23, .072, .07, .16, '+z');
+    decal(M.fabric, -w * .07, bottom + .21, .072, .07, .12, '+z');
+    decal(M.pot, w * .26, bottom + .18, .072, .075, .075, '+z');
     const x = w * .26, y = bottom + .285;
-    surface(M.leaf, [x, y - .08, .098, x + .067, y, .098, x, y + .08, .098, x - .067, y, .098],
+    surface(M.leaf, [x, y - .08, .073, x + .067, y, .073, x, y + .08, .073, x - .067, y, .073],
       [0, 1, 2, 0, 2, 3], [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]);
   } else if (style % 4 === 1) {
-    decal(M.wood, -.025, bottom + .13, .097, w - .08, .035, '+z');
-    decal(M.dark, -.07, bottom + .23, .097, .2, .14, '+z');
-    decal(M.screen, -.07, bottom + .24, .0985, .164, .105, '+z');
-    decal(M.dark, -.07, bottom + .155, .098, .025, .04, '+z');
+    decal(M.wood, -.025, bottom + .13, .072, w - .08, .035, '+z');
+    decal(M.dark, -.07, bottom + .23, .072, .2, .14, '+z');
+    decal(M.screen, -.07, bottom + .24, .0735, .164, .105, '+z');
+    decal(M.dark, -.07, bottom + .155, .073, .025, .04, '+z');
   }
 }
 
 function window(M, x, y, z, w = .79, h = .9, angle = 0, style = 2) {
   local(x, y, z, angle, () => {
     frame(M.trim, w, h);
-    decal(M.glass, 0, 0, .094, w - .13, h - .13, '+z');
+    decal(M.glass, 0, 0, .069, w - .13, h - .13, '+z');
     room(M, w - .13, h - .13, style);
     decal(M.trim, 0, 0, .116, .035, h - .13, '+z');
     decal(M.trim, 0, -.0475, .118, w - .13, .035, '+z');
@@ -147,7 +150,7 @@ function tower(M, f, row) {
     for (let i = 0; i < 4; i++) {
       const x = (i - 1.5) * f.w / 5;
       window(M, x, y, f.back, .79, .9, 180, floor + i);
-      if (floor > 1) window(M, x, y, f.z + f.d / 2, .79, .9, 0, floor + i);
+      if (floor > 1 || i === 0 || i === 3) window(M, x, y, f.z + f.d / 2, .79, .9, 0, floor + i);
     }
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
       window(M, s * f.w / 2, y, f.z + (i - 1) * f.d / 4, .73, .9, s * 90, floor + i + 2);
@@ -247,8 +250,8 @@ function entrance(M, f, row) {
   for (const s of [-1, 1]) box(M.trim, s * .53, .82, front + .59, .065, 1.64, .065);
   box(M.canopy, 0, 1.69, front + .36, 1.42, .1, .72);
   for (const s of [-1, 1]) {
-    const brace = box(M.brass, s * .53, 1.55, front + .51, .025, .025, .22);
-    transform(brace, { rotX: -38, about: [s * .53, 1.55, front + .51] });
+    const brace = box(M.brass, s * .53, 1.57, front + .51, .025, .025, .22);
+    transform(brace, { rotX: -38, about: [s * .53, 1.57, front + .51] });
   }
   const lx = -.66;
   box(M.metal, lx, 1.4, front + .04, .13, .2, .08);
@@ -295,7 +298,7 @@ function flowerBox(M, x, y, z) {
 function airConditioner(M, x, y, z, angle) {
   local(x, y, z, angle, () => {
     for (const s of [-1, 1]) {
-      box(M.metal, s * .26, -.225, .095, .03, .035, .19);
+      box(M.metal, s * .26, -.215, .095, .03, .035, .19);
       box(M.metal, s * .26, -.13, .018, .03, .19, .036);
     }
     roundedBox(M.trim, 0, 0, .095, .76, .4, .13, .014, soft);
@@ -340,10 +343,10 @@ function streetDetails(M, f) {
     f.entryFront - (f.kind === 2 ? -.32 : .1), f.kind === 1 ? .9 : 1.05);
   for (const s of [-1, 1]) plant(M, s * (f.kind === 2 ? .99 : f.kind === 1 ? .88 : 1.39),
     f.entryFront + .26, s > 0 ? .85 : 1.0);
-  const px = f.kind === 2 ? -1.42 : f.kind === 1 ? -1.32 : -.77;
-  const py = f.kind === 2 ? 1.68 : 2.0;
-  roundedBox(M.wood, px, py, f.entryFront + .028, .42, f.kind === 2 ? .2 : .55, .056, .012, soft);
-  atlas(M.labels, [(f.kind - 1) * 84, 134, 84, 116], px, py, f.entryFront + .062, .37, f.kind === 2 ? .17 : .5);
+  const px = f.kind === 2 ? -f.entryW / 2 + .32 : f.kind === 1 ? -1.32 : -.77;
+  const py = f.kind === 2 ? 1.05 : 2.0;
+  roundedBox(M.wood, px, py, f.entryFront + .028, .42, .55, .056, .012, soft);
+  atlas(M.labels, [(f.kind - 1) * 84, 134, 84, 116], px, py, f.entryFront + .062, .37, .5);
   // A small group mailbox on the entry wall, with separate doors and brass slots.
   const mx = f.kind === 2 ? 1.45 : f.kind === 1 ? 1.03 : .69;
   for (let i = 0; i < 3; i++) {
@@ -384,7 +387,7 @@ export default async function make(row) {
   add('book', rgba(kind === 3 ? P.lilac : P.clay, .68)); add('screen', rgba(P.sky, .71));
   add('pot', rgba(kind === 1 ? P.clay : kind === 2 ? P.sky : P.peach, .68));
   add('soil', rgba(WOODS.walnut.base, .22));
-  add('leaf', rgba(P.sage, .34)); add('leafLight', rgba(P.mint, .48));
+  add('leaf', [.2307, .314, .1095, 1]); add('leafLight', [.28315, .36625, .18116, 1]);
   add('flower', rgba(kind === 2 ? P.blush : P.butter, .85));
   add('lamp', rgba(P.butter)); add('mail', rgba(kind === 1 ? P.teal : P.navy, .61));
   add('wood', [1, 1, 1, 1], { texture: 2 });

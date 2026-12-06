@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-cohousing-001-v1": {
+  "file": "ew3d-bld-res-urban-cohousing-001-v1.glb",
+  "refines": "3d6dba87ab5a309e7ac9c232b3a86fbc39a1ce5c774186ff5b35f975bf066670",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/33-cohousing/ew3d-bld-res-urban-cohousing-001-v1.glb"
+ }
+}

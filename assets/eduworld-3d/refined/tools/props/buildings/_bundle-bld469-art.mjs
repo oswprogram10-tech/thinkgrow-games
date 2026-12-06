@@ -6,15 +6,15 @@ export function bundleTextures() {
   cached ??= Promise.all([
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
       ${[
-        ['코하우징 · 공용 식당', '함께 짓는 밥상', '#28584c'],
-        ['코하우징 · 중정', '이웃과 만나는 작은 정원', '#47613b'],
-        ['코하우징 · 공동 작업실', '함께 만들고 나누는 공간', '#28566b'],
+        ['공용 식당', '코하우징 · 함께 짓는 밥상', '#28584c'],
+        ['중정 코하우징', '이웃과 만나는 작은 정원', '#47613b'],
+        ['공동 작업실', '코하우징 · 함께 만들고 나눠요', '#28566b'],
       ].map(([title, subtitle, ink], i) => `<g transform="translate(0 ${i * 80})">
         <rect width="512" height="80" rx="5" fill="${ink}"/>
         <rect x="4" y="4" width="504" height="72" rx="4" fill="none" stroke="#d4ba7c" stroke-width="2"/>
         <path d="M17 35 L39 17 L61 35 M23 33 V61 H55 V33 M35 61 V44 H44 V61" fill="none" stroke="#fff0c9" stroke-width="4"/>
-        <text x="281" y="38" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="33" font-weight="bold" fill="#fff4d3">${title}</text>
-        <text x="281" y="63" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="18" fill="#e8deba">${subtitle}</text>
+        <text x="281" y="43" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="45" font-weight="bold" fill="#fff4d3">${title}</text>
+        <text x="281" y="67" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="17" fill="#e8deba">${subtitle}</text>
       </g>`).join('')}
     </svg>`, 512, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">

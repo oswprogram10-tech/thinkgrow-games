@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-mews-003-v1": {
+  "file": "ew3d-bld-res-urban-mews-003-v1.glb",
+  "refines": "3a309dd16d8d16fc79d5d3cfab6cfd341808e1fd4e73d43c3e0e375892cf3711",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/12-mews/ew3d-bld-res-urban-mews-003-v1.glb"
+ }
+}
