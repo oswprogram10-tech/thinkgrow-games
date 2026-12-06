@@ -120,13 +120,13 @@ function parapet(M, x, z, w, d, y, frontSign = false) {
 function shell(M, f, row) {
   // Both sources are closed houses: complete side and rear masonry is retained.
   box(M.stone, f.cx, .08, f.cz, f.bw + .08, .16, f.bd + .08);
-  box(M.wall, f.cx, (.16 + f.top) / 2, f.cz, f.bw, f.top - .16, f.bd);
+  box(M.wall, f.cx, (.16 + f.top) / 2, f.cz, f.bw, f.top - .16, f.bd, { res: .85 });
   box(M.trim, f.cx, f.etop + .0025, f.cz, f.bw + .09, .075, f.bd + .09);
   if (f.publicWorkshop) parapet(M, f.cx, f.cz, f.bw + .3, f.bd + .3, f.top);
   else gableRoof(M, f, row.h);
 
   box(M.stone, f.ex, .08, f.ez, f.ew + .08, .16, f.ed + .08);
-  box(M.extension, f.ex, (.16 + f.etop) / 2, f.ez, f.ew, f.etop - .16, f.ed);
+  box(M.extension, f.ex, (.16 + f.etop) / 2, f.ez, f.ew, f.etop - .16, f.ed, { res: .85 });
   parapet(M, f.ex, f.ez, f.ew + .3, f.ed + .3, f.etop, !f.publicWorkshop);
   box(M.canopy, f.ex, f.etop + .13, f.ez, f.ew + .25, .16, f.ed + .25);
 
@@ -230,22 +230,25 @@ function entrance(M, f, row) {
   for (const dx of [-.246, 0, .246]) box(M.woodFlat, x + dx, .81, front + .164, .018, 1.1, .012);
   box(M.brass, x + .24, .825, front + .199, .024, .17, .03);
   for (const yy of [.755, .895]) box(M.brass, x + .24, yy, front + .18, .024, .024, .04);
-  label(M.labels, [0, 40, 256, 32], x, 1.12, front + .158, .57, .071);
+  box(M.signBack, x, 1.12, front + .176, .59, .085, .014);
+  label(M.labels, [0, 40, 256, 32], x, 1.12, front + .186, .57, .071);
+  box(M.signBack, x, .48, front + .176, .65, .088, .014);
+  label(M.labels, [0, 72, 256, 30], x, .48, front + .186, .63, .074);
 
   box(M.stone, x, .04, front + .28, 1.34, .08, .5);
-  box(M.stone, x, .085, front + .14, 1.08, .09, .28);
+  box(M.stone, x, .085, front + .21, 1.08, .09, .36);
   box(M.trim, x, .145, front + .115, .9, .03, .15);
-  box(M.dark, x, .134, front + .225, .69, .008, .16);
+  box(M.dark, x, .134, front + .285, .69, .008, .16);
   // The original two 65 mm posts and the full 72 cm deep canopy stay separate.
   for (const s of [-1, 1]) box(M.trim, x + s * .53, .82, front + .59, .065, 1.64, .065);
   box(M.canopy, x, 1.69, front + .36, 1.42, .1, .72);
   // A narrow awning valance dresses the existing front edge without enlarging it.
   for (let i = -3; i <= 3; i++) box(M.trim, x + i * .17, 1.675, porchFront - .004, .028, .055, .008);
 
-  const lx = x - .66;
-  box(M.metal, lx, 1.595, front + .035, .12, .18, .07);
-  box(M.lamp, lx, 1.595, front + .081, .085, .12, .022);
-  box(M.metal, lx, 1.7, front + .055, .17, .03, .11);
+  // A wall-mounted light bar fits in the original 6 cm gap between the door
+  // frame and canopy; neither its housing nor its light is buried in the roof.
+  box(M.metal, x, 1.608, front + .04, .20, .056, .08);
+  box(M.lamp, x, 1.608, front + .088, .145, .034, .016);
   box(M.signBack, x + .66, 1.58, front + .025, .27, .12, .05);
   label(M.labels, [f.publicWorkshop ? 128 : 0, 0, 128, 40], x + .66, 1.58,
     front + .054, .25, .093);
@@ -285,6 +288,24 @@ function noticeBoard(M, x, z, publicWorkshop) {
   transform(p, { rotX: -11, about: [x, y, z + .055] });
 }
 
+function craftCrate(M, x, z, publicWorkshop) {
+  // Small ground-level stock crates fit beneath the original projecting sills.
+  // The workshop's two variants display timber blanks or little ceramic pots.
+  box(M.wood, x, .025, z, .44, .05, .15);
+  for (const s of [-1, 1]) {
+    box(M.wood, x + s * .1975, .13, z, .045, .21, .15);
+    for (const yy of [.10, .19]) box(M.wood, x, yy, z + s * .065, .44, .04, .02);
+  }
+  for (let i = 0; i < 3; i++) {
+    const xx = x + (i - 1) * .115;
+    if (publicWorkshop) {
+      cylinder([M.clay, M.sky, M.lilac][i], xx, .155, z, .045, .21, { seg: 8, res: 10 });
+      cylinder([M.clay, M.sky, M.lilac][i], xx, .2625, z, .052, .025, { seg: 8, res: 10 });
+      foliage(i % 2 ? M.leafLight : M.leaf, xx, .285, z, .052, .045, .04);
+    } else box(i === 1 ? M.butter : M.woodFlat, xx, .18 - i * .02, z, .075, .26 - i * .04, .065);
+  }
+}
+
 function utilities(M, f) {
   const y = 1.995, x = f.cx, back = f.back;
   for (const s of [-1, 1]) {
@@ -316,15 +337,17 @@ function utilities(M, f) {
 
 function street(M, f) {
   if (f.publicWorkshop) {
-    bench(M, -2.05, 1.11, .59);
+    bench(M, 2.05, 1.11, .59);
     plant(M, -2.14, 1.68, .95);
     plant(M, 1.34, 2.55, .83);
-    noticeBoard(M, 2.07, 1.37, true);
+    noticeBoard(M, 2.10, 1.93, true);
+    craftCrate(M, -1.155, 2.24, true);
   } else {
     bench(M, -2.13, 1.92, .68);
     plant(M, -2.65, 1.88, .8);
     plant(M, -.12, 1.96, .88);
     noticeBoard(M, -.15, 1.64, false);
+    for (const x of [f.ex - .35 * f.ew, f.ex + .35 * f.ew]) craftCrate(M, x, 2.185, false);
   }
 }
 

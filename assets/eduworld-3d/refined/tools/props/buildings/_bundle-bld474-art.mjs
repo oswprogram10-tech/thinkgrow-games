@@ -11,10 +11,8 @@ export function bundleTextures() {
         <rect x="7" y="135" width="498" height="114" rx="8"/>
       </g>
       <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="#fff2d6">
-        <text x="256" y="57" font-size="40">작업실·공방 결합 주거</text>
-        <text x="256" y="99" font-size="28">측면 공방 · 손으로 만드는 일상</text>
-        <text x="256" y="185" font-size="40">작업실·공방 결합 주거</text>
-        <text x="256" y="227" font-size="28">작은 공개 작업공간</text>
+        <text x="256" y="93" font-size="84">측면 공방</text>
+        <text x="256" y="221" font-size="78">공개 작업실</text>
       </g>
     </svg>`, 512, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
@@ -26,7 +24,7 @@ export function bundleTextures() {
           <text x="64" y="29">26-2</text><text x="192" y="29">26-3</text>
         </g>
         <text x="128" y="65" fill="#315d59" font-size="22">공방 문 열었어요</text>
-        <text x="128" y="93" fill="#76503a" font-size="21">만들고 · 나누고 · 살다</text>
+        <text x="128" y="93" fill="#76503a" font-size="19">작업실·공방 결합 주거</text>
       </g>
       <rect y="104" width="128" height="104" fill="#315d59"/>
       <rect x="128" y="104" width="128" height="104" fill="#9a523a"/>

@@ -93,8 +93,8 @@ function shopfront(M, f) {
       decal(M.trim, x - .67 + j * .335, 1.419, f.front + .209, .045, .024, '+z');
     }
   }
-  roundedBox(M.canopy, -.875, 1.99, f.upperFront + .04, 2.6, .28, .08, .012, soft);
-  atlas(M.labels, -.875, 1.99, f.upperFront + .086, 2.5, .23, [0, 0, 256, 40]);
+  roundedBox(M.canopy, -.65, 1.99, f.upperFront + .04, 2.4, .28, .08, .012, soft);
+  atlas(M.labels, -.65, 1.99, f.upperFront + .086, 2.3, .23, [0, 0, 256, 40]);
 }
 
 function entrance(M, f, row) {
@@ -108,7 +108,7 @@ function entrance(M, f, row) {
   for (const s of [-1, 0, 1]) box(M.doorWood, x + s * .21, .81, leafZ + .039, .018, 1.1, .012);
   box(M.brass, x + .21, .82, leafZ + .067, .026, .18, .026);
   for (const y of [.745, .895]) box(M.brass, x + .21, y, leafZ + .05, .028, .025, .04);
-  atlas(M.labels, x, 1.23, leafZ + .037, .36, .12, [0, 112, 96, 32]);
+  atlas(M.labels, x, 1.23, leafZ + .049, .36, .12, [0, 112, 96, 32]);
   box(M.stone, x, .04, f.front + .29, 1.22, .08, .5);
   box(M.trim, x, .12, f.front + .18, .85, .08, .28);
   box(M.mat, x, .085, f.front + .405, .68, .01, .19);
@@ -159,14 +159,16 @@ function street(M, f) {
   plant(M, -1.72, f.front + .445, .86);
   plant(M, 1.5, f.front + .455, 1);
   // A real hinged A-board: paired legs meet the floor and the printed face has its own offset.
-  const bx = -.25, bz = f.front + .45;
-  for (const s of [-1, 1]) {
-    const leg = box(M.wood, bx + s * .22, .30, bz, .035, .60, .035);
-    transform(leg, { rotX: s * 12, about: [bx, .6, bz] });
+  const bx = -.25, bz = f.front + .45, a = 12 * Math.PI / 180;
+  const hingeY = .6 * Math.cos(a) + .0175 * Math.sin(a), hinge = [bx, hingeY, bz];
+  for (const s of [-1, 1]) for (const side of [-1, 1]) {
+    const leg = box(M.wood, bx + s * .22, hingeY - .3, bz, .035, .6, .035);
+    transform(leg, { rotX: side * 12, about: hinge });
   }
-  box(M.wood, bx, .61, bz, .49, .035, .06);
-  roundedBox(M.wood, bx, .36, bz + .07, .46, .46, .045, .012, soft);
-  atlas(M.labels, bx, .36, bz + .098, .405, .405, [0, 152, 112, 104]);
+  box(M.wood, bx, hingeY + .01, bz, .49, .035, .06);
+  const board = roundedBox(M.wood, bx, hingeY - .26, bz + .04, .46, .46, .045, .012, soft);
+  const print = atlas(M.labels, bx, hingeY - .26, bz + .068, .405, .405, [0, 152, 112, 104]);
+  for (const p of [board, print]) transform(p, { rotX: -12, about: hinge });
   box(M.wood, .71, .12, f.front + .45, .46, .24, .26);
   for (let i = 0; i < 4; i++) box(i % 2 ? M.paper : M.flower, .55 + i * .105, .27, f.front + .45, .073, .16, .19);
   box(M.wood, .71, .19, f.front + .586, .46, .045, .018);
@@ -236,5 +238,5 @@ export default async function make(row) {
   for (const x of [-f.bw / 3, f.bw / 6]) flowerBox(M, x, f.upperFront);
   street(M, f);
   utilities(M, f);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
