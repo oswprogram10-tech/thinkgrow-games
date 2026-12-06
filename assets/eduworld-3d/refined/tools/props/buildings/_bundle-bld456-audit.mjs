@@ -1,5 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { basename } from 'node:path';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
+import { buildingRow } from '../../build.mjs';
 
 export function readGlb(file) {
   const buffer = readFileSync(file), jsonLength = buffer.readUInt32LE(12);
@@ -51,19 +55,45 @@ function original(file) {
   }
 }
 
-function audit(file) {
+let sharedTextures;
+async function audit(file) {
   const { buffer, json, accessor } = readGlb(file);
   const primitives = json.meshes.flatMap(m => m.primitives);
-  const positionAccessors = [...new Set(primitives.map(p => p.attributes.POSITION))];
+  const positionAccessors = primitives.map(p => p.attributes.POSITION);
   const points = positionAccessors.reduce((sum, i) => sum + json.accessors[i].count, 0);
   const b = bounds(positionAccessors.flatMap(i => accessor(i)));
   const size = [b.max[0] - b.min[0], b.max[2] - b.min[2], b.max[1] - b.min[1]];
   console.log(JSON.stringify({ file, KB: +(buffer.length / 1024).toFixed(2), points, textures: json.textures?.length || 0,
     size: round(size), min: round(b.min), max: round(b.max) }));
   if (points > 10000 || buffer.length > 450 * 1024 || (json.textures?.length || 0) > 6) throw Error('Bundle budget exceeded');
+
+  const short = basename(file).replace(/^ew3d-|\.glb$/g, '');
+  const row = buildingRow('model:ew3d-' + short);
+  for (const [k, target] of [row.w, row.h, row.d].entries()) {
+    if (Math.abs(b.max[k] - b.min[k] - target) > 1e-6 || Math.abs(b.min[k] - (k === 1 ? 0 : -target / 2)) > 1e-6) {
+      throw Error(`Exact catalog bounds: ${short}, axis ${k}`);
+    }
+  }
+  for (const p of primitives) {
+    const n = json.accessors[p.attributes.POSITION].count;
+    for (const key of ['NORMAL', 'TEXCOORD_0', 'COLOR_0']) {
+      if (json.accessors[p.attributes[key]].count !== n) throw Error(`Invalid ${key}: ${short}`);
+    }
+    if (accessor(p.indices).some(v => v[0] >= n)) throw Error(`Invalid indices: ${short}`);
+  }
+  const binary = buffer.subarray(28 + buffer.readUInt32LE(12)), hashes = [];
+  for (const image of json.images) {
+    const view = json.bufferViews[image.bufferView];
+    const data = binary.subarray(view.byteOffset, view.byteOffset + view.byteLength), meta = await sharp(data).metadata();
+    if (meta.width > 256 || meta.height > 256) throw Error(`Texture exceeds 256 px: ${short}`);
+    hashes.push(createHash('sha256').update(data).digest('hex'));
+  }
+  if (sharedTextures && JSON.stringify(hashes) !== JSON.stringify(sharedTextures)) throw Error('Bundle texture bytes differ');
+  sharedTextures = hashes;
+  console.log(`${short}: exact catalog bounds, centered, y=0; valid attributes/indices; 2 shared 256px textures: PASS`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [mode, ...files] = process.argv.slice(2);
-  for (const file of files) (mode === '--original' ? original : audit)(file);
+  for (const file of files) await (mode === '--original' ? original : audit)(file);
 }

@@ -187,6 +187,7 @@ function porch(M, f, row) {
   for (const y of [.77, .89]) box(M.brass, x + .24, y, door + .037, .027, .018, .06);
   box(M.plinth, x, .04, wall + .28, 1.34, .08, .5);
   box(M.trim, x, .105, wall + .18, 1.10, .05, .30);
+  box(M.trim, x, .145, wall + .11, .85, .03, .16);
   box(M.iron, x, .134, wall + .28, .62, .008, .14);
   const signZ = f.kind === 2 ? wall + .22 : wall + .03;
   const signW = f.kind === 3 ? 1.36 : 1.90;
@@ -229,13 +230,14 @@ function bench(M, x, z) {
   for (let i = 0; i < 2; i++) box(M.wood, x, .435 + i * .085, z - .125, 1.05, .065, .03);
 }
 
-function flowerBox(M, x, z, y, w = .60) {
+function flowerBox(M, x, z, y, w = .60, depth = .20) {
+  const offset = .03 + depth / 2;
   for (const s of [-1, 1]) box(M.iron, x + s * w * .36, y - .02, z + .065, .03, .18, .13);
-  box(M.pot, x, y, z + .13, w, .13, .20);
+  box(M.pot, x, y, z + offset, w, .13, depth);
   for (let i = 0; i < 4; i++) {
     const xx = x - w * .36 + i * w * .24;
-    foliage(M, xx, y + .12 + i % 2 * .025, z + .13, .095, .08, .065, i % 2 === 0);
-    decal(M.cloth, xx, y + .20 + i % 2 * .025, z + .20, .035, .035, '+z');
+    foliage(M, xx, y + .12 + i % 2 * .025, z + offset, .095, .08, .065, i % 2 === 0);
+    decal(M.cloth, xx, y + .20 + i % 2 * .025, z + offset + .07, .035, .035, '+z');
   }
 }
 
@@ -263,6 +265,41 @@ function street(M, f) {
   const stripes = kind === 1 ? 5 : 8;
   for (let i = 0; i < stripes; i++) box(M.trim, ax + (i - (stripes - 1) / 2) * .19,
     ay - .045, front + .294, .035, .055, .006);
+}
+
+function neighborhood(M, f) {
+  // Small facade-mounted plates articulate the original repeated modules.
+  // All plates remain below the roof line, including on the stepped stack.
+  for (const b of f.blocks) {
+    const index = b.common ? 2 : f.kind === 2 ? b.level : b.column;
+    const y = b.bottom + b.floors * PITCH - .18;
+    for (const s of [-1, 1]) {
+      const z = b.z + s * b.d / 2;
+      box(M.accent, b.x, y, z + s * .016, .27, .16, .032);
+      label(M, RECTS.units[index], b.x, y, z + s * .036, .235, .135, s === 1 ? '+z' : '-z');
+    }
+  }
+  const nx = f.kind === 1 ? 2.3 : f.kind === 2 ? 2.0 : 0;
+  const ny = f.kind === 1 ? 1.995 : f.kind === 2 ? 1.12 : 2.65;
+  const nz = f.front, nw = f.kind === 3 ? .62 : f.kind === 2 ? .29 : .57;
+  const nh = f.kind === 3 ? .36 : f.kind === 2 ? .29 : .19;
+  box(M.wood, nx, ny, nz + .025, nw, nh, .05);
+  label(M, RECTS.notice, nx, ny, nz + .054, nw - .035, nh - .035);
+
+  const b = f.kind === 1 ? f.blocks[2] : f.kind === 2 ? f.blocks[1] : f.blocks[0];
+  const px = f.kind === 1 ? b.x : b.x - b.w / 6;
+  local(px, 0, b.z - b.d / 2, 180, () => flowerBox(M, 0, 0, .53, .58, .12));
+
+  const meterX = f.kind === 1 ? 1.12 : f.kind === 2 ? 1.97 : 0;
+  const meterZ = f.kind === 3 ? -2.11 : f.blocks[0].z - f.blocks[0].d / 2;
+  local(meterX, .99, meterZ, 180, () => {
+    box(M.iron, 0, 0, .014, .32, .42, .028);
+    roundedBox(M.steel, 0, 0, .07, .28, .36, .11, .012, soft);
+    decal(M.iron, 0, .055, .13, .18, .12, '+z');
+    cylinder(M.trim, 0, -.085, .139, .052, .012, { axis: 'z', seg: 8, res: 30 });
+    for (let i = 0; i < 3; i++) decal(M.brass, -.047 + i * .047, .055, .135, .028, .055, '+z');
+    box(M.pipe, 0, .32, .0125, .025, .28, .025);
+  });
 }
 
 function ac(M, wallX, y, z) {
@@ -320,7 +357,7 @@ export default async function make(row) {
   for (const b of f.blocks) solid(M, b, kind);
   const counter = { value: 0 };
   for (const b of f.blocks) windows(M, b, kind, counter);
-  porch(M, f, row); street(M, f); utilities(M, f);
+  porch(M, f, row); street(M, f); utilities(M, f); neighborhood(M, f);
   check(row);
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
