@@ -273,7 +273,7 @@ function entrance(M, f, door, rear = false) {
     box(M.trim, 0, .165, .06, w + .07, .05, .12);
     if (!rear) {
       box(M.accent, 0, 1.635, f.kind === 3 ? .09 : .16, 1.0, .065, f.kind === 3 ? .20 : .34);
-      for (const s of [-1, 1]) box(M.iron, s * .37, 1.58, .11, .025, .11, .22);
+      for (const s of [-1, 1]) box(M.iron, s * .37, 1.58, f.kind === 3 ? .08 : .11, .025, .11, f.kind === 3 ? .16 : .22);
       atlas(M.art, NUMBER_RECTS[f.kind - 1], -.45, 1.315, .049, .20, .09);
       wallBox(M.accent, -.46, .88, .065, .20, .21, .13);
       box(M.iron, -.46, .932, .135, .14, .018, .014);
@@ -289,8 +289,9 @@ function entrance(M, f, door, rear = false) {
 function nameboard(M, f) {
   const x = f.kind === 3 ? -1.32 : -f.W / 2 + .775;
   local(x, 0, f.front, 0, () => {
-    wallBox(M.wood, 0, 1.65, .022, 1.29, .255, .044);
-    atlas(M.art, NAME_RECTS[f.kind - 1], 0, 1.65, .047, 1.235, .225);
+    for (const s of [-1, 1]) box(M.iron, s * .43, 1.62, .075, .035, .08, .15);
+    wallBox(M.wood, 0, 1.62, .16, 1.29, .255, .035);
+    atlas(M.art, NAME_RECTS[f.kind - 1], 0, 1.62, .181, 1.235, .225);
   });
 }
 
@@ -390,5 +391,7 @@ export default async function make(row) {
     if (right) awning(M, right.x, right.z, 0, right.w + .20, true);
   }
   if (kind === 3) for (const z of [1.50, 2.12, 2.74]) box(M.trim, 1.20, .083, z, .56, .046, .42);
-  return { materials, textures: await bundleTextures() };
+  // First visual comparison: the default .55 bake greyed the nested frames,
+  // cream shells and smooth slate. Keep the hues with the requested light bake.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
