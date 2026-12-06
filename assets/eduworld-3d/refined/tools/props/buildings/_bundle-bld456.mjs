@@ -182,10 +182,11 @@ function flowerBox(M, u, z) {
     box(M.timber, 0, .075, .105, .61, .025, .146);
     box(M.soil, 0, .09, .107, .53, .008, .105);
     for (let i = 0; i < 5; i++) {
-      const x = -.21 + i * .105, yy = .125 + i % 2 * .025;
-      box(M.leaf, x, yy, .106, .012, .075, .012);
-      leaf(M.leafLight, x + .025, yy + .008, .11, .047, .026, .035);
-      leaf(i % 2 ? M.butter : M.blush, x, yy + .05, .107, .04, .035, .036);
+      // Blooms rise above the existing sill rather than disappearing behind it.
+      const x = -.21 + i * .105, yy = .195 + i % 2 * .035;
+      box(M.leaf, x, (.09 + yy) / 2, .106, .012, yy - .09, .012);
+      leaf(M.leafLight, x + .025, yy - .015, .11, .047, .026, .035);
+      leaf(i % 2 ? M.butter : M.blush, x, yy + .035, .107, .04, .035, .036);
     }
   });
 }

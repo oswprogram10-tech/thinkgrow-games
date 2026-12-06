@@ -135,6 +135,13 @@ function pane(M, x, y, z, w, angle, index, h = .9) {
       decal(M.pot, w * .23, -h / 2 + .14, .099, .11, .13, '+z');
       foliage(M, w * .23, -h / 2 + .28, .102, .085, .095, .012, true);
     }
+    if (index % 5 === 3) {
+      // A drawn-back coloured curtain and a little table make occupied rooms
+      // legible without texturing or tinting the clean source-green glazing.
+      decal(M.cloth, -w / 2 + .115, .025, .097, .08, h - .19, '+z');
+      decal(M.wood, w * .18, -h / 2 + .17, .101, .19, .035, '+z');
+      decal(M.lamp, w * .18, -h / 2 + .25, .102, .085, .10, '+z');
+    }
   });
 }
 
@@ -183,8 +190,9 @@ function porch(M, f, row) {
   box(M.iron, x, .134, wall + .28, .62, .008, .14);
   const signZ = f.kind === 2 ? wall + .22 : wall + .03;
   const signW = f.kind === 3 ? 1.36 : 1.90;
-  roundedBox(M.accent, x, 1.975, signZ, signW, .34, .06, .012, soft);
-  label(M, RECTS.names[f.kind - 1], x, 1.975, signZ + .034, signW - .055, .30);
+  const signY = f.kind === 2 ? 1.95 : 1.975, signH = f.kind === 2 ? .26 : .34;
+  roundedBox(M.accent, x, signY, signZ, signW, signH, .06, .012, soft);
+  label(M, RECTS.names[f.kind - 1], x, signY, signZ + .034, signW - .055, signH - .04);
   for (const s of [-1, 1]) {
     box(M.iron, x + s * .61, 1.34, wall + .027, .09, .17, .054);
     roundedBox(M.lamp, x + s * .61, 1.34, wall + .066, .065, .12, .03, .006, soft);
@@ -314,5 +322,5 @@ export default async function make(row) {
   for (const b of f.blocks) windows(M, b, kind, counter);
   porch(M, f, row); street(M, f); utilities(M, f);
   check(row);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
