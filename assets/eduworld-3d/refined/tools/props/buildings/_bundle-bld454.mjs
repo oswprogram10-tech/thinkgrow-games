@@ -139,32 +139,34 @@ function entry(M, row, b, primary, kind) {
   const x = primary ? row.entrance.x : b.x, wall = b.z + b.d / 2;
   const z = primary ? row.entrance.z : wall + .155, y0 = .16, dh = 1.3, w = primary ? .98 : .86;
   if (primary) {
-    // Dark solid returns bring the leaf to the catalog entrance. The original
-    // blue canopy and its thin cream posts keep their measured plan and height.
-    for (const s of [-1, 1]) box(M.door, x + s * (w / 2 - .035), .87, (wall + z) / 2,
-      .07, 1.42, z - wall);
-    box(M.door, x, 1.545, (wall + z) / 2, w, .07, z - wall);
+    // Open porch as in the original: the door stays in the wall under the canopy.
     box(M.canopy, x, 1.69, wall + .36, 1.42, .1, .72);
     for (const s of [-1, 1]) box(M.trim, x + s * .53, .82, wall + .59, .065, 1.64, .065);
+    // A narrow valance hangs under the existing slab; its blue face and cream
+    // stitches add an awning detail without changing the original canopy plan.
+    box(M.canopy, x, 1.615, wall + .7, 1.42, .05, .032);
+    for (let i = 0; i < 6; i++) box(M.trim, x - .55 + i * .22, 1.615, wall + .718,
+      .035, .04, .004);
   }
-  for (const s of [-1, 1]) box(M.trim, x + s * (w / 2 - .035), .87, z - .04, .07, 1.42, .06);
-  box(M.trim, x, 1.545, z - .04, w, .07, .06);
+  const dz = primary ? wall + .07 : z;
+  for (const s of [-1, 1]) box(M.trim, x + s * (w / 2 - .035), .87, dz - .04, .07, 1.42, .06);
+  box(M.trim, x, 1.545, dz - .04, w, .07, .06);
   // The front surface of this real door leaf is exactly at the marker plane.
-  box(primary ? M.door : M.door2, x, y0 + dh / 2, z - .03, w - .16, dh, .06);
-  for (const s of [-1, 0, 1]) box(M.brass, x + s * .23, .81, z + .009, .018, 1.1, .012);
-  box(M.brass, x + .25, .825, z + (primary ? .058 : .07), .027, .19, .044);
-  for (const y of [.765, .885]) box(M.brass, x + .25, y, z + .034, .027, .018, .07);
+  box(primary ? M.door : M.door2, x, y0 + dh / 2, dz - .03, w - .16, dh, .06);
+  for (const s of [-1, 0, 1]) box(M.brass, x + s * .23, .81, dz + .009, .018, 1.1, .012);
+  box(M.brass, x + .25, .825, dz + (primary ? .058 : .07), .027, .19, .044);
+  for (const y of [.765, .885]) box(M.brass, x + .25, y, dz + .034, .027, .018, .07);
   const end = Math.min(row.d / 2 - .012, z + .105);
   box(M.plinth, x, .04, (wall + end) / 2, primary ? 1.34 : 1.1, .08, end - wall);
   box(M.trim, x, .105, z - .025, primary ? .98 : .86, .05, .2);
   box(M.mat, x, .134, z + .012, .56, .008, .12);
-  box(M.door, x, 1.545, z + .009, .3, .105, .018);
-  label(M, x, 1.545, z + .022, .27, .09, [primary ? 0 : 85, 184, 85, 40]);
+  box(M.door, x, 1.545, dz + .009, .3, .105, .018);
+  label(M, x, 1.545, dz + .022, .27, .09, [primary ? 0 : 85, 184, 85, 40]);
   const lx = x - w / 2 + .035;
-  box(M.dark, lx, 1.3, z + .008, .1, .17, .034);
-  box(M.lamp, lx, 1.3, z + .033, .064, .11, .018);
-  box(M.dark, lx, 1.395, z + .016, .13, .024, .064);
-  box(M.brass, x + w / 2 - .035, 1.05, z + .017, .05, .09, .034);
+  box(M.dark, lx, 1.3, dz + .008, .1, .17, .034);
+  box(M.lamp, lx, 1.3, dz + .033, .064, .11, .018);
+  box(M.dark, lx, 1.395, dz + .016, .13, .024, .064);
+  box(M.brass, x + w / 2 - .035, 1.05, dz + .017, .05, .09, .034);
   if (primary) {
     const sy = 2.015, sz = wall + .021;
     box(M.wood, x, sy, sz, 1.61, .3, .042);
@@ -198,13 +200,13 @@ function plant(M, x, z, scale = 1, floor = 0) {
   }
 }
 
-function bench(M, x, z, w = .92) {
+function bench(M, x, z, w = .92, depthScale = 1) {
   for (const s of [-1, 1]) {
-    box(M.dark, x + s * w * .34, .19, z, .045, .38, .25);
-    box(M.dark, x + s * w * .34, .51, z - .105, .035, .47, .035);
+    box(M.dark, x + s * w * .34, .19, z, .045, .38, .25 * depthScale);
+    box(M.dark, x + s * w * .34, .51, z - .105 * depthScale, .035, .47, .035 * depthScale);
   }
-  for (let i = 0; i < 3; i++) box(M.wood, x, .395, z - .085 + i * .085, w, .045, .068);
-  for (let i = 0; i < 2; i++) box(M.wood, x, .56 + i * .1, z - .11, w, .07, .035);
+  for (let i = 0; i < 3; i++) box(M.wood, x, .395, z + (-.085 + i * .085) * depthScale, w, .045, .068 * depthScale);
+  for (let i = 0; i < 2; i++) box(M.wood, x, .56 + i * .1, z - .11 * depthScale, w, .07, .035 * depthScale);
 }
 
 function airConditioner(M, b, index) {
@@ -243,17 +245,23 @@ function bins(M, b) {
 
 function streetDetails(M, f, kind) {
   const [left, right] = f.blocks, lf = left.z + left.d / 2, rf = right.z + right.d / 2;
-  bench(M, -.25, kind === 3 ? 2.005 : lf + .4, kind === 3 ? .78 : .9);
+  if (kind === 2) bench(M, -.55, lf + .4, .72);
+  else bench(M, -.25, kind === 3 ? 2.04 : lf + .4, kind === 3 ? .78 : .9, kind === 3 ? .72 : 1);
   plant(M, -2.75, lf + .41, .88);
   plant(M, 2.78, rf + .11, .67);
   // A window flower box is shallow enough to stay within the existing sill.
   onWall(right.x + .51, 2.2 - (right.floors === 1 ? 1.65 : 0), rf, '+z', () => {
     box(M.pot, 0, -.07, .1, .53, .12, .15);
     for (const x of [-.23, .23]) box(M.dark, x, -.11, .047, .03, .12, .09);
-    for (let i = 0; i < 3; i++) leaf(M, -.17 + i * .17, .05, .11, .11, .09, .065, i % 2 ? M.sage : M.leaf);
+    for (let i = 0; i < 3; i++) {
+      const x = -.17 + i * .17, flowerY = .14 + i % 2 * .035;
+      leaf(M, x, .05, .11, .11, .09, .065, i % 2 ? M.sage : M.leaf);
+      box(M.leaf, x, .1, .11, .016, .12, .016);
+      leaf(M, x, flowerY, .11, .043, .045, .035, M.cloth);
+    }
   });
   for (let i = 0; i < 2; i++) {
-    airConditioner(M, f.blocks[i], i);
+    if (f.blocks[i].floors === 2) airConditioner(M, f.blocks[i], i);
     drainpipes(M, f.blocks[i], i);
   }
   bins(M, left);

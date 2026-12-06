@@ -52,7 +52,7 @@ function foliage(mat, x, y, z, rx, ry, rz) {
   allParts().push({ material: mat,
     positions: points.flatMap(p => [x + p[0] * rx, y + p[1] * ry, z + p[2] * rz]),
     normals: points.flat(), uvs: points.flatMap(p => [.5 + p[0] / 2, .5 + p[1] / 2]),
-    indices: [0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 1, 4, 5, 1, 2, 5, 2, 3, 5, 3, 4, 5, 4, 1],
+    indices: [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1, 5, 2, 1, 5, 3, 2, 5, 4, 3, 5, 1, 4],
     box: { min: [x - rx, y - ry, z - rz], max: [x + rx, y + ry, z + rz] } });
 }
 

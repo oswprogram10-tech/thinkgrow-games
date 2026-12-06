@@ -172,9 +172,9 @@ function squareStructure(M, row, f) {
     const width = f.ix - .54;
     box(M.wall, s * (.54 + width / 2), 2.35, (f.hz + f.iz) / 2, width, 4.4, 1.4);
     // Original low stone strips, with an entrance gap and no surrounding plaza.
-    box(M.plinth, s * (f.hx + .54) / 2, .08, .7, f.hx - .39, .16, f.hz + f.iz + .15);
+    box(M.plinth, s * (f.hx + .54) / 2, .08, .775, f.hx - .39, .16, f.hz + f.iz);
   }
-  box(M.wall, 0, (2.02 + 4.55) / 2, (f.hz + f.iz) / 2, 1.1, 4.55 - 2.02, 1.4);
+  box(M.wall, 0, (2.02 + 4.55) / 2, (f.hz + f.iz) / 2, 1.08, 4.55 - 2.02, 1.4);
   box(M.plinth, 0, .08, -(f.hz + f.iz) / 2, f.hx * 2 + .15, .16, 1.55);
 
   for (const y of [1.6166667, 3.0833333]) for (const s of [-1, 1]) {
@@ -419,5 +419,7 @@ export default async function make(row) {
   if (kind === 1) roundStructure(M, row, f); else squareStructure(M, row, f);
   windows(M, f); entrance(M, row, f); innerDoor(M, f); utilities(M, f); life(M, f);
   check(row);
-  return { materials, textures: await bundleTextures() };
+  // Comparison pass 1: the default .55 bake darkened the original warm render
+  // and made the ring roof streak. Preserve the colours and use the light bake.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
