@@ -178,7 +178,7 @@ function lamp(M, x, y, z) {
 }
 
 function entry(M, f, row) {
-  const x = f.B ? row.entrance.x : row.entrance.x, z = f.front, bottom = f.B ? .16 : .27;
+  const x = row.entrance.x, z = f.front, bottom = f.B ? .16 : .27;
   // A's entrance marker is under its OPEN porch. B's marker is an approach waypoint beyond the footprint;
   // its leaf belongs to the courtyard's rear wall, on the same x axis, never across the open courtyard.
   box(M.door, x, bottom + .65, z + .14, .82, 1.3, .06);
@@ -199,8 +199,10 @@ function entry(M, f, row) {
     box(M.plinth, x, .065, z + .3, 1.12, .13, .45);
     box(M.trim, x, .145, z + .18, 1.02, .03, .25);
   }
-  roundedBox(M.rail, x, 2.025, z + .04, 1.92, .37, .08, .018, { seg: 1, res: 10 });
-  atlas(M.labels, x, 2.025, z + .084, 1.85, .32, [0, f.B ? 64 : 0, 256, 64]);
+  // The name is legible on the front wing's masonry band, clear of the open gallery railings.
+  const sx = f.B ? -3.075 : 2.25, sz = f.D / 2, sw = f.B ? 1.4 : 1.72;
+  roundedBox(M.rail, sx, 1.64, sz + .025, sw, .235, .05, .012, { seg: 1, res: 10 });
+  atlas(M.labels, sx, 1.64, sz + .054, sw - .04, .205, [0, f.B ? 64 : 0, 256, 64]);
   atlas(M.labels, x - .09, bottom + 1.085, z + .176, .34, .085, [0, 192, 128, 32]);
   box(M.trim, x - .62, bottom + 1.1, z + .035, .27, .15, .07);
   atlas(M.labels, x - .62, bottom + 1.1, z + .074, .25, .125, [f.B ? 192 : 128, 128, 64, 32]);
@@ -208,6 +210,8 @@ function entry(M, f, row) {
   box(M.rail, x - .67, bottom + .65, z + .065, .24, .26, .13);
   box(M.metal, x - .67, bottom + .73, z + .138, .17, .018, .014);
   atlas(M.labels, x - .67, bottom + .62, z + .134, .2, .065, [128, 192, 128, 32]);
+  section(M.metal, x + .61, bottom + .69, z + .03, .08, .16, .06, [2, 4, 5]);
+  decal(M.light, x + .61, bottom + .735, z + .064, .045, .032, '+z');
 }
 
 function plant(M, x, z, y = 0, scale = 1) {
@@ -239,12 +243,34 @@ function bins(M, x, z, y = 0) {
 
 function ac(M, x, y, z, facing) {
   const start = allParts().length;
-  box(M.trim, 0, 0, .11, .48, .31, .22);
-  atlas(M.labels, -.065, 0, .224, .255, .255, [0, 224, 32, 32]);
-  for (let k = 0; k < 4; k++) section(M.metal, .16, -.09 + k * .055, .226, .075, .012, .012, [2]);
-  for (const s of [-1, 1]) section(M.metal, s * .17, -.178, .1, .035, .045, .25, [0, 2, 4, 5]);
+  box(M.trim, 0, 0, .09, .48, .31, .18);
+  atlas(M.labels, -.065, 0, .184, .255, .255, [0, 224, 32, 32]);
+  for (let k = 0; k < 4; k++) section(M.metal, .16, -.09 + k * .055, .186, .075, .012, .012, [2]);
+  for (const s of [-1, 1]) section(M.metal, s * .17, -.178, .09, .035, .045, .18, [0, 2, 4, 5]);
   section(M.pipe, .285, -.29, .035, .025, .58, .05, [2, 4, 5]);
   group(start, x, y, z, facing);
+}
+
+function flowerbox(M, x, railTop, z, facing) {
+  const start = allParts().length;
+  box(M.pot, 0, -.12, .07, .45, .13, .16);
+  decal(M.soil, 0, -.052, .07, .4, .115, 'up');
+  for (const s of [-1, 1]) {
+    section(M.metal, s * .14, -.085, .027, .018, .17, .035, [2, 4, 5]);
+    oval(s > 0 ? M.leafLight : M.leaf, s * .12, .005, .07, .125, .09, .09);
+  }
+  group(start, x, railTop, z, facing);
+}
+
+function laundry(M, x, z, facing) {
+  const start = allParts().length;
+  for (const s of [-1, 1]) section(M.rail, s * .5, 3.16, .26, .025, .025, .52, [0, 4, 5]);
+  section(M.rail, 0, 3.16, .52, 1.025, .025, .025, [0, 2, 3]);
+  for (let k = 0; k < 3; k++) {
+    const h = k === 1 ? .35 : .29;
+    box([M.laundryA, M.trim, M.laundryB][k], -.33 + k * .33, 3.16 - h / 2, .526, .21, h, .012);
+  }
+  group(start, x, 0, z, facing);
 }
 
 function utilities(M, f) {
@@ -253,18 +279,31 @@ function utilities(M, f) {
     for (const y of [.42, 2.5, 4.82]) box(M.metal, x, y, f.back - .035, .063, .032, .07);
     cylinder(M.pipe, x, .18, f.back - .093, .025, .09, { axis: 'z', seg: 6, res: 10 });
   }
-  ac(M, f.side, 2.73, f.B ? 2.65 : 2.2, '-x');
+  ac(M, f.W / 2, 2.73, f.B ? 2.65 : 2.2, '+x');
+  // Small canvas window awnings touch courtyard walls below the upper gallery, never the roofs.
+  const awx = f.B ? -1.65 : .75, awz = f.front;
+  const awning = box(M.rail, 0, 0, 0, .84, .045, .27);
+  transform(awning, { rotX: 12, move: [awx, 3.18, awz + .13] });
+  box(M.rail, awx, 3.14, awz + .255, .84, .09, .025);
+  for (const s of [-1, 1]) section(M.brass, awx + s * .32, 3.135, awz + .13, .018, .035, .26, [1, 4, 5]);
   if (f.B) {
     plant(M, -.6, -.4, .07);
     plant(M, .6, -.4, .07);
     bench(M, 1.17, 1.25, .06);
     bins(M, -1.55, 2.7, .06);
+    flowerbox(M, -1.72, 2.445, 1.56, '+x');
+    flowerbox(M, -1.72, 4.095, .34, '+x');
+    laundry(M, -f.side, .775, '+x');
   } else {
     plant(M, -2.96, 1.39, 0, .8);
     plant(M, .9, 1.38, 0, .8);
     bench(M, -.45, 1.5);
     bins(M, .15, .66, .27);
+    flowerbox(M, -2.52, 2.445, 1.01, '+z');
+    flowerbox(M, -.7, 4.095, 1.01, '+z');
+    laundry(M, -.25, f.front, '+z');
   }
+  atlas(M.labels, f.B ? 3.075 : 2.25, 3.29, f.D / 2 + .006, .21, .105, [64, 128, 64, 32]);
 }
 
 export default async function make(row) {
@@ -286,6 +325,8 @@ export default async function make(row) {
   mat('soil', [.16, .105, .055, 1]);
   mat('leaf', [.21, .37, .15, 1]);
   mat('leafLight', [.35, .49, .23, 1]);
+  mat('laundryA', rgba(P.sky));
+  mat('laundryB', rgba(P.blush));
   mat('wood', [1, 1, 1, 1], { texture: 2 });
   mat('labels', [1, 1, 1, 1], { texture: 0 });
   mat('rooms', [1, 1, 1, 1], { texture: 1, alpha: 'mask' });
@@ -297,5 +338,5 @@ export default async function make(row) {
   const points = allParts().reduce((sum, p) => sum + p.positions.length / 3, 0);
   console.log(`${row.short}: ${points} points, ${textures.length} shared textures`);
   if (points > 10000) throw Error(`Gallery apartment exceeds point budget: ${points}`);
-  return { materials, textures };
+  return { materials, textures, bake: { strength: .15 } };
 }
