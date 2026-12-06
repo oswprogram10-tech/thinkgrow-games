@@ -224,7 +224,8 @@ function nameplate(M, f) {
   const w = podium ? 2.5 : Math.min(2.6, f.entryW - .24), h = podium ? .245 : .59;
   const z = f.entryFront + (podium ? .2 : 0), y = podium ? 1.95 : 2.58;
   roundedBox(M.door, 0, y, z + .025, w, h, .05, .012, soft);
-  atlas(M.sign, [0, (f.kind - 1) * 80, 256, 80], 0, y, z + .055, w - .045, h - .025);
+  atlas(M.sign, podium ? [0, 240, 256, 16] : [0, (f.kind - 1) * 80, 256, 80],
+    0, y, z + .055, w - .045, h - .025);
 }
 
 function entrance(M, f, row) {
@@ -317,9 +318,10 @@ function utilities(M, f) {
     for (const y of [.35, 3.55, top - .2]) box(M.metal, x, y, back - .028, .075, .035, .056);
   }
   airConditioner(M, f.w / 2, 3.52, f.z + .08, 90);
-  airConditioner(M, -f.w / 2, f.kind === 1 ? 6.82 : 5.17, f.z - .15, -90);
+  airConditioner(M, -(f.kind === 2 ? f.w - .9 : f.w) / 2,
+    f.kind === 3 ? 5.17 : 6.82, f.z - .15, -90);
   const bx = f.kind === 1 ? 2.03 : f.kind === 2 ? -2.72 : 2.0;
-  const bz = f.entryFront - .15;
+  const bz = f.entryFront + (f.kind === 2 ? .29 : -.15);
   for (let i = 0; i < 2; i++) {
     const x = bx + i * .32;
     box(i ? M.leafLight : M.canopy, x, .21, bz, .26, .42, .27);
@@ -392,5 +394,7 @@ export default async function make(row) {
   else duplex(M, f, row);
   entrance(M, f, row); utilities(M, f); streetDetails(M, f);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // The first comparison showed the default .55 AO darkening both jade glass and
+  // nested cream bands. Keep their source hues and lower the bake, as specified.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

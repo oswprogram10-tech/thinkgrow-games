@@ -16,6 +16,9 @@ export function bundleTextures() {
         <text x="149" y="37" font-family="WenQuanYi Zen Hei" text-anchor="middle" font-size="29" font-weight="bold" fill="#fff3d4">코리빙 주거</text>
         <text x="128" y="65" font-family="WenQuanYi Zen Hei" text-anchor="middle" font-size="19" fill="#e8dcb9">${subtitle}</text>
       </g>`).join('')}
+      <rect y="240" width="256" height="16" fill="#34576a"/>
+      <path d="M2 241 H254 M2 255 H254" stroke="#d5bd85" stroke-width="1"/>
+      <text x="128" y="252" font-family="WenQuanYi Zen Hei" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff3d4">코리빙 주거 · 큰 공용층</text>
     </svg>`, 256, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
       <rect width="256" height="256" fill="#f2e4c5"/>
