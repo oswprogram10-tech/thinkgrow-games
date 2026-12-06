@@ -260,21 +260,48 @@ function entry(M, row, f) {
   box(M.brass, x + .235, .86, z + .033, .024, .18, .024);
   for (const y of [.785, .935]) box(M.brass, x + .235, y, z + .019, .032, .022, .038);
   box(M.canopy, x, 1.69, front + .36, 1.42, .10, .72);
-  box(M.door, x, 1.535, z - .018, 1.08, .20, .036);
-  atlas(M.labels, RECTS.names[f.kind - 1], x, 1.535, z + .003, 1.035, .17);
+  box(M.door, x, 1.515, z - .018, 1.08, .23, .036);
+  atlas(M.labels, RECTS.names[f.kind - 1], x, 1.515, z + .003, 1.035, .20);
   box(M.plinth, x, .04, z - .085, 1.34, .08, .33);
   box(M.trim, x, .12, z - .07, 1.05, .08, .18);
   box(M.iron, x, .166, z - .015, .66, .012, .075);
 
-  const wallZ = f.kind === 3 ? f.leftFront : front, wallX = x - .75;
-  box(M.iron, wallX, 1.34, wallZ + .023, .13, .22, .046);
-  roundedBox(M.lamp, wallX, 1.34, wallZ + .075, .11, .15, .075, .012, soft);
-  for (const s of [-1, 1]) box(M.canopy, wallX, 1.34 + s * .10, wallZ + .07, .17, .035, .14);
-  box(M.door, wallX, 1.04, wallZ + .027, .31, .18, .054);
-  atlas(M.labels, RECTS.numbers[f.kind - 1], wallX, 1.04, wallZ + .058, .29, .14);
-  box(M.door, wallX, .75, wallZ + .045, .27, .29, .09);
-  box(M.iron, wallX, .82, wallZ + .096, .20, .018, .012);
-  atlas(M.labels, RECTS.mail, wallX, .69, wallZ + .094, .24, .075);
+  const wallZ = f.kind === 3 ? f.leftFront : front;
+  const wallX = x - (f.kind === 1 ? .65 : f.kind === 2 ? 1.2 : .75);
+  const lampY = f.kind === 3 ? 1.98 : 1.34, numberY = f.kind === 3 ? 1.98 : 1.04;
+  const numberX = wallX - (f.kind === 3 ? .32 : 0), mailX = wallX - (f.kind === 3 ? .66 : 0);
+  const mailY = f.kind === 3 ? 1.98 : .75, numberW = f.kind === 1 ? .26 : .31;
+  box(M.iron, wallX, lampY, wallZ + .023, .13, .22, .046);
+  roundedBox(M.lamp, wallX, lampY, wallZ + .075, .11, .15, .075, .012, soft);
+  for (const s of [-1, 1]) box(M.canopy, wallX, lampY + s * .10, wallZ + .07, .17, .035, .14);
+  box(M.door, numberX, numberY, wallZ + .027, numberW, .18, .054);
+  atlas(M.labels, RECTS.numbers[f.kind - 1], numberX, numberY, wallZ + .058, numberW - .02, .14);
+  box(M.door, mailX, mailY, wallZ + .045, .23, .29, .09);
+  box(M.iron, mailX, mailY + .07, wallZ + .096, .18, .018, .012);
+  atlas(M.labels, RECTS.mail, mailX, mailY - .06, wallZ + .094, .20, .075);
+}
+
+function awning(M, x, y, z, width) {
+  local(x, y, z, 0, () => {
+    const depth = .28, start = allParts().length;
+    box(M.canopy, 0, 0, depth / 2, width, .03, depth);
+    const stripes = Math.floor(width / .16);
+    for (let i = 0; i < stripes; i++) decal(M.linen,
+      (i - (stripes - 1) / 2) * .16, .0175, depth / 2, .055, depth - .008, 'up');
+    for (const p of allParts().slice(start)) transform(p, { rotX: 12 });
+    box(M.canopy, 0, -.077, .274, width, .05, .02);
+    for (const s of [-1, 1]) box(M.iron, s * width * .34, -.074, .062, .025, .14, .124);
+  });
+}
+
+function bikeRack(M, x, z) {
+  for (const dx of [-.30, 0, .30]) {
+    for (const dz of [-.16, .16]) {
+      box(M.iron, x + dx, .0125, z + dz, .07, .025, .07);
+      tube(M.steel, x + dx, .19, z + dz, .017, .38);
+    }
+    tube(M.steel, x + dx, .38, z, .017, .32, 'z');
+  }
 }
 
 function planter(M, x, z, scale = 1, floor = 0) {
@@ -326,7 +353,7 @@ function ac(M, x, y, z, angle) {
 function drain(M, x, back, top) {
   const z = back - .065;
   tube(M.pipe, x, (top + .1) / 2, z, .027, top - .1);
-  box(M.pipe, x, top, back - .035, .054, .054, .12);
+  box(M.pipe, x, top, back - .055, .054, .054, .14);
   box(M.pipe, x, .1, back - .10, .054, .054, .12);
   for (const y of [.35, top - .28]) box(M.iron, x, y, back - .025, .08, .026, .08);
 }
@@ -336,7 +363,7 @@ function bins(M, x, back) {
     const xx = x + i * .31, z = back - .105;
     box(i ? M.canopy : M.door, xx, .20, z, .25, .40, .17);
     roundedBox(M.iron, xx, .413, z, .28, .026, .19, .009, soft);
-    atlas(M.labels, RECTS.recycle, xx, .25, z - .098, .23, .065, '-z');
+    atlas(M.labels, RECTS.recycle, xx, .25, z - .088, .23, .065, '-z');
   }
 }
 
@@ -345,6 +372,7 @@ function street(M, row, f) {
     bench(M, -1.82, 1.79, .27, .90);
     planter(M, 2.53, 1.82, .72, .27);
     flowerbox(M, 1.1833, .43, f.front, .68);
+    for (const s of [-1, 1]) awning(M, s * f.w / 3, 1.61, f.front, .92);
     ac(M, -3.12, 1.04, f.back, 180);
     for (const s of [-1, 1]) drain(M, s * (f.w / 2 - .15), f.back, 1.77);
     bins(M, 2.15, f.back);
@@ -353,6 +381,8 @@ function street(M, row, f) {
     planter(M, -1.17, 2.43, .96);
     planter(M, 1.18, 2.43, .72);
     for (const s of [-1, 1]) flowerbox(M, s * 2.2, .43, f.wingFront, 1.34);
+    for (const s of [-1, 1]) awning(M, s * f.wingX, 1.63, f.wingFront, 1.67);
+    bikeRack(M, -2.27, 1.89);
     ac(M, .65, 1.99, f.back, 180);
     for (const s of [-1, 1]) drain(M, s * 1.35, f.back, 3.40);
     bins(M, 2.50, f.wingBack);
@@ -360,9 +390,10 @@ function street(M, row, f) {
     bench(M, -2.25, 2.12, 0, 1.0);
     planter(M, -.98, 2.21, .88);
     flowerbox(M, f.leftX, 2.08, f.leftFront, .66);
+    for (const y of [1.61, 3.26]) awning(M, -2.6, y, f.leftFront, .91);
     ac(M, -2.1375, 1.99, f.leftBack, 180);
-    drain(M, -3.35, f.leftBack, 3.40);
-    drain(M, 3.34, f.rightBack, 3.40);
+    drain(M, -3.35, f.leftBack, 3.445);
+    drain(M, 3.34, f.rightBack, 3.445);
     bins(M, 2.56, f.rightBack);
   }
 }

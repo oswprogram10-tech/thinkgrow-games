@@ -206,9 +206,8 @@ function windows(M, f) {
     for (const side of [-1, 1]) {
       window(M, f.groundX + side * .625, 1.04, f.groundZ, side * 90, .73, motif++);
     }
-    // The small rear wing window remains visible from its light court. The
-    // original front window is behind the door, so it is not layered onto it.
-    window(M, f.groundX, 1.04, f.groundZ - .85, 180, .5683333333333334, motif++);
+    // The original wing's rear pane was entirely inside the main masonry,
+    // and its front pane was hidden by the door. Omit those invisible layers.
   }
   const plantedFloor = f.kind === 2 ? 4.34 : 2.69;
   for (const s of [-1, 1]) {
@@ -295,7 +294,7 @@ function bin(M, x, z) {
 function utilities(M, f) {
   const right = f.x + f.w / 2;
   const acY = f.kind === 2 ? 3.16 : 1.02;
-  const acZ = f.kind === 1 ? f.front - .50 : f.front - .44;
+  const acZ = f.kind === 3 ? f.z : f.front - (f.kind === 1 ? .50 : .44);
   local(right, acY, acZ, 90, () => {
     for (const s of [-1, 1]) {
       box(M.iron, s * .18, -.16, .075, .03, .03, .15);
@@ -332,7 +331,7 @@ function street(M, row, f) {
   if (f.kind === 3) {
     bench(M, f.x - .70, .09, f.front + .39, .86);
     planter(M, f.x - 1.08, .09, f.groundFront - .08, 1.03);
-    planter(M, f.x + .02, .09, f.groundFront - .03, .78);
+    planter(M, f.x - .18, .09, f.groundFront - .03, .78);
     bin(M, row.entrance.x + .63, f.groundFront + .21);
     box(M.accent, f.x - .70, .36, f.front + .04, .64, .15, .08);
     atlas(M.names, LABEL_RECTS.court, f.x - .70, .36, f.front + .083, .60, .115);

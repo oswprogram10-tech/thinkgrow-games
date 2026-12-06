@@ -13,7 +13,7 @@ export function bundleTextures() {
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
       <rect width="256" height="256" fill="#163c35"/>
       <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="#fff1c6">
-        <g font-size="24">
+        <g font-size="27">
           <text x="128" y="33">긴 단층 빌라</text>
           <text x="128" y="81">중앙 홀형 빌라</text>
           <text x="128" y="129">분절된 2층 날개</text>
