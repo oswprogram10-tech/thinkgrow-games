@@ -248,20 +248,21 @@ function entry(M, row, f) {
   const { x, z, nx, nz } = row.entrance;
   if (nx !== 0 || nz !== 1) throw Error('Villa entrance must face +z');
   const front = f.front, depth = z - front, passageZ = (front + z) / 2;
+  // Open porch as in the original: the door stays in the wall under the
+  // canopy on its two posts; the interaction point is in front of it.
+  const dz = front + .03;
   for (const s of [-1, 1]) {
-    box(M.door, x + s * .45, .87, passageZ, .08, 1.42, depth);
-    box(M.trim, x + s * .45, .87, z - .025, .08, 1.42, .05);
+    box(M.trim, x + s * .45, .87, dz, .08, 1.42, .06);
     box(M.trim, x + s * .53, .82, z - .05, .065, 1.64, .065);
   }
-  box(M.door, x, 1.52, passageZ, .98, .12, depth);
-  // The leaf's front is exactly on the supplied interaction plane.
-  box(M.door, x, .81, z - .03, .82, 1.3, .06);
-  for (const dx of [-.246, 0, .246]) box(M.wood, x + dx, .81, z + .008, .018, 1.10, .012);
-  box(M.brass, x + .235, .86, z + .033, .024, .18, .024);
-  for (const y of [.785, .935]) box(M.brass, x + .235, y, z + .019, .032, .022, .038);
+  box(M.trim, x, 1.545, dz, .98, .07, .06);
+  box(M.door, x, .81, dz + .01, .82, 1.3, .05);
+  for (const dx of [-.246, 0, .246]) box(M.wood, x + dx, .81, dz + .041, .018, 1.10, .012);
+  box(M.brass, x + .235, .86, dz + .066, .024, .18, .024);
+  for (const y of [.785, .935]) box(M.brass, x + .235, y, dz + .052, .032, .022, .038);
   box(M.canopy, x, 1.69, front + .36, 1.42, .10, .72);
-  box(M.door, x, 1.515, z - .018, 1.08, .23, .036);
-  atlas(M.labels, RECTS.names[f.kind - 1], x, 1.515, z + .003, 1.035, .20);
+  box(M.door, x, 1.515, front + .9 > z ? z - .018 : front + .74, 1.08, .23, .036);
+  atlas(M.labels, RECTS.names[f.kind - 1], x, 1.515, (front + .9 > z ? z - .018 : front + .74) + .021, 1.035, .20);
   box(M.plinth, x, .04, z - .085, 1.34, .08, .33);
   box(M.trim, x, .12, z - .07, 1.05, .08, .18);
   box(M.iron, x, .166, z - .015, .66, .012, .075);
