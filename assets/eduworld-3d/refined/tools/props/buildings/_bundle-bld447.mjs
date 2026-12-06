@@ -134,17 +134,15 @@ function entry(M, row, kind, opts = {}) {
   const { x, z } = opts.entrance || row.entrance;
   const wall = opts.wall, w = opts.width || .98, start = .16, h = 1.3, front = z;
   const passage = front - wall, door = opts.secondary ? M.canopy : M.door;
-  // Move the real dark leaf to the interaction marker. Solid dark jambs join
-  // it to the house beneath its original canopy, without glass side walls.
-  for (const s of [-1, 1]) {
-    box(door, x + s * (w / 2 - .035), start + h / 2, wall + passage / 2, .07, h, passage);
-    box(M.trim, x + s * (w / 2 - .035), .87, front - .013, .07, 1.42, .08);
-  }
-  box(M.trim, x, 1.545, wall + passage / 2, w, .07, passage + .08);
-  box(door, x, start + h / 2, front - .023, w - .16, h, .046);
-  for (const s of [-1, 0, 1]) box(M.brass, x + s * .23, .81, front + .007, .018, 1.1, .012);
-  box(M.brass, x + .24, .81, front + .038, .027, .18, .027);
-  for (const yy of [.75, .87]) box(M.brass, x + .24, yy, front + .022, .027, .018, .046);
+  // Open porch as in the original: the leaf stays in the house wall under
+  // the canopy; the interaction marker is just in front of it.
+  const dz = wall + .03;
+  for (const s of [-1, 1]) box(M.trim, x + s * (w / 2 - .035), .87, dz, .07, 1.42, .06);
+  box(M.trim, x, 1.545, dz, w, .07, .06);
+  box(door, x, start + h / 2, dz + .01, w - .16, h, .046);
+  for (const s of [-1, 0, 1]) box(M.brass, x + s * .23, .81, dz + .04, .018, 1.1, .012);
+  box(M.brass, x + .24, .81, dz + .07, .027, .18, .027);
+  for (const yy of [.75, .87]) box(M.brass, x + .24, yy, dz + .055, .027, .018, .046);
   const end = Math.min(row.d / 2, front + .107);
   box(M.plinth, x, .04, (wall + end) / 2, 1.34, .08, end - wall);
   box(M.trim, x, .105, front - .035, 1.1, .05, .22);
@@ -156,15 +154,15 @@ function entry(M, row, kind, opts = {}) {
     for (const s of [-1, 1]) box(M.trim, x + s * .53, .82, wall + .59, .065, 1.64, .065);
   }
   // Door light, bell and house number attach to the entrance jambs.
-  box(M.dark, x - .43, 1.34, front + .048, .11, .18, .045);
-  box(M.lamp, x - .43, 1.34, front + .07, .075, .12, .014);
-  box(M.dark, x - .43, 1.444, front + .042, .14, .028, .068);
-  box(M.brass, x + .43, 1.04, front + .047, .055, .1, .032);
-  box(M.dark, x + .43, 1.055, front + .066, .025, .02, .008);
-  box(door, x, 1.545, front + .04, opts.secondary ? .4 : .3, .13, .02);
-  label(M, x, 1.545, front + .054, opts.secondary ? .36 : .26, .105,
+  box(M.dark, x - .43, 1.34, dz + .048, .11, .18, .045);
+  box(M.lamp, x - .43, 1.34, dz + .07, .075, .12, .014);
+  box(M.dark, x - .43, 1.444, dz + .042, .14, .028, .068);
+  box(M.brass, x + .43, 1.04, dz + .047, .055, .1, .032);
+  box(M.dark, x + .43, 1.055, dz + .066, .025, .02, .008);
+  box(door, x, 1.545, dz + .04, opts.secondary ? .4 : .3, .13, .02);
+  label(M, x, 1.545, dz + .054, opts.secondary ? .36 : .26, .105,
     opts.secondary ? [170, 206, 86, 27] : [(kind - 1) * 84, 168, 84, 36]);
-  if (kind === 2) label(M, x, 1.29, front + .02, .2, .07, [0, 233, 86, 23]);
+  if (kind === 2) label(M, x, 1.29, dz + .06, .2, .07, [0, 233, 86, 23]);
 }
 
 function sign(M, kind, x, y, z, width, height) {

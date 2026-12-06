@@ -74,11 +74,18 @@ function windowFrame(M, w, h) {
 function sill(M, w, h) {
   const x = (w + .09) / 2, top = -h / 2 + .03, bottom = top - .07;
   const back = -.04, front = .15;
-  face(M.trim, [[-x, bottom, front], [x, bottom, front], [x, top, front], [-x, top, front]], [0, 0, 1]);
-  face(M.trim, [[-x, top, front], [x, top, front], [x, top, back], [-x, top, back]], [0, 1, 0]);
-  face(M.trim, [[x, bottom, front], [-x, bottom, front], [-x, bottom, back], [x, bottom, back]], [0, -1, 0]);
-  face(M.trim, [[-x, bottom, back], [-x, bottom, front], [-x, top, front], [-x, top, back]], [-1, 0, 0]);
-  face(M.trim, [[x, bottom, front], [x, bottom, back], [x, top, back], [x, top, front]], [1, 0, 0]);
+  // Shared corners give these tiny repeated sills soft shading at eight points
+  // each. Their source 70 mm height and 190 mm depth remain unchanged.
+  const vertices = [[-x, bottom, front], [x, bottom, front], [x, top, front], [-x, top, front],
+    [-x, bottom, back], [x, bottom, back], [x, top, back], [-x, top, back]];
+  const normals = vertices.flatMap(([vx, vy, vz]) => {
+    const n = [Math.sign(vx) * .25, vy === top ? .7 : -.7, vz === front ? .67 : -.67];
+    const len = Math.hypot(...n);
+    return n.map(v => v / len);
+  });
+  mesh(M.trim, vertices.flat(), normals,
+    [0, 1, 2, 0, 2, 3, 3, 2, 6, 3, 6, 7, 1, 0, 4, 1, 4, 5,
+      4, 0, 3, 4, 3, 7, 1, 5, 6, 1, 6, 2]);
 }
 
 function window(M, x, y, z, w, h, angle, scene) {
