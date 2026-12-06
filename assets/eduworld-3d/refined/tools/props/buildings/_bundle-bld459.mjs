@@ -272,8 +272,9 @@ function neighborhood(M, f) {
   // All plates remain below the roof line, including on the stepped stack.
   for (const b of f.blocks) {
     const index = b.common ? 2 : f.kind === 2 ? b.level : b.column;
-    const y = b.bottom + b.floors * PITCH - .18;
+    const y = b.bottom + b.floors * PITCH - (f.kind === 2 ? .10 : .18);
     for (const s of [-1, 1]) {
+      if (f.kind === 2 && b.level === 0 && b.column === 0 && s === 1) continue;
       const z = b.z + s * b.d / 2;
       box(M.accent, b.x, y, z + s * .016, .27, .16, .032);
       label(M, RECTS.units[index], b.x, y, z + s * .036, .235, .135, s === 1 ? '+z' : '-z');
