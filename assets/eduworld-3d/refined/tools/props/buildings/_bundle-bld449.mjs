@@ -148,7 +148,7 @@ function podiumAndTower(M, f, row) {
 
 function windows(M, f) {
   let index = 0;
-  const scene = () => (index++ % 3 === 0 ? (index + f.kind) % 4 : -1);
+  const scene = () => (index++ % 2 === 0 ? (Math.floor(index / 2) + f.kind) % 4 : -1);
   for (let floor = 0; floor < 2; floor++) {
     const y = 1.04 + floor * 1.65;
     for (let i = 0; i < f.wx.length; i++) {
@@ -334,5 +334,7 @@ export default async function make(row) {
   utilities(M, f);
   street(M, f);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // The first original/refined comparison showed the .55 default darkening the
+  // nested frames, floor bands and podium roofs. Preserve their source colours.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
