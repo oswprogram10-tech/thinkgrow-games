@@ -65,13 +65,13 @@ function oval(mat, x, y, z, rx, ry, rz) {
   const top = P0.length / 3;
   P0.push(x, y + ry, z); N.push(0, 1, 0); U.push(.5, 1);
   for (let s = 0; s < S; s++) {
-    I.push(0, 2 + s, 1 + s);
+    I.push(0, 1 + s, 2 + s);
     for (let r = 0; r < 2; r++) {
       const k = 1 + r * (S + 1) + s;
-      I.push(k, k + 1, k + S + 2, k, k + S + 2, k + S + 1);
+      I.push(k, k + S + 2, k + 1, k, k + S + 1, k + S + 2);
     }
     const k = 1 + 2 * (S + 1) + s;
-    I.push(k, k + 1, top);
+    I.push(k, top, k + 1);
   }
   allParts().push({ material: mat, positions: P0, normals: N, uvs: U, indices: I,
     box: { min: [x - rx, y - ry, z - rz], max: [x + rx, y + ry, z + rz] } });
