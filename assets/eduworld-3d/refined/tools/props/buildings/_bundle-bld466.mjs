@@ -271,6 +271,18 @@ function balconies(M, row) {
   plant(M, 2.65, 2.17, .27, .8);
   plant(M, .85, 2.18, 1.92, .67);
   plant(M, -2.65, 2.18, 3.57, .67);
+  // A short laundry line sits within the middle balcony, below its ceiling.
+  // It does not add any item to a roof or change the source balcony structure.
+  for (const x of [-.45, .6]) {
+    box(M.metal, x, 2.67, 2.035, .026, .43, .026);
+    box(M.metal, x, 2.47, 1.97, .026, .035, .16);
+  }
+  box(M.metal, .075, 2.875, 2.035, 1.08, .018, .018);
+  for (let i = 0; i < 3; i++) {
+    const x = -.29 + i * .35;
+    box([M.clay, M.sky, M.butter][i], x, 2.7 - i * .025, 2.043, .24, .33 + i * .05, .012);
+    box(M.wood, x - .075, 2.873, 2.053, .025, .05, .025);
+  }
 }
 
 function exactBounds(row) {
@@ -348,5 +360,7 @@ export async function makeStaff(row, kind) {
     label(M, [128, 224, 128, 28], 0, 2.67, 2.445, .95, .18);
   }
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // The first comparison showed the default .55 bake greying the large walls
+  // and nested roof/parapet edges. Keep their original hues with a light bake.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

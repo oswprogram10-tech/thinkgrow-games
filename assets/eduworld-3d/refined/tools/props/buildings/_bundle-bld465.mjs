@@ -164,7 +164,9 @@ function storefront(M, f) {
     // a new front mass. Labels sit 6 mm beyond each fascia face.
     box(M.canopy, x, 1.5, f.front + .03, 1.62, .12, .06);
     box(M.canopy, x, 1.5, f.front + .13, 1.705, .2, .15);
-    atlas(M.sign, [i * 128, 144, 128, 40], x, 1.5, f.front + .211, 1.61, .15, [512, 256]);
+    // Keep Korean letter proportions rather than stretching a short shop name
+    // over the entire long fascia. The complete original blue fascia remains.
+    atlas(M.sign, [i * 128, 144, 128, 40], x, 1.5, f.front + .211, .64, .17, [512, 256]);
     if (f.lobby) {
       // These are the source's full 75 cm terracotta awnings, at exactly the
       // original height and depth. Only small fabric stripes are new.
