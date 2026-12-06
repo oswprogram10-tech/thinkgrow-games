@@ -71,10 +71,11 @@ function window(M, x, y, z, w, h, angle, scene, shop = false) {
 
 function structure(M, f, row) {
   box(M.stone, 0, .08, f.lowerZ, f.bw + .08, .16, f.lowerD + .08);
-  box(M.lower, 0, .985, f.lowerZ, f.bw, 1.65, f.lowerD);
+  // Sparse subdivisions localize the bake at edges without adding any wall or roof texture.
+  box(M.lower, 0, .985, f.lowerZ, f.bw, 1.65, f.lowerD, { res: .65 });
   box(M.stone, 0, 1.73, f.upperZ, f.bw + .08, .16, f.upperD + .08);
-  box(M.cream, 0, (1.81 + f.roofY) / 2, f.upperZ, f.bw, f.roofY - 1.81, f.upperD);
-  box(M.roof, 0, f.roofY + .065, f.upperZ, row.w - .1, .13, f.upperD + .3);
+  box(M.cream, 0, (1.81 + f.roofY) / 2, f.upperZ, f.bw, f.roofY - 1.81, f.upperD, { res: .65 });
+  box(M.roof, 0, f.roofY + .065, f.upperZ, row.w - .1, .13, f.upperD + .3, { res: 1 });
   // The original roof is completely empty, surrounded by its four separate thin parapets.
   for (const s of [-1, 1]) {
     box(M.cream, s * (row.w / 2 - .05), row.h - .14, f.upperZ, .1, .28, f.upperD + .3);
@@ -102,8 +103,8 @@ function entrance(M, f, row) {
   if (row.entrance.nx !== 0 || row.entrance.nz !== 1) throw Error('Shophouse entrance must face +z');
   // The marker is beneath the porch. Its leaf remains on the original house wall, not at the posts.
   const leafZ = f.front + .135;
-  for (const s of [-1, 1]) box(M.trim, x + s * .39, .87, f.front + .07, .08, 1.42, .08);
-  box(M.trim, x, 1.54, f.front + .07, .7, .08, .08);
+  for (const s of [-1, 1]) box(M.trim, x + s * .39, .87, f.front + .04, .08, 1.42, .14);
+  box(M.trim, x, 1.54, f.front + .04, .7, .08, .14);
   box(M.door, x, .81, leafZ, .7, 1.3, .06);
   for (const s of [-1, 0, 1]) box(M.doorWood, x + s * .21, .81, leafZ + .039, .018, 1.1, .012);
   box(M.brass, x + .21, .82, leafZ + .067, .026, .18, .026);
@@ -154,7 +155,7 @@ function street(M, f) {
     box(M.metal, x + s * .38, .145, z, .045, .29, .25);
     box(M.metal, x + s * .38, .425, z - .095, .035, .31, .035);
   }
-  for (let i = 0; i < 3; i++) box(M.wood, x, .315, z - .09 + i * .085, 1.1, .045, .066);
+  for (let i = 0; i < 3; i++) box(M.wood, x, .3125, z - .09 + i * .085, 1.1, .045, .066);
   for (const y of [.43, .535]) box(M.wood, x, y, z - .095, 1.1, .075, .035);
   plant(M, -1.72, f.front + .445, .86);
   plant(M, 1.5, f.front + .455, 1);
@@ -169,9 +170,17 @@ function street(M, f) {
   const board = roundedBox(M.wood, bx, hingeY - .26, bz + .04, .46, .46, .045, .012, soft);
   const print = atlas(M.labels, bx, hingeY - .26, bz + .068, .405, .405, [0, 152, 112, 104]);
   for (const p of [board, print]) transform(p, { rotX: -12, about: hinge });
-  box(M.wood, .71, .12, f.front + .45, .46, .24, .26);
-  for (let i = 0; i < 4; i++) box(i % 2 ? M.paper : M.flower, .55 + i * .105, .27, f.front + .45, .073, .16, .19);
-  box(M.wood, .71, .19, f.front + .586, .46, .045, .018);
+  const cx = .71, cz = f.front + .45;
+  box(M.wood, cx, .0225, cz, .46, .045, .26);
+  for (const s of [-1, 1]) {
+    box(M.wood, cx + s * .2125, .1425, cz, .035, .195, .26);
+    for (const y of [.085, .2]) box(M.wood, cx, y, cz + s * .12, .39, .055, .02);
+  }
+  for (let i = 0; i < 4; i++) {
+    const h = .27 + i % 2 * .04;
+    box(i % 2 ? M.paper : M.flower, .55 + i * .105, .045 + h / 2, cz, .073, h, .19);
+    box(M.trim, .55 + i * .105, .045 + h * .72, cz + .099, .045, .014, .008);
+  }
 }
 
 function utilities(M, f) {
@@ -183,7 +192,11 @@ function utilities(M, f) {
     roundedBox(M.trim, 0, 0, .09, .65, .42, .18, .023, soft);
     cylinder(M.metal, -.12, 0, .182, .142, .008, { axis: 'z', seg: 12, res: 8 });
     cylinder(M.steel, -.12, 0, .19, .045, .008, { axis: 'z', seg: 8, res: 8 });
-    for (let i = -2; i <= 2; i++) box(M.steel, -.12, i * .045, .192, .24, .012, .008);
+    for (const s of [-1, 1]) {
+      box(M.steel, -.12 + s * .14, 0, .187, .018, .28, .024);
+      box(M.steel, -.12, s * .14, .187, .28, .018, .024);
+    }
+    for (let i = -2; i <= 2; i++) box(M.steel, -.12, i * .045, .192, .276, .012, .008);
     for (let i = -2; i <= 2; i++) box(M.metal, .225, i * .05, .186, .12, .013, .012);
     box(M.pipe, .3, -.35, .033, .04, .3, .04);
   });
