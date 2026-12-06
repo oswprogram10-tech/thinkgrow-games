@@ -131,3 +131,4 @@ Strict rules:
 - Run one build or render at a time.
 
 Report at the end, briefly: per model KB, points and the size line; what you made; anything you were unsure of.
+Do not add a back or side door the original does not have; keep the original's windows on those faces.

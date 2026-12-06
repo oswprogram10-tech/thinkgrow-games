@@ -66,6 +66,7 @@ function palette(kind) {
   add('roof', 'Original smooth dark slate roofs', [.12214, .17789, .20156, 1]);
   add('glass', 'Original clean flat opaque jade glass', [.34670, .62396, .55834, 1]);
   add('door', 'Individual saturated entrance doors', [[.075, .23, .17, 1], [.075, .16, .27, 1], [.20, .265, .085, 1]][kind - 1]);
+  add('doorPanel', 'Dark saturated raised door panels', [[.105, .285, .215, 1], [.105, .22, .33, 1], [.245, .315, .12, 1]][kind - 1]);
   add('accent', 'Individual household enamel paint', [rgba(P.teal, .56), rgba(P.navy, .61), rgba(P.sage, .53)][kind - 1]);
   add('cloth', 'Small canvas window awnings', rgba([P.mint, P.sky, P.sage][kind - 1], .88));
   add('curtain', 'Household curtains and crockery', rgba([P.cream, P.peach, P.butter][kind - 1], .94));
@@ -207,7 +208,7 @@ function windowPlaces(f) {
   }
   const result = [];
   for (const p of candidates.sort((a, b) => b.priority - a.priority)) {
-    if ([f.mainDoor, f.rearDoor].some(d => d.angle === p.angle && Math.hypot(d.x - p.x, d.z - p.z) < .75)) continue;
+    if ([f.mainDoor].some(d => d.angle === p.angle && Math.hypot(d.x - p.x, d.z - p.z) < .75)) continue;
     if (result.some(q => q.angle === p.angle && Math.abs(p.angle) % 180 === 0 && Math.abs(q.z - p.z) < .01 && Math.abs(q.x - p.x) < (q.w + p.w) / 2 + .14)) continue;
     if (result.some(q => q.angle === p.angle && Math.abs(p.angle) % 180 === 90 && Math.abs(q.x - p.x) < .01 && Math.abs(q.z - p.z) < (q.w + p.w) / 2 + .14)) continue;
     result.push(p);
@@ -266,7 +267,7 @@ function entrance(M, f, door, rear = false) {
     wallBox(M.trim, 0, bottom + h / 2, .025, w + .12, h + .10, .075);
     wallBox(M.door, 0, bottom + h / 2, .077, w, h, .048);
     // Raised recessed panels stay dark and saturated, with no glass vestibule.
-    for (let i = 0; i < 3; i++) wallBox(M.accent, -.025, bottom + .22 + i * .30, .107, w - .17, .20, .012);
+    for (let i = 0; i < 3; i++) wallBox(M.doorPanel, -.025, bottom + .22 + i * .30, .107, w - .17, .20, .012);
     box(M.brass, w * .29, bottom + .67, .132, .025, .14, .035);
     box(M.brass, w * .29, bottom + .67, .151, .035, .025, .025);
     box(M.stone, 0, .10, .075, w + .20, .08, .15);
@@ -295,6 +296,17 @@ function nameboard(M, f) {
   });
 }
 
+function courtyardAddress(M, f) {
+  // The number and lantern mark the original open passage, independently of
+  // the house door. 003 retains its deliberately offset right-hand approach.
+  const x = f.kind === 2 ? .83 : f.courtRight + .20;
+  local(x, 0, f.front, 0, () => {
+    wallBox(M.trim, 0, 1.31, .028, .255, .13, .056);
+    atlas(M.art, NUMBER_RECTS[f.kind - 1], 0, 1.31, .060, .225, .101);
+    lantern(M, 0, 1.60, 0);
+  });
+}
+
 function ac(M, f) {
   local(f.courtLeft, 0, .15, 90, () => {
     wallBox(M.steel, 0, 1.60, .095, .61, .28, .19);
@@ -319,7 +331,7 @@ function drainpipe(M, x, z, angle) {
 
 function planter(M, x, z, ground = .06, small = false) {
   const k = small ? .68 : 1;
-  cylinder(M.pot, x, ground + .125 * k, z, .18 * k, .23 * k, { seg: 10, res: 20 });
+  cylinder(M.pot, x, ground + .115 * k, z, .18 * k, .23 * k, { seg: 10, res: 20 });
   cylinder(M.pot, x, ground + .235 * k, z, .192 * k, .035 * k, { seg: 10, res: 20 });
   decal(M.soil, x, ground + .254 * k, z, .28 * k, .28 * k, 'up');
   tube(M.wood, x, ground + .30 * k, z, .025 * k, .20 * k);
@@ -372,8 +384,8 @@ export default async function make(row) {
   const windows = windowPlaces(f);
   windows.forEach((p, i) => window(M, p, i));
   entrance(M, f, f.mainDoor);
-  entrance(M, f, f.rearDoor, true);
   nameboard(M, f);
+  courtyardAddress(M, f);
   ac(M, f);
   for (const s of [-1, 1]) drainpipe(M, s * (f.W / 2 - .13), f.back, 180);
   drainpipe(M, f.courtRight, f.front - .18, -90);

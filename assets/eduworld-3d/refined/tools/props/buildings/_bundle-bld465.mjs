@@ -162,6 +162,7 @@ function storefront(M, f) {
     window(M, x, .835, f.front, 1.298, 1.11, 0, i, true);
     // Four original full-length blue fascias remain separate, not merged into
     // a new front mass. Labels sit 6 mm beyond each fascia face.
+    box(M.canopy, x, 1.5, f.front + .03, 1.62, .12, .06);
     box(M.canopy, x, 1.5, f.front + .13, 1.705, .2, .15);
     atlas(M.sign, [i * 128, 144, 128, 40], x, 1.5, f.front + .211, 1.61, .15, [512, 256]);
     if (f.lobby) {
@@ -169,13 +170,26 @@ function storefront(M, f) {
       // original height and depth. Only small fabric stripes are new.
       box(M.clay, x, 1.345, f.front + .4, 1.725, .09, .75);
       for (let j = -2; j <= 2; j++) decal(M.canvas, x + j * .28, 1.394, f.front + .4, .065, .74, 'up');
+      for (const s of [-1, 1]) {
+        smallBox(M.dark, x + s * .63, 1.21, f.front + .015, .03, .14, .03);
+        smallBox(M.dark, x + s * .63, 1.28, f.front + .18, .03, .04, .36);
+      }
     } else {
       box(M.canopy, x, 1.365, f.front + .21, 1.69, .045, .42);
       for (let j = -2; j <= 2; j++) decal(M.canvas, x + j * .28, 1.391, f.front + .21, .07, .409, 'up');
     }
   }
-  box(M.door, 0, 2.0, f.tf + .035, 3.78, .34, .07);
-  atlas(M.sign, [0, (f.kind - 1) * 48, 512, 48], 0, 2.0, f.tf + .077, 3.7, .30, [512, 256]);
+  if (f.lobby) {
+    // Visual pass 2: the forward lobby hid the upper-wall sign in the first
+    // street view. Mount its name on the existing front PARAPET FACE, keeping
+    // the roof surface, cream border, height and projecting mass unchanged.
+    const front = f.front + 1.15;
+    box(M.canopy, 0, 1.95, front + .006, 2.40, .22, .012);
+    atlas(M.sign, [0, (f.kind - 1) * 48, 512, 48], 0, 1.95, front + .018, 2.35, .19, [512, 256]);
+  } else {
+    box(M.door, 0, 2.0, f.tf + .035, 3.78, .34, .07);
+    atlas(M.sign, [0, (f.kind - 1) * 48, 512, 48], 0, 2.0, f.tf + .077, 3.7, .30, [512, 256]);
+  }
 }
 
 function entrance(M, f, row) {
@@ -203,16 +217,21 @@ function entrance(M, f, row) {
   for (const dx of [-.48, -.24, 0, .24, .48])
     decal(M.canvas, x + dx, 1.744, f.canopyBack + .36, .025, .70, 'up');
 
-  const lx = f.lobby ? -.54 : .65;
-  box(M.dark, x + lx, 1.48, wall + .027, .12, .19, .054);
-  box(M.lamp, x + lx, 1.48, wall + .065, .085, .125, .022);
-  box(M.dark, x + lx, 1.59, wall + .065, .16, .025, .13);
-  const px = f.lobby ? .55 : -.66;
-  box(M.door, x + px, 1.48, wall + .025, .28, .14, .05);
-  atlas(M.sign, [(f.kind - 1) * 128, 224, 128, 32], x + px, 1.48, wall + .056, .25, .12, [512, 256]);
-  box(M.brass, x + px, 1.13, wall + .044, .24, .24, .088);
-  box(M.dark, x + px, 1.19, wall + .094, .17, .018, .012);
-  atlas(M.labels, [192, 128, 64, 32], x + px, 1.10, wall + .095, .21, .085);
+  // A warm light sits on the solid door header, directly under the OPEN porch.
+  box(M.dark, x, 1.585, wall + .12, .20, .055, .04);
+  box(M.lamp, x, 1.585, wall + .145, .15, .035, .014);
+  box(M.dark, x, 1.62, wall + .12, .23, .015, .07);
+  const px = f.lobby ? .92 : -1.825, py = f.lobby ? 1.665 : 1.22;
+  box(M.door, x + px, py, wall + .025, .28, .14, .05);
+  atlas(M.sign, [(f.kind - 1) * 128, 224, 128, 32], x + px, py, wall + .056, .25, .12, [512, 256]);
+  // Solid shop pier on 001/003; solid lobby SIDE wall on 002. Neither the
+  // address hardware nor the mailboxes are mounted through window glass.
+  local(f.lobby ? 1.15 : x + px, 0, f.lobby ? f.front + .25 : wall, f.lobby ? 90 : 0, () => {
+    const y = f.lobby ? 1.13 : .90;
+    box(M.brass, 0, y, .044, .24, .24, .088);
+    box(M.dark, 0, y + .06, .094, .17, .018, .012);
+    atlas(M.labels, [192, 128, 64, 32], 0, y - .03, .095, .21, .085);
+  });
   atlas(M.labels, [0, 0, 85, 32], f.shopX[0], 1.15, f.front + .072, .36, .12);
 }
 
@@ -285,11 +304,16 @@ function utilities(M, f) {
   aircon(M, f.tw / 2, 3.58, f.tz, 90);
   aircon(M, -.95, 5.19, f.tb, 180);
   for (const x of [-f.tw / 2 + .14, f.tw / 2 - .14]) {
-    const top = f.top - .045, bottom = 1.87, z = f.tb - .065;
-    cylinder(M.pipe, x, (top + bottom) / 2, z, .028, top - bottom, { seg: 8, res: 32 });
-    for (let y = 2.0; y < top; y += 2.0) box(M.dark, x, y, f.tb - .0325, .075, .025, .065);
-    box(M.pipe, x, top - .015, f.tb - .035, .055, .04, .07);
-    box(M.pipe, x, bottom, f.tb - .095, .056, .055, .10);
+    // Continuous rear elevation pipe, held on stand-off brackets where the
+    // residential wall retreats from the podium. No pipe lies on a roof/ledge.
+    const top = f.top - .045, bottom = .12, z = Math.min(f.back, f.tb) - .012;
+    cylinder(M.pipe, x, (top + bottom) / 2, z, .026, top - bottom, { seg: 8, res: 32 });
+    for (let y = .35; y < top; y += 1.65) {
+      const wall = y < 1.81 ? f.back : f.tb;
+      box(M.dark, x, y, (wall + z) / 2, .075, .025, wall - z + .026);
+    }
+    box(M.pipe, x, top - .015, (f.tb + z) / 2, .052, .04, f.tb - z + .026);
+    box(M.dark, x, .03, z + .004, .12, .06, .06);
   }
   // Wall-mounted service meter fits within the existing foundation's rear edge.
   box(M.steel, 1.85, 1.03, f.back - .014, .31, .46, .028);
@@ -308,6 +332,20 @@ function street(M, f) {
   plant(M, f.lobby ? 1.65 : .92, z - .08, .73);
   bench(M, f.lobby ? 2.62 : 1.97, z, f.lobby ? 1.13 : 1.05);
   board(M, -2.14, z + .015);
+  const cx = f.lobby ? -1.48 : -1.15, cz = f.front + (f.lobby ? 1.09 : .35);
+  box(M.wood, cx, .09, cz, .43, .18, .28, { uv: .7 });
+  for (const yy of [.065, .125]) decal(M.dark, cx, yy, cz + .146, .35, .012, '+z');
+  for (const s of [-1, 0, 1]) {
+    if (f.kind === 1) {
+      smallBox([M.clay, M.butter, M.accent][s + 1], cx + s * .105, .265, cz, .075, .23 + s * .025, .15);
+      decal(M.trim, cx + s * .105, .28, cz + .081, .045, .016, '+z');
+    } else if (f.lobby) {
+      smallBox(M.bread, cx + s * .115, .23, cz, .10, .12, .20);
+      decal(M.butter, cx + s * .115, .294, cz, .055, .12, 'up');
+    } else {
+      foliage(s ? M.leafLight : M.flower, cx + s * .115, .24, cz, .13, .14, .14);
+    }
+  }
   for (let i = 0; i < 2; i++) {
     const x = 3.39 - i * .37, bz = f.front + (f.lobby ? 1.43 : .37);
     smallBox(i ? M.accent : M.door, x, .225, bz, .28, .45, .24);
