@@ -107,6 +107,13 @@ function pane(M, x, y, z, w, angle, index) {
     if (index % 4 === 0) {
       for (const s of [-1, 1]) decal(M.curtain, s * (gw / 2 - .033), .012, .099, .045, gh - .03, '+z');
     }
+    if (index % 17 === 2) {
+      // Small books and a curtain edge sit inside the framed window recess.
+      // The glass itself remains a uniform, opaque source-green plane.
+      decal(M.cloth, -gw / 2 + .042, .025, .098, .065, gh - .055, '+z');
+      for (let i = 0; i < 3; i++) decal(i === 1 ? M.cloth : M.wood,
+        -.10 + i * .075, -.29 + i % 2 * .015, .102, .052, .14 + i % 2 * .03, '+z');
+    }
     if (y < 3.1 || index % 19 === 0) box(M.trim, 0, -.455, .055, w + .09, .07, .19);
     if (index % 23 === 0) {
       decal(M.pot, gw * .21, -.31, .101, .10, .10, '+z');
@@ -260,5 +267,6 @@ export default async function make(row) {
   if (f.link) windows(M, f.link, counter);
   skybridge(M, f); porch(M, row, kind); street(M, kind); utilities(M, f);
   check(row);
-  return { materials, textures: await bundleTextures() };
+  // Visual pass 1: the source's nested bands made the default .55 bake too dark.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-tiny-003-v1": {
+  "file": "ew3d-bld-res-urban-tiny-003-v1.glb",
+  "refines": "cc3b52f7a50c73a96b66d5be4b2f8fbd7615d8622c2e380e1f63019fd8dfd5b1",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/38-tiny/ew3d-bld-res-urban-tiny-003-v1.glb"
+ }
+}
