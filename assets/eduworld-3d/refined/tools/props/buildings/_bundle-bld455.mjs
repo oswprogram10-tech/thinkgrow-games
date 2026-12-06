@@ -12,7 +12,7 @@ function bounds(positions) {
   return { min, max };
 }
 
-function face(material, vertices, outward) {
+function face(material, vertices, outward, verticalRes = 0) {
   const a = vertices[1].map((v, k) => v - vertices[0][k]);
   const b = vertices[2].map((v, k) => v - vertices[0][k]);
   let n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -23,6 +23,15 @@ function face(material, vertices, outward) {
   for (let i = 1; i < vertices.length - 1; i++) indices.push(0, i, i + 1);
   const part = { material, positions, normals: vertices.flatMap(() => n.map(v => v / length)),
     uvs: vertices.flatMap(v => [v[0], v[1] + v[2]]), indices, box: bounds(positions) };
+  if (verticalRes && vertices.length === 4) {
+    const steps = Math.ceil(Math.hypot(...vertices[3].map((v, k) => v - vertices[0][k])) / verticalRes);
+    part.positions = []; part.normals = []; part.uvs = []; part.indices = [];
+    for (let j = 0; j <= steps; j++) for (let i = 0; i < 2; i++) {
+      const p = vertices[i].map((v, k) => v + (vertices[3 - i][k] - v) * j / steps);
+      part.positions.push(...p); part.normals.push(...n.map(v => v / length)); part.uvs.push(p[0], p[1] + p[2]);
+    }
+    for (let j = 0; j < steps; j++) { const k = j * 2; part.indices.push(k, k + 1, k + 3, k, k + 3, k + 2); }
+  }
   allParts().push(part);
   return part;
 }
@@ -90,11 +99,11 @@ export function form(row, kind) {
     front: rz - .2, back: -(rz - 1.6), eave: 4.55 };
 }
 
-function annulus(material, outer, inner, y, segments = 40) {
+function annulus(material, outer, inner, y, segments = 40, upward = true) {
   for (let i = 0; i < segments; i++) {
     const a = i / segments * TAU, b = (i + 1) / segments * TAU;
     const point = (r, t) => [r * Math.sin(t), y, r * Math.cos(t)];
-    face(material, [point(outer, a), point(outer, b), point(inner, b), point(inner, a)], [0, 1, 0]);
+    face(material, [point(outer, a), point(outer, b), point(inner, b), point(inner, a)], [0, upward ? 1 : -1, 0]);
   }
 }
 
@@ -104,7 +113,7 @@ function ringWall(material, radius, bottom, top, inward = false, opening = false
     const lo = opening && (i === 0 || i === 39) ? 1.55 : bottom;
     const at = (t, y) => [radius * Math.sin(t), y, radius * Math.cos(t)];
     face(material, [at(a, lo), at(b, lo), at(b, top), at(a, top)],
-      [Math.sin(middle) * (inward ? -1 : 1), 0, Math.cos(middle) * (inward ? -1 : 1)]);
+      [Math.sin(middle) * (inward ? -1 : 1), 0, Math.cos(middle) * (inward ? -1 : 1)], inward ? 2.2 : 1.1);
   }
 }
 
@@ -150,6 +159,10 @@ function roundStructure(M, row, f) {
     face(M.roof, [at(row.w / 2, 4.4, a), at(row.w / 2, 4.4, b), at(2.9, row.h, b), at(2.9, row.h, a)], [0, 1, 0]);
     face(M.roof, [at(2.9, row.h, a), at(2.9, row.h, b), at(1.87, 4.4, b), at(1.87, 4.4, a)], [0, 1, 0]);
   }
+  // A flat underside seats the unchanged ring roof on both original walls;
+  // it closes only the roof section, leaving the courtyard open to the sky.
+  annulus(M.roof, row.w / 2, 1.87, 4.4, 40, false);
+  box(M.darkWood, 0, 1.62, 3, .85, .14, 1.1);
 }
 
 function gable(M, x, z, w, d, peak) {
@@ -166,15 +179,15 @@ function gable(M, x, z, w, d, peak) {
 
 function squareStructure(M, row, f) {
   box(M.wall, 0, .035, 0, f.hx * 2, .07, f.hz * 2);
-  box(M.wall, 0, 2.35, -(f.hz + f.iz) / 2, f.hx * 2, 4.4, 1.4);
+  box(M.wall, 0, 2.35, -(f.hz + f.iz) / 2, f.hx * 2, 4.4, 1.4, { res: 1.1 });
   for (const s of [-1, 1]) {
-    box(M.wall, s * (f.hx + f.ix) / 2, 2.35, .7, 1.4, 4.4, f.hz + f.iz);
+    box(M.wall, s * (f.hx + f.ix) / 2, 2.35, .7, 1.4, 4.4, f.hz + f.iz, { res: 1.1 });
     const width = f.ix - .54;
-    box(M.wall, s * (.54 + width / 2), 2.35, (f.hz + f.iz) / 2, width, 4.4, 1.4);
+    box(M.wall, s * (.54 + width / 2), 2.35, (f.hz + f.iz) / 2, width, 4.4, 1.4, { res: 1.1 });
     // Original low stone strips, with an entrance gap and no surrounding plaza.
     box(M.plinth, s * (f.hx + .54) / 2, .08, .775, f.hx - .39, .16, f.hz + f.iz);
   }
-  box(M.wall, 0, (2.02 + 4.55) / 2, (f.hz + f.iz) / 2, 1.08, 4.55 - 2.02, 1.4);
+  box(M.wall, 0, (2.02 + 4.55) / 2, (f.hz + f.iz) / 2, 1.08, 4.55 - 2.02, 1.4, { res: 1.1 });
   box(M.plinth, 0, .08, -(f.hz + f.iz) / 2, f.hx * 2 + .15, .16, 1.55);
 
   for (const y of [1.6166667, 3.0833333]) for (const s of [-1, 1]) {
@@ -197,7 +210,7 @@ function squareStructure(M, row, f) {
 function window(M, x, y, z, angle, round = false, motif = -1, sill = false) {
   const w = round ? .25 : .3, h = round ? .48 : .5, gw = round ? .17 : .2, gh = .36 + (round ? 0 : .02);
   local(x, y, z, angle, () => {
-    // An indexed ring and its reveals preserve the original narrow border.
+    // An indexed ring and its outer edge preserve the original narrow border.
     // The dark, opaque source glass is one clean plane, with a separate offset.
     const outer = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
     const inner = [[-gw / 2, -gh / 2], [gw / 2, -gh / 2], [gw / 2, gh / 2], [-gw / 2, gh / 2]];
@@ -209,7 +222,6 @@ function window(M, x, y, z, angle, round = false, motif = -1, sill = false) {
     for (let i = 0; i < 4; i++) {
       const j = (i + 1) % 4;
       face(M.frame, [[...outer[i], 0], [...outer[j], 0], [...outer[j], .0575], [...outer[i], .0575]]);
-      face(M.frame, [[...inner[j], .0575], [...inner[i], .0575], [...inner[i], 0], [...inner[j], 0]]);
     }
     decal(M.glass, 0, 0, .064, gw, gh, '+z');
     if (motif >= 0) {
@@ -303,7 +315,7 @@ function entrance(M, row, f) {
     box(M.brass, x + s * .55, signY, (wall + back) / 2, .025, .15, back - wall);
   }
   atlas(M.labels, NAMES[f.kind - 1], x, signY, signZ + .039, 1.38, .25);
-  const plateX = x - (round ? .79 : .92), plateZ = round ? Math.sqrt(f.radius ** 2 - plateX ** 2) : f.front;
+  const plateX = x - (round ? .79 : .92), plateZ = round ? Math.sqrt(f.radius ** 2 - plateX ** 2) - .012 : f.front;
   local(plateX, 0, plateZ, round ? Math.asin(plateX / f.radius) * 180 / Math.PI : 0, () => {
     box(M.accent, 0, 1.45, .025, .31, .14, .05);
     atlas(M.labels, NUMBERS[f.kind - 1], 0, 1.45, .054, .285, .115);
@@ -312,7 +324,7 @@ function entrance(M, row, f) {
     atlas(M.labels, LABELS.mail, 0, 1.07, .105, .21, .065);
   });
   for (const s of [-1, 1]) {
-    const lx = x + s * (round ? .67 : .78), lz = round ? Math.sqrt(f.radius ** 2 - lx ** 2) : f.front;
+    const lx = x + s * (round ? .67 : .78), lz = round ? Math.sqrt(f.radius ** 2 - lx ** 2) - .012 : f.front;
     lantern(M, lx, lz, 1.62);
   }
 }
@@ -329,29 +341,31 @@ function innerDoor(M, f) {
   box(M.plinth, 0, .1, z + .3, .9, .08, .28);
 }
 
-function plant(M, x, floor, z, scale = 1) {
-  tube(M.pot, x, floor + .105 * scale, z, .105 * scale, .21 * scale);
-  tube(M.trim, x, floor + .207 * scale, z, .115 * scale, .03 * scale);
-  tube(M.soil, x, floor + .225 * scale, z, .092 * scale, .006);
-  for (const s of [-1, 0, 1]) foliage(s ? M.leaf : M.leafLight, x + s * .045 * scale,
-    floor + .35 * scale, z + (s ? .015 : -.025) * scale, .07 * scale, .14 * scale, .065 * scale);
-  for (const s of [-1, 1]) box(M.flower, x + s * .05 * scale, floor + .48 * scale, z, .035, .03, .035);
+function plant(M, x, floor, z, scale = 1, narrow = 1) {
+  const spread = scale * narrow;
+  tube(M.pot, x, floor + .105 * scale, z, .105 * spread, .21 * scale);
+  tube(M.trim, x, floor + .207 * scale, z, .115 * spread, .03 * scale);
+  tube(M.soil, x, floor + .225 * scale, z, .092 * spread, .006);
+  for (const s of [-1, 0, 1]) foliage(s ? M.leaf : M.leafLight, x + s * .045 * spread,
+    floor + .35 * scale, z + (s ? .015 : -.025) * spread, .07 * spread, .14 * scale, .065 * spread);
+  for (const s of [-1, 1]) box(M.flower, x + s * .05 * spread, floor + .48 * scale, z, .035 * narrow, .03, .035 * narrow);
 }
 
-function bench(M, x, floor, z, width) {
+function bench(M, x, floor, z, width, compact = false) {
+  const back = compact ? .075 : .095, spacing = compact ? .055 : .075;
   for (const s of [-1, 1]) {
-    box(M.iron, x + s * width * .35, floor + .17, z, .04, .34, .2);
-    box(M.iron, x + s * width * .35, floor + .43, z - .095, .03, .36, .03);
+    box(M.iron, x + s * width * .35, floor + .17, z, .04, .34, compact ? .14 : .2);
+    box(M.iron, x + s * width * .35, floor + .43, z - back, .03, .36, .03);
   }
-  for (let i = 0; i < 3; i++) box(M.wood, x, floor + .35, z - .075 + i * .075, width, .045, .062);
-  for (const y of [.46, .58]) box(M.wood, x, floor + y, z - .095, width, .07, .03);
+  for (let i = 0; i < 3; i++) box(M.wood, x, floor + .35, z - spacing + i * spacing, width, .045, compact ? .048 : .062);
+  for (const y of [.46, .58]) box(M.wood, x, floor + y, z - back, width, .07, .03);
 }
 
-function bin(M, x, z) {
-  box(M.accent, x, .18, z, .22, .36, .19);
-  box(M.iron, x, .3725, z, .24, .025, .21);
-  box(M.steel, x, .29, z + .102, .085, .02, .014);
-  atlas(M.labels, LABELS.recycle, x, .20, z + .1, .195, .06);
+function bin(M, x, z, compact = false) {
+  box(M.accent, x, .18, z, .22, .36, compact ? .14 : .19);
+  box(M.iron, x, .3725, z, .24, .025, compact ? .16 : .21);
+  box(M.steel, x, .29, z + (compact ? .0775 : .102), .085, .02, .014);
+  atlas(M.labels, LABELS.recycle, x, .20, z + (compact ? .075 : .1), .195, .06);
 }
 
 function utilities(M, f) {
@@ -390,15 +404,46 @@ function life(M, f) {
     plant(M, -.98, .07, -.95, 1.1);
     bench(M, .7, .07, -1.19, .8);
   } else {
-    bench(M, -f.hx * .57, 0, f.hz + .125, 1.0);
-    plant(M, -f.hx + .5, 0, f.hz + .13, .9);
-    plant(M, f.hx - .48, 0, f.hz + .13, .8);
-    bin(M, f.hx * .55, f.hz + .13);
+    // Slender street furniture stands clear of the existing stone footing and
+    // fits wholly below the original 245 mm roof projection.
+    bench(M, -f.hx * .57, 0, f.hz + .16, 1.0, true);
+    plant(M, -f.hx + .5, 0, f.hz + .17, .9, .7);
+    plant(M, f.hx - .48, 0, f.hz + .17, .8, .7);
+    bin(M, f.hx * .55, f.hz + .16, true);
     plant(M, -f.ix + .7, .07, -f.iz + .6, 1.1);
     bench(M, f.ix - .8, .07, -f.iz + .43, .8);
     // A wall-mounted courtyard notice stays under the rear roof, above the door.
     box(M.accent, 0, 2.05, -f.iz + .035, 1.2, .25, .07);
     atlas(M.labels, LABELS.court, 0, 2.05, -f.iz + .075, 1.14, .19);
+  }
+}
+
+function courtyardLife(M, f) {
+  if (f.kind === 1) {
+    plant(M, -1.95, 3.05, -.15, .6);
+    local(0, 0, -1.87, 0, () => {
+      decal(M.cloth, .12, 3.35, .035, .27, .46, '+z');
+      for (const x of [.03, .21]) box(M.brass, x, 3.59, .015, .018, .045, .07);
+    });
+    return;
+  }
+  const z = -f.iz;
+  // Small fabric shade on the courtyard wall, below the existing galleries.
+  face(M.cloth, [[-.48, 1.85, z + .015], [.48, 1.85, z + .015], [.48, 1.76, z + .29], [-.48, 1.76, z + .29]], [0, 1, 0]);
+  box(M.accent, 0, 1.735, z + .285, .96, .05, .025);
+  for (const s of [-1, 1]) box(M.iron, s * .41, 1.78, z + .125, .025, .035, .25);
+  local(-f.ix + .27, 0, .4, 90, () => {
+    decal(M.cloth, 0, 3.49, .035, .28, .36, '+z');
+    for (const x of [-.09, .09]) box(M.brass, x, 3.68, .015, .018, .045, .07);
+  });
+  plant(M, -f.ix + .1, 3.1933333, -.7, .6);
+  // The original floor remains inside the building footprint. Only a few fine
+  // joints and two small wooden crates are placed in the open courtyard.
+  for (const x of [-.65, .65]) box(M.plinth, x, .072, .12, .012, .004, f.iz * 1.2);
+  for (let i = 0; i < 2; i++) {
+    const x = f.ix - .35, yy = .16 + i * .18;
+    box(M.wood, x, yy, .7, .25, .18, .23);
+    box(M.darkWood, x, yy, .821, .19, .018, .012);
   }
 }
 
@@ -417,7 +462,7 @@ function check(row) {
 export default async function make(row) {
   const kind = Number(row.short.match(/tulou-(\d+)/)[1]), f = form(row, kind), { materials, M } = palette(kind);
   if (kind === 1) roundStructure(M, row, f); else squareStructure(M, row, f);
-  windows(M, f); entrance(M, row, f); innerDoor(M, f); utilities(M, f); life(M, f);
+  windows(M, f); entrance(M, row, f); innerDoor(M, f); utilities(M, f); life(M, f); courtyardLife(M, f);
   check(row);
   // Comparison pass 1: the default .55 bake darkened the original warm render
   // and made the ring roof streak. Preserve the colours and use the light bake.

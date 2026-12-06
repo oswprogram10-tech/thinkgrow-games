@@ -172,12 +172,12 @@ function flowerBox(M, u, kind) {
   const z = u.z + u.d / 2, y = 2.32;
   // Brackets meet the wall; the shallow trough tucks directly under the
   // original sill without hiding a lattice or increasing the footprint.
-  for (const s of [-1, 1]) box(M.post, x + s * .18, y - .025, z + .05, .035, .17, .1);
-  box(M.clay, x, y, z + .12, .53, .16, .15);
-  box(M.soil, x, y + .083, z + .12, .47, .006, .11);
+  for (const s of [-1, 1]) box(M.post, x + s * .18, y - .025, z + .09, .035, .17, .18);
+  box(M.clay, x, y, z + .17, .53, .16, .15);
+  box(M.soil, x, y + .083, z + .17, .47, .006, .11);
   for (let i = -1; i <= 1; i++) {
-    foliage(i ? M.leaf : M.leafLight, x + i * .17, y + .13, z + .12, .105, .09, .065);
-    foliage(kind === 2 ? M.lamp : M.blush, x + i * .17, y + .205, z + .13, .045, .045, .035);
+    foliage(i ? M.leaf : M.leafLight, x + i * .17, y + .13, z + .17, .105, .09, .065);
+    foliage(kind === 2 ? M.lamp : M.blush, x + i * .17, y + .205, z + .19, .045, .045, .035);
   }
 }
 
@@ -202,6 +202,7 @@ function frontDetails(M, u, row, kind) {
   const canopyFront = kind === 3 ? row.d / 2 - .045 : row.d / 2;
   const canopyW = u.w + .2, canopyZ = canopyFront - .3;
   box(M.roof, u.x, 1.71, canopyZ, canopyW, .12, .6);
+  box(M.post, u.x, 1.69, front + .045, canopyW - .1, .08, .09);
   // Original 45 x 70 mm front screen, now connected to its sill and lintel.
   for (let xx = u.x - 1.2; xx < u.x + 1.23; xx += .14) {
     if (Math.abs(xx - x) < .44) continue;
@@ -210,8 +211,7 @@ function frontDetails(M, u, row, kind) {
   for (const s of [-1, 1]) {
     const cx = x + s * .85, z = front + (kind === 3 ? .025 : .3);
     box(M.door, cx, .32, z, .76, .06, .07);
-    box(M.door, cx, 1.53, z, .76, .06, .07);
-    box(M.post, u.x + s * (u.w / 2 - .035), .915, canopyFront - .32, .07, 1.47, .07);
+    box(M.door, cx, 1.575, z, .76, .15, .07);
   }
   door(M, x, front, row.d / 2 - .035, .72, .18, row.d / 2);
   lantern(M, x + .45, 1.365, row.d / 2 - .2);
