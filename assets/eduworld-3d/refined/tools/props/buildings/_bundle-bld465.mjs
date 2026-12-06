@@ -370,5 +370,7 @@ export default async function make(row) {
   utilities(M, f);
   street(M, f);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // Visual pass 1: the .55 default visibly darkened the cream walls, full jade
+  // panes and nested slate/parapet. Keep their hues, with the requested .15 bake.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

@@ -244,12 +244,12 @@ function window(M, p, index) {
   });
 }
 
-function awning(M, x, z, angle, w) {
+function awning(M, x, z, angle, w, shallow = false) {
   local(x, 0, z, angle, () => {
-    const canopy = box(M.cloth, 0, 1.65, .115, w, .04, .26);
+    const canopy = box(M.cloth, 0, 1.65, shallow ? .075 : .115, w, .04, shallow ? .18 : .26);
     transform(canopy, { rotX: 9, about: [0, 1.65, 0] });
-    box(M.accent, 0, 1.598, .245, w, .055, .04);
-    for (const s of [-1, 1]) box(M.iron, s * (w / 2 - .08), 1.59, .09, .022, .095, .18);
+    box(M.accent, 0, 1.598, shallow ? .165 : .245, w, .055, .04);
+    for (const s of [-1, 1]) box(M.iron, s * (w / 2 - .08), 1.59, shallow ? .06 : .09, .022, .095, shallow ? .12 : .18);
   });
 }
 
@@ -272,7 +272,7 @@ function entrance(M, f, door, rear = false) {
     box(M.stone, 0, .10, .075, w + .20, .08, .15);
     box(M.trim, 0, .165, .06, w + .07, .05, .12);
     if (!rear) {
-      box(M.accent, 0, 1.635, .16, 1.0, .065, .34);
+      box(M.accent, 0, 1.635, f.kind === 3 ? .09 : .16, 1.0, .065, f.kind === 3 ? .20 : .34);
       for (const s of [-1, 1]) box(M.iron, s * .37, 1.58, .11, .025, .11, .22);
       atlas(M.art, NUMBER_RECTS[f.kind - 1], -.45, 1.315, .049, .20, .09);
       wallBox(M.accent, -.46, .88, .065, .20, .21, .13);
@@ -329,8 +329,8 @@ function planter(M, x, z, ground = .06, small = false) {
 
 function flowerbox(M, x, z, angle) {
   local(x, 0, z, angle, () => {
-    box(M.wood, 0, .47, .12, .54, .12, .19);
-    box(M.soil, 0, .535, .12, .48, .012, .14);
+    box(M.wood, 0, .47, .095, .54, .12, .18);
+    box(M.soil, 0, .535, .095, .48, .012, .14);
     for (let i = -1; i <= 1; i++) {
       leaf(M.leafLight, i * .16, .59, .13, .19, .15, .14);
       leaf(M.flower, i * .16, .67, .14, .07, .07, .07);
@@ -340,7 +340,7 @@ function flowerbox(M, x, z, angle) {
 }
 
 function bench(M, f) {
-  local(f.courtLeft, 0, f.kind === 1 ? 1.10 : .65, 90, () => {
+  local(f.courtLeft + .07, 0, f.kind === 1 ? 1.10 : .65, 90, () => {
     for (const s of [-1, 1]) {
       box(M.iron, s * .42, .20, .22, .045, .28, .045);
       box(M.iron, s * .42, .22, .43, .045, .32, .045);
@@ -387,7 +387,7 @@ export default async function make(row) {
   if (courtWindow) awning(M, courtWindow.x, courtWindow.z, 0, courtWindow.w + .25);
   if (kind === 2) {
     const right = frontWindows.find(p => p.x > 0);
-    if (right) awning(M, right.x, right.z, 0, right.w + .20);
+    if (right) awning(M, right.x, right.z, 0, right.w + .20, true);
   }
   if (kind === 3) for (const z of [1.50, 2.12, 2.74]) box(M.trim, 1.20, .083, z, .56, .046, .42);
   return { materials, textures: await bundleTextures() };
