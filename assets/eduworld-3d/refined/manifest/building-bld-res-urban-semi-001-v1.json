@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-semi-001-v1": {
+  "file": "ew3d-bld-res-urban-semi-001-v1.glb",
+  "refines": "3f37a8dbb20b2974e28248a501069b39572cad50e5461e75f203297fa4d80c13",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/08-semi/ew3d-bld-res-urban-semi-001-v1.glb"
+ }
+}

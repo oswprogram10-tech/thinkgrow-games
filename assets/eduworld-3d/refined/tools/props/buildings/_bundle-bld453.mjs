@@ -78,7 +78,9 @@ function shell(M, u, capTop) {
   for (const y of [.21, (.18 + u.e) / 2 + .03, u.e + .03]) box(M.post, u.x, y, front + .025, u.w, .06, .06);
   // Original back-face vertical battens remain individual 25 mm pieces.
   for (let x = u.x - u.w / 2; x < u.x + u.w / 2 - .1; x += .21) {
-    box(M.batten, x, (.18 + u.e) / 2, back - .015, .025, u.e - .18, .03);
+    local(x, (.18 + u.e) / 2, back, 180, () => {
+      rail(M.batten, 0, 0, .015, .025, u.e - .18, .03, true);
+    });
   }
 }
 
@@ -129,7 +131,10 @@ function windows(M, u, kind, index) {
   const sw = Math.min(.6, u.d * .2) + .13;
   for (let floor = 0; floor < u.floors; floor++) {
     const lift = floor * (u.e - .18) / u.floors;
-    for (const s of [-1, 1]) window(M, u.x + s * u.w * .28, 1.185 + lift, front, ww, .91, 0,
+    // The corner wing's front is solid plaster: its windows are only on the
+    // sides and back. Keep the original quiet face above its separate door.
+    if (!(kind === 2 && index === 1)) for (const s of [-1, 1]) window(M,
+      u.x + s * u.w * .28, 1.185 + lift, front, ww, .91, 0,
       index === 0 && floor === 1 ? (s < 0 ? 1 : 2) : 0);
     for (const s of [-1, 1]) for (const q of [-1, 1]) window(M,
       u.x + s * u.w / 2, 1.145 + lift, u.z + q * .27 * u.d, sw, .83, s * 90,
@@ -162,7 +167,21 @@ function lantern(M, x, y, z) {
   for (const s of [-1, 1]) box(M.post, x + s * .055, y, z + .176, .016, .2, .016);
 }
 
-function door(M, x, wallZ, end, width = .72, floor = .18) {
+function flowerBox(M, u, kind) {
+  const x = u.x + (kind === 2 ? -1 : 1) * .28 * u.w;
+  const z = u.z + u.d / 2, y = 2.32;
+  // Brackets meet the wall; the shallow trough tucks directly under the
+  // original sill without hiding a lattice or increasing the footprint.
+  for (const s of [-1, 1]) box(M.post, x + s * .18, y - .025, z + .05, .035, .17, .1);
+  box(M.clay, x, y, z + .12, .53, .16, .15);
+  box(M.soil, x, y + .083, z + .12, .47, .006, .11);
+  for (let i = -1; i <= 1; i++) {
+    foliage(i ? M.leaf : M.leafLight, x + i * .17, y + .13, z + .12, .105, .09, .065);
+    foliage(kind === 2 ? M.lamp : M.blush, x + i * .17, y + .205, z + .13, .045, .045, .035);
+  }
+}
+
+function door(M, x, wallZ, end, width = .72, floor = .18, stepEnd = end) {
   const h = 1.4, z = end - .052;
   // A timber-sided doorway reaches the interaction edge under the original
   // canopy, with solid dark jambs instead of a glass vestibule.
@@ -173,7 +192,7 @@ function door(M, x, wallZ, end, width = .72, floor = .18) {
   for (const s of [-1, 0, 1]) box(M.batten, x + s * width * .3, floor + h / 2, z + .037, .018, h - .2, .012);
   box(M.brass, x + width * .29, floor + .71, z + .068, .025, .17, .025);
   for (const yy of [.65, .77]) box(M.brass, x + width * .29, floor + yy, z + .051, .025, .02, .04);
-  box(M.stone, x, .04, end - .16, width + .2, .08, .32);
+  box(M.stone, x, .04, stepEnd - .16, width + .2, .08, .32);
   box(M.trim, x, .115, end - .13, width + .12, .07, .26);
   box(M.stone, x, .165, z - .01, width + .08, .03, .1);
 }
@@ -194,10 +213,10 @@ function frontDetails(M, u, row, kind) {
     box(M.door, cx, 1.53, z, .76, .06, .07);
     box(M.post, u.x + s * (u.w / 2 - .035), .915, canopyFront - .32, .07, 1.47, .07);
   }
-  door(M, x, front, row.d / 2 - .035);
-  lantern(M, x + .55, 1.365, front + .06);
-  box(M.post, x - .56, 1.36, front + .037, .29, .16, .055);
-  atlas(M, [2 + (kind - 1) * 86, 146, 80, 34], x - .56, 1.36, front + .068, .26, .12);
+  door(M, x, front, row.d / 2 - .035, .72, .18, row.d / 2);
+  lantern(M, x + .45, 1.365, row.d / 2 - .2);
+  box(M.post, x - .50, 1.36, row.d / 2 - .0595, .29, .16, .055);
+  atlas(M, [2 + (kind - 1) * 86, 146, 80, 34], x - .50, 1.36, row.d / 2 - .028, .26, .12);
   box(M.post, u.x, 2.035, front + .035, Math.min(2.48, u.w - .22), .32, .07);
   atlas(M, [2, 2 + (kind - 1) * 48, 252, 44], u.x, 2.035, front + .076,
     Math.min(2.40, u.w - .3), .265);
@@ -207,6 +226,10 @@ function frontDetails(M, u, row, kind) {
   bench(M, u.x + .93, pz - .005, .69);
   box(M.post, x - .63, .82, front + .055, .24, .26, .11);
   box(M.brass, x - .63, .88, front + .115, .16, .018, .014);
+  if (kind === 3) for (const s of [-1, 1]) {
+    // Pale lower handrails are distinctive on the courtyard house.
+    box(M.trim, u.x + s * .85, .65, front + .09, .76, .07, .08);
+  }
 }
 
 function utilities(M, u, row, kind) {
@@ -247,7 +270,12 @@ function utilities(M, u, row, kind) {
 function courtyard(M) {
   // The original open court, its floor, plant and solid right-hand connector.
   box(M.court, 0, .03, -.31, 2.6, .06, 1);
-  plant(M, .6, -.31, 1.15, .06);
+  cylinder(M.clay, .6, .185, -.31, .18, .23, { seg: 8, res: 8 });
+  cylinder(M.clay, .6, .285, -.31, .19, .035, { seg: 8, res: 8 });
+  cylinder(M.soil, .6, .307, -.31, .16, .008, { seg: 8, res: 8 });
+  foliage(M.leaf, .6, .5, -.31, .32, .2, .32);
+  foliage(M.leafLight, .48, .53, -.27, .17, .14, .18);
+  foliage(M.leaf, .73, .52, -.4, .17, .16, .17);
   bench(M, -.62, -.08, .82, .06);
   for (const z of [-.58, -.28, .02]) box(M.trim, -.15, .073, z, .33, .026, .22);
   local(0, 0, -.91, 0, () => {
@@ -291,8 +319,11 @@ export default async function make(row) {
     windows(M, u, kind, i);
   });
   frontDetails(M, units[0], row, kind);
+  flowerBox(M, units[0], kind);
   utilities(M, kind === 3 ? units[1] : units[0], row, kind);
   if (kind === 3) courtyard(M);
   verify(row);
-  return { materials, textures: await bundleTextures() };
+  // First comparison: the default .55 bake made the nested roofs and shoji
+  // much darker than the originals. Preserve their colours with a light bake.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
