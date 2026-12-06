@@ -9,6 +9,6 @@
   "permissions": { "identity": "display_name", "content_sharing": ["lesson"] },
   "ui": { "modals": false, "pointer_lock": false, "fullscreen": false, "downloads": true },
   "storage": { "persists_data": true },
-  "asset_packs": [{ "id": "eduworld-library", "version": "3" }],
+  "asset_packs": [{ "id": "eduworld-library", "version": "4" }],
   "resources": { "memory": "512Mi", "timeout_seconds": 3600, "max_concurrency": 160 }
 }
