@@ -216,18 +216,21 @@ function doorAndPorch(M, f, row) {
   // A narrow lower lip refines the same solid canopy; its depth stays 72 cm.
   box(M.canopy, x, 1.65, wall + .704, 1.42, .035, .032);
 
-  const numberX = f.corner ? x - .355 : x + .63;
+  const numberX = f.corner ? x - .355 : x + (f.hall ? .53 : .63);
   const numberY = f.corner ? 1.13 : 1.39;
-  box(M.door, numberX, numberY, wall + .028, .3, .14, .056);
-  label(M.labels, [f.kind * 84, 0, 84, 34], numberX, numberY, wall + .062, .28, .118);
+  const numberZ = f.hall ? row.entrance.z - .005 : wall + .028;
+  const numberW = f.hall ? .23 : .3;
+  box(M.door, numberX, numberY, numberZ, numberW, .14, .056);
+  label(M.labels, [f.kind * 84, 0, 84, 34], numberX, numberY, numberZ + .034, numberW - .02, .118);
   box(M.metal, x - .36, 1.53, wall + .06, .14, .12, .12);
   box(M.lamp, x - .36, 1.53, wall + .13, .105, .075, .018);
   box(M.metal, x - .36, 1.6, wall + .075, .18, .025, .15);
   // Intercom alongside the entrance, joined to the wall by a backplate.
-  const ix = f.corner ? x + .36 : x - .62;
-  box(M.metal, ix, 1.13, wall + .03, .115, .21, .06);
-  box(M.screen, ix, 1.17, wall + .065, .075, .07, .012);
-  box(M.brass, ix, 1.075, wall + .068, .038, .026, .014);
+  const ix = f.corner ? x + .36 : x - (f.hall ? .455 : .62);
+  const iz = wall + (f.hall ? .13 : .03), iw = f.hall ? .075 : .115;
+  box(M.metal, ix, 1.13, iz, iw, .21, .06);
+  box(M.screen, ix, 1.17, iz + .035, iw - .03, .07, .012);
+  box(M.brass, ix, 1.075, iz + .038, .032, .026, .014);
   const signW = f.hall ? 1.94 : .84, signH = f.hall ? .235 : .29;
   const signZ = f.hall ? f.front + .15 + .85 : wall + .045;
   const signY = f.hall ? 1.95 : 1.98;
@@ -236,17 +239,19 @@ function doorAndPorch(M, f, row) {
 }
 
 function mailboxes(M, f) {
-  // On the cream wall beside the porch, away from the original door and panes.
-  const x = f.corner ? f.cx - .27 : f.hall ? -.805 : -.8;
-  const z = f.hall ? f.entryFront : f.front;
-  const y = f.hall ? .92 : .95;
-  if (f.hall) return;
-  for (let i = 0; i < 4; i++) {
-    const xx = x + (i % 2 - .5) * .22, yy = y + Math.floor(i / 2) * .17;
-    box(M.mail, xx, yy, z + .049, .2, .145, .098);
-    box(M.dark, xx, yy + .032, z + .102, .145, .012, .008);
-    label(M.labels, [i * 64, 36, 64, 28], xx, yy - .018, z + .108, .12, .047);
-  }
+  // Every box touches masonry. The corner house uses the clear band between
+  // floors; the hall's boxes hang on its solid left side, clear of the glazing.
+  const x = f.corner ? f.cx - .27 : f.hall ? -1.15 : -.8;
+  const z = f.hall ? f.entryFront - .33 : f.front;
+  const y = f.corner ? 1.62 : .95;
+  local(x, 0, z, f.hall ? -90 : 0, () => {
+    for (let i = 0; i < 4; i++) {
+      const xx = (i % 2 - .5) * .22, yy = y + Math.floor(i / 2) * .17;
+      box(M.mail, xx, yy, .049, .2, .145, .098);
+      box(M.dark, xx, yy + .032, .102, .145, .012, .008);
+      label(M.labels, [i * 64, 36, 64, 28], xx, yy - .018, .108, .12, .047);
+    }
+  });
 }
 
 function bench(M, x, z, width = 1) {
@@ -304,9 +309,10 @@ function street(M, f) {
   plant(M, f.left + .24, f.front + .4, 1.05);
   plant(M, f.corner ? f.ex - .85 : f.hall ? -1.65 : .9, f.front + .42, .75);
   if (f.hall) {
-    const x = -.78, z = f.entryFront;
-    box(M.door, x, 1.13, z + .158, .29, .4, .045);
-    label(M.labels, [0, 140, 256, 74], x, 1.13, z + .187, .25, .33);
+    local(1.15, 0, f.entryFront - .33, 90, () => {
+      box(M.door, 0, 1.13, .024, .44, .49, .048);
+      label(M.labels, [0, 140, 256, 74], 0, 1.13, .055, .4, .45);
+    });
   }
 }
 
@@ -354,5 +360,7 @@ export default async function make(row) {
   mainWindows(M, f); entryBlock(M, f); balconies(M, f);
   doorAndPorch(M, f, row); mailboxes(M, f); utilities(M, f); street(M, f);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // The first comparison darkened the roof and cream window surrounds with
+  // the default .55 bake. Keep their colours and use the requested light bake.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
