@@ -163,7 +163,7 @@ function lantern(M, x, y, z) {
 }
 
 function door(M, x, wallZ, end, width = .72, floor = .18) {
-  const h = 1.4, z = end - .035;
+  const h = 1.4, z = end - .052;
   // A timber-sided doorway reaches the interaction edge under the original
   // canopy, with solid dark jambs instead of a glass vestibule.
   for (const s of [-1, 1]) box(M.door, x + s * (width / 2 + .035), floor + h / 2 + .06,
