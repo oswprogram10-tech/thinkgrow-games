@@ -134,6 +134,27 @@ function bench(M, x, z, width = .9, facing = '+z', floor = 0) {
   });
 }
 
+function flowerBox(M, x, y, z, width) {
+  const cy = y - .58;
+  for (const s of [-1, 1]) {
+    box(M.metal, x + s * width * .34, cy - .025, z + .055, .025, .15, .11);
+  }
+  roundedBox(M.accent, x, cy, z + .08, width, .12, .15, .012, { seg: 1, res: 5 });
+  box(M.soil, x, cy + .064, z + .08, width - .045, .008, .11);
+  for (let i = 0; i < 3; i++) {
+    const xx = x + (i - 1) * width * .28, yy = cy + .12 + i % 2 * .045;
+    foliage(M, xx, yy, z + .095, .09, .075, .07);
+    face(i % 2 ? M.flowerPeach : M.flowerPink, [[xx - .032, yy + .035, z + .169],
+      [xx, yy + .002, z + .169], [xx + .032, yy + .035, z + .169], [xx, yy + .068, z + .169]]);
+  }
+}
+
+function doorbell(M, x, y, z) {
+  box(M.metal, x, y, z + .024, .085, .18, .048);
+  box(M.steel, x, y + .035, z + .052, .061, .063, .012);
+  cylinder(M.brass, x, y - .04, z + .055, .017, .014, { axis: 'z', seg: 8, res: 5 });
+}
+
 function wallLight(M, x, y, z, facing = '+z') {
   placed(x, y, z, facing, () => {
     box(M.metal, 0, 0, .035, .12, .19, .07);
@@ -172,8 +193,8 @@ function awning(M, x, y, z, w, d) {
 }
 
 function sign(M, x, y, z, w, courtyard) {
-  roundedBox(M.accent, x, y, z + .03, w, .25, .06, .014, { seg: 1, res: 5 });
-  atlas(M, x, y, z + .064, w - .035, .218, [0, courtyard ? 64 : 0, 256, 64]);
+  roundedBox(M.accent, x, y, z + .03, w, .28, .06, .014, { seg: 1, res: 5 });
+  atlas(M, x, y, z + .064, w - .035, .248, [0, courtyard ? 64 : 0, 256, 64]);
 }
 
 function bin(M, x, z, color, floor = 0) {
@@ -231,10 +252,12 @@ function garageHouse(M, f, row) {
   for (const y of [.4, .65, .9]) box(M.garageJoint, -1.45, y, front + .135, 1.4, .012, .009);
   box(M.trim, -1.45, .64, front + .153, .82, .048, .024);
   for (const s of [-1, 1]) box(M.metal, -1.45 + s * .48, .64, front + .143, .028, .105, .015);
-  sign(M, 0, 2.025, front, 1.32, false);
+  sign(M, 0, 2.025, front, 1.44, false);
   mailbox(M, .77, 1.05, front, false);
+  doorbell(M, .58, 1.08, front);
   wallLight(M, -.63, 1.38, front);
   awning(M, 1.5, 1.61, front, .99, .3);
+  for (const x of [-1.5, 1.5]) flowerBox(M, x, 2.69, front, .56);
   bench(M, 1.57, 1.77, .83);
   plant(M, 2.3, 1.79, .72);
   plant(M, .84, 1.91, .58);
@@ -249,6 +272,7 @@ function courtyardHouse(M, f) {
   // The warm court plate and the narrow cream walk are original, without any extension.
   box(M.court, 0, .03, 0, f.bw, .06, f.fullD);
   box(M.trim, 0, .0825, 0, 1.08, .025, f.fullD - .2);
+  for (const z of [-.13, .39, .91, 1.43, 1.95]) box(M.walkJoint, 0, .0965, z, 1.06, .003, .012);
   for (const b of blocks) { bodyBlock(M, ...b, f.eave); flatRoof(M, ...b, f); }
   const back = -f.fullD / 2, courtBack = back + f.backD, front = f.fullD / 2, inner = f.bw / 2 - f.wingW;
   let n = 0;
@@ -274,11 +298,15 @@ function courtyardHouse(M, f) {
   box(M.mat, 0, .166, courtBack + .27, .66, .012, .22);
   awning(M, 0, 1.63, courtBack, 1.12, .35);
   for (const s of [-1, 1]) {
-    plant(M, s * .63, -.4, 1, .07, true);
+    // Stones support the pots just above the walk, avoiding coplanar top faces.
+    box(M.court, s * .63, .08, -.4, .39, .04, .39);
+    plant(M, s * .63, -.4, 1, .1, true);
     awning(M, s * f.wingX, 1.61, front, .88, .19);
+    flowerBox(M, s * f.wingX, 2.69, front, .48);
   }
-  sign(M, f.wingX, 2.015, front, 1.22, true);
+  sign(M, f.wingX, 2.015, front, 1.32, true);
   mailbox(M, -f.wingX + .52, 1.04, front, true);
+  doorbell(M, .6, 1.05, courtBack);
   wallLight(M, .62, 1.58, courtBack);
   bench(M, -1.12, .94, .9, '+x', .06);
   plant(M, -.98, 1.94, .78, .06);
@@ -308,10 +336,12 @@ export default async function make(row) {
   add('pot', [.48515, .15896, .08866, 1]); add('potRim', rgb(P.clay, .7));
   add('leaf', [.28315, .36625, .18116, 1]); add('leafLight', rgb(P.sage, .64));
   add('soil', [.14, .09, .04, 1]); add('court', [.70838, .57112, .36625, 1]);
+  add('walkJoint', rgb(P.sand, .83));
+  add('flowerPink', rgb(P.blush, .87)); add('flowerPeach', rgb(P.peach));
   add('metal', rgb(P.charcoal, .35)); add('steel', rgb(P.steel, .42));
   add('pipe', rgb(P.teal, .58)); add('lamp', rgb(P.butter)); add('mat', rgb(P.navy, .48));
   add('bookTeal', rgb(P.teal, .67)); add('bookClay', rgb(P.clay, .76)); add('bookSand', rgb(P.butter, .84));
   add('labels', [1, 1, 1, 1], { texture: 0 });
   if (f.courtyard) courtyardHouse(M, f); else garageHouse(M, f, row);
-  return { materials, textures: await bundleTextures() };
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

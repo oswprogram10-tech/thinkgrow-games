@@ -186,9 +186,10 @@ function doorway(M, f, row) {
   box(M.canopy, x, 1.69, f.front + .36, 1.42, .1, .72);
   for (const s of [-1, 1]) box(M.trim, x + s * .53, .82, f.front + .59, .065, 1.64, .065);
   for (let i = -1; i <= 1; i++) box(M.wood, x + i * .4, 1.634, f.front + .35, .36, .012, .6, { uv: .7 });
-  const signY = f.kind === 0 ? 1.905 : 1.995, signH = f.kind === 0 ? .23 : .31;
-  box(M.door, x, signY, f.front + .035, 1.94, signH + .045, .07);
-  label(M.labels, SIGNS[f.kind], x, signY, f.front + .074, 1.87, signH);
+  const signY = f.kind === 0 ? 1.87 : 1.995, signH = f.kind === 0 ? .22 : .31;
+  const signDepth = f.kind === 0 ? .2 : .07;
+  box(M.door, x, signY, f.front + signDepth / 2, 1.94, signH + .045, signDepth);
+  label(M.labels, SIGNS[f.kind], x, signY, f.front + signDepth + .004, 1.87, signH);
   const plateX = x - (f.kind === 0 ? .91 : .59), plateY = 1.56;
   box(M.door, plateX, plateY, f.front + .025, .24, .14, .05);
   label(M.labels, NUMBERS[f.kind], plateX, plateY, f.front + .054, .215, .105);
@@ -300,5 +301,7 @@ export async function makeLoft(row, kind) {
   plant(M, f.left + .29, f.front + .43, .95);
   plant(M, f.right - .3, f.front + .43, .8);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // The initial comparison showed .55 AO darkening both the slate roof and the
+  // nested cream addition. Preserve their original hues with the requested light bake.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
