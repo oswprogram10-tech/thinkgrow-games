@@ -19,7 +19,9 @@ form), with clearly different colours and details. Read every row first.
 - A Korean neighbourhood: a Korean signboard with the building's name, framed windows with things behind the glass,
   awnings, a door with light and steps, AC unit on a wall, drainpipes, plants, bins, a bench or
   bicycle rack, a number plate. Add NOTHING on any roof or roof terrace (no vents, water tanks, hatches, skylights,
-  chimneys or pipes) unless the original has it there; reviewers delete every added rooftop item. Keep colours as clear as the original's or clearer; never greyer or paler.
+  chimneys or pipes) unless the original has it there; reviewers delete every added rooftop item.
+  An open porch (a canopy on two posts over a door) stays OPEN: the door leaf stays in the house wall under the
+  canopy; never move the door forward to the entrance marker or close the porch sides into a vestibule box. Keep colours as clear as the original's or clearer; never greyer or paler.
 - Brightness: the build bakes shade into the colours (strength 0.55). Overlapping or nested parts get very dark. If the
   refined building is darker than the original in cmp.png, return `bake: { strength: 0.15 }` from make() instead of
   changing colours. Metal materials (original metallicFactor above 0.3) render almost white here: darken them by about
