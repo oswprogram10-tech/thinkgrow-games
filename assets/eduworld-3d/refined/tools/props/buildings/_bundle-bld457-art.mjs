@@ -10,12 +10,12 @@ export const RECTS = {
 let cache;
 export async function bundleTextures() {
   if (cache) return cache;
-  const titles = ['함께타워 · 공통 포디움', '함께타워 · 저층 연결부', '함께타워 · 스카이브리지'];
+  const titles = ['공통 포디움', '공유 저층 연결부', '스카이브리지'];
   const accents = ['#27584c', '#345b7a', '#8a4933'];
   let art = '<rect width="256" height="256" fill="#f2e8cc"/>';
   for (let i = 0; i < 3; i++) {
     const y = i * 44;
-    art += `<rect y="${y}" width="256" height="44" fill="${accents[i]}"/><rect x="3" y="${y + 3}" width="250" height="38" rx="3" fill="none" stroke="#e1c58d" stroke-width="1.5"/><text x="128" y="${y + 28}" text-anchor="middle" font-size="20" fill="#fff3d7">${titles[i]}</text>`;
+    art += `<rect y="${y}" width="256" height="44" fill="${accents[i]}"/><rect x="3" y="${y + 3}" width="250" height="38" rx="3" fill="none" stroke="#e1c58d" stroke-width="1.5"/><text x="128" y="${y + 20}" text-anchor="middle" font-size="17" fill="#fff3d7">연결된 복수 타워 주거</text><text x="128" y="${y + 35}" text-anchor="middle" font-size="13" fill="#f0d9a8">${titles[i]}</text>`;
     art += `<rect x="${i * 84}" y="132" width="84" height="30" fill="${accents[i]}"/><text x="${i * 84 + 42}" y="154" text-anchor="middle" font-size="22" fill="#fff3d7">22-${i + 1}</text>`;
   }
   for (const [x, text] of [[0, '우편함'], [84, '분리수거'], [168, '공동현관']]) {

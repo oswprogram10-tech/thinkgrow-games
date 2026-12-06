@@ -122,23 +122,29 @@ function windows(M, u, kind, wing = false) {
   const front = u.z + u.d / 2, back = u.z - u.d / 2;
   const bw = Math.max(.56, u.w * .2333333333) + .13;
   if (wing) {
-    // The wing's rear window is inside the original intersecting solid body.
+    // Keep the original partly hidden windows as separate pieces as well.
+    window(M, u.x, 1.04, back, .69, .9, 180, 2);
+    window(M, u.x, 1.04, front, .69, .9, 0, 0);
     window(M, u.x + u.w / 2, 1.04, u.z, .73, .9, 90, 2);
-    window(M, u.x - u.w / 2, 1.04, .98, .55, .9, -90);
+    window(M, u.x - u.w / 2, 1.04, u.z, .73, .9, -90);
     return;
   }
   for (const s of [-1, 1]) window(M, u.x + s * u.w / 6, 1.04, back, bw, .9, 180, s < 0 ? 1 : 2);
   const sidePositions = kind === 2 ? [u.z - u.d / 6, u.z + u.d / 6] : [u.z];
   for (const s of [-1, 1]) for (const zz of sidePositions) {
-    if (kind === 3 && s > 0) continue;
     window(M, u.x + s * u.w / 2, 1.04, zz, .73, .9, s * 90, s > 0 ? 2 : 1);
   }
   if (kind === 3) {
     window(M, u.x - u.w / 6, 1.04, front, bw, .9, 0);
-    // Only the exposed part of the second window survives the overlapping wing.
-    window(M, -.115, 1.04, front, .52, .9, 0, 2);
+    window(M, u.x + u.w / 6, 1.04, front, bw, .9, 0, 2);
   }
-  if (kind === 2) window(M, u.x, 2.375, front + .005, .93, .73, 0, 2);
+  if (kind === 2) {
+    // Keep the existing dormer panel's cream back and join its lower edge to
+    // the original slope, without inventing a dormer roof or a rooftop box.
+    box(M.trim, u.x, 2.375, front + .03, .93, .73, .075);
+    box(M.trim, u.x, 1.945, front + .03, .82, .15, .075);
+    window(M, u.x, 2.375, front + .005, .93, .73, 0, 2);
+  }
 }
 
 function plant(M, x, z, scale = 1, floor = 0) {
@@ -169,6 +175,21 @@ function lantern(M, x, y, z) {
   for (const s of [-1, 1]) box(M.dark, x + s * .039, y, z + .137, .012, .15, .012);
 }
 
+function flowerBox(M, u, z) {
+  local(u.x + u.w / 2, .415, z, 90, () => {
+    for (const s of [-1, 1]) box(M.dark, s * .2, -.09, .065, .035, .035, .13);
+    roundedBox(M.timber, 0, 0, .107, .58, .15, .13, .012, soft);
+    box(M.timber, 0, .075, .105, .61, .025, .146);
+    box(M.soil, 0, .09, .107, .53, .008, .105);
+    for (let i = 0; i < 5; i++) {
+      const x = -.21 + i * .105, yy = .125 + i % 2 * .025;
+      box(M.leaf, x, yy, .106, .012, .075, .012);
+      leaf(M.leafLight, x + .025, yy + .008, .11, .047, .026, .035);
+      leaf(i % 2 ? M.butter : M.blush, x, yy + .05, .107, .04, .035, .036);
+    }
+  });
+}
+
 function porch(M, u, row, kind) {
   const front = u.z + u.d / 2, x = row.entrance.x;
   const z = front + .11;
@@ -179,6 +200,9 @@ function porch(M, u, row, kind) {
   for (const s of [-1, 0, 1]) box(M.timber, x + s * .246, .81, z + .039, .018, 1.1, .012);
   box(M.brass, x + .24, .81, z + .071, .024, .17, .024);
   for (const yy of [.75, .87]) box(M.brass, x + .24, yy, z + .051, .024, .018, .05);
+  cylinder(M.brass, x, 1.18, z + .035, .016, .012, { axis: 'z', seg: 8, res: 8 });
+  box(M.dark, x - .56, 1.31, front + .014, .06, .115, .028);
+  cylinder(M.brass, x - .56, 1.31, front + .033, .013, .012, { axis: 'z', seg: 8, res: 8 });
   if (kind === 3) for (const yy of [.585, .9925]) box(M.trim, x, yy, z + .048, .82, .035, .024);
   box(M.stone, x, .04, front + .28, 1.34, .08, .5);
   box(M.stone, x, .025, row.entrance.z - .09, 1.2, .05, .18);
@@ -188,12 +212,16 @@ function porch(M, u, row, kind) {
   const canopyFront = row.d / 2, canopyZ = canopyFront - .36;
   box(M.canopy, x, 1.69, canopyZ, 1.42, .1, .72);
   for (const s of [-1, 1]) box(M.trim, x + s * .53, .82, canopyFront - .13, .065, 1.64, .065);
-  // Small fascia nameboard is attached to the original canopy edge.
-  box(M.accent, x, 1.675, canopyFront - .018, 1.12, .19, .025);
-  atlas(M, [2, 2 + (kind - 1) * 52, 252, 48], x, 1.675, canopyFront - .002, 1.07, .16);
+  // The nameplate sits on an exposed house wall, clear of the canopy face.
+  const sx = kind === 3 ? -.58 : x - .96, sy = kind === 3 ? 1.635 : 1.34;
+  const sz = kind === 3 ? .515 : front, sw = kind === 3 ? 1.14 : .45, sh = kind === 3 ? .2 : .25;
+  roundedBox(M.accent, sx, sy, sz + .025, sw, sh, .05, .012, soft);
+  const label = kind === 3 ? [2, 62, 252, 50] : [2 + (kind - 1) * 128, 2, 124, 56];
+  atlas(M, label, sx, sy, sz + .054, sw - .035, sh - .035);
   lantern(M, x + .64, 1.45, front);
-  box(M.accent, x - .66, 1.14, front + .025, .28, .14, .05);
-  atlas(M, [2 + (kind - 1) * 86, 158, 80, 32], x - .66, 1.14, front + .054, .25, .1);
+  const numberX = kind === 3 ? x - .66 : sx;
+  box(M.accent, numberX, 1.14, front + .025, .28, .14, .05);
+  atlas(M, [2 + (kind - 1) * 86, 158, 80, 32], numberX, 1.14, front + .054, .25, .1);
   roundedBox(M.accent, x + .76, .9, front + .065, .23, .25, .13, .015, soft);
   box(M.brass, x + .76, .953, front + .135, .15, .015, .015);
   atlas(M, [2, 226, 124, 28], x + .76, .867, front + .134, .19, .06);
@@ -202,7 +230,7 @@ function porch(M, u, row, kind) {
 function airConditioner(M, u) {
   local(u.x - u.w / 2, .35, u.z - .75, -90, () => {
     for (const s of [-1, 1]) {
-      box(M.dark, s * .21, -.19, .07, .035, .035, .14);
+      box(M.dark, s * .21, -.1875, .07, .035, .035, .14);
       box(M.dark, s * .21, -.135, .018, .035, .14, .036);
     }
     roundedBox(M.trim, 0, 0, .07, .6, .34, .14, .018, soft);
@@ -238,6 +266,8 @@ function streetLife(M, u, row, kind) {
   if (kind === 3) {
     // The small original open deck and its two 90 mm timber posts.
     box(M.wood, -.54, .115, 1.215, 1.4, .13, .9, { uv: 1 });
+    for (let i = 1; i < 6; i++) box(M.post, -.54, .1815, .765 + i * .15, 1.4, .003, .003);
+    for (const x of [-1.12, .04]) for (const z of [.86, 1.57]) box(M.post, x, .025, z, .1, .05, .1);
     for (const x of [-1.14, .06]) box(M.post, x, .93, 1.585, .09, 1.5, .09);
     box(M.stone, -.54, .045, 1.73, .86, .09, .18);
     bench(M, -.55, 1.02, .67, .18);
@@ -245,7 +275,10 @@ function streetLife(M, u, row, kind) {
     return;
   }
   const front = u.z + u.d / 2;
-  if (kind === 2) box(M.wood, u.x, .05, front + .25, 2.6, .1, .55);
+  if (kind === 2) {
+    box(M.wood, u.x, .05, front + .25, 2.6, .1, .55);
+    for (let i = 1; i < 5; i++) box(M.post, u.x, .1015, front - .025 + i * .11, 2.6, .003, .003);
+  }
   plant(M, u.x - 1.01, front + .38, .69, kind === 2 ? .1 : 0);
   bench(M, u.x + 1.01, front + .39, .52, kind === 2 ? .1 : 0);
 }
@@ -279,7 +312,7 @@ export default async function make(row) {
   add('clay', [.48515, .15896, .08866, 1]); add('soil', rgba(WOODS.walnut.base, .19));
   add('leaf', [.28315, .36625, .18116, 1]); add('leafLight', rgba(P.mint, .55));
   add('binGreen', [.16, .29, .18, 1]); add('binBlue', [.15, .24, .32, 1]);
-  add('art', [1, 1, 1, 1], { texture: 0 }); add('wood', [1, 1, 1, 1], { texture: 1 });
+  add('art', [1, 1, 1, 1], { texture: 0 }); add('wood', [.98, .94, .75, 1], { texture: 1 });
 
   if (row.entrance.nx !== 0 || row.entrance.nz !== 1) throw Error('Expected front-facing tiny-house entrance');
   units.forEach((u, i) => {
@@ -289,6 +322,10 @@ export default async function make(row) {
   porch(M, units.at(-1), row, kind);
   streetLife(M, units[0], row, kind);
   utilities(M, units[0]);
+  const flowerUnit = units.at(-1), flowerZ = kind === 2 ? flowerUnit.z + flowerUnit.d / 6 : flowerUnit.z;
+  flowerBox(M, flowerUnit, flowerZ);
   verify(row);
-  return { materials, textures: await bundleTextures() };
+  // First comparison showed the default .55 bake darkening the nested roof
+  // planes and cream walls. Keep their original flat colours with a light bake.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

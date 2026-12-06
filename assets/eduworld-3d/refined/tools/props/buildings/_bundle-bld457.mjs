@@ -86,6 +86,20 @@ function solid(M, b, bridge = false) {
   flatRoof(M, b);
 }
 
+function sill(M, width) {
+  // An indexed eight-corner solid gives every source window its projecting
+  // 70 mm sill without multiplying 24 vertices across almost 300 windows.
+  const positions = [], normals = [];
+  for (const z of [-.04, .15]) for (const y of [-.49, -.42]) for (const x of [-width / 2, width / 2]) {
+    positions.push(x, y, z);
+    const n = [Math.sign(x) * .35, y < -.455 ? -.8 : .8, z < 0 ? -.35 : .35], length = Math.hypot(...n);
+    normals.push(...n.map(v => v / length));
+  }
+  allParts().push({ material: M.trim, positions, normals, uvs: Array(16).fill(0),
+    indices: [4, 5, 7, 4, 7, 6, 1, 0, 2, 1, 2, 3, 0, 4, 6, 0, 6, 2,
+      5, 1, 3, 5, 3, 7, 2, 6, 7, 2, 7, 3, 0, 1, 5, 0, 5, 4], box: bounds(positions) });
+}
+
 function pane(M, x, y, z, w, angle, index) {
   const h = .9, gw = w - .13, gh = h - .13;
   local(x, y, z, angle, () => {
@@ -114,7 +128,7 @@ function pane(M, x, y, z, w, angle, index) {
       for (let i = 0; i < 3; i++) decal(i === 1 ? M.cloth : M.wood,
         -.10 + i * .075, -.29 + i % 2 * .015, .102, .052, .14 + i % 2 * .03, '+z');
     }
-    if (y < 3.1 || index % 19 === 0) box(M.trim, 0, -.455, .055, w + .09, .07, .19);
+    sill(M, w + .09);
     if (index % 23 === 0) {
       decal(M.pot, gw * .21, -.31, .101, .10, .10, '+z');
       foliage(M, gw * .21, -.19, .104, .075, .085, .012, true);
@@ -122,7 +136,7 @@ function pane(M, x, y, z, w, angle, index) {
   });
 }
 
-function windows(M, b, counter, primary = false) {
+function windows(M, b, counter, primary = false, connected = false) {
   const nx = Math.max(1, Math.floor(b.w / 1.2)), nz = Math.max(1, Math.floor(b.d / 1.4));
   for (let floor = 0; floor < b.floors; floor++) {
     const y = b.bottom + .88 + floor * 1.65;
@@ -132,7 +146,9 @@ function windows(M, b, counter, primary = false) {
         if (primary && floor === 0 && s === 1 && Math.abs(dx) < 1) continue;
         pane(M, b.x + dx, y, b.z + s * (b.d / 2 + .025), .79, s === 1 ? 0 : 180, counter.value++);
       }
-      for (let i = 0; i < nz; i++) {
+      // Link end walls are wholly inside the towers; there is no visible glazing
+      // there. Omit those buried panes instead of spending the point budget.
+      for (let i = 0; !connected && i < nz; i++) {
         const dz = (i - (nz - 1) / 2) * b.d / (nz + 1);
         pane(M, b.x + s * (b.w / 2 + .025), y, b.z + dz, .73, s * 90, counter.value++);
       }
@@ -208,11 +224,16 @@ function street(M, kind) {
   label(M, RECTS.mail, -1.47, .71, 2.547, .48, .105);
   box(M.wood, 1.19, 1.12, 2.574, .52, .36, .068);
   label(M, RECTS.notice, 1.19, 1.12, 2.612, .47, .31);
-  if (kind === 2) {
-    // Distinct blue sunshade over one ground-floor window, attached to the wall.
-    box(M.accent, -4.0444, 1.515, 2.69, .95, .055, .3);
-    box(M.accent, -4.0444, 1.465, 2.831, .95, .065, .018);
-    for (let i = 0; i < 5; i++) box(M.trim, -4.42 + i * .188, 1.465, 2.843, .03, .05, .006);
+  // The secondary window shade and flower box pick out each scheme's accent.
+  box(M.accent, -4.0444, 1.515, 2.69, .95, .055, .3);
+  box(M.accent, -4.0444, 1.465, 2.831, .95, .065, .018);
+  for (let i = 0; i < 5; i++) box(M.trim, -4.42 + i * .188, 1.465, 2.843, .03, .05, .006);
+  box(M.pot, 1.7333, .445, 2.655, .58, .14, .21);
+  for (const s of [-1, 1]) box(M.iron, 1.7333 + s * .22, .39, 2.584, .035, .2, .088);
+  for (let i = 0; i < 4; i++) {
+    const x = 1.5133 + i * .1467;
+    foliage(M, x, .56 + i % 2 * .025, 2.66, .10, .09, .065, i % 2 === 0);
+    decal(M.cloth, x, .66 + i % 2 * .025, 2.725, .045, .045, '+z');
   }
 }
 
@@ -242,7 +263,22 @@ function skybridge(M, f) {
   box(M.plinth, 0, 11.765, .94, 4.2, .11, .58);
   box(M.trim, 0, 12.3175, 1.23, 4.2, .055, .055);
   for (let i = 0; i < 8; i++) box(M.canopy, -2.1 + i * .6, 12.04, 1.23, .035, .5, .035);
-  for (const s of [-1, 1]) box(M.trim, s * 2.1, 12.535, 1.14, .08, 1.65, .08);
+  for (const s of [-1, 1]) {
+    box(M.trim, s * 2.1, 12.535, 1.14, .08, 1.65, .08);
+    // Narrow underside returns connect the existing posts to their own roof.
+    box(M.trim, s * 2.1, 13.32, .94, .08, .08, .48);
+  }
+}
+
+function towerNumbers(M, f) {
+  for (let i = 0; i < f.towers.length; i++) {
+    const b = f.towers[i], y = b.bottom + b.floors * 1.65 - 1.43;
+    for (const s of [-1, 1]) {
+      const z = b.z + s * (b.d / 2 + .027);
+      box(M.accent, b.x, y, z, .55, .32, .054);
+      label(M, RECTS.towers[i], b.x, y, z + s * .031, .50, .28, s === 1 ? '+z' : '-z');
+    }
+  }
 }
 
 function check(row) {
@@ -264,9 +300,10 @@ export default async function make(row) {
   const counter = { value: 0 };
   windows(M, f.podium, counter, true);
   for (const b of f.towers) windows(M, b, counter);
-  if (f.link) windows(M, f.link, counter);
-  skybridge(M, f); porch(M, row, kind); street(M, kind); utilities(M, f);
+  if (f.link) windows(M, f.link, counter, false, true);
+  skybridge(M, f); towerNumbers(M, f); porch(M, row, kind); street(M, kind); utilities(M, f);
   check(row);
-  // Visual pass 1: the source's nested bands made the default .55 bake too dark.
+  // Visual passes: lighten the bake, restore every sill, and make the occupied
+  // windows, tower numbers and street fixtures readable without extra roof props.
   return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

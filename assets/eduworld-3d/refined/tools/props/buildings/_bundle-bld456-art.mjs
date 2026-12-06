@@ -6,15 +6,15 @@ export function bundleTextures() {
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
       <rect width="256" height="256" fill="#f2ead6"/>
       <g font-family="WenQuanYi Zen Hei" text-anchor="middle">
-        <rect x="2" y="2" width="252" height="48" rx="3" fill="#234e48"/>
-        <text x="128" y="23" font-size="21" fill="#fff1cd">소형 주택</text>
-        <text x="128" y="43" font-size="18" fill="#fff1cd">작은 단층</text>
-        <rect x="2" y="54" width="252" height="48" rx="3" fill="#684337"/>
-        <text x="128" y="75" font-size="21" fill="#fff1cd">소형 주택</text>
-        <text x="128" y="95" font-size="18" fill="#fff1cd">다락형</text>
-        <rect x="2" y="106" width="252" height="48" rx="3" fill="#345b64"/>
-        <text x="128" y="127" font-size="21" fill="#fff1cd">소형 주택</text>
-        <text x="128" y="147" font-size="17" fill="#fff1cd">접힌 몸체와 외부공간</text>
+        <rect x="2" y="2" width="124" height="56" rx="3" fill="#234e48"/>
+        <text x="64" y="26" font-size="20" fill="#fff1cd">소형 주택</text>
+        <text x="64" y="48" font-size="18" fill="#fff1cd">작은 단층</text>
+        <rect x="130" y="2" width="124" height="56" rx="3" fill="#684337"/>
+        <text x="192" y="26" font-size="20" fill="#fff1cd">소형 주택</text>
+        <text x="192" y="48" font-size="18" fill="#fff1cd">다락형</text>
+        <rect x="2" y="62" width="252" height="50" rx="3" fill="#345b64"/>
+        <text x="128" y="84" font-size="21" fill="#fff1cd">소형 주택</text>
+        <text x="128" y="105" font-size="17" fill="#fff1cd">접힌 몸체와 외부공간</text>
         <g fill="#fff1cd" font-size="23">
           <rect x="2" y="158" width="80" height="32" rx="3" fill="#234e48"/><text x="42" y="182">12-1</text>
           <rect x="88" y="158" width="80" height="32" rx="3" fill="#684337"/><text x="128" y="182">12-2</text>
