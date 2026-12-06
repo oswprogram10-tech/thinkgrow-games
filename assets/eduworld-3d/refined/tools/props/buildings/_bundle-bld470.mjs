@@ -33,6 +33,7 @@ function face(material, vertices) {
     uvs: vertices.flatMap(v => [v[0], v[1] + v[2]]), indices,
     box: { min: [0, 1, 2].map(k => Math.min(...vertices.map(v => v[k]))),
       max: [0, 1, 2].map(k => Math.max(...vertices.map(v => v[k]))) } };
+  if ([0, 1, 2].some(k => p.box.max[k] === p.box.min[k])) p.decal = true;
   allParts().push(p);
   return p;
 }
@@ -194,9 +195,18 @@ function entrance(M, f, x, wallZ, primary) {
     box(M.trim, 0, .115, .16, 1.05, .07, .28);
     box(M.dark, 0, .154, .19, .67, .008, .18);
     for (const s of [-1, 1]) box(M.trim, s * .53, .82, .59, .065, 1.64, .065);
-    box(M.canopy, 0, 1.69, .36, 1.42, .1, .72);
-    box(M.trim, 0, 1.649, .716, 1.42, .018, .008);
-    label(M, [256, f.twin ? 154 : 128, 256, 24], 0, 1.697, .727, 1.17, .071);
+    const canopy = box(M.canopy, 0, 1.69, .36, 1.42, .1, .72);
+    // Replace the front face with a disjoint fascia and its printed inset.
+    // B's canopy nose is the catalog boundary: no decal may project beyond it.
+    canopy.indices = canopy.indices.filter((_, i) => i < 12 || i >= 18);
+    const fascia = (mat, l, r, b, t) => face(mat,
+      [[l, b, .72], [r, b, .72], [r, t, .72], [l, t, .72]]);
+    fascia(M.trim, -.71, .71, 1.64, 1.658);
+    fascia(M.canopy, -.71, -.585, 1.658, 1.74);
+    fascia(M.canopy, .585, .71, 1.658, 1.74);
+    fascia(M.canopy, -.585, .585, 1.658, 1.6615);
+    fascia(M.canopy, -.585, .585, 1.7325, 1.74);
+    label(M, [256, f.twin ? 154 : 128, 256, 24], 0, 1.697, .72, 1.17, .071);
     label(M, [384, 180, 128, 36], 0, 1.495, .105, .52, .11);
     // Wall mounted: connected backplate, warm diffuser, little rain cap.
     const lampX = primary && f.twin ? .34 : -.62;

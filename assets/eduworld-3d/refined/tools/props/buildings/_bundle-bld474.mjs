@@ -90,8 +90,9 @@ function gableRoof(M, f, height) {
   face(M.roof, [[r, e - .1, fr], [r, e - .1, b], [r, e, b], [r, ridge, z], [r, e, fr]]);
   for (const s of [-1, 1]) box(M.roof, x, e - .05, z + s * d / 2, w, .12, .09);
   for (const s of [-1, 1]) {
-    face(M.roof, [[l, ridge + .02, z + s * .05], [r, ridge + .02, z + s * .05],
-      [r, height, z], [l, height, z]]);
+    const cap = [[l, ridge + .02, z + s * .05], [r, ridge + .02, z + s * .05],
+      [r, height, z], [l, height, z]];
+    face(M.roof, s > 0 ? cap : cap.reverse());
   }
 }
 
@@ -130,9 +131,10 @@ function shell(M, f, row) {
   box(M.canopy, f.ex, f.etop + .13, f.ez, f.ew + .25, .16, f.ed + .25);
 
   if (f.publicWorkshop) {
-    // These are the source's low olive panel and two substantial cream roof
-    // arms. Nothing else is added to either roof or to this shallow terrace.
-    box(M.olive, f.ex, f.etop + .183, f.ez, 3, .06, 1.3);
+    // The source olive slab is almost wholly buried in the teal roof. Keep it
+    // buried, with a 3 mm separation instead of its original coplanar top.
+    // The two cream roof arms also retain their full original dimensions.
+    box(M.olive, f.ex, f.etop + .177, f.ez, 3, .06, 1.3);
     for (const s of [-1, 1]) box(M.trim, s * 1.38, 2.175, f.front + .55, .22, .31, 1.1);
     box(M.signBack, f.ex, f.etop + .14, f.efront + .214, f.ew - .4, .235, .038);
     label(M.signs, [0, 128, 512, 128], f.ex, f.etop + .14, f.efront + .237,
@@ -372,5 +374,7 @@ export default async function make(row) {
   utilities(M, f);
   street(M, f);
   exactBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // The first comparison showed the default .55 bake darkening the nested
+  // cream shells and slate roofs. Keep the source hues with the light bake.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }
