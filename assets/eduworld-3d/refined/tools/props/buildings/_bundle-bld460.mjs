@@ -191,8 +191,15 @@ function canopy(M, f, row) {
 
   const cx = -.5, cz = f.front + .62, hw = 1.45, hd = .73, e = 1.96, ridge = 2.31;
   box(M.deck, cx, .395, cz, 2.7, .13, 1.30);
+  for (let i = 1; i < 7; i++) box(M.deckJoint, cx, .462, cz - .65 + i * 1.30 / 7, 2.68, .004, .008);
   // The deck, two 90 mm timber posts, slate gable ends and ridge cap are all original features.
   for (const xx of [-1.75, .75]) box(M.post, xx, 1.21, f.front + 1.19, .09, 1.5, .09);
+  box(M.post, cx, 1.91, f.front + 1.19, 2.59, .09, .09);
+  for (const s of [-1, 1]) {
+    const x = cx + s * 1.15, y = 1.80, z = f.front + 1.19;
+    const brace = box(M.post, x, y, z, .045, .31, .045);
+    transform(brace, { rotZ: s * 40, about: [x, y, z] });
+  }
   face(M.roof, [[cx - hw, e, cz + hd], [cx + hw, e, cz + hd], [cx + hw, ridge, cz], [cx - hw, ridge, cz]]);
   face(M.roof, [[cx + hw, e, cz - hd], [cx - hw, e, cz - hd], [cx - hw, ridge, cz], [cx + hw, ridge, cz]]);
   face(M.roof, [[cx - hw, e - .1, cz - hd], [cx - hw, e - .1, cz + hd], [cx - hw, e, cz + hd], [cx - hw, ridge, cz], [cx - hw, e, cz - hd]]);
@@ -204,6 +211,7 @@ function canopy(M, f, row) {
   for (let i = 0; i < 3; i++) {
     const height = .46 - i * .15;
     box(M.wood, .99 + i * .28, height / 2, cz + .16, .28, height, .64);
+    box(M.deck, 1.105 + i * .28, height + .003, cz + .16, .025, .006, .60);
   }
 }
 
@@ -220,6 +228,8 @@ function entrance(M, f, row) {
     for (const yy of [1.035, 1.19]) box(M.brass, .25, yy, .195, .03, .025, .058);
     box(M.brass, .25, 1.1125, .222, .028, .18, .025);
     box(M.brass, .25, .97, .182, .025, .042, .018);
+    roundedBox(M.accent, 0, 1.415, .20, .58, .14, .02, .006, soft);
+    atlas(M.labels, [128, f.kind * 32, 128, 32], 0, 1.415, .213, .54, .112);
     const side = f.kind === 1 ? -.68 : .64;
     roundedBox(M.accent, side, 1.815, .025, .25, .135, .05, .01, soft);
     atlas(M.labels, [0, f.kind * 32, 128, 32], side, 1.815, .052, .225, .105);
@@ -237,11 +247,13 @@ function entrance(M, f, row) {
       const height = [.08, .22, .36, .46][i], depth = maxDepth * [1, .74, .48, .26][i];
       box(i === 3 ? M.trim : M.stone, x, height / 2, z + .015 + depth / 2,
         (f.kind === 1 ? 1.0 : 1.34) - i * .12, height, depth);
+      if (i < 3) box(M.trim, x, height + .003, z + .015 + depth - .026,
+        (f.kind === 1 ? .9 : 1.24) - i * .12, .006, .023);
     }
   }
   const signX = f.kind === 2 ? 1.72 : 1.26;
-  roundedBox(M.deck, signX, 1.94, z + .022, 1.78, .255, .044, .014, soft);
-  atlas(M.sign, [0, f.kind * 80, 256, 80], signX, 1.94, z + .047, 1.72, .225);
+  roundedBox(M.deck, signX, 1.92, z + .022, 1.78, .22, .044, .012, soft);
+  atlas(M.sign, [0, f.kind * 32, 256, 32], signX, 1.92, z + .047, 1.72, .194);
 }
 
 function plant(M, x, z, scale = 1, floor = 0) {
@@ -259,7 +271,7 @@ function plant(M, x, z, scale = 1, floor = 0) {
 function bench(M, x, z, width = 1, floor = 0, angle = 0) {
   local(x, floor, z, angle, () => {
     for (const s of [-1, 1]) {
-      box(M.dark, s * width * .35, .18, 0, .04, .36, .28);
+      box(M.dark, s * width * .35, .18375, 0, .04, .3675, .28);
       box(M.dark, s * width * .35, .51, -.12, .035, .36, .035);
     }
     for (let i = 0; i < 3; i++) box(M.wood, 0, .39, -.1 + i * .095, width, .045, .08);
@@ -288,15 +300,23 @@ function streetDetails(M, f) {
 }
 
 function utilities(M, f) {
+  // Small painted shutters make the quiet side elevation feel inhabited, without covering its glass.
+  local(f.left, 1.34, f.cz, -90, () => {
+    for (const s of [-1, 1]) {
+      box(M.accent, s * .44, 0, .0175, .11, .74, .035);
+      for (const y of [-.22, 0, .22]) box(M.pipe, s * .44, y, .04, .11, .018, .012);
+    }
+  });
   // Compact wall-mounted AC, supported by brackets, clear of the original side window.
   local(f.right, 1.63, f.cz + .74, 90, () => {
     for (const s of [-1, 1]) {
-      box(M.dark, s * .23, -.235, .09, .028, .035, .18);
+      box(M.dark, s * .23, -.2225, .09, .028, .035, .18);
       box(M.dark, s * .23, -.16, .018, .028, .19, .036);
     }
     roundedBox(M.trim, 0, 0, .085, .64, .41, .17, .018, soft);
     cylinder(M.dark, -.11, 0, .177, .145, .014, { axis: 'z', seg: 12, res: 8 });
     cylinder(M.steel, -.11, 0, .187, .045, .008, { axis: 'z', seg: 8, res: 8 });
+    for (const s of [-1, 1]) box(M.steel, -.11 + s * .125, 0, .19, .012, .26, .016);
     for (let i = -2; i <= 2; i++) box(M.steel, -.11, i * .046, .194, .24, .011, .008);
     for (let i = 0; i < 5; i++) box(M.pipe, .205, -.13 + i * .063, .178, .12, .014, .012);
     box(M.trim, .34, -.34, .018, .034, .37, .036);
@@ -304,7 +324,7 @@ function utilities(M, f) {
   // Drainpipes stay on the walls below the eaves; neither penetrates or sits on the roof.
   for (const x of [f.left + .11, f.right - .11]) {
     cylinder(M.pipe, x, 1.15, f.back - .054, .024, 1.70, { seg: 8, res: 8 });
-    box(M.pipe, x, 2.012, f.back - .11, .048, .052, .16);
+    box(M.pipe, x, 2.012, f.back - .11, .048, .076, .16);
     box(M.pipe, x, .30, f.back - .082, .048, .048, .105);
     for (const y of [.51, 1.43, 1.94]) box(M.dark, x, y, f.back - .03, .067, .024, .06);
   }
@@ -332,8 +352,9 @@ export default async function make(row) {
   add('door', [[.13843, .26225, .22697, 1], [.085, .165, .285, 1], [.10, .235, .16, 1]][f.kind]);
   add('doorPanel', [[.12, .24, .20, 1], [.075, .15, .26, 1], [.085, .21, .135, 1]][f.kind]);
   add('post', [.31399, .13563, .06301, 1]); add('deck', [.61721, .40198, .16513, 1]);
+  add('deckJoint', [.54, .34, .135, 1]);
   add('brass', [.65837, .43966, .14703, 1]); add('tyre', [.14996, .13014, .0999, 1]);
-  add('seam', [.86, .785, .63, 1]); add('wood', [1, 1, 1, 1], { texture: 2 });
+  add('seam', [.905, .831, .67, 1]); add('wood', [1, 1, 1, 1], { texture: 2 });
   add('dark', rgba(P.charcoal, .35)); add('steel', rgba(P.steel, .44)); add('pipe', rgba(P.teal, .48));
   add('curtain', rgba([P.butter, P.lilac, P.peach][f.kind], .9)); add('cream', rgba(P.cream));
   add('lamp', rgba(P.butter)); add('pot', rgba(f.kind === 1 ? P.clay : WOODS.walnut.base, .72));
@@ -345,5 +366,6 @@ export default async function make(row) {
   windows(M, f); canopy(M, f, row); entrance(M, f, row);
   streetDetails(M, f); utilities(M, f);
   checkBounds(row);
-  return { materials, textures: await bundleTextures() };
+  // The initial comparison showed .55 shading darkening the original cream and slate surfaces.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
 }

@@ -7,16 +7,21 @@ export function bundleTextures() {
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
       <rect width="512" height="256" fill="#f2e6c6"/>
       ${[
-        ['4세대형 · 4가구', '#265a50'],
-        ['모퉁이형 · 공동 현관', '#2b5269'],
-        ['작은 공용 홀 · 이웃 쉼터', '#36594c'],
-      ].map(([line, ink], i) => `<g transform="translate(0 ${i * 80})">
-        <rect x="2" y="2" width="508" height="76" rx="5" fill="${ink}"/>
-        <rect x="7" y="7" width="498" height="66" rx="3" fill="none" stroke="#e5cd91" stroke-width="2"/>
-        <path d="M22 31 L43 15 L64 31 M28 29 V59 H58 V29 M39 59 V43 H48 V59" fill="none" stroke="#f5e9c9" stroke-width="4"/>
-        <text x="284" y="39" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="32" font-weight="bold" fill="#fff1cf">저층 소규모 다세대</text>
-        <text x="284" y="63" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="19" fill="#e7d4a7">${line}</text>
+        ['4세대형', '#265a50'], ['모퉁이형', '#2b5269'],
+      ].map(([line, ink], i) => `<g transform="translate(${i * 256} 0)">
+        <rect x="2" y="2" width="252" height="124" rx="5" fill="${ink}"/>
+        <rect x="7" y="7" width="242" height="114" rx="3" fill="none" stroke="#e5cd91" stroke-width="2"/>
+        <text x="128" y="43" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="35" font-weight="bold" fill="#fff1cf">저층 소규모</text>
+        <text x="128" y="82" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="35" font-weight="bold" fill="#fff1cf">다세대 주택</text>
+        <text x="128" y="112" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="#e7d4a7">${line}</text>
       </g>`).join('')}
+      <g transform="translate(0 128)">
+        <rect x="2" y="2" width="508" height="124" rx="5" fill="#36594c"/>
+        <rect x="7" y="7" width="498" height="114" rx="3" fill="none" stroke="#e5cd91" stroke-width="2"/>
+        <path d="M23 49 L45 29 L67 49 M29 47 V90 H61 V47 M41 90 V68 H51 V90" fill="none" stroke="#f5e9c9" stroke-width="4"/>
+        <text x="287" y="60" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="40" font-weight="bold" fill="#fff1cf">저층 소규모 다세대</text>
+        <text x="287" y="100" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="25" fill="#e7d4a7">작은 공용 홀 · 이웃 쉼터</text>
+      </g>
     </svg>`, 512, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
       <rect width="256" height="256" fill="#f4e9ce"/>

@@ -9,11 +9,10 @@ export function bundleTextures() {
   return shared ??= Promise.all([
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
       <rect width="256" height="256" fill="#f2ead6"/>
-      ${variants.map((name, i) => `<g transform="translate(0 ${i * 80})">
-        <rect width="256" height="80" rx="4" fill="${accents[i]}"/>
-        <rect x="3" y="3" width="250" height="74" rx="3" fill="none" stroke="#d5b77b" stroke-width="2"/>
-        <text x="128" y="37" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="25" fill="#fff1d2">이동식 제조 주택</text>
-        <text x="128" y="63" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="18" fill="#e6d3ac">${name}</text>
+      ${variants.map((name, i) => `<g transform="translate(0 ${i * 32})">
+        <rect width="256" height="32" rx="2" fill="${accents[i]}"/>
+        <rect x="2" y="2" width="252" height="28" rx="2" fill="none" stroke="#d5b77b" stroke-width="1"/>
+        <text x="128" y="25" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="25" fill="#fff1d2">이동식 제조 주택</text>
       </g>`).join('')}
     </svg>`, 256, 256),
     drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">

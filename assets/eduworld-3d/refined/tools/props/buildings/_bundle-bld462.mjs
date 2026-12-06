@@ -152,8 +152,8 @@ function window(M, x, y, z, w, h, angle, style = 0) {
       box(M.trim, 0, s * (h / 2 - .0325), .03, w - .13, .065, .075);
     }
     roomScene(M, w - .13, h - .13, style);
-    box(M.trim, 0, 0, .13, .035, h - .13, .024);
-    box(M.trim, 0, -.0475, .13, w - .13, .035, .024);
+    box(M.trim, 0, 0, .105, .035, h - .13, .024);
+    box(M.trim, 0, -.0475, .109, w - .13, .035, .024);
     box(M.trim, 0, -h / 2 - .005, .085, w + .09, .07, .19);
   });
 }
@@ -202,9 +202,9 @@ function balconies(M, f) {
 function doorAndPorch(M, f, row) {
   const x = f.ex, wall = f.entryFront, canopyZ = wall + .36;
   // The marker is the porch mouth: the dark leaf remains in the house wall.
-  box(M.trim, x, .87, wall + .06, .98, 1.42, .08);
+  box(M.trim, x, .87, wall + .05, .98, 1.42, .1);
   box(M.door, x, .81, wall + .125, .82, 1.3, .06);
-  for (const dx of [-.246, 0, .246]) box(M.brass, x + dx, .81, wall + .164, .018, 1.1, .012);
+  for (const dx of [-.246, 0, .246]) box(M.brass, x + dx, .81, wall + .16, .018, 1.1, .012);
   box(M.brass, x + .27, .84, wall + .2, .026, .18, .035);
   for (const y of [.77, .91]) box(M.brass, x + .27, y, wall + .177, .026, .022, .05);
   // Two small steps fill the existing porch footprint, without a paved base.
@@ -216,26 +216,29 @@ function doorAndPorch(M, f, row) {
   // A narrow lower lip refines the same solid canopy; its depth stays 72 cm.
   box(M.canopy, x, 1.65, wall + .704, 1.42, .035, .032);
 
-  const numberX = f.corner ? x - .355 : x + (f.hall ? .53 : .63);
-  const numberY = f.corner ? 1.13 : 1.39;
-  const numberZ = f.hall ? row.entrance.z - .005 : wall + .028;
-  const numberW = f.hall ? .23 : .3;
+  const onPost = f.corner || f.hall;
+  const numberX = x + (onPost ? .53 : .63), numberY = 1.39;
+  const numberZ = onPost ? row.entrance.z - .005 : wall + .028;
+  const numberW = onPost ? .23 : .3;
   box(M.door, numberX, numberY, numberZ, numberW, .14, .056);
   label(M.labels, [f.kind * 84, 0, 84, 34], numberX, numberY, numberZ + .034, numberW - .02, .118);
   box(M.metal, x - .36, 1.53, wall + .06, .14, .12, .12);
-  box(M.lamp, x - .36, 1.53, wall + .13, .105, .075, .018);
+  box(M.lamp, x - .36, 1.53, wall + .128, .105, .075, .018);
   box(M.metal, x - .36, 1.6, wall + .075, .18, .025, .15);
   // Intercom alongside the entrance, joined to the wall by a backplate.
-  const ix = f.corner ? x + .36 : x - (f.hall ? .455 : .62);
-  const iz = wall + (f.hall ? .13 : .03), iw = f.hall ? .075 : .115;
+  const onJamb = f.corner || f.hall;
+  const ix = f.corner ? x + .455 : x - (f.hall ? .455 : .62);
+  const iz = wall + (onJamb ? .13 : .03), iw = onJamb ? .075 : .115;
   box(M.metal, ix, 1.13, iz, iw, .21, .06);
   box(M.screen, ix, 1.17, iz + .035, iw - .03, .07, .012);
-  box(M.brass, ix, 1.075, iz + .038, .032, .026, .014);
-  const signW = f.hall ? 1.94 : .84, signH = f.hall ? .235 : .29;
-  const signZ = f.hall ? f.front + .15 + .85 : wall + .045;
-  const signY = f.hall ? 1.95 : 1.98;
+  box(M.brass, ix, 1.075, iz + .036, .032, .026, .014);
+  const signW = f.hall ? 1.94 : f.corner ? .92 : .8;
+  const signH = f.hall ? .235 : f.corner ? .3 : .34;
+  const signZ = f.hall ? f.front + .15 + .85 : wall + .0225;
+  const signY = f.hall ? 1.95 : f.corner ? 1.93 : 1.995;
   box(M.door, x, signY, signZ, signW + .035, signH + .035, .045);
-  label(M.sign, [0, f.kind * 80, 512, 80], x, signY, signZ + .029, signW, signH, '+z', 512, 256);
+  const signRect = f.hall ? [0, 128, 512, 128] : [f.kind * 256, 0, 256, 128];
+  label(M.sign, signRect, x, signY, signZ + .029, signW, signH, '+z', 512, 256);
 }
 
 function mailboxes(M, f) {
@@ -260,7 +263,7 @@ function bench(M, x, z, width = 1) {
     box(M.metal, x + s * width * .35, .43, z - .11, .032, .31, .035);
   }
   for (let i = 0; i < 3; i++) box(M.wood, x, .36, z - .095 + i * .095, width, .05, .075);
-  for (const y of [.46, .56]) box(M.wood, x, y, z - .11, width, .075, .035);
+  for (const y of [.46, .56]) box(M.wood, x, y, z - .14, width, .075, .035);
 }
 
 function plant(M, x, z, scale = 1) {
@@ -273,6 +276,7 @@ function plant(M, x, z, scale = 1) {
     foliage(i % 2 ? M.leafLight : M.leaf, x + Math.cos(a) * .04 * scale,
       (.36 + i * .07) * scale, z + Math.sin(a) * .035 * scale, .13 * scale, .14 * scale, .11 * scale);
   }
+  foliage(M.flower, x - .04 * scale, .63 * scale, z + .015, .046 * scale, .04 * scale, .045 * scale);
 }
 
 function utilities(M, f) {
@@ -283,9 +287,9 @@ function utilities(M, f) {
     box(M.metal, x + s * .24, y - .14, z - .025, .035, .16, .05);
   }
   roundedBox(M.trim, x, y, z - .09, .68, .37, .16, .012, soft);
-  cylinder(M.dark, x - .12, y, z - .178, .122, .012, { axis: 'z', seg: 12, res: 8 });
-  cylinder(M.steel, x - .12, y, z - .189, .035, .008, { axis: 'z', seg: 8, res: 8 });
-  for (let i = -2; i <= 2; i++) box(M.steel, x - .12, y + i * .038, z - .19, .21, .012, .008);
+  cylinder(M.dark, x - .12, y, z - .175, .122, .014, { axis: 'z', seg: 12, res: 8 });
+  cylinder(M.steel, x - .12, y, z - .19, .035, .018, { axis: 'z', seg: 8, res: 8 });
+  for (let i = -2; i <= 2; i++) box(M.steel, x - .12, y + i * .038, z - .185, .21, .012, .008);
   for (let i = 0; i < 4; i++) box(M.pipe, x + .2, y - .1 + i * .064, z - .175, .14, .018, .01);
   box(M.pipe, x + .38, y - .24, z - .055, .035, .48, .06);
   box(M.roof, f.cx, f.eave - .09, z - .12, f.bw + .05, .055, .055);
@@ -299,7 +303,7 @@ function utilities(M, f) {
     const bx = f.right - .38 - i * .34, bz = z - .085;
     box(i ? M.leafLight : M.door, bx, .2, bz, .26, .4, .16);
     box(M.metal, bx, .4175, bz, .28, .035, .18);
-    box(M.brass, bx, .33, bz - .09, .085, .018, .015);
+    box(M.brass, bx, .33, bz - .084, .085, .018, .015);
     label(M.labels, [i * 128, 100, 128, 32], bx, .235, bz - .099, .22, .067, '-z');
   }
 }
@@ -343,7 +347,8 @@ export default async function make(row) {
   add('curtain', rgba(f.corner ? P.sky : f.hall ? P.butter : P.cream, .88));
   add('pot', rgba(f.corner ? P.sky : P.clay, .7));
   add('soil', rgba(WOODS.walnut.base, .22));
-  add('leaf', rgba(P.sage, .34)); add('leafLight', rgba(P.mint, .48));
+  add('leaf', [...P.sage.map((v, i) => v / 255 * [.2, .42, .16][i]), 1]);
+  add('leafLight', [...P.mint.map((v, i) => v / 255 * [.27, .5, .24][i]), 1]);
   add('flower', rgba(f.corner ? P.butter : P.blush, .85));
   add('accent', rgba(f.corner ? P.lilac : f.hall ? P.mint : P.peach, .75));
   add('butter', rgba(P.butter, .8)); add('sky', rgba(P.sky, .7));
