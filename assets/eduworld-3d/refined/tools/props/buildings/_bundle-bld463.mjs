@@ -103,6 +103,25 @@ function flatRoof(M, x, z, w, d, top, teal = false) {
   }
 }
 
+function supportMainRoof(M, f) {
+  const left = f.x - f.w / 2 - .15, right = f.x + f.w / 2 + .15;
+  const back = f.back - .15, front = f.front + .15;
+  const joinX = f.towerX - f.towerW / 2 - .15;
+  const joinZ = f.towerZ - f.towerD / 2 - .15;
+  // The main and side-wing roofs meet at an L-shaped joint. Neither slate face
+  // overlaps the other, and the cream rims butt into the side-wing parapet.
+  box(M.roof, (left + joinX) / 2, f.top + .065, (back + front) / 2,
+    joinX - left, .13, front - back);
+  box(M.roof, (joinX + right) / 2, f.top + .065, (back + joinZ) / 2,
+    right - joinX, .13, joinZ - back);
+  box(M.wall, left, f.top + .14, f.z, .1, .28, f.d + .4);
+  box(M.wall, f.x, f.top + .14, back, f.w + .2, .28, .1);
+  const end = joinX - .05, start = left + .05;
+  box(M.wall, (start + end) / 2, f.top + .14, front, end - start, .28, .1);
+  const rear = back - .05, stop = joinZ - .05;
+  box(M.wall, right, f.top + .14, (rear + stop) / 2, .1, .28, stop - rear);
+}
+
 function awning(M, x, y, z, width, depth = .23) {
   box(M.teal, x, y, z + depth / 2, width, .055, depth);
   box(M.teal, x, y - .045, z + depth - .018, width, .07, .036);
@@ -111,9 +130,12 @@ function awning(M, x, y, z, width, depth = .23) {
   for (const s of [-1, 1]) box(M.metal, x + s * width * .35, y - .055, z + .035, .025, .11, .07);
 }
 
-function sign(M, kind, x, y, z, width, height) {
+function sign(M, kind, x, y, z, width, height, compact = false) {
   roundedBox(M.door, x, y, z + .02, width, height, .04, .01, soft);
-  label(M.signs, [2, kind * 80 + 2, 252, 76], x, y, z + .046, width - .025, height - .018);
+  const crop = compact ? [10, kind * 80 + 10, 236, 28] : [2, kind * 80 + 2, 252, 76];
+  label(M.signs, crop, x, y, z + .046, width - .025, height - .018);
+  if (compact) for (const s of [-1, 1]) box(M.brass, x, y + s * (height / 2 - .018),
+    z + .043, width - .05, .008, .012);
 }
 
 function door(M, x, z, floor = .16, height = 1.3, width = .82) {
@@ -159,8 +181,9 @@ function ramp(M, x, back, front, width, high = .075, low = .012) {
     [[r, 0, back], [r, 0, front], [r, low, front], [r, high, back]],
   ].map(p => p.reverse()));
   // Narrow tactile strips are contained by the original small approach pad.
-  for (let i = 0; i < 5; i++) box(M.butter, x + (i - 2) * .10, high + .005,
-    back + .025, .065, .01, .05);
+  const surface = high + (low - high) * .025 / (front - back);
+  for (let i = 0; i < 5; i++) box(M.butter, x + (i - 2) * .10, surface + .004,
+    back + .025, .065, .008, .05);
 }
 
 function porch(M, kind, row, x, front, width) {
@@ -173,12 +196,20 @@ function porch(M, kind, row, x, front, width) {
   box(M.stone, x, .12, front + .12, 1.15, .08, .2);
   // The source canopy is a 1.42 x 0.72 x 0.10 slab on 65 mm posts.
   box(M.teal, x, 1.69, front + .36, 1.42, .1, .72);
-  for (const s of [-1, 1]) box(M.trim, x + s * .53, .82, front + .59, .065, 1.64, .065);
+  const rampBack = front + .24, rampFront = row.d / 2;
+  const foot = .075 + (.012 - .075) * (front + .59 - rampBack) / (rampFront - rampBack);
+  for (const s of [-1, 1]) box(M.trim, x + s * .53, (1.64 + foot) / 2,
+    front + .59, .065, 1.64 - foot, .065);
   for (let i = 0; i < 5; i++) box(M.trim, x + (i - 2) * .22, 1.685, front + .725, .027, .065, .01);
-  sign(M, kind, x, 1.94, front + .2, width - .13, .26);
-  doorLight(M, x + .59, 1.45, front);
-  numberAndMail(M, kind, x - .59, front);
-  ramp(M, x, front + .24, row.d / 2, 2);
+  sign(M, kind, x, 1.94, front + .2, width - .13, .26, true);
+  // The light sits against the wall under the canopy; the mailbox moves to the
+  // solid right-hand return, clear of the original tall entrance windows.
+  box(M.metal, x, 1.622, front + .075, .19, .035, .15);
+  box(M.lamp, x, 1.5955, front + .075, .12, .02, .08);
+  numberAndMail(M, kind, x + (width - .4) / 2, front - .4, 90);
+  box(M.door, x, 1.525, front + .108, .29, .10, .016);
+  label(M.labels, [kind * 84 + 2, 2, 80, 38], x, 1.525, front + .121, .27, .086);
+  ramp(M, x, rampBack, rampFront, 2);
 }
 
 function foliage(M, x, y, z, rx, ry, rz, material = M.leaf) {
@@ -319,10 +350,10 @@ function courtyard(M, row, f) {
   ramp(M, row.entrance.x, f.front + .15, row.d / 2, 2, .16);
   door(M, 0, f.innerBack, .16, 1.25, .86);
   box(M.stone, 0, .11, f.innerBack + .20, 1.2, .10, .4);
-  doorLight(M, .65, 1.5, f.innerBack);
+  doorLight(M, .65, 1.4, f.innerBack);
   sign(M, 0, 0, 1.655, f.innerBack, 2.65, .25);
   numberAndMail(M, 0, -f.wingX + .53, f.front);
-  sign(M, 0, f.wingX, 1.95, f.front + .20, 1.50, .23);
+  sign(M, 0, f.wingX, 1.95, f.front + .20, 1.50, .23, true);
   // The original has a symmetric pair of low potted shrubs in the open court.
   for (const x of [-.6, .6]) plant(M, x, -.975, .07, .9);
   bench(M, -1.60, .30, .06, 90);
@@ -373,7 +404,7 @@ function residences(M, row, f) {
 
 function support(M, row, f) {
   wallBlock(M, f.x, f.z, f.w, f.d, 2);
-  flatRoof(M, f.x, f.z, f.w, f.d, f.top);
+  supportMainRoof(M, f);
   for (let floor = 0; floor < 2; floor++) {
     const y = 1.04 + floor * 1.65;
     for (let i = -2; i <= 2; i++) {
@@ -393,7 +424,7 @@ function support(M, row, f) {
   wallBlock(M, f.towerX, f.towerZ, f.towerW, f.towerD, 2, M.teal);
   flatRoof(M, f.towerX, f.towerZ, f.towerW, f.towerD, f.top);
   // Retain the source's pale, thin cap, not a new rooftop box or equipment.
-  box(M.trim, f.towerX, row.h - .09, f.towerZ, 1.4, .18, 2.6);
+  box(M.trim, f.towerX, row.h - .075, f.towerZ, 1.4, .15, 2.6);
   for (let floor = 0; floor < 2; floor++) window(M, f.towerX, 1.015 + floor * 1.65,
     f.towerZ + f.towerD / 2, .48, 1.03, 0, floor + 1);
   porch(M, 2, row, f.entryX, f.entryFront, f.entryW + .4);
@@ -403,7 +434,7 @@ function support(M, row, f) {
   plant(M, 1.56, 1.53, 0, .75);
   bins(M, 2.35, 1.56);
   utilities(M, f.x, f.back, f.w, f.top);
-  local(f.entryX + f.entryW / 2, 0, 1.72, 90, () => {
+  local(f.entryX + f.entryW / 2, 0, f.entryFront - .95, 90, () => {
     box(M.brass, 0, 1.1, .02, .49, .38, .04);
     label(M.labels, [2, 190, 124, 62], 0, 1.1, .046, .46, .23);
   });
