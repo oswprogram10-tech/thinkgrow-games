@@ -148,7 +148,10 @@ function podiumAndTower(M, f, row) {
 
 function windows(M, f) {
   let index = 0;
-  const scene = () => (index++ % 2 === 0 ? (Math.floor(index / 2) + f.kind) % 4 : -1);
+  const scene = () => {
+    const n = index++;
+    return n % 5 < 3 ? (Math.floor(n / 3) + f.kind) % 4 : -1;
+  };
   for (let floor = 0; floor < 2; floor++) {
     const y = 1.04 + floor * 1.65;
     for (let i = 0; i < f.wx.length; i++) {
@@ -263,6 +266,7 @@ function aircon(M, x, y, z, angle) {
 
 function utilities(M, f) {
   aircon(M, f.bw / 2, 1.99, .55, 90);
+  aircon(M, f.tx + f.tw / 2, f.towerBottom + 1.64, f.tz, 90);
   for (const [floor, side] of [[2, 1], [6, -1]]) {
     aircon(M, f.tx + side * .65, f.towerBottom + floor * 1.65 + 1.64,
       f.tz - f.td / 2, 180);
@@ -281,6 +285,77 @@ function utilities(M, f) {
     f.tz - f.td / 2 - .018, .075, .035, .036);
 }
 
+function flowerBoxes(M, f) {
+  for (const x of [f.wx[0], f.wx[5]]) {
+    const y = 2.16, z = f.front + .18;
+    for (const s of [-1, 1]) {
+      box(M.dark, x + s * .22, y - .09, f.front + .14, .035, .04, .28);
+      box(M.dark, x + s * .22, y - .005, f.front + .0175, .035, .17, .035);
+    }
+    box(M.pot, x, y, z, .69, .14, .22);
+    decal(M.soil, x, y + .074, z, .62, .16, 'up');
+    for (let i = -1; i <= 1; i++) {
+      foliage(M.leafLight, x + i * .2, y + .16, z, .14, .1, .11);
+      foliage(i === 0 ? M.flower : M.lamp, x + i * .2, y + .25, z + .025, .055, .055, .045);
+    }
+  }
+}
+
+function rod(M, a, b, radius = .014, material = M.accent) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  if (Math.abs(dz) > 1e-8) throw Error('Bicycle rods must be in the frame plane');
+  const mid = a.map((v, i) => (v + b[i]) / 2);
+  const p = cylinder(material, ...mid, radius, Math.hypot(dx, dy), { seg: 6, res: 32, caps: false });
+  transform(p, { rotZ: Math.atan2(-dx, dy) * 180 / Math.PI, about: mid });
+}
+
+function wheel(M, x, y, z) {
+  const positions = [], normals = [], indices = [], seg = 10, r = .22, inner = .177, depth = .027;
+  for (const [radius, dz] of [[r, depth], [inner, depth], [r, -depth], [inner, -depth]]) {
+    for (let i = 0; i < seg; i++) {
+      const a = i / seg * Math.PI * 2, nx = Math.sin(a), ny = -Math.cos(a);
+      positions.push(x + nx * radius, y + ny * radius, z + dz);
+      normals.push(nx * .6, ny * .6, Math.sign(dz) * .8);
+    }
+  }
+  for (let i = 0; i < seg; i++) {
+    const j = (i + 1) % seg;
+    for (const quad of [[i, j, j + seg, i + seg], [i + 2 * seg, i + 3 * seg, j + 3 * seg, j + 2 * seg],
+      [i, i + 2 * seg, j + 2 * seg, j], [i + seg, j + seg, j + 3 * seg, i + 3 * seg]]) {
+      indices.push(quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]);
+    }
+  }
+  mesh(M.dark, positions, normals, indices);
+  for (const angle of [0, Math.PI / 3, 2 * Math.PI / 3]) {
+    const dx = Math.cos(angle) * inner, dy = Math.sin(angle) * inner;
+    rod(M, [x - dx, y - dy, z], [x + dx, y + dy, z], .005, M.steel);
+  }
+  cylinder(M.brass, x, y, z, .026, .065, { axis: 'z', seg: 6, res: 32 });
+}
+
+function bicycle(M, f) {
+  const x = -1.83, z = f.front + .5;
+  for (const rx of [x - .33, x + .33]) wheel(M, rx, .22, z);
+  const rear = [x - .33, .22, z], crank = [x - .055, .25, z];
+  const saddle = [x - .17, .62, z], head = [x + .22, .61, z], front = [x + .33, .22, z];
+  for (const [a, b] of [[rear, crank], [rear, saddle], [saddle, crank], [saddle, head],
+    [head, crank], [head, front], [saddle, [x - .19, .7, z]], [head, [x + .19, .76, z]]]) rod(M, a, b);
+  roundedBox(M.dark, x - .19, .71, z, .21, .045, .13, .01, soft);
+  cylinder(M.steel, x + .19, .76, z, .012, .25, { axis: 'z', seg: 6, res: 32 });
+  cylinder(M.dark, x + .19, .76, z + .09, .016, .07, { axis: 'z', seg: 6, res: 32 });
+  cylinder(M.dark, x + .19, .76, z - .09, .016, .07, { axis: 'z', seg: 6, res: 32 });
+  cylinder(M.brass, ...crank, .035, .085, { axis: 'z', seg: 6, res: 32 });
+  box(M.dark, crank[0] + .075, crank[1] - .03, z + .06, .11, .025, .045);
+  // The bike leans against a small grounded inverted-U rack behind its frame.
+  const rz = z - .11;
+  for (const s of [-1, 1]) {
+    box(M.steel, x + s * .18, .275, rz, .03, .55, .035);
+    box(M.dark, x + s * .18, .015, rz, .11, .03, .12);
+  }
+  box(M.steel, x, .55, rz, .39, .03, .035);
+  box(M.steel, x + .17, .47, z - .055, .035, .035, .11);
+}
+
 function street(M, f) {
   bench(M, 2.35, f.front + .34, f.garden ? 1.52 : 1.3);
   plant(M, -3.65, f.front + .29, f.garden ? 1.14 : .95);
@@ -292,6 +367,8 @@ function street(M, f) {
     atlas(M.labels, [256 + i * 128, 344, 128, 56], x, .28, z + .132, .24, .09);
     box(M.dark, x, .52, z + .04, .11, .05, .018);
   }
+  if (f.garden) flowerBoxes(M, f);
+  if (f.kind === 3) bicycle(M, f);
 }
 
 function exactBounds(row) {
@@ -323,6 +400,7 @@ export default async function make(row) {
   add('pot', rgba(f.garden ? P.clay : P.peach, .72));
   add('soil', rgba(WOODS.walnut.base, .23));
   add('leaf', rgba(P.sage, .33)); add('leafLight', rgba(P.mint, .45));
+  add('flower', rgba(P.blush, .9));
   add('lamp', rgba(P.butter));
   add('wood', [1, 1, 1, 1], { texture: 2 });
   add('labels', [1, 1, 1, 1], { texture: 0 });
