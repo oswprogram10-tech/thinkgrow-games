@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-exposed-module-002-v1": {
+  "file": "ew3d-bld-res-urban-exposed-module-002-v1.glb",
+  "refines": "8aa26cd0ff907a6c3d1b39caf85fca2168ce5f879dbd94c7f563d296771a2a01",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/39-exposed-module/ew3d-bld-res-urban-exposed-module-002-v1.glb"
+ }
+}
