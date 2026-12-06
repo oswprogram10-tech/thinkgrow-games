@@ -145,7 +145,7 @@ function entry(M, row, kind, opts = {}) {
   for (const s of [-1, 0, 1]) box(M.brass, x + s * .23, .81, front + .007, .018, 1.1, .012);
   box(M.brass, x + .24, .81, front + .038, .027, .18, .027);
   for (const yy of [.75, .87]) box(M.brass, x + .24, yy, front + .022, .027, .018, .046);
-  const end = Math.min(row.d / 2, front + .105);
+  const end = Math.min(row.d / 2, front + .107);
   box(M.plinth, x, .04, (wall + end) / 2, 1.34, .08, end - wall);
   box(M.trim, x, .105, front - .035, 1.1, .05, .22);
   box(M.trim, x, .15, front - .075, .94, .04, .15);
@@ -182,6 +182,22 @@ function hall(M) {
   for (const x of [-.475, .575]) pane(M, x, .955, 1.9625, .81, 1.15, '+z', 1);
 }
 
+function stairHandrail(M, x, lowY, lowZ, highY, highZ) {
+  // The source handrails are 5 cm hexagonal tubes, including their end caps.
+  const rise = highY - lowY, run = lowZ - highZ, length = Math.hypot(rise, run);
+  const ring = (y, z) => Array.from({ length: 6 }, (_, i) => {
+    const a = i * Math.PI / 3;
+    return [x + Math.cos(a) * .025, y + Math.sin(a) * .025 * run / length, z + Math.sin(a) * .025 * rise / length];
+  });
+  const bottom = ring(lowY, lowZ), top = ring(highY, highZ);
+  for (let i = 0; i < 6; i++) {
+    const j = (i + 1) % 6, a = (i + .5) * Math.PI / 3;
+    face(M.canopy, [bottom[i], bottom[j], top[j], top[i]], [Math.cos(a), Math.sin(a) * run / length, Math.sin(a) * rise / length]);
+  }
+  face(M.canopy, bottom, [0, -rise, run]);
+  face(M.canopy, top, [0, rise, -run]);
+}
+
 function stairAndBalcony(M, b) {
   const z = b.z;
   // Ten separate 20.1 cm step slabs, at the same run and rise as the original.
@@ -190,10 +206,9 @@ function stairAndBalcony(M, b) {
     box(M.plinth, 2.35, yy, zz, .85, .201, .215);
     box(M.trim, 2.35, yy + .105, zz + .065, .81, .009, .045);
   }
-  const lowZ = z + 3.24, highZ = z + 1.36, lowY = .62, highY = 2.43;
+  const lowZ = z + 3.25, highZ = z + 1.35, lowY = .6, highY = 2.41;
   for (const xx of [1.925, 2.775]) {
-    const p = box(M.canopy, xx, (lowY + highY) / 2, (lowZ + highZ) / 2, .05, .05, Math.hypot(highY - lowY, lowZ - highZ));
-    transform(p, { rotX: Math.atan2(highY - lowY, lowZ - highZ) * 180 / Math.PI, about: [xx, (lowY + highY) / 2, (lowZ + highZ) / 2] });
+    stairHandrail(M, xx, lowY, lowZ, highY, highZ);
     for (const i of [0, 4, 8]) {
       const zz = z + 3.155 - i * .19, step = .201 + i * .181;
       const top = lowY + (lowZ - zz) / (lowZ - highZ) * (highY - lowY);

@@ -51,6 +51,7 @@ function palette(kind) {
   add('trim', [.94731, .87137, .70838, 1]);
   add('hall', [.94731, .87137, .70838, 1]);
   add('slate', [.12214, .17789, .20156, 1]);
+  add('canopy', [.14413, .28744, .34191, 1]);
   add('accent', [[.14413, .28744, .34191, 1], [.135, .235, .36, 1], [.16, .32, .255, 1]][kind - 1]);
   add('cloth', rgba([P.sky, P.lilac, P.mint][kind - 1]));
   add('glass', [.3467, .62396, .55834, 1]);
@@ -102,7 +103,7 @@ function structure(M, row, f) {
     box(M.plinth, 0, .08, f.front + .25, 2.68, .16, 1.58);
     box(M.hall, 0, .985, f.front + .25, 2.6, 1.65, 1.5);
     flatRoof(M, 0, 1.81, f.front + .25, 2.6, 1.5);
-    box(M.accent, 0, 1.94, f.front + .25, 2.85, .16, 1.75);
+    box(M.canopy, 0, 1.94, f.front + .25, 2.85, .16, 1.75);
     box(M.plinth, 0, .08, f.front - .3, 1.08, .16, 1.08);
     box(M.accent, 0, (f.top + f.floor) / 2, f.front - .3, 1, f.top - f.floor, 1);
     for (let i = 1; i < 5; i++) box(M.trim, 0, f.floor + i * f.storey + .0025, f.front - .3, 1.09, .075, 1.09);
@@ -171,6 +172,11 @@ function window(M, x, y, z, angle, w = .66, h = .77, detail = 0) {
       decal(M.timber, .14, -h / 2 + .065, .095, .10, .10, '+z');
       decal(M.leaf, .14, -h / 2 + .15, .097, .135, .09, '+z');
     }
+    if (w > 1) {
+      decal(M.timber, -.29, -h / 2 + .17, .095, .47, .028, '+z');
+      for (let i = 0; i < 3; i++) decal(i === 1 ? M.accent : M.cloth,
+        -.43 + i * .13, -h / 2 + .26, .098, .075, .15 + (i % 2) * .03, '+z');
+    }
   });
 }
 
@@ -191,10 +197,12 @@ function windows(M, f) {
     if (floor > 0) {
       const h = f.kind === 3 ? 1.04 : .9, w = f.kind === 3 ? 1.4 : .35;
       const cy = f.floor + (f.kind === 3 ? .875 : .855) + floor * f.storey;
-      window(M, f.coreX, cy, f.coreFront, 0, w, h, floor + 1);
+      window(M, f.coreX, cy, f.coreFront + (f.kind === 3 ? .035 : .005), 0, w, h, floor + 1);
     }
   }
-  if (f.kind === 1) for (const x of [-.91, .91]) window(M, x, .955, f.doorWall, 0, .68, 1.02, 2);
+  if (f.kind === 1) for (const x of [-.91, .91]) window(M, x, .955, f.doorWall + .015, 0, .68, 1.02, 2);
+  // Original hall glazing remains visible beside the deeper entrance jambs.
+  if (f.kind === 3) window(M, 0, f.floor + .875, f.coreFront + .035, 0, 1.4, 1.04, 2);
 }
 
 function entry(M, row, f) {
@@ -215,7 +223,7 @@ function entry(M, row, f) {
   for (const y of [.76, .88]) box(M.brass, x + .25, y, z + .014, .025, .02, .04);
   box(M.plinth, x, .04, z - .19, 1.34, .08, .54);
   box(M.trim, x, .12, centerZ, .98, .08, depth + .02);
-  box(M.accent, x, 1.69, f.doorWall + .36, 1.42, .10, .72);
+  box(M.canopy, x, 1.69, f.doorWall + .36, 1.42, .10, .72);
   const signY = 1.79;
   roundedBox(M.accent, x, signY, f.limit - .034, 1.40, .26, .044, .009, soft);
   atlas(M.names, NAMES[f.kind - 1], x, signY, f.limit - .006, 1.37, .235);
@@ -294,6 +302,35 @@ function condenser(M, x, y, z, angle) {
   });
 }
 
+function windowLife(M, f) {
+  for (const x of [f.x - 6.2 / 3, f.x + 6.2 / 3]) {
+    // Solid cloth-coloured shades fixed above two ground-floor windows.
+    // These are wall awnings; the measured roof and porch canopy stay intact.
+    local(x, 1.65, f.front, 0, () => {
+      const start = allParts().length;
+      box(M.canopy, 0, 0, .13, .92, .035, .26);
+      for (const dx of [-.28, 0, .28]) decal(M.cloth, dx, .021, .13, .075, .255, 'up');
+      box(M.canopy, 0, -.034, .253, .92, .07, .024);
+      for (const p of allParts().slice(start)) transform(p, { rotX: 10 });
+      for (const dx of [-.34, .34]) box(M.iron, dx, -.055, .04, .035, .10, .08);
+    });
+    // Flowers rest in a soil-filled box on real L brackets under the sill.
+    const cy = f.floor + .88 + f.storey - .77 / 2 - .19;
+    local(x, cy, f.front, 0, () => {
+      for (const dx of [-.25, .25]) {
+        box(M.iron, dx, .02, .015, .035, .24, .03);
+        box(M.iron, dx, -.09, .12, .035, .03, .24);
+      }
+      box(M.pot, 0, 0, .13, .68, .15, .20);
+      decal(M.soil, 0, .079, .13, .63, .16, 'up');
+      for (const dx of [-.22, 0, .22]) {
+        foliage(dx ? M.leaf : M.leafLight, dx, .11, .13, .13, .08, .08);
+        decal(M.flower, dx, .19, .155, .065, .055, '+z');
+      }
+    });
+  }
+}
+
 function utilities(M, f) {
   condenser(M, f.x + 2.72, 2.0, f.back, 180);
   condenser(M, f.x - 2.72, 5.30, f.back, 180);
@@ -326,7 +363,7 @@ function check(row) {
 export default async function make(row) {
   const kind = Number(row.short.match(/corridor-(\d+)/)[1]);
   const f = form(row, kind), { materials, M } = palette(kind);
-  structure(M, row, f); windows(M, f); entry(M, row, f); street(M, f); utilities(M, f);
+  structure(M, row, f); windows(M, f); entry(M, row, f); street(M, f); utilities(M, f); windowLife(M, f);
   check(row);
   // The first game-light comparison showed the default .55 bake turning
   // the cream walls grey, particularly beneath the closely nested roof strips.
