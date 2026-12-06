@@ -288,7 +288,7 @@ function courtyardHouse(M, f) {
     }
     // Only the courtyard's front windows move slightly to flank its main door.
     // All original side and rear window positions are retained.
-    for (const s of [-1, 1]) windowPane(M, s * (y < 2 ? .85 : .59), y, courtBack, .79, '+z', n++);
+    for (const s of [-1, 1]) windowPane(M, s * (y < 2 ? .9 : .59), y, courtBack, .79, '+z', n++);
   }
   // Its catalog marker z=2.8 lies beyond the z=2.45 footprint. The open court
   // remains the approach, with the door against its rear wall instead of a gate.
@@ -299,8 +299,8 @@ function courtyardHouse(M, f) {
   awning(M, 0, 1.63, courtBack, 1.12, .35);
   for (const s of [-1, 1]) {
     // Stones support the pots just above the walk, avoiding coplanar top faces.
-    box(M.court, s * .63, .08, -.4, .39, .04, .39);
-    plant(M, s * .63, -.4, 1, .1, true);
+    box(M.court, s * .77, .08, -.4, .39, .04, .39);
+    plant(M, s * .77, -.4, 1, .1, true);
     awning(M, s * f.wingX, 1.61, front, .88, .19);
     flowerBox(M, s * f.wingX, 2.69, front, .48);
   }

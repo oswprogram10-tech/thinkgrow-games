@@ -58,8 +58,9 @@ function gables(M, f, H) {
   const zb = f.cz - depth / 2, zf = f.cz + depth / 2, r = e + rise;
   for (let i = 0; i < cuts.length - 1; i++) {
     const l = cuts[i], q = cuts[i + 1], width = q - l, cx = (q + l) / 2;
-    face(M.roof, [[l, e, zf], [q, e, zf], [q, r, f.cz], [l, r, f.cz]]);
-    face(M.roof, [[q, e, zb], [l, e, zb], [l, r, f.cz], [q, r, f.cz]]);
+    const panel = f.kind === 1 && i === 1 ? M.roofPanel : M.roof;
+    face(panel, [[l, e, zf], [q, e, zf], [q, r, f.cz], [l, r, f.cz]]);
+    face(panel, [[q, e, zb], [l, e, zb], [l, r, f.cz], [q, r, f.cz]]);
     face(M.roof, [[l, e - .1, zb], [q, e - .1, zb], [q, e - .1, zf], [l, e - .1, zf]]);
     if (i === 0) face(M.roof, [[l, e - .1, zb], [l, e - .1, zf], [l, e, zf], [l, r, f.cz], [l, e, zb]]);
     if (i === cuts.length - 2) face(M.roof, [[q, e - .1, zf], [q, e - .1, zb], [q, e, zb], [q, r, f.cz], [q, e, zf]]);
@@ -222,16 +223,33 @@ function bench(M, x, z, width) {
   for (const y of [.51, .63]) box(M.wood, x, y, z - .12, width, .085, .035, { uv: 1.2 });
 }
 
+function flowerBoxes(M, f) {
+  // These are lower facade fittings, well below the roofs and the existing terrace.
+  const y = f.kind === 0 ? 1.91 : 2.08;
+  for (const s of [-1, 1]) {
+    const x = s * f.bw / 3, z = f.front + .27;
+    for (const side of [-1, 1]) box(M.metal, x + side * .19, y - .095, f.front + .16, .035, .035, .32);
+    box(M.door, x, y, z, .62, .16, .2);
+    decal(M.soil, x, y + .083, z, .57, .15, 'up');
+    for (const side of [-1, 1]) {
+      const xx = x + side * .16;
+      box(M.leaf, xx, y + .17, z, .016, .18, .016);
+      leaf(side < 0 ? M.leaf : M.leafLight, xx, y + .19, z, .22, .18, .17);
+      leaf(M.lamp, xx, y + .315, z, .075, .075, .065);
+    }
+  }
+}
+
 function utilities(M, f) {
   const ax = f.kind === 0 ? 1.44 : f.right - .36, ay = 2.64;
   local(ax, ay, f.back, 180, () => {
     for (const s of [-1, 1]) {
-      box(M.metal, s * .2, -.235, .09, .035, .04, .18);
+      box(M.metal, s * .2, -.23, .09, .035, .04, .18);
       box(M.metal, s * .2, -.13, .018, .035, .23, .036);
     }
     roundedBox(M.trim, 0, 0, .095, .56, .42, .15, .012, soft);
     cylinder(M.metal, -.1, 0, .176, .145, .012, { axis: 'z', seg: 10, res: 10 });
-    cylinder(M.steel, -.1, 0, .187, .043, .01, { axis: 'z', seg: 8, res: 10 });
+    cylinder(M.steel, -.1, 0, .189, .043, .01, { axis: 'z', seg: 8, res: 10 });
     for (let i = -2; i <= 2; i++) box(M.steel, -.1, i * .047, .186, .245, .012, .012);
     for (let i = 0; i < 4; i++) box(M.pipe, .18, -.12 + i * .075, .176, .11, .018, .012);
     box(M.pipe, .3, -.24, .03, .036, .48, .06);
@@ -249,15 +267,6 @@ function utilities(M, f) {
     box(M.metal, x, .42, z, .3, .04, .19);
     label(M.labels, RECYCLE, x, .27, z - .089, .23, .055, '-z');
   }
-  if (f.kind === 0) local(0, 0, f.back, 180, () => {
-    box(M.trim, 0, .9, .045, .86, 1.48, .09);
-    box(M.door, 0, .86, .115, .72, 1.38, .07);
-    box(M.brass, .23, .88, .169, .025, .15, .04);
-    box(M.stone, 0, .05, .09, .99, .1, .18);
-    box(M.trim, 0, .135, .07, .85, .07, .14);
-    box(M.trim, 0, 1.69, .006, .73, .13, .012);
-    label(M.labels, SERVICE, 0, 1.69, .015, .7, .1);
-  });
 }
 
 function exactBounds(row) {
@@ -277,6 +286,7 @@ export async function makeLoft(row, kind) {
   add('wall', [[.54, .295, .205, 1], [.525, .275, .19, 1], [.50888, .28744, .20156, 1]][kind]);
   add('upper', [.94731, .87137, .70838, 1]); add('trim', [.94731, .87137, .70838, 1]);
   add('stone', [.57758, .521, .41254, 1]); add('roof', [.12214, .17789, .20156, 1]);
+  add('roofPanel', [.11786, .17166, .1945, 1]);
   add('glass', [.3467, .62396, .55834, 1]); add('canopy', [.14413, .28744, .34191, 1]);
   add('door', [[.13843, .26225, .22697, 1], [.075, .205, .245, 1], [.075, .14, .235, 1]][kind]);
   add('brass', [.65837, .43966, .14703, 1]); add('metal', rgba(P.charcoal, .38));
@@ -296,7 +306,7 @@ export async function makeLoft(row, kind) {
     f.cz, f.bw + .09, .075, f.bd + .09);
   let u;
   if (kind === 2) u = addition(M, f); else gables(M, f, row.h);
-  windows(M, f, u); doorway(M, f, row); utilities(M, f);
+  windows(M, f, u); doorway(M, f, row); utilities(M, f); flowerBoxes(M, f);
   bench(M, kind === 0 ? 1.94 : -f.bw / 3, f.front + .45, kind === 0 ? 1.18 : 1.05);
   plant(M, f.left + .29, f.front + .43, .95);
   plant(M, f.right - .3, f.front + .43, .8);
