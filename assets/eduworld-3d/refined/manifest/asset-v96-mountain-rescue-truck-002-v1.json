@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-mountain-rescue-truck-002-v1": {
+  "file": "ew3d-v96-mountain-rescue-truck-002-v1.glb",
+  "refines": "dc39540fd7f2cdcc5a0c98ece04e15c24d7b06a3b4561c3b29a9fe9b9f3536ed",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/039-mountain-rescue-truck/ew3d-v96-mountain-rescue-truck-002-v1.glb"
+ }
+}

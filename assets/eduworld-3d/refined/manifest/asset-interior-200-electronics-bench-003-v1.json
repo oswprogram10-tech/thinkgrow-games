@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-electronics-bench-003-v1": {
+  "file": "ew3d-interior-200-electronics-bench-003-v1.glb",
+  "refines": "ee173df0b9ccd4c2e7a5175ba05e09055791ad4f3549589afd087259ae2c8c54",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/095-electronics-bench/ew3d-interior-200-electronics-bench-003-v1.glb"
+ }
+}

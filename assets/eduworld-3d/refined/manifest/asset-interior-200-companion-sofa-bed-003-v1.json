@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-companion-sofa-bed-003-v1": {
+  "file": "ew3d-interior-200-companion-sofa-bed-003-v1.glb",
+  "refines": "ed5b10777d9002780efa354740bbdbc1e4adc7804adfcfa6cd7c4b2bdcc6458e",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/168-companion-sofa-bed/ew3d-interior-200-companion-sofa-bed-003-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-standing-bar-table-003-v1": {
+  "file": "ew3d-interior-200-standing-bar-table-003-v1.glb",
+  "refines": "17ca1147cfcb9ffac1ffa6f77c4c3d12747634edd7140a0c92dc826582425e7f",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/133-standing-bar-table/ew3d-interior-200-standing-bar-table-003-v1.glb"
+ }
+}

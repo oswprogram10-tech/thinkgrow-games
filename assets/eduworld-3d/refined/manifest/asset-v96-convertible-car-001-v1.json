@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-convertible-car-001-v1": {
+  "file": "ew3d-v96-convertible-car-001-v1.glb",
+  "refines": "2028e23c61b7c7dbb38247a2b2caae6db8ec65d6780bbbe7f5dbab1d4da98d52",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/018-convertible-car/ew3d-v96-convertible-car-001-v1.glb"
+ }
+}

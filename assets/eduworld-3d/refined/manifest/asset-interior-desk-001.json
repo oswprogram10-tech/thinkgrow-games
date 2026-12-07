@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-desk-001": {
+  "file": "ew3d-interior-desk-001-v1.glb",
+  "refines": "90b288e077cf45c50ce2b4707517a14e13b417e7f8f6fb8d06540023a2850757",
+  "role": "prop",
+  "path": "assets/library/interior-props/ew3d-interior-desk-001-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-articulated-aerial-fire-truck-001-v1": {
+  "file": "ew3d-v96-articulated-aerial-fire-truck-001-v1.glb",
+  "refines": "90dbf28fabdc31e29c9c2fdb3b6d7585c0389206c08129598427fa55a6915751",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/046-articulated-aerial-fire-truck/ew3d-v96-articulated-aerial-fire-truck-001-v1.glb"
+ }
+}

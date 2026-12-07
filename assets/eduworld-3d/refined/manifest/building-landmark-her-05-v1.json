@@ -1,0 +1,8 @@
+{
+ "model:ew3d-landmark-her-05-v1": {
+  "file": "ew3d-landmark-her-05-v1.glb",
+  "refines": "8cdff98af86144dfe26e3e982a6913d5c54992f2d52be5e4b805e9b771360c02",
+  "role": "building",
+  "path": "assets/library/buildings/landmarks-64/HER-05/ew3d-landmark-her-05-v1.glb"
+ }
+}

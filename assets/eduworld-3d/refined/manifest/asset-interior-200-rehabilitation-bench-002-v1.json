@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-rehabilitation-bench-002-v1": {
+  "file": "ew3d-interior-200-rehabilitation-bench-002-v1.glb",
+  "refines": "7a255cb50a615a2273493efe123d24dc1c34fcd2eb46788cf105cb8179919776",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/166-rehabilitation-bench/ew3d-interior-200-rehabilitation-bench-002-v1.glb"
+ }
+}

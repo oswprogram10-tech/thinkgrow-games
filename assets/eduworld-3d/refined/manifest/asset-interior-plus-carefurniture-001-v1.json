@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-plus-carefurniture-001-v1": {
+  "file": "ew3d-interior-plus-carefurniture-001-v1.glb",
+  "refines": "cfd43ae894cae680e77b226b4b0a2f0278903a22efb907733502b274ccc755b0",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-expansion-48/008-carefurniture/ew3d-interior-plus-carefurniture-001-v1.glb"
+ }
+}

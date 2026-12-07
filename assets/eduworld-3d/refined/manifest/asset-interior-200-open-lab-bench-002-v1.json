@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-open-lab-bench-002-v1": {
+  "file": "ew3d-interior-200-open-lab-bench-002-v1.glb",
+  "refines": "4179168afe251bfd28b805f21e1b4d820070e72f4cbfdbd0118b6b58fca0428c",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/091-open-lab-bench/ew3d-interior-200-open-lab-bench-002-v1.glb"
+ }
+}

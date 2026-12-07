@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-sliding-wardrobe-002-v1": {
+  "file": "ew3d-interior-200-sliding-wardrobe-002-v1.glb",
+  "refines": "c5b8af52e77c7a47d6f226efdd6c8520318f47c52046e29e34d7962262256e6f",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/064-sliding-wardrobe/ew3d-interior-200-sliding-wardrobe-002-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-recliner-001-v1": {
+  "file": "ew3d-interior-200-recliner-001-v1.glb",
+  "refines": "5f1004df9919e1e9a6b235612df6a89a778655a2949850da03bb89d5f2906d31",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/016-recliner/ew3d-interior-200-recliner-001-v1.glb"
+ }
+}

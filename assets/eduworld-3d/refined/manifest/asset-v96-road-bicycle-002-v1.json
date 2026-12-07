@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-road-bicycle-002-v1": {
+  "file": "ew3d-v96-road-bicycle-002-v1.glb",
+  "refines": "4ea5c18f3ece5095b6e38fd1ad6136d63e135709b0eab6cfe0c398f50a7983b6",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/004-road-bicycle/ew3d-v96-road-bicycle-002-v1.glb"
+ }
+}

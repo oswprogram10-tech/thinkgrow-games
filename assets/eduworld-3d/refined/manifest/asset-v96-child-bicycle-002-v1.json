@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-child-bicycle-002-v1": {
+  "file": "ew3d-v96-child-bicycle-002-v1.glb",
+  "refines": "8990db035ddec2534e75b2240b0b4b90a8c2f06b51e217714318d6362a324728",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/003-child-bicycle/ew3d-v96-child-bicycle-002-v1.glb"
+ }
+}

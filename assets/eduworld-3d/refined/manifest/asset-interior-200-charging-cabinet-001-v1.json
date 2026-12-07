@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-charging-cabinet-001-v1": {
+  "file": "ew3d-interior-200-charging-cabinet-001-v1.glb",
+  "refines": "9612f63ab1bb826018772c5778408c2b4080cc7592d6e8982f0c8f23c53b5cb2",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/198-charging-cabinet/ew3d-interior-200-charging-cabinet-001-v1.glb"
+ }
+}

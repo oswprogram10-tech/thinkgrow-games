@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-cabinet-001": {
+  "file": "ew3d-interior-cabinet-001-v1.glb",
+  "refines": "9135bafa5e0dba72b96ab56ee2c73c4eb87dbdaf178a9e1231ed4d3e9a77504f",
+  "role": "prop",
+  "path": "assets/library/interior-props/ew3d-interior-cabinet-001-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-wheeled-patient-stretcher-003-v1": {
+  "file": "ew3d-v96-wheeled-patient-stretcher-003-v1.glb",
+  "refines": "73e1275fe538558ab515c07a10cd8a4f1b9fac222671a485ce880d257fdbc182",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/090-wheeled-patient-stretcher/ew3d-v96-wheeled-patient-stretcher-003-v1.glb"
+ }
+}

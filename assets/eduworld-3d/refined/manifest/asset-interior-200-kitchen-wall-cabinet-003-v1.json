@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-kitchen-wall-cabinet-003-v1": {
+  "file": "ew3d-interior-200-kitchen-wall-cabinet-003-v1.glb",
+  "refines": "4bb9412db19a55ce89ae5e24bfab8b65165b7a8436c7b59784e2f7d93bedacb0",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/143-kitchen-wall-cabinet/ew3d-interior-200-kitchen-wall-cabinet-003-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-small-flatbed-truck-003-v1": {
+  "file": "ew3d-v96-small-flatbed-truck-003-v1.glb",
+  "refines": "7a9d1241ce83349f8c63e3aa57bda7b190999c8de83b826053fdd1d57aa4eff7",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/031-small-flatbed-truck/ew3d-v96-small-flatbed-truck-003-v1.glb"
+ }
+}

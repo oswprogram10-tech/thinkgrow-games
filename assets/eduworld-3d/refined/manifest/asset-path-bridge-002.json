@@ -1,0 +1,8 @@
+{
+ "model:ew3d-path-bridge-002": {
+  "file": "ew3d-path-bridge-002-v1.glb",
+  "refines": "92f044f2f295185698c9556352a7b7151776fd3b129397695e955a9f322cd911",
+  "role": "prop",
+  "path": "assets/library/path-modules/ew3d-path-bridge-002-v1.glb"
+ }
+}

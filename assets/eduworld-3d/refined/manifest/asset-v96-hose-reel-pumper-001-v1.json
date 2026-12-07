@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-hose-reel-pumper-001-v1": {
+  "file": "ew3d-v96-hose-reel-pumper-001-v1.glb",
+  "refines": "4259cbebb96d826fa14ddadeb747162a21bc0c11455eb71807323f811faa48d9",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/043-hose-reel-pumper/ew3d-v96-hose-reel-pumper-001-v1.glb"
+ }
+}

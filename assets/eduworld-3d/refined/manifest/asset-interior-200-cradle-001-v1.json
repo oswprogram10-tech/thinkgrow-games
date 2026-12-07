@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-cradle-001-v1": {
+  "file": "ew3d-interior-200-cradle-001-v1.glb",
+  "refines": "ce702deee4805985e1bd488f6f8a22f4f01ea99e988e8b47083d5dec1a4956d2",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/173-cradle/ew3d-interior-200-cradle-001-v1.glb"
+ }
+}

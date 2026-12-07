@@ -1,0 +1,8 @@
+{
+ "model:ew3d-theme-tableware-001": {
+  "file": "ew3d-theme-tableware-001-v1.glb",
+  "refines": "8f463f873cbd36ae06f7a9e0d22d1080d9d1a88e8a28e7fb8741e7bea3b0aa3f",
+  "role": "prop",
+  "path": "assets/library/theme-props/ew3d-theme-tableware-001-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-coat-cabinet-001-v1": {
+  "file": "ew3d-interior-200-coat-cabinet-001-v1.glb",
+  "refines": "a02d5a6ab3db07f124fa0f8e2376e4a53b9ae47b282e873b41560b154f7e97c6",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/067-coat-cabinet/ew3d-interior-200-coat-cabinet-001-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-kitchen-base-cabinet-001-v1": {
+  "file": "ew3d-interior-200-kitchen-base-cabinet-001-v1.glb",
+  "refines": "d9adcde126bbdba7beb6e3b8f9d36000a9d9052cb9147e02dd4ca986d152f83d",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/142-kitchen-base-cabinet/ew3d-interior-200-kitchen-base-cabinet-001-v1.glb"
+ }
+}

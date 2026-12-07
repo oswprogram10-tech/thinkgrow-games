@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-conifer-pinus-rigida-001-v1": {
+  "file": "ew3d-nature-conifer-pinus-rigida-001-v1.glb",
+  "refines": "fc4cca1980ab2fe9ea93a7bba2f300175d284a009ee7e9c58ebc8cf07d163d15",
+  "role": "nature",
+  "path": "assets/library/nature-props/conifers-85/006-pinus-rigida/ew3d-nature-conifer-pinus-rigida-001-v1.glb"
+ }
+}

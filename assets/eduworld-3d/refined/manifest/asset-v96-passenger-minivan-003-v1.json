@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-passenger-minivan-003-v1": {
+  "file": "ew3d-v96-passenger-minivan-003-v1.glb",
+  "refines": "66cb540e5522c1ac88d9c63763db911d592f6afdb61c92ae0562360d104b7877",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/017-passenger-minivan/ew3d-v96-passenger-minivan-003-v1.glb"
+ }
+}

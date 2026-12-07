@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-civ-rangerstation-001": {
+  "file": "ew3d-bld-civ-rangerstation-001-v1.glb",
+  "refines": "cfc611fcc41c9b99dbb823b978b6bddc1ebd726415362e7694e817e82d54c834",
+  "role": "building",
+  "path": "assets/library/ew3d-bld-civ-rangerstation-001-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-c132-aquaculture-worker-002-v1": {
+  "file": "ew3d-c132-aquaculture-worker-002-v1.glb",
+  "refines": "e3b70e744c157c70c8163a5c5162c02262bc0c3249b20bb8c1b748a7eff59102",
+  "role": "prop",
+  "path": "assets/library/characters/expansion-132x2/068-aquaculture-worker/ew3d-c132-aquaculture-worker-002-v1.glb"
+ }
+}

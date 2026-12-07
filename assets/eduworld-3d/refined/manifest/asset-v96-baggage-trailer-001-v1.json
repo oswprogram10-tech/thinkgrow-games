@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-baggage-trailer-001-v1": {
+  "file": "ew3d-v96-baggage-trailer-001-v1.glb",
+  "refines": "24f227c5c06658b8fe0c6dbe7941da1eeaf40fab6dca7ee3146636a24b9ecb2b",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/095-baggage-trailer/ew3d-v96-baggage-trailer-001-v1.glb"
+ }
+}

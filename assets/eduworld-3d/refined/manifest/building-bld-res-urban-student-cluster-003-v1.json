@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-student-cluster-003-v1": {
+  "file": "ew3d-bld-res-urban-student-cluster-003-v1.glb",
+  "refines": "49674d96434d5cad393d4b601640eeee339942d06e894c4609e8a0ba969ac2f1",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/29-student-cluster/ew3d-bld-res-urban-student-cluster-003-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-bed-end-bench-003-v1": {
+  "file": "ew3d-interior-200-bed-end-bench-003-v1.glb",
+  "refines": "4961abeeb39c11880d8de40105c2a9b2993cbfa9d900c07eea1c5628cc689ccf",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/160-bed-end-bench/ew3d-interior-200-bed-end-bench-003-v1.glb"
+ }
+}

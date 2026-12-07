@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-broadleaf-carpinus-betulus-003-v1": {
+  "file": "ew3d-nature-broadleaf-carpinus-betulus-003-v1.glb",
+  "refines": "75f15c455d873a884e33ac6319b6e577cbba5e02561e6def81455d4927fc5212",
+  "role": "nature",
+  "path": "assets/library/nature-props/broadleaves-130/030-carpinus-betulus/ew3d-nature-broadleaf-carpinus-betulus-003-v1.glb"
+ }
+}

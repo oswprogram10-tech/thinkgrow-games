@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-residence-003-v1": {
+  "file": "ew3d-bld-res-urban-residence-003-v1.glb",
+  "refines": "8ac59d3f70230447cdf203f24cf958645d8057b4b8404e1111cac34d8c3c137e",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/37-residence/ew3d-bld-res-urban-residence-003-v1.glb"
+ }
+}

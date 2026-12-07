@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-three-axle-ladder-truck-001-v1": {
+  "file": "ew3d-v96-three-axle-ladder-truck-001-v1.glb",
+  "refines": "fcd7bf66ab90317821670013684c91364cb01226ee293bbda48eada7bae56eb1",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/044-three-axle-ladder-truck/ew3d-v96-three-axle-ladder-truck-001-v1.glb"
+ }
+}

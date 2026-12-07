@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-conifer-pinus-lambertiana-002-v1": {
+  "file": "ew3d-nature-conifer-pinus-lambertiana-002-v1.glb",
+  "refines": "d48ebc5080c2eb3d0213730f17fb092b3bdce473cd80042b2b5466f9f31257e7",
+  "role": "nature",
+  "path": "assets/library/nature-props/conifers-85/015-pinus-lambertiana/ew3d-nature-conifer-pinus-lambertiana-002-v1.glb"
+ }
+}

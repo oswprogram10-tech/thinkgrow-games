@@ -1,0 +1,8 @@
+{
+ "model:ew3d-vehicle-delivery-van-001": {
+  "file": "ew3d-vehicle-delivery-van-001-v1.glb",
+  "refines": "74ea40153e6b3de9a853f4f059362e23e0c4de374ea369a00ae43f431aa918e1",
+  "role": "prop",
+  "path": "assets/library/vehicles/ew3d-vehicle-delivery-van-001-v1.glb"
+ }
+}

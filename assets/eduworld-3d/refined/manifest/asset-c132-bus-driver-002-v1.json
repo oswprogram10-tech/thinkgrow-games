@@ -1,0 +1,8 @@
+{
+ "model:ew3d-c132-bus-driver-002-v1": {
+  "file": "ew3d-c132-bus-driver-002-v1.glb",
+  "refines": "b5263d2cd1b98a341d20c80ddfc4c78b4f515720230806e295c5eb1e6c86b4c3",
+  "role": "prop",
+  "path": "assets/library/characters/expansion-132x2/115-bus-driver/ew3d-c132-bus-driver-002-v1.glb"
+ }
+}

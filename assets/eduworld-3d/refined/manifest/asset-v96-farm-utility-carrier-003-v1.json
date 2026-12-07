@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-farm-utility-carrier-003-v1": {
+  "file": "ew3d-v96-farm-utility-carrier-003-v1.glb",
+  "refines": "7d70b05d75589309baeebb2e54d5e5d8d40d14c8379be46e4a010fb1ed9fc8ae",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/065-farm-utility-carrier/ew3d-v96-farm-utility-carrier-003-v1.glb"
+ }
+}

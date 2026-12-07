@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-front-box-cargo-tricycle-002-v1": {
+  "file": "ew3d-v96-front-box-cargo-tricycle-002-v1.glb",
+  "refines": "699b53a4d8b15c537c2558cb8271be5c5fcba30ebeebd7d55ccbb3694234ffa2",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/006-front-box-cargo-tricycle/ew3d-v96-front-box-cargo-tricycle-002-v1.glb"
+ }
+}

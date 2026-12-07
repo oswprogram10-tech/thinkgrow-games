@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-conifer-pinus-densiflora-001-v1": {
+  "file": "ew3d-nature-conifer-pinus-densiflora-001-v1.glb",
+  "refines": "4ff4b7de7f3dbfce287b026ea2cf911bf27ac25d9547c11741798fe51009ab17",
+  "role": "nature",
+  "path": "assets/library/nature-props/conifers-85/001-pinus-densiflora/ew3d-nature-conifer-pinus-densiflora-001-v1.glb"
+ }
+}

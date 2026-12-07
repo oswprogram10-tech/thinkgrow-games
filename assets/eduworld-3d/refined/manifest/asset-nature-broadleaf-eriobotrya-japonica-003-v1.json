@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-broadleaf-eriobotrya-japonica-003-v1": {
+  "file": "ew3d-nature-broadleaf-eriobotrya-japonica-003-v1.glb",
+  "refines": "fd2a5c277af8bcbaa5138560b0e9065f7251e57afc0908e9446063c84f7c3479",
+  "role": "nature",
+  "path": "assets/library/nature-props/broadleaves-130/085-eriobotrya-japonica/ew3d-nature-broadleaf-eriobotrya-japonica-003-v1.glb"
+ }
+}

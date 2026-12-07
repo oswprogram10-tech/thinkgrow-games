@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-narrow-002-v1": {
+  "file": "ew3d-bld-res-urban-narrow-002-v1.glb",
+  "refines": "0124be3d3af286a3cfe6af0026d1c26dc9be46b8444c8c5ef0ecb89887ebb884",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/03-narrow/ew3d-bld-res-urban-narrow-002-v1.glb"
+ }
+}

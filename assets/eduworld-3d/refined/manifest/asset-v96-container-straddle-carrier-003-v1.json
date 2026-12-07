@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-container-straddle-carrier-003-v1": {
+  "file": "ew3d-v96-container-straddle-carrier-003-v1.glb",
+  "refines": "57812e9d95ba764834db0e777a31c5d58bdf82ef9078c8db09f3cc94b1fed671",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/096-container-straddle-carrier/ew3d-v96-container-straddle-carrier-003-v1.glb"
+ }
+}

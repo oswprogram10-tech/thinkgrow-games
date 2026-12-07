@@ -1,0 +1,8 @@
+{
+ "model:ew3d-mission-checkpoint-001": {
+  "file": "ew3d-mission-checkpoint-001-v1.glb",
+  "refines": "19544b3f83be60ec85b4eb8c9ba19f1af5bc3fb8be1fdf624e6d06afd947e89a",
+  "role": "prop",
+  "path": "assets/library/mission-props/ew3d-mission-checkpoint-001-v1.glb"
+ }
+}

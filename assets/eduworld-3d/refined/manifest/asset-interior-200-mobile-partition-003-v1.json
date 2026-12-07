@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-mobile-partition-003-v1": {
+  "file": "ew3d-interior-200-mobile-partition-003-v1.glb",
+  "refines": "851eeb9b604ef83098e4b7bcb041eecf902587dc71b8e580cb192758d90c8255",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/191-mobile-partition/ew3d-interior-200-mobile-partition-003-v1.glb"
+ }
+}

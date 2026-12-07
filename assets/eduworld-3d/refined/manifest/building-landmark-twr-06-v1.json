@@ -1,0 +1,8 @@
+{
+ "model:ew3d-landmark-twr-06-v1": {
+  "file": "ew3d-landmark-twr-06-v1.glb",
+  "refines": "9fc326a7c02fed8ef97131d049bdbff6ea526c424376e4ed7a982bea4cbfc750",
+  "role": "building",
+  "path": "assets/library/buildings/landmarks-64/TWR-06/ew3d-landmark-twr-06-v1.glb"
+ }
+}

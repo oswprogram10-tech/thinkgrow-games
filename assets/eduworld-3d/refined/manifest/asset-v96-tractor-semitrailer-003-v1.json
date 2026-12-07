@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-tractor-semitrailer-003-v1": {
+  "file": "ew3d-v96-tractor-semitrailer-003-v1.glb",
+  "refines": "a41f21262a4849eb0dc248111d1c100814674dc9b5eca8d1ef9a0612e019d48f",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/035-tractor-semitrailer/ew3d-v96-tractor-semitrailer-003-v1.glb"
+ }
+}

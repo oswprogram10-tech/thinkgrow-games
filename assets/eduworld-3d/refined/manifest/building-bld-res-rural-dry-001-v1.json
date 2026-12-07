@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-rural-dry-001-v1": {
+  "file": "ew3d-bld-res-rural-dry-001-v1.glb",
+  "refines": "646629949aa5d78810f526c32795fb557b8ca729d1dfebe38aa95231ec5e8e98",
+  "role": "building",
+  "path": "assets/library/buildings/rural-climate-terrain-60/03-dry/ew3d-bld-res-rural-dry-001-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-sled-chair-001-v1": {
+  "file": "ew3d-interior-200-sled-chair-001-v1.glb",
+  "refines": "15654ea9ad36ba8c7a8b6c824f0264a7d23a9d6c4c98cb210f79630327cd98e4",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/003-sled-chair/ew3d-interior-200-sled-chair-001-v1.glb"
+ }
+}

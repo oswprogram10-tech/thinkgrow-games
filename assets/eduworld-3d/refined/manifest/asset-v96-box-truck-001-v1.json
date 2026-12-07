@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-box-truck-001-v1": {
+  "file": "ew3d-v96-box-truck-001-v1.glb",
+  "refines": "ee477fd0cded4230239f7decf31510693bc3ab15c48a3aac75b4905c17601943",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/032-box-truck/ew3d-v96-box-truck-001-v1.glb"
+ }
+}

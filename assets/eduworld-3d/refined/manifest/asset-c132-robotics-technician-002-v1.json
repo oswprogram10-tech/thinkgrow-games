@@ -1,0 +1,8 @@
+{
+ "model:ew3d-c132-robotics-technician-002-v1": {
+  "file": "ew3d-c132-robotics-technician-002-v1.glb",
+  "refines": "bdabca4337d432a0e80b1542cc141781a4c4b511e75623f9c651f2af63b12a71",
+  "role": "prop",
+  "path": "assets/library/characters/expansion-132x2/089-robotics-technician/ew3d-c132-robotics-technician-002-v1.glb"
+ }
+}

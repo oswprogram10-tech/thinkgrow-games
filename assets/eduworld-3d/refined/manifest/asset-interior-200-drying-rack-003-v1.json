@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-drying-rack-003-v1": {
+  "file": "ew3d-interior-200-drying-rack-003-v1.glb",
+  "refines": "8b6ab7e976a38b5a0a44408cf217d5786e901346659c3a825ad332cd59194960",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/103-drying-rack/ew3d-interior-200-drying-rack-003-v1.glb"
+ }
+}

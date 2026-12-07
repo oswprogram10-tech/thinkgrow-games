@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-single-bed-002-v1": {
+  "file": "ew3d-interior-200-single-bed-002-v1.glb",
+  "refines": "5975b96dd2400478bfe5bb34d63d4aedb2b8e8337c7e0ea44769482847c89f00",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/151-single-bed/ew3d-interior-200-single-bed-002-v1.glb"
+ }
+}

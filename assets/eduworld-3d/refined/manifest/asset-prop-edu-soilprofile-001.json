@@ -1,0 +1,8 @@
+{
+ "model:ew3d-prop-edu-soilprofile-001": {
+  "file": "ew3d-prop-edu-soilprofile-001-v1.glb",
+  "refines": "0bb16cdc412badcb72385d5b9be1e13c4adf881f08cebf854a563266f98de5e0",
+  "role": "prop",
+  "path": "assets/library/educational-props/ew3d-prop-edu-soilprofile-001-v1.glb"
+ }
+}

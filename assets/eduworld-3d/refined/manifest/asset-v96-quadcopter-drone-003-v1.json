@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-quadcopter-drone-003-v1": {
+  "file": "ew3d-v96-quadcopter-drone-003-v1.glb",
+  "refines": "0f2f994c82243fdc9da865477327d09c93cc5c983b9191c3c5688596c0c58d3c",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/084-quadcopter-drone/ew3d-v96-quadcopter-drone-003-v1.glb"
+ }
+}

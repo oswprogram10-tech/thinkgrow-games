@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-choir-riser-001-v1": {
+  "file": "ew3d-interior-200-choir-riser-001-v1.glb",
+  "refines": "4335f89421f1530fe3eeb2a31cfafaa02c146e6867e4e0cc845e3f3a6e3f05fb",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/110-choir-riser/ew3d-interior-200-choir-riser-001-v1.glb"
+ }
+}

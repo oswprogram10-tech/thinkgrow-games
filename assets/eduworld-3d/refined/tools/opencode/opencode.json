@@ -1,0 +1,24 @@
+{
+ "$schema": "https://opencode.ai/config.json",
+ "provider": {
+  "xingchi": {
+   "npm": "@ai-sdk/openai",
+   "name": "Xingchi",
+   "options": {
+    "baseURL": "https://api.xingchiapi.com/v1",
+    "apiKey": "sk-dummy-replaced-by-proxy"
+   },
+   "models": {
+    "gpt-6.1-sol": {
+     "name": "gpt-6.1-sol"
+    }
+   }
+  }
+ },
+ "model": "xingchi/gpt-6.1-sol",
+ "permission": {
+  "edit": "allow",
+  "bash": "allow",
+  "external_directory": "allow"
+ }
+}

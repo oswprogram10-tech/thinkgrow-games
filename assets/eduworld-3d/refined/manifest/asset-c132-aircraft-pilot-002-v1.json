@@ -1,0 +1,8 @@
+{
+ "model:ew3d-c132-aircraft-pilot-002-v1": {
+  "file": "ew3d-c132-aircraft-pilot-002-v1.glb",
+  "refines": "5e0776a8001b62d3eb131c3d1e5e97fc63d86517fffc2e728e94241ddd4cea92",
+  "role": "prop",
+  "path": "assets/library/characters/expansion-132x2/117-aircraft-pilot/ew3d-c132-aircraft-pilot-002-v1.glb"
+ }
+}

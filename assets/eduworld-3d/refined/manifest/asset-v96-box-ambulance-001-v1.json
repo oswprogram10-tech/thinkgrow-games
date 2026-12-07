@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-box-ambulance-001-v1": {
+  "file": "ew3d-v96-box-ambulance-001-v1.glb",
+  "refines": "47ae54aceae9fca70a1c1cb72fc806f5d05188998b37f07c72c4d8f1e31e8e27",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/038-box-ambulance/ew3d-v96-box-ambulance-001-v1.glb"
+ }
+}

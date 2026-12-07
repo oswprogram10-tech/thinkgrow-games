@@ -1,0 +1,8 @@
+{
+ "model:ew3d-vehicle-bicycle-003": {
+  "file": "ew3d-vehicle-bicycle-003-v1.glb",
+  "refines": "2b4b9ccff3f644642fcc1f651fcf2719ec583c21b10c446c8073c80a7733672c",
+  "role": "prop",
+  "path": "assets/library/vehicles/ew3d-vehicle-bicycle-003-v1.glb"
+ }
+}

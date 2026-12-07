@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-corner-sofa-002-v1": {
+  "file": "ew3d-interior-200-corner-sofa-002-v1.glb",
+  "refines": "5c180c94ce79e50d669b87a10c2ebcbae263b37914fb91f70b89f4e6bb0ce0ce",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/014-corner-sofa/ew3d-interior-200-corner-sofa-002-v1.glb"
+ }
+}

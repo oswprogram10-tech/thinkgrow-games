@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-passenger-ferry-002-v1": {
+  "file": "ew3d-v96-passenger-ferry-002-v1.glb",
+  "refines": "3d023e370cee18d8206380a60cde578a279292480be7c70d325ba8f4e7947a13",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/076-passenger-ferry/ew3d-v96-passenger-ferry-002-v1.glb"
+ }
+}

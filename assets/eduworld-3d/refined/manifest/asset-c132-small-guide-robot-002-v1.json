@@ -1,0 +1,8 @@
+{
+ "model:ew3d-c132-small-guide-robot-002-v1": {
+  "file": "ew3d-c132-small-guide-robot-002-v1.glb",
+  "refines": "c04a3d3a0eb2b429bc0c3a1fb27ad6c8608799a067ca72941db01abf720dc17d",
+  "role": "prop",
+  "path": "assets/library/characters/expansion-132x2/127-small-guide-robot/ew3d-c132-small-guide-robot-002-v1.glb"
+ }
+}

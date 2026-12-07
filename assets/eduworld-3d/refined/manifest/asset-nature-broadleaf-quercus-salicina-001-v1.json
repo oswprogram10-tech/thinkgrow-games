@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-broadleaf-quercus-salicina-001-v1": {
+  "file": "ew3d-nature-broadleaf-quercus-salicina-001-v1.glb",
+  "refines": "cd9d753485dd15e290bf044b6146c3edce0048b4402c714b41227fc590e60150",
+  "role": "nature",
+  "path": "assets/library/nature-props/broadleaves-130/107-quercus-salicina/ew3d-nature-broadleaf-quercus-salicina-001-v1.glb"
+ }
+}

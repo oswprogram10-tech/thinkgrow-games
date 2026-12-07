@@ -1,0 +1,8 @@
+{
+ "model:ew3d-landmark-cul-02-v1": {
+  "file": "ew3d-landmark-cul-02-v1.glb",
+  "refines": "1d975cd8c32130cc76bcaf2f6f581cb336ca985ccda81adabfd56cd7149498bd",
+  "role": "building",
+  "path": "assets/library/buildings/landmarks-64/CUL-02/ew3d-landmark-cul-02-v1.glb"
+ }
+}

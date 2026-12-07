@@ -1,0 +1,8 @@
+{
+ "model:ew3d-vehicle-car-002": {
+  "file": "ew3d-vehicle-car-002-v1.glb",
+  "refines": "c62cfb7d5284eb8a6600138b3d6e9f2800a3c4cbbcc173c95c2674b8d5eaa803",
+  "role": "prop",
+  "path": "assets/library/vehicles/ew3d-vehicle-car-002-v1.glb"
+ }
+}

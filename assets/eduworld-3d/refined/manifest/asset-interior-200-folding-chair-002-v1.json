@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-folding-chair-002-v1": {
+  "file": "ew3d-interior-200-folding-chair-002-v1.glb",
+  "refines": "cd6234e6d8439438ac146270f2b99a0fa782db52a28258e9d28416666c5b2f19",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/006-folding-chair/ew3d-interior-200-folding-chair-002-v1.glb"
+ }
+}

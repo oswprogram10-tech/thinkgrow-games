@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-diesel-locomotive-001-v1": {
+  "file": "ew3d-v96-diesel-locomotive-001-v1.glb",
+  "refines": "fbc5b4c5e7970e4ad73ac63f9c55b550d5f11fa4c68dda1afdbe827205c64d91",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/069-diesel-locomotive/ew3d-v96-diesel-locomotive-001-v1.glb"
+ }
+}

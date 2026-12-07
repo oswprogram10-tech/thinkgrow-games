@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-podium-002-v1": {
+  "file": "ew3d-bld-res-urban-podium-002-v1.glb",
+  "refines": "f9a99250d50494bcba3974ec893abee3625c004da33c59d20533fbee9e805aaa",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/21-podium/ew3d-bld-res-urban-podium-002-v1.glb"
+ }
+}

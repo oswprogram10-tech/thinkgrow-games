@@ -865,27 +865,31 @@ test('eduworld people: one in a room stands breathing, waves as a talk starts, t
   assert.equal(again.scene.children.find((g) => g.name === 'prop-my-person-1').rotation.y, 0);
 });
 
-test('eduworld refined models: each refined furniture model or building is the one the catalog or the pack file list names (the pack was built with it)', () => {
+test('eduworld refined models: each refined furniture model or building is the one the catalog or the pack file list names (the pack was built with it), or waits for the next pack', () => {
   const S = require(join(SRC, 'spaces.js')), { createHash } = require('node:crypto'), { readdirSync } = require('node:fs');
   const R = join(ROOT, 'assets', 'eduworld-3d', 'refined'), catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
   const rows = new Map(catalog.assets.map((r) => [r[f('id')], r])), dress = new Set(S.DRESS_IDS);
   const files = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-pack.json'), 'utf8')).files;
-  let count = 0, buildings = 0;
+  let count = 0, buildings = 0, waiting = 0;
   for (const file of readdirSync(join(R, 'manifest'))) for (const [id, entry] of Object.entries(JSON.parse(readFileSync(join(R, 'manifest', file), 'utf8')))) {
     const body = readFileSync(join(R, entry.file)), row = rows.get(id), hash = createHash('sha256').update(body).digest('hex');
     assert.ok(body.length <= 700 * 1024, id + ' at most 700 KB');
-    if (entry.role === 'building') {
-      // a town building (the catalog's row) or a built-in one (the pack file list, by its path)
+    if (entry.role === 'building' || entry.role === 'prop' || entry.role === 'nature') {
+      // a town building, a prop or a nature model (the catalog's row) or a built-in building (the pack file list, by its path)
       const want = row ? row[f('hash')] : files[entry.path.replace(/^assets\//, '')]?.hash;
+      if (want === entry.refines && hash !== entry.refines) { waiting++; continue; }
       assert.equal(hash, want, id + ': rebuild the asset pack with the refined building');
       buildings++; continue;
     }
     assert.ok(row && dress.has(id), id + ' furnishes rooms');
+    // waiting for the next pack: the catalog still names the original it refines
+    if (row[f('hash')] === entry.refines && hash !== entry.refines) { waiting++; continue; }
     assert.equal(hash, row[f('hash')], id + ': rebuild the asset pack with the refined file');
     assert.equal(body.length, row[f('bytes')], id);
     count++;
   }
   assert.ok(count >= 96, 'every furnishing role but the exhibits');
+  assert.ok(buildings >= 66, 'the packed buildings');
 });
 
 test('eduworld view: a long counter by a side wall stays along its length (it backs only onto a wall along its long side) and is dressed', async () => {

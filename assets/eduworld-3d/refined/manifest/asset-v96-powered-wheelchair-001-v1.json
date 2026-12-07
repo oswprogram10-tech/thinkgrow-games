@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-powered-wheelchair-001-v1": {
+  "file": "ew3d-v96-powered-wheelchair-001-v1.glb",
+  "refines": "e44306c6be78a8d67e634c58b67e472db9713e756cf086f7b3d0d175b891ca4a",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/086-powered-wheelchair/ew3d-v96-powered-wheelchair-001-v1.glb"
+ }
+}

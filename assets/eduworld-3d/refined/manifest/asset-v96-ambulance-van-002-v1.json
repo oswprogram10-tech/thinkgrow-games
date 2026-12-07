@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-ambulance-van-002-v1": {
+  "file": "ew3d-v96-ambulance-van-002-v1.glb",
+  "refines": "6d42b22970c16fef275591dd1defacfd761c74ca2fa38d51f3ecfd7a37e75da5",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/037-ambulance-van/ew3d-v96-ambulance-van-002-v1.glb"
+ }
+}

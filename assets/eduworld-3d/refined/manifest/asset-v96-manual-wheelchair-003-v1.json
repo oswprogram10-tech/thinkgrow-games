@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-manual-wheelchair-003-v1": {
+  "file": "ew3d-v96-manual-wheelchair-003-v1.glb",
+  "refines": "4b75dc2d5c7ead606606a97cca527856022496621426f31ab230f4204d725fdb",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/085-manual-wheelchair/ew3d-v96-manual-wheelchair-003-v1.glb"
+ }
+}

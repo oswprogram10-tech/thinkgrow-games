@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-wheeled-excavator-001-v1": {
+  "file": "ew3d-v96-wheeled-excavator-001-v1.glb",
+  "refines": "7e873ee504a70e2270fb73eb99c73a411f6df90b691008966b5c185fc68396b9",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/056-wheeled-excavator/ew3d-v96-wheeled-excavator-001-v1.glb"
+ }
+}

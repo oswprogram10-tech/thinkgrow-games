@@ -1,0 +1,8 @@
+{
+ "model:glb-regional-siheyuan-001": {
+  "file": "ew3d-bld-res-siheyuan-001-v1.glb",
+  "refines": "959a38f9ff701c5afb41d0d3b1fe7a05551823146f372b83407b19c9c02d37db",
+  "role": "building",
+  "path": "assets/library/buildings/regional-housing-62/04-siheyuan/ew3d-bld-res-siheyuan-001-v1.glb"
+ }
+}

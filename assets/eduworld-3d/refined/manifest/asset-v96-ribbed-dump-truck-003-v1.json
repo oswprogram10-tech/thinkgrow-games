@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-ribbed-dump-truck-003-v1": {
+  "file": "ew3d-v96-ribbed-dump-truck-003-v1.glb",
+  "refines": "db32f1916c9baaa0eab18a34e8aaac78ba2e6cd7654d4fa2b2990d1587223f45",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/033-ribbed-dump-truck/ew3d-v96-ribbed-dump-truck-003-v1.glb"
+ }
+}

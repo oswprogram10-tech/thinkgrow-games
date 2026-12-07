@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-wing-apartment-004-v1": {
+  "file": "ew3d-bld-res-urban-wing-apartment-004-v1.glb",
+  "refines": "0020980a38452c389859e13670c297c9c329230441887ec81011207d211b72ca",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/17-wing-apartment/ew3d-bld-res-urban-wing-apartment-004-v1.glb"
+ }
+}

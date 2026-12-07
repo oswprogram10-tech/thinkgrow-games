@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-metro-car-003-v1": {
+  "file": "ew3d-v96-metro-car-003-v1.glb",
+  "refines": "cf19a742708e19c229dc324aadca65bb854ca239c162b6c4fb5d448bb2bf6a09",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/067-metro-car/ew3d-v96-metro-car-003-v1.glb"
+ }
+}

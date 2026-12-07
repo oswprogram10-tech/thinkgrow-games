@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-rescue-boat-001-v1": {
+  "file": "ew3d-v96-rescue-boat-001-v1.glb",
+  "refines": "1cb3b52b63e091c527263630cc6f8b52c0fe327ef1ef5e5b039906195c5ed18c",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/078-rescue-boat/ew3d-v96-rescue-boat-001-v1.glb"
+ }
+}

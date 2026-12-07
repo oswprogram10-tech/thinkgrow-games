@@ -1,0 +1,273 @@
+import { box, roundedBox, cylinder, decal, transform, allParts } from '../../kit.mjs';
+import { PALETTE as P, WOODS } from '../../style.mjs';
+import { bundleTextures } from './_bundle-bld353-art.mjs';
+
+const rgba = (c, k = 1) => [...c.map(v => v / 255 * k), 1];
+const soft = { seg: 1, res: 8 };
+
+// Measured original C14 shell: the masonry centre is 375 mm behind the catalog centre.
+function form(row, B) {
+  const bw = row.w - .5, bd = row.d - 1.25, cz = -.375;
+  return { bw, bd, cz, left: -bw / 2, right: bw / 2, front: cz + bd / 2, back: cz - bd / 2,
+    top: B ? 4.48 : 2.98, floors: B ? 3 : 2, step: B ? 4.3 / 3 : 1.4,
+    wx: [-.28 * bw, .28 * bw], sideZ: [cz - .27 * bd, cz + .27 * bd],
+    unit: { x: .3 * bw, z: cz - .2 * bd, w: .9, d: .585 } };
+}
+
+function face(material, vertices) {
+  const u = vertices[1].map((v, k) => v - vertices[0][k]), v = vertices[2].map((v, k) => v - vertices[0][k]);
+  const n = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]], len = Math.hypot(...n);
+  const normal = n.map(v => v / len), indices = [];
+  for (let i = 1; i < vertices.length - 1; i++) indices.push(0, i, i + 1);
+  allParts().push({ material, positions: vertices.flat(), normals: vertices.flatMap(() => normal),
+    uvs: vertices.flatMap(p => [p[0], p[2]+p[1]]), indices,
+    box: { min: [0, 1, 2].map(k => Math.min(...vertices.map(p => p[k]))), max: [0, 1, 2].map(k => Math.max(...vertices.map(p => p[k]))) } });
+}
+
+function local(x, y, z, angle, make) {
+  const start = allParts().length; make();
+  for (const part of allParts().slice(start)) transform(part, { rotY: angle, move: [x, y, z] });
+}
+
+function atlas(material, x, y, z, w, h, facing, rect, tw = 256, th = 256) {
+  const p = decal(material, x, y, z, w, h, facing), [u, v, rw, rh] = rect;
+  p.uvs = p.uvs.map((n, i) => i % 2 ? (v + n * rh) / th : (u + n * rw) / tw);
+}
+
+function roof(M, f, row, B) {
+  const rw = f.bw + .4, rd = f.bd + .4;
+  if (B) {
+    box(M.slate, 0, 4.545, f.cz, rw, .13, rd);
+    for (const s of [-1, 1]) {
+      box(M.parapet, s * rw / 2, 4.62, f.cz, .1, .28, rd + .1);
+      box(M.parapet, 0, 4.62, f.cz + s * rd / 2, rw - .1, .28, .1);
+    }
+    const u = f.unit;
+    for (const s of [-1, 1]) box(M.metal, u.x + s * .3, 4.655, u.z, .065, .09, .45);
+    roundedBox(M.trim, u.x, 4.95, u.z, u.w, .5, u.d, .015, soft);
+    box(M.slate, u.x, 4.96, u.z + u.d / 2 + .008, .72, .36, .016);
+    for (let i = 0; i < 5; i++) box(M.steel, u.x, 4.81 + i * .073, u.z + u.d / 2 + .022, .72, .025, .018);
+    box(M.pipe, u.x - .38, 4.67, u.z, .045, .12, .045);
+    box(M.pipe, u.x - .21, 4.625, u.z, .36, .03, .03);
+    const vx = -f.bw * .29, vz = f.cz - .5;
+    cylinder(M.steel, vx, 4.7, vz, .075, .18, { seg: 8, res: 8 });
+    cylinder(M.slate, vx, 4.808, vz, .12, .036, { seg: 8, res: 8 });
+  } else {
+    const hw = rw / 2, hd = rd / 2, e = f.top;
+    const fl = [-hw, e, f.cz+hd], fr = [hw, e, f.cz+hd], bl = [-hw, e, f.cz-hd], br = [hw, e, f.cz-hd];
+    const rl = [-hw/2, row.h, f.cz], rr = [hw/2, row.h, f.cz];
+    face(M.slate, [fl, fr, rr, rl]); face(M.slate, [br, bl, rl, rr]);
+    face(M.slate, [bl, fl, rl]); face(M.slate, [fr, br, rr]);
+    for (const s of [-1, 1]) {
+      box(M.slate, s * hw, e, f.cz, .1, .12, rd);
+      box(M.slate, 0, e, f.cz + s * hd, rw, .12, .1);
+    }
+    const vz = f.cz - .67, y = e + .7 * (1 - .67 / hd), vx = f.bw * .15;
+    cylinder(M.steel, vx, y + .06, vz, .06, .22, { seg: 8, res: 8 });
+    cylinder(M.slate, vx, y + .185, vz, .10, .03, { seg: 8, res: 8 });
+  }
+}
+
+function window(M, x, y, z, w, h, angle, scene = -1) {
+  local(x, y, z, angle, () => {
+    // Preserve the original opaque jade pane and 65 mm frame / 35 mm mullion thickness.
+    box(M.glass, 0, 0, .077, w - .13, h - .13, .036);
+    for (const s of [-1, 1]) {
+      box(M.trim, s * (w/2-.0325), 0, .0525, .065, h, .105);
+      box(M.trim, 0, s * (h/2-.0325), .0525, w-.13, .065, .105);
+    }
+    box(M.trim, 0, 0, .109, .035, h-.13, .024);
+    box(M.trim, 0, -.0475, .109, w-.13, .035, .024);
+    box(M.trim, 0, -h/2-.005, .09, w+.09, .07, .19);
+    if (scene >= 0) atlas(M.rooms, 0, 0, .099, w-.13, h-.13, '+z', [scene%2*128, Math.floor(scene/2)*128, 128, 128]);
+    else for (const s of [-1, 1]) box(M.curtain, s*(w/2-.095), .01, .101, .04, h-.16, .008);
+  });
+}
+
+function canopy(M, f, B, kind) {
+  const w = .6 * f.bw;
+  box(M.olive, 0, 2.165, f.front + .5, w, .13, 1);
+  for (const x of [-w*.37, w*.37]) {
+    box(M.metal, x, 2.005, f.front+.025, .035, .19, .05);
+    const bracket = box(M.metal, x, 2.025, f.front+.21, .035, .035, .44);
+    transform(bracket, { rotX: -20, about: [x, 2.025, f.front+.21] });
+    box(M.lamp, x*.65, 2.085, f.front+.47, .16, .03, .12);
+  }
+  roundedBox(M.door, 0, 2.225, f.front+.1, 1.8, .75, .09, .012, soft);
+  atlas(M.sign, 0, 2.225, f.front+.151, 1.74, .69, '+z', [kind*256, B ? 128 : 0, 256, 128], 512, 256);
+  for (const s of [-1, 1]) box(M.metal, s*.7, 2.45, f.front+.0275, .035, .18, .055);
+}
+
+function entrance(M, f, row, B, kind) {
+  const { x, z, nx, nz } = row.entrance;
+  if (nx !== 0 || nz !== 1 || Math.abs(z-f.front-.14) > 1e-5) throw Error('Unexpected C14 entrance');
+  for (const s of [-1, 1]) box(M.trim, x+s*.4, 1.01, f.front+.075, .08, 1.66, .15);
+  box(M.trim, x, 1.8, f.front+.075, .72, .08, .15);
+  // The visible door face meets the actual catalog entrance plane, not d/2.
+  box(M.door, x, .88, z-.03, .72, 1.4, .06);
+  box(M.glass, x, 1.71, z-.027, .72, .1, .018);
+  box(M.trim, x, 1.625, z-.015, .72, .035, .03);
+  for (const s of [-1, 0, 1]) box(M.wood, x+s*.225, .88, z+.009, .018, 1.2, .018);
+  box(M.brass, x+.235, .94, z+.039, .027, .18, .024);
+  for (const y of [.87, 1.01]) box(M.brass, x+.235, y, z+.018, .027, .025, .06);
+  box(M.stone, x, .04, z+.10, .9, .08, .4);
+  box(M.stone, x, .105, z+.025, .84, .05, .25);
+  box(M.trim, x, .155, z-.015, .78, .05, .17);
+  box(M.dark, x, .184, z+.01, .57, .008, .12);
+  atlas(M.labels, x, 1.37, z+.022, .46, .07, '+z', [0, 73, 256, 30]);
+  box(M.door, x+.59, 1.72, f.front+.045, .15, .22, .09);
+  box(M.lamp, x+.59, 1.72, f.front+.099, .1, .15, .018);
+  box(M.metal, x+.59, 1.84, f.front+.068, .19, .025, .14);
+  box(M.door, x-.6, 1.75, f.front+.024, .33, .14, .048);
+  atlas(M.labels, x-.6, 1.75, f.front+.052, .31, .11, '+z', [(B ? 1 : 0)*128, kind*36, 128, 36]);
+  // A small secure document box and service plaque are fixed to the wall beside the door.
+  roundedBox(M.door, x-.72, .94, f.front+.075, .3, .34, .15, .012, soft);
+  box(M.dark, x-.72, 1.035, f.front+.156, .22, .018, .012);
+  atlas(M.labels, x-.72, .9, f.front+.157, .24, .07, '+z', [0, 232, 128, 24]);
+  box(M.trim, x+.76, 1.18, f.front+.025, .38, .25, .05);
+  atlas(M.labels, x+.76, 1.18, f.front+.054, .35, .22, '+z', [kind*128, 140, 128, 68]);
+}
+
+function leaf(material, x, y, z, rx, ry, rz) {
+  const n = 6, positions = [x, y-ry, z], normals = [0, -1, 0], uvs = [.5, 0], indices = [];
+  for (let r = 1; r < 4; r++) {
+    const a = -Math.PI/2+r*Math.PI/4;
+    for (let j = 0; j <= n; j++) {
+      const b = j/n*Math.PI*2, q = [Math.cos(a)*Math.cos(b), Math.sin(a), Math.cos(a)*Math.sin(b)];
+      positions.push(x+q[0]*rx, y+q[1]*ry, z+q[2]*rz);
+      const normal = [q[0]/rx, q[1]/ry, q[2]/rz], length = Math.hypot(...normal);
+      normals.push(...normal.map(v => v/length)); uvs.push(j/n, r/4);
+    }
+  }
+  const top = positions.length/3;
+  positions.push(x, y+ry, z); normals.push(0, 1, 0); uvs.push(.5, 1);
+  for (let j = 0; j < n; j++) {
+    indices.push(0, j+1, j+2);
+    for (let r = 0; r < 2; r++) { const k = 1+r*(n+1)+j; indices.push(k, k+n+2, k+1, k, k+n+1, k+n+2); }
+    const k = 1+2*(n+1)+j; indices.push(k, top, k+1);
+  }
+  allParts().push({ material, positions, normals, uvs, indices,
+    box: { min: [x-rx, y-ry, z-rz], max: [x+rx, y+ry, z+rz] } });
+}
+
+function plant(M, x, z, scale = 1) {
+  cylinder(M.pot, x, .13*scale, z, .14*scale, .26*scale, { seg: 8, res: 8 });
+  cylinder(M.pot, x, .26*scale, z, .155*scale, .035*scale, { seg: 8, res: 8 });
+  cylinder(M.soil, x, .281*scale, z, .127*scale, .008, { seg: 8, res: 8 });
+  box(M.wood, x, .38*scale, z, .025, .22*scale, .025);
+  for (let i = 0; i < 3; i++) {
+    const a = i*2.4;
+    leaf(i%2 ? M.leafLight : M.leaf, x+Math.cos(a)*.06*scale, (.45+i*.045)*scale,
+      z+Math.sin(a)*.05*scale, .13*scale, .15*scale, .1*scale);
+  }
+}
+
+function bench(M, x, z, width) {
+  for (const s of [-1, 1]) {
+    box(M.metal, x+s*width*.36, .19, z, .05, .38, .28);
+    box(M.metal, x+s*width*.36, .55, z-.11, .04, .38, .04);
+  }
+  for (let i = 0; i < 3; i++) box(M.wood, x, .405, z-.095+i*.095, width, .05, .075, { uv: .8 });
+  for (const y of [.55, .68]) box(M.wood, x, y, z-.11, width, .09, .035, { uv: .8 });
+}
+
+function windowPlanter(M, f, z, windowY, B) {
+  local(f.right, windowY-.66, z, 90, () => {
+    const width = B ? .69 : .61;
+    box(B ? M.door : M.pot, 0, .08, .09, width, .16, .18);
+    box(M.soil, 0, .164, .09, width-.04, .012, .14);
+    box(M.trim, 0, .151, .183, width+.02, .026, .02);
+    for (const s of [-1, 1]) {
+      box(M.metal, s*width*.34, -.055, .065, .035, .11, .13);
+      box(M.metal, s*width*.34, -.008, .1, .035, .028, .2);
+    }
+    for (const i of [-1, 0, 1]) {
+      const x = i*width*.28;
+      box(M.leaf, x, .27, .09, .016, .22, .016);
+      leaf(i === 0 ? M.leafLight : M.leaf, x, .24, .1, .11, .09, .075);
+      cylinder(M.flower, x, .36, .09, .039, .044, { seg: 6, res: 8 });
+    }
+  });
+}
+
+function utilities(M, f, B) {
+  const x = f.right, y = B ? 2.48 : 1.48, z = f.cz;
+  for (const s of [-1, 1]) {
+    box(M.metal, x+.105, y-.235, z+s*.22, .21, .04, .04);
+    box(M.metal, x+.02, y-.16, z+s*.22, .04, .16, .04);
+  }
+  roundedBox(M.trim, x+.11, y, z, .2, .43, .64, .02, soft);
+  cylinder(M.dark, x+.218, y, z+.09, .15, .016, { axis: 'x', seg: 12, res: 8 });
+  cylinder(M.steel, x+.23, y, z+.09, .05, .014, { axis: 'x', seg: 8, res: 8 });
+  for (let i = -2; i <= 2; i++) box(M.steel, x+.232, y+i*.05, z+.09, .012, .013, .25);
+  for (let i = 0; i < 4; i++) box(M.metal, x+.218, y-.12+i*.075, z-.22, .013, .018, .12);
+  box(M.pipe, x+.025, y-.43, z-.26, .05, .43, .035);
+  box(M.slate, 0, f.top-.04, f.back-.16, f.bw+.3, .07, .08);
+  for (const x of [f.left+.12, f.right-.12]) {
+    cylinder(M.pipe, x, (f.top+.12)/2, f.back-.07, .032, f.top-.12, { seg: 8, res: 8 });
+    box(M.pipe, x, f.top-.055, f.back-.13, .064, .064, .18);
+    for (const y of [.38, 1.7, f.top-.16]) box(M.metal, x, y, f.back-.037, .085, .035, .074);
+    box(M.pipe, x, .12, f.back-.1, .064, .065, .14);
+  }
+  for (let i = 0; i < 2; i++) {
+    const bx = f.left+.42+i*.36, bz = f.back-.12;
+    box(i ? M.olive : M.door, bx, .23, bz, .27, .46, .18);
+    box(M.metal, bx, .475, bz, .29, .03, .2);
+    atlas(M.labels, bx, .31, bz-.099, .21, .07, '-z', [i*128, 209, 128, 24]);
+  }
+  box(M.steel, f.right-.56, .49, f.back-.025, .32, .48, .05);
+  box(M.dark, f.right-.45, .49, f.back-.055, .018, .06, .014);
+  box(M.pipe, f.right-.56, .17, f.back-.025, .026, .16, .026);
+}
+
+function exactBounds(row) {
+  const bounds = allParts().filter(p => !p.decal).map(p => p.box);
+  const expected = [[-row.w/2, row.w/2], [0, row.h], [-row.d/2, row.d/2]];
+  for (let k = 0; k < 3; k++) {
+    const min = Math.min(...bounds.map(b => b.min[k])), max = Math.max(...bounds.map(b => b.max[k]));
+    if (Math.abs(min-expected[k][0]) > 1e-6 || Math.abs(max-expected[k][1]) > 1e-6) throw Error(`C14 exact bounds axis ${k}: ${min} .. ${max}`);
+  }
+}
+
+export default async function make(row) {
+  const B = row.h > 4, kind = row.name.includes('법률') ? 1 : 0, f = form(row, B), materials = [], M = {};
+  const add = (name, color, extra = {}) => M[name] = materials.push({ name, color, ...extra })-1;
+  add('wall', B ? [.96, .885, .70, 1] : [.94731, .87137, .70838, 1]);
+  add('trim', [.94731, .87137, .70838, 1]); add('parapet', [.94, .86, .68, 1]);
+  add('stone', [.57758, .521, .41254, 1]); add('skirt', [1, 1, 1, 1], { texture: 4 });
+  add('slate', [.12214, .17789, .20156, 1]);
+  add('olive', B ? [.255, .345, .158, 1] : [.28315, .36625, .18116, 1]);
+  add('door', kind ? (B ? [.16, .105, .19, 1] : [.085, .19, .27, 1]) : (B ? [.075, .18, .26, 1] : [.13843, .26225, .22697, 1]));
+  add('glass', [.346704, .62396, .55834, 1]); add('brass', [.65837, .43966, .14703, 1]);
+  add('metal', rgba(P.charcoal, .42)); add('steel', rgba(P.steel, .5)); add('pipe', rgba(P.teal, .5));
+  add('dark', rgba(P.charcoal, .3)); add('lamp', rgba(P.butter));
+  add('wood', [1, 1, 1, 1], { texture: 3 }); add('sign', [1, 1, 1, 1], { texture: 0 });
+  add('labels', [1, 1, 1, 1], { texture: 1 }); add('rooms', [1, 1, 1, 1], { texture: 2 });
+  add('curtain', rgba(kind ? P.lilac : P.cream)); add('pot', rgba(P.clay, .76));
+  add('soil', rgba(WOODS.walnut.base, .27)); add('leaf', rgba(P.sage, .42)); add('leafLight', rgba(P.mint, .58));
+  add('flower', rgba(kind ? P.lilac : P.butter));
+
+  box(M.stone, 0, .1, f.cz, f.bw+.15, .16, f.bd+.15);
+  box(M.wall, 0, (f.top+.18)/2, f.cz, f.bw, f.top-.18, f.bd, { res: .9 });
+  box(M.skirt, 0, .28, f.cz, f.bw+.012, .2, f.bd+.012, { uv: 1.6 });
+  roof(M, f, row, B);
+  for (let floor = 0; floor < f.floors; floor++) {
+    const y = 1.145+floor*f.step;
+    for (const [i, x] of f.wx.entries()) window(M, x, y+(B ? 1/120 : 0), f.front, .77, B ? .846666667 : .83, 0,
+      floor === 0 ? (i ? 2 : kind) : -1);
+    for (const z of f.sideZ) for (const s of [-1, 1]) window(M, s*f.bw/2, y, z, .73, .83, s*90,
+      floor === 0 ? (z > f.cz ? kind : 3) : -1);
+  }
+  for (const s of [-1, 1]) window(M, s*f.bw*.25, 1.22, f.back, .73, .78, 180, s > 0 ? 3 : kind);
+  canopy(M, f, B, kind); entrance(M, f, row, B, kind);
+  bench(M, f.wx[1], f.front+.4, B ? .9 : .8);
+  plant(M, f.left+.25, f.front+.38, B ? 1.05 : .92);
+  plant(M, f.right-.25, f.front+.38, .8);
+  // Comparison pass 2: add supported planters and give B a second, upper-storey garden.
+  windowPlanter(M, f, f.sideZ[1], 1.145, B);
+  if (B) windowPlanter(M, f, f.sideZ[0], 1.145+2*f.step, B);
+  utilities(M, f, B);
+  exactBounds(row);
+  // Comparison pass 1: nested frames and roof bounds were too dark at the default .55.
+  return { materials, textures: await bundleTextures(), bake: { strength: .15 } };
+}

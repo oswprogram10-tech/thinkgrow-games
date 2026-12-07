@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-buffet-counter-001-v1": {
+  "file": "ew3d-interior-200-buffet-counter-001-v1.glb",
+  "refines": "e46584bcc7f97ec9431f8341ff0ba4c3256def5d7f0858e6c54f210db43431cb",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/134-buffet-counter/ew3d-interior-200-buffet-counter-001-v1.glb"
+ }
+}

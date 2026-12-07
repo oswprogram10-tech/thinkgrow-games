@@ -1,0 +1,8 @@
+{
+ "model:ew3d-prop-street-signpost-001": {
+  "file": "ew3d-prop-street-signpost-001-v1.glb",
+  "refines": "4af5fb95e599fd4da6d99cd8bc30c02f81d7d71e7570c43384abecd3c0acb04e",
+  "role": "prop",
+  "path": "assets/library/street-furniture/ew3d-prop-street-signpost-001-v1.glb"
+ }
+}

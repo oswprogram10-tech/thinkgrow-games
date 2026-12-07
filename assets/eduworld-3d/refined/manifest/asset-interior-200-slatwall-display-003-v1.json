@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-slatwall-display-003-v1": {
+  "file": "ew3d-interior-200-slatwall-display-003-v1.glb",
+  "refines": "5acc8429e118e71a22d2a77e3b770b586cd5ceb15301bdfb7867ae49907836be",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/126-slatwall-display/ew3d-interior-200-slatwall-display-003-v1.glb"
+ }
+}

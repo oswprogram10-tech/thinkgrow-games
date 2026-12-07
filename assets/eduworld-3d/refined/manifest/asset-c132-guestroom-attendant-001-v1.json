@@ -1,0 +1,8 @@
+{
+ "model:ew3d-c132-guestroom-attendant-001-v1": {
+  "file": "ew3d-c132-guestroom-attendant-001-v1.glb",
+  "refines": "149c4f88a1aaec30826b581225a57032e4d1dc6a57ff812fe518ec87a9289826",
+  "role": "prop",
+  "path": "assets/library/characters/expansion-132x2/036-guestroom-attendant/ew3d-c132-guestroom-attendant-001-v1.glb"
+ }
+}

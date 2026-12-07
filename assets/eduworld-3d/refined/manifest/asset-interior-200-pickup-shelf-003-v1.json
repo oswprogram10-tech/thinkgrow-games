@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-pickup-shelf-003-v1": {
+  "file": "ew3d-interior-200-pickup-shelf-003-v1.glb",
+  "refines": "e1cb66351548fb4a44668ac695d0d2e54154400a6d5e75b9ba10c684c85520f1",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/139-pickup-shelf/ew3d-interior-200-pickup-shelf-003-v1.glb"
+ }
+}

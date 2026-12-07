@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-police-patrol-car-002-v1": {
+  "file": "ew3d-v96-police-patrol-car-002-v1.glb",
+  "refines": "5f7a79b16f2f05829fda74860b43203e5c1d5ce8ef45df679a66777d14938c27",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/049-police-patrol-car/ew3d-v96-police-patrol-car-002-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-broadleaf-carpinus-tschonoskii-001-v1": {
+  "file": "ew3d-nature-broadleaf-carpinus-tschonoskii-001-v1.glb",
+  "refines": "fd03e5c2878aa15b7ab007cffbb7cd924f174a567e9c360abfed80080c803697",
+  "role": "nature",
+  "path": "assets/library/nature-props/broadleaves-130/027-carpinus-tschonoskii/ew3d-nature-broadleaf-carpinus-tschonoskii-001-v1.glb"
+ }
+}

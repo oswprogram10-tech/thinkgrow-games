@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-roofrack-wagon-003-v1": {
+  "file": "ew3d-v96-roofrack-wagon-003-v1.glb",
+  "refines": "cc2da33b611ba62505fbb5a7ac497c8f26ede4e7829e215944e30d89a77bb58f",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/015-roofrack-wagon/ew3d-v96-roofrack-wagon-003-v1.glb"
+ }
+}

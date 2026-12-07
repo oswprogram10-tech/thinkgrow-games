@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-flowers-001": {
+  "file": "ew3d-nature-flowers-001-v1.glb",
+  "refines": "c360a4b6742dfa11ee537bd1122ba6f5f63d55a7953d7d49eb746b2308020fe7",
+  "role": "nature",
+  "path": "assets/library/nature-props/ew3d-nature-flowers-001-v1.glb"
+ }
+}

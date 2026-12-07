@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-luggage-coach-001-v1": {
+  "file": "ew3d-v96-luggage-coach-001-v1.glb",
+  "refines": "b77d2be67548f8bbd18418da167c2bd267b34942eb55c9179abed7815d2ea7fb",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/021-luggage-coach/ew3d-v96-luggage-coach-001-v1.glb"
+ }
+}

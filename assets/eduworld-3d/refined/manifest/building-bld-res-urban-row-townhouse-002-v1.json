@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-row-townhouse-002-v1": {
+  "file": "ew3d-bld-res-urban-row-townhouse-002-v1.glb",
+  "refines": "eda9980fcbd71826c25300b5ae2af1ea5f4ffee8960419f9de0ffe743c144214",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/11-row-townhouse/ew3d-bld-res-urban-row-townhouse-002-v1.glb"
+ }
+}

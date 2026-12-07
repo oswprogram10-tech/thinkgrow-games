@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-wall-folding-bench-003-v1": {
+  "file": "ew3d-interior-200-wall-folding-bench-003-v1.glb",
+  "refines": "a0170da58b5f848ca5a0799a5652737d0deacc65736fc36369bf4887ecdee0e9",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/190-wall-folding-bench/ew3d-interior-200-wall-folding-bench-003-v1.glb"
+ }
+}

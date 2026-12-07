@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-toy-storage-bench-001-v1": {
+  "file": "ew3d-interior-200-toy-storage-bench-001-v1.glb",
+  "refines": "cef034ecfe695ecf6c2be23c4d95e5221902a9d5fa0cf61ea2defb7fcfa34b2a",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/176-toy-storage-bench/ew3d-interior-200-toy-storage-bench-001-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-monorail-car-002-v1": {
+  "file": "ew3d-v96-monorail-car-002-v1.glb",
+  "refines": "58d26fa052cdfbf36412d5885512e3f77bd15a7cfe45debb9309ae9b3460b493",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/072-monorail-car/ew3d-v96-monorail-car-002-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-display-plinth-002-v1": {
+  "file": "ew3d-interior-200-display-plinth-002-v1.glb",
+  "refines": "ab77340730f185f33df170779aef932d80ea78006f166d6584118cf17e53dc8c",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/196-display-plinth/ew3d-interior-200-display-plinth-002-v1.glb"
+ }
+}

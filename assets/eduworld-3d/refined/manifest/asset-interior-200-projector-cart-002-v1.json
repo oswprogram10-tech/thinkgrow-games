@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-projector-cart-002-v1": {
+  "file": "ew3d-interior-200-projector-cart-002-v1.glb",
+  "refines": "8ca09f84396c4817f53c42d2d3308b0ce8595b9270e28bdc309acd2cddfb37f5",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/199-projector-cart/ew3d-interior-200-projector-cart-002-v1.glb"
+ }
+}

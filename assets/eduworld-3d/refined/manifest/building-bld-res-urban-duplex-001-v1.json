@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-duplex-001-v1": {
+  "file": "ew3d-bld-res-urban-duplex-001-v1.glb",
+  "refines": "f44e6585ba97368391962ea9a85355de70fdbb610652670c954ea8734bbbdbe2",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/09-duplex/ew3d-bld-res-urban-duplex-001-v1.glb"
+ }
+}

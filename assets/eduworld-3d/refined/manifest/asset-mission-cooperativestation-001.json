@@ -1,0 +1,8 @@
+{
+ "model:ew3d-mission-cooperativestation-001": {
+  "file": "ew3d-mission-cooperativestation-001-v1.glb",
+  "refines": "aa72b36a598fa9d6ba60d47aa07bf473cac292faf94af67816592fe7082d8b79",
+  "role": "prop",
+  "path": "assets/library/mission-props/ew3d-mission-cooperativestation-001-v1.glb"
+ }
+}

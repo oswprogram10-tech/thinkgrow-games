@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-cct-t02-01-a-v1": {
+  "file": "ew3d-bld-cct-t02-01-a-v1.glb",
+  "refines": "edf673082ad0c9f752ab6e3091a20f28f40cd6367ff8e0b0602bdc259bc07f5f",
+  "role": "building",
+  "path": "assets/library/buildings/commercial-culture-transport-650x2/T02/ew3d-bld-cct-t02-01-a-v1.glb"
+ }
+}

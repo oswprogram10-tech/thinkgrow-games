@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-grid-lockers-002-v1": {
+  "file": "ew3d-interior-200-grid-lockers-002-v1.glb",
+  "refines": "181c6501f99e0edaf70628592f309ee5859b4095dfd76f5243e5709a91111d11",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/062-grid-lockers/ew3d-interior-200-grid-lockers-002-v1.glb"
+ }
+}

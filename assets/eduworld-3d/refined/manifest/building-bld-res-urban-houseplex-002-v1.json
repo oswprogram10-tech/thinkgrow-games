@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-houseplex-002-v1": {
+  "file": "ew3d-bld-res-urban-houseplex-002-v1.glb",
+  "refines": "aabcfbd689cc770792cb4d3e72a8a09fe6d0cc5c7cee3f87f444f0b8bc0ed1ff",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/10-houseplex/ew3d-bld-res-urban-houseplex-002-v1.glb"
+ }
+}

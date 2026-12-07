@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-airport-crash-tender-002-v1": {
+  "file": "ew3d-v96-airport-crash-tender-002-v1.glb",
+  "refines": "c6c6ff19fffe1fba25aba82cc8dbbc8f8d1acff7de8d3c083751cca6902f6b40",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/047-airport-crash-tender/ew3d-v96-airport-crash-tender-002-v1.glb"
+ }
+}

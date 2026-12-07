@@ -1,0 +1,8 @@
+{
+ "model:ew3d-fac-mf-210-v1": {
+  "file": "ew3d-fac-mf-210-v1.glb",
+  "refines": "8eb1b6d5d9c900dc5cca83c66a7b2fdc7776026c6cf47d984c9cac4225ef1004",
+  "role": "building",
+  "path": "assets/library/buildings/facility-expansion-20261027/healthcare/ew3d-fac-mf-210-v1.glb"
+ }
+}

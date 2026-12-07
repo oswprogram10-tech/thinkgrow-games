@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-sci-datacenter-001": {
+  "file": "ew3d-bld-sci-datacenter-001-v1.glb",
+  "refines": "950b0a82df638c10f3a4e2abc82cd95689628f40bc0cca90f9415abc075428d7",
+  "role": "building",
+  "path": "assets/library/ew3d-bld-sci-datacenter-001-v1.glb"
+ }
+}

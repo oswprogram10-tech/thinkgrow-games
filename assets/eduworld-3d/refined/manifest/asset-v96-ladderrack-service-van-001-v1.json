@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-ladderrack-service-van-001-v1": {
+  "file": "ew3d-v96-ladderrack-service-van-001-v1.glb",
+  "refines": "c11ca8a4086b31bb0508bdd54e372031b6563c824ae68516cfee89fb1b064029",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/027-ladderrack-service-van/ew3d-v96-ladderrack-service-van-001-v1.glb"
+ }
+}

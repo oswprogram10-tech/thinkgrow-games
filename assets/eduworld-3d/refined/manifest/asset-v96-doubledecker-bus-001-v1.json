@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-doubledecker-bus-001-v1": {
+  "file": "ew3d-v96-doubledecker-bus-001-v1.glb",
+  "refines": "ed71d4f8a462e58ccc65c8080c65a7aa688117f781cbcc3d835d9f6d15fb0294",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/024-doubledecker-bus/ew3d-v96-doubledecker-bus-001-v1.glb"
+ }
+}

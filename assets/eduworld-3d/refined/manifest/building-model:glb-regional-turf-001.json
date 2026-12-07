@@ -1,0 +1,8 @@
+{
+ "model:glb-regional-turf-001": {
+  "file": "ew3d-bld-res-turf-001-v1.glb",
+  "refines": "8aca23c898c498fa52127c41508aad9d01c5c2e605c79fbf5f205eb82d293ea3",
+  "role": "building",
+  "path": "assets/library/buildings/regional-housing-62/15-turf/ew3d-bld-res-turf-001-v1.glb"
+ }
+}

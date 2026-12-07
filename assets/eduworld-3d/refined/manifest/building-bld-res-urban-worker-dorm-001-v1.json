@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-worker-dorm-001-v1": {
+  "file": "ew3d-bld-res-urban-worker-dorm-001-v1.glb",
+  "refines": "603abe3548a0f59e81308dd6234ef9053b3cfc4742dd90932db8faa20ff8eda4",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/30-worker-dorm/ew3d-bld-res-urban-worker-dorm-001-v1.glb"
+ }
+}

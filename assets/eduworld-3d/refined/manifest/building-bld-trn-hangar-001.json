@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-trn-hangar-001": {
+  "file": "ew3d-bld-trn-hangar-001-v1.glb",
+  "refines": "1bbad1227cb84d9bf5ab96605ac5a4e6e3b6f109be5ff6f51f7eff4c078f31c4",
+  "role": "building",
+  "path": "assets/library/ew3d-bld-trn-hangar-001-v1.glb"
+ }
+}

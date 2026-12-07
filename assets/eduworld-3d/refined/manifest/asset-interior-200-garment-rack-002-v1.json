@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-garment-rack-002-v1": {
+  "file": "ew3d-interior-200-garment-rack-002-v1.glb",
+  "refines": "5b1e386e00f576044ebbf51138950cf8cb152bcf9c077b3251a29153e19468c9",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/128-garment-rack/ew3d-interior-200-garment-rack-002-v1.glb"
+ }
+}

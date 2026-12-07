@@ -1,0 +1,8 @@
+{
+ "model:ew3d-path-crosswalk-003": {
+  "file": "ew3d-path-crosswalk-003-v1.glb",
+  "refines": "e388960a0ce39475102fadcca945d7d8ba4166c3bcb8251bf2b8750b0a042411",
+  "role": "prop",
+  "path": "assets/library/path-modules/ew3d-path-crosswalk-003-v1.glb"
+ }
+}

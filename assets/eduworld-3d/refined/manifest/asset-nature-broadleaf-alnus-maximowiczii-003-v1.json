@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-broadleaf-alnus-maximowiczii-003-v1": {
+  "file": "ew3d-nature-broadleaf-alnus-maximowiczii-003-v1.glb",
+  "refines": "c2b277d9fdeba159da63512cdf56f9ebc5b02892b8e5c0e445079af63c2456e7",
+  "role": "nature",
+  "path": "assets/library/nature-props/broadleaves-130/034-alnus-maximowiczii/ew3d-nature-broadleaf-alnus-maximowiczii-003-v1.glb"
+ }
+}

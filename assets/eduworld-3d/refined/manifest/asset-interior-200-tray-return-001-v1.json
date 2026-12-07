@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-tray-return-001-v1": {
+  "file": "ew3d-interior-200-tray-return-001-v1.glb",
+  "refines": "f7b2e41472c500190f400f7bfdb3378854c72a983b773872e6ca09b9fc4c14b0",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/135-tray-return/ew3d-interior-200-tray-return-001-v1.glb"
+ }
+}

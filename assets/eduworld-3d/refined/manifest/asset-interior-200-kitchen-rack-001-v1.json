@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-kitchen-rack-001-v1": {
+  "file": "ew3d-interior-200-kitchen-rack-001-v1.glb",
+  "refines": "6ba5c3434b5253234a8ce99b3de0a48d4baed579ec8ad6212d4f57dcf6e9bb8c",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/149-kitchen-rack/ew3d-interior-200-kitchen-rack-001-v1.glb"
+ }
+}

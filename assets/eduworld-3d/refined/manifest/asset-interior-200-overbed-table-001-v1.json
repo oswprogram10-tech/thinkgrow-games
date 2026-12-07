@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-overbed-table-001-v1": {
+  "file": "ew3d-interior-200-overbed-table-001-v1.glb",
+  "refines": "6065bfe941230e84d1cb08f0f8626a752c2648f0b0dabb21c956af66a5cc7f7d",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/165-overbed-table/ew3d-interior-200-overbed-table-001-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-tanker-truck-003-v1": {
+  "file": "ew3d-v96-tanker-truck-003-v1.glb",
+  "refines": "50029c6fe6a2cd22e881cf3401b1129af79c361e01f63f7c837189731f0b68db",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/036-tanker-truck/ew3d-v96-tanker-truck-003-v1.glb"
+ }
+}

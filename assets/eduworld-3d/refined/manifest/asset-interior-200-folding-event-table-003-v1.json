@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-folding-event-table-003-v1": {
+  "file": "ew3d-interior-200-folding-event-table-003-v1.glb",
+  "refines": "cd4c7f22fe6b8fe1f44fa980a4e21f9c580866c6e4c38f0311d484cbf4f77c89",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/040-folding-event-table/ew3d-interior-200-folding-event-table-003-v1.glb"
+ }
+}

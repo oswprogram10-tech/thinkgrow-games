@@ -1,0 +1,8 @@
+{
+ "model:ew3d-prop-edu-satellite-003": {
+  "file": "ew3d-prop-edu-satellite-003-v1.glb",
+  "refines": "f850350b9380b664bcc3c670a9943c8c2f0458305f35941d79b97ca8b1a67360",
+  "role": "prop",
+  "path": "assets/library/educational-props/ew3d-prop-edu-satellite-003-v1.glb"
+ }
+}

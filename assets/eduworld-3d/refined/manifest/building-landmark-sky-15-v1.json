@@ -1,0 +1,8 @@
+{
+ "model:ew3d-landmark-sky-15-v1": {
+  "file": "ew3d-landmark-sky-15-v1.glb",
+  "refines": "ae8486f0d1d0165c630e0aa060939ae934181ee4bd73e4c23faec75a5a09f9fd",
+  "role": "building",
+  "path": "assets/library/buildings/landmarks-64/SKY-15/ew3d-landmark-sky-15-v1.glb"
+ }
+}

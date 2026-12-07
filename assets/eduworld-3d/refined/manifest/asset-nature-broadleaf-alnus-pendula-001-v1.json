@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-broadleaf-alnus-pendula-001-v1": {
+  "file": "ew3d-nature-broadleaf-alnus-pendula-001-v1.glb",
+  "refines": "fe0da1719010a40ad18be8db9c18c21fec7d0d10cecdc9adaaeb84d2c619a597",
+  "role": "nature",
+  "path": "assets/library/nature-props/broadleaves-130/035-alnus-pendula/ew3d-nature-broadleaf-alnus-pendula-001-v1.glb"
+ }
+}

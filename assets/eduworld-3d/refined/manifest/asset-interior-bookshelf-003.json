@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-bookshelf-003": {
+  "file": "ew3d-interior-bookshelf-003-v1.glb",
+  "refines": "e63e4dace09c7b4a10d86b893426747732ca5b716d8bbd7fb32dcd5b78b03001",
+  "role": "prop",
+  "path": "assets/library/interior-props/ew3d-interior-bookshelf-003-v1.glb"
+ }
+}

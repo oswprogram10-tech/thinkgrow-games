@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-student-corridor-001-v1": {
+  "file": "ew3d-bld-res-urban-student-corridor-001-v1.glb",
+  "refines": "6a28f1906b3d3b58b79ad3f1c03f62e112517dad7eca622bbfeb4f9431a6a05a",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/28-student-corridor/ew3d-bld-res-urban-student-corridor-001-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-fac-mf-480-v1": {
+  "file": "ew3d-fac-mf-480-v1.glb",
+  "refines": "11f1ea3582dc875f2e789c33756b985c32c943fc09cd5204c618eab17e9cea03",
+  "role": "building",
+  "path": "assets/library/buildings/facility-expansion-20261027/science/ew3d-fac-mf-480-v1.glb"
+ }
+}

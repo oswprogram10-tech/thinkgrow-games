@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-cargo-motor-tricycle-001-v1": {
+  "file": "ew3d-v96-cargo-motor-tricycle-001-v1.glb",
+  "refines": "bae761ac7233625eba47fe7878141fffc5100f215288335ec5481c4b96850e8f",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/012-cargo-motor-tricycle/ew3d-v96-cargo-motor-tricycle-001-v1.glb"
+ }
+}

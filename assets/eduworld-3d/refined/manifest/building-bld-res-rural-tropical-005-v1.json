@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-rural-tropical-005-v1": {
+  "file": "ew3d-bld-res-rural-tropical-005-v1.glb",
+  "refines": "20b421c4823849e9848fe6ce38214361c56b95886d5f8037ffcb92061306b4ec",
+  "role": "building",
+  "path": "assets/library/buildings/rural-climate-terrain-60/04-tropical/ew3d-bld-res-rural-tropical-005-v1.glb"
+ }
+}

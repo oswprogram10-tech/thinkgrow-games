@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-terraced-apartment-001-v1": {
+  "file": "ew3d-bld-res-urban-terraced-apartment-001-v1.glb",
+  "refines": "9a9318dd958e22ddd4ba2cbada8b184a1ae9b4ab58b307f30b641dd9958e5bb7",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/19-terraced-apartment/ew3d-bld-res-urban-terraced-apartment-001-v1.glb"
+ }
+}

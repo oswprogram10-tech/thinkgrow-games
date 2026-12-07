@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-multigeneration-003-v1": {
+  "file": "ew3d-bld-res-urban-multigeneration-003-v1.glb",
+  "refines": "e8d27d0e9ec44429d55d22a5cc2e1d81b35d35ee35aad7c0f99f77ce69b15426",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/05-multigeneration/ew3d-bld-res-urban-multigeneration-003-v1.glb"
+ }
+}

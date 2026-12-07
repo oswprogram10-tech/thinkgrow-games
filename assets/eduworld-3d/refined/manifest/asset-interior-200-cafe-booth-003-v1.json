@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-cafe-booth-003-v1": {
+  "file": "ew3d-interior-200-cafe-booth-003-v1.glb",
+  "refines": "cf4fe8dbef96af7ff19eedd5af4b6472fe09d05a49f3e54aab21bb32d8bca682",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/132-cafe-booth/ew3d-interior-200-cafe-booth-003-v1.glb"
+ }
+}

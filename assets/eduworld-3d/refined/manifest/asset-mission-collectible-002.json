@@ -1,0 +1,8 @@
+{
+ "model:ew3d-mission-collectible-002": {
+  "file": "ew3d-mission-collectible-002-v1.glb",
+  "refines": "66980dda72c9115492c6690b01fbc5fdd923f3a91a5f0379a8167803f3f073df",
+  "role": "prop",
+  "path": "assets/library/mission-props/ew3d-mission-collectible-002-v1.glb"
+ }
+}

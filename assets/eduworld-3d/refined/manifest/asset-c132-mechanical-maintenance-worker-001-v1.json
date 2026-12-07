@@ -1,0 +1,8 @@
+{
+ "model:ew3d-c132-mechanical-maintenance-worker-001-v1": {
+  "file": "ew3d-c132-mechanical-maintenance-worker-001-v1.glb",
+  "refines": "3e26c9e53594e23dd448f66d40c305bcf786c7d250f80dd53cac61731adb40ff",
+  "role": "prop",
+  "path": "assets/library/characters/expansion-132x2/079-mechanical-maintenance-worker/ew3d-c132-mechanical-maintenance-worker-001-v1.glb"
+ }
+}

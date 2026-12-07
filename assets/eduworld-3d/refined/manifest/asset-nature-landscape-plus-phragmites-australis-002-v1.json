@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-landscape-plus-phragmites-australis-002-v1": {
+  "file": "ew3d-nature-landscape-plus-phragmites-australis-002-v1.glb",
+  "refines": "ba2ce1c090eb6557cae17f847f3fc8253d079e631916125c62ab30ca69298be0",
+  "role": "nature",
+  "path": "assets/library/nature-props/landscape-wetland-expansion/186-phragmites-australis/ew3d-nature-landscape-plus-phragmites-australis-002-v1.glb"
+ }
+}

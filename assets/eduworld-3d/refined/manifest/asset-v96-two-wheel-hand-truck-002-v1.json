@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-two-wheel-hand-truck-002-v1": {
+  "file": "ew3d-v96-two-wheel-hand-truck-002-v1.glb",
+  "refines": "e79f3b6b8c2da962e39829fa93fb3c29680fd00f0f5b110c8399a25cb94b0433",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/093-two-wheel-hand-truck/ew3d-v96-two-wheel-hand-truck-002-v1.glb"
+ }
+}
